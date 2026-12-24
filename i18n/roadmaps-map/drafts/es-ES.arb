@@ -1,6 +1,7 @@
 {
   "@@locale": "es-ES",
   "roadmap.map.moreInfo": "Más información",
+  "roadmap.map.moreInfoOn": "Más información: {field}",
   "roadmap.map.openIcon": "Abierto",
   "roadmap.map.role.foundation": "Requisito previo",
   "roadmap.map.role.intro": "Introducción al objetivo",
@@ -173,6 +174,8 @@
   "roadmap.map.new.depth": "Profundidad",
   "roadmap.map.new.appsLabel": "Aplicaciones",
   "roadmap.map.new.more": "Más opciones",
+  "roadmap.map.new.builtBy": "Se construye con:",
+  "roadmap.map.new.aiName": "{ai, select, claudeapp {App de Claude} auto {Elección automática} claude {Clave API de Claude} other {Clave de Gemini}}",
   "roadmap.map.new.scope": "Alcance",
   "roadmap.map.new.requirements": "Requisitos",
   "roadmap.map.new.preparingTip": "Cada paso se convierte en una asignatura completa, hecha a partir de fuentes oficiales. Noema Academy prepara los siguientes pasos abiertos en segundo plano mientras la app está abierta, para que estén listos cuando llegues.",
@@ -653,6 +656,7 @@
   "roadmap.map.set.pause": "Pausar la preparación en segundo plano en este dispositivo",
   "roadmap.map.set.export": "Exportar",
   "roadmap.map.set.leaveConfirm": "¿Salir de «{title}»? Tu copia de la ruta desaparece; los pasos que estudiaste se quedan en tus asignaturas, con tu progreso.",
+  "roadmap.map.set.dialogName": "Ajustes: {title}",
   "roadmap.map.set.leave": "Salir",
   "roadmap.map.set.deleteConfirm": "¿Eliminar esta ruta? Las asignaturas ya preparadas se quedan en tus asignaturas.",
   "roadmap.map.set.deleteShared": "Está compartida: también se deja de compartir (los demás conservan sus copias).",
@@ -750,5 +754,7 @@
   "roadmap.map.pnl.edit": "Editar este paso",
   "roadmap.map.pnl.sources": "Fuentes de este paso",
   "roadmap.map.pnl.readTheory": "Leer la teoría",
-  "roadmap.map.pnl.readTheoryTip": "Los ejercicios se abren cuando se abre el paso"
+  "roadmap.map.pnl.readTheoryTip": "Los ejercicios se abren cuando se abre el paso",
+  "roadmap.map.new.whichAi": "Qué IA lo construye",
+  "roadmap.map.ed.wishLabel": "Deseo para la IA"
 }

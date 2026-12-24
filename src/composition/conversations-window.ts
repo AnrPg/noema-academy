@@ -10,6 +10,7 @@ import type { StoredConversation } from '../ports/conversations.ts';
 import type { I18n, MessageParams } from '../ports/i18n.ts';
 import { isTutor, kindBadge, modeName, otherApp } from '../features/tutor/domain/conversation.ts';
 import { defineConversationsUi, type ConvoRow, type NoemaConversations } from '../features/tutor/ui/conversations.ts';
+import { roadmapBuilder } from './roadmaps-logic.ts';
 import { OPEN_CONVO, W, download, mdElement } from './tutor-page.ts';
 
 /** the tutor mounted on this page, as the window needs it */
@@ -56,8 +57,8 @@ export function conversationsWindow(
             current()?.changed(id, patch);
           },
           placeOf: (sid, title) => {
-            const CU = W().NoemaCurriculum;
-            const st = CU?.stepsOf ? CU.stepsOf(a, sid) : [];
+            const CU = roadmapBuilder(W());
+            const st = CU?.stepsOf(a, sid) ?? [];
             const first = st[0];
             if (first && CU)
               return {

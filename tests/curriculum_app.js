@@ -20,6 +20,16 @@ const SHOTS = '/tmp/noema_shots'; fs.mkdirSync(SHOTS, { recursive: true });
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, ms = 30000, step = 250) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) { } await wait(step); } return false; };
+/** Tab (or Shift+Tab) n times through the page: each stop as "in:<name>" (inside the top dialog box, across shadow roots), "out:<name>"
+    (on the page under it) or "nowhere" (focus left the document for the browser's own controls, as after the last control of a native modal dialog: the next Tab comes back to the dialog) */
+const tabWalk = async (p, n, shift = false) => { const out = []; for (let i = 0; i < n; i++) { await p.keyboard.press(shift ? 'Shift+Tab' : 'Tab'); out.push(await p.evaluate(() => {
+  let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+  if (!a || a === document.body) return 'nowhere';
+  const box = [...document.querySelectorAll('.noema-overlay:not(.out) > .noema-ovbox')].pop(); let inside = false;
+  for (let x = a; x; x = x.parentNode instanceof ShadowRoot ? x.parentNode.host : x.parentNode) if (x === box) inside = true;
+  const host = a.getRootNode() instanceof ShadowRoot ? a.getRootNode().host : null;
+  const name = [a.getAttribute('aria-label'), a.textContent, host && (host.getAttribute('label') || host.textContent), a.getAttribute('name')].map(x => (x || '').trim().replace(/\s+/g, ' ')).find(Boolean) || a.localName;
+  return (inside ? 'in:' : 'out:') + name.slice(0, 50); })); } return out; };
 const PORT = 54361, BASE = `http://localhost:${PORT}`;
 const FX = (p => (p.translations.fr = { chapters: JSON.parse(fs.readFileSync(path.join(ROOT, 'library/subjects/demo-physics/tr.fr.json'), 'utf8')).chapters }, p))(JSON.parse(fs.readFileSync(path.join(ROOT, 'library/subjects/demo-physics/pack.json'), 'utf8')));   // the French chapter inline, as an older pack carries it
 FX.builtAt = '2026-11-01T00:00:00Z';   // built before Q0 (QUALITY.gradual.since): these suites test the app's flows, tests/gradual.js and tests/audit.js the rules
@@ -62,7 +72,7 @@ c.save()`, path.join(TF, 'membranes.pdf')]);
   console.log('— A. a new curriculum, built by the learner’s Claude app');
   await p.click('.cm-mode:has-text("Roadmaps")'); await p.locator('noema-roadmap-library .cm-new').click(); await wait(150); await p.locator('noema-roadmap-library .cm-newgoal').click(); await wait(300);
   ok(await p.locator('.cg-step').count() === 0 && await p.locator('noema-roadmap-new textarea[name=goal]').isVisible() && await p.locator('noema-roadmap-new select[name=language]').isVisible() && !(await p.locator('details.cm-nr-more').evaluate(d => d.open)), 'one short card: the goal, its language and starting point; the other options folded under More options');
-  ok(/^Claude app ▾$/.test((await p.locator('.cm-aichip').innerText()).trim()) && !(await p.locator('.cm-provider').isVisible()) && await p.locator('.cm-provider').inputValue() === 'claudeapp', 'cloud account: “Built by Claude app ▾” — the Claude app is preselected, its picker closed (no key needed)');
+  ok(/^Claude app ▾$/.test((await p.locator('.cm-aichip').innerText()).trim()) && !(await p.locator('.cm-provider').isVisible()) && await p.locator('.cm-provider').inputValue() === 'claudeapp', 'cloud account: “Built with: Claude app ▾” — the Claude app is preselected, its picker closed (no key needed)');
   await p.click('.cm-aichip');
   ok(await p.locator('.cm-appinfo').isVisible() && !(await p.locator('.cm-keys').isVisible()), 'the chip opens the picker: the Claude app explained, no key asked');
   ok(/usually cheaper/i.test(await p.locator('.cm-provider option[value=claudeapp]').innerText()) && /no extra cost beyond your plan/i.test(await p.locator('.cm-appinfo').innerText()), 'the choice says why: no cost beyond the Claude plan, the saving grows with the curriculum');
@@ -73,6 +83,11 @@ c.save()`, path.join(TF, 'membranes.pdf')]);
   await p.click('.cg-go'); await wait(600);
   ok(/Your Claude app builds the Roadmap/.test(await p.locator('.cg-status').innerText()) && await p.locator('noema-roadmap-inbox').isVisible(), 'nothing runs here: “💬 Your Claude app builds the map — follow the steps below”');
   await p.screenshot({ path: SHOTS + '/ca0_waiting.png', fullPage: true });
+  // ⌨️ every control of the dialog by keyboard, kit buttons in shadow roots included (review 2 U2-1), and nothing under it
+  await p.evaluate(() => document.querySelector('.noema-overlay:not(.out) > .noema-ovbox')?.focus());
+  { const fw = await tabWalk(p, 30), bw = await tabWalk(p, 30, true), all = fw.concat(bw), reached = fw.join(' | ');
+    ok(!all.some(x => x.startsWith('out:')) && !all.some((x, i) => x === 'nowhere' && all[i + 1] === 'nowhere'), 'Roadmap progress with the Claude app: Tab ×30 and Shift+Tab ×30 never reach the page under the dialog: ' + [...new Set(fw)].join(' | ').slice(0, 300));
+    ok(['Copy the message for Claude', 'Set up Claude', 'Check now', 'No connector? Do it by hand', 'Use my API key here instead', 'What the agents are doing'].every(t => reached.includes(t)), 'Tab reaches the kit buttons inside the progress dialog: 📋 Copy the message, Set up Claude, ⟳ Check now, by hand, my API key, what the agents do'); }
   const cid = await p.evaluate(() => NoemaCurriculum.list(Noema.account.id)[0].id);
   await p.click('.cm-copymsg'); const msg = await clip();
   ok(msg.includes(`(id ${cid})`) && /noema_curriculum_task/.test(msg) && /build its map/.test(msg), 'the message for Claude names the curriculum and the connector tool: ' + msg.split('\n')[0].slice(0, 120));
@@ -382,6 +397,15 @@ c.save()`, path.join(TF, 'membranes.pdf')]);
     const chd = await p.locator('.cm-panel .cm-chd').first().innerText().catch(() => '');
     ok((!rc.chg[0] || /Διδακτικός στόχος 1/.test(chd)) && (!rc.chc[0] || /Κάλυψη 1/.test(chd)), 'Greek UI: a tapped chapter shows its teaching goals and coverage in Greek too: ' + chd.slice(0, 80)); }
   await p.evaluate(async () => { await NoemaI18n.use('en'); document.querySelectorAll('.noema-overlay').forEach(o => o.remove()); }); await wait(300);
+
+  /* ---------- 📚 From your sources by keyboard (review 2 U2-1: its controls are all kit elements in shadow roots) ---------- */
+  console.log('— From your sources, by keyboard');
+  await p.evaluate(() => Noema.fromSources(Noema.account.id)); await until(() => p.$('noema-roadmap-from-sources'), 8000); await wait(600);
+  { const fw = await tabWalk(p, 25), bw = await tabWalk(p, 25, true), reached = fw.join(' | ');
+    ok(!fw.concat(bw).some(x => x.startsWith('out:')), 'From your sources: Tab and Shift+Tab stay in the dialog: ' + [...new Set(fw)].join(' | ').slice(0, 300));
+    ok(['Choose files', 'Add a folder', 'More options', 'Close'].every(t => reached.includes(t)) && fw.filter(x => x.startsWith('in:')).length > 6, 'Tab reaches Choose files, Add a folder, the name, More options, Read by and Close'); }
+  await p.keyboard.press('Escape'); await wait(400);
+  ok(!(await p.$('.noema-overlay:not(.out) noema-roadmap-from-sources')), 'Escape closes it');
 
   /* ---------- E. ❓ Set up Claude → C, phone ---------- */
   console.log('— E. ❓ Set up Claude → way C; phone');

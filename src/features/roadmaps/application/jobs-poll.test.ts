@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CloudKvRow, JsonObject, RoadmapCloud, RoadmapWorld } from '../../../ports/roadmap-world.ts';
 import type { TimerHandle } from '../../../ports/clock.ts';
+import { ok, OK_VOID } from '../../../kernel/result.ts';
 import { packId } from '../domain/graph.ts';
 import type { Roadmap } from '../domain/model.ts';
 import type { CurriculumApi } from './curriculum-api.ts';
@@ -90,25 +91,25 @@ function fakeWorld(rows: CloudKvRow[], o: { packs?: Record<string, JsonObject>; 
   let reloads = 0;
   const cloud: RoadmapCloud = {
     user: () => ({ id: 'u1', email: 'me@example.com' }),
-    api: () => Promise.resolve([]),
-    kvRows: () => Promise.resolve(rows),
+    api: () => Promise.resolve(ok([])),
+    kvRows: () => Promise.resolve(ok(rows)),
     kvDelete: k => {
       calls.push('delete ' + k);
-      return Promise.resolve();
+      return Promise.resolve(OK_VOID);
     },
     pull: () => {
       calls.push('pull');
-      return Promise.resolve();
+      return Promise.resolve(OK_VOID);
     },
     push: () => {
       calls.push('push');
-      return Promise.resolve();
+      return Promise.resolve(OK_VOID);
     },
-    putFile: () => Promise.resolve({}),
-    getFile: () => Promise.resolve(new Blob([])),
+    putFile: () => Promise.resolve(ok({})),
+    getFile: () => Promise.resolve(ok(new Blob([]))),
     partPaths: p => [p],
-    deleteObjects: () => Promise.resolve(),
-    uploadShareFiles: () => Promise.resolve({ map: {}, paths: [] }),
+    deleteObjects: () => Promise.resolve(OK_VOID),
+    uploadShareFiles: () => Promise.resolve(ok({ map: {}, paths: [] })),
   };
   const none = (): never => {
     throw new Error('not in this test');
@@ -117,7 +118,7 @@ function fakeWorld(rows: CloudKvRow[], o: { packs?: Record<string, JsonObject>; 
     cloud: () => cloud,
     sourceFiles: () => null,
     library: () => ({
-      getPackById: (_acc: string, id: string) => Promise.resolve(o.packs?.[id] ?? null),
+      getPackById: (_acc: string, id: string) => Promise.resolve(ok(o.packs?.[id] ?? null)),
       inlineTranslations: none,
       importPack: none,
       subjects: none,
@@ -133,8 +134,8 @@ function fakeWorld(rows: CloudKvRow[], o: { packs?: Record<string, JsonObject>; 
     learning: none,
     page: () => ({
       build: () => ({ commit: o.build?.commit ?? null, http: !!o.build, siteUrl: '' }),
-      fetchJson: () => Promise.resolve(o.build?.live ? { commit: o.build.live } : null),
-      fetchBlob: () => Promise.resolve(null),
+      fetchJson: () => Promise.resolve(ok(o.build?.live ? { commit: o.build.live } : null)),
+      fetchBlob: () => Promise.resolve(ok(null)),
       visible: () => true,
       onVisible: () => {
         reloads++;
@@ -142,7 +143,7 @@ function fakeWorld(rows: CloudKvRow[], o: { packs?: Record<string, JsonObject>; 
       },
       onFocus: () => () => undefined,
       reload: () => undefined,
-      download: () => undefined,
+      download: () => OK_VOID,
       file: (blob, name) => Object.assign(blob, { name }),
     }),
     warn: (where: string) => warned.push(where),
@@ -429,7 +430,10 @@ test('importPackage: not JSON, not a pack, a pack the checks refuse, a step not 
   const f = fakeCurriculum(roadmap());
   const W = fakeWorld([]);
   let errors: string[] = [];
-  const world: RoadmapWorld = { ...W.world, content: () => ({ checkPack: () => Promise.resolve({ errors }) }) as never };
+  const world: RoadmapWorld = {
+    ...W.world,
+    content: () => ({ checkPack: () => Promise.resolve(ok({ errors })), requiredLocales: () => null }),
+  };
   const J = createJobs({ curriculum: () => f.api, world, clock });
   const file = (x: unknown): Blob => new Blob([typeof x === 'string' ? x : JSON.stringify(x)]);
   await assert.rejects(
@@ -453,4 +457,92 @@ test('bundle: a step that is not here, and no zip writer, are refused with their
   const J = createJobs({ curriculum: () => f.api, world: fakeWorld([]).world, clock });
   await assert.rejects(J.App.bundle('acc', 'c1', 'zz'), (e: unknown) => (e as { code?: string }).code === 'state.not_found');
   await assert.rejects(J.App.bundle('acc', 'c1', 'a'), (e: unknown) => (e as { code?: string }).code === 'files.no_writer');
+});
+
+/** A clock whose timers run when the test says, and a page that counts the handlers held (review L2-6). */
+function startRig() {
+  let seq = 0;
+  const timers = new Map<number, () => void>();
+  const M: ServiceClock = {
+    now: () => NOW,
+    setTimeout: f => {
+      timers.set(++seq, f);
+      return seq as unknown as TimerHandle;
+    },
+    clearTimeout: h => {
+      timers.delete(h as unknown as number);
+    },
+    setInterval: () => 0 as unknown as TimerHandle,
+    clearInterval: () => undefined,
+  };
+  const held = { visible: new Set<() => void>(), focus: new Set<() => void>() };
+  const reads: ((rows: CloudKvRow[]) => void)[] = [];
+  const W = fakeWorld([]);
+  const cloud = W.world.cloud();
+  if (!cloud) throw new Error('the fake has a cloud');
+  const world: RoadmapWorld = {
+    ...W.world,
+    cloud: () => ({
+      ...cloud,
+      kvRows: () =>
+        new Promise(r => {
+          reads.push(rows => {
+            r(ok(rows));
+          });
+        }),
+    }),
+    page: () => ({
+      ...W.world.page(),
+      onVisible: f => {
+        held.visible.add(f);
+        return () => held.visible.delete(f);
+      },
+      onFocus: f => {
+        held.focus.add(f);
+        return () => held.focus.delete(f);
+      },
+    }),
+  };
+  const c = roadmap();
+  const a = c.nodes['a'];
+  if (a) a.pack = { status: 'app', queuedAt: ISO }; // something waits for the Claude app: the loop polls
+  const f = fakeCurriculum(c);
+  const J = createJobs({ curriculum: () => f.api, world, clock: M });
+  const fire = (): void => {
+    const all = [...timers.entries()];
+    timers.clear();
+    for (const [, run] of all) run();
+  };
+  const flush = (): Promise<void> => new Promise(r => setImmediate(r));
+  return { J, timers, held, reads, fire, flush };
+}
+
+test('App.start: another account lets go of the first one’s visibility and focus handlers and its loop', () => {
+  const R = startRig();
+  R.J.App.start('A');
+  assert.equal(R.held.visible.size, 1);
+  assert.equal(R.held.focus.size, 1);
+  assert.equal(R.timers.size, 1, 'the 20 s loop');
+  R.J.App.start('A');
+  assert.equal(R.held.visible.size + R.held.focus.size + R.timers.size, 3, 'the same account: nothing new');
+  R.J.App.start('B');
+  assert.equal(R.held.visible.size, 1, "A's visibility handler is removed, B's added");
+  assert.equal(R.held.focus.size, 1);
+  assert.equal(R.timers.size, 1, "A's loop is cleared, B's set");
+});
+
+test('App.start A → B → A while a poll of the first loop waits: one loop, not two (review L2-7)', async () => {
+  const R = startRig();
+  R.J.App.start('A');
+  R.reads.shift()?.([]); // the first poll of start()
+  await R.flush();
+  R.fire(); // the 20 s loop polls, and waits for the inbox
+  await R.flush();
+  assert.equal(R.reads.length, 1, 'the loop awaits its poll');
+  R.J.App.start('B');
+  R.J.App.start('A');
+  assert.equal(R.timers.size, 1, 'the second start of A has its loop');
+  R.reads.shift()?.([]); // the first loop's poll ends
+  await R.flush();
+  assert.equal(R.timers.size, 1, 'the first loop ends instead of setting a second timer');
 });

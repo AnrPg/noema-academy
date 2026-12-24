@@ -437,3 +437,21 @@ test('unlinkFromStep: the card no longer names its step (📚 the Shelf) — onl
   L.unlinkFromStep('me', 'nope'); // no card: nothing
   assert.equal(w.records.has('noema1:me:a:packmeta:nope'), false);
 });
+
+test('cards and markPublicSkip: the library is the one writer of the cards (the public subjects’ updates ask it, review L2-5)', () => {
+  const w = world();
+  const L = createLibrary(w.d);
+  w.records.set('noema1:me:a:packmeta:p1', JSON.stringify({ id: 'p1', publicFrom: 'u2', version: '2' }));
+  w.records.set('noema1:me:a:packmeta:p2', '{not json');
+  w.records.set('noema1:you:a:packmeta:p3', JSON.stringify({ id: 'p3' }));
+  assert.deepEqual(L.cards('me'), [{ id: 'p1', publicFrom: 'u2', version: '2' }, null]);
+  L.markPublicSkip('me', 'p1', '3');
+  assert.deepEqual(JSON.parse(w.records.get('noema1:me:a:packmeta:p1') ?? '{}'), {
+    id: 'p1',
+    publicFrom: 'u2',
+    version: '2',
+    publicSkip: '3',
+  });
+  L.markPublicSkip('me', 'nope', '1'); // no card: nothing
+  assert.equal(w.records.has('noema1:me:a:packmeta:nope'), false);
+});

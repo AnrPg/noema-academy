@@ -15,6 +15,8 @@ import { createShare } from './share.ts';
 import { shareOwnerOps } from './share-owner.ts';
 import type { ServiceClock } from './services.ts';
 import type { TimerHandle } from '../../../ports/clock.ts';
+import { NoemaError } from '../../../kernel/errors.ts';
+import { err, fromThrowable, ok, OK_VOID, type AsyncResult } from '../../../kernel/result.ts';
 
 const NOW = Date.parse('2026-06-01T12:00:00Z');
 
@@ -61,25 +63,25 @@ function fakeWorld(rows: CloudKvRow[], o: { viewer?: RoadmapWorld['viewer'] } = 
     warned: string[] = [];
   const cloud: RoadmapCloud = {
     user: () => ({ id: 'u1', email: 'me@example.com' }),
-    api: () => Promise.resolve([]),
-    kvRows: () => Promise.resolve(rows),
+    api: () => Promise.resolve(ok([])),
+    kvRows: () => Promise.resolve(ok(rows)),
     kvDelete: k => {
       calls.push('delete ' + k);
-      return Promise.resolve();
+      return Promise.resolve(OK_VOID);
     },
     pull: () => {
       calls.push('pull');
-      return Promise.resolve();
+      return Promise.resolve(OK_VOID);
     },
     push: () => {
       calls.push('push');
-      return Promise.resolve();
+      return Promise.resolve(OK_VOID);
     },
-    putFile: () => Promise.resolve({}),
-    getFile: () => Promise.resolve(new Blob([])),
+    putFile: () => Promise.resolve(ok({})),
+    getFile: () => Promise.resolve(ok(new Blob([]))),
     partPaths: p => [p],
-    deleteObjects: () => Promise.resolve(),
-    uploadShareFiles: () => Promise.resolve({ map: {}, paths: [] }),
+    deleteObjects: () => Promise.resolve(OK_VOID),
+    uploadShareFiles: () => Promise.resolve(ok({ map: {}, paths: [] })),
   };
   const none = (): never => {
     throw new Error('not in this test');
@@ -98,8 +100,12 @@ function fakeWorld(rows: CloudKvRow[], o: { viewer?: RoadmapWorld['viewer'] } = 
       notice: m => notices.push(m),
     }),
     llm: () => ({
-      check: () => [],
-      parseJSON: t => JSON.parse(t) as unknown,
+      check: () => ok([]),
+      parseJSON: t =>
+        fromThrowable(
+          () => JSON.parse(t) as unknown,
+          e => NoemaError.from(e),
+        ),
       pick: () => null,
       json: none,
       replyLang: () => null,
@@ -110,13 +116,13 @@ function fakeWorld(rows: CloudKvRow[], o: { viewer?: RoadmapWorld['viewer'] } = 
     learning: none,
     page: () => ({
       build: () => ({ commit: null, http: false, siteUrl: '' }),
-      fetchJson: () => Promise.resolve(null),
-      fetchBlob: () => Promise.resolve(null),
+      fetchJson: () => Promise.resolve(ok(null)),
+      fetchBlob: () => Promise.resolve(ok(null)),
       visible: () => true,
       onVisible: () => () => undefined,
       onFocus: () => () => undefined,
       reload: () => undefined,
-      download: () => undefined,
+      download: () => OK_VOID,
       file: (blob, name, _type, hint) => Object.assign(blob, { name, ...(hint ? { hint } : {}) }),
     }),
     warn: (where: string) => warned.push(where),
@@ -212,14 +218,14 @@ test('jobs: settle — a shared step another participant prepares is not in the 
 test('share: a step is reserved once; a duplicate insert is answered from the row that is there', async () => {
   const S = shareBasics(() => NOW);
   const seen: { path: string; o?: CurApiOptions | undefined }[] = [];
-  const ok = await S.core.claim(
+  const claimed = await S.core.claim(
     (path, o) => {
       seen.push({ path, o });
       return Promise.resolve([{ node_id: 'a', author: 'u1', status: 'preparing' }]);
     },
     { cid: 'c1', nid: 'a', me: 'u1', name: 'Me' },
   );
-  assert.equal(ok.ok, true);
+  assert.equal(claimed.ok, true);
   assert.equal(seen[0]?.o?.method, 'POST');
   assert.equal(S.core.stepPath('c1', 'u1', 'a'), 'c1/steps/u1/a.json');
   const dup = Object.assign(new Error('HTTP 409 duplicate key'), { status: 409 });
@@ -238,15 +244,17 @@ test('import: a map that cannot be read throws readable words; a zip of material
   const W = fakeWorld([], {
     viewer: () => ({
       kindOf: () => 'pdf',
-      extract: () => Promise.resolve({}),
+      extract: () => Promise.resolve(ok({})),
       readZip: () =>
-        Promise.resolve([
-          { name: 'cells/', dir: true, blob: () => Promise.resolve(new Blob([])) },
-          { name: 'cells/1 Membranes.pdf', dir: false, blob: () => Promise.resolve(new Blob(['%PDF'])) },
-          { name: '__MACOSX/x', dir: false, blob: () => Promise.resolve(new Blob([])) },
-          { name: 'cells/.hidden', dir: false, blob: () => Promise.resolve(new Blob([])) },
-        ]),
-      newZip: () => Promise.resolve(null),
+        Promise.resolve(
+          ok([
+            { name: 'cells/', dir: true, blob: () => Promise.resolve(ok(new Blob([]))) },
+            { name: 'cells/1 Membranes.pdf', dir: false, blob: () => Promise.resolve(ok(new Blob(['%PDF']))) },
+            { name: '__MACOSX/x', dir: false, blob: () => Promise.resolve(ok(new Blob([]))) },
+            { name: 'cells/.hidden', dir: false, blob: () => Promise.resolve(ok(new Blob([]))) },
+          ]),
+        ),
+      newZip: () => Promise.resolve(ok(null)),
     }),
   });
   const I = createImport({ curriculum: () => fakeCurriculum([]).api, world: W.world, clock: fixedClock });
@@ -263,12 +271,12 @@ test('From your sources: the inventory reads each file once, in natural order; a
   const W = fakeWorld([], {
     viewer: () => ({
       kindOf: (name: string) => (name.endsWith('.png') ? 'image' : 'pdf'),
-      extract: (_f: Blob, name: string): Promise<FileExtract> =>
+      extract: (_f: Blob, name: string): AsyncResult<FileExtract> =>
         name.startsWith('bad')
-          ? Promise.reject(new Error('broken'))
-          : Promise.resolve({ pageCount: 12, pages: ['Hello   world'], outline: [{ title: 'Intro', depth: 0, page: 1 }] }),
-      readZip: () => Promise.resolve([]),
-      newZip: () => Promise.resolve(null),
+          ? Promise.resolve(err(new NoemaError('internal.unexpected', 'broken')))
+          : Promise.resolve(ok({ pageCount: 12, pages: ['Hello   world'], outline: [{ title: 'Intro', depth: 0, page: 1 }] })),
+      readZip: () => Promise.resolve(ok([])),
+      newZip: () => Promise.resolve(ok(null)),
     }),
   });
   const P = createSourcePlan({ curriculum: () => fakeCurriculum([]).api, world: W.world, clock: fixedClock });

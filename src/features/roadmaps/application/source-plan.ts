@@ -30,7 +30,7 @@ import {
   type SourcePlanResult,
 } from '../domain/source-plan.ts';
 import { textsOr, type Translate } from '../domain/texts.ts';
-import { failure, refusal, type ServiceDeps } from './services.ts';
+import { failure, must, refusal, type ServiceDeps } from './services.ts';
 
 /** A file of the material as the page gives it (a File; `hint`: its path in a zip). */
 export type MaterialFile = Blob & MaterialLike & { name: string };
@@ -66,17 +66,16 @@ export function createSourcePlan(deps: ServiceDeps) {
       };
       onLog(`(${k + 1}/${list.length}) ${f.name}`);
       if (V && !MEDIA.test(kind)) {
-        try {
-          const x = await V.extract(f, f.name, { maxPages: 3 });
+        const r = await V.extract(f, f.name, { maxPages: 3 });
+        if (r.ok) {
+          const x = r.value;
           it.paged = kind === 'pdf';
           it.pages = x.pageCount || (x.pages ?? []).length || 0;
           it.outline = (x.outline ?? [])
             .slice(0, 150)
             .map(o => ({ title: (o.title ?? '').slice(0, 160), depth: o.depth || 0, page: o.page || null }));
           it.excerpt = (x.pages ?? []).join('\n').replace(/\s+/g, ' ').trim().slice(0, 900);
-        } catch (e) {
-          W.warn('roadmap.sources.inventory', e); // an unreadable file still counts, by its size
-        }
+        } else W.warn('roadmap.sources.inventory', r.error); // an unreadable file still counts, by its size
       }
       out.push(it);
     }
@@ -95,20 +94,22 @@ export function createSourcePlan(deps: ServiceDeps) {
   ): Promise<SourcePlanResult> {
     if (!inv.length) throw refuse('input.invalid', 'roadmap.src.needFiles');
     const L = W.llm();
-    const { data } = await L.json<CheckedDraft>({
-      acc,
-      provider: L.pick(acc, provider),
-      signal,
-      name: 'submit_source_plan',
-      schema: S_SOURCE_PLAN,
-      maxTokens: 16000,
-      system: SOURCE_PLAN_SYSTEM,
-      prompt: prompt(inv, o),
-      validate: d => checkPlan(d, inv),
-      onRepair: e => {
-        onLog('↻ ' + rt('roadmap.fixing', { n: e.length }));
-      },
-    });
+    const { data } = must(
+      await L.json<CheckedDraft>({
+        acc,
+        provider: L.pick(acc, provider),
+        signal,
+        name: 'submit_source_plan',
+        schema: S_SOURCE_PLAN,
+        maxTokens: 16000,
+        system: SOURCE_PLAN_SYSTEM,
+        prompt: prompt(inv, o),
+        validate: d => checkPlan(d, inv),
+        onRepair: e => {
+          onLog('↻ ' + rt('roadmap.fixing', { n: e.length }));
+        },
+      }),
+    );
     return tidy(data, 'ai');
   }
   return Object.freeze({

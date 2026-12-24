@@ -10,19 +10,14 @@
  * The engine's names are the classic scripts' top-level constants (engine/src/10_core.js …): they live in the page's global
  * scope, not on window, so this file reads them by name, and only once the engine has run.
  */
-import { roadmapDialogs, roadmapLogic } from './roadmaps-logic.ts';
+import { roadmapBuilder, roadmapDialogs } from './roadmaps-logic.ts';
+import type { SubjectChoice } from '../features/roadmaps/domain/dialogs.ts';
+import type { Roadmap } from '../features/roadmaps/domain/model.ts';
 import type { Course } from '../features/study/domain/course.ts';
 import type { Chapter, Exercise, Media, MultimediaItem, StudyState, SubjectInfo } from '../features/study/domain/pack.ts';
 import type { SourceRegistry } from '../features/study/domain/course.ts';
 import { cmi5Package, xapiRecord, type RecordDeps, type XapiWriter } from '../features/study/application/learning-record.ts';
-import {
-  levelLadder,
-  nextStep,
-  stepLock,
-  type StepRoadmap,
-  type StepRoadmaps,
-  type SubjectStep,
-} from '../features/study/domain/roadmap-step.ts';
+import { levelLadder, nextStep, stepLock, type StepRoadmaps, type SubjectStep } from '../features/study/domain/roadmap-step.ts';
 import { NoemaConfirmBox, NoemaFocusClock } from '../features/study/ui/frame-bits.ts';
 import type { AiPort, TutorPort } from '../features/study/ui/parts.ts';
 import type { MenuEntry, StudyEventType, StudyHost } from '../features/study/ui/host.ts';
@@ -93,11 +88,6 @@ interface Globals {
     catalog: { blockIds(b: readonly unknown[]): readonly string[]; trapId(p: unknown): string };
     study: { models: { current(): { levels?: Record<string, { level?: string } | undefined> }; refit(last: unknown): Promise<never> } };
   };
-  NoemaCurriculum?: StepGlobals & { PASS?: number };
-  NoemaCurMap?: {
-    attachDialog?(acc: string, o: { subject: unknown; onDone: () => void }): void;
-    nodeInfo?(acc: string, node: unknown): { c: { title?: string; goal?: string }; st?: { mastered?: boolean } } | null;
-  };
   NoemaSrcFiles?: {
     put(acc: string, sid: string, k: string, f: File): Promise<void>;
     get(acc: string, sid: string, k: string): Promise<{ blob: Blob; name: string; type: string } | null>;
@@ -112,13 +102,6 @@ interface Globals {
   NoemaArt?: { mascot(m: string): string };
   NoemaThemes?: { current(): string; tutor?(): { pl?: boolean } | undefined };
   SOURCES?: SourceRegistry | null;
-}
-interface StepGlobals {
-  stepsOf?(acc: string, subject: string): SubjectStep[];
-  statuses(acc: string, c: StepRoadmap): Readonly<Record<string, { open?: boolean; mastered?: boolean; parents?: string[] } | undefined>>;
-  order(c: StepRoadmap): string[];
-  nextUp(acc: string, c: StepRoadmap): string[];
-  shownNode(c: StepRoadmap, id: string): { title: string };
 }
 interface SearchRound {
   i: number;
@@ -142,16 +125,17 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
   const node = (): { id: string; node: string } | null => N.node as { id: string; node: string } | null;
   /** the Roadmaps as the rules read them (null: none on the page) */
   const roadmaps = (): StepRoadmaps | null => {
-    const CU = roadmapLogic<Globals['NoemaCurriculum']>(win, 'curriculum');
-    if (!CU?.stepsOf || !ACCOUNT.id) return null;
+    const CU = roadmapBuilder(win);
+    if (!CU || !ACCOUNT.id) return null;
     const acc = ACCOUNT.id;
-    return {
-      stepsOf: s => CU.stepsOf?.(acc, s) ?? [],
+    const R: StepRoadmaps<Roadmap> = {
+      stepsOf: s => CU.stepsOf(acc, s),
       statuses: c => CU.statuses(acc, c),
       order: c => CU.order(c),
       nextUp: c => CU.nextUp(acc, c),
-      titleOf: (c, id) => CU.shownNode(c, id).title,
+      titleOf: (c, id) => CU.shownNode(c, id)?.title ?? '',
     };
+    return R;
   };
   /** the Roadmap step this subject is attached to (its first), or null */
   const stepAt = (): SubjectStep | null => roadmaps()?.stepsOf(SUBJ.id)[0] ?? null;
@@ -164,11 +148,13 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
       return null;
     }
   };
-  const subjectMeta = async (): Promise<unknown> =>
-    ((await N.subjectsFor?.(ACCOUNT.id)) ?? []).find(x => x.id === SUBJ.id) ?? {
+  const subjectMeta = async (): Promise<SubjectChoice> => {
+    const s = ((await N.subjectsFor?.(ACCOUNT.id)) ?? []).find(x => x.id === SUBJ.id) ?? {
       ...SUBJ,
       origin: (N.subjectMeta as { origin?: string } | null)?.origin,
     };
+    return { ...s, title: s.title ?? s.id };
+  };
   const L = (k: string): string => shell.L(k);
   const recordDeps: RecordDeps = {
     writer: () => G().NoemaXAPI ?? null,
@@ -223,18 +209,18 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
   const call = (name: string, ...a: unknown[]): unknown => (N[name] as ((...x: unknown[]) => unknown) | undefined)?.(...a);
   /** what the other areas add to the subject's ⋮: the Roadmap, editing, the author, the engines, sharing, the exports */
   function subjectActions(): (MenuEntry | null)[] {
-    const CM = roadmapDialogs<Globals['NoemaCurMap']>(win),
+    const CM = roadmapDialogs(win),
       at = node(),
       X = !!G().NoemaXAPI;
     return [
       at ? { label: L('openMap'), icon: 'map', run: () => call('curriculumMap', at.id, at.node) } : null,
-      CM?.attachDialog
+      CM
         ? {
             label: at ? L('otherStation') : L('putOnMap'),
             sub: L('putOnMapSub'),
             icon: 'path',
             run: later(async () => {
-              CM.attachDialog?.(ACCOUNT.id, {
+              await CM.attachDialog(ACCOUNT.id, {
                 subject: await subjectMeta(),
                 onDone: () => {
                   location.reload();
@@ -422,14 +408,14 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
       roadmap: {
         station() {
           const at = node(),
-            CM = roadmapDialogs<Globals['NoemaCurMap']>(win);
+            CM = roadmapDialogs(win);
           if (!at || !CM?.nodeInfo) return null;
           const info = CM.nodeInfo(ACCOUNT.id, at);
           if (!info) return null;
           return {
             title: info.c.title || info.c.goal || '',
             mastered: !!info.st?.mastered,
-            pass: roadmapLogic<Globals['NoemaCurriculum']>(win, 'curriculum')?.PASS ?? 0.8,
+            pass: roadmapBuilder(win)?.PASS ?? 0.8,
           };
         },
         openMap: () => {

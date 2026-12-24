@@ -9,7 +9,7 @@ body.ns-on h1,body.ns-on h2,body.ns-on h3{font-family:var(--display);font-weight
 body.ns-on h1{font-size:1.75rem} body.ns-on h2{font-size:1.2rem} body.ns-on h3{font-size:1.05rem}
 [data-m="piglet"] body.ns-on h1{font-size:1.5rem} [data-m="piglet"] body.ns-on h2{font-size:1.05rem}
 [data-m="wolf"] body.ns-on h1,[data-m="wolf"] body.ns-on h2,[data-m="hood"] body.ns-on h1{letter-spacing:.01em}
-body.ns-on :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:10px}
+body.ns-on :focus-visible:where(:not(.noema-ovbox)){outline:2px solid var(--acc);outline-offset:2px;border-radius:10px}
 .ns-muted{color:var(--ink2)} .center{text-align:center}
 .ns-label{display:block;font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-family:var(--font)}
 .ns-h2{margin-top:6px}

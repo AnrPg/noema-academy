@@ -109,7 +109,7 @@ const cur = p => p.evaluate(() => NoemaCurriculum.list(Noema.account?.id || Noem
   await p.click('noema-roadmap-library .cm-new'); await wait(150); await p.click('noema-roadmap-library .cm-newgoal'); await wait(300);
   await p.click('.cg-go'); await wait(150);
   ok(/goal topic/.test(await p.locator('.cg-kstat.bad').last().innerText()), 'Build without a goal → a friendly pointer');
-  ok(await p.locator('.cm-provider').inputValue() === 'claudeapp' && /Claude app/.test(await p.locator('.cm-aichip').innerText()), 'a cloud account: the Claude app (your Claude plan) is preselected (“Built by Claude app ▾”)');
+  ok(await p.locator('.cm-provider').inputValue() === 'claudeapp' && /Claude app/.test(await p.locator('.cm-aichip').innerText()), 'a cloud account: the Claude app (your Claude plan) is preselected (“Built with: Claude app ▾”)');
   await p.click('.cm-aichip');
   ok(await p.locator('.cm-appinfo').isVisible(), 'the chip opens the picker, the Claude app explained');
   await p.selectOption('.cm-provider', 'auto');

@@ -125,6 +125,7 @@ export class NoemaRoadmapSettings extends RoadmapDialog {
           n: Object.keys(c.nodes).length,
           date: c.created ? this.i18n.format.date(c.created, { year: 'numeric', month: 'numeric', day: 'numeric' }) : '',
         }),
+        this.t('roadmap.map.set.dialogName', { title: c.title || c.goal || '' }),
       )}
       <div class="noema-form">
         <label class="cg-field"
