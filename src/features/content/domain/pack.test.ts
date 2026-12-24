@@ -1,4 +1,4 @@
-/* noema-lite — the pack check: its exercise types and blocks are the contract's, the contract is checked first, and what a
+/* noema-academy — the pack check: its exercise types and blocks are the contract's, the contract is checked first, and what a
    contract cannot say (ids, sections, pictures, the quantity rules, the languages) is checked after it. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

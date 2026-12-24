@@ -98,7 +98,7 @@ const cur = p => p.evaluate(() => NoemaCurriculum.list(Noema.account?.id || Noem
   let cfg = '';
   const srv = await start({ port: 0, staticDir: path.join(ROOT, 'dist', 'site'), configOverride: () => cfg });
   BASE = `http://localhost:${srv.address().port}`;
-  cfg = `window.NOEMA_CONFIG = { appName: 'noema-lite', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', anthropicBase: '${ABASE}', geminiBase: '${ABASE}/v1beta', askSubjectOnStart: true, onboarding: false, shell: false };`;
+  cfg = `window.NOEMA_CONFIG = { appName: 'noema-academy', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', anthropicBase: '${ABASE}', geminiBase: '${ABASE}/v1beta', askSubjectOnStart: true, onboarding: false, shell: false };`;
   const browser = await chromium.launch();
 
   console.log('— build a curriculum with Claude (4 agents)');

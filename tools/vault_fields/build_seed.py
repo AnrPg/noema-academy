@@ -28,7 +28,7 @@ MIN_LINKS = 12  # Wikipedia editions a discipline has: drops the obscure ones (n
 def sparql(query):
     url = 'https://query.wikidata.org/sparql?' + urllib.parse.urlencode({'query': query})
     out = subprocess.run(['curl', '-sS', '-m', '180', '-H', 'Accept: application/sparql-results+json', '-A',
-                          'noema-lite-vault-fields/1.0 (https://github.com/AnrPg/noema-lite)', url],
+                          'noema-academy-vault-fields/1.0 (https://github.com/AnrPg/noema-academy)', url],
                          check=True, capture_output=True).stdout
     return json.loads(out)['results']['bindings']
 

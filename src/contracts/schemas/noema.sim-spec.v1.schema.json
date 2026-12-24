@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://noema-lite.netlify.app/schemas/noema.sim-spec.v1.schema.json",
+  "$id": "https://noema-academy.com/schemas/noema.sim-spec.v1.schema.json",
   "title": "spec",
   "description": "A declarative simulation (runtime sim-spec@1, docs/INTERACTIVE.md §12): activities/<id>/spec.json. This schema states the SHAPE that checkSimSpec (src/features/content/domain/activities/simspec.ts) enforces (fields, types, enums, limits). What a schema cannot say stays with those validators: every expression parses in the expression language with only the declared names (docs/INTERACTIVE_SIMEXPR.md), names are unique and not reserved, min < max and min <= default <= max, a log scale has min > 0, every key is in every string table, the netlist, bindings and bench refer to real parts (circuit-mna@1), the spec is at most 64 KB. Titles are keys of the authoring UI's labels (engine.author.f.<title> in i18n/engine/en.arb). 'x-noema' marks a field for the authoring UI: 'expr' (an expression), 'key' (a key of the string tables), 'name' (a new name). tests/activity_author.js checks this schema against the reference specs and the parity cases of tests/activities.js.",
   "type": "object",

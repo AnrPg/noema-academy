@@ -30,7 +30,7 @@ export interface RemediationPlan {
   readonly llm: boolean;
 }
 
-/** Where each card finds its material in a noema-lite pack (E §8). */
+/** Where each card finds its material in a noema-academy pack (E §8). */
 export const CARD_SOURCES: Readonly<Record<string, readonly MaterialKind[]>> = Object.freeze({
   contrastive_pair: ['table', 'neighbour'],
   minimal_pair: ['neighbour', 'exercise'],

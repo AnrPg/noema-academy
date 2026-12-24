@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://noema-lite.netlify.app/schemas/noema.glossary.v1.schema.json",
-  "title": "noema-lite glossary, acronyms and ontology of a pack (noema.glossary v1)",
+  "$id": "https://noema-academy.com/schemas/noema.glossary.v1.schema.json",
+  "title": "noema-academy glossary, acronyms and ontology of a pack (noema.glossary v1)",
   "description": "A subject's glossary.json (→ pack.glossary): one card per term, acronym and symbol its lessons use, each with its summary, its whole explanation, an acronym's expansion and parts, and drills; and its ontology.json (→ pack.ontology, $defs/ontology): the map of the field — every card a node, broader ideas of the field as extra nodes, typed relations between them. What a schema cannot say (every term and acronym of the lessons has a card, every part of an acronym is explained, every card is in the ontology…) is checked by checkGlossary (src/features/content/domain/glossary.ts). tools/CONTENT_SPEC.md Q11, docs/GLOSSARY.md.",
   "type": "object",
   "required": ["entries"],

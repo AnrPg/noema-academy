@@ -1,6 +1,6 @@
 # Handoff: bookmarks, multimedia and animations (branch `claude/project-thread-mtmsbt`)
 
-Paused on 2026-12-16 at the owner's request. This note lets an agent who has never seen noema-lite finish the work
+Paused on 2026-12-16 at the owner's request. This note lets an agent who has never seen noema-academy finish the work
 exactly as planned. Read `README.md` (layout, commands) and `CLAUDE.md` first. Nothing here touches language courses,
 so `docs/LANGUAGE_RULES.md` does not apply unless you go into `library/languages/` or `engine/lang*`.
 
@@ -14,7 +14,7 @@ so `docs/LANGUAGE_RULES.md` does not apply unless you go into `library/languages
 > skill for llm agent to search for relevant videos (preferably youtube) or other multimedia and insert it in the
 > lesson, if it helps, but should consider this option in every lesson
 
-Deliverable: one pull request from this branch into `main` of `AnrPg/noema-lite`.
+Deliverable: one pull request from this branch into `main` of `AnrPg/noema-academy`.
 
 ## 2. App background you need
 

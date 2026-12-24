@@ -153,20 +153,20 @@ try:
     fu = WD.plan_facades(out)
     ok(not any(x.component == 'demo-course-core' for x in fu), 'facade plan: drafts Weblate already approved (in <locale>.json) are not sent again')
     ph = [x for x in fu if x.component == 'phenomena-ar']
-    ok(len(ph) == 1 and ph[0].keys == 1 and ph[0].project == 'noema-lite-courses' and ph[0].repo_file == 'weblate-facades/_phenomena/ar/el.json',
-       'facade plan: project noema-lite-courses, slug from INDEX.json, the translation found by its file')
+    ok(len(ph) == 1 and ph[0].keys == 1 and ph[0].project == 'noema-academy-courses' and ph[0].repo_file == 'weblate-facades/_phenomena/ar/el.json',
+       'facade plan: project noema-academy-courses, slug from INDEX.json, the translation found by its file')
     sent = []
 
     class FakeApi(WD.Api):
         def _req(self, method, url, data=None, headers=None):
             sent.append((method, url, data, headers))
-            if method == 'GET': return {'results': [{'filename': 'i18n/engine/el.arb', 'url': 'https://w.example/api/translations/noema-lite/engine/el/'}], 'next': None}
+            if method == 'GET': return {'results': [{'filename': 'i18n/engine/el.arb', 'url': 'https://w.example/api/translations/noema-academy/engine/el/'}], 'next': None}
             return {'accepted': 2, 'skipped': 0, 'not_found': 0, 'total': 2}
     fa = FakeApi('https://w.example', 'wlu_SECRET')
     logs = []
     res = WD.run_uploads(fa, [u, next(x for x in ups if x.locale == 'ru')] if any(x.locale == 'ru' for x in ups) else [u], log=logs.append)
     post = [s for s in sent if s[0] == 'POST'][0]
-    ok(post[1] == 'https://w.example/api/translations/noema-lite/engine/el/file/', 'POST /api/translations/<project>/<component>/<language>/file/')
+    ok(post[1] == 'https://w.example/api/translations/noema-academy/engine/el/file/', 'POST /api/translations/<project>/<component>/<language>/file/')
     ok(b'name="method"\r\n\r\nfuzzy' in post[2] and b'name="conflicts"\r\n\r\nignore' in post[2] and b'filename="el.arb"' in post[2] and u.content in post[2],
        'multipart: method=fuzzy ("needs editing"), conflicts=ignore (never overwrite a translation), the ARB file')
     ok(not any('wlu_SECRET' in line for line in logs), 'the token is never printed')
@@ -191,7 +191,7 @@ try:
         ui = plan[0]; names = [c['slug'] for c in ui['components']]
         dirs = sorted(d for d in os.listdir(os.path.join(ROOT, 'i18n')) if os.path.exists(os.path.join(ROOT, 'i18n', d, 'en.arb')))
         ok(sorted(n for n in names if n != 'glossary') == dirs and names[0] == 'core', 'one ARB component per i18n/<component>/en.arb; core first')
-        ok(all(c['repo'] == 'weblate://noema-lite/core' for c in ui['components'][1:]), 'the others link to core (one clone, one pull request)')
+        ok(all(c['repo'] == 'weblate://noema-academy/core' for c in ui['components'][1:]), 'the others link to core (one clone, one pull request)')
         c0 = ui['components'][0]
         ok(c0['push_branch'] == 'weblate-translations' and c0['branch'] == 'main' and c0['push_branch'] != c0['branch'] and c0['vcs'] == 'github',
            'GitHub pull requests from weblate-translations — never a push to main')
@@ -200,7 +200,7 @@ try:
         ok('agreement' not in c0, 'no contributor agreement while the CLA is a draft')
         ok(cfg['ui']['project']['commit_policy'] == 30 and cfg['courses']['project']['commit_policy'] == 30, 'both projects: only approved translations are committed')
         g = next((c for c in ui['components'] if c['slug'] == 'glossary'), None)
-        ok(g and g['repo'] == 'weblate://noema-lite/core' and g['is_glossary'] and not any('glossary' in n for n in ui['notes']),
+        ok(g and g['repo'] == 'weblate://noema-academy/core' and g['is_glossary'] and not any('glossary' in n for n in ui['notes']),
            'the glossary component (CSV source,target,developer_comments) is planned, linked to core')
         with open(f'{i18n}/glossary/el.csv', 'w', encoding='utf-8') as fh: fh.write('source,target,description\n"step","σταθμός","One stop"\n')
         ui2 = WS.desired(cfg, repo)[0]

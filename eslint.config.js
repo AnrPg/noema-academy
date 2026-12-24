@@ -1,4 +1,4 @@
-/* noema-lite — ESLint (flat config): npm run lint covers the whole repo.
+/* noema-academy — ESLint (flat config): npm run lint covers the whole repo.
    · src/**: typescript-eslint strict-type-checked + the dependency rule of the architecture (eslint-plugin-boundaries,
      docs/ARCHITECTURE.md), no empty catch, and no DOM / network / storage / clock in the pure layers.
    · the older JavaScript (engine/, tools/, tests/, cloud/, skill/): parsed only (syntax errors fail the lint), no style rules;

@@ -1,4 +1,4 @@
-/* noema-lite — 文A language help for students who study in a language that is not their own (docs/BRIDGE.md): the use cases.
+/* noema-academy — 文A language help for students who study in a language that is not their own (docs/BRIDGE.md): the use cases.
    A bridge is a sidecar of one subject pack for one language pair (from the language the learner reads into their native
    language); the pack itself never changes.
      · where bridges come from: the library (library/subjects/<id>/bridge.<native>.js, listed in the registry as bridgeLocales)

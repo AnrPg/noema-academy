@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* noema-lite — run the format migrations (src/contracts/migrations) over every data file of the repository
+/* noema-academy — run the format migrations (src/contracts/migrations) over every data file of the repository
    (src/contracts/repo.ts lists them) and prove nothing was lost: for every file the counts of what it holds (chapters,
    sections, blocks, exercises, cards, playbooks, sources, media, translations, words, sentences …) are the same before
    and after, and the migrated file satisfies its contract. A built pack's pack.js beside its pack.json is migrated with it.

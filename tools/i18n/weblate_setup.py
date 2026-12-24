@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Weblate projects, components and add-ons for noema-lite from weblate/components.yaml (docs/i18n.md §9.2).
+"""Weblate projects, components and add-ons for noema-academy from weblate/components.yaml (docs/i18n.md §9.2).
 
   python3 tools/i18n/weblate_setup.py plan  [--facades DIR]            what the instance should have (no network)
   python3 tools/i18n/weblate_setup.py apply [--facades DIR] [--apply]  compare with the instance and fix it
@@ -9,7 +9,7 @@
 
 apply   idempotent: creates a missing project / component / add-on, PATCHes the fields that differ, never deletes.
         The first UI component (`main_component`, core) holds the Git repository; the others and the glossary link to it
-        (weblate://noema-lite/core), so the instance keeps ONE clone, ONE push branch and ONE pull request.
+        (weblate://noema-academy/core), so the instance keeps ONE clone, ONE push branch and ONE pull request.
         The language-course project is planned from the exchange tree's INDEX.json (--facades DIR: the folder
         `weblate-facades` of a checkout of the exchange branch; tools/i18n/weblate_facades.py export) and skipped without it.
         Refuses --apply while the GitHub owner is the placeholder OWNER. Sets the contributor agreement only from a
@@ -256,7 +256,7 @@ WEBHOOK = """GitHub → Weblate (so Weblate pulls as soon as main or the exchang
     Secret        (leave empty: Weblate's generic GitHub hook does not verify it)
     Events        Just the push event
   Weblate matches the delivery to components whose repository URL is EXACTLY the one in the payload: keep the components'
-  repository as the SSH URL git@github.com:OWNER/noema-lite.git (weblate/components.yaml), and keep the project setting
+  repository as the SSH URL git@github.com:OWNER/noema-academy.git (weblate/components.yaml), and keep the project setting
   "Enable hooks" on. Check: Settings → Webhooks → Recent deliveries shows 200/202 with "match_status".
   Weblate → GitHub needs no webhook: it pushes the branch weblate-translations with its SSH key (a deploy key with write
   access) and opens / updates the pull request with WEBLATE_GITHUB_TOKEN."""

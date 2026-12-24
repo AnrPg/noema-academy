@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a subject folder and build its package for noema-lite.
+"""Validate a subject folder and build its package for noema-academy.
   python3 make_pack.py SUBJECT_DIR [OUT_DIR]
     → OUT_DIR/<id>.noema.zip   THE PACKAGE: pack.json + sources/<every original file> + activities/<id>/item.h5p (each H5P
                                activity's package)  (default OUT_DIR: /mnt/user-data/outputs or .)

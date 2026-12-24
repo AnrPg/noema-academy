@@ -1,4 +1,4 @@
-/* noema-lite — adversarial QA (docs/ANSWER_LEAKS.md §4): examinees with no knowledge of the subject, simple algorithms
+/* noema-academy — adversarial QA (docs/ANSWER_LEAKS.md §4): examinees with no knowledge of the subject, simple algorithms
    with no LLM, take every question of a pack's bank and we measure how far above chance their surface strategy gets.
    A bot's advantage L = P(bot) − P(chance), in percentage points, with a one-sided z test and Holm's correction over the
    bots of a bank; bands (leak_rules.ts LEAKS.bands): <= 3 low, <= 7 watch, <= 12 review, above high. Each language of the

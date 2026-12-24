@@ -16,14 +16,14 @@ Note: anyone who has the website address can open the shared study material (not
 ## 1. GitHub (private repository) — with GitHub Desktop
 1. Create a free account at https://github.com (skip if you have one).
 2. Install **GitHub Desktop**: https://desktop.github.com → sign in.
-3. *File → Add Local Repository…* → choose `Documents/MyApps/noema-lite` (Claude already initialised it and made the first commit).
+3. *File → Add Local Repository…* → choose `Documents/MyApps/noema-academy` (Claude already initialised it and made the first commit).
 4. Click **Publish repository** → keep **“Keep this code private”** ticked → Publish.
 5. From now on: when Claude has made changes, open GitHub Desktop → **Push origin**. (Claude commits; you push.)
 
 ## 2. Supabase (accounts + sync)
 
 How devices stay in sync without overwriting each other (version-checked saves, combining, one device at a time): [docs/SYNC.md](../docs/SYNC.md).
-1. https://supabase.com → *Start your project* → sign in with GitHub → **New project** (name `noema-lite`, region *Frankfurt (eu-central-1)*, generate a DB password and store it in your password manager).
+1. https://supabase.com → *Start your project* → sign in with GitHub → **New project** (name `noema-academy`, region *Frankfurt (eu-central-1)*, generate a DB password and store it in your password manager).
 2. When ready: left menu **SQL Editor** → *New query* → paste the whole content of `cloud/supabase.sql` → **Run**.
    The last result lists the 10 `noema_` tables with `rls_enabled = true` (plus the storage buckets `noema-private`, `noema-public`, `noema-shared`). The script is idempotent: run it again after every update of the file.
    Then in the app: ⚙️ → Cloud → 🩺 **Check the cloud connection** — 9 ✅ means everything works (or `node tests/live_cloud.js`).
@@ -48,11 +48,11 @@ so it needs no JWT key, no environment variable and no Netlify setting. Details 
 
 ## 3. Netlify (the website)
 1. https://app.netlify.com → sign up with GitHub.
-2. **Add new site → Import an existing project → GitHub** → authorise → pick `noema-lite`.
+2. **Add new site → Import an existing project → GitHub** → authorise → pick `noema-academy`.
 3. Netlify reads `netlify.toml` automatically (build `python3 tools/build.py site --no-validate`, publish `dist/site`,
    functions `dist/functions` → `/mcp` the Claude connector and `/api/img` the picture fetcher) → **Deploy**.
    No environment variables are needed. Netlify **Identity** is not used (accounts live in Supabase) — leave it off.
-4. *Site configuration → Change site name* → e.g. `noema-lite` → your app is at `https://noema-lite.netlify.app` (if the name is taken, e.g. `noema-lite-anr`).
+4. *Site configuration → Change site name* → e.g. `noema-academy` → your app is at `https://noema-academy.com` (if the name is taken, e.g. `noema-academy-anr`).
 5. Back in Supabase: **Authentication → URL Configuration → Site URL** = that address (so confirmation/reset emails link back to it).
 
 ## 4. First sign-in & moving your local progress to the cloud
@@ -62,5 +62,5 @@ so it needs no JWT key, no environment variable and no Netlify setting. Details 
 3. Your Gemini key: account menu → ⚙️ Settings once; it then syncs privately to all your devices.
 
 ## Database backup to the cloud
-`python3 tools/db_sync.py` refreshes `data/noema-lite.db`. Upload it from the app: account menu → ☁️ Cloud → **🗄️ Upload database backup**.
+`python3 tools/db_sync.py` refreshes `data/noema-academy.db`. Upload it from the app: account menu → ☁️ Cloud → **🗄️ Upload database backup**.
 It is stored privately at `noema-private/<your-user-id>/db/`.

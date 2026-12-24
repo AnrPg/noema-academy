@@ -1,4 +1,4 @@
-/* noema-lite — the drills of a glossary card, built by code from what the author researched (user rule 2026-12-17, docs/GLOSSARY.md
+/* noema-academy — the drills of a glossary card, built by code from what the author researched (user rule 2026-12-17, docs/GLOSSARY.md
    "The drill kit"). The model writes only what needs research and judgement — the card's summary and explanation, and per card
    a kit: a paraphrase of what it is (gist) and of what it does (does), each with plausible wrong ones of a similar length, an
    example with wrong ones, near terms to choose among and a short cue — and buildDrills writes >= 6 drills per card from it and

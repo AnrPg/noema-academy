@@ -124,7 +124,7 @@ export function stale(r: Pick<RunRecord, 'updated' | 'finished'>, now: number): 
 
 /** the prompt the learner pastes into the new chat */
 export const continuePrompt = (r: Pick<RunRecord, 'run' | 'subject' | 'segments'>, seg: Segment): string =>
-  `Continue my noema-lite run ${r.run} (${r.subject}), segment ${String(seg.n)} of ${String(r.segments.length)}, on ${MODEL_NAME[seg.tier]}: call noema_pipeline with action "resume", run_id "${r.run}" and the model you are.`;
+  `Continue my noema-academy run ${r.run} (${r.subject}), segment ${String(seg.n)} of ${String(r.segments.length)}, on ${MODEL_NAME[seg.tier]}: call noema_pipeline with action "resume", run_id "${r.run}" and the model you are.`;
 
 /** what the learner reads at a stop: the model to pick, that picking it opens a new chat, and the prompt to paste there */
 export function stopText(r: Pick<RunRecord, 'run' | 'subject' | 'segments'>, seg: Segment, done: string): string {

@@ -15,7 +15,7 @@ cp.execFileSync('node', [path.join(ROOT, 'tools/i18n/build.js')], { stdio: 'igno
 function boot({ languages = ['en'], files = [], route = () => J(404, {}) } = {}) {
   const store = {}, ses = {}, sent = [];
   const storage = o => ({ getItem: k => o[k] ?? null, setItem: (k, v) => { o[k] = String(v); }, removeItem: k => { delete o[k]; } });
-  const w = { console: { warn() { }, log() { } }, navigator: { languages, userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/120', maxTouchPoints: 0 }, location: { hostname: 'noema-lite.netlify.app', protocol: 'https:', origin: 'https://noema-lite.netlify.app' },
+  const w = { console: { warn() { }, log() { } }, navigator: { languages, userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/120', maxTouchPoints: 0 }, location: { hostname: 'noema-academy.com', protocol: 'https:', origin: 'https://noema-academy.com' },
     localStorage: storage(store), sessionStorage: storage(ses), document: { visibilityState: 'visible', addEventListener() { } }, addEventListener() { }, dispatchEvent() { }, CustomEvent: class { },
     Intl, Promise, Date, Array, Object, JSON, Math, String, Number, Map, Set, Error, TypeError, Blob, Response, Request, Headers, TextDecoder, TextEncoder, URL, URLSearchParams,
     encodeURIComponent, decodeURIComponent, setTimeout: f => { f(); return 0; }, clearTimeout() { }, setInterval() { return 0; } };
@@ -133,7 +133,7 @@ function contract(w, e, what, enParams) {
   ai = () => new Response('', { status: 500 }); contract(w3, await catch_(CL.api('k', '/v1/models', { retries: 0 })), 'an empty failure (claude.js)');
   ai = () => new TypeError('Failed to fetch'); contract(w3, await catch_(CL.api('k', '/v1/models', { retries: 0 })), 'Claude unreachable (claude.js)');
   ai = () => new Response('the picture host answered 404', { status: 502, headers: { 'x-error-code': 'img.upstream', 'x-error-params': encodeURIComponent('{"status":404}') } });
-  w3.NOEMA_CONFIG.siteUrl = 'https://noema-lite.netlify.app'; w3.NoemaImgLib = null;
+  w3.NOEMA_CONFIG.siteUrl = 'https://noema-academy.com'; w3.NoemaImgLib = null;
   e = await catch_(CL.webImage('https://pics.example.org/a.png')); contract(w3, e, 'a picture through an older /api/img (plain text + headers)', { detail: 'the picture host answered 404' });
   ok(e.message === 'Could not download the picture: the picture host answered 404' && /404/.test(e.params.detail) && /[а-я]/.test(e.params.detail), 'the inner reason is kept in English for Claude and translated for the learner: ' + w3.NoemaI18n.err(e));
   ai = () => J(415, { error: { code: 'img.no_main_picture', params: {}, message: 'this page has no main picture — give the image file url' } });
@@ -150,14 +150,14 @@ function contract(w, e, what, enParams) {
 
   console.log('the picture service (cloud/img/proxy.mjs): JSON for new clients, the old text for the others');
   const proxy = await import(require('url').pathToFileURL(path.join(ROOT, 'cloud/img/proxy.mjs')).href);
-  const req = (q, headers = {}) => proxy.default(new Request('https://noema-lite.netlify.app/api/img' + q, { headers: { origin: 'https://noema-lite.netlify.app', ...headers } }));
+  const req = (q, headers = {}) => proxy.default(new Request('https://noema-academy.com/api/img' + q, { headers: { origin: 'https://noema-academy.com', ...headers } }));
   let r = await req('?url=http://127.0.0.1/x.png');
   ok(r.status === 400 && await r.text() === 'this address is not allowed' && r.headers.get('x-error-code') === 'img.blocked', 'plain text as before (+ x-error-code)');
   r = await req('?url=http://127.0.0.1/x.png', { accept: 'image/*, application/json;q=0.5' }); const jb = await r.json();
   ok(r.status === 400 && jb.error.code === 'img.blocked' && jb.error.message === 'this address is not allowed' && jb.error.params && typeof jb.error.params === 'object', 'JSON: { error: { code, params, message } }');
-  r = await proxy.default(new Request('https://noema-lite.netlify.app/api/imgsearch', { headers: { origin: 'https://noema-lite.netlify.app', accept: 'application/json' } }));
+  r = await proxy.default(new Request('https://noema-academy.com/api/imgsearch', { headers: { origin: 'https://noema-academy.com', accept: 'application/json' } }));
   ok((await r.json()).error.code === 'img.no_query', 'image search without words → img.no_query');
-  r = await proxy.default(new Request('https://noema-lite.netlify.app/api/img?url=x', { headers: { origin: 'https://evil.example', accept: 'application/json' } }));
+  r = await proxy.default(new Request('https://noema-academy.com/api/img?url=x', { headers: { origin: 'https://evil.example', accept: 'application/json' } }));
   const ev = await r.json(); ok(r.status === 403 && ev.error.code === 'img.origin', 'other websites → img.origin');
   ok(w.NoemaI18n.t('err.' + ev.error.code, ev.error.params, 'en') === ev.error.message, 'the English catalog text equals the proxy’s message');
 

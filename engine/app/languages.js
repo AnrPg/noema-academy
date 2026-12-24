@@ -1,4 +1,4 @@
-/* noema-lite — the language courses: which ones there are, the languages the learner studies (D21), a course's data, the Languages tab, a course at start (docs/LANGUAGES.md).
+/* noema-academy — the language courses: which ones there are, the languages the learner studies (D21), a course's data, the Languages tab, a course at start (docs/LANGUAGES.md).
    An area of the app on the shell (build/ui.js: window.Noema, window.NoemaShell; docs/ARCHITECTURE.md §6.3): it adds its
    parts to Noema, its pages to the frame (NoemaShell.registerPage) and its steps of the start to Noema.boot. Whatever
    another area needs of it goes through Noema.app (APP). */
@@ -160,7 +160,7 @@
       studying: () => langCourses(KV.acc).map(m => ({ m, p: LS().progress(KV.acc, m) })).filter(x => x.p.started).map(({ m, p }) => ({ id: m.courseId, title: m.title, languages: p.langs, words: p.words })) });
     addEventListener('hashchange', () => {   // leaving a course: the frame's own pages again; a subject's page: that subject is the one a reload reopens
       const hs = location.hash || '#/', inCourse = /^#\/lang\/[^/]+/.test(hs);
-      if (!inCourse) { document.body.classList.remove('lx-frame'); window.NoemaLangUI?.prod?.closeLangTutor?.(); document.querySelector('.lx-pop')?.remove(); if (window.NoemaLangUI?.FR?.on) document.title = CFG.appName || 'noema-lite'; }
+      if (!inCourse) { document.body.classList.remove('lx-frame'); window.NoemaLangUI?.prod?.closeLangTutor?.(); document.querySelector('.lx-pop')?.remove(); if (window.NoemaLangUI?.FR?.on) document.title = CFG.appName || 'noema-academy'; }
       const k = hs.replace(/^#\/?/, '').split('/')[0];
       if (NoemaShell.isSubjectPage?.(k) && NoemaShell.engine && Noema.subject?.id && Noema.subject.kind !== 'language' && KV.acc) Noema.setCurrent(KV.acc, Noema.subject.id);
     });

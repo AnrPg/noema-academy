@@ -193,7 +193,7 @@ test('records: the origin, the section of an exercise and the title state surviv
   assert.equal(fromRecord({ ...r, titleSource: 'user' }).titledLen, 1e9);
   assert.equal(toRecord({ ...cv, ctx: null }, () => null).context?.type, 'course');
   assert.equal(otherApp({ meta: { app: 'meletee' } }), 'Meletee');
-  assert.equal(otherApp({ meta: { app: 'noema-lite' } }), null);
+  assert.equal(otherApp({ meta: { app: 'noema-academy' } }), null);
   const i18n = fakeI18n({ 'engine.cv.mode_explain': 'Explanation', 'loader.convo.mode.teachBack': 'Teach-back' });
   assert.equal(modeName('explain', i18n), 'Explanation');
   assert.equal(modeName('teach-back', i18n), 'Teach-back');
@@ -261,7 +261,7 @@ test('the Markdown export starts with the lessons and never shows the hidden sta
     tutorName: 'Ada',
     tutorAvatar: '🦉',
     profile: 'P',
-    source: 'noema-lite',
+    source: 'noema-academy',
     modeName: m => m ?? '',
   });
   assert.ok(md.indexOf('📌 Lessons learned') < md.indexOf('🧑 You'));

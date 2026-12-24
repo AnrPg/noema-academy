@@ -219,7 +219,7 @@ export interface Api {
 }
 
 const INSTRUCTIONS =
-  'noema-api: every tool is an operation of the noema-lite registry. Call noema_ops_search to find one and noema_ops_describe ' +
+  'noema-api: every tool is an operation of the noema-academy registry. Call noema_ops_search to find one and noema_ops_describe ' +
   'for its schemas; each answer carries data, reasons, nextActions and a receipt.';
 
 /** The erasure's platform step over a memory job store (Postgres runs it in inst.erase_step). */

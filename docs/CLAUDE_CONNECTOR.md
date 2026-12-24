@@ -1,28 +1,28 @@
 # Create subjects (and curricula) with Claude — three ways
 
-Every user can turn their own sources into a noema-lite subject with Claude. The app (✨ **Create with
+Every user can turn their own sources into a noema-academy subject with Claude. The app (✨ **Create with
 Claude**) offers two ways, each explained as numbered steps with sub-steps and ⓘ tips, starting from
 creating the account:
 
-| | **A. Here in noema-lite** | **B. In the Claude app or website** |
+| | **A. Here in noema-academy** | **B. In the Claude app or website** |
 |---|---|---|
 | Claude account | Claude **Console** (platform.claude.com) + an **API key** | claude.ai (Free, Pro or Max) |
 | Who pays | pay-as-you-go API credit (a few dollars per subject; live estimate + limit) | the user's Claude plan |
-| The user… | never leaves noema-lite | chats with Claude in Claude's app |
+| The user… | never leaves noema-academy | chats with Claude in Claude's app |
 | Skill | **uploaded automatically** by the app (Skills API, with the user's key) | optional — the connector gives Claude the same toolkit |
 | Result | imported into the picker automatically | saved by the connector → appears in the picker |
 | Code | `engine/claude.js` + `claudeGuide()` in the UI root (src/composition/ui-root.ts) and the areas (engine/app/*.js) | `src/connector` (+ skill zip) — see **The connector's code** below |
 
-Why not "log in with your Claude subscription" inside noema-lite? Anthropic allows subscription logins
+Why not "log in with your Claude subscription" inside noema-academy? Anthropic allows subscription logins
 only in its own apps; third-party apps must use an API key. Way B keeps the subscription inside
-Claude's own app and brings noema-lite **into** Claude instead (connector). Claude does not let other
+Claude's own app and brings noema-academy **into** Claude instead (connector). Claude does not let other
 websites install skills into a claude.ai account, so in way B the skill is an optional manual upload —
 and not needed, because the connector's `noema_get_toolkit` hands Claude the same scripts.
 
 ## A. Inside the app — the user's API key (`engine/claude.js`)
 
 ```
- browser (noema-lite page)                                   Claude API (user's key, CORS)
+ browser (noema-academy page)                                   Claude API (user's key, CORS)
  1. GET /v1/models  ─ check the key, newest Sonnet preselected ─►
  2. GET /downloads/noema-pack-builder.zip → POST /v1/skills (once; new version when the zip changes)
  3. POST /v1/files  ─ each source ─────────────────────────────►
@@ -59,23 +59,23 @@ and not needed, because the connector's `noema_get_toolkit` hands Claude the sam
 ## B. In Claude — connector (+ optional skill)
 
 ```
- user's Claude (claude.ai / Desktop / mobile, own plan)            noema-lite
+ user's Claude (claude.ai / Desktop / mobile, own plan)            noema-academy
  ┌──────────────────────────────────────────┐   toolkit zip     ┌───────────────────────────┐
  │ skill "noema-pack-builder" (optional)    │ ◄──────────────── │ /downloads/…zip (website) │
  │  or noema_get_toolkit → curl + unzip      │                   │                           │
- │ connector "noema-lite" (MCP, OAuth) ─────┼─────────────────► │ /mcp  (Netlify function)  │
+ │ connector "noema-academy" (MCP, OAuth) ─────┼─────────────────► │ /mcp  (Netlify function)  │
  │  noema_start_upload → curl → finish      │                   │  tools noema_*  + prompt  │
  └──────────────────────────────────────────┘                   │        │ user's own token │
             sign-in + consent ─────────────────────────────────►│ Supabase (RLS)            │
             (<site>/oauth/consent, Supabase OAuth 2.1 server)    └───────────────────────────┘
 ```
 
-* **The connector address is the same for everybody:** `https://noema-lite.netlify.app/mcp` (the app
+* **The connector address is the same for everybody:** `https://noema-academy.com/mcp` (the app
   always shows `siteUrl + /mcp`). It lives on the website, so it does not depend on the user's computer
   or operating system. (`http://localhost:5433x/mcp` only ever appeared in the automated tests, which run
   a local copy of the site.)
 * OAuth 2.1 is done by **Supabase Auth's OAuth server**: Claude registers itself (dynamic client
-  registration), the user signs in to noema-lite and approves on `<site>/oauth/consent`, and every tool
+  registration), the user signs in to noema-academy and approves on `<site>/oauth/consent`, and every tool
   call carries the **user's own access token** — row-level security applies exactly as in the app.
   The function holds **no secrets**.
 * Tools: `noema_whoami`, `noema_pipeline` (which content flow this is and its steps in order, each with its check —
@@ -101,7 +101,7 @@ and not needed, because the connector's `noema_get_toolkit` hands Claude the sam
   panel shows: title, summary, learning goals, domains, each chapter's title, teaching goals and coverage — in one
   language, into the same languages as its packs: the whole map after `noema_create_roadmap`, each step with its pack's
   translations; merged and written straight into the Roadmap with a conditional write, plus an inbox entry;
-  docs/CURRICULUM.md §10). Prompt `create_subject` (claude.ai: **+ → noema-lite → Create a noema-lite subject**).
+  docs/CURRICULUM.md §10). Prompt `create_subject` (claude.ai: **+ → noema-academy → Create a noema-academy subject**).
 * **What a tool answer costs the model** (docs/audits/token-usage-2026-12.md): `noema_authoring_guide` without arguments returns
   the index of the contract (every section's id and size); `section` returns one section in the doc's own words, `part` a whole part
   under 120k characters (a bigger one, such as `interactive` at ≈ 0.9M, comes as its index — a client cuts such an answer short).
@@ -122,7 +122,7 @@ and not needed, because the connector's `noema_get_toolkit` hands Claude the sam
   the same call again; `bridge_json` inline only for small files — checked with the app's own `checkBridge` against the pack
   (a translation's bridge only once that translation is saved) and stored at `<uid>/bridges/<pack>.<pair>.json` + its row of
   `noema_bridges`, one per pack × pair). Prompt
-  `language_help` (**+ → noema-lite → Language help for a noema-lite subject**). Any pack language into any other.
+  `language_help` (**+ → noema-academy → Language help for a noema-academy subject**). Any pack language into any other.
   Without the connector: the learner imports the built file with 📥.
 
 ### Large sources: the index of sources (docs/RAG.md)
@@ -181,7 +181,7 @@ The connector runs the app's own code for this (`engine/llm.js`, `curriculum.js`
 `src/connector/engine/sources.ts`), so tasks, checks and results are identical to the in-app agents.
 The Roadmap builder of that list (once `engine/curriculum.js`) is typed code the connector imports now
 (`src/features/roadmaps/application`), handed to the other files as `NoemaCurriculum`.
-In noema-lite: ❓ Help → Set up Claude → **C** (⭐ recommended for curricula — usually the cheapest), and the
+In noema-academy: ❓ Help → Set up Claude → **C** (⭐ recommended for curricula — usually the cheapest), and the
 “💬 Claude app” choice when creating or importing a curriculum.
 
 ## D. A whole language in one prompt (connector + skill)
@@ -193,7 +193,7 @@ learner's account; the app adds the language to the course on every device. Tool
   the complete instructions of the skill `noema-language-builder` specialised for that course and language: the
   playbook's steps in order (docs/NEW_LANGUAGE_PLAYBOOK.md), the batches with the node ids of THIS course, the toolkit
   (`/downloads/noema-language-builder.zip`) and course file links, the checks, the progress file, the upload. With it
-  Claude needs no skill installed. Prompt `add_language` (claude.ai: **+ → noema-lite → Add a language to my course**).
+  Claude needs no skill installed. Prompt `add_language` (claude.ai: **+ → noema-academy → Add a language to my course**).
 * `noema_lang_package_start` (course, language code) → a signed upload URL (2 h) into the learner's private storage
   `langs/<course>.lang-<code>.json` and the exact `curl` command (like `noema_start_upload`).
 * `noema_lang_package_finish` (course, language code) → downloads the file, checks it with the app's own
@@ -211,7 +211,7 @@ learner's rules + the tutor's rules from `skill/noema-tutor/SKILL.md`) → `noem
 sources) → for every teaching reply `noema_tutor_turn` **before it is sent** (the grades and at least 3 new hard,
 varied, non-recall exercises with hidden solutions and rubrics — refused otherwise) → `noema_tutor_session` `exercises`
 (the hidden solutions, for grading) / `resume` (rules + state after a long chat or days later) / `plan_add` / `end`.
-Prompt `tutor` (**+ → noema-lite → Tutor me**). Rows `a:tutor:*` in `noema_kv` (remote-only). Behind the switch
+Prompt `tutor` (**+ → noema-academy → Tutor me**). Rows `a:tutor:*` in `noema_kv` (remote-only). Behind the switch
 `NOEMA_TUTOR_PAYWALL` (off by default): a free trial, then a plan (docs/TUTOR_MODE.md §5).
 
 ## F. Claude as a mirror — the learner's own learning model (plan task LX-MCP)
@@ -279,8 +279,8 @@ network policy must allow these hosts — allow them up front, or every download
 
 | Host | Used by |
 |---|---|
-| `noema-api.4kq.net` (the `supabaseUrl` of `config.js`) | `noema_get_pack_url` (a signed download link of the learner's private storage), `noema_start_upload`, `noema_start_source_upload`, the source-file, translation and `.h5p` upload links of `noema_finish_upload`, `noema_save_translation`, `noema_lang_package_start` |
-| `noema-lite.netlify.app` (the `siteUrl`) | the connector itself (`/mcp`), `noema_get_pack_url` of a library pack, `noema_get_toolkit` (the skill zip), `noema_image_fetch` (`/api/img`) |
+| `auth.noema-academy.com` (the `supabaseUrl` of `config.js`) | `noema_get_pack_url` (a signed download link of the learner's private storage), `noema_start_upload`, `noema_start_source_upload`, the source-file, translation and `.h5p` upload links of `noema_finish_upload`, `noema_save_translation`, `noema_lang_package_start` |
+| `noema-academy.com` (the `siteUrl`) | the connector itself (`/mcp`), `noema_get_pack_url` of a library pack, `noema_get_toolkit` (the skill zip), `noema_image_fetch` (`/api/img`) |
 
 The connector reaches only these two (plus the image hosts `noema_image_search` names). Pictures from the web (`noema_image_fetch`)
 go through `/api/img`, so the sandbox needs no other host for them.
@@ -317,15 +317,15 @@ changed. The connector does not use them yet.
 
 1. **Supabase → Authentication → OAuth Server**: enable the OAuth 2.1 server, turn on **dynamic client
    registration**, set the **authorization path** to `/oauth/consent`.
-   (Site URL under *Authentication → URL Configuration* must be `https://noema-lite.netlify.app`.)
+   (Site URL under *Authentication → URL Configuration* must be `https://noema-academy.com`.)
    If the dashboard asks for asymmetric JWT signing keys (*Project Settings → JWT Keys*), switch to them.
 2. Run `cloud/supabase.sql` again (SQL Editor): it adds the tables `noema_source_files`, `noema_bridges`, `noema_bookmarks`,
    `noema_user_media` and `noema_sagas` (§17, §17c, §18) and moves the old maps `a:srcfiles:*` / `a:bridges` /
    `a:bookmarks` / `a:usermedia:*` into them (§17b, §17c). The connector and the app need them.
 3. Push to GitHub → Netlify builds the website **and** the functions `/mcp` and `/api/img`
    (`netlify.toml` → `[functions]`).
-4. Check: `https://noema-lite.netlify.app/.well-known/oauth-protected-resource/mcp` shows JSON, and
-   `https://noema-lite.netlify.app/mcp` answers `405` to a browser GET (it only speaks POST).
+4. Check: `https://noema-academy.com/.well-known/oauth-protected-resource/mcp` shows JSON, and
+   `https://noema-academy.com/mcp` answers `405` to a browser GET (it only speaks POST).
 
 ## Tests
 * `tests/claude_api.js` — way A against a scripted Claude API: key checks, automatic skill upload,

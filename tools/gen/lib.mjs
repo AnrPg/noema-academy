@@ -1,4 +1,4 @@
-/* noema-lite — generators from the operation registry (docs/adr/011): OpenAPI 3.2, MCP tool definitions, a TypeScript SDK
+/* noema-academy — generators from the operation registry (docs/adr/011): OpenAPI 3.2, MCP tool definitions, a TypeScript SDK
    and Markdown docs. Deterministic: the same registry gives the same bytes (keys in a fixed order, operations by name).
    The registry is TypeScript, so these run with type stripping: npm run gen (node --experimental-strip-types tools/gen/all.mjs). */
 import { defaultRegistry, envelope, httpMethod, httpPath, inputInUrl, mcpName, mcpTool } from '../../src/contracts/operations/index.ts';
@@ -50,14 +50,14 @@ export function openapi(reg = registry()) {
   const scopes = [...new Set(reg.list().flatMap(d => d.authorization.scopes.required))].sort();
   return {
     openapi: '3.2.0',
-    info: { title: 'noema-lite API', version: '1.0.0', description: 'Generated from the operation registry (src/contracts/operations). Do not edit.' },
-    servers: [{ url: 'https://api.noema-lite.app' }],
+    info: { title: 'noema-academy API', version: '1.0.0', description: 'Generated from the operation registry (src/contracts/operations). Do not edit.' },
+    servers: [{ url: 'https://api.noema-academy.com' }],
     paths,
     components: {
       securitySchemes: {
         oauth2: {
           type: 'oauth2',
-          flows: { authorizationCode: { authorizationUrl: 'https://api.noema-lite.app/oauth/authorize', tokenUrl: 'https://api.noema-lite.app/oauth/token', scopes: Object.fromEntries(scopes.map(s => [s, s])) } },
+          flows: { authorizationCode: { authorizationUrl: 'https://api.noema-academy.com/oauth/authorize', tokenUrl: 'https://api.noema-academy.com/oauth/token', scopes: Object.fromEntries(scopes.map(s => [s, s])) } },
         },
       },
       schemas: {
@@ -118,7 +118,7 @@ const camel = n => n.replace(/[._]([a-z])/g, (_, c) => c.toUpperCase());
 
 export function sdkTs(reg = registry()) {
   const L = [
-    '/* noema-lite SDK — generated from the operation registry (tools/gen/sdk-ts.mjs). Do not edit. */',
+    '/* noema-academy SDK — generated from the operation registry (tools/gen/sdk-ts.mjs). Do not edit. */',
     '',
     'export interface Transport {',
     '  call<T>(operation: string, input: unknown, options?: { readonly idempotencyKey?: string }): Promise<T>;',
@@ -143,7 +143,7 @@ export function docs(reg = registry()) {
     byArea.get(a).push(d);
   }
   const files = {};
-  const index = ['# noema-lite operations', '', 'Generated from the operation registry (`src/contracts/operations/`) by `tools/gen/docs.mjs`. Do not edit; run `npm run gen`.', '', '| Area | Operations |', '|---|---|'];
+  const index = ['# noema-academy operations', '', 'Generated from the operation registry (`src/contracts/operations/`) by `tools/gen/docs.mjs`. Do not edit; run `npm run gen`.', '', '| Area | Operations |', '|---|---|'];
   for (const [a, ops] of [...byArea.entries()].sort()) {
     index.push(`| [${AREA_TITLE[a] ?? a}](${a}.md) | ${ops.length} |`);
     const out = [`# ${AREA_TITLE[a] ?? a}`, '', 'Generated from the operation registry. Do not edit.', ''];
@@ -225,7 +225,7 @@ export function asyncapi(events = EVENT_CATALOG) {
   }
   return {
     asyncapi: '3.0.0',
-    info: { title: 'noema-lite events', version: '1.0.0', description: 'The events of noema-api and noema-worker (docs/adr/013): CloudEvents 1.0 envelopes.' },
+    info: { title: 'noema-academy events', version: '1.0.0', description: 'The events of noema-api and noema-worker (docs/adr/013): CloudEvents 1.0 envelopes.' },
     defaultContentType: 'application/cloudevents+json',
     channels,
     operations,

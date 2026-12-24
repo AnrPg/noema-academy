@@ -170,7 +170,7 @@ media] → Opus [blind_solve, review, ontology] → Sonnet [glossary … upload]
 | Mode | Where | What happens at the end of a segment |
 | --- | --- | --- |
 | `stops` | Claude Desktop, claude.ai (a chat cannot pin its model) | `next` prints **STOP — model handoff**. Claude runs `pipeline.py handoff work/<id>` (zips the folder into `work/<id>.handoff.zip`, prints the arguments), calls `noema_pipeline` action `handoff` with them, runs the `curl` it returns (the snapshot goes to the learner's private storage), shows the learner the stop text — which model to pick and a ready-to-paste prompt — and stops. |
-| `subagents` | Claude Code with the plugin | no stop: `next` names the subagent (`noema-lite:<role>`), whose `model:` the plugin pins (`agents/<role>.md`, written by `tools/plugins.py`). |
+| `subagents` | Claude Code with the plugin | no stop: `next` names the subagent (`noema-academy:<role>`), whose `model:` the plugin pins (`agents/<role>.md`, written by `tools/plugins.py`). |
 | `off` | one model throughout, tests | no stop, no role. A `run.json` from before this mode existed counts as `off`. |
 
 Picking another model in an existing claude.ai chat opens a **new chat**, so nothing of the old one carries over: the

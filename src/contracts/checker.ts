@@ -1,4 +1,4 @@
-/* noema-lite — check(id, data) over a set of compiled validators (tools/contracts.mjs writes them: src/contracts/validate.ts
+/* noema-academy — check(id, data) over a set of compiled validators (tools/contracts.mjs writes them: src/contracts/validate.ts
    every contract, src/contracts/validate-start.ts the few the app's page checks at its start). A Result, never an
    exception: an unknown id is an issue. */
 import { word, type AjvError, type ContractIssue } from './messages.ts';

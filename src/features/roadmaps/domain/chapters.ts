@@ -1,4 +1,4 @@
-/* noema-lite — what may change on a step after it is planned or prepared (docs/CURRICULUM.md §2c, §10b):
+/* noema-academy — what may change on a step after it is planned or prepared (docs/CURRICULUM.md §2c, §10b):
      · 📑 chapters added to a step (noema_add_roadmap_chapters, and an upload whose pack has chapters the plan lacks): a pack
        may teach more than its plan because the learner asked for more while it was built. Added chapters go at a named place;
        nothing is removed or reordered, the pack, the prepared state, the links and the other steps never change. Each chapter

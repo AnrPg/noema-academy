@@ -1,4 +1,4 @@
-/* noema-lite — interface languages (first pass: the menus, tabs and back buttons; the course material and the
+/* noema-academy — interface languages (first pass: the menus, tabs and back buttons; the course material and the
    AI conversations keep their own languages). Flat bundles per language; a missing key falls back to English.
    Used by the subject/profile pickers (engine/loader.js, before a subject is open) and by the engine (t(), engine/src/05_i18n.js).
    The language: settings.lang of the account (⚙️ Settings → Display & studying), else the browser's language. */

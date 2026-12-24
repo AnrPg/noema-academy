@@ -1,4 +1,4 @@
-/* noema-lite — Q5d, pictures that constrain the answer (visual.ts; tools/CONTENT_SPEC.md Q5d, user rule 2026-12-20). The real
+/* noema-academy — Q5d, pictures that constrain the answer (visual.ts; tools/CONTENT_SPEC.md Q5d, user rule 2026-12-20). The real
    case: "Τα 20 αμινοξέα κατά χημικό χαρακτήρα", six category boxes in a grid placed to fit, every box covered whole (its name,
    its members, its property) and the learner asked to drag the category names onto them: nothing visible decides which name
    goes where. The good versions keep the categories visible and ask for the members, or draw a structure that means something. */
@@ -19,7 +19,7 @@ const GRID = {
   w: 860,
   h: 760,
   sha: 'aaaa',
-  credit: 'Drawn by noema-lite',
+  credit: 'Drawn by noema-academy',
   license: 'own',
   origin: 'drawn',
   layout: 'arbitrary',

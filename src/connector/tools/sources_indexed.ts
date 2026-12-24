@@ -6,7 +6,7 @@ export const tool: Tool = {
   definition: {
     name: 'noema_sources_indexed',
     description:
-      'List the study sources already indexed on the noema-lite server (books, notes, slides — shared by every account, plus the learner\'s private ones): title, authors, language, pages, chunks, status, whether search is hybrid or lexical only, id and sha256. Call it FIRST whenever the learner attaches or names a source, or asks what the app already "knows": an indexed file needs no extraction or indexing again (compare the sha256), and a book on the topic may already be there to search (noema_source_search) or read (noema_source_read).',
+      'List the study sources already indexed on the noema-academy server (books, notes, slides — shared by every account, plus the learner\'s private ones): title, authors, language, pages, chunks, status, whether search is hybrid or lexical only, id and sha256. Call it FIRST whenever the learner attaches or names a source, or asks what the app already "knows": an indexed file needs no extraction or indexing again (compare the sha256), and a book on the topic may already be there to search (noema_source_search) or read (noema_source_read).',
     inputSchema: {
       type: 'object',
       properties: {

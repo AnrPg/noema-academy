@@ -52,7 +52,7 @@ export function sectionsOf(part: string, text: string): GuideSection[] {
 export function guideIndex(parts: Record<string, string>, only?: string): string {
   const names = only ? [only] : Object.keys(parts);
   const lines = [
-    `The noema-lite content contract, as an index${only ? ` of part "${only}"` : ''}: fetch only what the current step needs — noema_authoring_guide with section "<id>" returns that section in full (the doc's own text); with part "<name>" a whole part when it is under ${String(Math.round(WHOLE_PART_MAX / 1000))}k characters. With the toolkit or the skill the same text is in references/ (scripts/pipeline.py next names each step's doc).`,
+    `The noema-academy content contract, as an index${only ? ` of part "${only}"` : ''}: fetch only what the current step needs — noema_authoring_guide with section "<id>" returns that section in full (the doc's own text); with part "<name>" a whole part when it is under ${String(Math.round(WHOLE_PART_MAX / 1000))}k characters. With the toolkit or the skill the same text is in references/ (scripts/pipeline.py next names each step's doc).`,
   ];
   if (!only)
     lines.push(

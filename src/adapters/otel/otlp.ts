@@ -27,7 +27,7 @@ export const nanos = (ms: number): string => (Math.round(ms) === 0 ? '0' : `${St
 
 const SPAN_KIND: Record<SpanKind, number> = { internal: 1, server: 2, client: 3, producer: 4, consumer: 5 };
 const SEVERITY: Record<LogLevel, number> = { debug: 5, info: 9, warn: 13, error: 17 };
-const SCOPE = { name: 'noema-lite', version: '1' };
+const SCOPE = { name: 'noema-academy', version: '1' };
 
 export interface Resource {
   /** service.name: noema-api, noema-worker */

@@ -1,4 +1,4 @@
-/* noema-lite — lesson updates from a chat (docs/LESSON_UPDATES.md): the shape, the additions in every language, the gate
+/* noema-academy — lesson updates from a chat (docs/LESSON_UPDATES.md): the shape, the additions in every language, the gate
    (only the errors the update brings count), the fixes it makes by itself (an addition placed after the section that
    teaches what it uses; the choice "keep it here with a short definition"), the learner's choices (a repetition, a
    section already full), the base that changed, the diff the review shows and the brief for Claude — with the app's own

@@ -1,4 +1,4 @@
-/* noema-lite — 文A language help on a section (docs/BRIDGE.md): the rules of what a bridge shows. Pure.
+/* noema-academy — 文A language help on a section (docs/BRIDGE.md): the rules of what a bridge shows. Pure.
 
    Three levels: open (glosses under most harder words) · balanced (key terms and rare words) · tap (nothing shown; every
    word opens its card). Help fades: a word glossed in many sections without a look-up loses its gloss; “I know it” removes

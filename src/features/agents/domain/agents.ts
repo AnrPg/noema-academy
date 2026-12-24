@@ -3,7 +3,7 @@
  * and a pure `propose` over the blackboard. Agents never act: they post proposals with a score made of named terms and
  * the reasons (i18n codes) the learner reads under "why this". The governor decides what happens to each proposal.
  *
- * Built only from noema-lite's own model: the learning log, the chapter maps (needs, with, cats, why/trap), the
+ * Built only from noema-academy's own model: the learning log, the chapter maps (needs, with, cats, why/trap), the
  * hypotheses of the Mistakes gym's diagnosis, FSRS and the rechecks. No knowledge graph, no loadouts.
  */
 import { familyOf, subtypeOf } from '../../../contracts/errors/index.ts';

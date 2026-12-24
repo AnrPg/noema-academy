@@ -1,4 +1,4 @@
-/* noema-lite — the glossary rule (pack.glossary, Q11): a card for every term and acronym of the lessons, every acronym's parts
+/* noema-academy — the glossary rule (pack.glossary, Q11): a card for every term and acronym of the lessons, every acronym's parts
    explained (the real case: a DNA-replication lesson that named the CMG helicase and "Cdc45-MCM-GINS" without explaining
    any of them), drills of each card's own, an ontology that places every card; and the model the study pages read. */
 import { test } from 'node:test';

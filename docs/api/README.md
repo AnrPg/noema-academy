@@ -1,4 +1,4 @@
-# noema-lite operations
+# noema-academy operations
 
 Generated from the operation registry (`src/contracts/operations/`) by `tools/gen/docs.mjs`. Do not edit; run `npm run gen`.
 

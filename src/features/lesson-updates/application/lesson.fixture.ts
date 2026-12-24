@@ -1,4 +1,4 @@
-/* noema-lite — the lesson the lesson-update tests improve (docs/LESSON_UPDATES.md): a gradual chapter of the real case of Q0
+/* noema-academy — the lesson the lesson-update tests improve (docs/LESSON_UPDATES.md): a gradual chapter of the real case of Q0
    (tests/gradual.js), its Greek translation, and the app's own content checks (src/features/content). Test data. */
 import { createContentChecks, NO_ENGINES } from '../../content/application/index.ts';
 import type { Base, Checks } from '../domain/index.ts';

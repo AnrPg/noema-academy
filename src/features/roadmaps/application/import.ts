@@ -1,4 +1,4 @@
-/* noema-lite — 📥 import a curriculum map you already have (docs/CURRICULUM.md §6b): the reading of a map is the domain
+/* noema-academy — 📥 import a curriculum map you already have (docs/CURRICULUM.md §6b): the reading of a map is the domain
    (domain/import.ts); here the AI's reading (✨ Let the AI read it), a .zip of material, and the record it becomes. Published
    as NoemaCore.roadmaps.import (window.NoemaCurImport keeps the older callers' API: errors are thrown, with readable text). */
 import {

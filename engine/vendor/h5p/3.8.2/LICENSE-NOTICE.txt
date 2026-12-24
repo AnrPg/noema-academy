@@ -1,4 +1,4 @@
-H5P player for noema-lite's h5p@1 runtime (docs/INTERACTIVE_H5P.md) — vendored by tools/fetch_h5p.py.
+H5P player for noema-academy's h5p@1 runtime (docs/INTERACTIVE_H5P.md) — vendored by tools/fetch_h5p.py.
 
 WHAT IT IS
 * frame.bundle.js: h5p-standalone 3.8.2's webpack build of

@@ -1,4 +1,4 @@
-/* noema-lite — code@1, the coding activity (docs/INTERACTIVE_CODE.md, docs/adr/052-code-activities.md): the learner writes real code
+/* noema-academy — code@1, the coding activity (docs/INTERACTIVE_CODE.md, docs/adr/052-code-activities.md): the learner writes real code
    in a language, runs it, and hidden tests grade it. One pure check of an item in its pack form (make_pack.py puts the files inline),
    shared by the app, the connector and the tools. No user-visible text: these are messages for the author. */
 import { has, isNum, isObj, isStr, qv, type Obj } from '../util.ts';

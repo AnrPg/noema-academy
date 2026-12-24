@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://noema-lite.netlify.app/schemas/noema.subject.v1.schema.json",
-  "title": "noema-lite subject (subject.json, pack.subject, a:packmeta)",
+  "$id": "https://noema-academy.com/schemas/noema.subject.v1.schema.json",
+  "title": "noema-academy subject (subject.json, pack.subject, a:packmeta)",
   "description": "A subject's identity and settings: library/subjects/<id>/subject.json, the subject of a built pack, and the account's index of its subjects (KV a:packmeta:<id>). tools/CONTENT_SPEC.md \"subject.json\", \"Packs in several languages\" and \"Levels\".",
   "$ref": "#/$defs/subject",
   "$defs": {

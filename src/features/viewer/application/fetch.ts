@@ -1,4 +1,4 @@
-/* noema-lite — 👁 the file viewer: a file at a web address, straight (CORS) or through the site's /api/file. */
+/* noema-academy — 👁 the file viewer: a file at a web address, straight (CORS) or through the site's /api/file. */
 import { fileRefusal, type FileRefusal } from '../domain/formats.ts';
 import type { FetchedFile, ViewerNet } from '../../../ports/viewer.ts';
 

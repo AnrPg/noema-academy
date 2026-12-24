@@ -23,9 +23,9 @@ the log (`answers.imported`: `n` answers, `okCount` right).
 
 `opts`: `actor: {name?, account: {homePage, name}}` (required; **never an email**: `mbox`, `mbox_sha1sum`, `openid` are never
 written, a `name` with `@` is dropped, an actor without an account throws) · `activityBase` (IRI, default
-`https://noema-lite.netlify.app/xapi/<packId>/`) · `registration` (a UUID) or `registrationSeed` (any JSON → UUID v5) ·
+`https://noema-academy.com/xapi/<packId>/`) · `registration` (a UUID) or `registrationSeed` (any JSON → UUID v5) ·
 `locale` (default: the pack's language, else `en`) · `profile: 'xapi' | 'cmi5'` · `granularity: 'chapter' | 'activity'` (cmi5)
-· `extBase` (default `https://noema-lite.netlify.app/xapi/ext/`) · `now` (ms; only then `exportFile` writes `generated`).
+· `extBase` (default `https://noema-academy.com/xapi/ext/`) · `now` (ms; only then `exportFile` writes `generated`).
 
 ## Mapping — profile `xapi` (default)
 | noema | verb | object | result / extensions |
@@ -62,7 +62,7 @@ Per AU and registration: `passed` and `completed` at most once, no `failed` afte
 description} → per chapter: an `au` (`granularity: 'chapter'`), or a `block id=<base>block/<chId>` with an `au` per sim
 exercise + one for the rest (`'activity'`). Each `au`: `id`, `moveOn` (`CompletedOrPassed` by default; Passed, Completed,
 CompletedAndPassed, NotApplicable), `masteryScore` (only when given), `launchMethod="AnyWindow"`, `title`, `description`, `url`
-= `<launchBase>?subject=<packId>#/ch/<chId>` (launchBase default `https://noema-lite.netlify.app/`). The AU ids are the ones
+= `<launchBase>?subject=<packId>#/ch/<chId>` (launchBase default `https://noema-academy.com/`). The AU ids are the ones
 the cmi5 statements use. Zipping it (cmi5.xml alone: the AUs are on the web) is up to the caller.
 
 ## Determinism

@@ -20,7 +20,7 @@ function inboxDrafts(key, v) {
     else if (it.kind === 'exercise' && typeof it.ok === 'boolean' && EX[it.id]) out.push({ ...base, type: 'answer.given', data: { ok: it.ok } });
     else if (it.kind === 'card' && [0, 1, 2].includes(it.grade) && cardKeyKnown(it.id)) out.push({ ...base, type: 'card.reviewed', data: { rating: LOG.cardRating(it.grade) } });   // due counted from the item's day
     else if ((it.event === 'review' || it.event === 'studied') && (it.kind === 'chapter' ? CH[it.id] : SEC[it.id])) {
-      // what noema-lite has no field for (a chapter studied elsewhere, a spaced review and its rating): kept for display
+      // what noema-academy has no field for (a chapter studied elsewhere, a spaced review and its rating): kept for display
       const data = { app, kind: it.kind === 'chapter' ? 'chapter' : 'section', event: it.event };
       if (typeof it.rating === 'string') data.rating = it.rating.slice(0, 20);
       if (typeof it.date === 'string') data.date = it.date.slice(0, 10);
