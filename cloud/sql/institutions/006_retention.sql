@@ -472,7 +472,10 @@ revoke all on function inst.erasure_finish(text, bigint) from public;
 
 -- the retention sweep: rows older than their tenant's period (RETENTION_CATEGORIES in src/contracts/retention.ts give
 -- the defaults; the audit log is not swept here, its chain is trimmed with an archived head, a later task)
-create or replace function inst.retention_sweep(p_now bigint) returns jsonb
+-- p_limit: at most this many rows per category in one call (phase-2 review S1-27: the worker calls again, each call its own
+-- short transaction, until a category has fewer left); null: all of them
+drop function if exists inst.retention_sweep(bigint);
+create or replace function inst.retention_sweep(p_now bigint, p_limit integer default null) returns jsonb
   language plpgsql security definer set search_path = inst, pg_temp as $$
 declare
   out jsonb := '{}';
@@ -480,94 +483,116 @@ declare
 begin
   -- never later than the database's own clock: a caller's clock running ahead cannot shorten a period
   p_now := least(p_now, (extract(epoch from clock_timestamp()) * 1000)::bigint);
-  delete from inst.oversight_items o
-   where o.status in ('rejected', 'used')
+  delete from inst.oversight_items d where d.ctid in (
+    select o.ctid from inst.oversight_items o
+     where o.status in ('rejected', 'used')
      and extract(epoch from coalesce(o.decided_at, o.created_at)) * 1000 <
          p_now - 86400000::bigint * coalesce((select days from inst.retention_policies p
-                                               where p.tenant_id = o.tenant_id and p.category = 'oversight_items'), 730);
+                                               where p.tenant_id = o.tenant_id and p.category = 'oversight_items'), 730)
+     limit p_limit);
   get diagnostics n = row_count; out := out || jsonb_build_object('oversight_items', n);
-  delete from inst.consents c
-   where c.status = 'withdrawn'
+  delete from inst.consents d where d.ctid in (
+    select c.ctid from inst.consents c
+     where c.status = 'withdrawn'
      and c.withdrawn_at < p_now - 86400000::bigint * coalesce((select days from inst.retention_policies p
-                                                                where p.tenant_id = c.tenant_id and p.category = 'withdrawn_consents'), 1825);
+                                                                where p.tenant_id = c.tenant_id and p.category = 'withdrawn_consents'), 1825)
+     limit p_limit);
   get diagnostics n = row_count; out := out || jsonb_build_object('withdrawn_consents', n);
-  delete from inst.guardian_requests g
-   where g.requested_at < p_now - 86400000::bigint * coalesce((select days from inst.retention_policies p
-                                                               where p.tenant_id = g.tenant_id and p.category = 'guardian_requests'), 365);
+  delete from inst.guardian_requests d where d.ctid in (
+    select g.ctid from inst.guardian_requests g
+     where g.requested_at < p_now - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                               where p.tenant_id = g.tenant_id and p.category = 'guardian_requests'), 365)
+     limit p_limit);
   get diagnostics n = row_count; out := out || jsonb_build_object('guardian_requests', n);
-  delete from inst.erasure_requests x
-   where x.status = 'done'
+  delete from inst.erasure_requests d where d.ctid in (
+    select x.ctid from inst.erasure_requests x
+     where x.status = 'done'
      and x.finished_at < p_now - 86400000::bigint * coalesce((select days from inst.retention_policies p
-                                                              where p.tenant_id = x.tenant_id and p.category = 'erasure_receipts'), 3650);
+                                                              where p.tenant_id = x.tenant_id and p.category = 'erasure_receipts'), 3650)
+     limit p_limit);
   get diagnostics n = row_count; out := out || jsonb_build_object('erasure_receipts', n);
   -- the events a share contract let through (009_share.sql), once the contract has ended for long enough: ended by
   -- someone, its time over or its enrolment ended, whichever came first
   if to_regclass('inst.shared_events') is not null then
-    execute 'delete from inst.shared_events s
-              using inst.share_contracts c left join inst.enrolments e on e.id = c.enrolment_id and e.tenant_id = c.tenant_id
-              where c.id = s.contract_id
-                and least(c.ended_at, c.until_ms, e.until_ms) < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
-                                                                   where p.tenant_id = c.tenant_id and p.category = ''shared_learning''), 365)'
-      using p_now;
+    execute 'delete from inst.shared_events d where d.ctid in (
+              select s.ctid from inst.shared_events s
+                join inst.share_contracts c on c.id = s.contract_id
+                left join inst.enrolments e on e.id = c.enrolment_id and e.tenant_id = c.tenant_id
+              where least(c.ended_at, c.until_ms, e.until_ms) < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                                   where p.tenant_id = c.tenant_id and p.category = ''shared_learning''), 365)
+              limit $2)'
+      using p_now, p_limit;
     get diagnostics n = row_count; out := out || jsonb_build_object('shared_learning', n);
   end if;
   -- notifications (010_notify.sql), once old enough
   if to_regclass('inst.notifications') is not null then
-    execute 'delete from inst.notifications x
+    execute 'delete from inst.notifications d where d.ctid in (
+              select x.ctid from inst.notifications x
               where x.created_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
-                                                                     where p.tenant_id = x.tenant_id and p.category = ''notifications''), 180)'
-      using p_now;
+                                                                     where p.tenant_id = x.tenant_id and p.category = ''notifications''), 180)
+              limit $2)'
+      using p_now, p_limit;
     get diagnostics n = row_count; out := out || jsonb_build_object('notifications', n);
   end if;
   -- webhook deliveries (011_webhooks.sql), once old enough
   if to_regclass('inst.webhook_deliveries') is not null then
-    execute 'delete from inst.webhook_deliveries x
+    execute 'delete from inst.webhook_deliveries d where d.ctid in (
+              select x.ctid from inst.webhook_deliveries x
               where x.created_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
-                                                                     where p.tenant_id = x.tenant_id and p.category = ''webhook_deliveries''), 30)'
-      using p_now;
+                                                                     where p.tenant_id = x.tenant_id and p.category = ''webhook_deliveries''), 30)
+              limit $2)'
+      using p_now, p_limit;
     get diagnostics n = row_count; out := out || jsonb_build_object('webhook_deliveries', n);
   end if;
   -- submissions (014_submissions.sql), once old enough: their parts go with them, and the parts' files wait for the
   -- worker in inst.file_garbage
   if to_regclass('inst.submissions') is not null then
-    execute 'delete from inst.submissions x
+    execute 'delete from inst.submissions d where d.ctid in (
+              select x.ctid from inst.submissions x
               where coalesce(x.received_at, x.started_at) < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
-                                                                     where p.tenant_id = x.tenant_id and p.category = ''submissions''), 730)'
-      using p_now;
+                                                                     where p.tenant_id = x.tenant_id and p.category = ''submissions''), 730)
+              limit $2)'
+      using p_now, p_limit;
     get diagnostics n = row_count; out := out || jsonb_build_object('submissions', n);
   end if;
   -- grades (022_gradebook.sql), counted from the day a grade was taken; a correction goes with the grade it replaced
   if to_regclass('inst.grade_entries') is not null then
-    execute 'delete from inst.grade_entries x
+    execute 'delete from inst.grade_entries d where d.ctid in (
+              select x.ctid from inst.grade_entries x
               where x.taken_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
-                                                                   where p.tenant_id = x.tenant_id and p.category = ''grades''), 3650)'
-      using p_now;
+                                                                   where p.tenant_id = x.tenant_id and p.category = ''grades''), 3650)
+              limit $2)'
+      using p_now, p_limit;
     get diagnostics n = row_count; out := out || jsonb_build_object('grades', n);
   end if;
   -- a class's posts (008_classroom.sql), once old enough
   if to_regclass('inst.class_posts') is not null then
-    execute 'delete from inst.class_posts x
+    execute 'delete from inst.class_posts d where d.ctid in (
+              select x.ctid from inst.class_posts x
               where x.created_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
-                                                                     where p.tenant_id = x.tenant_id and p.category = ''class_posts''), 730)'
-      using p_now;
+                                                                     where p.tenant_id = x.tenant_id and p.category = ''class_posts''), 730)
+              limit $2)'
+      using p_now, p_limit;
     get diagnostics n = row_count; out := out || jsonb_build_object('class_posts', n);
   end if;
   -- an erased client kept for its money (the erasure's tutoring step), once its newest entry is old enough: it goes
   -- with its ledger, packages and bookings (the foreign keys' cascade)
   if to_regclass('inst.tutor_ledger') is not null then
-    execute 'delete from inst.tutor_clients c
+    execute 'delete from inst.tutor_clients d where d.ctid in (
+              select c.ctid from inst.tutor_clients c
               where (c.learner_id like ''erased:%'' or c.tutor_id like ''erased:%'')
                 and greatest(c.created_at,
                              coalesce((select max(l.recorded_at) from inst.tutor_ledger l where l.client_id = c.id), 0),
                              coalesce((select max(k.bought_at) from inst.tutor_packages k where k.client_id = c.id), 0))
                     < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
-                                                         where p.tenant_id = c.tenant_id and p.category = ''tutor_ledger''), 2190)'
-      using p_now;
+                                                         where p.tenant_id = c.tenant_id and p.category = ''tutor_ledger''), 2190)
+              limit $2)'
+      using p_now, p_limit;
     get diagnostics n = row_count; out := out || jsonb_build_object('tutor_ledger', n);
   end if;
   return out;
 end $$;
-revoke all on function inst.retention_sweep(bigint) from public;
+revoke all on function inst.retention_sweep(bigint, integer) from public;
 
 alter table inst.retention_policies enable row level security;
 alter table inst.erasure_requests enable row level security;
@@ -580,7 +605,7 @@ do $$ begin
     execute 'grant update (days, set_by, set_at) on inst.retention_policies to noema_app';
     execute 'grant select, insert on inst.erasure_requests to noema_app';
     execute 'grant select on inst.erasure_steps to noema_app';
-    execute 'grant execute on function inst.is_active_owner(text, text), inst.export_subject(text, text), inst.erase_step(text, text, bigint), inst.erasure_finish(text, bigint), inst.retention_sweep(bigint) to noema_app';
+    execute 'grant execute on function inst.is_active_owner(text, text), inst.export_subject(text, text), inst.erase_step(text, text, bigint), inst.erasure_finish(text, bigint), inst.retention_sweep(bigint, integer) to noema_app';
   end if;
   -- the worker's queue for the erasure saga (pgmq.create needs the owner: created here, not by the worker)
   if exists (select 1 from pg_extension where extname = 'pgmq') then

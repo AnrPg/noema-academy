@@ -57,7 +57,8 @@ export interface RetentionStore {
   subjectRecord(tenantId: string, subjectId: string): Promise<SubjectRecord | null>;
   /**
    * Delete what is older than its tenant's period (Postgres: never later than the database's own clock); the rows deleted per
-   * category.
+   * category. `limit`: at most that many per category in this unit of work (phase-2 review S1-27; an adapter that holds
+   * no locks may take them all).
    */
-  sweep(now: number): Promise<Readonly<Record<string, number>>>;
+  sweep(now: number, limit?: number): Promise<Readonly<Record<string, number>>>;
 }

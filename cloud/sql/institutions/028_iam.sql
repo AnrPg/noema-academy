@@ -482,3 +482,11 @@ begin
     end loop;
   end if;
 end $$;
+
+-- ── the retention sweep's predicates (phase-2 review S1-27): each category finds its old rows by an index ────────────
+create index if not exists notifications_created on inst.notifications (created_at);
+create index if not exists webhook_deliveries_created on inst.webhook_deliveries (created_at);
+create index if not exists submissions_received on inst.submissions ((coalesce(received_at, started_at)));
+create index if not exists grade_entries_taken on inst.grade_entries (taken_at);
+create index if not exists class_posts_created on inst.class_posts (created_at);
+create index if not exists consents_withdrawn on inst.consents (withdrawn_at) where status = 'withdrawn';

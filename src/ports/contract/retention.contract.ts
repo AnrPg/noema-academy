@@ -256,6 +256,13 @@ export function retentionContract(name: string, make: TenancyFactory): void {
         ['cs_000002'],
         'a consent in force stays',
       );
+      // S1-27: in batches: at most `limit` per category in one unit of work (an adapter without locks may take all)
+      await run('l', tx => tx.consent.withdraw(TN, 'l', 'media', T0 - 500 * DAY));
+      await run('l', tx => tx.consent.record(consent('cs_000003', { purpose: 'learning_data', givenAt: long })));
+      await run('l', tx => tx.consent.withdraw(TN, 'l', 'learning_data', T0 - 499 * DAY));
+      const first = (await run('o', tx => tx.retention.sweep(later, 1)))['withdrawn_consents'] ?? 0;
+      const second = (await run('o', tx => tx.retention.sweep(later, 1)))['withdrawn_consents'] ?? 0;
+      assert.ok(first >= 1 && first + second === 2, `${String(first)} then ${String(second)}`);
     });
   });
 }

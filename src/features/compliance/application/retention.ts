@@ -409,6 +409,22 @@ export function exportJob(d: { readonly transact: TenancyUnitOfWork; readonly no
   return run;
 }
 
-/** The sweep (hourly, in the worker): rows deleted per category. */
-export const sweepRetention = (transact: TenancyUnitOfWork, now: number, worker: string): Promise<Readonly<Record<string, number>>> =>
-  transact(`service:${worker}`, tx => tx.retention.sweep(now));
+/**
+ * The sweep (hourly, in the worker): rows deleted per category. In batches of `batch` rows per category, each in its own
+ * short unit of work, until every category has fewer left (phase-2 review S1-27); at most `maxPasses` of them.
+ */
+export async function sweepRetention(
+  transact: TenancyUnitOfWork,
+  now: number,
+  worker: string,
+  batch = 5000,
+  maxPasses = 200,
+): Promise<Readonly<Record<string, number>>> {
+  const total: Record<string, number> = {};
+  for (let pass = 0; pass < maxPasses; pass++) {
+    const r = await transact(`service:${worker}`, tx => tx.retention.sweep(now, batch));
+    for (const [k, n] of Object.entries(r)) total[k] = (total[k] ?? 0) + n;
+    if (Object.values(r).every(n => n < batch)) break;
+  }
+  return total;
+}
