@@ -161,7 +161,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/CLAUDE_CONNECTOR.md` | 32,676 | 8,169 | not shipped to agents (repository docs) | 183 | 94 |  |
 | `docs/TOOL_TASKS.md` | 31,073 | 7,768 | not shipped to agents (repository docs) | 241 | 124 |  |
 | `docs/TECH_DEBT.md` | 23,852 | 5,963 | not shipped to agents (repository docs) | 144 | 91 |  |
-| `docs/API_SERVER.md` | 22,837 | 5,709 | not shipped to agents (repository docs) | 137 | 75 |  |
+| `docs/API_SERVER.md` | 23,067 | 5,766 | not shipped to agents (repository docs) | 138 | 76 |  |
 | `docs/TUTOR_MODE.md` | 19,206 | 4,801 | not shipped to agents (repository docs) | 133 | 79 |  |
 | `docs/SYNC.md` | 16,986 | 4,246 | not shipped to agents (repository docs) | 125 | 71 |  |
 | `docs/SEARCH.md` | 12,506 | 3,126 | not shipped to agents (repository docs) | 90 | 37 |  |
