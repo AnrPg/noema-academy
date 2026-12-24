@@ -10,9 +10,6 @@
  */
 import type { Role } from '../../../contracts/tenancy.ts';
 import type { InstScreenDef } from '../../../ui/screens/inst/registry.ts';
-import { AssignGrade, AssignWork } from './inst-grade.ts';
-import { AssignDo, AssignMine, AssignReview } from './inst-learn.ts';
-import { AssignClasses, AssignItem, AssignNew } from './inst-teach.ts';
 
 const TEACH: readonly Role[] = ['owner', 'admin', 'teacher'];
 const LEARN: readonly Role[] = ['learner'];
@@ -24,7 +21,6 @@ export const ASSIGN_SCREENS: readonly InstScreenDef[] = [
     area: 'assign',
     path: 'assign',
     tag: 'noema-inst-assign-classes',
-    element: AssignClasses,
     title: 'inst.assign.classes.title',
     roles: TEACH,
     nav: { label: 'inst.assign.nav', icon: 'doc', order: 30, sub: 'inst.assign.navSub' },
@@ -34,7 +30,6 @@ export const ASSIGN_SCREENS: readonly InstScreenDef[] = [
     area: 'assign',
     path: 'assign/new/:classId',
     tag: 'noema-inst-assign-new',
-    element: AssignNew,
     title: 'inst.assign.new.title',
     roles: TEACH,
     parent: 'assign.classes',
@@ -44,7 +39,6 @@ export const ASSIGN_SCREENS: readonly InstScreenDef[] = [
     area: 'assign',
     path: A,
     tag: 'noema-inst-assign-item',
-    element: AssignItem,
     title: 'inst.assign.item.title',
     roles: TEACH,
     parent: 'assign.classes',
@@ -54,7 +48,6 @@ export const ASSIGN_SCREENS: readonly InstScreenDef[] = [
     area: 'assign',
     path: A + '/work',
     tag: 'noema-inst-assign-work',
-    element: AssignWork,
     title: 'inst.assign.work.title',
     roles: TEACH,
     parent: 'assign.item',
@@ -64,7 +57,6 @@ export const ASSIGN_SCREENS: readonly InstScreenDef[] = [
     area: 'assign',
     path: A + '/work/:learnerId',
     tag: 'noema-inst-assign-grade',
-    element: AssignGrade,
     title: 'inst.assign.grade.title',
     roles: TEACH,
     parent: 'assign.work',
@@ -74,7 +66,6 @@ export const ASSIGN_SCREENS: readonly InstScreenDef[] = [
     area: 'assign',
     path: 'assign/mine',
     tag: 'noema-inst-assign-mine',
-    element: AssignMine,
     title: 'inst.assign.mine.title',
     roles: LEARN,
     nav: { label: 'inst.assign.navMine', icon: 'doc', order: 31, sub: 'inst.assign.navMineSub' },
@@ -84,7 +75,6 @@ export const ASSIGN_SCREENS: readonly InstScreenDef[] = [
     area: 'assign',
     path: 'assign/mine/:assignmentId',
     tag: 'noema-inst-assign-do',
-    element: AssignDo,
     title: 'inst.assign.do.title',
     roles: LEARN,
     parent: 'assign.mine',
@@ -94,7 +84,6 @@ export const ASSIGN_SCREENS: readonly InstScreenDef[] = [
     area: 'assign',
     path: 'assign/mine/:assignmentId/review/:reviewId',
     tag: 'noema-inst-assign-review',
-    element: AssignReview,
     title: 'inst.assign.peer.reviewTitle',
     roles: LEARN,
     parent: 'assign.do',

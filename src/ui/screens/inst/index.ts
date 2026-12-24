@@ -4,7 +4,7 @@
  */
 import { NoemaInstArea } from './area.ts';
 import { NoemaInstHome } from './home.ts';
-import type { InstScreenDef } from './registry.ts';
+import type { InstElements, InstScreenDef } from './registry.ts';
 
 export { NoemaInstArea, type InstAreaDeps } from './area.ts';
 export { NoemaInstHome } from './home.ts';
@@ -21,12 +21,16 @@ export const HOME_SCREENS: readonly InstScreenDef[] = [
     element: NoemaInstHome,
     title: 'inst.nav.home',
     roles: ['owner', 'admin', 'teacher', 'staff', 'learner', 'guardian'],
-    nav: { label: 'inst.nav.home', icon: 'today', order: 0 },
+    nav: { label: 'inst.nav.home', icon: 'map', order: 0 },
   },
 ];
 
-/** Defines the area's frame and every screen's element (once per registry of elements). */
-export function defineInst(registry: CustomElementRegistry, screens: readonly InstScreenDef[]): void {
+/**
+ * Defines the area's frame and the elements build/inst.js carries (once per registry of elements); `elements`: an area's
+ * elements (its lazy piece's, or a test's).
+ */
+export function defineInst(registry: CustomElementRegistry, screens: readonly InstScreenDef[], ...elements: readonly InstElements[]): void {
   if (!registry.get('noema-inst-area')) registry.define('noema-inst-area', NoemaInstArea);
-  for (const s of screens) if (!registry.get(s.tag)) registry.define(s.tag, s.element);
+  for (const s of screens) if (s.element && !registry.get(s.tag)) registry.define(s.tag, s.element);
+  for (const els of elements) for (const [tag, el] of Object.entries(els)) if (!registry.get(tag)) registry.define(tag, el);
 }

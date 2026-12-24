@@ -5,7 +5,10 @@
          axe finds no serious or critical violation (WCAG 2.2 AA), the tenant switch shows the other tenant and is
          remembered after a reload; the same at desktop width;
      3 · signed out: the area says to sign in;
-     4 · every nav label, the tab and the switcher's label in en, el, ru, de, fr: translated (no key, not the English).
+     4 · every nav label, the tab and the switcher's label in en, el, ru, de, fr: translated (no key, not the English);
+     5 · people by name (phase-2 review S3-30): the owner, the teacher and the guardian open every screen of their nav —
+         no screen shows a raw id, every move sets the title and focuses the heading; a newcomer with no membership joins
+         with a code and their name, and lands in the institution.
    Usage: node tests/inst_shell.js [prepared-repo-dir]   SHOTS=<dir>: screenshots for a look (deviceScaleFactor 1) */
 const path = require('path'), fs = require('fs');
 const { chromium } = require(process.env.PW || 'playwright');
@@ -110,6 +113,49 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
     if (lang === 'en') Object.assign(english, words);
     const same = lang === 'en' ? [] : all.filter((w, i) => w === [english.tab, english.navLabel, english.tenant, ...(english.nav || [])][i]);
     ok(!keyLike.length && !same.length && words.nav.length > 0, `${lang}: the tab, the nav and the switcher are translated (${all.join(' · ')})${keyLike.length || same.length ? ' — not: ' + [...keyLike, ...same].join(', ') : ''}`);
+    await ctx.close();
+  }
+
+  console.log('— 5 · people by name, the title and the focus, a newcomer (S3-30)');
+  const RAW = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-|\b(cl|tn|ct|as)_fk/;
+  for (const [who, person] of [['owner', demo.people.owner], ['teacher', demo.people.teacher], ['guardian', demo.people.guardian]]) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+    const page = await openInst(ctx, url, { fake, person });
+    await page.waitForSelector('noema-inst-home h1', { timeout: 20000 }).catch(() => null);
+    const hrefs = await page.$$eval('noema-inst-area nav a', as => [...new Set(as.map(a => a.getAttribute('href')).filter(Boolean))]);
+    const leaks = [], untitled = [], unfocused = [];
+    for (const h of hrefs) {
+      await page.evaluate(x => { location.hash = x; }, h);
+      await page.waitForFunction(() => !document.querySelector('noema-inst-area .ia-loading') && !!document.querySelector('noema-inst-area main h1, noema-inst-area h1'), null, { timeout: 15000 }).catch(() => null);
+      await wait(400);
+      const t = await page.evaluate(() => document.querySelector('noema-inst-area')?.textContent || '');
+      if (RAW.test(t)) leaks.push(h + ' → ' + (t.match(RAW) || [''])[0]);
+      const head = await page.evaluate(() => document.querySelector('noema-inst-area h1')?.textContent?.trim() || '');
+      if (!head || !(await page.title()).includes(head)) untitled.push(h);
+      if (!(await page.evaluate(() => document.activeElement?.tagName === 'H1'))) unfocused.push(h);
+    }
+    ok(!leaks.length, `${who}: no raw id on ${hrefs.length} screens${leaks.length ? ' — ' + leaks.join(', ') : ''}`);
+    ok(!untitled.length && (await page.title()).includes('·'), `${who}: every screen has a heading and the title names it (${await page.title()})`);
+    ok(unfocused.length <= 1, `${who}: after a move the focus is on the screen's heading${unfocused.length ? ' — not: ' + unfocused.join(', ') : ''}`);
+    await ctx.close();
+  }
+  {
+    const inv = await fake.client(demo.people.owner).enrolCreateInvitation({ tenantId: demo.school.id, role: 'learner' }, { idempotencyKey: 'gate-newcomer' });
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: 1 });
+    const page = await openInst(ctx, url, { fake, person: demo.people.outsider });
+    await page.waitForSelector('noema-inst-area .ia-join input[name="code"]', { timeout: 20000 });
+    ok(true, 'a newcomer is asked for a code, not told they have no institution');
+    await axe(page, 'a newcomer, 320 px');
+    await page.fill('noema-inst-area .ia-join input[name="code"]', inv.code);
+    await page.click('noema-inst-area .ia-join button');
+    await page.waitForSelector('noema-inst-class-join input[name="displayName"]', { timeout: 15000 });
+    await page.fill('noema-inst-class-join input[name="displayName"]', 'Nora Newcomer');
+    await page.click('noema-inst-class-join button[type="submit"]');
+    const home = await page.waitForSelector('noema-inst-home h1', { timeout: 15000 }).then(e => e.textContent(), () => '');
+    ok(home === demo.school.name || /School|school|Σχολ/.test(home), `the newcomer lands in the institution (${home})`);
+    const names = await fake.client(demo.people.owner).iamGetPeople({ tenantId: demo.school.id, personIds: [demo.people.outsider] });
+    ok(names.items[0]?.displayName === 'Nora Newcomer', 'their name is the one they gave');
+    ok(await noSideways(page), 'nothing scrolls sideways');
     await ctx.close();
   }
 

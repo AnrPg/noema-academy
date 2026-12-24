@@ -31,6 +31,22 @@ export interface InstTenant {
   readonly roles: readonly Role[];
 }
 
+/** The kinds of tenant (org.create_tenant); a screen may be for some kinds only (InstScreenDef.kinds). */
+export type InstTenantKind = NonNullable<InstTenant['kind']>;
+
+/**
+ * The names of the people of the tenant now chosen (iam.get_people, docs/adr/054 §Names): a screen reads the names of the
+ * people it shows (`load`, batched by 200, kept per tenant and person while the area lives) and draws `name(id)`; a person
+ * the server does not name to the caller (not visible to them, or no name yet) has none. A screen never draws an id.
+ */
+export interface InstPeople {
+  load(ids: readonly (string | null | undefined)[]): Promise<void>;
+  /** the person's display name, or null */
+  name(id: string): string | null;
+  /** keeps a name the person just set (iam.set_display_name), without a new read */
+  set(id: string, name: string): void;
+}
+
 /** What every screen gets from the area when it is mounted (its `ctx` property). */
 export interface InstContext {
   /** the typed client of noema-api (one method per operation: ops.reportGetDashboard({ tenantId }) …) */
@@ -48,9 +64,21 @@ export interface InstContext {
   href(screenId: string, params?: Readonly<Record<string, string>>, query?: Query): string;
   /** goes to an address of the app (#/…) */
   go(hash: string): void;
-  /** a short message at the foot of the screen (Noema.toast) — words already translated */
+  /** a short message at the foot of the screen (Noema.toast) — words already translated; a new one replaces the last */
   toast(text: string): void;
+  /** the names of the tenant's people (iam.get_people, cached) */
+  readonly people: InstPeople;
+  /** every tenant the person is in (for words such as another tenant's name), and choosing one of them */
+  readonly tenants: readonly InstTenant[];
+  switchTo(tenantId: string): void;
+  /** reads the person's memberships again (after joining), then chooses `tenantId` when given */
+  refresh(tenantId?: string): Promise<void>;
 }
+
+/** The elements of an area's screens, by tag (src/features/<feature>/ui/inst-elements.ts), handed over by its lazy piece. */
+export type InstElements = Readonly<Record<string, CustomElementConstructor>>;
+/** Where build/inst-<area>.js leaves its elements: globalThis[INST_AREA_KEY + area] (src/composition/inst-area-piece.ts). */
+export const INST_AREA_KEY = '__noemaInstArea:';
 
 /** A screen of the area. The element is a NoemaScreen (light DOM) with a `ctx` property: src/ui/screens/inst/screen.ts InstScreen. */
 export interface InstScreenDef {
@@ -61,7 +89,11 @@ export interface InstScreenDef {
   readonly path: string;
   /** the custom element's tag ('noema-inst-…'), defined by the area once */
   readonly tag: string;
-  readonly element: CustomElementConstructor;
+  /**
+   * its element when build/inst.js carries it (the area's home); the areas' elements come with their lazy piece
+   * build/inst-<area>.js (InstElements), which the frame loads the first time a screen of that area opens
+   */
+  readonly element?: CustomElementConstructor;
   /** the i18n key of its title (the crumb) */
   readonly title: string;
   /** who sees it: a person with any of these roles in the tenant (the server still checks every operation) */
@@ -76,7 +108,17 @@ export interface InstScreenDef {
   };
   /** the screen above it in the crumbs (a list above its item) */
   readonly parent?: string;
+  /** only in tenants of these kinds (absent: every kind), e.g. the tutor's screens in a practice or a centre */
+  readonly kinds?: readonly InstTenantKind[];
+  /**
+   * true: a person without any membership may open it too (the invitation's page, the way in): their context names no
+   * tenant (NO_TENANT, roles [])
+   */
+  readonly open?: true;
 }
+
+/** The tenant of a context for an `open` screen when the person belongs to none yet. */
+export const NO_TENANT: InstTenant = Object.freeze({ id: '', name: '', kind: null, roles: Object.freeze([]) });
 
 /**
  * A number beside a nav entry (e.g. the unread notifications): read when the tenant is chosen and again when a screen
@@ -101,12 +143,17 @@ export interface InstRegistry {
   /** the screen of an address (#/inst/…), or null */
   match(hash: string): InstMatch | null;
   href(screenId: string, params?: Readonly<Record<string, string>>, query?: Query): string;
-  /** the nav entries a person with these roles sees, in order */
-  nav(roles: readonly Role[]): readonly InstScreenDef[];
+  /** the nav entries a person with these roles sees in a tenant of this kind, in order */
+  nav(roles: readonly Role[], kind?: InstTenant['kind']): readonly InstScreenDef[];
   get(screenId: string): InstScreenDef | undefined;
 }
 
 export const sees = (s: Pick<InstScreenDef, 'roles'>, roles: readonly Role[]): boolean => s.roles.some(r => roles.includes(r));
+/** is the screen for a tenant of this kind (a tenant of no known kind shows every screen) */
+export const fits = (s: Pick<InstScreenDef, 'kinds'>, kind: InstTenant['kind'] | undefined): boolean =>
+  !s.kinds || !kind || s.kinds.includes(kind);
+/** may a person with these roles, in a tenant of this kind, open the screen */
+export const opens = (s: InstScreenDef, t: Pick<InstTenant, 'roles' | 'kind'>): boolean => sees(s, t.roles) && fits(s, t.kind);
 
 /** The registry over every module's screens; refuses two screens with one id or one tag. */
 export function instRegistry(modules: readonly (readonly InstScreenDef[])[]): InstRegistry {
@@ -133,8 +180,8 @@ export function instRegistry(modules: readonly (readonly InstScreenDef[])[]): In
     href(screenId, params = {}, query) {
       return routes.href(screenId, params, query);
     },
-    nav(roles) {
-      return screens.filter(s => s.nav && sees(s, roles)).sort((a, b) => (a.nav?.order ?? 0) - (b.nav?.order ?? 0));
+    nav(roles, kind) {
+      return screens.filter(s => s.nav && sees(s, roles) && fits(s, kind)).sort((a, b) => (a.nav?.order ?? 0) - (b.nav?.order ?? 0));
     },
     get: id => byId.get(id),
   };
