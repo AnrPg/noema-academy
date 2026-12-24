@@ -11,11 +11,12 @@ import {
   type ToolEnvironment,
 } from '../../../../contracts/tool-task.ts';
 import { prepareProblems } from '../../../../contracts/tool-prepare.ts';
+import { queryProblems } from '../../../../contracts/tool-sql.ts';
 import { has, isNum, isObj, qv, type Obj } from '../util.ts';
 import { KEY_RE } from './rules.ts';
 
 /** the fields of a tool-task@1 item besides the ones every item has */
-const OWN = ['tool', 'environments', 'goal', 'title', 'prepare', 'steps', 'checks', 'pass', 'costNote', 'region'];
+const OWN = ['tool', 'environments', 'goal', 'title', 'prepare', 'steps', 'checks', 'pass', 'costNote', 'region', 'queries'];
 const COMMON = [
   'id',
   'runtime',
@@ -86,6 +87,8 @@ export function checkToolTaskItem(a: Obj): string[] {
     E.push('region must be a region of the tool (e.g. "eu-central-1")');
 
   if (a.prepare != null) for (const m of prepareProblems(tool.id, a.prepare)) E.push(`prepare: ${m}`);
+  // fixed read-only queries the author declares (Databricks SQL): one SELECT each, nothing that writes or calls out
+  for (const m of queryProblems(a.queries, tool.queries)) E.push(m.startsWith('queries') ? m : `queries: ${m}`);
 
   // the checks: assertions over the tool's snapshot
   const ids = new Set<string>();
@@ -95,7 +98,7 @@ export function checkToolTaskItem(a: Obj): string[] {
   else
     cs.forEach((c, i) => {
       const w = `checks[${String(i)}]`;
-      for (const m of assertionProblems(c, tool.observes)) E.push(`${w}: ${m}`);
+      for (const m of assertionProblems(c, tool.observes, tool.paths)) E.push(`${w}: ${m}`);
       if (isObj(c) && typeof c.id === 'string') {
         if (ids.has(c.id)) E.push(`${w}: id ${c.id} is used twice`);
         ids.add(c.id);

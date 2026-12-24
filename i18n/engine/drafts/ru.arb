@@ -3144,5 +3144,7 @@
   "engine.act.tool.noTools": "Задания с инструментами здесь недоступны.",
   "engine.act.tool.unreachable": "Инструмент не ответил. LocalStack запущен?",
   "engine.act.tool.denied": "Инструмент не дал посмотреть вашу работу. Проверьте права аккаунта.",
-  "engine.act.tool.credentialMissing": "Сначала подключите свой аккаунт."
+  "engine.act.tool.credentialMissing": "Сначала подключите свой аккаунт.",
+  "engine.act.tool.unreachableAccount": "Сервис вашей учётной записи не ответил. Попробуйте ещё раз чуть позже.",
+  "engine.act.tool.hostRefused": "Этот адрес не принадлежит инструменту. Укажите адрес вашего рабочего пространства так, как его показывает инструмент."
 }

@@ -9,6 +9,7 @@
  */
 import type { AsyncResult, Result } from '../kernel/result.ts';
 import type { Assertion, ToolCheckReport, ToolCredential, ToolDescriptor, ToolEnvironment, ToolSnapshot } from '../contracts/tool-task.ts';
+import type { ToolQuery } from '../contracts/tool-sql.ts';
 
 export type { ToolCredential } from '../contracts/tool-task.ts';
 
@@ -19,6 +20,13 @@ export interface ToolSession {
   readonly region?: string;
   /** the learner's own credential (environments "real" and "free-account"); none for LocalStack */
   readonly credential?: ToolCredential;
+  /** the learner's own host, for a tool whose hosts differ per learner (describe().learnerHost: a Databricks workspace, a
+      Foundry stack); the adapter refuses one that is not of the tool's apiHosts (hostProblem) */
+  readonly host?: string;
+  /** where inside the tool to look (describe().scopePattern: the Foundry folder or project of the task's datasets) */
+  readonly scope?: string;
+  /** the task's fixed read-only queries (describe().queries: Databricks SQL), checked by queryProblems before they come here */
+  readonly queries?: readonly ToolQuery[];
   /** a call that takes longer is stopped */
   readonly signal?: AbortSignal;
 }
@@ -73,9 +81,31 @@ export interface ToolCheckRequest {
   readonly tool: string;
   readonly environment: ToolEnvironment;
   readonly region?: string;
+  readonly host?: string;
+  readonly scope?: string;
+  readonly queries?: readonly ToolQuery[];
+  /** the published pack the task comes from (its publisher and subject): the server reads the checks from it where it can */
+  readonly publisher?: string;
+  readonly subject?: string;
   readonly assertions: readonly Assertion[];
   readonly hintsUsed: number;
   readonly pass?: number;
+}
+
+/** a tool task as its published pack holds it: what the server grades with instead of what the device sends */
+export interface PublishedToolTask {
+  readonly tool: string;
+  readonly assertions: readonly Assertion[];
+  readonly pass?: number;
+  readonly queries?: readonly ToolQuery[];
+  /** the sha256 of the pack file it was read from (the provenance of the check) */
+  readonly packSha256: string;
+}
+
+/** where the server finds a published tool task (docs/adr/057 "Assertions from the published pack"): the public pack of a
+    publisher's subject. null: no such pack or no such activity in it (an unpublished or local pack) */
+export interface ToolTaskSource {
+  find(ref: { readonly publisher: string; readonly subject: string; readonly activityId: string }): AsyncResult<PublishedToolTask | null>;
 }
 
 /** what the tool-task@1 runtime gets from the app (RuntimeHost.tools) */

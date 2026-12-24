@@ -47,7 +47,7 @@ test('a good AWS task passes', () => {
 });
 
 test('the tool: unknown, and LocalStack first', () => {
-  assert.match(all({ ...good(), tool: 'blender@1' }), /not a tool of the app \(aws@1\)/);
+  assert.match(all({ ...good(), tool: 'blender@1' }), /not a tool of the app \(aws@1, databricks@1, fabric@1, foundry@1\)/);
   assert.match(all({ ...good(), environments: ['real', 'localstack'] }), /LocalStack comes first/);
   assert.match(all({ ...good(), environments: ['localstack', 'moon'] }), /no environment "moon"/);
   assert.match(all({ ...good(), costNote: undefined }), /costNote is required/);
@@ -104,4 +104,54 @@ test('a pack with a tool-task@1 item: the registry runs the check (unknown tool,
   assert.match(bad, /activity s3-versioning: tool "nope@1" is not a tool of the app/);
   const bad2 = checks.checkActivities(pack({ ...good(), checks: [{ id: 'bucket', path: 's3', op: 'equals' }] })).errors.join('\n');
   assert.match(bad2, /activity s3-versioning: checks\[0\]: op equals needs a value/);
+});
+
+/** a Databricks task: the learner's own Free Edition workspace, a Delta table, a fixed read-only query */
+const dbx = (): Record<string, unknown> => ({
+  ...good(),
+  tool: 'databricks@1',
+  environments: ['free-account', 'real'],
+  prepare: undefined,
+  steps: [{ id: 'make', text: 's1', hints: ['h1'], checks: ['delta', 'rows'] }],
+  checks: [
+    { id: 'delta', path: 'unity.catalogs[name=main].schemas[name=default].tables[name=orders].format', op: 'equals', value: 'DELTA' },
+    { id: 'rows', path: 'sql.results[id=n].rows[0].n', op: 'range', min: 3 },
+  ],
+  queries: [{ id: 'n', sql: 'SELECT count(*) AS n FROM main.default.orders', rows: 1 }],
+});
+
+test('a Databricks task: its own environments, read-only queries, paths the snapshot has', () => {
+  const ok = dbx();
+  delete ok.prepare;
+  assert.deepEqual(checkToolTaskItem(ok), []);
+  assert.match(all({ ...ok, prepare: { tables: [] } }), /databricks@1 prepares nothing/);
+  assert.match(
+    all({ ...ok, queries: [{ id: 'n', sql: 'DROP TABLE main.default.orders' }] }),
+    /queries\[0\]: sql starts with SELECT or WITH/,
+  );
+  assert.match(all({ ...ok, queries: [{ id: 'n', sql: 'SELECT secret("s", "k") AS v' }] }), /secret\(\) is not allowed/);
+  assert.match(
+    all({
+      ...ok,
+      checks: [
+        { id: 'delta', path: 'unity.catalogs[name=main].tables[*]', op: 'count', min: 1 },
+        { id: 'rows', path: 'sql', op: 'exists' },
+      ],
+    }),
+    /the snapshot has no unity\.catalogs\.tables/,
+  );
+  assert.match(
+    all({
+      ...ok,
+      checks: [
+        { id: 'delta', path: 'warehouses[colour=red]', op: 'exists' },
+        { id: 'rows', path: 'sql', op: 'exists' },
+      ],
+    }),
+    /have no field colour/,
+  );
+  assert.match(all({ ...good(), queries: [{ id: 'n', sql: 'SELECT 1' }] }), /this tool runs no queries/);
+  const noCost = { ...ok };
+  delete noCost.costNote;
+  assert.match(all(noCost), /costNote is required/, 'a real workspace may cost: the learner reads it first');
 });

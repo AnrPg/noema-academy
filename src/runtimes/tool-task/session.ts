@@ -5,6 +5,7 @@
 import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok, type AsyncResult } from '../../kernel/result.ts';
 import { TOOL_CATALOG, type Assertion, type ToolCheckReport, type ToolCost, type ToolEnvironment } from '../../contracts/tool-task.ts';
+import { readQueries, type ToolQuery } from '../../contracts/tool-sql.ts';
 import type { PrepareReceipt, ToolGateway } from '../../ports/tool.ts';
 
 export interface TaskStep {
@@ -29,6 +30,8 @@ export interface TaskModel {
   readonly steps: readonly TaskStep[];
   readonly checks: readonly Assertion[];
   readonly pass: number | undefined;
+  /** the author's fixed read-only queries (Databricks SQL), as the pack declares them */
+  readonly queries: readonly ToolQuery[];
 }
 
 type Obj = Readonly<Record<string, unknown>>;
@@ -61,6 +64,7 @@ export function readTask(act: Obj & { readonly id: string }): TaskModel | null {
     steps,
     checks: act.checks.filter(isObj) as unknown as Assertion[],
     pass: typeof act.pass === 'number' ? act.pass : undefined,
+    queries: readQueries(act.queries),
   };
 }
 
@@ -169,6 +173,7 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
           environment,
           ...(task.region ? { region: task.region } : {}),
           assertions: task.checks,
+          ...(task.queries.length ? { queries: task.queries } : {}),
           hintsUsed: used(),
           ...(task.pass !== undefined ? { pass: task.pass } : {}),
         });

@@ -136,3 +136,18 @@ test('the runtime without the app’s tools fails with its own words (the core s
   assert.deepEqual(failed, ['noTools']);
   assert.equal(rt.failText?.('noTools')?.text, 'engine.act.tool.noTools');
 });
+
+test('readTask: a Databricks task’s fixed queries travel with its check', () => {
+  const t = readTask({
+    id: 'orders',
+    tool: 'databricks@1',
+    environments: ['free-account'],
+    goal: 'g',
+    steps: [],
+    checks: [],
+    queries: [{ id: 'n', sql: 'SELECT count(*) AS n FROM main.default.orders', rows: 1 }, 'not a query'],
+  });
+  assert.ok(t);
+  assert.deepEqual(t.queries, [{ id: 'n', sql: 'SELECT count(*) AS n FROM main.default.orders', rows: 1 }]);
+  assert.deepEqual(t.environments, ['free-account']);
+});

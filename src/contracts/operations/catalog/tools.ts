@@ -39,9 +39,9 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'learn.check_tool_task',
     context: 'C13',
     summary:
-      'Check a tool task in the learner’s own account (AWS…): observe the tool with the learner’s key and grade the task’s assertions.',
+      'Check a tool task in the learner’s own account (AWS, Databricks, Fabric, Foundry): observe the tool with the learner’s key and grade the task’s assertions.',
     description:
-      'The key comes in the Noema-Tool-Credential header (base64url of {kind, id, secret, session?}), for this call only: it is not part of the input, not kept with the idempotency receipt, not logged and not stored. The server reaches only the tool’s own hosts (TOOL_CATALOG apiHosts) in a checked region. LocalStack is checked on the device, not here.',
+      'The key comes in the Noema-Tool-Credential header (base64url of {kind, id, secret, session?, tenant?}; kind aws-keys, token or entra-client), for this call only: it is not part of the input, not kept with the idempotency receipt, not logged and not stored. The server reaches only the tool’s own hosts (TOOL_CATALOG apiHosts) in a checked region; a learner’s own host (Databricks, Foundry) must match them and resolve to a public address. With publisher and subject, the checks come from the published pack, not from the input. LocalStack is checked on the device, not here.',
     audiences: ['learner'],
     runs: 'server',
     mcp: false,
@@ -56,6 +56,32 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
         tool: str({ pattern: '^[a-z][a-z0-9-]{0,30}@[1-9][0-9]{0,2}$' }),
         environment: oneOf(['real', 'free-account']),
         region: str({ pattern: '^[a-z]{2}(-[a-z]+)+-\\d{1,2}$' }),
+        host: str({
+          pattern: '^[a-z0-9][a-z0-9.-]{2,252}$',
+          description:
+            'the learner’s own host, for a tool whose hosts differ per learner (a Databricks workspace, a Foundry stack): one of the tool’s apiHosts, never an address',
+        }),
+        scope: str({ maxLength: 120, description: 'where inside the tool to look (a Foundry folder or project RID)' }),
+        queries: arr(
+          obj(
+            {
+              id: str({ pattern: '^[a-z][a-z0-9-]{0,40}$' }),
+              sql: str({ minLength: 1, maxLength: 4000 }),
+              rows: int({ minimum: 1, maximum: 50 }),
+            },
+            ['id', 'sql'],
+          ),
+          {
+            maxItems: 5,
+            description:
+              'the task’s fixed read-only SELECT statements (Databricks), as the pack declares them; refused unless each is one read-only SELECT',
+          },
+        ),
+        publisher: str({
+          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+          description:
+            'the publisher of the public pack the task comes from: with subject, the server grades with the published task’s checks',
+        }),
         assertions: arr(assertion, { minItems: 1, maxItems: TOOL_LIM.assertions }),
         hintsUsed: int({ minimum: 0, maximum: 100 }),
         pass: num({ minimum: 0, maximum: 1 }),
@@ -70,6 +96,9 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
         results: arr(result),
         observedAt: str(),
         partial: arr(obj({ key: str(), code: str() }, ['key', 'code'])),
+        assertionsFrom: oneOf(['published', 'device'], {
+          description: 'where the checks graded came from: the published pack, or (an unpublished or local pack) the device',
+        }),
       },
       ['score', 'passed', 'detail', 'results', 'observedAt'],
     ),

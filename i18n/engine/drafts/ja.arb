@@ -2110,5 +2110,7 @@
   "engine.act.tool.noTools": "ツール課題はここでは使えません。",
   "engine.act.tool.unreachable": "ツールが応答しません。LocalStack は起動していますか？",
   "engine.act.tool.denied": "ツールが作業の表示を拒否しました。アカウントの権限を確認してください。",
-  "engine.act.tool.credentialMissing": "先にアカウントを連携してください。"
+  "engine.act.tool.credentialMissing": "先にアカウントを連携してください。",
+  "engine.act.tool.unreachableAccount": "アカウントのサービスが応答しませんでした。少し待ってからもう一度お試しください。",
+  "engine.act.tool.hostRefused": "このアドレスはツールのものではありません。ツールに表示されるワークスペースのアドレスを使ってください。"
 }

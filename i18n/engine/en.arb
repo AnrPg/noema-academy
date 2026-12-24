@@ -13280,5 +13280,13 @@
   "engine.act.tool.credentialMissing": "Link your account first.",
   "@engine.act.tool.credentialMissing": {
     "description": "Error of a tool task: the learner chose their own account but has not linked it to Noema on this device."
+  },
+  "engine.act.tool.unreachableAccount": "Your account’s service did not answer. Try again in a moment.",
+  "@engine.act.tool.unreachableAccount": {
+    "description": "Error of a tool task done in the learner's own account (Databricks, Microsoft Fabric, Palantir Foundry, AWS): the vendor's service did not answer or was busy; the learner can check again."
+  },
+  "engine.act.tool.hostRefused": "This address is not one of the tool’s own. Use your workspace’s address, as the tool shows it.",
+  "@engine.act.tool.hostRefused": {
+    "description": "Error of a tool task: the workspace or stack address the learner linked (e.g. a Databricks workspace URL) is not an address of that vendor, so Noema will not call it."
   }
 }

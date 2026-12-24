@@ -2110,5 +2110,7 @@
   "engine.act.tool.noTools": "Detyrat me mjete nuk janë të disponueshme këtu.",
   "engine.act.tool.unreachable": "Mjeti nuk u përgjigj. A po punon LocalStack?",
   "engine.act.tool.denied": "Mjeti refuzoi të tregonte punën tuaj. Kontrolloni lejet e llogarisë.",
-  "engine.act.tool.credentialMissing": "Lidhni fillimisht llogarinë tuaj."
+  "engine.act.tool.credentialMissing": "Lidhni fillimisht llogarinë tuaj.",
+  "engine.act.tool.unreachableAccount": "Shërbimi i llogarisë suaj nuk u përgjigj. Provoni përsëri pas pak.",
+  "engine.act.tool.hostRefused": "Kjo adresë nuk është e mjetit. Përdorni adresën e hapësirës suaj të punës, siç e tregon mjeti."
 }

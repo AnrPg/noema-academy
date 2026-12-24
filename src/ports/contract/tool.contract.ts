@@ -3,7 +3,8 @@
  * The Tool contract (docs/adr/057): what every tool adapter must do, whatever its tool. `make()` gives a fresh tool over an
  * empty state (a new fake, a LocalStack with nothing in it, recorded answers), a session that reaches it, a sample task (a
  * prepare spec and assertions that hold once it is made, and not before) and, when the adapter can be made to fail, a session
- * that cannot reach the tool. A new adapter runs this suite; a new port method gets a test here (CLAUDE.md rule 4).
+ * that cannot reach the tool. A tool that prepares nothing (no emulator: Noema makes nothing in a learner's account) gives an
+ * empty spec and `learner`, the learner's work that makes the sample hold; its prepare makes nothing, offline. A new adapter runs this suite; a new port method gets a test here (CLAUDE.md rule 4).
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,6 +21,9 @@ export interface ToolFixture {
   readonly denied?: ToolSession;
   /** the credential's secrets: never in a snapshot, a receipt or a report */
   readonly secrets?: readonly string[];
+  /** a tool that prepares nothing (describe().prepares is empty: only the learner's own account, docs/adr/057 "Tools without an
+      emulator"): the learner's work, after which the sample holds (a fixture moves to its "done" state) */
+  readonly learner?: () => void | Promise<void>;
   readonly close?: () => Promise<void>;
 }
 
@@ -59,7 +63,7 @@ export function toolContract(name: string, make: () => Promise<ToolFixture>): vo
         assert.deepEqual(b.value.data, s.data);
       }));
 
-    test('prepare → the sample holds; check is pure and grades it; prepare twice changes nothing', () =>
+    test('prepare (or the learner, for a tool that prepares nothing) → the sample holds; check is pure; prepare twice changes nothing', () =>
       withFixture(async f => {
         const before = await f.tool.observe(f.session);
         assert.ok(before.ok);
@@ -68,7 +72,12 @@ export function toolContract(name: string, make: () => Promise<ToolFixture>): vo
         const r = await f.tool.prepare(f.sample.spec, f.session);
         assert.ok(r.ok, r.ok ? '' : r.error.code);
         assert.equal(r.value.tool, f.tool.describe().id);
-        assert.ok(r.value.created.length > 0);
+        if (f.tool.describe().prepares.length) assert.ok(r.value.created.length > 0);
+        else {
+          assert.deepEqual(r.value.created, [], 'a tool without an emulator makes nothing');
+          assert.ok(f.learner, 'a tool that prepares nothing gives the learner’s work');
+          await f.learner();
+        }
         const again = await f.tool.prepare(f.sample.spec, f.session);
         assert.ok(again.ok, again.ok ? '' : again.error.code);
         const after = await f.tool.observe(f.session);
@@ -121,8 +130,10 @@ export function toolContract(name: string, make: () => Promise<ToolFixture>): vo
         assert.ok(!o.ok);
         assert.equal(o.error.code, 'tool.unreachable');
         const p = await tool.prepare(f.sample.spec, session);
-        assert.ok(!p.ok);
-        assert.equal(p.error.code, 'tool.unreachable');
+        if (tool.describe().prepares.length) {
+          assert.ok(!p.ok);
+          assert.equal(p.error.code, 'tool.unreachable');
+        } else assert.ok(p.ok && p.value.created.length === 0, 'prepares nothing, so needs no answer');
       }));
 
     test('a stopped call ends with an error', () =>
