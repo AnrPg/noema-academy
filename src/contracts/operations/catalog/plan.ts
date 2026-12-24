@@ -256,6 +256,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Import a framework of learning outcomes (a curriculum, a standard) whole: once per name and version; the same framework again changes nothing, other content under a version already kept is refused. By a manager.',
     audiences: ['admin'],
+    // its input carries bulk data: the large body limits (src/interfaces/body.ts, docs/adr/029)
+    bulkBody: true,
     input: obj(
       {
         tenantId: TENANT_ID,

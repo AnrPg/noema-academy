@@ -34,6 +34,8 @@ interface Change extends Common {
   readonly expectedRevision?: boolean;
   /** a service-only command's larger body limit (capabilities.maxBodyBytes, docs/adr/055) */
   readonly maxBodyBytes?: number;
+  /** its input carries bulk data: the large body limits apply to it (capabilities.bulkBody, docs/adr/029) */
+  readonly bulkBody?: boolean;
 }
 
 const area = (name: string): string => name.split('.')[0] ?? name;
@@ -93,6 +95,7 @@ export const command = (c: Change): OperationDescriptor =>
       costClass: c.costClass ?? 'low',
       consistency: 'strong' as const,
       ...(c.maxBodyBytes !== undefined ? { maxBodyBytes: c.maxBodyBytes } : {}),
+      ...(c.bulkBody ? { bulkBody: true } : {}),
     },
     ...(c.expectedRevision ? { concurrency: { expectedRevision: true } } : {}),
   });
