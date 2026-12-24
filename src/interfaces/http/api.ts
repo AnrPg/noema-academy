@@ -16,7 +16,7 @@ import { toProblem } from '../../kernel/failure.ts';
 import { httpMethod, httpPath, inputInUrl } from '../../contracts/operations/transport.ts';
 import type { OperationDescriptor } from '../../contracts/operations/descriptor.ts';
 import type { RateDecision } from '../../ports/rate-limit.ts';
-import { invoke, principalOf, served, type ServerDeps } from '../invoke.ts';
+import { correlationOf, IDEMPOTENCY_KEY_PATTERN, invoke, principalOf, served, type ServerDeps } from '../invoke.ts';
 
 export interface HttpOptions {
   /** origins allowed to call from a browser ('*' = any) */
@@ -36,8 +36,6 @@ export interface HttpApi {
 const EXPOSE = 'x-correlation-id, traceparent, etag, location, ratelimit, ratelimit-policy, retry-after, deprecation, sunset, link';
 const ALLOW_HEADERS =
   'authorization, content-type, idempotency-key, if-match, if-none-match, traceparent, x-correlation-id, mcp-protocol-version, mcp-method, mcp-name';
-const CORRELATION = /^[A-Za-z0-9._:-]{1,128}$/;
-const KEY = /^[\x21-\x7e]{1,255}$/;
 
 /** CORS headers for a request's Origin (none when the origin is not allowed). */
 export function corsFor(origin: string | null, allowed: readonly string[]): Record<string, string> {
@@ -127,8 +125,7 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
     async handle(req) {
       const url = new URL(req.url);
       const cors = corsFor(req.headers.get('origin'), o.allowedOrigins);
-      const given = req.headers.get('x-correlation-id');
-      const correlationId = given && CORRELATION.test(given) ? given : d.newId();
+      const correlationId = correlationOf(req.headers.get('x-correlation-id'), d.newId);
       const base = { ...cors, 'x-correlation-id': correlationId };
 
       if (req.method === 'OPTIONS')
@@ -206,7 +203,7 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
       }
 
       const key = req.headers.get('idempotency-key');
-      if (key !== null && !KEY.test(key))
+      if (key !== null && !IDEMPOTENCY_KEY_PATTERN.test(key))
         return problem(
           new NoemaError('input.invalid', 'Idempotency-Key must be 1–255 visible ASCII characters', {
             params: { path: '/Idempotency-Key', rule: 'pattern' },

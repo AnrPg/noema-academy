@@ -124,6 +124,13 @@ export interface Invoked {
   readonly correlationId: string;
 }
 
+/** what a client may name a call's correlation by (X-Correlation-Id; MCP the same header) */
+export const CORRELATION_ID = /^[A-Za-z0-9._:-]{1,128}$/;
+/** an idempotency key, the same for both transports (Idempotency-Key; MCP _meta) */
+export const IDEMPOTENCY_KEY_PATTERN = /^[\x21-\x7e]{1,255}$/;
+/** the caller's correlation id when it is well formed, else a new one (both transports: phase-2 review S1-28) */
+export const correlationOf = (given: string | null, newId: () => string): string => (given && CORRELATION_ID.test(given) ? given : newId());
+
 /** One call: rate limit, sign-in for non-public operations, the bus, a server span and two metrics. */
 export async function invoke(d: ServerDeps, c: Invocation): Promise<Invoked> {
   const started = d.now();

@@ -599,6 +599,20 @@ test('S1-21: an invitation code never goes into a URL: the preview is a POST wit
   assert.equal(r.headers.get('etag'), null);
 });
 
+test('S1-28: MCP keeps the caller’s correlation id, checks the idempotency key as HTTP does, and rates tools/list', async () => {
+  const a = createApi({ NOEMA_RATE_LIMIT: '2' }, { verifier, now: () => NOW });
+  const listed = await a.fetch(rpc('tools/list', {}, { 'x-correlation-id': 'corr-mcp-1' }));
+  assert.equal(listed.headers.get('x-correlation-id'), 'corr-mcp-1');
+  const badKey = await body(
+    await a.fetch(rpc('tools/call', { name: 'noema_ops_search', arguments: { q: 'x' }, _meta: { 'noema/idempotencyKey': 'a b' } })),
+  );
+  assert.match(String((badKey['error'] as Json | undefined)?.['message'] ?? ''), /idempotency key/);
+  await a.fetch(rpc('tools/list', {}));
+  const third = await a.fetch(rpc('tools/list', {}));
+  assert.equal(third.status, 429);
+  assert.ok(third.headers.get('retry-after'));
+});
+
 test('the OTLP headers setting (Grafana Cloud: Authorization=Basic …)', () => {
   assert.deepEqual(otlpHeaders('Authorization=Basic%20abc%3D%3D, x-scope=t1'), { Authorization: 'Basic abc==', 'x-scope': 't1' });
   assert.deepEqual(otlpHeaders(undefined), {});
