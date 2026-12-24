@@ -257,6 +257,47 @@ drop policy if exists class_reteach_own on inst.class_reteach;
 create policy class_reteach_read on inst.class_reteach for select using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy class_reteach_create on inst.class_reteach for insert with check (made_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
 
+-- learning_outcomes
+alter table inst.learning_outcomes enable row level security;
+drop policy if exists learning_outcomes_read on inst.learning_outcomes;
+drop policy if exists learning_outcomes_create on inst.learning_outcomes;
+drop policy if exists learning_outcomes_change on inst.learning_outcomes;
+drop policy if exists learning_outcomes_remove on inst.learning_outcomes;
+drop policy if exists learning_outcomes_own on inst.learning_outcomes;
+create policy learning_outcomes_read on inst.learning_outcomes for select using (inst.person_holds(tenant_id));
+create policy learning_outcomes_create on inst.learning_outcomes for insert with check (made_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- outcome_frameworks
+alter table inst.outcome_frameworks enable row level security;
+drop policy if exists outcome_frameworks_read on inst.outcome_frameworks;
+drop policy if exists outcome_frameworks_create on inst.outcome_frameworks;
+drop policy if exists outcome_frameworks_change on inst.outcome_frameworks;
+drop policy if exists outcome_frameworks_remove on inst.outcome_frameworks;
+drop policy if exists outcome_frameworks_own on inst.outcome_frameworks;
+create policy outcome_frameworks_read on inst.outcome_frameworks for select using (inst.person_holds(tenant_id));
+create policy outcome_frameworks_create on inst.outcome_frameworks for insert with check (imported_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- outcome_maps
+alter table inst.outcome_maps enable row level security;
+drop policy if exists outcome_maps_read on inst.outcome_maps;
+drop policy if exists outcome_maps_create on inst.outcome_maps;
+drop policy if exists outcome_maps_change on inst.outcome_maps;
+drop policy if exists outcome_maps_remove on inst.outcome_maps;
+drop policy if exists outcome_maps_own on inst.outcome_maps;
+create policy outcome_maps_read on inst.outcome_maps for select using (inst.person_holds(tenant_id));
+create policy outcome_maps_create on inst.outcome_maps for insert with check (made_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- lesson_plans
+alter table inst.lesson_plans enable row level security;
+drop policy if exists lesson_plans_read on inst.lesson_plans;
+drop policy if exists lesson_plans_create on inst.lesson_plans;
+drop policy if exists lesson_plans_change on inst.lesson_plans;
+drop policy if exists lesson_plans_remove on inst.lesson_plans;
+drop policy if exists lesson_plans_own on inst.lesson_plans;
+create policy lesson_plans_read on inst.lesson_plans for select using (made_by = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_in_class(tenant_id, class_id, false) and status = 'published'));
+create policy lesson_plans_create on inst.lesson_plans for insert with check (made_by = inst.current_person() and status = 'draft' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and (class_id is null or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy lesson_plans_change on inst.lesson_plans for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and (made_by = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']))) with check (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and (made_by = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
 -- notify_prefs
 alter table inst.notify_prefs enable row level security;
 drop policy if exists notify_prefs_read on inst.notify_prefs;

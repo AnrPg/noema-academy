@@ -1,0 +1,195 @@
+#!/usr/bin/env node
+// Gate of plan PD2-AI (docs/adr/060): Claude drafts a lesson plan for a teacher, over the operation bus with human
+// oversight, in memory, with the committed catalogue release (library/pedagogy/). Claude writes only the texts and
+// proposes items and terms; the structure is checked by fixed rules (a term off its axis, a myth, an unknown id or a
+// template's locked axis is refused; the lesson plan check is answered with the draft). The draft is a proposal: it waits
+// in the oversight queue, and nothing of it reaches a learner without the teacher's approval — the class's learners read
+// nothing of it, Claude cannot publish it, and only a person's publishing (after the check passes) approves it, which
+// names them and settles the queue's item. Every command emits its event; DraftProduced carries ids only.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.resolve(__dirname, '..');
+const src = f => import(path.join(ROOT, 'src', f));
+
+let fails = 0,
+  passes = 0;
+const ok = (cond, what) => {
+  if (cond) passes++;
+  else {
+    fails++;
+    console.log('  ❌ ' + what);
+  }
+};
+
+(async () => {
+  const { defaultRegistry } = await src('contracts/operations/index.ts');
+  const { createOperationBus } = await src('features/platform/application/operation-bus.ts');
+  const { handleTenancyOperations } = await src('features/org/application/tenancy.ts');
+  const { handleAuditOperations, oversightGuard } = await src('features/compliance/application/audit.ts');
+  const { handleDpaOperations } = await src('features/compliance/application/dpa.ts');
+  const { handleConsentOperations } = await src('features/identity/application/consent.ts');
+  const { handleInvitationOperations } = await src('features/enrolment/application/invitations.ts');
+  const { handleClassroomOperations } = await src('features/classroom/application/spaces.ts');
+  const { handleShareOperations } = await src('features/enrolment/application/share.ts');
+  const { handlePedagogyOperations, catalogReader } = await src('features/pedagogy/application/catalog.ts');
+  const { handleLessonPlanOperations } = await src('features/planning/application/lesson.ts');
+  const { handlePlanDraftOperations } = await src('features/planning/application/draft.ts');
+  const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
+  const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
+  const { memoryPedagogyCatalog, memoryPedagogyTx } = await src('adapters/memory/pedagogy.ts');
+  const { PERSON_SCOPES } = await src('composition/api.ts');
+
+  let now = Date.UTC(2027, 2, 1, 9);
+  let n = 0;
+  const clock = () => now;
+  const newId = () => `id${String(++n).padStart(6, '0')}`;
+  const outbox = memoryOutbox(clock);
+  const store = memoryTenancy(outbox);
+  const deps = { transact: store.transact, now: clock, newId };
+  const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: clock }, newId: () => `op${++n}`, guard: oversightGuard(deps) });
+  handleTenancyOperations(bus, deps);
+  handleAuditOperations(bus, deps);
+  handleDpaOperations(bus, deps);
+  handleConsentOperations(bus, deps);
+  handleInvitationOperations(bus, { ...deps, random: k => require('crypto').randomBytes(k) });
+  handleClassroomOperations(bus, deps);
+  handleShareOperations(bus, deps);
+  const pedagogy = memoryPedagogyTx(memoryPedagogyCatalog(), outbox);
+  const reader = catalogReader();
+  handlePedagogyOperations(bus, { transact: pedagogy, now: clock, newId }, reader);
+  handlePlanDraftOperations(bus, handleLessonPlanOperations(bus, { transact: store.transact, catalog: pedagogy, reader, now: clock, newId }));
+
+  let k = 0;
+  const as = (id, kind) => ({ principal: { id, kind, scopes: PERSON_SCOPES }, correlationId: `corr-${id}-${++k}` });
+  const call = (op, input, asker) => bus.call(op, input, as(asker, 'learner'));
+  const agent = (op, input, asker) => bus.call(op, input, as(asker, 'agent'));
+  const code = r => (r.ok ? 'ok' : r.error.code);
+  const why = r => (r.ok ? 'ok' : (r.error.params?.rule ?? r.error.params?.reason ?? r.error.code));
+  const events = async type => (await outbox.pending(5000)).map(r => r.event).filter(e => e.type === `noema.plan.${type}.v1`);
+  const queue = async () => (await store.transact('o', tx => tx.oversight.pending(tenantId))).filter(i => i.operation === 'plan.draft_with_ai');
+
+  // the catalogue, as the platform operator imports it
+  const dir = path.join(ROOT, 'library/pedagogy');
+  const latest = fs.readdirSync(dir).filter(f => /^\d+\.\d+\.\d+\.json$/.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).pop();
+  const release = JSON.parse(fs.readFileSync(path.join(dir, latest), 'utf8'));
+  ok(code(await bus.call('pedagogy.import_release', { release }, { principal: { id: 'svc', kind: 'service', scopes: ['*'] } })) === 'ok', 'the catalogue is imported');
+
+  // a practice: owner o, teacher t (Physics A), teacher u (Physics B); learners a and b in Physics A
+  const tenantId = (await call('org.create_tenant', { kind: 'tutor', name: 'Lessons', country: 'GR' }, 'o')).value.data.id;
+  for (const p of ['t', 'u'])
+    await store.transact('o', tx => tx.tenancy.addMembership({ tenantId, personId: p, roles: ['teacher'], status: 'active', createdAt: now, updatedAt: now }));
+  await call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2026-12-23', signerName: 'O', signerRole: 'Owner' }, 'o');
+  const classId = (await call('class.create_space', { tenantId, title: 'Physics A' }, 't')).value.data.id;
+  await call('class.create_space', { tenantId, title: 'Physics B' }, 'u');
+  const inv = (await call('enrol.create_invitation', { tenantId, role: 'learner', classId }, 't')).value.data;
+  for (const p of ['a', 'b']) await call('enrol.accept_invitation', { code: inv.code }, p);
+
+  /* 1 · Claude drafts, as t's agent: the texts it wrote, the items and terms it proposes */
+  const TEXT = 'Ask: will the heavy ball land first? Each learner writes a guess and one reason.';
+  const draftInput = {
+    tenantId,
+    classId,
+    title: 'Falling bodies',
+    subject: 'phys',
+    minutes: 40,
+    phases: [
+      { title: 'Predict', minutes: 10, text: TEXT, items: [{ subject: 'phys', item: 'q1', dims: [{ dimension: 'poe-phase', values: ['predict'] }] }] },
+      { title: 'Observe', minutes: 30, text: 'Drop both balls; note what you see.', items: [{ subject: 'phys', item: 'q2', dims: [] }] },
+    ],
+    pedagogy: { technique: ['predict-observe-explain'] },
+  };
+  ok(code(await agent('plan.draft_with_ai', { ...draftInput, phases: [] }, 't')) === 'input.invalid', 'a draft has phases: none, no draft');
+  ok(why(await agent('plan.draft_with_ai', draftInput, 'a')) === 'not_allowed', 'a learner’s agent drafts nothing');
+  ok(code(await agent('plan.draft_with_ai', draftInput, 'u')) === 'state.not_found', 'nor another class’s teacher’s agent');
+  // structure checks are fixed rules, not the model's word
+  ok(why(await agent('plan.draft_with_ai', { ...draftInput, pedagogy: { technique: ['no-such-term'] } }, 't')) === 'unknown_term', 'a term the catalogue does not have is refused');
+  ok(why(await agent('plan.draft_with_ai', { ...draftInput, pedagogy: { 'planning-model': ['predict-observe-explain'] } }, 't')) === 'term_wrong_axis', 'a term off its axis is refused');
+  const myth = release.terms.find(t => t.axis === 'myth');
+  ok(!myth || why(await agent('plan.draft_with_ai', { ...draftInput, pedagogy: { technique: [myth.id] } }, 't')) !== 'ok', 'a myth is never drafted');
+  ok(code(await agent('plan.draft_with_ai', { ...draftInput, template: 'no-such-template' }, 't')) === 'state.not_found', 'a template that does not exist is refused');
+  ok((await events('DraftProduced')).length === 0 && (await queue()).length === 0, 'a refused draft leaves no event and nothing in the queue');
+
+  const drafted = await agent('plan.draft_with_ai', draftInput, 't');
+  ok(code(drafted) === 'ok', 'Claude drafts the plan as t’s agent');
+  const draft = drafted.value.data;
+  const planId = draft.plan.id;
+  ok(draft.plan.status === 'draft' && draft.plan.aiDrafted === true && draft.plan.madeBy === 't', 'a draft, marked as Claude’s, in t’s name');
+  ok(draft.plan.phases[0].text === TEXT && draft.plan.title === 'Falling bodies', 'the texts are Claude’s, as written');
+  ok(JSON.stringify(draft.plan.pedagogy.terms) === JSON.stringify({ technique: ['predict-observe-explain'] }), 'its terms, as checked');
+  const uncovered = draft.findings.filter(f => f.severity === 'error').map(f => f.code);
+  ok(uncovered.includes('dimension_missing') || uncovered.includes('dimension_value_uncovered'), `the lesson plan check comes with it: predict–observe–explain’s phases are not covered (${uncovered.join(', ')})`);
+  ok(draft.review.status === 'awaiting_approval' && draft.review.ref === drafted.value.receipt.correlationId, 'its review waits, naming the call it came from');
+  const produced = await events('DraftProduced');
+  ok(produced.length === 1 && drafted.value.receipt.events[0] === produced[0].id, 'DraftProduced');
+  ok(!JSON.stringify(produced[0].data).includes('heavy ball') && produced[0].data.planId === planId, 'DraftProduced carries ids only');
+  ok((await events('LessonPlanCreated')).length === 0, 'and no other event');
+  const items = await queue();
+  ok(items.length === 1 && items[0].kind === 'review' && items[0].resultRef === draft.review.ref && items[0].requestedBy === 't', 'a review item for the draft waits in the oversight queue');
+
+  /* 2 · nothing of it reaches a learner */
+  for (const l of ['a', 'b']) {
+    ok(code(await call('plan.get_lesson_plan', { tenantId, planId }, l)) === 'state.not_found', `${l} cannot read the draft`);
+    ok((await call('plan.list_lesson_plans', { tenantId, classId }, l)).value?.data.plans.length === 0, `${l} lists no plan`);
+    ok(code(await call('plan.get_draft', { tenantId, planId }, l)) === 'state.not_found', `${l} cannot read its review`);
+  }
+  ok(code(await call('plan.get_draft', { tenantId, planId }, 'u')) === 'state.not_found', 'nor another class’s teacher');
+  const read = await call('plan.get_draft', { tenantId, planId }, 't');
+  ok(code(read) === 'ok' && read.value.data.review.queueItem === items[0].id && read.value.data.findings.length === draft.findings.length, 't reads the draft, its check and its queue item');
+  ok(code(await call('plan.get_draft', { tenantId, planId }, 'o')) === 'ok', 'and so does the manager');
+
+  /* 3 · Claude cannot publish it, nor take its mark away */
+  let rev = draft.plan.revision;
+  const byAgent = await agent('plan.publish_lesson_plan', { tenantId, planId, revision: rev }, 't');
+  ok(why(byAgent) === 'person_publishes' || code(byAgent) === 'auth.forbidden', 'Claude cannot publish it');
+  ok((await call('plan.get_lesson_plan', { tenantId, planId }, 't')).value.data.status === 'draft' && (await queue()).length === 1, 'it stays a draft, waiting');
+  const fixedPhases = draftInput.phases.map((p, j) => (j === 1 ? { ...p, items: [{ subject: 'phys', item: 'q2', dims: [{ dimension: 'poe-phase', values: ['observe', 'explain'] }] }] } : p));
+  const agentFix = await agent('plan.update_lesson_plan', { tenantId, planId, revision: rev, phases: fixedPhases }, 't');
+  ok(code(agentFix) === 'ok' && agentFix.value.data.aiDrafted === true, 'Claude may change its draft; it stays Claude’s');
+  rev = agentFix.value.data.revision;
+
+  /* 4 · a person decides: the check must pass, then publishing is the approval */
+  const tooEarly = await call('plan.update_lesson_plan', { tenantId, planId, revision: rev, phases: draftInput.phases }, 't');
+  rev = tooEarly.value.data.revision;
+  ok(why(await call('plan.publish_lesson_plan', { tenantId, planId, revision: rev }, 't')) === 'check_failed', 'a draft that fails its check is not published, even by a person');
+  const fixed = await call('plan.update_lesson_plan', { tenantId, planId, revision: rev, phases: fixedPhases }, 't');
+  ok(code(fixed) === 'ok' && fixed.value.data.aiDrafted === true, 't corrects it; a person’s edit does not wash out the mark');
+  rev = fixed.value.data.revision;
+  ok((await call('plan.get_draft', { tenantId, planId }, 't')).value.data.findings.every(f => f.severity !== 'error'), 'now its check passes');
+  now += 60_000;
+  const pub = await call('plan.publish_lesson_plan', { tenantId, planId, revision: rev }, 't');
+  ok(code(pub) === 'ok' && pub.value.data.plan.status === 'published' && pub.value.data.plan.publishedBy === 't', 't publishes it');
+  const after = (await call('plan.get_draft', { tenantId, planId }, 't')).value.data;
+  ok(after.review.status === 'approved' && after.review.approvedBy === 't' && after.review.approvedAt === new Date(now).toISOString(), 'publishing it is t’s approval, named and dated');
+  ok((await queue()).length === 0, 'the review item is settled');
+  const settled = await store.transact('o', tx => tx.oversight.pending(tenantId));
+  ok(settled.length === 0, 'and nothing else waits');
+  ok(code(await call('plan.get_lesson_plan', { tenantId, planId }, 'a')) === 'ok', 'only now does the class’s learner read it');
+  const log = await store.transact('o', tx => tx.audit.search(tenantId, { limit: 500 }));
+  ok(log.some(e => e.action === 'plan.publish_lesson_plan' && e.outcome !== 'denied' && e.actorId === 't' && e.reasons.includes('ai_draft_approved')), 'the audit log says t approved the AI draft');
+  ok(log.some(e => e.action === 'plan.publish_lesson_plan' && e.outcome === 'denied' && e.reasons.includes('person_publishes')), 'and records Claude’s refused publish');
+
+  /* 5 · under a template: the locked axes are the template's; Claude may not depart from them by itself */
+  const tpl = { ...draftInput, template: 'noema-self-study', pedagogy: {} };
+  const t1 = await agent('plan.draft_with_ai', tpl, 't');
+  ok(code(t1) === 'ok' && t1.value.data.plan.pedagogy.template === 'noema-self-study' && (t1.value.data.plan.pedagogy.terms['instructional-strategy'] ?? []).length > 0, '«Αυτομελέτη noema» sets its locked axes');
+  const lockedAxis = Object.keys(t1.value.data.plan.pedagogy.terms)[0];
+  const other = release.terms.find(t => t.axis === lockedAxis && !t1.value.data.plan.pedagogy.terms[lockedAxis].includes(t.id));
+  ok(!other || why(await agent('plan.draft_with_ai', { ...tpl, pedagogy: { [lockedAxis]: [other.id] } }, 't')) === 'template_locked', 'a term on a locked axis is refused (a person declares a variant)');
+  ok(code(await agent('plan.draft_with_ai', { ...tpl, pedagogy: { [lockedAxis]: t1.value.data.plan.pedagogy.terms[lockedAxis] } }, 't')) === 'ok', 'the template’s own terms proposed again are fine');
+  ok(why(await agent('plan.publish_lesson_plan', { tenantId, planId: t1.value.data.plan.id, revision: t1.value.data.plan.revision }, 't')) === 'person_publishes', 'and none of them is published by Claude');
+
+  /* 6 · a person who asks for an AI draft from the screens: still marked, still theirs to approve */
+  const mine = await call('plan.draft_with_ai', draftInput, 't');
+  ok(code(mine) === 'ok' && mine.value.data.plan.aiDrafted === true && mine.value.data.review.status === 'awaiting_approval', 'a draft from AI is marked whoever asks');
+  ok((await events('DraftProduced')).length === 4, 'every draft its DraftProduced');
+  // a person's own plan has no draft to review
+  const own = await call('plan.create_lesson_plan', { tenantId, classId, title: 'Mine', minutes: 10 }, 't');
+  ok(code(await call('plan.get_draft', { tenantId, planId: own.value.data.id }, 't')) === 'state.not_found', 'a person’s own plan is no AI draft');
+
+  console.log(`draft_review: ${passes} passed, ${fails} failed`);
+  process.exit(fails ? 1 : 0);
+})().catch(e => {
+  console.error(e);
+  process.exit(1);
+});

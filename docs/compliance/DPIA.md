@@ -299,6 +299,23 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   dashboard at a glance, and protects nothing beyond that (ADR 051).
 - **Residual:** low. **Decision:** go.
 
+### PD2-AI
+
+- **Processing:** Claude's draft of a lesson plan, kept as a draft plan marked with the call it came from (ADR 060).
+- **Risks:** AI text reaching learners unchecked; a teacher approving without reading. **Measures:** only a person
+  publishes, after the plan's check passes; Claude's publish is refused and audited; the draft stays marked after any
+  edit; learners read a plan only once published; the event carries ids only.
+- **Residual:** low. **Decision:** go.
+
+### PD2-PLAN
+
+- **Processing:** lesson plans and learning outcomes keep who made, changed and published them (ADR 059); the
+  suggestions read the class picture's counts as its readers may.
+- **Risks:** a plan published by an agent without a teacher; a suggestion taken as a decision. **Measures:** only a
+  person publishes; suggestions are answered with `applied: false` and change nothing; a class's learners read a plan
+  only once published; on erasure, who made or published it is anonymised.
+- **Residual:** low. **Decision:** go.
+
 ### PD1-CAT
 
 - **Processing:** a proposed correction to the pedagogy catalogue keeps who proposed it and their words (ADR 055).

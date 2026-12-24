@@ -69,24 +69,37 @@ export const correctionView = (c: Correction): Record<string, unknown> => ({
   ...(c.decidedAt !== undefined ? { decidedAt: iso(c.decidedAt) } : {}),
 });
 
-export function handlePedagogyOperations(bus: OperationBus, d: PedagogyDeps): void {
-  // each release indexed once (version → its index; a version's content never changes)
-  const indexes = new Map<string, CatalogIndex>();
+/**
+ * The releases kept, indexed once each (a version's content never changes, its hash names it): the release named, or
+ * the newest. Shared with the features that read the catalogue (lesson plans, docs/adr/059).
+ */
+export interface CatalogReader {
+  open(tx: PedagogyTx, version: string | undefined): Promise<CatalogIndex | NoemaError>;
+}
 
-  /** the release named, or the newest */
-  const open = async (tx: PedagogyTx, version: string | undefined): Promise<CatalogIndex | NoemaError> => {
-    const list = await tx.catalog.releases();
-    const info = version === undefined ? list[list.length - 1] : list.find(r => r.version === version);
-    if (!info)
-      return notFound('pedagogy_release', version === undefined ? 'no pedagogy catalogue is imported yet' : `no release ${version}`);
-    const had = indexes.get(info.version);
-    if (had && had.hash === info.hash) return had;
-    const body = await tx.catalog.release(info.version);
-    if (!body) return notFound('pedagogy_release', `no release ${info.version}`);
-    const index = indexRelease(body, info.hash);
-    indexes.set(info.version, index);
-    return index;
+export function catalogReader(): CatalogReader {
+  // each release indexed once (version → its index)
+  const indexes = new Map<string, CatalogIndex>();
+  return {
+    async open(tx, version) {
+      const list = await tx.catalog.releases();
+      const info = version === undefined ? list[list.length - 1] : list.find(r => r.version === version);
+      if (!info)
+        return notFound('pedagogy_release', version === undefined ? 'no pedagogy catalogue is imported yet' : `no release ${version}`);
+      const had = indexes.get(info.version);
+      if (had && had.hash === info.hash) return had;
+      const body = await tx.catalog.release(info.version);
+      if (!body) return notFound('pedagogy_release', `no release ${info.version}`);
+      const index = indexRelease(body, info.hash);
+      indexes.set(info.version, index);
+      return index;
+    },
   };
+}
+
+export function handlePedagogyOperations(bus: OperationBus, d: PedagogyDeps, reader: CatalogReader = catalogReader()): void {
+  /** the release named, or the newest */
+  const open = (tx: PedagogyTx, version: string | undefined): Promise<CatalogIndex | NoemaError> => reader.open(tx, version);
   const ref = (i: CatalogIndex) => ({ version: i.release.version, hash: i.hash });
 
   bus.handle('pedagogy.get_axis', async (input: { axis: string; subAxis?: string; release?: string }) =>

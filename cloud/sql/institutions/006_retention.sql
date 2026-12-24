@@ -278,6 +278,20 @@ begin
       execute 'update inst.class_reteach set made_by = $3 where tenant_id = $1 and made_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('class_reteach_made_by', n);
     end if;
+    -- learning outcomes and lesson plans (033_lesson_plans.sql): the tenant's teaching material stays; who made,
+    -- imported, mapped or published it stays, anonymised
+    if to_regclass('inst.lesson_plans') is not null then
+      execute 'update inst.lesson_plans set made_by = $3 where tenant_id = $1 and made_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('lesson_plans_made_by', n);
+      execute 'update inst.lesson_plans set published_by = $3 where tenant_id = $1 and published_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('lesson_plans_published_by', n);
+      execute 'update inst.learning_outcomes set made_by = $3 where tenant_id = $1 and made_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('learning_outcomes_made_by', n);
+      execute 'update inst.outcome_frameworks set imported_by = $3 where tenant_id = $1 and imported_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('outcome_frameworks_imported_by', n);
+      execute 'update inst.outcome_maps set made_by = $3 where tenant_id = $1 and made_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('outcome_maps_made_by', n);
+    end if;
     if to_regclass('inst.grade_entries') is not null then
       -- the gradebook (022): the learner's entries go; who recorded others', set a gradebook or made a scale stays, anonymised
       execute 'delete from inst.grade_entries where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;

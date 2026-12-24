@@ -2543,3 +2543,179 @@ Example (teacher): Bloom, typed in Greek
 ```json
 {"q":"ταξινομια bloom"}
 ```
+
+## `pedagogy.suggest_from_class_data`
+
+Catalogue terms suggested by the class picture (a wrong answer many still give, items the class is stuck on, learners who need help, what it knows): fixed rules over the cells the picture shows (5 learners or more). Suggestions only: nothing is applied; the teacher chooses with plan.set_pedagogy. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C17 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/pedagogy/suggest-from-class-data` |
+| MCP | `noema_pedagogy_suggest_from_class_data` |
+| Scopes | `pedagogy:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "planId": {
+      "type": "string",
+      "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "subject": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "release": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+    },
+    "suggestions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "axis": {
+            "enum": [
+              "learning-theory",
+              "subject-theory",
+              "principle",
+              "learner-factor",
+              "myth",
+              "approach",
+              "planning-model",
+              "reference-framework",
+              "syllabus-type",
+              "lesson-framework",
+              "delivery-mode",
+              "teacher-role",
+              "instructional-strategy",
+              "technique",
+              "assessment-type",
+              "activity-type",
+              "interaction-pattern",
+              "learner-strategy",
+              "engagement-element",
+              "material-type"
+            ]
+          },
+          "term": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "termName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "reason": {
+            "enum": [
+              "common_wrong_answer",
+              "stuck",
+              "teach_again",
+              "needs_help",
+              "knows_most"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^inst\\.plan\\.suggest\\.[a-z_]+$"
+          },
+          "params": {
+            "type": "object",
+            "description": "the counts of the picture that led to it"
+          },
+          "chosen": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "axis",
+          "term",
+          "termName",
+          "reason",
+          "key",
+          "params",
+          "chosen"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "applied": {
+      "const": false
+    },
+    "basis": {
+      "type": "object",
+      "properties": {
+        "learners": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sharing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hidden": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "learners",
+        "sharing",
+        "hidden"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "release",
+    "suggestions",
+    "applied",
+    "basis"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): What the picture suggests
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","subject":"phys"}
+```

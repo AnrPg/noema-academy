@@ -63,3 +63,5 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [057](057-tool-tasks.md) | Tool tasks (tool-task@1) and the Tool port: the learner's work in the real software, checked by exact assertions | proposed |
 | [058](058-language-course-device-ports.md) | The language courses' speech, reading help and in-lesson Claude as ports and services | accepted |
 | [059](059-identifiers-noema-academy.md) | The identifiers are renamed noema-academy, the addresses move to noema-academy.com | accepted |
+| [059](059-lesson-plans-outcomes-dimension-check.md) | Lesson plans with outcomes, pedagogy per axis, templates and the dimension check | accepted |
+| [060](060-lesson-plan-ai-draft.md) | Claude's draft of a lesson plan, for review: a proposal that a person approves by publishing it | accepted |

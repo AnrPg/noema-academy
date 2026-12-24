@@ -438,6 +438,50 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       all: [{ self: 'made_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
     },
   },
+  // learning outcomes and lesson plans (docs/adr/059): a tenant's members read its outcomes, frameworks and maps; its
+  // teachers and managers define and map outcomes in their own name; only managers import frameworks; never changed
+  {
+    table: 'learning_outcomes',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'made_by' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  {
+    table: 'outcome_frameworks',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'imported_by' }, manager('tenant_id')] },
+  },
+  {
+    table: 'outcome_maps',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'made_by' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  // a lesson plan: its author, the teachers of its class and the managers read and change it while it is a draft; once
+  // published (the trigger of 033_lesson_plans.sql: once, then never changed) the class's learners read it too
+  {
+    table: 'lesson_plans',
+    select: {
+      any: [
+        { self: 'made_by' },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+        { all: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, { is: { column: 'status', value: 'published' } }] },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'made_by' },
+        { is: { column: 'status', value: 'draft' } },
+        { member: { tenant: 'tenant_id', roles: TUTORS } },
+        { any: [{ isNull: 'class_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: {
+      all: [
+        { member: { tenant: 'tenant_id', roles: TUTORS } },
+        { any: [{ self: 'made_by' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+  },
   {
     // notification choices (TH1-NOT): a person's own
     table: 'notify_prefs',
