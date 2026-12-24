@@ -4,13 +4,17 @@
  * Roadmaps attached to it, class.get_space; class.attach_roadmap for its teachers) and, for its teachers and managers,
  * its people (members by role; the server gives the caller alone to anyone else) and the ways to invite and to see the
  * class picture.
+ *
+ * The owner's layout (phase 2 choices, "B · Tabs, writing box folded"): Stream, Material and People as tabs (noema-tabs);
+ * "Write to the class…" unfolds the writing box and "Attach a Roadmap" the attach form only when needed; Invite people and
+ * Class picture sit under the title's ⋮ menu.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { ClassGetSpaceOutput, ClassGetStreamOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { instError, InstLoad, personName } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { btn, ClassScreen, field, linkBtn, muted, part, row } from './inst-base.ts';
+import { btn, ClassScreen, field, muted, row } from './inst-base.ts';
 
 type Post = ClassGetStreamOutput['posts'][number];
 const ROLES = ['teacher', 'learner', 'guardian', 'staff'] as const;
@@ -54,6 +58,7 @@ export class ClassSpace extends ClassScreen {
     const input = [...new FormData(form).entries()].map(([k, v]) => [k, typeof v === 'string' ? v : v.name]);
     if (await this.run(what, input, k => fn(c, form, k) ?? Promise.reject(new Error('empty')))) {
       form.reset();
+      this.#open = '';
       void this.#data.reload();
     }
   }
@@ -120,27 +125,120 @@ export class ClassSpace extends ClassScreen {
 
   #people(c: InstContext, d: ClassGetSpaceOutput): TemplateResult {
     const of = (r: string) => d.members.filter(m => m.role === r);
-    return part(
-      'ic-people',
-      this.t('inst.class.space.people', { n: d.members.length }),
-      ROLES.filter(r => of(r).length).map(
-        r =>
-          html`<details ?open=${r !== 'learner' || d.members.length < 40}>
-            <summary>${this.t('inst.role.' + r)} · ${this.i18n.format.number(of(r).length)}</summary>
-            <ul class="ia-list">
-              ${of(r).map(
-                m =>
-                  html`<li class="ia-item">
-                    <span class="ia-row"
-                      ><b>${personName(c, this.t.bind(this), m.personId)}</b
-                      >${m.personId === c.person ? html`<span class="ia-pill">${this.t('inst.class.space.you')}</span>` : nothing}</span
-                    >${muted(this.t('inst.class.space.since', { date: this.day(m.since) }))}
-                  </li>`,
+    return html`${ROLES.filter(r => of(r).length).map(
+      r =>
+        html`<details ?open=${r !== 'learner' || d.members.length < 40}>
+          <summary>${this.t('inst.role.' + r)} · ${this.i18n.format.number(of(r).length)}</summary>
+          <ul class="ia-list">
+            ${of(r).map(
+              m =>
+                html`<li class="ia-item">
+                  <span class="ia-row"
+                    ><b>${personName(c, this.t.bind(this), m.personId)}</b
+                    >${m.personId === c.person ? html`<span class="ia-pill">${this.t('inst.class.space.you')}</span>` : nothing}</span
+                  >${muted(this.t('inst.class.space.since', { date: this.day(m.since) }))}
+                </li>`,
+            )}
+          </ul>
+        </details>`,
+    )}`;
+  }
+
+  /** the tab shown, and the forms unfolded ('write': the writing box, 'attach': attaching a Roadmap) */
+  #tab = 'stream';
+  #open = '';
+
+  #fold(which: string, focus: string): void {
+    this.#open = this.#open === which ? '' : which;
+    this.requestUpdate();
+    if (this.#open) void this.updateComplete.then(() => this.querySelector<HTMLElement>(focus)?.focus());
+  }
+
+  /** a button that unfolds a form (its state told to assistive technology) */
+  #unfold(which: string, label: string, focus: string, cls = 'ia-btn'): TemplateResult {
+    return html`<button
+      type="button"
+      class=${cls}
+      aria-expanded=${String(this.#open === which)}
+      @click=${() => {
+        this.#fold(which, focus);
+      }}
+    >
+      ${cls === 'ia-btn' ? icon('attach') : nothing}<span>${label}</span>
+    </button>`;
+  }
+
+  #stream(c: InstContext, runs: boolean, posts: readonly Post[], off: boolean): TemplateResult {
+    return html`${
+      runs ? this.#unfold('write', this.t('inst.class.space.writeOpen'), '.ic-space textarea[name="body"]', 'ia-item ic-write') : nothing
+    }
+    ${
+      runs && this.#open === 'write'
+        ? html`<form class="ia-card" @submit=${(e: Event) => void this.#send(e, 'post', this.#post)}>
+            ${field(this.t('inst.class.space.write'), html`<textarea name="body" maxlength="10000" required></textarea>`)}
+            <label class="ic-check"><input type="checkbox" name="pinned" />${this.t('inst.class.space.pin')}</label>
+            ${this.failure('post')}
+            ${row(
+              btn(this.t('inst.class.space.post'), 'send', undefined, { main: true, off }),
+              btn(this.t('inst.class.pic.cancel'), 'close', () => {
+                this.#fold('write', '.ic-write');
+              }),
+            )}
+          </form>`
+        : nothing
+    }
+    ${
+      posts.length
+        ? html`<ul class="ia-list">
+            ${posts.map(p => this.#postView(c, p))}
+          </ul>`
+        : muted(this.t('inst.class.space.noPosts'))
+    }
+    ${this.#moreError ? instError(this.i18n, this.#moreError, () => void this.#loadMore()) : nothing}
+    ${this.#next ? row(btn(this.t('inst.class.space.more'), 'down', () => void this.#loadMore())) : nothing}`;
+  }
+
+  #material(d: ClassGetSpaceOutput, runs: boolean, off: boolean): TemplateResult {
+    const tip = html`<noema-tip topic=${this.t('inst.class.space.material')}>${this.t('inst.class.space.materialTip')}</noema-tip>`;
+    return html`${
+      d.roadmaps.length
+        ? html`<ul class="ia-list">
+            ${d.roadmaps.map(
+              r =>
+                html`<li class="ia-item">
+                  <span class="ia-row"><span class="ia-ico" aria-hidden="true">${icon('map')}</span><b>${r.title}</b></span>
+                  ${muted(this.t('inst.class.space.attached', { date: this.day(r.attachedAt) }))}
+                </li>`,
+            )}
+          </ul>`
+        : muted(this.t('inst.class.space.noMaterial'))
+    }
+    ${runs ? row(this.#unfold('attach', this.t('inst.class.space.attachOpen'), '.ic-space input[name="roadmapId"]'), tip) : row(tip)}
+    ${
+      runs && this.#open === 'attach'
+        ? html`<form class="ia-card" @submit=${(e: Event) => void this.#send(e, 'attach', this.#attach)}>
+            <div class="ic-two">
+              ${field(
+                this.t('inst.class.space.roadmapId'),
+                html`<input
+                  name="roadmapId"
+                  required
+                  maxlength="2000"
+                  autocomplete="off"
+                  spellcheck="false"
+                  @input=${(e: Event) => {
+                    const x = e.target as HTMLInputElement;
+                    x.setCustomValidity(roadmapCode(x.value) ? '' : this.t('inst.class.space.roadmapHint'));
+                  }}
+                />`,
               )}
-            </ul>
-          </details>`,
-      ),
-    );
+              ${field(this.t('inst.class.space.roadmapTitle'), html`<input name="title" required maxlength="200" autocomplete="off" />`)}
+            </div>
+            ${muted(this.t('inst.class.space.roadmapHint'))} ${this.failure('attach')}
+            ${row(btn(this.t('inst.class.space.attach'), 'attach', undefined, { main: true, off }))}
+          </form>`
+        : nothing
+    }`;
   }
 
   override render(): TemplateResult {
@@ -151,83 +249,38 @@ export class ClassSpace extends ClassScreen {
       const seen = new Set<string>();
       const posts = [...(stream.pinned ?? []), ...stream.posts, ...this.#more].filter(p => !seen.has(p.id) && !!seen.add(p.id));
       const off = !!this.busy;
+      const tabs = [
+        { id: 'stream', label: this.t('inst.class.space.stream') },
+        { id: 'material', label: this.t('inst.class.space.material') },
+        ...(runs ? [{ id: 'people', label: this.t('inst.class.space.people', { n: d.members.length }) }] : []),
+      ];
       return html`<div class="ia-head">
           <h1>${d.space.title}</h1>
           ${
             runs
-              ? row(
-                  linkBtn(this.t('inst.class.invite.title'), 'people', c.href('class.invite', { classId: d.space.id })),
-                  linkBtn(this.t('inst.class.pic.title'), 'report', c.href('class.picture', { classId: d.space.id })),
-                )
+              ? html`<noema-menu label=${this.t('inst.class.space.actions')}>
+                  <noema-menu-item icon="people" href=${c.href('class.invite', { classId: d.space.id })}
+                    >${this.t('inst.class.invite.title')}</noema-menu-item
+                  >
+                  <noema-menu-item icon="report" href=${c.href('class.picture', { classId: d.space.id })}
+                    >${this.t('inst.class.pic.title')}</noema-menu-item
+                  >
+                </noema-menu>`
               : nothing
           }
         </div>
-        ${part(
-          'ic-stream',
-          this.t('inst.class.space.stream'),
-          html`${
-            runs
-              ? html`<form class="ia-card" @submit=${(e: Event) => void this.#send(e, 'post', this.#post)}>
-                  ${field(this.t('inst.class.space.write'), html`<textarea name="body" maxlength="10000" required></textarea>`)}
-                  <label class="ic-check"><input type="checkbox" name="pinned" />${this.t('inst.class.space.pin')}</label>
-                  ${this.failure('post')} ${row(btn(this.t('inst.class.space.post'), 'send', undefined, { main: true, off }))}
-                </form>`
-              : nothing
-          }
-          ${
-            posts.length
-              ? html`<ul class="ia-list">
-                  ${posts.map(p => this.#postView(c, p))}
-                </ul>`
-              : muted(this.t('inst.class.space.noPosts'))
-          }
-          ${this.#moreError ? instError(this.i18n, this.#moreError, () => void this.#loadMore()) : nothing}
-          ${this.#next ? row(btn(this.t('inst.class.space.more'), 'down', () => void this.#loadMore())) : nothing}`,
-        )}
-        ${part(
-          'ic-material',
-          this.t('inst.class.space.material'),
-          html`${
-            d.roadmaps.length
-              ? html`<ul class="ia-list">
-                  ${d.roadmaps.map(
-                    r =>
-                      html`<li class="ia-item">
-                        <span class="ia-row"><span class="ia-ico" aria-hidden="true">${icon('map')}</span><b>${r.title}</b></span>
-                        ${muted(this.t('inst.class.space.attached', { date: this.day(r.attachedAt) }))}
-                      </li>`,
-                  )}
-                </ul>`
-              : muted(this.t('inst.class.space.noMaterial'))
-          }
-          ${
-            runs
-              ? html`<form class="ia-card" @submit=${(e: Event) => void this.#send(e, 'attach', this.#attach)}>
-                  <div class="ic-two">
-                    ${field(
-                      this.t('inst.class.space.roadmapId'),
-                      html`<input
-                        name="roadmapId"
-                        required
-                        maxlength="2000"
-                        autocomplete="off"
-                        spellcheck="false"
-                        @input=${(e: Event) => {
-                          const x = e.target as HTMLInputElement;
-                          x.setCustomValidity(roadmapCode(x.value) ? '' : this.t('inst.class.space.roadmapHint'));
-                        }}
-                      />`,
-                    )}
-                    ${field(this.t('inst.class.space.roadmapTitle'), html`<input name="title" required maxlength="200" autocomplete="off" />`)}
-                  </div>
-                  ${muted(this.t('inst.class.space.roadmapHint'))} ${this.failure('attach')}
-                  ${row(btn(this.t('inst.class.space.attach'), 'attach', undefined, { off }))}
-                </form>`
-              : nothing
-          }`,
-          this.t('inst.class.space.materialTip'),
-        )}
-        ${runs ? this.#people(c, d) : nothing}`;
+        <noema-tabs
+          .tabs=${tabs}
+          selected=${this.#tab}
+          label=${d.space.title}
+          @noema-change=${(e: CustomEvent<{ id: string }>) => {
+            this.#tab = e.detail.id;
+          }}
+        >
+          <div slot="stream" id="ic-stream" class="ic-panel">${this.#stream(c, runs, posts, off)}</div>
+          <div slot="material" id="ic-material" class="ic-panel">${this.#material(d, runs, off)}</div>
+          ${runs ? html`<div slot="people" id="ic-people" class="ic-panel">${this.#people(c, d)}</div>` : nothing}
+        </noema-tabs>`;
     });
     return html`<div class="ia-page ia-class ic-space">${body}</div>`;
   }
