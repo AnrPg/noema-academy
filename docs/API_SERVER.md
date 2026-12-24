@@ -28,6 +28,9 @@ curl localhost:8787/healthz
 | `NOEMA_AGENT_CLIENTS` | comma-separated OAuth client ids of agents: their tokens are agents' over HTTP too (docs/adr/024) |
 | `NOEMA_AUDIT_ANCHOR_KEY` | the secret the worker signs the audit chains' anchors with and the API checks them with (docs/adr/023); the database never sees it |
 | `NOEMA_DRAIN_MS` | how long `/readyz` answers 503 after SIGTERM before the server closes |
+| `NOEMA_PERSON_CLIENTS` | comma-separated OAuth client ids of the app's own clients: a token that names any other client is an agent's (docs/adr/024); empty, every token that names a client is an agent's |
+| `NOEMA_AUDIT_ANCHORED_SINCE` | the time (ISO 8601, e.g. `2026-12-24T00:00:00Z`) since when every audit entry must be anchored; `audit.verify_chain` reports a later entry without an anchor (docs/adr/023) |
+| `NOEMA_SERVICE_KEY_SHA256` | comma-separated SHA-256 digests (hex) of the project's opaque secret keys (`sb_secret_…`): such a key is the platform's service |
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.
 

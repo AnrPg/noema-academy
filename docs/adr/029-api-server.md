@@ -71,3 +71,32 @@ result envelope. The connector (src/connector) already speaks MCP with web Reque
 - No image is built without the type check, the unit tests and the row-level security gate (`verify` in image.yml), and
   the staging smoke test reads its hosts from the repository variables `STAGING_API` and `STAGING_WEB` and checks that
   CORS allows the app's origin (reviews S1-16, S1-22).
+
+## Phase-2 review, round 2 (2026-12-24)
+
+- A tenant the platform founds always has a person as its owner (review R2-S1-01): a service calling `org.create_tenant`
+  must name `ownerId`, a person's id; `inst.found_tenant_owner` gives that person the roles owner and admin, and the
+  service never becomes a member. A person who founds a tenant may name only themselves. We chose a named owner over an
+  owner invitation, because an invitation can be lost or never accepted and leave the tenant without an owner.
+- The last active owner keeps the role under concurrency (review R2-S1-02): the membership guard takes the tenant's
+  lock (`inst.memberships:<tenant>`) before it counts the owners, so two owners demoting each other at once cannot both
+  commit; the refusal is `input.constraint` with the rule `last_owner` on both adapters.
+- Removing a member (`iam.remove_member`, `inst.end_membership`) also ends their enrolments and their open share
+  contracts at the same moment, and only active members count as people a caller may see (review R2-S1-03).
+- Only an owner changes anything on an owner's row (review R2-S1-07); anyone else is refused with `auth.forbidden` and
+  the reason `owner`, by the application and by the database alike.
+- A unique violation is `input.constraint` with the rule `unique` (422, not retryable); `state.stale_revision` (412) is
+  kept for a revision that changed and for serialization failures (review R2-S1-09).
+- A query whose data has a revision answers the strong ETag `"<revision>-<hash>"`, and `If-Match` takes it back as that
+  revision (review R2-S1-10).
+- A command that changes nothing (adding a relation that exists, removing one that does not, removing an ended member,
+  revoking a revoked grant) writes no audit entry and emits no event; the bus answers it with the reason `noop`. An
+  agent's `iam.remove_relation` waits for a person's approval, as `iam.add_relation` does (review R2-S1-11).
+- The member operations read one membership and the number of owners by keyed reads (`TenancyStore.member`,
+  `ownerCount`), add a relation with a keyed insert, and `iam.list_relations` answers in pages (review R2-S1-14).
+- `iam.revoke_grant` takes a grant back, and a manager may ask `iam.explain_access` about another member
+  (`subjectId`) (review S1-04). `iam.list_members` searches display names (`q`); `iam.get_people` takes up to 50 ids.
+- The project's opaque secret keys (`sb_secret_…`) are the service when their SHA-256 digest is configured
+  (`NOEMA_SERVICE_KEY_SHA256`), so a deployment without the HS256 secret still has a service path (review S1-03).
+- HTTP and MCP count anonymous callers under one rate key, `NOEMA_DRAIN_MS` is validated, and the row-level security
+  gate fails when `CI=true` and no PostgreSQL is found (review R2-S1-18).

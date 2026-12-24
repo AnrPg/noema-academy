@@ -60,3 +60,11 @@ data in education.
 - An approval is spent only by a run that succeeds (review S1-25): a run that fails or throws gives it back
   (`CallGuard.failed`, `inst.oversight_restore`). A rejected call is refused for a day, without a new item:
   `auth.forbidden` with the reason `oversight_rejected` and the rejected item's id; after that it may be asked again.
+
+## Phase-2 review, round 2 (2026-12-24)
+
+- Who is an agent fails closed (review R2-S1-16): `NOEMA_PERSON_CLIENTS` names the app's own OAuth clients, and a token
+  that names any other client is an agent's on every transport; `NOEMA_AGENT_CLIENTS` and the scope `agent` still make
+  one an agent's.
+- A run that answers `invariant.failed` gives its approval back, as any failed run does (review R2-S1-17).
+- A service's acts are audited with the actor kind `service`, never `person` (review R2-S1-12).
