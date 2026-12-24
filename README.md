@@ -104,7 +104,7 @@ In the app: **✨ Create with Claude** — any user can do it, three ways (docs/
 Everything is **noema-academy**: repository, folder, website, docs, browser storage (`noema1:…` keys; the IndexedDB keeps the earlier name `noema-lite`, ADR 059),
 the `Noema` JavaScript namespace, Supabase tables `noema_*` and bucket `noema-private`, pack format `noema-pack`,
 backup format `noema-academy-backup`, conversation schema `noema.conversation/v1`.
-Data written by the app before it was renamed is copied over automatically on first start (see `LEGACY` in the UI root (src/composition/ui-root.ts) and the areas (engine/app/*.js)).
+Data written by the app before it was renamed is copied over automatically on first start (see `LEGACY` in the UI root (src/composition/ui-root.ts) and the areas (src/composition/*-area.ts, src/composition/shell/languages.ts)).
 
 ## Γρήγορος οδηγός (Ελληνικά)
 * Άνοιγμα: μία φορά `npm ci`, μετά `npm run dev` και άνοιξε το <http://localhost:8080>. Διαλέγεις προφίλ και μάθημα από τα chips.
