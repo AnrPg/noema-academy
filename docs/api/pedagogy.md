@@ -4135,17 +4135,17 @@ Example (teacher): A better English name
 
 ## `pedagogy.publish_policy`
 
-Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). Once published it is the tenant’s policy in force (the setting pedagogy.policy_version at the tenant’s level; event SettingChanged): pedagogy.preview_plan and pedagogy.explain_decision run on it unless a call names another policy or the draft.
+Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). Once published it is the tenant’s policy in force (derived from the tenant’s published policies, its last one; event PedagogyPolicyPublished, no setting is written): pedagogy.preview_plan and pedagogy.explain_decision run on it unless a call names another policy or the draft.
 
 | | |
 |---|---|
 | Kind | command |
 | Context | C17 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | HTTP | `POST /v1/pedagogy/publish-policy` |
 | MCP | — |
 | Scopes | `pedagogy:write` |
-| Emits | `PedagogyPolicyPublished`, `SettingChanged` |
+| Emits | `PedagogyPolicyPublished` |
 | Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
 | Runs | server |
 

@@ -464,12 +464,22 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'The lesson plans the caller may read in the tenant, the newest change first; optionally one class’s, drafts or published only.',
     description:
-      'A page at a time (next: the cursor of the next page). Discarded drafts only with status discarded; archived plans only with archived: true (and then only those).',
+      'A page at a time (next: the cursor of the next page). Discarded drafts only with status discarded; for a teacher or a manager, archived plans only with archived: true (and then only those); a learner’s list keeps the published plans of their classes, archived or not (archiving is the staff’s tidying). mine: true lists only the plans the caller made.',
     // 1.2.0: archived plans leave the list unless asked for (archived), phase-3 review S3-05
-    version: '1.2.0',
+    // 1.3.0: mine (the caller's own plans, chosen by the server), round 3 S2-3-05; a learner's list keeps archived
+    // published plans, round 3 S1R3-07
+    version: '1.3.0',
     audiences: ['teacher', 'admin', 'learner', 'agent'],
     input: obj(
-      { tenantId: TENANT_ID, classId: CLASS_ID, status: oneOf([...PLAN_STATUSES]), archived: bool(), cursor: CURSOR, limit: LIMIT },
+      {
+        tenantId: TENANT_ID,
+        classId: CLASS_ID,
+        status: oneOf([...PLAN_STATUSES]),
+        archived: bool(),
+        mine: bool(),
+        cursor: CURSOR,
+        limit: LIMIT,
+      },
       ['tenantId'],
     ),
     output: obj({ plans: arr(plan), next: CURSOR }, ['plans']),
@@ -665,7 +675,9 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'plan.archive_lesson_plan',
     context: 'C5',
     summary:
-      'Put a draft or a published plan aside: it leaves the lists of plans, their counts and the outcomes’ coverage, and shows under the list’s Archived filter. Nothing else about it changes (a published plan stays published, its learners still read it); an archived draft changes only once unarchived. By whoever may change it.',
+      'Put a draft or a published plan aside: it leaves the teachers’ and managers’ lists of plans and their counts, and shows under the list’s Archived filter; an archived draft leaves the outcomes’ coverage. Nothing else about it changes: a published plan stays published, its learners still read and list it, and it still covers its outcomes (it was taught); an archived draft changes only once unarchived. Claude’s draft is not archived before a person decides on it (publish, discard or delete it: rule ai_draft_unpublished), so its review never waits unseen. By whoever may change it.',
+    // 1.1.0: Claude's unpublished draft is refused (ai_draft_unpublished), round 3 S2-3-14
+    version: '1.1.0',
     audiences: ['teacher', 'admin'],
     input: obj(planRef, ['tenantId', 'planId']),
     output: obj({ plan, already: bool() }, ['plan', 'already']),
@@ -677,7 +689,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
   command({
     name: 'plan.unarchive_lesson_plan',
     context: 'C5',
-    summary: 'Bring an archived plan back into the lists of plans, their counts and the coverage, as it was. By whoever may change it.',
+    summary:
+      'Bring an archived plan back into the lists of plans and their counts (a draft: into the coverage too), as it was. By whoever may change it.',
     audiences: ['teacher', 'admin'],
     input: obj(planRef, ['tenantId', 'planId']),
     output: obj({ plan, already: bool() }, ['plan', 'already']),
@@ -688,12 +701,14 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
   }),
   command({
     name: 'plan.delete_draft',
+    // 1.1.0: output already; a retry for a draft no longer there answers already: true (round 3 S2-3-12)
+    version: '1.1.0',
     context: 'C5',
     summary:
-      'Delete a draft lesson plan that was never published, from the revision read: its phases, outcomes and pedagogy are gone for good. A published plan is never deleted (archive it). An AI draft’s pending review item is settled as rejected by the person who deletes it. Its author or a manager; a person’s decision: an agent’s or a service’s call is refused.',
+      'Delete a draft lesson plan that was never published, from the revision read: its phases, outcomes and pedagogy are gone for good. A published plan is never deleted (archive it). An AI draft’s pending review item is settled as rejected by the person who deletes it. Its author or a manager; a person’s decision: an agent’s or a service’s call is refused. Sent again once the draft is gone (a retry after a lost answer), it answers already: true and changes nothing.',
     audiences: ['teacher', 'admin'],
     input: obj(changeRef, ['tenantId', 'planId', 'revision']),
-    output: obj({ planId: PLAN_ID, deleted: { const: true } }, ['planId', 'deleted']),
+    output: obj({ planId: PLAN_ID, deleted: { const: true }, already: bool() }, ['planId', 'deleted', 'already']),
     errors: [...PLAN_ERRORS],
     emits: ['LessonPlanDeleted'],
     examples: example('A draft made by mistake', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 1 }),
@@ -705,7 +720,9 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'plan.duplicate_lesson_plan',
     context: 'C5',
     summary:
-      'Copy a plan (a draft, a published or an archived one) into a new draft with the title given, for the same class or another the caller teaches (a manager: any): its minutes, phases, outcomes and pedagogy, in the source’s release. Never what AI wrote into the source nor its review: a person’s copy is theirs, an agent’s is marked and waits for review. A plan whose AI review a manager rejected is not copied.',
+      'Copy a plan (a draft, a published or an archived one) into a new draft with the title given, for the same class or another the caller teaches (a manager: any): its minutes, phases, outcomes and pedagogy, in the source’s release, never its review items nor its reteaching lesson. Claude’s draft is copied only once a person published it, which approved it: one pending review, discarded or rejected is refused (rule ai_draft_unpublished, or ai_draft_rejected; publish or discard it first, a copy is no way around the review). A person’s copy is a plain plan of theirs; an agent’s copy is marked as AI-written and waits for review.',
+    // 1.1.0: Claude's unpublished draft is not copied (ai_draft_unpublished), round 3 S2-3-01..03, S1R3-04
+    version: '1.1.0',
     audiences: ['teacher', 'admin'],
     input: obj({ ...planRef, title: text(MAX_PLAN_TITLE), classId: CLASS_ID }, ['tenantId', 'planId', 'title']),
     output: plan,

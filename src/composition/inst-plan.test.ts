@@ -208,7 +208,16 @@ describe('the screens', () => {
     const el = await mountInstScreen('teach.draft', ctx);
     await until(() => el.querySelector('.lp-part'));
     assert.match(text(el), /Nothing reaches your learners until you publish it/);
-    assert.equal((el.querySelector('select') as HTMLSelectElement).value, demo.draft.id, 'beside it: the newest plan of the class');
+    // round 3 S3R3-04: only the person's own drafts of the class, and no unrelated plan by default
+    const sel = el.querySelector('select') as HTMLSelectElement;
+    assert.equal(sel.value, '', 'beside it by default: none (the draft names no lesson taught again)');
+    const options = [...sel.options].map(o => o.value);
+    assert.ok(options.includes(demo.draft.id), 'your own draft of the class is offered');
+    assert.ok(!options.includes(demo.published.id), 'a published plan is not');
+    sel.value = demo.draft.id;
+    sel.dispatchEvent(new Event('change'));
+    await settle(el);
+    await until(() => el.querySelector('.lp-part'));
     const save = (): HTMLButtonElement => button(el, /^ ?Save/);
     assert.ok(save().disabled);
     const parts = [...el.querySelectorAll('.lp-part')];
@@ -350,7 +359,14 @@ describe('phase-3 review, round 1 (S3-01, -02, -03, -07, -10, -15)', () => {
     assert.ok(!el.querySelector('.lp-publish'), 'no publish button yet');
     assert.ok(el.querySelector('a.lp-reviewfirst'), 'the main button opens the review');
     document.body.replaceChildren();
-    markDraftReviewed(ctx, demo.ai.id);
+    const now = await fake.client(DEMO.teacher).planGetLessonPlan({ tenantId: demo.school.id, planId: demo.ai.id });
+    // a review kept for an earlier revision does not hold: the draft changed since (round 3 S3R3-11)
+    markDraftReviewed(ctx, { id: now.id, revision: now.revision - 1 });
+    el = await mountInstScreen('teach.plan', (await ctxOf(DEMO.teacher, { planId: demo.ai.id })).ctx);
+    await until(() => el.querySelector('.ia-head'));
+    assert.ok(!el.querySelector('.lp-publish') && el.querySelector('a.lp-reviewfirst'), 'a changed draft is reviewed again');
+    document.body.replaceChildren();
+    markDraftReviewed(ctx, now);
     el = await mountInstScreen('teach.plan', (await ctxOf(DEMO.teacher, { planId: demo.ai.id })).ctx);
     await until(() => el.querySelector('.lp-publish'));
     assert.ok(!el.querySelector('a.lp-reviewfirst'));

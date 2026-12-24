@@ -311,5 +311,16 @@
   "inst.plan.list.show.archived": "Archiviert ({n})",
   "inst.plan.ai.shelve": "„{title}“ archivieren",
   "inst.plan.ai.shelveWhy": "Wenn Claudes Entwurf „{title}“ ersetzt, archiviere es, damit nicht beide in deinen Listen und Zählungen bleiben.",
-  "inst.plan.ai.shelved": "„{title}“ archiviert"
+  "inst.plan.ai.shelved": "„{title}“ archiviert",
+  "inst.plan.ai.copyAfter": "Duplizieren: zuerst veröffentlichen",
+  "inst.plan.ai.copyWhy": "Claudes Entwurf wird erst kopiert, wenn er veröffentlicht ist. Veröffentliche oder verwirf ihn zuerst: Eine Kopie umgeht die Prüfung nicht.",
+  "inst.plan.unsaved.stale": "Dieser Plan hat sich geändert, seit du seine Phasen bearbeitet hast. Behalte deine Phasen (beim Speichern ersetzen sie die gespeicherten), nimm die gespeicherten oder kopiere deine.",
+  "inst.plan.unsaved.staleFinal": "Dieser Plan hat sich geändert, seit du seine Phasen bearbeitet hast, und lässt sich nicht mehr ändern. Kopiere deine Phasen, um sie anderswo zu nutzen.",
+  "inst.plan.unsaved.keepMine": "Meine Phasen behalten",
+  "inst.plan.unsaved.takeSaved": "Gespeicherte nehmen",
+  "inst.plan.unsaved.copy": "Meine Phasen kopieren",
+  "inst.plan.unsaved.copied": "Deine Phasen sind kopiert",
+  "inst.plan.ai.unsavedThere": "Die Seite des Plans hat ungespeicherte Phasen von dir. Nach dem Speichern hier fragt sie, ob du sie behalten willst.",
+  "inst.plan.ai.backToPlan": "Zurück zum Plan",
+  "inst.plan.cov.yourPlans": "Gezählt über die Pläne, die du siehst: die deiner Klassen."
 }

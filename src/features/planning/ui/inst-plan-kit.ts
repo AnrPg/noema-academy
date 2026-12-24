@@ -24,6 +24,25 @@ export const kindOf = (p: Pick<Plan, 'status' | 'aiDrafted'>): PlanKind =>
   p.status === 'published' ? 'published' : p.aiDrafted ? 'ai' : 'draft';
 
 /**
+ * The person's own plans, chosen by the server (plan.list_lesson_plans `mine`, round 3 S2-3-05), page after page up to
+ * `cap`: never filtered on the device from a page of everybody's plans, where older own plans fell out of the window.
+ */
+export async function minePlans(
+  ctx: Pick<InstContext, 'ops' | 'tenant'>,
+  q: { readonly status?: 'draft' | 'published'; readonly archived?: boolean },
+  cap = 1000,
+): Promise<Plan[]> {
+  const out: Plan[] = [];
+  let cursor: string | undefined;
+  do {
+    const r = await ctx.ops.planListLessonPlans({ tenantId: ctx.tenant.id, mine: true, ...q, limit: 200, ...(cursor ? { cursor } : {}) });
+    out.push(...r.plans);
+    cursor = r.next;
+  } while (cursor && out.length < cap);
+  return out;
+}
+
+/**
  * The title of a copy in the person's language (“Fractions 2 (copy)”), at most `max` characters: the source's title is
  * cut, with an ellipsis, until the whole fits (phase-3 review S3-05).
  */
@@ -200,7 +219,9 @@ export class ExerciseNames {
 
 /**
  * The draft review was done on this device for this plan (docs/adr/061, phase-3 review S3-01): Claude's draft is
- * approved by publishing it only after the person decided its parts beside their plan. Kept per person, tenant and plan.
+ * approved by publishing it only after the person decided its parts beside their plan. Kept per person, tenant and plan,
+ * with the revision the review left (round 3 S3R3-11): a draft changed since by anyone else (a manager, another device,
+ * an agent) is reviewed again; the person's own changes on this page carry the mark to the revision they made.
  */
 const reviewedKey = (ctx: Pick<InstContext, 'tenant' | 'person'>, planId: string): string =>
   `noema.inst.plan.reviewed:${ctx.person}:${ctx.tenant.id}:${planId}`;
@@ -211,13 +232,40 @@ const storage = (): Storage | null => {
     return null;
   }
 };
-export const draftReviewed = (ctx: Pick<InstContext, 'tenant' | 'person'>, planId: string): boolean =>
-  storage()?.getItem(reviewedKey(ctx, planId)) === '1';
+export const draftReviewed = (ctx: Pick<InstContext, 'tenant' | 'person'>, plan: Pick<Plan, 'id' | 'revision'>): boolean =>
+  storage()?.getItem(reviewedKey(ctx, plan.id)) === String(plan.revision);
 /** → false when the device could not keep it (storage full or off: the review is asked again) */
-export const markDraftReviewed = (ctx: Pick<InstContext, 'tenant' | 'person'>, planId: string): boolean => {
+export const markDraftReviewed = (ctx: Pick<InstContext, 'tenant' | 'person'>, plan: Pick<Plan, 'id' | 'revision'>): boolean => {
   try {
-    storage()?.setItem(reviewedKey(ctx, planId), '1');
+    storage()?.setItem(reviewedKey(ctx, plan.id), String(plan.revision));
     return true;
+  } catch {
+    return false;
+  }
+};
+/** the person's own change of a reviewed draft (`from` → the plan now): the review still holds */
+export const carryDraftReviewed = (
+  ctx: Pick<InstContext, 'tenant' | 'person'>,
+  from: Pick<Plan, 'id' | 'revision'>,
+  to: Pick<Plan, 'id' | 'revision'>,
+): void => {
+  if (from.id === to.id && to.revision > from.revision && draftReviewed(ctx, from)) markDraftReviewed(ctx, to);
+};
+
+/** the unsaved phases of a plan, kept for the tab while the person is elsewhere in the app (the editor's) */
+export const editKey = (c: Pick<InstContext, 'tenant' | 'person'>, planId: string): string =>
+  `noema.inst.plan.edit:${c.person}:${c.tenant.id}:${planId}`;
+export const session = (): Storage | null => {
+  try {
+    return globalThis.sessionStorage;
+  } catch {
+    return null;
+  }
+};
+/** the editor keeps unsaved phases of this plan (the draft review says so before its Save: S3R3-02) */
+export const hasUnsavedPhases = (c: Pick<InstContext, 'tenant' | 'person'>, planId: string): boolean => {
+  try {
+    return !!session()?.getItem(editKey(c, planId));
   } catch {
     return false;
   }

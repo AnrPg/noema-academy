@@ -148,5 +148,6 @@
   "inst.term.lesson.university": "Лекция",
   "inst.term.lessons": "Уроки",
   "inst.term.lessons.university": "Лекции",
+  "inst.err.input.constraint.ai_draft_unpublished": "Сначала опубликуй или отклони черновик Claude: пока он ждёт проверки, его нельзя дублировать или архивировать.",
   "inst.err.auth.forbidden.ai_draft_author": "Опубликовать этот черновик может только тот, кто попросил его у Claude, или преподаватель его класса."
 }

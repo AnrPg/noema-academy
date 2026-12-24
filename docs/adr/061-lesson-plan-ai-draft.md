@@ -99,6 +99,30 @@ structure is decided by fixed rules. Lesson plans (ADR 060) already refuse an ag
   maker's pending review items as rejected by the person, as discarding does (`041_plan_archive.sql`). Once the review
   of Claude's draft is saved, its screen offers in place to archive the person's plan it was compared with ("Archive
   <title>", `plan.archive_lesson_plan`), so the two do not both stay in the lists, the Teaching tiles and the coverage.
+- **A copy of Claude's draft only once it is published (changed 2026-12-24, phase-3 review round 3: S2-3-01, S2-3-02,
+  S2-3-03, S1R3-04, S3R3-01, S2-3-11, S1R3-09).** This supersedes the sentence above that a copy of Claude's draft not
+  yet published stays Claude's draft. A copy made by the person who copies it had them as its author, so a manager who
+  may not publish a teacher's draft (S3-08) published the copy; a copy queued no review item, so a manager's rejection
+  of the original missed it; and a copy of a discarded draft was a plain plan with Claude's texts. The simplest rule
+  that closes all three: `plan.duplicate_lesson_plan` (1.1.0) refuses Claude's draft that is not published — pending
+  review, discarded or rejected — with the rule `ai_draft_unpublished` (a rejected one keeps `ai_draft_rejected`),
+  audited as denied: publish or discard it first, a copy is no way around the review (`copyRefusal`,
+  src/features/planning/domain/lesson/plan.ts). Claude's published plan was approved by the person who published it,
+  so a person's copy of it is a plain plan of theirs; an agent's copy stays marked and queued, as above. A published
+  plan never changes, so the check made when the source is read cannot go stale before the copy is made. The editor's
+  ⋮ menu offers no Duplicate on such a draft: in its place "Duplicate: publish first" says why.
+- **Archiving Claude's draft (decided 2026-12-24, round 3 S2-3-14).** Claude's draft is not archived while its review
+  waits (`plan.archive_lesson_plan` 1.1.0, rule `ai_draft_unpublished`, `archiveRefusal`): a person publishes,
+  discards or deletes it, and each settles its review item, so the managers' queue never holds an item of a plan the
+  lists hide. One archived before this rule is still unarchived. The editor's ⋮ menu offers no Archive on it.
+- **The draft review, round 3 (S3R3-04, S3R3-07, S3R3-11, S3R3-14).** "Compare with" lists only the person's own drafts
+  of the draft's class (`plan.list_lesson_plans` with `mine`), never a published plan or another teacher's, and sets
+  none beside the draft by default unless one is for the same lesson taught again (`reteachId`); the offer to archive
+  the plan compared with is made only for a draft of the person's own. A manager on another teacher's draft is told who
+  publishes it (`inst.plan.ai.notYours`), never "until you publish it", and its last step is "Back to the plan". The
+  review saved on the device is kept with the draft's revision: a draft changed since by anyone else is reviewed again,
+  and the person's own changes on the plan's page carry the mark to the revision they made. While the review waits the
+  plan's head says "review" once (its main button and one line); the note keeps its link only once reviewed.
 
 ## Consequences
 

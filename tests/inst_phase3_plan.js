@@ -26,6 +26,12 @@
          its own message), Duplicate (its title in the person's language, the class), Archive and Unarchive (the list's
          Archived filter), Delete draft asking first and naming what is lost, and "Archive <the plan compared>" after a
          draft review is saved; in Greek too.
+     7 · round 3 of the review at 320 px: Claude's draft not yet published offers no Duplicate nor Archive and says why,
+         the server refuses the copy (S3R3-01); its head says "review" once (S3R3-14); unsaved phases outlive a save
+         elsewhere, said on the draft review and kept with keep / copy / take the saved (S3R3-02); "Compare with" lists
+         the person's own drafts, none by default, and offers to archive nothing unrelated (S3R3-04); a review kept at a
+         revision is asked again once someone else changed the draft (S3R3-11); the owner on a teacher's draft is told
+         who publishes it and goes "Back to the plan" (S3R3-07); Rehearse lists the owner's own plans only (S3R3-06).
    Usage: node tests/inst_phase3_plan.js [prepared-repo-dir]   SHOTS=<dir>: screenshots at 320 and 1280 px (scale 2) */
 const path = require('path'), fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -188,9 +194,10 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
     { what: 'the policy', hash: plan(demo.draft.id) + '/policy', sel: 'noema-inst-teach-policy .lp-move' },
   ];
   const english = {};
-  // the catalogue's names (terms, templates) come from the catalogue in the languages it has, not from the app's words
+  // the catalogue's names (terms, templates, axes) come from the catalogue in the languages it has, not from the app's
+  // words (fr: the axis "Technique"; the draft review sets nothing beside the draft by default, so it names every axis)
   const release = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'library/pedagogy/1.2.0.json'), 'utf8'));
-  const CATALOGUE = new Set([...release.terms, ...release.templates].map(x => x.name?.en).filter(Boolean));
+  const CATALOGUE = new Set([...release.terms, ...release.templates, ...release.axes].map(x => x.name?.en).filter(Boolean));
   for (const lang of ['en', 'el', 'ru', 'de', 'fr']) {
     // a minute between the languages: the fake's clock stands still, and noema-api allows a person 600 calls a minute
     fake.setNow(fake.now() + 60_000);
@@ -599,6 +606,72 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
     const words = [await text(page, `${ed} .lp-headform`), await text(page, `${ed} .lp-deleteask`), ...menuWords].join(' | ');
     ok(/Αντίγραφο/.test(words) && /Αρχειοθέτηση/.test(words) && /Διαγραφή προσχεδίου/.test(words) && /οριστικά/.test(words) && !/Duplicate|Archive|Delete|for good|Change title/.test(words), 'el: the head, the menu and the delete question in Greek');
     await ctx.close();
+  }
+
+  console.log('— 7 · round 3 (S3R3-01, -02, -04, -06, -07, -09, -11, -14), a teacher and the owner at 320 px');
+  {
+    width = 320;
+    fake.setNow(fake.now() + 60_000);
+    const T = fake.client(P.teacher);
+    const ed = 'noema-inst-teach-plan';
+    const dr = 'noema-inst-teach-draft';
+    const ai7 = (await T.planDraftWithAi({ tenantId: demo.school.id, classId: demo.classId, title: 'Round 3 (Claude)', minutes: 45, outcomes: [],
+      phases: [{ title: 'Recall', minutes: 15 }, { title: 'Practice', minutes: 30 }] })).plan;
+    const ctx = await sized(320);
+    const page = await openInst(ctx, url, { fake, person: P.teacher, hash: '#/inst' });
+    const openMenu = () => page.click(`${ed} .ia-head .ia-menu-w > button`);
+
+    // S3R3-14: the head says "review" once while the review waits: the main button and its line, no link in the note
+    ok(await go(page, plan(ai7.id), `${ed} a.lp-reviewfirst`), 'Claude’s draft opens, its review first');
+    ok(!(await page.$(`${ed} .lp-note a[href$="/draft"]`)), 'S3R3-14: the note has no second “Review the draft” link');
+    // S3R3-01, S2-3-14: no Duplicate and no Archive on Claude's draft not yet published; the menu says why
+    await openMenu();
+    ok(!(await page.$(`${ed} .ia-menu-list .lp-mcopy`)) && !(await page.$(`${ed} .ia-menu-list .lp-marchive`)) && !!(await page.$(`${ed} .ia-menu-list .lp-mcopywhy`)), 'S3R3-01: no Duplicate nor Archive, “Duplicate: publish first” instead');
+    await page.click(`${ed} .ia-menu-list .lp-mcopywhy`);
+    ok(await until(page, s => /copied only once it’s published/.test(document.querySelector(s)?.textContent || ''), `${ed} .lp-copywhy`), 'S3R3-01: … which says why');
+    ok(await T.planDuplicateLessonPlan({ tenantId: demo.school.id, planId: ai7.id, title: 'x' }).then(() => false, e => e.params?.rule === 'ai_draft_unpublished'), 'S3R3-01: the server refuses the copy too (ai_draft_unpublished)');
+
+    // S3R3-02: unsaved phases, then the plan saved elsewhere (the draft review): kept, with a question
+    await page.fill(`${ed} #lp-phases .lp-phase >> nth=0 >> input[name="title"]`, 'MY UNSAVED EDIT');
+    ok(await until(page, s => !!document.querySelector(s), `${ed} .lp-unsaved`), 'the unsaved line shows');
+    ok(await go(page, plan(ai7.id) + '/draft', `${dr} h1`), 'the draft review opens');
+    ok(await until(page, s => !!document.querySelector(s), `${dr} .lp-unsavedhere`), 'S3R3-02: the review says the editor holds unsaved phases');
+    // S3R3-04: only the person's own drafts of the class; none by default (no lesson taught again)
+    const opts = await page.$$eval(`${dr} .lp-base select option`, os => os.map(o => o.value));
+    const sel = await page.$eval(`${dr} .lp-base select`, s => s.value);
+    ok(sel === '' && opts.includes(demo.draft.id) && !opts.includes(demo.published.id), 'S3R3-04: “Compare with” lists the person’s own drafts, none chosen, no published plan');
+    await page.click(`${dr} .lp-takeall`);
+    await page.click(`${dr} .lp-savedraft`);
+    ok(await until(page, s => document.querySelector(s)?.classList.contains('lp-main'), `${dr} .lp-toplan`), 'the review saved');
+    ok(!(await page.$(`${dr} .lp-shelvebtn`)), 'S3R3-04: nothing compared, nothing offered to archive');
+    ok(await go(page, plan(ai7.id), `${ed} .lp-stale`), 'S3R3-02: back in the editor, the phases are not dropped: the plan changed, it says so');
+    ok(!!(await page.$(`${ed} .lp-stale .lp-keepmine`)) && !!(await page.$(`${ed} .lp-stale .lp-copymine`)) && !!(await page.$(`${ed} .lp-stale .lp-takesaved`)), 'S3R3-02: keep mine, copy mine, take the saved ones');
+    ok(await noSideways(page), 'S3R3-02: the question fits');
+    await axe(page, 'the editor with phases changed elsewhere');
+    await shot(page, '320-r3-stale');
+    await page.click(`${ed} .lp-stale .lp-keepmine`);
+    ok(await until(page, s => [...document.querySelectorAll(s)].some(i => i.value === 'MY UNSAVED EDIT'), `${ed} #lp-phases input[name="title"]`), 'S3R3-02: “Keep my phases” brings them back, to save');
+    // S3R3-11: the review was saved at a revision; a change by someone else asks for it again
+    ok(!(await page.$(`${ed} a.lp-reviewfirst`)), 'S3R3-11: reviewed at this revision: no review asked');
+    await page.click(`${ed} .lp-unsaved .lp-discard`);
+    const now7 = await T.planGetLessonPlan({ tenantId: demo.school.id, planId: ai7.id });
+    await fake.client(P.owner).planUpdateLessonPlan({ tenantId: demo.school.id, planId: ai7.id, revision: now7.revision, title: 'Round 3 (Claude), by the owner' });
+    ok(await go(page, '#/inst/teaching', 'noema-inst-teach-home .lp-tile') && await go(page, plan(ai7.id), `${ed} a.lp-reviewfirst`), 'S3R3-11: changed by the owner since, the draft asks for its review again');
+    await ctx.close();
+
+    // the owner, on the teacher's draft by Claude
+    const oc = await sized(320);
+    const op = await openInst(oc, url, { fake, person: P.owner, hash: '#/inst' });
+    ok(await go(op, plan(ai7.id) + '/draft', `${dr} h1`), 'the owner opens the teacher’s draft review');
+    const lead = await text(op, `${dr} .lp-note`);
+    ok(/Only the person who asked Claude/.test(lead) && !/until you publish it/.test(await text(op, dr)), 'S3R3-07: the owner is told who publishes it, never “until you publish it”');
+    ok(/Back to the plan/.test(await text(op, `${dr} .lp-toplan`)), 'S3R3-07: its last step is “Back to the plan”');
+    ok(!(await op.$$eval(`${dr} .lp-base select option`, os => os.map(o => o.value))).some(v => v && v !== ''), 'S3R3-04: the owner has no plan of theirs to compare: none of the teacher’s are offered');
+    // S3R3-06: "Rehearse · Your lesson plans" lists the owner's own (none), not the teacher's
+    ok(await go(op, '#/inst/teaching/training/rehearse', 'noema-inst-training-rehearse h1'), 'the owner opens Rehearse');
+    await wait(800);
+    ok(!(await op.$$eval('noema-inst-training-rehearse [data-plan]', ls => ls.map(l => l.getAttribute('data-plan')))).some(id => [demo.draft.id, demo.published.id, ai7.id].includes(id)), 'S3R3-06: Your lesson plans: none of the teacher’s');
+    await oc.close();
   }
 
   await browser.close();

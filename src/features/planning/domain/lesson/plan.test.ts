@@ -11,7 +11,7 @@ import type { Membership, Role } from '../../../../contracts/tenancy.ts';
 import { levelProblems, objectiveTaxonomies } from '../../../pedagogy/domain/taxonomy.ts';
 import { checkDimensions } from './dimensions.ts';
 import { frameworkHash, outcomeCoverage } from './outcomes.ts';
-import { checkLessonPlan, hasErrors, mayEditPlan, mayPublishPlan, pedagogyProblems } from './plan.ts';
+import { archiveRefusal, checkLessonPlan, copyRefusal, hasErrors, mayEditPlan, mayPublishPlan, pedagogyProblems } from './plan.ts';
 import { suggestFromInsight } from './suggest.ts';
 import { applyTemplate, selfStudyTemplate, templateOf, templatesOf } from './templates.ts';
 
@@ -390,4 +390,24 @@ test('Claude’s draft is published by its author or a teacher of its class, nev
   assert.equal(mayPublishPlan('u', other, ai(), false), false);
   // a manager's own AI draft is theirs to approve
   assert.equal(mayPublishPlan('o', owner, ai({ madeBy: 'o', classId: 'cl_1' }), false), true);
+});
+
+test('Claude’s draft is copied and archived only once a person published it (round 3 S2-3-01..03, S2-3-14)', () => {
+  const p = (over: Partial<Pick<LessonPlan, 'aiRef' | 'aiRejected' | 'status' | 'archivedAt'>>) => ({
+    aiRef: draftRefOf('lp_x'),
+    aiRejected: false,
+    status: 'draft' as LessonPlan['status'],
+    archivedAt: null,
+    ...over,
+  });
+  assert.equal(copyRefusal(p({})), 'ai_draft_unpublished', 'pending review: not copied, whoever asks');
+  assert.equal(copyRefusal(p({ status: 'discarded' })), 'ai_draft_unpublished', 'discarded: its texts never go into a plain plan');
+  assert.equal(copyRefusal(p({ aiRejected: true })), 'ai_draft_rejected', 'rejected by a manager');
+  assert.equal(copyRefusal(p({ status: 'published' })), null, 'published: approved, copied as a plain plan');
+  assert.equal(copyRefusal(p({ aiRef: null })), null, 'a person’s own draft');
+  assert.equal(copyRefusal(p({ aiRef: null, status: 'discarded' })), null, 'a person’s discarded draft');
+  assert.equal(archiveRefusal(p({})), 'ai_draft_unpublished', 'Claude’s draft is not hidden while its review waits');
+  assert.equal(archiveRefusal(p({ status: 'published' })), null, 'a published one is archived');
+  assert.equal(archiveRefusal(p({ aiRef: null })), null, 'a person’s draft is archived');
+  assert.equal(archiveRefusal(p({ status: 'discarded' })), 'discarded');
 });
