@@ -7,10 +7,11 @@ import '../ui/test/dom.ts';
 import assert from 'node:assert/strict';
 import { afterEach, before, describe, test } from 'node:test';
 import { ADMIN_SCREENS } from '../features/org/ui/inst.ts';
-import { auditQuery } from '../features/org/ui/inst-audit.ts';
-import { consentRows, consentVersion, DPA_VERSION } from '../features/org/ui/inst-consent.ts';
+import { auditDays, auditQuery } from '../features/org/ui/inst-audit.ts';
+import { consentMark, consentRows, consentVersion, DPA_VERSION } from '../features/org/ui/inst-consent.ts';
+import { erasureConfirmed } from '../features/org/ui/inst-data.ts';
 import { inviteInput } from '../features/org/ui/inst-members.ts';
-import { settingsChange } from '../features/org/ui/inst-settings.ts';
+import { settingChange, settingsChange } from '../features/org/ui/inst-settings.ts';
 import { seedAdmin } from './inst-admin-seed.ts';
 import { DEMO, fakeInstitutions, seedDemoSchool, type DemoSchool, type FakeInstitutions } from './inst-fake.ts';
 import { instCatalogs, instServices, INST_LOCALES, mountInstScreen, until } from './inst-test-kit.ts';
@@ -57,6 +58,64 @@ describe('view models', () => {
     });
   });
 
+  test('settingChange: one row sends that setting alone', () => {
+    const s = { tenantId: 'tn_x', revision: 4 };
+    assert.deepEqual(settingChange(s, 'currency', ' gbp '), { input: { tenantId: 'tn_x', revision: 4, currency: 'GBP' } });
+    assert.deepEqual(settingChange(s, 'weekStart', '7'), { input: { tenantId: 'tn_x', revision: 4, weekStart: 7 } });
+    assert.deepEqual(settingChange(s, 'subjects', 'Maths\nmaths\n Art '), {
+      input: { tenantId: 'tn_x', revision: 4, subjects: ['Maths', 'Art'] },
+    });
+    assert.deepEqual(settingChange(s, 'lessonMinutes', '500'), { problem: 'lesson_minutes' });
+    assert.deepEqual(settingChange(s, 'timeZone', 'Mars/Base'), { problem: 'time_zone' });
+  });
+
+  test('consentMark, auditDays, erasureConfirmed', () => {
+    const c = {
+      learnerId: 'p',
+      underAge: true,
+      inForce: [
+        {
+          id: 'c1',
+          purpose: 'learning_data' as const,
+          textVersion: 'v',
+          basis: 'self' as const,
+          givenBy: 'p',
+          status: 'given' as const,
+          givenAt: '2026-12-01T10:00:00Z',
+        },
+      ],
+      history: [
+        {
+          id: 'c2',
+          purpose: 'media' as const,
+          textVersion: 'v',
+          basis: 'self' as const,
+          givenBy: 'p',
+          status: 'withdrawn' as const,
+          givenAt: '2026-12-01T10:00:00Z',
+          withdrawnAt: '2026-12-02T10:00:00Z',
+        },
+      ],
+      requests: [{ id: 'r', guardianId: 'g', purposes: ['ai_features' as const], requestedAt: '2026-12-03T10:00:00Z' }],
+    };
+    assert.equal(consentMark(c, 'learning_data'), 'given');
+    assert.equal(consentMark(c, 'ai_features'), 'waits');
+    assert.equal(consentMark(c, 'media'), 'withdrawn');
+    assert.equal(consentMark(c, 'research'), 'none');
+    const days = auditDays([{ at: '2026-12-01T09:00:00' }, { at: '2026-12-01T18:00:00' }, { at: '2026-12-03T08:00:00' }]);
+    assert.deepEqual(
+      days.map(d => [d.day, d.entries.length]),
+      [
+        ['2026-12-01', 2],
+        ['2026-12-03', 1],
+      ],
+    );
+    assert.ok(erasureConfirmed(' erase ', 'ERASE'));
+    assert.ok(erasureConfirmed('διαγραφη', 'ΔΙΑΓΡΑΦΗ'));
+    assert.ok(!erasureConfirmed('yes', 'ERASE'));
+    assert.ok(!erasureConfirmed('', ''));
+  });
+
   test('inviteInput, auditQuery, consentRows', () => {
     assert.deepEqual(inviteInput('tn_x', { role: 'teacher', days: '7', maxUses: '' }), { tenantId: 'tn_x', role: 'teacher', days: 7 });
     assert.equal(inviteInput('tn_x', { role: 'owner' }).role, 'learner', 'never an owner by invitation');
@@ -97,19 +156,38 @@ describe('the screens', () => {
     const ctx = await fake.context(DEMO.owner, demo.school.id);
     const toasts: string[] = [];
     const el = await mountInstScreen('admin.settings', { ...ctx, toast: t => toasts.push(t) });
-    const form = await until(() => el.querySelector('form'));
-    set(el, '#as-min', '50');
+    // the owner's design B: read-only rows, no form until a row's Edit is pressed
+    const edit = await until(() => el.querySelector<HTMLButtonElement>('#as-edit-lessonMinutes'));
+    assert.equal(el.querySelectorAll('.as-rows > li').length, 7);
+    assert.equal(el.querySelector('.as-rows form'), null);
+    const before = await fake.client(DEMO.owner).orgGetSettings({ tenantId: demo.school.id });
+    if (!before.saved) {
+      // defaults never saved: kept with one press
+      (el.querySelector('.as-keep .ia-main') as HTMLButtonElement).click();
+      await until(() => toasts.length);
+      assert.ok((await fake.client(DEMO.owner).orgGetSettings({ tenantId: demo.school.id })).saved);
+      await until(() => !el.querySelector('.as-keep'));
+    }
+    (el.querySelector<HTMLButtonElement>('#as-edit-lessonMinutes') ?? edit).click();
+    const form = await until(() => el.querySelector<HTMLFormElement>('.as-rows form'));
+    assert.equal(el.querySelectorAll('.as-rows form').length, 1, 'one row open at a time');
+    set(el, '#as-lessonMinutes', '50');
+    const n = toasts.length;
     submit(form);
-    await until(() => toasts.length);
-    assert.equal((await fake.client(DEMO.owner).orgGetSettings({ tenantId: demo.school.id })).lessonMinutes, 50);
-    // someone else saves in between: the form's revision is stale
-    const now = await fake.client(DEMO.owner).orgGetSettings({ tenantId: demo.school.id });
-    await fake.client(DEMO.owner).orgUpdateSettings({ tenantId: demo.school.id, revision: now.revision, lessonMinutes: 45 });
-    set(el, '#as-min', '55');
-    submit(el.querySelector('form') as HTMLFormElement);
+    await until(() => toasts.length > n && !el.querySelector('.as-rows form'));
+    const after = await fake.client(DEMO.owner).orgGetSettings({ tenantId: demo.school.id });
+    assert.equal(after.lessonMinutes, 50);
+    assert.equal(after.timeZone, before.timeZone, 'the other settings are untouched');
+    await until(() => /50 minutes/.test(text(el)));
+    // someone else saves in between: the row's revision is stale
+    await fake.client(DEMO.owner).orgUpdateSettings({ tenantId: demo.school.id, revision: after.revision, lessonMinutes: 45 });
+    (el.querySelector('#as-edit-lessonMinutes') as HTMLButtonElement).click();
+    await until(() => el.querySelector('#as-lessonMinutes'));
+    set(el, '#as-lessonMinutes', '55');
+    submit(el.querySelector('.as-rows form') as HTMLFormElement);
     await until(() => el.querySelector('.ia-err'));
-    set(el, '#as-min', '500');
-    submit(el.querySelector('form') as HTMLFormElement);
+    set(el, '#as-lessonMinutes', '500');
+    submit(el.querySelector('.as-rows form') as HTMLFormElement);
     await until(() => /15 to 240/.test(text(el)));
   });
 
@@ -182,13 +260,25 @@ describe('the screens', () => {
   test('consent & DPA: the signed version, a learner’s consents, a guardian asked', async () => {
     const el = await mountInstScreen('admin.consent', await fake.context(DEMO.owner, demo.school.id));
     await until(() => new RegExp(DPA_VERSION).test(text(el)));
-    const forms = el.querySelectorAll('form');
-    set(el, '#ac-learner', DEMO.learners[0] ?? '');
-    submit(forms[forms.length - 1] as HTMLFormElement);
+    // the owner's design B: Agreement and Learners as tabs; every learner a row with a mark per purpose
+    assert.equal(el.querySelector('noema-tabs')?.getAttribute('selected'), 'dpa');
+    const name = await until(() => el.querySelector<HTMLButtonElement>(`.ad-table button[data-id="${DEMO.learners[0] ?? ''}"]`));
+    const active = (await fake.client(DEMO.owner).iamListMembers({ tenantId: demo.school.id, role: 'learner' })).items.filter(
+      m => m.status === 'active',
+    );
+    await until(() => el.querySelectorAll('.ad-table tbody tr').length === active.length);
+    assert.equal(el.querySelectorAll('.ad-table thead th').length, 6);
+    name.click();
     await until(() => /Learning data/.test(text(el)) && el.querySelector('#ac-guardian'));
+    assert.equal(name.getAttribute('aria-expanded'), 'true');
     set(el, '#ac-guardian', DEMO.guardian);
     submit((el.querySelector('#ac-guardian') as HTMLElement).closest('form') as HTMLFormElement);
     await until(() => /Under the age of consent/.test(text(el)));
+    // the table says the learner waits for a guardian, and that they are a minor
+    await until(
+      () => /Waits/.test(text(el.querySelector('.ad-table') as Element)) && /Minor/.test(text(el.querySelector('.ad-table') as Element)),
+    );
+    assert.match(text(el), /1 learner waits for a guardian/);
     const c = await fake.client(DEMO.owner).iamGetConsents({ tenantId: demo.school.id, learnerId: DEMO.learners[0] ?? '' });
     assert.equal(c.requests.length, 1);
   });
@@ -196,8 +286,27 @@ describe('the screens', () => {
   test('data: retention periods, an erasure and its receipt', async () => {
     const el = await mountInstScreen('admin.data', await fake.context(DEMO.owner, demo.school.id));
     await until(() => el.querySelector('#ar-audit_log'));
+    // the owner's design B: one table, one Save
+    assert.ok(el.querySelector('.ad-table table #ar-audit_log'));
+    assert.equal(el.querySelectorAll('.ad-table form, form .ad-table').length, 1);
+    set(el, '#ar-audit_log', '400');
+    set(el, '#ar-notifications', '120');
+    submit((el.querySelector('#ar-audit_log') as HTMLElement).closest('form') as HTMLFormElement);
+    let kept = false;
+    for (let i = 0; i < 60 && !kept; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      const r = await fake.client(DEMO.owner).auditGetRetention({ tenantId: demo.school.id });
+      kept = r.categories.find(k => k.id === 'audit_log')?.days === 400 && r.categories.find(k => k.id === 'notifications')?.days === 120;
+    }
+    assert.ok(kept, 'both periods saved with one Save');
+    // the erasure: a wrong word erases nothing, the word itself does
     set(el, '#ae-person', DEMO.learners[5] ?? '');
-    (el.querySelector('input[name="sure"]') as HTMLInputElement).checked = true;
+    set(el, '#ae-confirm', 'yes');
+    submit((el.querySelector('#ae-person') as HTMLElement).closest('form') as HTMLFormElement);
+    await new Promise(r => setTimeout(r, 50));
+    assert.equal(el.querySelector('[role="status"] .ia-pill'), null);
+    set(el, '#ae-person', DEMO.learners[5] ?? '');
+    set(el, '#ae-confirm', 'erase');
     submit((el.querySelector('#ae-person') as HTMLElement).closest('form') as HTMLFormElement);
     await until(() => el.querySelector('[role="status"] .ia-pill'));
     assert.match(text(el), /Receipt/);
@@ -225,6 +334,14 @@ describe('the screens', () => {
     assert.equal(walks, 1, 'one walk of the chain');
     assert.match(text(el), /anchor/i, 'the last anchor, verified or not');
     assert.doesNotMatch(text(el), /By [0-9a-f]{8}-/, 'S3-02: a person by name');
+    // the owner's design B: the entries by day, the outcome as chips, person and operation in a fold
+    assert.ok(el.querySelector('h2.ad-day'));
+    assert.match(text(el), /Today|Yesterday|\d{4}/);
+    const refused = [...el.querySelectorAll<HTMLButtonElement>('.ad-chips button')].find(b => /Refused/.test(b.textContent));
+    refused?.click();
+    await until(() => refused?.getAttribute('aria-pressed') === 'true' && el.querySelector('.ia-empty, .ia-item'));
+    [...el.querySelectorAll<HTMLButtonElement>('.ad-chips button')].find(b => /^\s*All\s*$/.test(b.textContent))?.click();
+    await until(() => el.querySelectorAll('.ia-item').length > 0);
     set(el, '#aa-action', 'tutor.refund');
     submit(el.querySelector('form') as HTMLFormElement);
     await until(() => /No entries match/.test(text(el)));
@@ -236,8 +353,12 @@ describe('the screens', () => {
       (e: { code?: string }) => e.code === 'auth.forbidden',
     );
     const el = await mountInstScreen('admin.oversight', await fake.context(DEMO.owner, demo.school.id));
-    const approve = await until(() => el.querySelector<HTMLButtonElement>('.ia-item .ia-main'));
+    const approve = await until(() => el.querySelector<HTMLButtonElement>('.ov-card .ia-main'));
+    // the owner's design B: a review card in words, the code in the ⓘ, what changes folded
+    assert.match(text(el.querySelector('h1') as Element), /To approve \(1\)/);
+    assert.match(text(el), /An assistant’s action/);
     assert.match(text(el), /learn\.set_metacog_stage/);
+    assert.ok(el.querySelector('.ov-card details summary'));
     approve.click();
     await until(() => /Nothing waits for you/.test(text(el)));
     const log = await fake.client(DEMO.owner).auditSearch({ tenantId: demo.school.id, action: 'oversight.decide' });

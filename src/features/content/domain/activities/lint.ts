@@ -1,4 +1,4 @@
-/* noema-lite — what the code of an activity may not contain: an html-app@1 bundle (lintHtml) and the Python of a py-module@1
+/* noema-academy — what the code of an activity may not contain: an html-app@1 bundle (lintHtml) and the Python of a py-module@1
    activity (lintPython). docs/INTERACTIVE.md §8, docs/INTERACTIVE_PYTHON.md. */
 import { utf8Length } from '../../../../kernel/bytes.ts';
 import type { Report } from '../util.ts';

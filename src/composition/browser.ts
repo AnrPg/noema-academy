@@ -47,6 +47,7 @@ import { browserLearning, learningBridge } from './learning.ts';
 import { LEARNER_PIECE, LEARNER_PIECE_KEY, learnerLoopBridge } from './learner-door.ts';
 import type { LearnerPiece } from './learner-loop.ts';
 import { ROADMAP_SERVICES_PIECE, ROADMAP_SERVICES_PIECE_KEY, type RoadmapServicesPiece } from './roadmap-services-door.ts';
+import { APP_SHARED, APP_SHARED_KEY } from './app-shared.ts';
 import { registerRoadmapServices, ROADMAP_CURRICULUM, ROADMAP_EVENTS, ROADMAP_SERVICES, roadmapsSurface } from './roadmaps.ts';
 import { bridgesBridge } from './bridges.ts';
 import { mtBridge } from './translation.ts';
@@ -223,7 +224,14 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   c.register(VIEWER_PIECE, () => pieceLoader<ViewerPiece>(script, 'viewer', VIEWER_PIECE_KEY));
   c.register(LEARNER_PIECE, () => pieceLoader<LearnerPiece>(script, 'learner', LEARNER_PIECE_KEY));
   // 📥 importing a map and 📚 From your sources: build/roadmap-services.js, loaded the first time one is used (NoemaCore.roadmaps)
-  c.register(ROADMAP_SERVICES_PIECE, () => pieceLoader<RoadmapServicesPiece>(script, 'roadmap-services', ROADMAP_SERVICES_PIECE_KEY));
+  // (built on build/app.js's kernel and Roadmaps domain, src/composition/app-shared.ts: one NoemaError class, review L2-8)
+  c.register(ROADMAP_SERVICES_PIECE, () => {
+    const load = pieceLoader<RoadmapServicesPiece>(script, 'roadmap-services', ROADMAP_SERVICES_PIECE_KEY);
+    return () => {
+      (globalThis as Record<string, unknown>)[APP_SHARED_KEY] ??= APP_SHARED;
+      return load();
+    };
+  });
   // the language courses' runtime (src/features/languages/domain): build/langcore.js, loaded the first time a course opens
   c.register(LANG_RUNTIME, () => pieceLoader<NoemaLang>(script, 'langcore', LANG_RUNTIME_KEY));
   c.register(CONTRACTS, r => {
@@ -322,8 +330,9 @@ export function createAppContainer(
   return c.freeze();
 }
 
-/** The older globals the engine scripts still call, as names of the bridge (the same objects, the same API): each goes
-    when grep finds no caller left. */
+/** The older globals the engine scripts (engine/*.js) and the node suites (tests/*.js) still call, as names of the bridge
+    (the same objects, the same API); the typed code of src/ reaches them by their types through roadmaps-logic.ts, never
+    by these names (review L2-4). Each goes when grep finds no caller left. */
 export const GLOBAL_ALIASES: readonly (readonly [global: string, path: readonly string[]])[] = [
   ['NoemaCurriculum', ['roadmaps', 'curriculum']], // the Roadmap builder, .Gen and .Edit (src/features/roadmaps/application)
   ['NoemaCurJobs', ['roadmaps', 'jobs']], // the Roadmaps' services (src/features/roadmaps/application/roadmap-services.ts)

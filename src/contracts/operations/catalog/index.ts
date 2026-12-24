@@ -1,4 +1,4 @@
-/** Every operation noema-lite has declared, in the order of the packages that added them (the registry sorts by name). */
+/** Every operation noema-academy has declared, in the order of the packages that added them (the registry sorts by name). */
 import type { OperationDescriptor } from '../descriptor.ts';
 import { AGENT_OPERATIONS } from './agents.ts';
 import { FOUNDATION_OPERATIONS } from './foundation.ts';
@@ -16,11 +16,14 @@ import { TUTOR_OPERATIONS } from './tutor.ts';
 import { GRADE_OPERATIONS } from './grade.ts';
 import { REPORT_OPERATIONS } from './report.ts';
 import { INSIGHT_OPERATIONS } from './insight.ts';
+import { PLAN_OPERATIONS } from './plan.ts';
 import { LIBRARY_OPERATIONS } from './library.ts';
 import { IAM_OPERATIONS } from './iam.ts';
 import { ORG_OPERATIONS } from './org.ts';
 import { PEDAGOGY_OPERATIONS } from './pedagogy.ts';
+import { PEDAGOGY_RUNTIME_OPERATIONS } from './pedagogy-runtime.ts';
 import { TOOL_OPERATIONS } from './tools.ts';
+import { TDEV_OPERATIONS } from './tdev.ts';
 
 export const OPERATIONS: readonly OperationDescriptor[] = [
   ...FOUNDATION_OPERATIONS,
@@ -42,7 +45,10 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...GRADE_OPERATIONS,
   ...REPORT_OPERATIONS,
   ...INSIGHT_OPERATIONS,
+  ...PLAN_OPERATIONS,
   ...LIBRARY_OPERATIONS,
   ...PEDAGOGY_OPERATIONS,
+  ...PEDAGOGY_RUNTIME_OPERATIONS,
   ...TOOL_OPERATIONS,
+  ...TDEV_OPERATIONS,
 ];

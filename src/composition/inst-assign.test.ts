@@ -79,9 +79,11 @@ describe('the area assign', { concurrency: 1 }, () => {
 
   test('the class list shows the demo assignment; a new draft is saved, given a rubric and published', async () => {
     const list = await mountInstScreen('assign.classes', await ctx(DEMO.teacher), instServices('en'));
-    await until(() => list.querySelector('a.ia-item'));
+    await until(() => list.querySelector('table.asg-t a'));
     assert.match(text(list), /Fractions/);
     assert.match(text(list), /Open/);
+    assert.match(text(list), /All classes/);
+    assert.match(text(list), /2 \/ 6/); // the hand-in progress of the published assignment
     document.body.replaceChildren();
 
     const went: string[] = [];
@@ -112,7 +114,7 @@ describe('the area assign', { concurrency: 1 }, () => {
     await press(item, 'Save rubric');
     await until(() => /Up to 4 points/.test(text(item)));
     await press(item, 'Publish');
-    await until(() => /Hand-ins/.test(text(item)) && !/Draft/.test(text(item)));
+    await until(() => /Open the hand-ins/.test(text(item)) && !/Draft/.test(text(item)));
     const r = await fake.client(DEMO.teacher).assignGetRubric({ tenantId: demo.school.id, assignmentId: id });
     assert.equal(r.maxPoints, 4);
   });

@@ -1,8 +1,8 @@
 # Answer leaks — the exercise quality engine that stops a question from giving its answer away
 
 Adapted from the Lil Greekling contract (its §8 Quality Assurance Engine, §9 Adversarial QA, §10 self-containment, §11
-evaluators) for noema-lite, where **Claude (or Gemini) writes most exercises**. The baseline is kept: every one of the 120
-checks Q01–Q120 and every one of the 25 bots is listed below with how noema-lite meets it. What changes is _who_ checks:
+evaluators) for noema-academy, where **Claude (or Gemini) writes most exercises**. The baseline is kept: every one of the 120
+checks Q01–Q120 and every one of the 25 bots is listed below with how noema-academy meets it. What changes is _who_ checks:
 
 1. **Deterministic first** (`src/features/content/domain/leaks.ts`, word lists in `leak_rules.ts`): cheap, exact, never
    hallucinates. Runs in every pack check (`checkPack`: make_pack.py, the pipeline's gates, `noema_check_pack`, every upload)
@@ -17,7 +17,7 @@ checks Q01–Q120 and every one of the 25 bots is listed below with how noema-li
 No step needs a person. Serious, exact violations block a new pack; statistical findings ask for an automatic revision;
 older content is checked gradually and never disappears (§6).
 
-Legend of the _noema-lite_ column: **D** a deterministic rule (its id), **S** a bot or bank statistic, **UI** guaranteed
+Legend of the _noema-academy_ column: **D** a deterministic rule (its id), **S** a bot or bank statistic, **UI** guaranteed
 by the app's code (named), **LLM** the blind reviewer's rubric, **N/A** does not apply (why), **Later** not built yet
 (the follow-up).
 
@@ -41,7 +41,7 @@ learner. The deterministic rules flag 820 places (all warnings: the pack predate
 
 ## 2. The checks of one question — language and style (Q01–Q20)
 
-| ID  | Check                                               | noema-lite                                                                                               |
+| ID  | Check                                               | noema-academy                                                                                               |
 | --- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Q01 | The key is systematically the longest               | D `leak.longest` (>= 1.5 × every other) · S Longest Bot                                                  |
 | Q02 | … the shortest                                      | D `leak.shortest` (<= 0.6 × every other) · S Shortest Bot                                                |
@@ -70,7 +70,7 @@ measured on its form alone (lengths, numbers, punctuation, overlaps).
 
 ## 3. The checks of one question — logic of the options (Q21–Q38)
 
-| ID  | Check                                                    | noema-lite                                                                |
+| ID  | Check                                                    | noema-academy                                                                |
 | --- | -------------------------------------------------------- | ------------------------------------------------------------------------- |
 | Q21 | Every distractor stands for a plausible misconception    | D `mcq.why` (every option has its why) · LLM                              |
 | Q22 | No absurd or irrelevant options                          | LLM                                                                       |
@@ -93,7 +93,7 @@ measured on its form alone (lengths, numbers, punctuation, overlaps).
 
 ## 4. Place, order, presentation (Q39–Q54)
 
-| ID      | Check                                                                    | noema-lite                                                                                                                                                                                                                                                                                           |
+| ID      | Check                                                                    | noema-academy                                                                                                                                                                                                                                                                                           |
 | ------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Q39     | The key's place is balanced                                              | UI: choices are shuffled each time they are shown (`exercise/basic.ts`, `thinking.ts`), except flaw reasons and tree nodes, shown as written · S First/Last/Middle Bots: on shuffled choices the writer's habit, never flagged; on the choices shown as written their own rows, flagged like any bot |
 | Q40     | No predictable sequences                                                 | UI (shuffle) · S Pattern Bot (habit only)                                                                                                                                                                                                                                                            |
@@ -110,7 +110,7 @@ measured on its form alone (lengths, numbers, punctuation, overlaps).
 
 ## 5. Mechanisms of interaction (Q55–Q72)
 
-| ID      | Check                                                                  | noema-lite                                                                                                                                                                   |
+| ID      | Check                                                                  | noema-academy                                                                                                                                                                   |
 | ------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Q55     | Slots do not show the length of the answer                             | UI, **fixed here**: a typed blank's width came from its answer's length; every blank now has the same width and grows with what is typed                                     |
 | Q56     | Shapes do not show where pieces fit                                    | N/A: no shaped pieces                                                                                                                                                        |
@@ -130,7 +130,7 @@ measured on its form alone (lengths, numbers, punctuation, overlaps).
 
 ## 6. Pictures, sound, video (Q73–Q86)
 
-| ID      | Check                                                           | noema-lite                                                              |
+| ID      | Check                                                           | noema-academy                                                              |
 | ------- | --------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Q73–Q74 | No outline or cursor change on the right hotspot                | UI (regions are drawn after the answer) · Later: Playwright check       |
 | Q75     | The right part is not systematically central                    | S Centre Bot                                                            |
@@ -144,7 +144,7 @@ When a skill depends on sight or hearing, an accessible alternative may test a d
 
 ## 7. Between questions and stages (Q87–Q98)
 
-| ID      | Check                                                        | noema-lite                                                                                                        |
+| ID      | Check                                                        | noema-academy                                                                                                        |
 | ------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | Q87     | One question does not give the answer of another             | D `leak.cross` (a key of >= 4 words inside another question of the chapter: drills and the Mistakes gym mix them) |
 | Q88     | Feedback does not reveal coming items                        | UI: `why` and `explain` appear only after the answer · LLM                                                        |
@@ -159,10 +159,10 @@ When a skill depends on sight or hearing, an accessible alternative may test a d
 
 ## 8. Technical protection (Q99–Q110)
 
-noema-lite is a study app the learner owns: the pack is on their device, works offline, and there is no official attempt
+noema-academy is a study app the learner owns: the pack is on their device, works offline, and there is no official attempt
 to protect. So:
 
-| ID                                | Check                                                            | noema-lite                                                                                                                                                                                                |
+| ID                                | Check                                                            | noema-academy                                                                                                                                                                                                |
 | --------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Q99, Q102, Q105, Q106, Q108, Q110 | Answers not in the browser, server-side grading, no free retries | N/A by design: grading is local (`grade.ts`) and a retry is learning, not cheating                                                                                                                        |
 | Q100                              | Option ids do not encode correctness or place                    | UI: an option's `data-nf` (the problem-report locator) holds its place as written; the key is not marked, but writers put it first 60 % of the time · Later: make_pack.py shuffles the options as written |
@@ -174,7 +174,7 @@ to protect. So:
 
 ## 9. Translations (Q111–Q120)
 
-| ID   | Check                                                          | noema-lite                                                                                                                                |
+| ID   | Check                                                          | noema-academy                                                                                                                                |
 | ---- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Q111 | The key stays right in every language                          | the translation check keeps the pack's answers (`translation.ts`) · LLM                                                                   |
 | Q112 | Distractors keep their misconception                           | LLM                                                                                                                                       |
@@ -265,7 +265,7 @@ The reviewer never re-checks what a rule proved, so most of the cost goes to the
 
 ## 12. Self-containment (contract §10)
 
-| Rule                                                                 | noema-lite                                                                                                                                                                                                                                                                                                           |
+| Rule                                                                 | noema-academy                                                                                                                                                                                                                                                                                                           |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 10.1 Independent of the lesson text, the sources and other exercises | `self.contained` (no "Q2", pages, "the source"), `example.restated` (an exercise writes its example out) — CONTENT_SPEC Q5                                                                                                                                                                                           |
 | 10.2 Independent of untaught knowledge; metadata per exercise        | the knowledge map: `lr` (the learnable = the main goal), `map.concepts` with `needs` (prerequisites), `map.known` (what it uses from earlier), Q0 (nothing used before it is taught); the misconception of each distractor is its `why` · Later: a screen with the table of a chapter's exercises and their metadata |
@@ -276,7 +276,7 @@ The reviewer never re-checks what a rule proved, so most of the cost goes to the
 
 The app's grading (`src/features/study/domain/grading/grade.ts`) already covers them without an LLM:
 
-| Evaluator          | In noema-lite                                                      |
+| Evaluator          | In noema-academy                                                      |
 | ------------------ | ------------------------------------------------------------------ |
 | Answer Key         | mcq, odd, tf, calc (with tolerance), cloze (alternatives), predict |
 | Set                | multiple response, spotbug, img_select, img_drag                   |

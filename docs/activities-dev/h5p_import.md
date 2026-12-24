@@ -1,6 +1,6 @@
 # H5P import into the existing exercise types (P6, docs/adr/001 D12)
 
-`tools/h5p_import.py` (stdlib: zipfile, json, html.parser) turns simple H5P items into noema-lite's **own** exercises — the
+`tools/h5p_import.py` (stdlib: zipfile, json, html.parser) turns simple H5P items into noema-academy's **own** exercises — the
 app does not play them as H5P (that is the `h5p@1` runtime, docs/activities-dev/h5p.md). Tests: `python3 tests/h5p_import.py`.
 
 ## Run

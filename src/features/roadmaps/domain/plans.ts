@@ -1,4 +1,4 @@
-/* noema-lite — a step's chapter plan and how two copies of a Roadmap agree on plans (docs/CURRICULUM.md §2b, §9, §10).
+/* noema-academy — a step's chapter plan and how two copies of a Roadmap agree on plans (docs/CURRICULUM.md §2b, §9, §10).
    Whole records sync last-writer-wins, so without mergePlans an older copy saved anywhere would drop plans accepted
    meanwhile; plans, re-plan requests, attachments and translations carry stamps (stampAfter) and the later one wins. */
 import type { Roadmap, Step } from './model.ts';

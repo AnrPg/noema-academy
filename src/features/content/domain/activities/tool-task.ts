@@ -1,4 +1,4 @@
-/* noema-lite — tool-task@1, the activity in the REAL software (docs/TOOL_TASKS.md, docs/adr/057-tool-tasks.md): the learner works in
+/* noema-academy — tool-task@1, the activity in the REAL software (docs/TOOL_TASKS.md, docs/adr/057-tool-tasks.md): the learner works in
    AWS (later Blender, Excel…), a Tool adapter observes the tool's state and the item's checks — declarative assertions, never code —
    grade it. One pure check of an item in its pack form, shared by the app, the connector and the tools. No user-visible text: these
    are messages for the author. */

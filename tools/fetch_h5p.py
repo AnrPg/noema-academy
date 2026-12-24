@@ -47,7 +47,7 @@ GPL_SHA256 = '3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986'
 GPL_LOCAL = ['/usr/share/common-licenses/GPL-3']   # the same text, when the FSF's site cannot be reached (checked by its sha256 too)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'engine', 'vendor', 'h5p', VERSION)
-NOTICE = f"""H5P player for noema-lite's h5p@1 runtime (docs/INTERACTIVE_H5P.md) — vendored by tools/fetch_h5p.py.
+NOTICE = f"""H5P player for noema-academy's h5p@1 runtime (docs/INTERACTIVE_H5P.md) — vendored by tools/fetch_h5p.py.
 
 WHAT IT IS
 * frame.bundle.js: h5p-standalone {VERSION}'s webpack build of

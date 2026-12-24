@@ -1,0 +1,228 @@
+#!/usr/bin/env node
+// Gate of plan LX-PED, teacher predictions (docs/adr/064, learning experience §7.5): before a lesson a teacher of the
+// class predicts how many of the class will get an exercise or a subject; afterwards the prediction is compared with the
+// class's shared answers (waiting while fewer than 5 learners answered, as the class picture). It stays private to that
+// teacher: another teacher, the tenant's owner and the learners never read it; it is never a grade. The event names ids
+// only. (The same refusals by the database: tests/rls_isolation.py.)
+'use strict';
+const path = require('path');
+const ROOT = path.resolve(__dirname, '..');
+const src = f => import(path.join(ROOT, 'src', f));
+
+let fails = 0,
+  passes = 0;
+const ok = (cond, what) => {
+  if (cond) passes++;
+  else {
+    fails++;
+    console.log('  ❌ ' + what);
+  }
+};
+
+(async () => {
+  const { defaultRegistry } = await src('contracts/operations/index.ts');
+  const { createOperationBus } = await src('features/platform/application/operation-bus.ts');
+  const { handleTenancyOperations } = await src('features/org/application/tenancy.ts');
+  const { handleAuditOperations } = await src('features/compliance/application/audit.ts');
+  const { handleDpaOperations } = await src('features/compliance/application/dpa.ts');
+  const { handleConsentOperations } = await src('features/identity/application/consent.ts');
+  const { handleInvitationOperations } = await src('features/enrolment/application/invitations.ts');
+  const { handleClassroomOperations } = await src('features/classroom/application/spaces.ts');
+  const { handleShareOperations } = await src('features/enrolment/application/share.ts');
+  const { handleInsightOperations } = await src('features/analytics/application/insight.ts');
+  const { handlePredictionOperations } = await src('features/planning/application/policy/predictions.ts');
+  const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
+  const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
+
+  const D = (d, h = 10) => Date.UTC(2027, 1, d, h);
+  let now = D(1, 9);
+  let n = 0;
+  const clock = () => now;
+  const newId = () => `id${String(++n).padStart(6, '0')}`;
+  const outbox = memoryOutbox(clock);
+  const store = memoryTenancy(outbox);
+  const deps = { transact: store.transact, now: clock, newId };
+  const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: clock }, newId: () => `op${++n}` });
+  handleTenancyOperations(bus, deps);
+  handleAuditOperations(bus, deps);
+  handleDpaOperations(bus, deps);
+  handleConsentOperations(bus, deps);
+  handleInvitationOperations(bus, { ...deps, random: k => require('crypto').randomBytes(k) });
+  handleClassroomOperations(bus, deps);
+  handleShareOperations(bus, deps);
+  handleInsightOperations(bus, deps);
+  handlePredictionOperations(bus, deps);
+  const SC = [
+    'org:read',
+    'org:write',
+    'iam:read',
+    'iam:write',
+    'audit:read',
+    'audit:write',
+    'enrol:read',
+    'enrol:write',
+    'class:read',
+    'class:write',
+    'learn:read',
+    'learn:write',
+    'report:read',
+    'plan:read',
+    'plan:write',
+  ];
+  const who = id => ({ principal: { id, kind: 'learner', scopes: SC }, correlationId: 'corr-' + id });
+  const call = (op, input, asker) => bus.call(op, input, who(asker));
+  const code = r => (r.ok ? 'ok' : r.error.code);
+  const why = r => (r.ok ? 'ok' : (r.error.params?.rule ?? r.error.params?.reason ?? r.error.code));
+
+  // a school: owner o, teachers t (the class's) and u; learners a–g in t's class, x in u's; p is a's guardian
+  const tenantId = (await call('org.create_tenant', { kind: 'tutor', name: 'Lessons', country: 'GR' }, 'o')).value.data.id;
+  for (const [p, role] of [
+    ['t', 'teacher'],
+    ['u', 'teacher'],
+    ['p', 'guardian'],
+  ])
+    await store.transact('o', tx =>
+      tx.tenancy.addMembership({ tenantId, personId: p, roles: [role], status: 'active', createdAt: now, updatedAt: now }),
+    );
+  await store.transact('o', tx =>
+    tx.access.addRelation({ tenantId, subjectId: 'p', relation: 'guardian_of', objectId: 'a', createdBy: 'o', createdAt: now }),
+  );
+  await call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2026-12-23', signerName: 'O', signerRole: 'Owner' }, 'o');
+  const classId = (await call('class.create_space', { tenantId, title: 'Physics A' }, 't')).value.data.id;
+  const other = (await call('class.create_space', { tenantId, title: 'Physics B' }, 'u')).value.data.id;
+  const inv = (await call('enrol.create_invitation', { tenantId, role: 'learner', classId }, 't')).value.data;
+  const invB = (await call('enrol.create_invitation', { tenantId, role: 'learner', classId: other }, 'u')).value.data;
+  const L = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  const enrol = {};
+  for (const p of L) enrol[p] = (await call('enrol.accept_invitation', { code: inv.code }, p)).value.data.enrolmentId;
+  enrol.x = (await call('enrol.accept_invitation', { code: invB.code }, 'x')).value.data.enrolmentId;
+  ok(L.every(p => enrol[p]) && enrol.x, 'seven learners join Physics A, x joins Physics B');
+
+  // every learner but g shares raw answers in physics; x shares with u's class
+  const contracts = {};
+  const terms = { subjects: ['phys'], types: ['answer.given'], detail: 'raw', from: '2027-02-01T00:00:00Z' };
+  for (const p of [...L.slice(0, 6), 'x']) {
+    const asker = p === 'x' ? 'u' : 't';
+    const sc = (await call('learn.set_share_contract', { tenantId, action: 'propose', enrolmentId: enrol[p], terms }, asker)).value.data;
+    await call('iam.record_consent', { tenantId, learnerId: p, purpose: 'learning_data', textVersion: 'learning_data@2027-02-01' }, p);
+    ok(code(await call('learn.set_share_contract', { tenantId, action: 'accept', contractId: sc.id }, p)) === 'ok', `${p} accepts`);
+    contracts[p] = sc.id;
+  }
+  let k = 0;
+  const answer = (subject, item, ok_, choice, t) => {
+    k++;
+    return {
+      eventId: `ev_${String(k).padStart(4, '0')}`,
+      type: 'answer.given',
+      subject,
+      item,
+      day: new Date(t).toISOString().slice(0, 10),
+      hlc: `${String(t).padStart(15, '0')}-${String(k).padStart(5, '0')}-dev`,
+      data: { ok: ok_, ...(choice !== null ? { choice } : {}) },
+    };
+  };
+  const send = async (p, events) => {
+    const r = await call('learn.share_events', { tenantId, contractId: contracts[p], events }, p);
+    ok(code(r) === 'ok', `${p} shares ${events.length}`);
+  };
+  // before the lesson (1 February): t predicts; nobody else may predict for t's class
+  const predict = (asker, b) =>
+    call('plan.record_class_prediction', { tenantId, classId, subject: 'phys-s01', from: '2027-02-02T00:00:00Z', ...b }, asker);
+  const p1 = await predict('t', { item: 'q1', predictedBp: 9000, lessonRef: 'lp_week1' });
+  ok(code(p1) === 'ok' && /^pr_/.test(p1.value.data.id) && p1.value.data.lessonRef === 'lp_week1', 't predicts nine in ten get q1');
+  const p2 = await predict('t', { item: 'q2', predictedBp: 7000 });
+  const p3 = await predict('t', { item: 'q3', predictedBp: 5000 });
+  const p4 = await predict('t', { predictedBp: 6000 });
+  ok(
+    [p2, p3, p4].every(r => code(r) === 'ok'),
+    't predicts q2, q3 and the whole subject',
+  );
+  const byU = await predict('u', { item: 'q1', predictedBp: 1000 });
+  ok(
+    ['auth.forbidden', 'state.not_found'].includes(code(byU)),
+    'another teacher does not predict for t’s class (they do not even see it): ' + why(byU),
+  );
+  ok(
+    code(await predict('o', { item: 'q1', predictedBp: 1000 })) === 'auth.forbidden',
+    'the owner does not predict for a class they do not teach',
+  );
+  ok(code(await predict('a', { item: 'q1', predictedBp: 1000 })) === 'auth.forbidden', 'a learner does not predict');
+  ok(code(await predict('z', { item: 'q1', predictedBp: 1000 })) === 'state.not_found', 'an outsider: not found');
+  ok(
+    code(await call('plan.record_class_prediction', { tenantId, classId: 'cl_nosuchclass', subject: 'phys-s01', predictedBp: 1 }, 't')) ===
+      'state.not_found',
+    'an unknown class: not found',
+  );
+  ok(code(await predict('t', { item: 'q1', predictedBp: 10001 })) !== 'ok', 'basis points from 0 to 10000');
+  const ev = (await outbox.pending(5000)).map(r => r.event).filter(e => e.type === 'noema.plan.ClassPredictionRecorded.v1');
+  ok(
+    ev.length === 4 && ev.every(e => Object.keys(e.data).sort().join() === 'classId,predictionId,tenantId'),
+    'ClassPredictionRecorded names ids only, never the prediction',
+  );
+
+  const list = (asker, b = {}) => call('plan.list_class_predictions', { tenantId, ...b }, asker);
+  const before = (await list('t', { classId })).value?.data;
+  ok(
+    before?.items.length === 4 && before.items.every(x => x.outcome.status === 'waiting') && !before.calibration,
+    'before the lesson: every prediction waits',
+  );
+
+  // the lesson: the learners answer and share
+  now = D(3, 18);
+  const T = D(2);
+  // q1: a–f right at last (b wrong first); q2: a–e wrong, f right; q3: only a–c answer (fewer than 5)
+  for (const [i, p] of ['a', 'b', 'c', 'd', 'e', 'f'].entries()) {
+    const ev = [];
+    if (p === 'b') ev.push(answer('phys-s01', 'q1', false, 2, T + 1));
+    ev.push(answer('phys-s01', 'q1', true, 0, T + 100 + i));
+    ev.push(answer('phys-s01', 'q2', p === 'f', p === 'f' ? 0 : 1, T + 200 + i));
+    if (['a', 'b', 'c'].includes(p)) ev.push(answer('phys-s01', 'q3', false, 3, T + 300 + i));
+    await send(p, ev);
+  }
+
+  // afterwards: compared, privately
+  const after = (await list('t', { classId })).value?.data;
+  const of = id => after?.items.find(x => x.prediction.id === id)?.outcome;
+  const o1 = of(p1.value.data.id);
+  ok(
+    o1?.status === 'compared' && o1.learners === 6 && o1.actualBp === 10000 && o1.gapBp === -1000 && o1.close === true,
+    'q1: all six got it; nine in ten was close (−10 points)',
+  );
+  ok(o1?.range?.length === 2 && o1.range[0] < o1.range[1], 'with its range (Wilson)');
+  const o2 = of(p2.value.data.id);
+  ok(
+    o2?.status === 'compared' && o2.actualBp === 1667 && o2.gapBp === 7000 - 1667 && o2.close === false,
+    'q2: one in six; seven in ten was far off',
+  );
+  ok(of(p3.value.data.id)?.status === 'waiting', 'q3: fewer than 5 learners answered, so it still waits');
+  ok(of(p4.value.data.id)?.status === 'compared', 'the subject as a whole is compared too');
+  ok(
+    after?.calibration?.compared === 3 && after.calibration.close >= 1 && after.calibration.meanGapBp > 0,
+    'calibration over the compared predictions',
+  );
+  ok(
+    after?.items.every(x => x.prediction.tenantId === tenantId && x.prediction.classId === classId),
+    'one class',
+  );
+
+  // private: nobody but t reads them
+  for (const p of ['u', 'o', 'a', 'p']) {
+    const r = await list(p, { classId });
+    ok(code(r) !== 'ok' || r.value.data.items.length === 0, `${p} reads none of t’s predictions`);
+  }
+  ok(code(await list('z')) === 'state.not_found', 'an outsider: not found');
+  const raw = await store.transact('o', tx => tx.predictions.mine(tenantId, null, 100));
+  ok(raw.length === 0, 'the store itself shows the owner none (row-level security)');
+  const up = await predict('u', { item: 'q1', predictedBp: 5000 });
+  const uOther = await call('plan.record_class_prediction', { tenantId, classId: other, subject: 'phys-s01', predictedBp: 5000 }, 'u');
+  ok(code(uOther) === 'ok' && code(up) !== 'ok', 'u predicts for their own class');
+  const uList = (await list('u')).value?.data;
+  ok(uList?.items.length === 1 && uList.items[0].prediction.classId === other, 'u reads only their own');
+  ok((await list('t')).value?.data.items.length === 4, 't still reads their four');
+
+  console.log(fails ? `❌ teacher_prediction: ${fails} failed, ${passes} passed` : `✅ teacher_prediction: all ${passes} passed`);
+  process.exit(fails ? 1 : 0);
+})().catch(e => {
+  console.error(e);
+  process.exit(1);
+});

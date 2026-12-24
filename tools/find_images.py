@@ -3,7 +3,7 @@
 
   python3 scripts/find_images.py "DNA replication fork diagram" [--n 12] [--sources bing,commons,openverse] [--json]
 
-Sources (one search, run in parallel by the noema-lite picture service): Bing Images and DuckDuckGo Images (the whole
+Sources (one search, run in parallel by the noema-academy picture service): Bing Images and DuckDuckGo Images (the whole
 web — what a Google image search shows too), Wikimedia Commons, Openverse, NASA, iNaturalist, Wellcome Collection,
 Art Institute of Chicago. Without access to the service it asks Wikimedia Commons and Openverse directly.
 The packs are for the learner's personal study: any licence is fine — the source is always recorded.
@@ -14,8 +14,8 @@ import os, sys, json, urllib.request, urllib.parse
 for _s in (sys.stdout, sys.stderr):
     try: _s.reconfigure(encoding='utf-8', errors='replace')
     except Exception: pass
-SITE = os.environ.get('NOEMA_SITE', 'https://noema-staging.anr.4kq.net').rstrip('/')
-UA = 'noema-lite/1.0 (https://noema-lite.netlify.app; personal study app; picture finder)'
+SITE = os.environ.get('NOEMA_SITE', 'https://staging.noema-academy.com').rstrip('/')
+UA = 'noema-academy/1.0 (https://noema-academy.com; personal study app; picture finder)'
 
 def get_json(url):
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'application/json'})
@@ -44,7 +44,7 @@ def main(a):
         qs = {'q': q, 'n': n, **({'sources': sources} if sources else {})}
         res = get_json(f'{SITE}/api/imgsearch?' + urllib.parse.urlencode(qs))
     except Exception as e:
-        print(f'ℹ️ the noema-lite picture service is out of reach ({e}) — asking Wikimedia Commons and Openverse directly.', file=sys.stderr)
+        print(f'ℹ️ the noema-academy picture service is out of reach ({e}) — asking Wikimedia Commons and Openverse directly.', file=sys.stderr)
         res = direct(q, n)
     if '--json' in a: print(json.dumps(res, ensure_ascii=False, indent=1)); return
     if not res['results']: print(f'No pictures found for “{q}”. Try other words (English often works best).' + (f" Unavailable: {res['errors']}" if res.get('errors') else '')); sys.exit(1)

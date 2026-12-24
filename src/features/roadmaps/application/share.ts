@@ -1,10 +1,10 @@
-/* noema-lite — 👥 shared curricula (docs/CURRICULUM.md §8): the rules of a step through any Supabase caller (the core the
+/* noema-academy — 👥 shared curricula (docs/CURRICULUM.md §8): the rules of a step through any Supabase caller (the core the
    connector runs too) and the app's side — share, join, take the owner's changes, reserve, publish and get prepared steps.
    The rules of the map are the domain's (domain/share.ts). Published as NoemaCore.roadmaps.share (window.NoemaCurShare keeps
    the older callers' API: errors are thrown, with readable text). */
 import { isCloudAccount } from '../../../ports/auth.ts';
 import type { TimerHandle } from '../../../ports/clock.ts';
-import type { CurApi, JsonObject, ShareFile } from '../../../ports/roadmap-world.ts';
+import type { JsonObject, ShareFile } from '../../../ports/roadmap-world.ts';
 import { curStore, packId } from '../domain/graph.ts';
 import type { Roadmap, SharedFile, Step, StepPack } from '../domain/model.ts';
 import {
@@ -28,9 +28,9 @@ import {
   type StepRow,
 } from '../domain/share.ts';
 import { asText, textsOr, type Translate } from '../domain/texts.ts';
-import { plainErr, refusal, type ServiceDeps } from './services.ts';
+import { logged, must, plainErr, refusal, type RestCall, type ServiceDeps } from './services.ts';
 import type { ShareKit, ShareOwnerOps, shareOwnerOps } from './share-owner.ts';
-import { asRec, asRoadmap, enc, one, rowsOf, sharedOf, type SharedRow } from './share-rows.ts';
+import { asRec, asRoadmap, enc, one, rowsOf, sharedOf, type MemberRow, type SharedRow } from './share-rows.ts';
 
 /** The operations of share-owner.ts: the module itself, or its load (the app: build/roadmap-services.js, review L-2). */
 export type ShareOwnerSource = { shareOwnerOps: typeof shareOwnerOps } | (() => Promise<{ shareOwnerOps: typeof shareOwnerOps }>);
@@ -53,15 +53,15 @@ export function shareCore(now: () => number, t?: Translate) {
     isMember,
     stepPath,
     filePath,
-    rows: async (api: CurApi, cid: string): Promise<StepRow[]> =>
+    rows: async (api: RestCall, cid: string): Promise<StepRow[]> =>
       rowsOf<StepRow>(await api(`${T.steps}?select=*&curriculum=eq.${enc(cid)}&order=node_id`)), // i18n-ignore (REST queries)
-    async row(api: CurApi, cid: string, nid: string): Promise<StepRow | null> {
+    async row(api: RestCall, cid: string, nid: string): Promise<StepRow | null> {
       return rowsOf<StepRow>(await api(one(cid, nid) + '&select=*'))[0] ?? null; // i18n-ignore (REST queries)
     },
     /** Reserve a step for preparing it → { ok, row } — or { ok: false, row } when somebody else has it (prepared, or
         reserved and not run out). An expired reservation is taken over; my own one is renewed. */
     async claim(
-      api: CurApi,
+      api: RestCall,
       {
         cid,
         nid,
@@ -103,7 +103,7 @@ export function shareCore(now: () => number, t?: Translate) {
       return { ok: false, row };
     },
     async renew(
-      api: CurApi,
+      api: RestCall,
       { cid, nid, me, lease = SHARE_LEASE }: { cid: string; nid: string; me: string; lease?: number },
     ): Promise<StepRow | null> {
       const upd = rowsOf<StepRow>(
@@ -116,12 +116,12 @@ export function shareCore(now: () => number, t?: Translate) {
       return upd[0] ?? null;
     },
     /** Give a reservation back (preparing failed / stopped). A prepared step is never released this way. */
-    release: (api: CurApi, { cid, nid, me }: { cid: string; nid: string; me: string }): Promise<unknown> =>
+    release: (api: RestCall, { cid, nid, me }: { cid: string; nid: string; me: string }): Promise<unknown> =>
       api(one(cid, nid) + `&author=eq.${enc(me)}&status=eq.preparing`, { method: 'DELETE' }), // i18n-ignore (REST queries)
     /** The step is prepared and its pack uploaded → the row says so (my reservation or my earlier version; a new row if
         there is none; an expired reservation of someone else is taken over). → { ok, row } | { ok: false, row } (someone else's) */
     async ready(
-      api: CurApi,
+      api: RestCall,
       {
         cid,
         nid,
@@ -192,7 +192,7 @@ export function createShare(deps: ServiceDeps, ownerOps: ShareOwnerSource) {
     return c;
   };
   const SF = () => W.sourceFiles();
-  const api: CurApi = (p, o) => CL().api(p, o);
+  const api: RestCall = async (p, o) => must(await CL().api(p, o));
   const me = (): string | null => W.cloud()?.user()?.id ?? null;
   const cloudOn = (acc: string): boolean => {
     const u = W.cloud()?.user();
@@ -258,14 +258,15 @@ export function createShare(deps: ServiceDeps, ownerOps: ShareOwnerSource) {
     for (const [fid, f] of Object.entries(files)) {
       const o = out[fid];
       if (o && (!f.sha256 || o.sha256 === f.sha256)) continue;
-      const rec = await (SF()?.get(acc, curStore(c.id), fid) ?? Promise.resolve(null)).catch(quiet('roadmap.share.file'));
+      const F = SF();
+      const rec = F ? logged(await F.get(acc, curStore(c.id), fid), quiet('roadmap.share.file')) : null;
       if (!rec?.blob) {
         onLog('⚠️ ' + rt('roadmap.share.fileMissing', { name: f.name }));
         continue;
       }
       onLog(`📎 ${f.name ?? ''}…`);
       const path = Core.filePath(c.id, fid, f.name || rec.name);
-      const r = await CL().putFile(BUCKET, path, rec.blob, rec.type || f.type || 'application/octet-stream');
+      const r = must(await CL().putFile(BUCKET, path, rec.blob, rec.type || f.type || 'application/octet-stream'));
       out[fid] = {
         path,
         chunks: r.chunks || 0,
@@ -337,7 +338,7 @@ export function createShare(deps: ServiceDeps, ownerOps: ShareOwnerSource) {
       listeners.add(f);
       return () => listeners.delete(f);
     },
-    /* ---------- the owner: share, change how, stop, members; everybody: the public ones, invitations, join (share-owner.ts) ---------- */
+    /* ---------- the owner: share, change how, stop, members; everybody: the public ones, join (share-owner.ts) ---------- */
     publish: owner('publish'),
     setPublic: owner('setPublic'),
     unpublish: owner('unpublish'),
@@ -346,9 +347,37 @@ export function createShare(deps: ServiceDeps, ownerOps: ShareOwnerSource) {
     removeMember: owner('removeMember'),
     removeStep: owner('removeStep'),
     explore: owner('explore'),
-    invites: owner('invites'),
     join: owner('join'),
     decline: owner('decline'),
+    /** Invitations waiting for me → [{ curriculum, title, owner_name, message, meta, … }]. Here, not in share-owner.ts: the
+      Knowledge screen reads them whenever a signed-in learner opens it (review L2-2), so they never load the lazy piece. */
+    async invites(): Promise<JsonObject[]> {
+      const em = (W.cloud()?.user()?.email ?? '').toLowerCase();
+      if (!em) return [];
+      const inv = rowsOf<MemberRow>(await api(`${T.mem}?select=*&email=eq.${enc(em)}&status=eq.pending`)); // i18n-ignore (REST queries)
+      if (!inv.length) return [];
+      const curs = rowsOf<SharedRow>(
+        await api(
+          `${T.cur}?select=id,owner,owner_name,title,description,language,meta,updated_at&id=in.(${inv.map(x => enc(x.curriculum)).join(',')})`,
+        ),
+      ); // i18n-ignore (REST queries)
+      return inv
+        .map(i => {
+          const c = curs.find(x => x.id === i.curriculum);
+          return c
+            ? {
+                ...i,
+                title: c.title,
+                owner_name: c.owner_name,
+                owner: c.owner,
+                description: c.description,
+                language: c.language,
+                meta: c.meta ?? {},
+              }
+            : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+    },
 
     /** The owner's map changed → the shared map (new material files too). Called by itself shortly after every change. */
     async push(acc: string, cid: string): Promise<boolean> {
@@ -624,9 +653,9 @@ export function createShare(deps: ServiceDeps, ownerOps: ShareOwnerSource) {
         return { taken: cur };
       }
       const L = W.library();
-      const raw = await L.getPackById(acc, pid);
+      const raw = must(await L.getPackById(acc, pid));
       if (!raw) throw refuse('state.not_found', 'roadmap.share.notPrepared');
-      const pack = await L.inlineTranslations(acc, raw); // the shared copy carries its translations (docs/i18n.md §10)
+      const pack = must(await L.inlineTranslations(acc, raw)); // the shared copy carries its translations (docs/i18n.md §10)
       const store = curStore(cid),
         S = SF(),
         ix = S ? S.index(acc, pid) : {};
@@ -634,18 +663,18 @@ export function createShare(deps: ServiceDeps, ownerOps: ShareOwnerSource) {
       if (S) {
         for (const [src, m] of Object.entries(ix)) {
           if (m.ref?.subj === store || S.shareable(src) === false) continue; // not the learner's own media (docs/MULTIMEDIA.md §6)
-          const rec = await S.get(acc, pid, src).catch(quiet('roadmap.share.contribute'));
+          const rec = logged(await S.get(acc, pid, src), quiet('roadmap.share.contribute'));
           if (rec?.blob) files.push({ srcId: src, blob: rec.blob, name: rec.name || m.name || '', type: rec.type || m.type || '' });
         }
-        files.push(...(await S.activityFilesForSharing(acc, pack)).files); // h5p@1: the items' .h5p files (the activity itself; attachShared keeps them)
+        files.push(...must(await S.activityFilesForSharing(acc, pack)).files); // h5p@1: the items' .h5p files (the activity itself; attachShared keeps them)
       }
       const up = files.length
-        ? await CL().uploadShareFiles(BUCKET, f => `${cid}/steps/${uid}/${nid}/src-${f.safe}.${f.ext}`, files)
+        ? must(await CL().uploadShareFiles(BUCKET, f => `${cid}/steps/${uid}/${nid}/src-${f.safe}.${f.ext}`, files))
         : { map: {}, paths: [] };
       const out: JsonObject = { ...pack, sharedFiles: up.map };
       Reflect.deleteProperty(out, '_sharedFiles');
       const path = Core.stepPath(cid, uid, nid);
-      const w = await CL().putFile(BUCKET, path, new Blob([JSON.stringify(out)], { type: 'application/json' }), 'application/json');
+      const w = must(await CL().putFile(BUCKET, path, new Blob([JSON.stringify(out)], { type: 'application/json' }), 'application/json'));
       const counts = pack['counts'] ?? { chapters: Array.isArray(pack['chapters']) ? pack['chapters'].length : 0 };
       const old = cur && cur.author === uid ? cur : null;
       const r = await Core.ready(api, {
@@ -660,9 +689,7 @@ export function createShare(deps: ServiceDeps, ownerOps: ShareOwnerSource) {
       });
       if (!r.ok) {
         // taken a moment earlier by somebody else
-        await CL()
-          .deleteObjects(BUCKET, [...CL().partPaths(path, w.chunks || 0), ...up.paths])
-          .catch(quiet('roadmap.share.contribute'));
+        logged(await CL().deleteObjects(BUCKET, [...CL().partPaths(path, w.chunks || 0), ...up.paths]), quiet('roadmap.share.contribute'));
         patchNode(acc, cid, nid, { own: true });
         await Share.refresh(acc, cid).catch(quiet('roadmap.share.contribute'));
         return { taken: r.row };
@@ -670,7 +697,7 @@ export function createShare(deps: ServiceDeps, ownerOps: ShareOwnerSource) {
       const oldPaths = (old?.meta?.['filePaths'] as string[] | undefined) ?? [];
       if (oldPaths.length) {
         const stale = oldPaths.filter(x => !up.paths.includes(x));
-        if (stale.length) await CL().deleteObjects(BUCKET, stale).catch(quiet('roadmap.share.contribute'));
+        if (stale.length) logged(await CL().deleteObjects(BUCKET, stale), quiet('roadmap.share.contribute'));
       }
       patchNode(acc, cid, nid, { shared: true, author: uid, by: myName(acc), sharedAt: r.row?.updated_at, own: false, stale: false });
       c = C().get(acc, cid);
@@ -689,8 +716,8 @@ export function createShare(deps: ServiceDeps, ownerOps: ShareOwnerSource) {
       if (S.index(acc, store)[fid]) return true;
       const f = sharedOf(c)?.files?.[fid];
       if (!f) return false;
-      const blob = await CL().getFile(BUCKET, f.path, f.chunks || 0, { type: f.type ?? '' });
-      await S.put(acc, store, fid, W.page().file(blob, f.name || fid, f.type || blob.type || ''), { name: f.name ?? fid });
+      const blob = must(await CL().getFile(BUCKET, f.path, f.chunks || 0, { type: f.type ?? '' }));
+      must(await S.put(acc, store, fid, W.page().file(blob, f.name || fid, f.type || blob.type || ''), { name: f.name ?? fid }));
       return true;
     },
     async ensureNodeFiles(acc: string, c: Roadmap, nid: string): Promise<void> {
@@ -708,7 +735,7 @@ export function createShare(deps: ServiceDeps, ownerOps: ShareOwnerSource) {
         if (c?.nodes[nid]?.pack?.assigned) throw refuse('input.constraint', 'roadmap.share.ownSubject');
         if (!c || x?.status !== 'ready' || !x.path) throw refuse('state.not_found', 'roadmap.share.notPrepared');
         const pid = packId(c, nid);
-        const blob = await CL().getFile(BUCKET, x.path, Number(x.meta['chunks']) || 0, { type: 'application/json' });
+        const blob = must(await CL().getFile(BUCKET, x.path, Number(x.meta['chunks']) || 0, { type: 'application/json' }));
         const pack = JSON.parse(await blob.text()) as JsonObject & {
           subject: JsonObject;
           chapters: { sections?: { id: string }[]; exercises?: unknown[] }[];
@@ -716,22 +743,27 @@ export function createShare(deps: ServiceDeps, ownerOps: ShareOwnerSource) {
         const shared = (pack['sharedFiles'] ?? x.meta['sharedFiles'] ?? {}) as JsonObject;
         pack.subject['id'] = pid;
         pack['curriculum'] = { id: cid, node: nid };
-        await W.library().importPack(acc, pack, { curriculum: cid, node: nid, curTitle: c.title, sharedBy: x.by || '', via: 'shared' });
+        must(
+          await W.library().importPack(acc, pack, { curriculum: cid, node: nid, curTitle: c.title, sharedBy: x.by || '', via: 'shared' }),
+        );
         const S = SF();
         if (S && Object.keys(shared).length)
-          await S.attachShared(acc, { ...pack, sharedFiles: shared }, BUCKET).catch(quiet('roadmap.share.files'));
+          logged(await S.attachShared(acc, { ...pack, sharedFiles: shared }, BUCKET), quiet('roadmap.share.files'));
         // the curriculum's material: one copy for every step that uses it
         const n = C().get(acc, cid)?.nodes[nid];
         const sources = (pack['sources'] as { sources?: { id: string }[] } | undefined)?.sources ?? [];
         for (const f of filesOfStep(n)) {
           if (!S || !f.fileId || !f.srcId || !sources.some(s => s.id === f.srcId) || S.index(acc, pid)[f.srcId]) continue;
           if (await Share.ensureFile(acc, c, f.fileId).catch(() => false /* not there: the step opens without it */))
-            S.link(
-              acc,
-              pid,
-              f.srcId,
-              { subj: curStore(cid), src: f.fileId },
-              { name: f.name ?? '', type: f.type ?? '', size: f.size ?? 0 },
+            logged(
+              S.link(
+                acc,
+                pid,
+                f.srcId,
+                { subj: curStore(cid), src: f.fileId },
+                { name: f.name ?? '', type: f.type ?? '', size: f.size ?? 0 },
+              ),
+              quiet('roadmap.share.files'),
             );
         }
         const secs = pack.chapters.flatMap(ch => (ch.sections ?? []).map(s => s.id)),

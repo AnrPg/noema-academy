@@ -196,8 +196,9 @@ export class NoemaAccountPicker extends NoemaElement {
       this.msg = d.err(e);
     }
   }
-  #head(title: string, sub?: string): TemplateResult {
-    return html`<div class="noema-ovhead">
+  /** `name`: what the dialog is called for screen readers, when the title says something else (the app's name) */
+  #head(title: string, sub?: string, name?: string): TemplateResult {
+    return html`<div class="noema-ovhead" data-dialog-name=${name ?? nothing}>
       <div>
         <h1>${title}</h1>
         ${sub ? html`<p class="muted">${sub}</p>` : nothing}
@@ -335,7 +336,7 @@ export class NoemaAccountPicker extends NoemaElement {
     }
   }
   #list(d: PickerData): TemplateResult {
-    return html`${this.#head(d.appName, this.t('pick.who'))}
+    return html`${this.#head(d.appName, this.t('pick.who'), this.t('pick.who'))}
       <div class="noema-accgrid">
         ${d.accounts().map(
           (a, i) =>

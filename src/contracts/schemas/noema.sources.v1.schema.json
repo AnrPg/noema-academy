@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://noema-lite.netlify.app/schemas/noema.sources.v1.schema.json",
-  "title": "noema-lite sources of a subject (sources.json, pack.sources)",
+  "$id": "https://noema-academy.com/schemas/noema.sources.v1.schema.json",
+  "title": "noema-academy sources of a subject (sources.json, pack.sources)",
   "description": "The sources a subject was written from, in chronological order, and which source each chapter and patch file comes from. tools/CONTENT_SPEC.md \"sources.json\". A packaged file (sha256 set) travels in the .noema.zip as sources/<name>.",
   "type": "object",
   "required": ["sources"],

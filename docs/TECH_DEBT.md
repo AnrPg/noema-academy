@@ -81,7 +81,7 @@ plan blocks it, the skill falls back to `noema_save_pack` for small packs or the
 
 **Status 2026-10-07:** checked live — `/mcp` deployed (405 on GET, 401 + resource metadata without a
 token), Supabase OAuth server on with dynamic client registration, PKCE S256. Still to do by hand: add the
-connector once in claude.ai and save one subject. **Way A** (✨ Create with Claude → *Here in noema-lite*) is
+connector once in claude.ai and save one subject. **Way A** (✨ Create with Claude → *Here in noema-academy*) is
 tested against a scripted Claude API (`tests/claude_api.js`); run it once with a real API key and a small
 PDF: watch that the skill upload, PDFs in the container and the web-picture tool behave as in the test
 (the code falls back automatically if PDFs or web search are refused).
@@ -90,7 +90,7 @@ PDF: watch that the skill upload, PDFs in the container and the web-picture tool
 `tests/curriculum.js` runs the whole flow against scripted Claude and Gemini APIs. Still to do once by
 hand: build a small curriculum with a real Claude key and one with a real Gemini key; prepare one step
 each; check cost, time, and the quality of a Gemini-built step against a skill-built one.
-**Design limit:** steps are prepared in the browser, so only while a noema-lite tab is open somewhere.
+**Design limit:** steps are prepared in the browser, so only while a noema-academy tab is open somewhere.
 A server-side worker would need the user's API key on a server — deliberately not done (keys stay on
 the device). Possible later: a Supabase Edge Function that holds a key the user opts in to store.
 
@@ -161,6 +161,12 @@ runtime (`window.NoemaLangUI.rt`, engine/lang/99zz_rt.js), the Lit views by addr
 **2026-12-24 (P1):** the rules are TypeScript — `engine/langcore.js` is deleted; the runtime is `src/features/languages/domain`
 (the app's lazy piece `build/langcore.js` through `NoemaCore.languages.runtime()`, Node's `build/langcore-node.cjs`, the
 connector's own copy), held to the old file's recorded outputs by `tools/lang_golden.mjs`.
+**Left from P1 (review P1-R1-08, 2026-12-24):** the domain keeps three module-level singletons that the composition roots
+set — the progress hook (`lang-learner.ts setProgressHook`), the words (`lang-text.ts setLangTexts`) and the clock
+(`lang-claude.ts setLangClock`). They are handed over in one place, `noemaLang({ clock, texts, hook })`
+(`src/composition/langcore-api.ts`), but stay hidden global state: one runtime per realm, tests reset the hook. To close:
+pass them through the runtime (a `ProgressHook`, the texts and the clock as parameters of the functions that use them, or a
+runtime object made by the factory) once P2's screens no longer call the module's functions directly.
 
 ### TD-13 · The last old-JS screens into Lit — ⏸ postponed by the owner (2026-11-08)
 Phase 3 ported to Lit the shell, the study area, the tutor, the community screens, #/author, the language screens and

@@ -11,7 +11,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const PORT = 54331, BASE = `http://localhost:${PORT}`;
 
 (async () => {
-  const cfgJs = `window.NOEMA_CONFIG = { appName: 'noema-lite', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', autoBackupMinutes: 5, askSubjectOnStart: true, onboarding: false, shell: false };`;
+  const cfgJs = `window.NOEMA_CONFIG = { appName: 'noema-academy', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', autoBackupMinutes: 5, askSubjectOnStart: true, onboarding: false, shell: false };`;
   const srv = await start({ port: PORT, staticDir: path.join(ROOT, 'dist', 'site'), configOverride: cfgJs });
   // the public library may be read by other apps (Meletee fetches registry.js and pack.json as data)
   ok(/\/library\/\*\n(  .+\n)*  Access-Control-Allow-Origin: \*\n/.test(fs.readFileSync(path.join(ROOT, 'dist/site/_headers'), 'utf8')), '_headers: the public library allows cross-origin reads');
@@ -35,7 +35,7 @@ const PORT = 54331, BASE = `http://localhost:${PORT}`;
   const su = await (await fetch(BASE + '/auth/v1/signup', { method: 'POST', headers: { apikey: 'k', 'content-type': 'application/json' }, body: JSON.stringify({ email: 'claude-user@example.com', password: 'secret123' }) })).json();
   const T = su.access_token;
   const init = await call({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'claude-ai', version: '1' } } }, T);
-  ok(init.json?.result?.protocolVersion === '2025-06-18' && init.json.result.serverInfo.name === 'noema-lite' && init.json.result.capabilities.tools, 'initialize negotiates the protocol version');
+  ok(init.json?.result?.protocolVersion === '2025-06-18' && init.json.result.serverInfo.name === 'noema-academy' && init.json.result.capabilities.tools, 'initialize negotiates the protocol version');
   ok((await call({ jsonrpc: '2.0', method: 'notifications/initialized' }, T)).status === 202, 'notifications get 202 Accepted');
   const tl = await call({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, T);
   const names = (tl.json?.result?.tools || []).map(t => t.name);
@@ -50,7 +50,7 @@ const PORT = 54331, BASE = `http://localhost:${PORT}`;
   ok(tk.includes(BASE + '/downloads/noema-pack-builder.zip') && /unzip/.test(tk), 'toolkit tool: works without the skill installed (zip url + commands)');
   const zr = await fetch(BASE + '/downloads/noema-pack-builder.zip'); ok(zr.ok && (await zr.arrayBuffer()).byteLength > 10000, 'the toolkit zip is served by the website');
   const pl = await call({ jsonrpc: '2.0', id: 4, method: 'prompts/list' }, T);
-  ok(pl.json?.result?.prompts?.[0]?.name === 'create_subject', 'prompts/list offers “Create a noema-lite subject”');
+  ok(pl.json?.result?.prompts?.[0]?.name === 'create_subject', 'prompts/list offers “Create a noema-academy subject”');
   const pg = await call({ jsonrpc: '2.0', id: 5, method: 'prompts/get', params: { name: 'create_subject', arguments: { title: 'Heart', language: 'el' } } }, T);
   ok(/"Heart"/.test(pg.json?.result?.messages?.[0]?.content?.text) && /noema_get_toolkit/.test(pg.json.result.messages[0].content.text), 'prompts/get fills in the title and tells Claude how to work without the skill');
 

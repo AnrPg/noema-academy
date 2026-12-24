@@ -13,7 +13,17 @@ import * as API from './lang-api.ts';
 import type { Grade } from './lang-learner.ts';
 import type { Learner } from './lang-types.ts';
 import { languageMigration, recordKind, splitKey } from './progress-migration.ts';
-import { difficultyOfEase, easeOfDifficulty, fromSm2, LanguageFold, learnerOf, ratingOf, replayTrack, type Json } from './progress.ts';
+import {
+  difficultyOfEase,
+  easeOfDifficulty,
+  fromSm2,
+  LanguageFold,
+  learnerOf,
+  ratingOf,
+  replayTrack,
+  sm2Track,
+  type Json,
+} from './progress.ts';
 
 /* ---------- the runtime (src/features/languages/domain), on the mini course ---------- */
 type L = Learner;
@@ -227,6 +237,176 @@ test('answers after the migration are scheduled by FSRS-6, at day granularity, i
     inc.apply(stamp({ type: 'lang.introduced', subject, item, data: { lang: code, kind: 'word', key: lex, node, day: 1 } }, T0)),
     false,
   );
+});
+
+test('the streak of an FSRS track counts days with a right answer (ADR 053: known only after a later day)', () => {
+  const at = (xs: ReadonlyArray<readonly [number, 1 | 2 | 3 | 4]>) => xs.map(([day, rating], i) => ({ day, rating, hlc: `h${i}` }));
+  assert.equal(
+    replayTrack(
+      undefined,
+      at([
+        [10, 3],
+        [10, 3],
+        [10, 4],
+      ]),
+    ).streak,
+    1,
+    'the same day counts once',
+  );
+  assert.equal(
+    replayTrack(
+      undefined,
+      at([
+        [10, 3],
+        [11, 3],
+      ]),
+    ).streak,
+    2,
+  );
+  assert.equal(
+    replayTrack(
+      undefined,
+      at([
+        [10, 1],
+        [10, 3],
+        [12, 2],
+      ]),
+    ).streak,
+    2,
+    'a wrong answer starts the count again',
+  );
+  assert.equal(
+    replayTrack(
+      undefined,
+      at([
+        [10, 3],
+        [11, 3],
+        [11, 1],
+      ]),
+    ).streak,
+    0,
+  );
+  assert.equal(
+    replayTrack(
+      undefined,
+      at([
+        [20, 3],
+        [10, 3],
+        [11, 3],
+        [20, 3],
+      ]),
+    ).streak,
+    3,
+    'reviews out of day order (another device, a back-dated answer): each day counts once',
+  );
+  // an imported SM-2 streak already counted its last day; a later day adds one
+  const seed = { reps: 1, ivl: 1, ease: 2.5, lapses: 0, streak: 1, due: 11, last: 10 };
+  assert.equal(replayTrack(seed, at([[10, 3]])).streak, 1);
+  assert.equal(replayTrack(seed, at([[11, 3]])).streak, 2);
+  assert.equal(replayTrack({ ...seed, streak: 0 }, at([[10, 3]])).streak, 1, 'after a wrong last answer the same day counts');
+  // the states: an FSRS track by its days, an SM-2 track by its interval and answers (as before)
+  const known = (t: Json): string => N.glyphTrackState({ seen: 1, r: t as never });
+  assert.equal(
+    known(
+      replayTrack(
+        undefined,
+        at([
+          [10, 4],
+          [10, 4],
+        ]),
+      ) as unknown as Json,
+    ),
+    'learning',
+  );
+  assert.equal(
+    known(
+      replayTrack(
+        undefined,
+        at([
+          [10, 3],
+          [11, 3],
+        ]),
+      ) as unknown as Json,
+    ),
+    'known_r',
+  );
+  assert.equal(known({ reps: 2, ivl: 3, ease: 2.5, lapses: 0, streak: 2, due: 13, last: 10 }), 'known_r', 'SM-2: as before');
+});
+
+test('an imported SM-2 track without its last day: that day still counted (P1-R2-05); reviews replayed in day order (P1-R2-06)', () => {
+  const at = (xs: ReadonlyArray<readonly [number, 1 | 2 | 3 | 4]>) => xs.map(([day, rating], i) => ({ day, rating, hlc: `h${i}` }));
+  const known = (t: Json): string => N.glyphTrackState({ seen: 1, r: t as never });
+  // an older record with no last: its day is due − ivl, as fromSm2 reads it — a right answer that same day is not a later day
+  const noLast = { reps: 1, ivl: 1, ease: 2.5, lapses: 0, streak: 1, due: 11 };
+  const same = replayTrack(noLast, at([[10, 3]]));
+  assert.equal(same.streak, 1);
+  assert.equal(known(same as unknown as Json), 'learning', 'not known the same day (the owner’s rule)');
+  assert.equal(replayTrack(noLast, at([[11, 3]])).streak, 2, 'the next day: known');
+  assert.equal(known(replayTrack(noLast, at([[11, 3]])) as unknown as Json), 'known_r');
+  // a review that reaches the log after a later day's: answered on its own day, last and ivl measured from the latest day
+  const late = replayTrack(
+    undefined,
+    at([
+      [11, 3],
+      [10, 3],
+    ]),
+  );
+  const inOrder = replayTrack(
+    undefined,
+    at([
+      [10, 3],
+      [11, 3],
+    ]),
+  );
+  assert.equal(late.last, 11);
+  assert.deepEqual(late, inOrder, 'the same schedule as the answers in day order');
+});
+
+test('one more answer replays one track, not the course (P1-R1-04): the same records as a whole fold', () => {
+  const subject = 'lang:' + COURSE;
+  const review = (key: string, track: 'r' | 'p', day: number, i: number): LearningEvent =>
+    stamp(
+      {
+        type: 'lang.reviewed',
+        subject,
+        item: `de:word:${key}`,
+        data: { lang: 'de', kind: 'word', key, node: 'n1', track, rating: 3, day },
+      },
+      T0 + i,
+    );
+  const events: LearningEvent[] = [];
+  let i = 0;
+  for (let w = 0; w < 200; w++)
+    for (const t of ['r', 'p'] as const) for (let d = 0; d < 10; d++) events.push(review(`w${w}`, t, 10 + d * 3, i++));
+  const fold = LanguageFold.fold(events);
+  const before = fold.records(COURSE)['lang:de:node:n1'] as { items: Record<string, Json> };
+  const one = review('w7', 'r', 60, i++);
+  assert.ok(fold.apply(one));
+  const after = fold.records(COURSE)['lang:de:node:n1'] as { items: Record<string, Json> };
+  assert.equal(after.items['w8']?.['r'], before.items['w8']?.['r'], 'an unchanged track is not replayed (the same object)');
+  assert.equal(after.items['w7']?.['p'], before.items['w7']?.['p']);
+  assert.notEqual(after.items['w7']?.['r'], before.items['w7']?.['r']);
+  assert.deepEqual(fold.records(COURSE), LanguageFold.fold([...events, one]).records(COURSE), 'the same as the whole fold');
+  // a track handed to the runtime is a copy: the runtime may change it without changing the fold
+  const t = fold.track(COURSE, 'de', 'word', 'w7', 'r') as Json;
+  t['ivl'] = -1;
+  const kept = (fold.records(COURSE)['lang:de:node:n1'] as { items: Record<string, Json> }).items['w7']?.['r'] as Json;
+  assert.notEqual(kept['ivl'], -1);
+  assert.equal(fold.setting(COURSE, 'settings'), undefined);
+});
+
+test('a damaged imported track reaches the runtime as numbers; a sound one as it was (P1-R1-09)', () => {
+  const sound = { reps: 2, ivl: 3, ease: 2.5, lapses: 0, streak: 2, due: 13, last: 10, extra: 'kept' };
+  assert.equal(sm2Track(sound), sound);
+  assert.deepEqual(sm2Track({ ...sound, ivl: '3', ease: 'x', streak: null }), { ...sound, ivl: 3, ease: 2.5, streak: 0 });
+  assert.deepEqual(sm2Track({ due: 5 }), { due: 5 }, 'a field it lacks stays out');
+  assert.equal(sm2Track({ ivl: 3 }), undefined, 'no due day: no track');
+  assert.equal(sm2Track('r'), undefined);
+  // through the fold: the runtime reads numbers
+  const ev = migrated({ 'lang:de:node:n1': { items: { w: { seen: 1, r: { ...sound, ivl: '3' } } } } });
+  const fold = LanguageFold.fold(ev);
+  assert.equal((fold.track(COURSE, 'de', 'word', 'w', 'r') as Json)['ivl'], 3);
+  assert.equal(fold.scheduled(COURSE, 'de', 'word', 'w', 'r'), null, 'only imported: not scheduled by FSRS');
 });
 
 test("checks, ladder steps and grammar functions follow langcore's rules; settings: the latest", () => {

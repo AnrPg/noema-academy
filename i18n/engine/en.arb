@@ -3830,7 +3830,7 @@
   "@engine.guide.backupFolder.step1": {
     "description": "Setup guide “Automatic backups to a folder (Google Drive / iCloud too)” (Account menu › ❓ Help): step 1. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them."
   },
-  "engine.guide.backupFolder.step2": "Pick your profile folder, e.g. **noema-lite/accounts/{acc}** (any folder works). The app creates **backups/** and **conversations/** inside it.",
+  "engine.guide.backupFolder.step2": "Pick your profile folder, e.g. **noema-academy/accounts/{acc}** (any folder works). The app creates **backups/** and **conversations/** inside it.",
   "@engine.guide.backupFolder.step2": {
     "description": "Setup guide “Automatic backups to a folder (Google Drive / iCloud too)” (Account menu › ❓ Help): step 2. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them. acc = the profile’s id.",
     "placeholders": {
@@ -3876,7 +3876,7 @@
   "@engine.guide.restore.step3": {
     "description": "Setup guide “Restoring data” (Account menu › ❓ Help): step 3. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them."
   },
-  "engine.guide.restore.step4": "**Everything (owner):** the SQLite database in noema-lite/data can recreate any file of any past version: `python3 tools/db_restore.py list`.",
+  "engine.guide.restore.step4": "**Everything (owner):** the SQLite database in noema-academy/data can recreate any file of any past version: `python3 tools/db_restore.py list`.",
   "@engine.guide.restore.step4": {
     "description": "Setup guide “Restoring data” (Account menu › ❓ Help): step 4. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them."
   },
@@ -3958,7 +3958,7 @@
   "@engine.guide.github.step1": {
     "description": "Setup guide “Keep the repository on GitHub (owner)” (Account menu › ❓ Help): step 1. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them."
   },
-  "engine.guide.github.step2": "**File → Add Local Repository** → choose Documents/MyApps/noema-lite.",
+  "engine.guide.github.step2": "**File → Add Local Repository** → choose Documents/MyApps/noema-academy.",
   "@engine.guide.github.step2": {
     "description": "Setup guide “Keep the repository on GitHub (owner)” (Account menu › ❓ Help): step 2. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them."
   },

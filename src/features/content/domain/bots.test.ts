@@ -1,4 +1,4 @@
-/* noema-lite — the no-knowledge bots (bots.ts, docs/ANSWER_LEAKS.md §4): a bank whose keys are always the longest option is
+/* noema-academy — the no-knowledge bots (bots.ts, docs/ANSWER_LEAKS.md §4): a bank whose keys are always the longest option is
    passed by the Longest Bot and the classifier, a fair bank by none; ties are split; the bands; the true/false bots. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
-/* noema-lite — a Roadmap as the domain sees it (the record noema.curriculum/v1: src/contracts/schemas/noema.curriculum.v1.schema.json,
+/* noema-academy — a Roadmap as the domain sees it (the record noema.curriculum/v1: src/contracts/schemas/noema.curriculum.v1.schema.json,
    docs/CURRICULUM.md). The record is the app's and the connector's shared format: every field the domain does not read is
    kept as it is (the index signatures), so a newer field written by another device or a newer connector never gets lost.
 

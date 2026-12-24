@@ -100,7 +100,7 @@ export const tool: Tool = {
   definition: {
     name: 'noema_curriculum_submit',
     description:
-      "Submit your answer to a map / chapter-plan task from noema_curriculum_task — or several plan answers at once (answers_json). Each is checked exactly as noema-lite checks its own agents; problems come back as a list — fix all of them and submit again. Accepted answers reach the learner's app by themselves. The receipt names every step whose chapter plan is stored (read back after writing) and any that is not.",
+      "Submit your answer to a map / chapter-plan task from noema_curriculum_task — or several plan answers at once (answers_json). Each is checked exactly as noema-academy checks its own agents; problems come back as a list — fix all of them and submit again. Accepted answers reach the learner's app by themselves. The receipt names every step whose chapter plan is stored (read back after writing) and any that is not.",
     inputSchema: {
       type: 'object',
       properties: {

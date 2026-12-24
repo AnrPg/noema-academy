@@ -1,4 +1,4 @@
-# noema-lite operations
+# noema-academy operations
 
 Generated from the operation registry (`src/contracts/operations/`) by `tools/gen/docs.mjs`. Do not edit; run `npm run gen`.
 
@@ -18,8 +18,9 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Content library](library.md) | 2 |
 | [Operation registry](ops.md) | 2 |
 | [Organisations](org.md) | 6 |
-| [pedagogy](pedagogy.md) | 6 |
-| [plan](plan.md) | 1 |
+| [pedagogy](pedagogy.md) | 13 |
+| [plan](plan.md) | 21 |
 | [Platform](platform.md) | 5 |
 | [report](report.md) | 5 |
+| [tdev](tdev.md) | 11 |
 | [tutor](tutor.md) | 19 |

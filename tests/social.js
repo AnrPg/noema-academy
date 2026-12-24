@@ -31,7 +31,7 @@ function unit() {
 
 (async () => {
   unit();
-  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-lite', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', askSubjectOnStart: false, onboarding: false };`;
+  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-academy', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', askSubjectOnStart: false, onboarding: false };`;
   const srv = await start({ port: PORT, staticDir: path.join(ROOT, 'dist', 'site'), configOverride: cfg });
   const S = srv.state.social, uidOf = em => Object.values(srv.state.users).find(u => u.email === em).id;
   const TF = path.join(require('os').tmpdir(), 'noema-social-files-' + process.pid); fs.mkdirSync(TF, { recursive: true });

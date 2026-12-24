@@ -19,8 +19,11 @@ import type { LedgerStore } from './payments.ts';
 import type { GradebookStore } from './gradebook.ts';
 import type { PendingWorkStore } from './pending.ts';
 import type { ClassInsightStore } from './insight.ts';
+import type { LessonPlanStore } from './planning.ts';
 import type { ItemStatsStore } from './quality.ts';
 import type { OrgStore } from './org.ts';
+import type { TrainingStore } from './tdev.ts';
+import type { PedagogyPolicyStore, PredictionStore } from './pedagogy-runtime.ts';
 import type { EnrolmentStore } from './enrolment.ts';
 import type { Membership, Role, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
@@ -137,10 +140,17 @@ export interface TenancyTx {
   readonly gradebook: GradebookStore;
   readonly pending: PendingWorkStore;
   readonly insight: ClassInsightStore;
+  /** learning outcomes and lesson plans (docs/adr/060) */
+  readonly plans: LessonPlanStore;
   /** the quality statistics of exercises (LX-QUAL), read only */
   readonly quality: ItemStatsStore;
   /** a single-level organisation's settings (O1-ORG) */
   readonly org: OrgStore;
+  /** a teacher's own rehearsals and runs, and the tenant's switch for teacher development (TD0-BASE, LX-TDX) */
+  readonly tdev: TrainingStore;
+  /** a tenant's pedagogy bindings and policies; a teacher's predictions (LX-PED) */
+  readonly policy: PedagogyPolicyStore;
+  readonly predictions: PredictionStore;
   readonly outbox: ServerOutbox;
 }
 

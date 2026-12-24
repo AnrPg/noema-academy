@@ -10,5 +10,10 @@ speechContract('memory', voices => {
     setVoices: v => {
       port.setVoices(v);
     },
+    noSynthesis: () => {
+      port.setCapabilities({ synth: false });
+    },
+    silentNext: () => void port.outcomes.push({ ok: false, code: '' }),
+    denyMicrophone: () => void port.recordFailures.push({ code: 'not-allowed', message: 'Permission denied' }),
   };
 });

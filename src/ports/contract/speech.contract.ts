@@ -1,7 +1,8 @@
 /// <reference types="node" />
 /**
  * The Speech port contract. `make()` gives a port on a device with the voices given, synthesis, a microphone and a
- * recognizer; `hear(x)` sets what the recognizer hears next (alternatives, or an error code).
+ * recognizer; `hear(x)` sets what the recognizer hears next (alternatives, or an error code); the failures a device has
+ * (P1-R1-11): no synthesis at all, an utterance that never starts, a microphone the learner refused.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +13,12 @@ export interface SpeechHarness {
   hear(next: readonly string[] | { readonly error: string }): void;
   /** the voices change (arrive) */
   setVoices(v: readonly VoiceInfo[]): void;
+  /** the device has no speech synthesis (from now on) */
+  noSynthesis(): void;
+  /** the next utterance never starts (an engine that swallows it) */
+  silentNext(): void;
+  /** the learner refuses the microphone */
+  denyMicrophone(): void;
 }
 
 export const CONTRACT_VOICES: readonly VoiceInfo[] = [
@@ -58,6 +65,28 @@ export function speechContract(name: string, make: (voices: readonly VoiceInfo[]
       const clip = await r.value.stop();
       assert.ok(clip.url.length > 0 && clip.type.length > 0);
       clip.release();
+    });
+
+    test('no synthesis: capabilities say so, an utterance ends no-synthesis', async () => {
+      const h = make(CONTRACT_VOICES);
+      h.noSynthesis();
+      assert.equal(h.port.capabilities().synth, false);
+      assert.deepEqual(await h.port.utter({ text: 'Brot', tag: 'de-DE', voice: 'Anna', rate: 1 }), { ok: false, code: 'no-synthesis' });
+    });
+
+    test('an utterance that never starts ends failed with the empty code (the caller tries the next way)', async () => {
+      const h = make(CONTRACT_VOICES);
+      h.silentNext();
+      assert.deepEqual(await h.port.utter({ text: 'Brot', tag: 'de-DE', voice: 'Anna', rate: 1 }), { ok: false, code: '' });
+      assert.deepEqual(await h.port.utter({ text: 'Brot', tag: 'de-DE', voice: null, rate: 1 }), { ok: true }, 'the next one is said');
+    });
+
+    test('a refused microphone: the recording fails not-allowed', async () => {
+      const h = make(CONTRACT_VOICES);
+      h.denyMicrophone();
+      const r = await h.port.record();
+      assert.ok(!r.ok);
+      assert.equal(r.error.code, 'not-allowed');
     });
 
     test('recognition: the alternatives heard, or the recognizer’s error code', async () => {

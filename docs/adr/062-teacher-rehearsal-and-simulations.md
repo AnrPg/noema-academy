@@ -1,0 +1,82 @@
+# ADR 062 · Teacher training: rehearsals, short simulations from a seed, and the teacher's own progress
+
+* **Status:** accepted (2026-12-24); phase 3 of docs/plan/INSTITUTIONS_PLAN.md, plan TD0-BASE (context C18).
+* **See:** ADR 020 (plugin kinds), 055 (the pedagogy catalogue), 016 (settings and per-tenant switches), 013 (the
+  outbox), 011 (the operation registry), 063 (diagnostic competence and training suggestions, built on this one)
+
+## Context
+
+A teacher should be able to rehearse a lesson before teaching it and practise teaching moves in short simulations, and
+see their own progress. A simulation must be fair and checkable: the same run must replay exactly, so a debrief, a
+score and a later look at it all agree. Training is private: a teacher practises without being watched by the head
+teacher or the tenant's admins. The owner's rules hold: no knowledge graph, no strategy loadouts, no emotion inference,
+nothing produced by AI reaching a learner.
+
+## Decision
+
+- **Engines are plugins of a new kind `simulation`** (`src/plugins/manifest.ts`; `src/engines/teaching`). An engine is
+  pure code behind the `SimulationEngine` contract (`src/contracts/tdev.ts`): `check`, `view`, `result` and `debrief`
+  fold a run from its scenario, its **seed** and its **actions** every time; nothing of an engine's state is stored. The
+  composition root hands the engines to the feature by id. Two engines: `dialogue@1` (a classroom situation in beats,
+  one teaching move per beat; moves move the scenario's own criteria; the score per criterion is the share of the
+  distance from the worst to the best path, 0 … 10 000) and `diagnosis@1` (ADR 063).
+- **A seeded PRNG, and nothing else**: mulberry32 (`src/engines/teaching/prng.ts`), with a stream per purpose (the beat's
+  variant, the order of its options, …) drawn from the seed and a label (FNV-1a). No clock and no `Math.random` in the
+  engines; `tests/simulation_seed.js` checks the sources and that two runs with the same seed and actions give the same
+  views, result and debrief, and that other seeds give other runs.
+- **Scenarios are data** (`src/features/teacher-dev/domain/scenarios.json`, format `noema.tdev-scenarios/1`): a few short
+  ones (3–6 minutes) — silence after a question (wait time), a retrieval warm-up, a predict–observe–explain lesson on
+  falling bodies, and two diagnoses — each naming terms of the pedagogy catalogue (`library/pedagogy/1.0.0.json`), with
+  every text in en, el, ru, de and fr. `scenarioProblems` checks them (texts in five languages, ids, effects within
+  −2 … 2, beats that only move forward, catalogue terms, the misconception libraries by `checkErrorTags`); the domain
+  test and the gate run it. A scenario carries a version; a run keeps the version it began with, and a run whose
+  scenario changed refuses further actions (`scenario_changed`) — the replay then says `same: false`.
+- **A rehearsal** names a lesson and the catalogue terms it uses; it gets up to four scenarios, those that share the most
+  terms (with none shared, the first of each engine), and its own seed: a scenario's run in a rehearsal draws its seed
+  from the rehearsal's (`seedOf("<rehearsal seed>:<scenario>")`), so the rehearsal is the same each time.
+  `RehearsalCompleted` is told once, when the run that completes the last open scenario ends.
+- **Operations** (`src/contracts/operations/catalog/tdev.ts`, on noema-api, scopes `tdev:read` / `tdev:write`, audiences
+  teacher and admin): `tdev.start_rehearsal`, `tdev.get_rehearsal` (a rehearsal, or the latest ones, with the progress
+  and the scenarios there are), `tdev.start_simulation`, `tdev.act`, `tdev.get_simulation_view`, `tdev.complete_episode`
+  (a dialogue only; ending twice answers the first ending, `noop`), `tdev.replay` (folds the run again, step by step, and
+  says whether it gives the stored result; emits `SimulationReplayed`, changes nothing) and `tdev.set_enabled`. Events:
+  `RehearsalStarted`, `SimulationStarted`, `SimulationActionTaken`, `SimulationCompleted`, `SimulationReplayed`,
+  `RehearsalCompleted`; they carry **ids only** (and a step number, and whether a replay was the same), never a move, a
+  score or a text.
+- **The teacher's own**: no operation takes another person. Owners, admins and teachers train; a learner, a guardian or
+  staff do not (`not_allowed`). The store answers only the caller's rows: in Postgres by row-level security
+  (`TABLE_POLICIES` in `src/contracts/authz.ts`: rehearsals and runs are `self` for reading and writing; no manager
+  rule), in memory by the same rules. A manager or another teacher gets `state.not_found` for a teacher's run.
+- **Practice is not audited**: a teacher's runs are their own and no log records what they practised; refusals are
+  audited like everywhere (`outcome: denied`), and so is the switch.
+- **The per-tenant switch** (ADR 016): the setting `tdev.enabled` (levels platform and tenant, default on) is kept in
+  the feature's own table `inst.tdev_switches` and set by a manager with `tdev.set_enabled` (audited with `on` / `off`,
+  `SettingChanged`). Off refuses every training operation (`switched_off`) and keeps the data; on again, it is all
+  there. A suspended tenant reads but starts and changes nothing.
+- **Storage** (`src/ports/tdev.ts` `TrainingStore`, memory and Postgres adapters, the contract tests
+  `src/ports/contract/tdev.contract.ts`; `cloud/sql/institutions/034_teacher_dev.sql`): `inst.tdev_rehearsals` (never
+  changed), `inst.tdev_simulations` (a trigger keeps a run's teacher, scenario, version, engine and seed; it only grows,
+  ends once, and its revision moves by one per save; the adapter writes every column so the trigger sees any change)
+  and `inst.tdev_switches`. Erasure (context enrolment) deletes the person's rehearsals and runs and anonymises who set
+  the switch; the person's export carries their rehearsals and runs (`tdev_rehearsals`, `tdev_simulations`).
+- **Texts**: the scenarios carry their own five languages; the labels a screen needs (criteria, kinds of simulation,
+  suggestions) are in `i18n/inst-tdev` (English, and drafts in el, ru, de, fr). Screens wait for UI-3.
+
+## Consequences
+
+- A new engine is a manifest, a pure module behind `SimulationEngine` and scenarios that name it; nothing else changes.
+- A changed scenario needs a new version; earlier runs still replay their views but end as they are.
+- The operation registry the learner build carries grows by eleven operations: the budget of build/learner.js moved
+  from 372 to 388 KB (`tools/esbuild.mjs`).
+- The feature's own switch table stands in for a shared per-tenant flag store, which the settings registry does not
+  have yet for the tenant level; when it comes, the switch moves there and `inst.tdev_switches` goes.
+
+## Alternatives considered
+
+- **Store the engine's state.** Rejected: a stored state can drift from what the actions say; folding again is cheap
+  (at most 40 actions) and is what makes the replay a check.
+- **Grade a dialogue by matching the one best path.** Rejected: the criteria are scored by the distance moved, so
+  several good paths score alike and the debrief says why.
+- **Let a manager see the progress of their teachers.** Rejected: training is private by decision of the plan; a
+  manager sees nothing of it, not even counts.
+- **Audit every action.** Rejected: an audit log of practice would be the very watching the privacy rule forbids.

@@ -1,4 +1,4 @@
-You are writing language-course content for the study app noema-lite: a THEMATIC FIELD of a polyglot course, batch {BATCH}: nodes {NODES} ({TITLES}). Fields are exhaustive word groups in tiers (1 common · 2 intermediate · 3 rare); correctness matters more than speed: every form, gender, plural, vowel mark, tone and fact must be right; leave out what you are not sure of.
+You are writing language-course content for the study app noema-academy: a THEMATIC FIELD of a polyglot course, batch {BATCH}: nodes {NODES} ({TITLES}). Fields are exhaustive word groups in tiers (1 common · 2 intermediate · 3 rare); correctness matters more than speed: every form, gender, plural, vowel mark, tone and fact must be right; leave out what you are not sure of.
 
 REPO: the repository root (your current directory)      COURSE: library/languages/{COURSE}
 YOUR LANGUAGE: **{LANG} ({CODE})**, type **{TYPE}**. Other workers may write the other languages in parallel: edit only your language.

@@ -1,4 +1,4 @@
-/* noema-lite — a proposal of several lessons (docs/LESSON_UPDATES.md §3): what a chat brings goes into each chapter whose
+/* noema-academy — a proposal of several lessons (docs/LESSON_UPDATES.md §3): what a chat brings goes into each chapter whose
    topic it is, one part per chapter; the parts are checked, applied and shown in the order of the chapters, each on the
    lesson the parts before it left, so Q0 holds across the subject (a part never uses what a later chapter teaches). */
 import { test } from 'node:test';

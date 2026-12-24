@@ -36,7 +36,7 @@ async function signUp(browser, email, name, { phone = false } = {}) {
 const closeAll = p => p.evaluate(() => document.querySelectorAll('.noema-overlay, noema-roadmap-share, noema-roadmap-public, noema-roadmap-review').forEach(x => x.remove()));
 
 (async () => {
-  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-lite', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', askSubjectOnStart: true, onboarding: false, shell: false, storageChunkBytes: 200000 };`;
+  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-academy', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', askSubjectOnStart: true, onboarding: false, shell: false, storageChunkBytes: 200000 };`;
   const srv = await start({ port: PORT, staticDir: path.join(ROOT, 'dist', 'site'), configOverride: cfg, maxObject: 300000 });
   const S = srv.state, stepOf = (cid, nid) => S.steps.find(r => r.curriculum === cid && r.node_id === nid);
   // the connector exactly as tools/build.py bundles it (tests/connector_fn.js), pointed at the emulator
@@ -122,7 +122,7 @@ const closeAll = p => p.evaluate(() => document.querySelectorAll('.noema-overlay
   await B.p.click('.cm-node[data-id="atoms"]'); await wait(300);
   await B.p.click('.cm-panel noema-button:has-text("Study this step")');
   ok(await until(() => B.p.evaluate(() => !!document.querySelector('.subjhead.station .subjkicker')), 8000), '…and it opens as his subject, with the curriculum banner');
-  ok(!!S.kv[bob]['a:packmeta:' + atomsId] && !!S.files[`${bob}/packs/${atomsId}.json`], 'it is his own copy now (his cloud), under the same subject id as Anna’s');
+  ok(await until(() => !!S.kv[bob]['a:packmeta:' + atomsId] && !!S.files[`${bob}/packs/${atomsId}.json`], 8000), 'it is his own copy now (his cloud), under the same subject id as Anna’s');
   await B.p.evaluate(({ cid }) => NoemaCurriculum.setMastered(Noema.account.id, NoemaCurriculum.get(Noema.account.id, cid), 'atoms', 'test', { score: 0.9 }), { cid });
   await wait(4000);
   ok(!!S.kv[bob]['a:curprog:' + cid] && !S.kv[anna]['a:curprog:' + cid], 'his progress is his own (his account) — Anna’s is untouched');

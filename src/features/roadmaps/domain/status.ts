@@ -1,4 +1,4 @@
-/* noema-lite — mastery and unlocking (docs/CURRICULUM.md §3): a step is mastered when every section of its subject is read and
+/* noema-academy — mastery and unlocking (docs/CURRICULUM.md §3): a step is mastered when every section of its subject is read and
    ≥ 80 % of its exercises are solved, or when "I already know this" was passed; a step opens when all its prerequisites are
    mastered. The numbers come from the learner's progress (the app reads them; helper 3's read models in phase 2): the domain
    gets them as functions. */

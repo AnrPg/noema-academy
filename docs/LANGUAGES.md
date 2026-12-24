@@ -1,7 +1,7 @@
 # 🌍 Languages — learning foreign languages from scratch to mastery (several in parallel)
 
 > **Status: design accepted 2026-10-07 — this file is the contract; its binding short form for every agent is `docs/LANGUAGE_RULES.md`.** Claude follows it when building the
-> language part of noema-lite. A change to the plan is first made **here** (and noted in §14 Changelog),
+> language part of noema-academy. A change to the plan is first made **here** (and noted in §14 Changelog),
 > then in the code. Every phase ends with the full test suite green, the files in the Mac repo and a commit.
 >
 > **First rule (D19, `docs/language-packs.md`) — every language is taught through the learner's native language.** A learner
@@ -66,7 +66,7 @@
 
 ## 0. Development (merged into `main` on 2026-10-10)
 
-The language part was developed on its own branch `languages` (worktree `~/Documents/MyApps/noema-lite-lang`) from
+The language part was developed on its own branch `languages` (worktree `~/Documents/MyApps/noema-academy-lang`) from
 2026-10-07 and merged into `main` on 2026-10-10 with its whole history (a merge commit); the branch was then deleted.
 Work now continues on `main` (or on short-lived branches merged back), under the same rules:
 
@@ -669,6 +669,12 @@ Using a word correctly inside a grammar or production exercise counts as a revie
 
 **States are never stored**: they are computed from the two tracks every time (`langcore.itemState`), so they cannot drift. SM-2: wrong → interval 1 day, streak 0; right → 1, 3, then interval × ease (2.5 at start, never below 1.3).
 
+**Under FSRS-6 (the learning log, ADR 053, 2026-12-24).** A track scheduled by FSRS-6 is known only after a right answer on a
+later day than its first right one (no same-day learning steps): its streak counts the days with a right answer in a row, and a
+streak of 2 makes it known (`known_r` for R, `known_p` for P) whatever its interval; two right answers on the day a word is
+learned leave it `learning`. SM-2 tracks (no log) keep the rule above; `mastered` stays P ivl ≥ 21 d. The owner decided this
+rule on 2026-12-24 (ADR 053).
+
 ### 5.2 Nodes (per language)
 `locked → open → learning → known → mastered`.
 * **Opens** when every prerequisite node is `known` **in the same language** (D2) — or, for a prerequisite of kind `lesson`, **passed**: all its words introduced and its lesson check (§6.7) done with ≥ 80 % (stored as `check: { day, score }` in the node's key). Foundations therefore move on in days, not weeks; their words keep coming back in the reviews until they are known.
@@ -727,6 +733,15 @@ one FSRS-6 scheduled (the fields above plus `s`, `d`). `engine/lang/00_base.js` 
 when events of another device or tab arrive. The progress is opened right after the log, at start, and moves the keys above
 in then (and again when an older app's rows come through the sync); nothing writes the keys any more while the log is open.
 Without a hook (Node, the connector, the parity harness) SM-2 schedules in L alone, as before.
+
+**Settings and prefs on the log (ADR 053, 2026-12-24).** The app records them one field at a time (`settings.<field>`,
+`prefs.<field>`: a click on a flag records `prefs.lang`, not the AI notes with it). The fold puts the imported records under
+what the learner set on the log, so a record that arrives late never rolls back a choice made there; one written after that
+choice (its own time) wins.
+
+**While the log cannot be opened (ADR 053, review P1-R2-01).** The page works on this device's copy of the records and keeps
+every change it makes then as the event it would have recorded. The next good open records those events on top of the log,
+so the stale copy never rolls back the log's history or the learner's settings; the `s:lang:` keys are not written over.
 
 ---
 
@@ -1265,7 +1280,7 @@ private storage; the app adds the language to the course by itself. D1–D29 app
 | `library/languages/<course-id>/` | the pilot course |
 | `tests/langcore.js`, `tests/lang_validate.py`, `tests/lang_ui.js`, `tests/fixtures/lang-mini/` | tests |
 | `src/features/languages/domain/` (`lang-api.ts` and one module per section), `src/composition/langcore.ts`, `src/composition/langcore-node.ts` | the runtime since 2026-12-24 (phase P1), in place of the deleted `engine/langcore.js`: the same `NoemaLang` object, built as `build/langcore.js` (the app: a lazy piece, `NoemaCore.languages.runtime()`) and `build/langcore-node.cjs` (Node: the tests, the tools, the skill's `scripts/langcore.js`); the connector builds it in `src/composition/connector.ts` |
-| `tools/lang_golden.mjs`, `tests/fixtures/lang-golden/` | the old runtime's outputs on a sample of every function on both courses, recorded when every call agreed (211 functions, 332,658 calls), and the test (in CI) that holds the TypeScript runtime to them |
+| `tools/lang_golden.mjs`, `tests/fixtures/lang-golden/` | the old runtime's outputs on a sample of every function on both courses, recorded when every call agreed (211 functions, 332,658 calls), and the test (in CI) that holds the TypeScript runtime to them. The courses it reads are frozen in `inputs.json.gz` (content edits never switch it off; inputs that do not hash as recorded fail it), and `--record` needs `--because "<why>"` (kept in the fixtures with what changed); the FSRS-6 hook path has its own pinned session in `src/composition/language-progress-hook.test.ts` |
 
 Existing subjects and curricula must keep working unchanged; the language part is additive.
 

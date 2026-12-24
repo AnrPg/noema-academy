@@ -7,7 +7,7 @@
 ## Context
 
 A learner attaches books, lecture notes and slides to their own Claude (Desktop, claude.ai, Codex) and asks it to build a
-subject, a Roadmap or to enrich the lessons they already have, through the noema-lite connector. A model reads a long
+subject, a Roadmap or to enrich the lessons they already have, through the noema-academy connector. A model reads a long
 source unevenly: the context window holds a few hundred pages at most, attention fades in the middle of a long context, and
 an agent that "reads" a 600-page book in a sandbox in pieces has no proof, for itself or for the learner, that it read all
 of it. Parts get missed, and nobody notices.

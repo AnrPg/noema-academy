@@ -1,4 +1,4 @@
-/* noema-lite — how a term of a concept or a glossary entry is found in a text (the Q0 checks, gradual.ts; the glossary checks,
+/* noema-academy — how a term of a concept or a glossary entry is found in a text (the Q0 checks, gradual.ts; the glossary checks,
    glossary.ts; the study pages' first-occurrence links): words matched whole on the text without its accents, a Greek word in
    every case and number, a trailing * a stem, plural s/es, an all-capitals acronym exactly (with a plural s). Pure. */
 

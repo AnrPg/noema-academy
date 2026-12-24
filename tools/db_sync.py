@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build/refresh the SQLite backup database  data/noema-lite.db  from the repository.
+"""Build/refresh the SQLite backup database  data/noema-academy.db  from the repository.
 
 What it stores
   • file_versions / files : every source file (chapters, patches, sources.json, PDFs, account backups, engine sources, tools…)
@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from noema_lib import ROOT, LIB, ACC, rj, subject_dirs, load_subject, now_iso
 
 args = sys.argv[1:]
-DB = args[args.index('--db') + 1] if '--db' in args else os.path.join(ROOT, 'data', 'noema-lite.db')
+DB = args[args.index('--db') + 1] if '--db' in args else os.path.join(ROOT, 'data', 'noema-academy.db')
 BLOBS = '--no-blobs' not in args
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS sync_log(at TEXT, action TEXT, detail TEXT);
 CREATE INDEX IF NOT EXISTS ix_ex_section ON exercises(subject_id, section_id);
 CREATE INDEX IF NOT EXISTS ix_blocks_text ON blocks(subject_id, type);
 """
-LEGACY_BACKUP_FORMATS = ('learning-quest-backup',)   # files written before the app was renamed noema-lite
+LEGACY_BACKUP_FORMATS = ('learning-quest-backup', 'noema-lite-backup')   # files of the app's earlier names (ADR 059)
 EXCLUDE_DIRS = {'.git', 'dist', 'data', 'node_modules', '__pycache__', '_to_delete'}
 # the generated files (the "generated" block of .gitignore): rebuilt from the sources by tools/build.py, so never stored as files
 GENERATED = ('build/*', 'engine/engine.js', 'engine/engine.css', 'engine/langui.js', 'engine/langui.css', 'engine/authoring.js',
@@ -135,7 +135,7 @@ def main():
         raw = open(f, 'rb').read()
         try: b = json.loads(raw)
         except Exception: continue
-        if b.get('format') not in ('noema-lite-backup',) + LEGACY_BACKUP_FORMATS: continue
+        if b.get('format') not in ('noema-academy-backup',) + LEGACY_BACKUP_FORMATS: continue
         acc = b['account']['id']; h = sha(raw)
         cur.execute('INSERT OR IGNORE INTO backups VALUES (?,?,?,?,?,?)', (h, os.path.relpath(f, ROOT), acc, b.get('createdAt'), len(raw), raw.decode('utf-8')))
         if acc not in latest or (b.get('createdAt') or '') > (latest[acc][1].get('createdAt') or ''): latest[acc] = (os.path.relpath(f, ROOT), b)

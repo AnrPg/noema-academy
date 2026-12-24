@@ -801,3 +801,25 @@ test('domains, step ids and the placement test of a small pack', () => {
   assert.equal(slug('Électricité & magnétisme'), 'electricite_magnetisme');
   assert.equal(packTest({ chapters: [{ exercises: [{ type: 'mcq', answer: 0 }] }] }, Math.random, { yes: 'y', no: 'n' }), null);
 });
+
+test('Gen.start: another account lets go of the first one’s change listener and visibility handler (review L2-6)', async () => {
+  const f = fakes();
+  const visible = new Set<() => void>();
+  f.deps = {
+    ...f.deps,
+    onVisible: h => {
+      visible.add(h);
+      return () => visible.delete(h);
+    },
+  };
+  const { C, c } = await built(f);
+  C.Gen.start('A');
+  assert.equal(visible.size, 1);
+  C.Gen.start('A');
+  assert.equal(visible.size, 1, 'the same account: nothing new');
+  C.Gen.start('B');
+  assert.equal(visible.size, 1, "A's handler is removed, B's added");
+  const before = f.timers.length;
+  C.save('B', c);
+  assert.equal(f.timers.length - before, 1, "one kick for a change: A's change listener is gone");
+});

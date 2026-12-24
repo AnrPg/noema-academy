@@ -68,5 +68,14 @@
   "inst.people.lost": "Einige Namen konnten nicht geladen werden.",
   "inst.people.more": "Die ersten {n, number} werden gezeigt. Suche nach dem Namen, um die anderen zu finden.",
   "inst.people.search": "Nach Namen suchen",
-  "inst.state.notFoundTitle": "Seite nicht gefunden"
+  "inst.state.notFoundTitle": "Seite nicht gefunden",
+  "inst.nav.more": "Mehr",
+  "inst.tenant.switch": "Einrichtung wechseln",
+  "inst.tip": "Mehr dazu",
+  "inst.home.sections": "Alle Bereiche",
+  "inst.home.tile.next": "Nächste Stunde",
+  "inst.home.tile.toGrade": "{n, plural, one {zu bewerten} other {zu bewerten}}",
+  "inst.home.tile.due": "{n, plural, one {zu erledigen} other {zu erledigen}}",
+  "inst.home.tile.late": "{n, plural, one {verspätet} other {verspätet}}",
+  "inst.home.tile.approve": "{n, plural, one {zu genehmigen} other {zu genehmigen}}"
 }

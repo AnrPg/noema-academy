@@ -1,4 +1,4 @@
-/* noema-lite — 🧭 editing a Roadmap's map (docs/CURRICULUM.md §4, §9): a step's texts and links, new and removed steps,
+/* noema-academy — 🧭 editing a Roadmap's map (docs/CURRICULUM.md §4, §9): a step's texts and links, new and removed steps,
    subjects the learner attaches to steps (📦), new chapter plans, and the learner's own files of a step (📎).
    The surface is the old window.NoemaCurriculum.Edit: { ok } | { error } in the learner's words. */
 import {

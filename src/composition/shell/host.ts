@@ -16,6 +16,8 @@ import { closePops, fitRow, fitting, h, menuButton, modal, popMenu, tipped, tone
 import { jsonOf, putJson, type DeviceKv } from './kv.ts';
 import { community, legacy, type EngineApi, type SubjectMeta } from './legacy.ts';
 import type { Themes } from './themes.ts';
+import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
+import { roadmapBuilder } from '../roadmaps-logic.ts';
 
 const DAY = 864e5;
 
@@ -552,8 +554,8 @@ export function createHost(core: HostCore) {
     delete parts.main.dataset['engine'];
     return el;
   }
-  const shortTitle = (c: { title?: string; goal?: string }): string => {
-    const t = W().NoemaCurriculum?.shownTitle(c as never) || c.title || c.goal || '';
+  const shortTitle = (c: Roadmap): string => {
+    const t = roadmapBuilder(W())?.shownTitle(c) || c.title || c.goal || '';
     return t.length > 28
       ? t
           .split(/[:—–(-]/)[0]
@@ -565,7 +567,7 @@ export function createHost(core: HostCore) {
   function subjectChrome(extra: Chrome = {}): Chrome {
     const s = core.subject(),
       node = (W() as { Noema?: { node?: { id: string; node: string } | null } }).Noema?.node ?? null,
-      c = node ? W().NoemaCurriculum?.get(acc(), node.id) : null;
+      c = node ? roadmapBuilder(W())?.get(acc(), node.id) : null;
     const mapHref = c && node ? '#/map/' + encodeURIComponent(c.id) + '/' + encodeURIComponent(node.node) : null;
     const crumbs: [string, string | null][] = c && mapHref ? [[shortTitle(c), mapHref]] : [[L('shelf'), '#/shelf']];
     return {
@@ -581,7 +583,7 @@ export function createHost(core: HostCore) {
     const s = core.subject();
     if (isSubjectPage(k) && s?.id && !isLang(s)) return { kind: 'subj', id: s.id, title: s.title };
     if (k === 'map' && args[0]) {
-      const c = W().NoemaCurriculum?.get(acc(), args[0]);
+      const c = roadmapBuilder(W())?.get(acc(), args[0]);
       if (c) return { kind: 'cur', id: c.id, title: shortTitle(c) };
     }
     if (k === 'lang' && args[0]) {

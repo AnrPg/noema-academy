@@ -166,5 +166,22 @@
   "inst.assign.media.exif": "Les photos peuvent indiquer où elles ont été prises.",
   "inst.assign.media.exifTip": "Un fichier photo peut contenir le lieu et l’heure de la prise de vue (données EXIF). Désactive la localisation de l’appareil photo ou envoie une capture d’écran si tu ne veux pas les partager.",
   "inst.assign.excused": "Dispense",
-  "inst.assign.media.text": "Les photos, enregistrements et vidéos de toi dans les devoirs et les cours sont gardés et montrés à tes enseignants."
+  "inst.assign.media.text": "Les photos, enregistrements et vidéos de toi dans les devoirs et les cours sont gardés et montrés à tes enseignants.",
+  "inst.assign.classes.newShort": "Nouveau",
+  "inst.assign.classes.pickClass": "Quelle classe ?",
+  "inst.assign.classes.all": "Toutes les classes",
+  "inst.assign.classes.colTitle": "Devoir",
+  "inst.assign.classes.colPhase": "Étape",
+  "inst.assign.classes.colDue": "À rendre",
+  "inst.assign.classes.colHanded": "Rendus",
+  "inst.assign.classes.handedTip": "Les élèves qui ont rendu, parmi ceux à qui il est donné. Un élève dispensé n'est pas compté.",
+  "inst.assign.classes.handed": "{n} / {all}",
+  "inst.assign.classes.noHanded": "Aucun rendu à compter",
+  "inst.assign.classes.emptyAll": "Pas encore de devoirs.",
+  "inst.assign.item.tabs": "Parties du devoir",
+  "inst.assign.item.tabDetails": "Détails",
+  "inst.assign.item.tabRules": "Règles",
+  "inst.assign.item.workLater": "Les rendus s'ouvrent après la publication.",
+  "inst.assign.item.openWork": "Ouvrir les rendus",
+  "inst.assign.peer.later": "Tu pourras demander des relectures entre élèves une fois publié."
 }

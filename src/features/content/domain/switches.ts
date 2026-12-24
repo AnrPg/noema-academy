@@ -1,4 +1,4 @@
-/* noema-lite — switches of two pack rules (owner's request, 2026-12-17: "deactivate the rule of mini-games and
+/* noema-academy — switches of two pack rules (owner's request, 2026-12-17: "deactivate the rule of mini-games and
    glossary temporarily, just for now … do not delete any code … add guard variables that switch these rules on and off").
 
    Each rule keeps all its code; its switch only decides whether its errors are errors. Off → every error of that rule is

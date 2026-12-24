@@ -77,7 +77,7 @@ async function langContent(ctx: ToolContext, rec: LangRecord): Promise<LangConte
   const d = await ctx.storage.json<LangCourseData>(langPath(ctx.uid, rec.id));
   if (!d)
     throw new Error(
-      `The content of “${rec.title}” is not in the cloud yet — open the course once in noema-lite (signed in), then try again.`,
+      `The content of “${rec.title}” is not in the cloud yet — open the course once in noema-academy (signed in), then try again.`,
     );
   return { data: d };
 }
@@ -138,7 +138,7 @@ export async function pickLangCourse(
   if (!all.length)
     return {
       error:
-        'This account has no language course made through Claude yet. In noema-lite: 🌍 Languages → ✨ New language course (or ✨ Ask Claude for more sentences on a grammar page).',
+        'This account has no language course made through Claude yet. In noema-academy: 🌍 Languages → ✨ New language course (or ✨ Ask Claude for more sentences on a grammar page).',
     };
   if (id) {
     const c = all.find(x => x.id === id) ?? all.find(x => str(x.title).toLowerCase() === id.toLowerCase());
@@ -205,7 +205,7 @@ export async function packBase(ctx: ToolContext, pc: Exclude<PackCourse, { error
   const d = await ctx.storage.json<LangCourseData>(langPath(ctx.uid, pc.id));
   if (!d)
     throw new Error(
-      `The content of “${pc.title}” is not in the cloud yet — open the course once in noema-lite (signed in), then try again.`,
+      `The content of “${pc.title}” is not in the cloud yet — open the course once in noema-academy (signed in), then try again.`,
     );
   return d;
 }

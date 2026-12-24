@@ -6,7 +6,7 @@ export const tool: Tool = {
   definition: {
     name: 'noema_curricula',
     description:
-      "The learner's noema-lite curricula (maps of steps, each step becomes a subject) and what is waiting for you in each: building the map, planning the chapters of steps, preparing queued steps as subjects.",
+      "The learner's noema-academy curricula (maps of steps, each step becomes a subject) and what is waiting for you in each: building the map, planning the chapters of steps, preparing queued steps as subjects.",
     inputSchema: {
       type: 'object',
       properties: {},
@@ -19,7 +19,7 @@ export const tool: Tool = {
     const all = await curricula(ctx);
     if (!all.length)
       return text(
-        'No curriculum yet. In noema-lite: 🧭 Curricula → ➕ New curriculum or 📥 Import a map, and choose “Claude app (your Claude plan)”.',
+        'No curriculum yet. In noema-academy: 🧭 Curricula → ➕ New curriculum or 📥 Import a map, and choose “Claude app (your Claude plan)”.',
       );
     const states = await Promise.all(all.map(c => curState(ctx, c, ctx.uid)));
     return text(

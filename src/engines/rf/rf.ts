@@ -9,7 +9,7 @@
    src/contracts/generated/rf.v1.ts). check() / checkSpec(): the golden outputs of the former Python twin (tests/fixtures/parity/rf.json). It is a plugin of the engine library: one line
    of src/engines/plugins.ts. Tests: node tests/rf.js. */
 import NoemaSimKit from '../kernel/simkit.ts';
-import type { HttpsNoemaLiteNetlifyAppSchemasNoemaRfV1SchemaJson as RfLinkContract } from '../../contracts/generated/rf.v1.ts';
+import type { HttpsNoemaAcademyComSchemasNoemaRfV1SchemaJson as RfLinkContract } from '../../contracts/generated/rf.v1.ts';
 import type { Compiled, CreateOptions, Inputs, Outputs, Problem } from '../types.ts';
 /* i18n-ignore-start */ // code, not text: only codes and numbers leave this engine
 type Obj = Record<string, unknown>;

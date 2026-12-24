@@ -9,13 +9,14 @@ export interface TreeRoadmap {
   readonly id: string;
   readonly nodes: Readonly<Record<string, { readonly pack?: { readonly id?: string } | null } | undefined>>;
 }
-export interface TreeRoadmaps {
-  list(): readonly TreeRoadmap[];
+/** R: the Roadmaps as the source lists them (the app's own records); the tree hands each back as it got it. */
+export interface TreeRoadmaps<R extends TreeRoadmap = TreeRoadmap> {
+  list(): readonly R[];
   /** the steps in the map's order */
-  order(c: TreeRoadmap): readonly string[];
-  title(c: TreeRoadmap): string;
+  order(c: R): readonly string[];
+  title(c: R): string;
   /** a step as the learner reads it: its title and the chapters planned for it */
-  node(c: TreeRoadmap, id: string): { readonly title?: string; readonly chapters?: readonly { readonly title?: string }[] } | null;
+  node(c: R, id: string): { readonly title?: string; readonly chapters?: readonly { readonly title?: string }[] } | null;
 }
 /** A station: the subject a step is taught by (or a subject of the Shelf), under the step's title. */
 export interface Station {

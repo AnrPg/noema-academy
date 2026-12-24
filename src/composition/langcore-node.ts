@@ -7,7 +7,7 @@
  */
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { setLangTexts, type TextParams } from '../features/languages/domain/lang-text.ts';
+import type { TextParams } from '../features/languages/domain/lang-text.ts';
 import { noemaLang } from './langcore-api.ts';
 import { englishFormatter, englishLangTexts, type MessageFormatCtor } from './langcore-texts.ts';
 
@@ -34,7 +34,6 @@ function nodeEnglish(dir: string): ((key: string, params: TextParams) => string)
 
 const here = typeof __dirname === 'string' ? __dirname : process.cwd();
 const en = nodeEnglish(here);
-if (en) setLangTexts(englishLangTexts(en));
 
 /** The NoemaLang object; the bundle's footer (tools/esbuild.mjs, entry langcore-node) makes it module.exports itself. */
-export default noemaLang();
+export default noemaLang(en ? { texts: englishLangTexts(en) } : {});

@@ -1,6 +1,6 @@
 ---
 name: noema-corpus-roadmap
-description: Turn a large corpus of indexed sources (several books, papers, notes) into ONE noema-lite Roadmap whose coverage the server proves page by page - scope question, survey digests, synthesis, draft map, coverage audit, report. Use when the learner asks for one Roadmap, curriculum or DAG that teaches all or part of many indexed sources.
+description: Turn a large corpus of indexed sources (several books, papers, notes) into ONE noema-academy Roadmap whose coverage the server proves page by page - scope question, survey digests, synthesis, draft map, coverage audit, report. Use when the learner asks for one Roadmap, curriculum or DAG that teaches all or part of many indexed sources.
 ---
 
 # noema-corpus-roadmap

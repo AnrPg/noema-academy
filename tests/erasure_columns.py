@@ -90,6 +90,13 @@ NOT_EXPORTED = {
     'tutor_availability': "a tutor's own calendar, as staff",
     'pedagogy_releases': "imported by a platform operator",
     'pedagogy_corrections': "proposals about the catalogue, not about a person",
+    'learning_outcomes': "written as staff (the tenant's teaching material, docs/adr/060)",
+    'outcome_frameworks': "imported as staff",
+    'outcome_maps': "made as staff",
+    'lesson_plans': "made and published as staff; a plan names items and outcomes, never learners",
+    'tdev_switches': "a manager's setting (teacher development's switch, docs/adr/062)",
+    'pedagogy_bindings': "saved as staff",
+    'pedagogy_policies': "published as staff",
 }
 iam = open(os.path.join(SQL, '028_iam.sql'), encoding='utf-8').read()
 xb = iam[iam.index('create or replace function inst.export_parts'):iam.index('revoke all on function inst.export_parts')]

@@ -10,6 +10,8 @@ import type { PdfDoc, ViewerLibs, ViewerNet } from '../../../../ports/viewer.ts'
 import { arb } from '../../../../ui/test/services.ts';
 import { extractText } from '../../application/read.ts';
 import { openViewer } from '../viewer.ts';
+import { openOverlay } from '../../../../ui/core/overlays.ts';
+import { holdModal } from '../../../../ui/core/modal-layers.ts';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -80,6 +82,26 @@ test('a table, a binary file as hex; Escape closes and the addresses are revoked
   document.querySelector('.vw-ov')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert.equal(document.querySelector('.vw-ov'), null);
   assert.ok(made.length > 0 && made.every(u => revoked.includes(u)));
+});
+
+test('over a dialog: the dialog is inert under it, Escape closes the viewer only, focus goes back to what opened it', async () => {
+  const dialog = document.createElement('div'),
+    link = document.createElement('button');
+  dialog.append(link);
+  document.body.append(dialog);
+  let dialogClosed = 0;
+  const leave = openOverlay({ host: dialog, lightDismiss: false, close: () => dialogClosed++ }),
+    letGo = holdModal(dialog);
+  link.focus();
+  await openViewer(port, { blob: new Blob(['hello']), name: 'a.txt' });
+  assert.ok(dialog.hasAttribute('inert'), 'Tab cannot go to the dialog under the viewer');
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  assert.equal(document.querySelector('.vw-ov'), null, 'Escape closed the viewer');
+  assert.equal(dialogClosed, 0, 'and not the dialog under it');
+  assert.ok(!dialog.hasAttribute('inert'));
+  assert.equal(document.activeElement, link, 'focus is back on the file that opened it');
+  letGo();
+  leave();
 });
 
 test('YouTube: the privacy-friendly embed at its time', async () => {

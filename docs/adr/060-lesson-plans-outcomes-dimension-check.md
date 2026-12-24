@@ -1,0 +1,88 @@
+# ADR 060 · Lesson plans with outcomes, pedagogy per axis, templates and the dimension check
+
+* **Status:** accepted (2026-12-24); phase 3 of docs/plan/INSTITUTIONS_PLAN.md, plan PD2-PLAN (contexts C5, C17).
+* **See:** ADR 002 (hexagonal architecture), 010 (contracts), 024 (AI Act records and oversight), 047 (the class
+  picture), 055 (the pedagogy catalogue), docs/PEDAGOGY.md
+
+## Context
+
+A teacher plans a lesson: its phases and their minutes, the learning outcomes it serves, and the pedagogy it uses,
+chosen per axis of the catalogue (ADR 055). Some terms dimensionalise the items they are used with (a Bloom process on
+every item, a predict–observe–explain phase on each of its values): a plan that chooses such a term without items that
+carry the dimension is a plan that does not do what it says. The owner fixed the frame: exactly 20 axes; the objective
+taxonomies are the sub-axis `objective-taxonomy` of `planning-model`; no fixed item facets; no knowledge graph and no
+strategy loadouts; nothing produced by AI reaches a learner without a teacher's approval; no emotion inference.
+
+## Decision
+
+- **The domain** lives in `src/features/planning/domain/lesson/` (plan, templates, dimensions, outcomes, suggest) and
+  `src/features/pedagogy/domain/taxonomy.ts` (the objective taxonomies of a release); the use cases in
+  `src/features/planning/application/lesson.ts`; the contracts in `src/contracts/planning.ts`. The plan named
+  `src/features/planning/lesson`; the layers stay under `domain/` and `application/` so that the boundary rules of ADR 002
+  (which match `src/features/*/domain` and `src/features/*/application`) hold for them.
+- **LearningOutcome:** a text, optionally a code, a subject and an objective taxonomy of the release with its levels
+  (`levels: [{dimension, value}]`, each a dimension and value of the taxonomy's term; the required dimensions named once).
+  `plan.define_outcome` writes one; `plan.import_framework` (managers) imports a framework (name, version, its outcomes)
+  once — the same content again answers `unchanged`, another content under a taken version is refused (`version_taken`),
+  a code twice is refused (`code_twice`); its hash is the SHA-256 of its canonical JSON. `plan.map_outcome` maps an outcome
+  to an item (subject, item) or to another outcome; `plan.get_outcome_coverage` counts per outcome the published plans and
+  drafts that serve it, the items mapped to it and those placed in a plan.
+- **LessonPlan:** a title, the release it is planned against, its minutes, its outcomes, its phases (title, minutes,
+  text, outcomes, items with their dimension values `dims: [{dimension, values}]`) and its pedagogy (terms per axis, the
+  template applied, the variants declared). Records are arrays, not maps, since the schema subset of the registry knows
+  only closed objects. A plan is a draft that changes by revision (optimistic, `expectedRevision`) until a **person**
+  publishes it: `plan.publish_lesson_plan` refuses an agent or a service (`auth.forbidden`, reason `person_publishes`,
+  audited) and a plan whose check still has errors (rule `check_failed` with the codes). A published plan never changes
+  (the trigger of `033_lesson_plans.sql`, which also records who published it from the session's person); its class's
+  learners read it only then.
+- **Templates** (`plan.list_templates`, `plan.apply_template`): the release's templates and «Αυτομελέτη noema»
+  (`noema-self-study`), derived from the self-study policy of LX-PED0 through the release's bindings — its terms locked
+  per axis, the questionnaire's optional techniques restricted. Applying a template sets its locked axes, filters a
+  restricted axis to the allowed terms (the dropped terms are answered) and clears the variants. Choosing another term on
+  a locked axis, or a term outside a restricted axis, is an error unless a variant is declared for that axis with a
+  reason (`plan.declare_variant`); a variant is shown as information. Open axes stay free. Who declared a variant is in
+  the audit log, not on the plan.
+- **DimensionCheck** (`plan.check_dimensions` for any terms and items, `plan.check_lesson_plan` for a plan) uses the
+  catalogue's `itemSchema(release, terms)`: per term and dimension, no item (`dimension_no_items`), items without it
+  (`dimension_missing`), a value never covered when each value is asked for (`dimension_value_uncovered`), fewer items
+  than the minimum (`dimension_too_few`), a value the dimension does not allow (`dimension_value_not_allowed`), a
+  dimension no chosen term asks for (`dimension_unknown`) and two terms that ask for one dimension differently
+  (`dimension_conflict`). A required dimension gives an error, an optional one a warning. The plan check adds the
+  pedagogy (unknown term, term on the wrong axis, a myth, template rules), the time (phases over or under the plan's
+  minutes), the outcomes (unknown, served by no phase, a taxonomy not chosen) and an older release. Every finding has a
+  stable code, a severity, an i18n key `inst.plan.check.<code>` with its parameters and the path it concerns; the
+  messages are in `i18n/inst-plan` in en, el, ru, de and fr.
+- **Suggestions from the class** (`pedagogy.suggest_from_class_data`) read the class picture of ADR 047 read-only and
+  answer terms with a reason (`common_wrong_answer` → cognitive conflict and predict–observe–explain; `stuck` →
+  assessment for learning; `teach_again` → retrieval; `needs_help` → scaffolding; `knows_most` → interleaving) and
+  `applied: false`: nothing is applied; the teacher chooses with `plan.set_pedagogy`. They are fixed rules over counts,
+  not AI.
+- **A write made by an agent** (an MCP tool call) marks the plan with `aiRef` (the call's correlation id), which is never
+  taken away; publishing stays a person's (PD2-AI, ADR 061, builds on this).
+- **Operations** (registry first): the twelve of the plan and five more the screens and agents need —
+  `plan.update_lesson_plan` (event `LessonPlanUpdated`), `plan.get_lesson_plan`, `plan.list_lesson_plans`,
+  `plan.list_outcomes`, `plan.list_templates`. Events: `FrameworkImported`, `LessonPlanCreated`, `LessonPlanUpdated`,
+  `LessonPlanPublished`, `OutcomeDefined`, `OutcomeMapped`, `PedagogySet`, `PedagogyTemplateApplied`,
+  `PedagogyVariantDeclared`. A repeated publish or import answers its first event's id.
+- **Storage:** the port `LessonPlanStore` (`TenancyTx.plans`) in the memory and PostgreSQL adapters, with the contract
+  tests; `033_lesson_plans.sql` (`inst.outcome_frameworks`, `inst.learning_outcomes`, `inst.outcome_maps`,
+  `inst.lesson_plans`), row rules in `TABLE_POLICIES`, erasure in `006_retention.sql`.
+- **The switch:** the tenant's own switch (`enabled`), as for the other phase-2 features; with it off, only the managers
+  read and nobody plans.
+
+## Consequences
+
+- The gate `tests/dimension_check.js` (in `tests/run_e2e.sh`) shows a plan with a term whose dimension has no coverage
+  refused with a stable code and its message in five languages, the templates' rules, the outcomes and their coverage,
+  the suggestions left unapplied and the person who publishes.
+- The registry that build/learner.js carries grew with these operations; its budget moved from 372 to 392 KB
+  (tools/esbuild.mjs).
+- No screens yet (UI-3). The runtime use of a plan's pedagogy (the policy and the teacher's predictions) is LX-PED.
+
+## Alternatives considered
+
+- **Fixed facets on items (a Bloom level on every item).** Rejected by the owner: the chosen terms decide what items
+  carry.
+- **Apply suggestions from the class picture directly.** Rejected: a teacher's choice is never changed silently.
+- **Let an agent publish a plan it wrote.** Rejected: the AI Act rule of the owner; an agent drafts, a person publishes.
+- **A per-feature flag store.** Not built: there is none yet; the tenant switch of phase 2 serves until one comes.

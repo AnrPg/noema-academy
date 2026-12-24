@@ -211,7 +211,7 @@ class StudyReported extends StudyElement {
       flags = app.state.flags ?? {};
     const own = (x: object): object => Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith('_')));
     const txt =
-      `Revise these exercises of the noema-lite subject "${s.title}" (id ${s.id}) with a patch {"reviseExercises":[…]} that keeps every id (tools/CONTENT_SPEC.md "Additive updates"). The learner's reports:\n` +
+      `Revise these exercises of the noema-academy subject "${s.title}" (id ${s.id}) with a patch {"reviseExercises":[…]} that keeps every id (tools/CONTENT_SPEC.md "Additive updates"). The learner's reports:\n` +
       JSON.stringify(
         this.#ids().map(id => ({ report: flags[id], exercise: own(app.course.exercise(id) ?? {}) })),
         null,

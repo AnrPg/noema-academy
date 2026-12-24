@@ -6,7 +6,7 @@
    "file": "aa-grid.svg",
    "origin": "drawn",
    "alt": "Six category boxes of amino acids in a grid",
-   "credit": "Drawn by noema-lite (original diagram)",
+   "credit": "Drawn by noema-academy (original diagram)",
    "license": "own",
    "layout": "arbitrary",
    "regions": [
@@ -87,7 +87,7 @@
    "file": "aa-members.svg",
    "origin": "drawn",
    "alt": "The six categories with an empty place for one member each",
-   "credit": "Drawn by noema-lite (original diagram)",
+   "credit": "Drawn by noema-academy (original diagram)",
    "license": "own",
    "derivedFrom": "aa-grid",
    "derivedWhy": "the category titles stay visible, one member of each is taken out to be placed",

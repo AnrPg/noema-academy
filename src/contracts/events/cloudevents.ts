@@ -1,5 +1,5 @@
 /**
- * The CloudEvents 1.0 envelope of noema-lite's events (docs/adr/013, the contracts catalogue §2).
+ * The CloudEvents 1.0 envelope of noema-academy's events (docs/adr/013, the contracts catalogue §2).
  *
  *   id · source (the producing context, "/noema/<area>") · specversion "1.0" · type ("noema.<area>.<Name>.v1") · subject
  *   (the aggregate) · time (RFC 3339) · datacontenttype · tenantid · correlationid · traceparent · data

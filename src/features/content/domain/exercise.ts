@@ -1,4 +1,4 @@
-/* noema-lite — one exercise: its contract (noema.chapter.v1#exercise), then what a contract cannot say (exerciseRefs): its
+/* noema-academy — one exercise: its contract (noema.chapter.v1#exercise), then what a contract cannot say (exerciseRefs): its
    answer is one of its own options, lines, buckets, nodes or regions, its lists line up, its picture is in the pack. */
 import { check } from '../../../contracts/index.ts';
 import { intIn, isNum, isObj, isStr, list, obj, objs, s, strs, type Obj } from './util.ts';

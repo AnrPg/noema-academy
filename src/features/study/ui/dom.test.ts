@@ -1,4 +1,4 @@
-/* noema-lite — the order a learner first sees: an order or match exercise never starts in its solved order (Q64,
+/* noema-academy — the order a learner first sees: an order or match exercise never starts in its solved order (Q64,
    docs/ANSWER_LEAKS.md; the Default Bot). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

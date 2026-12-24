@@ -1,4 +1,4 @@
-/* noema-lite — the original files of a subject's sources (PDFs, slides, documents…), for 👁 preview.
+/* noema-academy — the original files of a subject's sources (PDFs, slides, documents…), for 👁 preview.
    A file lives in three places:  this device (IndexedDB "noema-files", instant and offline)
                                   the private cloud folder <user>/sources/<subject>/<source>/file.<ext> (every device)
                                   an index: one row per file in the table noema_source_files (cloud/supabase.sql §17),

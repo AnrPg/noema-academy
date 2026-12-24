@@ -17,20 +17,20 @@ test('_headers: rules in order, a later value replacing an earlier one', () => {
 
 test('config.js: siteUrl becomes the address the app is served at', () => {
   const js = "window.NOEMA_CONFIG = {\n  siteUrl: 'https://old.example',   // note\n  supabaseUrl: 'https://db.example',\n};";
-  const out = withSiteUrl(js, 'https://noema-staging.anr.4kq.net');
-  assert.match(out, /siteUrl: 'https:\/\/noema-staging\.anr\.4kq\.net'/);
+  const out = withSiteUrl(js, 'https://staging.noema-academy.com');
+  assert.match(out, /siteUrl: 'https:\/\/staging\.noema-academy\.com'/);
   assert.match(out, /supabaseUrl: 'https:\/\/db\.example'/);
 });
 
 test('config.js: the institutions area’s server and flag are added after the build’s object (docs/adr/054)', () => {
   const js = "window.NOEMA_CONFIG = { siteUrl: 'https://x' };\n";
   assert.equal(withInstitutions(js, {}), js);
-  const out = withInstitutions(js, { apiUrl: 'https://api.noema-staging.anr.4kq.net/', institutions: true });
+  const out = withInstitutions(js, { apiUrl: 'https://api-staging.noema-academy.com/', institutions: true });
   const w: { NOEMA_CONFIG?: Record<string, unknown> } = {};
   runInNewContext(out, { window: w });
   assert.deepEqual(JSON.parse(JSON.stringify(w.NOEMA_CONFIG)), {
     siteUrl: 'https://x',
-    apiUrl: 'https://api.noema-staging.anr.4kq.net',
+    apiUrl: 'https://api-staging.noema-academy.com',
     institutions: true,
   });
 });

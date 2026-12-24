@@ -713,7 +713,7 @@ export class NoemaRoadmapImport extends RoadmapDialog {
           html`<div class="tiny cm-detect">${this.info}</div>
             <div class="tiny cg-kstat bad">${this.perr}</div>
             <div class="tiny cm-warns">${(p?.warnings ?? []).slice(0, 6).map(w => html`<div>${'⚠️ ' + w}</div>`)}</div>
-            <div class="cm-miniscroll" aria-label=${this.t('roadmap.map.imp.previewAria')}>${this.#graph()}</div>
+            <div class="cm-miniscroll" role="group" aria-label=${this.t('roadmap.map.imp.previewAria')}>${this.#graph()}</div>
             <div class="cm-nodebox">${this.#node()}</div>
             <details class="cg-faq">
               <summary>${this.t('roadmap.map.imp.asList')}</summary>

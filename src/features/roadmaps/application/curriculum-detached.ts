@@ -1,4 +1,4 @@
-/* noema-lite — the Roadmap builder without the app around it: the connector (its tools read, check and change Roadmap
+/* noema-academy — the Roadmap builder without the app around it: the connector (its tools read, check and change Roadmap
    records; the app on the learner's device stores and prepares them) and the Node tools. The pure surface works (graphs,
    plans, translations, the agents' answers applied to a record); a call that needs the app's stores, the AI or the files
    refuses with an internal error (a bug: it is never called there). Words are the caller's (the connector hands the app's

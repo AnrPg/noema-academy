@@ -1,4 +1,4 @@
-/* noema-lite — npm run dev: the app on http://localhost:8080, rebuilt and reloaded while you edit.
+/* noema-academy — npm run dev: the app on http://localhost:8080, rebuilt and reloaded while you edit.
 
    1. python3 tools/build.py --no-validate: the generated files the page loads (engine.js, the UI catalogs, the packs, the registry …);
    2. the TypeScript bundles (tools/esbuild.mjs) in watch mode;

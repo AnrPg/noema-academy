@@ -45,7 +45,7 @@ async function unit() {
 /* ---------- 2. in the browser ---------- */
 (async () => {
   await unit();
-  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-lite', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', askSubjectOnStart: false, onboarding: false };`;
+  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-academy', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', askSubjectOnStart: false, onboarding: false };`;
   const srv = await start({ port: PORT, staticDir: path.join(ROOT, 'dist', 'site'), configOverride: cfg });
   const TF = path.join(require('os').tmpdir(), 'noema-vault-files-' + process.pid); fs.mkdirSync(TF, { recursive: true });
   const pdf = (name, text, pages = 2) => { const f = path.join(TF, name); execFileSync('python3', ['-c', `

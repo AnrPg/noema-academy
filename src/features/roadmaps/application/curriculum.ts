@@ -1,4 +1,4 @@
-/* noema-lite — 🧭 the Roadmap builder (docs/CURRICULUM.md §1–§3): a goal becomes a directed acyclic graph of what to learn,
+/* noema-academy — 🧭 the Roadmap builder (docs/CURRICULUM.md §1–§3): a goal becomes a directed acyclic graph of what to learn,
    prerequisites (foundations) → the goal itself (introduction, aspects, sub-topics, synthesis) → applications, built by four
    agents one after the other — 1. the DAG creator, 1b. the prerequisite auditor, 2. the goal expander, 3. the chapter
    planner — each stage saved, so a closed tab continues where it stopped. Every step later becomes a normal subject pack,

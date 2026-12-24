@@ -1,4 +1,4 @@
-/* noema-lite — a language bridge (docs/BRIDGE.md): a sidecar dictionary for one pack and one native language. Its shape is its
+/* noema-academy — a language bridge (docs/BRIDGE.md): a sidecar dictionary for one pack and one native language. Its shape is its
    contract (noema.bridge.v1); here its size, its words (no function words, each once), what its sections and anchors name and,
    with the pack, that it belongs to it and reads one of its languages. */
 import { shapeOf } from './exercise.ts';

@@ -1,4 +1,4 @@
-# Weblate for noema-lite (docs/i18n.md §9, weblate/README.md). Nothing here is deployed by the repo: an operator runs
+# Weblate for noema-academy (docs/i18n.md §9, weblate/README.md). Nothing here is deployed by the repo: an operator runs
 #   cp weblate/.env.example weblate/.env   # fill it in on the server, never commit it
 #   docker compose -f weblate/docker-compose.yml up -d                       # database = Supabase (temporary hosting)
 #   docker compose -f weblate/docker-compose.yml --profile localdb up -d     # database = the local container (own server)

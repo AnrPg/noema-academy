@@ -190,4 +190,170 @@ export const ADMIN_CSS = css`
     display: grid;
     gap: 8px;
   }
+  /* the owner's chosen designs (phase 2 screens, B): rows with a value, a table that becomes cards, chips, a timeline */
+  .ia-admin .ia-vh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .ia-admin .as-split {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+  .ia-admin .as-kv {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .ia-admin .as-kv .ia-muted {
+    font-size: 0.85rem;
+  }
+  .ia-admin .as-edit {
+    min-height: 40px;
+    padding: 4px 12px;
+    border-color: transparent;
+    background: none;
+    color: var(--ia-acc);
+  }
+  .ia-admin .ia-ok {
+    background: var(--ok-soft, #e7f4ec);
+    color: var(--ok-text, #1d6b3a);
+  }
+  .ia-admin .ia-warn {
+    background: var(--warn-soft, #fbf0dc);
+    color: var(--warn-text, #7a4b00);
+  }
+  .ia-admin .ia-bad {
+    background: var(--bad-soft, #fbe9e8);
+    color: var(--bad-text, #a3251f);
+  }
+  .ia-admin .ad-table {
+    container-type: inline-size;
+    min-width: 0;
+  }
+  .ia-admin .ad-table table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  .ia-admin .ad-table th,
+  .ia-admin .ad-table td {
+    padding: 8px 6px;
+    border-block-end: 1px solid var(--ia-line);
+    text-align: start;
+    vertical-align: middle;
+  }
+  .ia-admin .ad-table thead th {
+    color: var(--ia-ink2);
+    font-weight: 500;
+    font-size: 0.85rem;
+  }
+  .ia-admin .ad-table tbody th {
+    font-weight: 500;
+  }
+  .ia-admin .ad-table td input {
+    max-width: 110px;
+    min-height: 40px;
+  }
+  .ia-admin .ad-mark svg.i {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--ok-text, #1d6b3a);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: middle;
+  }
+  .ia-admin .ad-link {
+    min-height: 40px;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--ia-acc);
+    font: inherit;
+    font-weight: 500;
+    text-align: start;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .ia-admin .ad-link:focus-visible {
+    outline: 2px solid var(--ia-acc);
+    outline-offset: 2px;
+  }
+  @container (max-width: 560px) {
+    .ia-admin .ad-table thead {
+      display: none;
+    }
+    .ia-admin .ad-table tr {
+      display: grid;
+      gap: 2px;
+      padding: 8px 0;
+      border-block-end: 1px solid var(--ia-line);
+    }
+    .ia-admin .ad-table td,
+    .ia-admin .ad-table tbody th {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 2px 0;
+      border: 0;
+    }
+    .ia-admin .ad-table td[data-label]::before {
+      content: attr(data-label);
+      color: var(--ia-ink2);
+    }
+  }
+  .ia-admin .ad-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ia-admin .ad-chips .ia-btn {
+    min-height: 40px;
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+  .ia-admin .ad-day {
+    margin: 6px 0 0;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--ia-ink2);
+  }
+  .ia-admin .ad-when {
+    color: var(--ia-ink2);
+    font-variant-numeric: tabular-nums;
+  }
+  .ia-admin .ad-fold {
+    display: grid;
+    gap: 10px;
+  }
+  .ia-admin summary svg.i,
+  .ia-admin .ia-pill svg.i {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -3px;
+  }
+  .ia-admin .ad-table th {
+    background: none;
+  }
+  .ia-admin .ad-chain .ia-pill {
+    white-space: nowrap;
+  }
 `;

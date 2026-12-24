@@ -1,4 +1,4 @@
-/* noema-lite — the quality rules Q1–Q8 of a chapter (packs with subject.authoring.rules >= 2; rules.ts QUALITY, docs/PIPELINES.md
+/* noema-academy — the quality rules Q1–Q8 of a chapter (packs with subject.authoring.rules >= 2; rules.ts QUALITY, docs/PIPELINES.md
    §4, tools/CONTENT_SPEC.md) as specifications: one small rule per check id of QUALITY.checks, each with its own test
    (quality.test.ts), composed into qualitySpec. checkQuality(chapter, subject) runs them all and gives every issue with its
    level (error | warn) and its message "<chapter>: [<rule>] <what>". chapter.map = map/chNN.json, chapter.review = review/chNN.json. */

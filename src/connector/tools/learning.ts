@@ -34,7 +34,7 @@ export const tool: Tool = {
   definition: {
     name: 'noema_learning',
     description:
-      'The learner’s own learning model, from the log their noema-lite app synced: what the app observed and concluded, read-only. view: progress (each learnable’s state, open mistakes by kind, retention, this week against last), hypotheses (why errors happen: the open ones), hypothesis (one explained, observation and next step first; id), metacog (calibration, stage, study methods, timeline), trace (one exercise’s evidence; subject + item), model (every layer). Use it as a mirror: talk the learner through it, never grade from it or give exercise solutions.',
+      'The learner’s own learning model, from the log their noema-academy app synced: what the app observed and concluded, read-only. view: progress (each learnable’s state, open mistakes by kind, retention, this week against last), hypotheses (why errors happen: the open ones), hypothesis (one explained, observation and next step first; id), metacog (calibration, stage, study methods, timeline), trace (one exercise’s evidence; subject + item), model (every layer). Use it as a mirror: talk the learner through it, never grade from it or give exercise solutions.',
     inputSchema: {
       type: 'object',
       properties: {
