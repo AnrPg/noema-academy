@@ -245,6 +245,24 @@ export const TRAINING_CSS = css`
     width: calc(100% - 1.5em);
     vertical-align: middle;
   }
+  .ia-training .it-map li > .it-replay {
+    justify-self: start;
+    align-self: flex-start;
+    margin-block-end: 8px;
+  }
+  .ia-training .it-fail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .ia-training .it-fail .ia-err {
+    margin: 0;
+  }
+  .ia-training .it-lead {
+    font-size: 0.85em;
+    color: var(--ia-ink2);
+  }
   .ia-training .it-map li.it-mine {
     border-color: var(--ia-acc);
   }

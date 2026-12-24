@@ -32,7 +32,7 @@
   "@inst.tdev.suggestion.stuck_items": {
     "description": "A private training suggestion, seen only by the teacher. {classes}: how many of their classes get stuck on several exercises."
   },
-  "inst.tdev.suggestion.learners_need_help": "{classes, plural, one {Some learners in one of your classes need help: practise wait time and open questions} other {Some learners in # of your classes need help: practise wait time and open questions}}",
+  "inst.tdev.suggestion.learners_need_help": "{classes, plural, one {Some learners in one of your classes need help: practise graded help, the least help first} other {Some learners in # of your classes need help: practise graded help, the least help first}}",
   "@inst.tdev.suggestion.learners_need_help": {
     "description": "A private training suggestion, seen only by the teacher. {classes}: how many of their classes have learners who need help."
   },
@@ -67,6 +67,26 @@
   "inst.tdev.private.tip": "Only you see this. Nothing here goes to your school, a learner or anyone else.",
   "@inst.tdev.private.tip": {
     "description": "Hover text of the Only you pill."
+  },
+  "inst.tdev.err.gone": "This is not here. The link may be wrong or out of date.",
+  "@inst.tdev.err.gone": {
+    "description": "A training screen’s link names nothing there."
+  },
+  "inst.tdev.err.runGone": "This run is not here. The link may be wrong, or the run is someone else’s.",
+  "@inst.tdev.err.runGone": {
+    "description": "The link of a simulation or diagnosis names no run of yours."
+  },
+  "inst.tdev.err.rehearsalGone": "This rehearsal is not here. The link may be wrong, or the rehearsal is someone else’s.",
+  "@inst.tdev.err.rehearsalGone": {
+    "description": "The link of a rehearsal names no rehearsal of yours."
+  },
+  "inst.tdev.off": "Your institution has switched training off for now.",
+  "@inst.tdev.off": {
+    "description": "Training is switched off in this institution: the quiet line shown instead of a screen."
+  },
+  "inst.tdev.offTip": "Nothing of your training is lost: it is all here again once it is switched back on. Ask an administrator if you need it.",
+  "@inst.tdev.offTip": {
+    "description": "ⓘ of training switched off."
   },
   "inst.tdev.score": "{score} of 10",
   "@inst.tdev.score": {
@@ -112,6 +132,10 @@
   "@inst.tdev.home.steps": {
     "description": "Moves taken in a run so far."
   },
+  "inst.tdev.home.atPhase": "phase {n} of {of}",
+  "@inst.tdev.home.atPhase": {
+    "description": "Continue: the phase a rehearsal was left at, “phase 2 of 5”."
+  },
   "inst.tdev.home.tile.rehearsals": "{n, plural, one {Rehearsal} other {Rehearsals}}",
   "@inst.tdev.home.tile.rehearsals": {
     "description": "Tile: the rehearsals made."
@@ -124,7 +148,7 @@
   "@inst.tdev.home.tile.diagnoses": {
     "description": "Tile: diagnoses of virtual learners done."
   },
-  "inst.tdev.home.tile.accuracy": "Diagnostic accuracy, of 10",
+  "inst.tdev.home.tile.accuracy": "Diagnostic accuracy (out of 10)",
   "@inst.tdev.home.tile.accuracy": {
     "description": "Tile: mean accuracy of diagnoses out of ten."
   },
@@ -196,6 +220,14 @@
   "@inst.tdev.sim.total": {
     "description": "The run’s overall score."
   },
+  "inst.tdev.sim.unmeasured": "Not measured on this path: {criteria}",
+  "@inst.tdev.sim.unmeasured": {
+    "description": "Below the bars of a simulation’s result: criteria the moves met on this path did not test, so they have no score and do not count in the total. {criteria} is a list of their names."
+  },
+  "inst.tdev.sim.unmeasuredTip": "Every move you met here had the same effect on it, so this run says nothing about it. It is left out of the total; another path may measure it.",
+  "@inst.tdev.sim.unmeasuredTip": {
+    "description": "ⓘ of the criteria not measured."
+  },
   "inst.tdev.sim.beat": "Moment {n}",
   "@inst.tdev.sim.beat": {
     "description": "Heading of a moment of the scenario."
@@ -212,9 +244,9 @@
   "@inst.tdev.sim.again": {
     "description": "Button: play the scenario again with the same class."
   },
-  "inst.tdev.sim.seed": "Same learners every time (seed {seed}).",
+  "inst.tdev.sim.seed": "Same learners every time you play this run again.",
   "@inst.tdev.sim.seed": {
-    "description": "The seed: the same class every time."
+    "description": "Under a simulation’s map: a replay gives the same learners (the same seed). No number."
   },
   "inst.tdev.diag.title": "A learner’s sheet",
   "@inst.tdev.diag.title": {
@@ -404,9 +436,9 @@
   "@inst.tdev.sug.title": {
     "description": "Title of the training suggestions."
   },
-  "inst.tdev.sug.seen": "Seen",
-  "@inst.tdev.sug.seen": {
-    "description": "Above the pattern of a suggestion."
+  "inst.tdev.sug.noticed": "What we noticed",
+  "@inst.tdev.sug.noticed": {
+    "description": "Lead-in above the pattern of a suggestion: what the app noticed in the teacher’s classes or training (not a read status). Two to four words."
   },
   "inst.tdev.sug.try": "Try: {title}",
   "@inst.tdev.sug.try": {
@@ -439,6 +471,10 @@
   "inst.tdev.rh.one": "Rehearsal",
   "@inst.tdev.rh.one": {
     "description": "Title of one rehearsal."
+  },
+  "inst.tdev.rh.planOff": "Lesson plans are switched off here for now, so the phases cannot be shown. The simulations below still work.",
+  "@inst.tdev.rh.planOff": {
+    "description": "A rehearsal whose lesson plan cannot be read because lesson planning is switched off."
   },
   "inst.tdev.rh.plans": "Your lesson plans",
   "@inst.tdev.rh.plans": {
