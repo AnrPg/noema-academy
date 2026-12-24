@@ -92,7 +92,7 @@ const node = (p, cid, nid) => p.evaluate(({ cid, nid }) => NoemaCurriculum.get(N
   ok(await p.locator('.pick-nocur button:has-text("New Roadmap")').isVisible(), 'no map yet: ➕ New curriculum right there');
   ok(await p.locator('.pick-shelf .noema-mapbtn').count() === 2, 'every Shelf subject has 🧭 Put on a map…');
   await p.screenshot({ path: SHOTS + '/sh1_picker.png' });
-  await p.evaluate(k => NoemaClaude.Key.set(Noema.account.id, k, true), KEY);
+  await p.evaluate(k => NoemaCore.ai.claude.Key.set(Noema.account.id, k, true), KEY);
   const cid = await makeMap(p);
   await p.goto(BASE + '/'); await wait(1500);
   ok(await p.locator('details.pick-shelf').count() === 1 && await p.locator('details.pick-shelf[open]').count() === 0, 'with a map: the Shelf is folded away');

@@ -169,7 +169,7 @@ function messages(body, res, J) {
   ok(Object.keys(F).includes(`${dora}/sources/heart-by-claude/pic/file.png`), 'a source without a packaged file still gets the learner’s upload by name (valve.png)');
   ok(!Object.keys(F).some(k => /heart-by-claude\/book\//.test(k)) && Object.keys(F).filter(k => k.includes('/sources/heart-by-claude/')).length === 3, 'the unsplit original is not attached next to its parts');
   ok(/split|SKILL\.md §3b|work\/<id>\/sources/.test(m1.system[0].text) && /\.noema\.zip/.test(m1.system[0].text), 'Claude is told to package every uploaded file (or its parts) and to copy the .noema.zip');
-  ok(!(await p.evaluate(() => NoemaClaude.jobs(Noema.account.id))).length, 'the finished job is cleaned up');
+  ok(!(await p.evaluate(() => NoemaCore.ai.claude.jobs(Noema.account.id))).length, 'the finished job is cleaned up');
 
   console.log('— ⚙️ Settings: Me › Settings (the frame), with an optional Claude section');
   ok(!(await p.locator('#ns-top [title="Settings"], .ns-tabs [title="Settings"]').count()), 'no ⚙️ in the top bar — Settings lives only in the Me menu');
@@ -192,9 +192,9 @@ function messages(body, res, J) {
   await p.locator('.noema-ovbox button:has-text("Close")').last().click(); await wait(300);
   await p.evaluate(() => { const { openAccountMenu } = NoemaCore.studyUi.engine(); return openAccountMenu('settings'); }); await until(() => p.$('main .accsec'), 8000); await p.click('.accsec summary:has-text("Claude (optional)")');
   await p.click('button:has-text("Remove the key")'); await wait(200);
-  ok(await p.evaluate(() => NoemaClaude.Key.get(Noema.account.id)) === '', 'Remove the key → gone from this device');
+  ok(await p.evaluate(() => NoemaCore.ai.claude.Key.get(Noema.account.id)) === '', 'Remove the key → gone from this device');
   await p.fill('input[aria-label="Claude API key"]', KEY); await p.click('button:has-text("Check the key")');
-  ok(await until(() => p.evaluate(k => NoemaClaude.Key.get(Noema.account.id) === k, KEY), 5000), 'pasting a key + ✔️ Check → kept on this device again');
+  ok(await until(() => p.evaluate(k => NoemaCore.ai.claude.Key.get(Noema.account.id) === k, KEY), 5000), 'pasting a key + ✔️ Check → kept on this device again');
   await p.screenshot({ path: SHOTS + '/c5_settings.png' });
   ok(!JSON.stringify(srv.state.kv[dora] || {}).includes('sk-ant'), 'still: the Claude key never reaches the noema-academy cloud');
   await p.evaluate(() => document.querySelector('.modal')?.remove());
