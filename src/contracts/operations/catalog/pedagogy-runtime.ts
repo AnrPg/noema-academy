@@ -289,11 +289,20 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
       },
       ['tenantId', 'name', 'version'],
     ),
-    output: policyBrief,
+    description:
+      'Published again with the same name@version, release and draft (a retry), it answers the first publish (already: true) with the first event’s id. In phase 3 a published policy is read where it is named: pedagogy.list_bindings, pedagogy.get_coverage, pedagogy.preview_plan and pedagogy.explain_decision take its id. The setting pedagogy.policy_version is read by the agents on the learner’s device, which see no tenant’s policies; nothing on the server applies a tenant’s policy by itself yet (docs/adr/064).',
+    version: '1.1.0',
+    output: obj({ id: POLICY_ID, release: RELEASE, coverage: coverageCounts, complete: bool(), publishedAt: WHEN, already: bool() }, [
+      'id',
+      'release',
+      'coverage',
+      'complete',
+      'publishedAt',
+    ]),
     errors: ['state.not_found', 'input.constraint'],
     emits: ['PedagogyPolicyPublished'],
     runs: 'server',
-    nextActions: ['pedagogy.list_bindings', 'platform.set_setting'],
+    nextActions: ['pedagogy.list_bindings', 'pedagogy.preview_plan', 'platform.set_setting'],
     examples: [
       { title: 'The school’s first policy', audience: 'admin', input: { tenantId: EXAMPLE_TENANT, name: 'school', version: '1.0.0' } },
     ],

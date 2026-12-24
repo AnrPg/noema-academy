@@ -91,6 +91,18 @@ before a lesson and to see afterwards how close they were.
   predicted once per teacher also when two calls race (`class_predictions_once`, 038; the memory adapter alike). A
   prediction made is not written to the audit log, which the managers read; only a refusal is. Its event never leaves
   by webhook (ADR 034).
+- **Where a published policy applies, in phase 3 (phase-3 review S1-07).** A published policy is read where it is named:
+  `pedagogy.list_bindings`, `get_coverage`, `preview_plan` and `explain_decision` take its id. The setting
+  `pedagogy.policy_version` is read only by the agents on the learner's device (`src/features/agents`), which see no
+  tenant's `inst.pedagogy_policies`; so publishing does not yet change what the app does for a tenant's learners by
+  itself, and the sentence above on the setting describes where it is to go, not what phase 3 does. The operation's
+  `description` says so. Applying a tenant's policy on the server (a tenant-level assignment of the setting, read by
+  whatever applies it) is open work.
+- **A retried publish answers the first (phase-3 review S1-18).** `pedagogy.publish_policy` (version 1.1.0, output
+  `already`) answers a publish of the same `name@version` with the same release and the same bindings (compared as
+  canonical JSON) with the stored policy, `already: true` and the first event's id, `ev_policy_<tenant>_<name@version>`,
+  so a retry after a lost answer or a restart gets what the first call did; another draft under a published version is
+  still `version_not_newer`.
 - **Where the code lives.** The plan names `src/engines/learning/pedagogy`; the dependency rule (ADR 002, ADR 010, ESLint
   boundaries) lets a feature's application layer import no engine. So the runtime is
   `src/features/planning/domain/policy/` (bindings, selector, prediction, access) and

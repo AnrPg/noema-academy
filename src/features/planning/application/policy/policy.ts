@@ -76,6 +76,16 @@ const policyBrief = (p: PublishedPolicy): Record<string, unknown> => ({
   publishedAt: iso(p.publishedAt),
 });
 
+/** a value as JSON with its keys in order, so a binding read back from the store compares equal to the one written */
+const canonical = (v: unknown): string =>
+  JSON.stringify(v, (_k, x: unknown) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0)))
+      : x,
+  );
+/** the id of a policy's PedagogyPolicyPublished: the same for a retried publish, which answers the first (S1-18) */
+const policyEventId = (tenantId: string, id: string): string => `ev_policy_${tenantId}_${id}`;
+
 const lookupOf = (i: CatalogIndex): TermLookup => ({ term: id => i.term(id), selection: axis => i.axis(axis)?.selection });
 
 interface Which {
@@ -300,11 +310,16 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
       if (no) return err(no);
       if (!(await tx.classroom.writable(input.tenantId))) return err(rule('erasing', 'your data in this tenant is being erased'));
       const earlier = (await tx.policy.policies(input.tenantId)).filter(p => p.name === input.name);
+      const bindings = draftBindings(defaultBindings(i.release.bindings), await tx.policy.bindings(input.tenantId)).map(frozen);
+      // published again (a retry after a lost answer, or after a restart): the same name@version, release and bindings
+      // answer the first publish, with its event's id; nothing is written twice (phase-3 review S1-18)
+      const same = earlier.find(p => p.version === input.version);
+      if (same && same.release === i.release.version && canonical(same.bindings) === canonical(bindings))
+        return ok({ data: { ...policyBrief(same), already: true }, events: [policyEventId(input.tenantId, id)] });
       if (earlier.some(p => compareSemver(input.version, p.version) <= 0)) {
         await denied(tx, ctx, now, input.tenantId, 'pedagogy.publish_policy', id, 'version_not_newer');
         return err(rule('version_not_newer', `${id} does not come after the tenant’s earlier ${input.name}`));
       }
-      const bindings = draftBindings(defaultBindings(i.release.bindings), await tx.policy.bindings(input.tenantId)).map(frozen);
       // checked against the release again: a term may be gone, or have become a myth, since it was saved
       const c = lookupOf(i);
       const bad = bindings.map(b => [b.term, bindingProblem(b, c)] as const).find(([, p]) => p !== null);
@@ -329,7 +344,7 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
       await audited(tx, ctx, now, input.tenantId, 'pedagogy.publish_policy', id);
       const e: CloudEvent = {
         specversion: '1.0',
-        id: d.newId(),
+        id: policyEventId(input.tenantId, id),
         source: '/noema/pedagogy',
         type: 'noema.pedagogy.PedagogyPolicyPublished.v1',
         subject: id,
@@ -340,7 +355,7 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
         data: { tenantId: input.tenantId, policy: id, release: p.release, complete: p.complete },
       };
       await tx.outbox.append([e]);
-      return ok({ data: policyBrief(p), events: [e.id] });
+      return ok({ data: { ...policyBrief(p), already: false }, events: [e.id] });
     });
   });
 

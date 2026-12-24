@@ -182,11 +182,19 @@ const ok = (cond, what) => {
     code(p1) === 'ok' && p1.value.data.id === 'school@1.0.0' && p1.value.data.complete === false,
     'school@1.0.0 published, not complete (one pending)',
   );
-  ok(rule(await pub({ name: 'school', version: '1.0.0' })) === 'version_not_newer', 'a version is never published twice');
+  const repub = await pub({ name: 'school', version: '1.0.0' });
+  ok(
+    code(repub) === 'ok' &&
+      repub.value.data.already === true &&
+      p1.value.data.already === false &&
+      repub.value.receipt.events.join() === p1.value.receipt.events.join() &&
+      repub.value.data.publishedAt === p1.value.data.publishedAt,
+    'S1-18: published again with the same draft, it answers the first publish (already, the same event)',
+  );
   const pubEv = await events('noema.pedagogy.PedagogyPolicyPublished.v1');
   ok(
     pubEv.length === 1 && pubEv[0].data.policy === 'school@1.0.0' && pubEv[0].data.complete === false,
-    'PedagogyPolicyPublished is emitted',
+    'PedagogyPolicyPublished is emitted, once',
   );
   const s3 = await save('o', {
     term: 'elicitation',
@@ -196,6 +204,10 @@ const ok = (cond, what) => {
     expectedRevision: 1,
   });
   ok(code(s3) === 'ok', 'the move is built: elicitation is executable');
+  ok(
+    rule(await pub({ name: 'school', version: '1.0.0' })) === 'version_not_newer',
+    'a version is never published twice (with another draft)',
+  );
   const p2 = await pub({ name: 'school', version: '1.1.0' });
   ok(p2.value?.data.complete === true, 'school@1.1.0: coverage complete');
   const frozen = (await call('pedagogy.list_bindings', { tenantId, policy: 'school@1.0.0' }, 't')).value?.data;

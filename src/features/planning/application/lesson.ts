@@ -1042,6 +1042,8 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
         if (input.planId !== undefined) {
           const p = await tx.plans.plan(input.planId);
           if (p?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
+          // the class's picture shapes a plan of that class only (phase-3 review S1-20)
+          if (p.classId !== input.classId) return err(rule('other_class', `${input.planId} is not a plan of ${input.classId}`));
           chosen = new Set(planTerms(p.pedagogy));
         }
         const [members, events, voided] = await Promise.all([

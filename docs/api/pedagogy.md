@@ -4117,7 +4117,7 @@ Publish the tenant’s draft as a policy name@version, checked against the catal
 |---|---|
 | Kind | command |
 | Context | C17 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | HTTP | `POST /v1/pedagogy/publish-policy` |
 | MCP | — |
 | Scopes | `pedagogy:write` |
@@ -4212,6 +4212,9 @@ Output:
     "publishedAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "already": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -4641,12 +4644,12 @@ Catalogue terms suggested by the class picture (a wrong answer many still give, 
 |---|---|
 | Kind | query |
 | Context | C17 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | HTTP | `GET /v1/pedagogy/suggest-from-class-data` |
 | MCP | `noema_pedagogy_suggest_from_class_data` |
 | Scopes | `pedagogy:read` |
 | Emits | — |
-| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
 | Runs | server |
 
 Input:

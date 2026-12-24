@@ -347,7 +347,7 @@ export const PEDAGOGY_OPERATIONS: readonly OperationDescriptor[] = [
       'Import a release of the pedagogy catalogue (made by tools/pedagogy_import): checked, kept under its version for good, announced once. The same release again changes nothing and announces nothing; other content under a version already kept is refused (input.constraint, rule version_taken).',
     description:
       'Platform operators only (the scope pedagogy:import, which no person’s token carries). A release never changes; a correction becomes a new version. Decisions: the proposals this release approves and those the operator rejects, decided once (a proposal decided before keeps its decision), counted in decided.',
-    audiences: ['service', 'admin'],
+    audiences: ['service'],
     scope: 'pedagogy:import',
     input: obj(
       {
