@@ -21,6 +21,14 @@ window.NoemaLangUI.rt = Object.freeze({
   screenEl, screenPart,
   // 50_session.js
   nodePlan, runSession, addProfiles,
+  // 45_grammar.js (until its port)
+  wordsIn,
+  // 70_grammar2.js (until its port)
+  toast,
+  // 80_poly.js (until its port)
+  todayLangs,
+  // 85_prod.js (until its port)
+  runProd,
   // 99_qa.js (until its port)
   qaPartsDistractors,
 });

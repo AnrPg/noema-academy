@@ -7,6 +7,8 @@
  * do not change.
  */
 import type { CoursePort } from './course.ts';
+import type { ScriptPort } from './script.ts';
+import type { SpeechPort } from './speech.ts';
 
 /** A course address parsed: #/fn/past/he → { name: 'fn', arg: 'past', arg2: 'he' }; the home is { name: 'home' }. */
 export interface CourseRoute {
@@ -29,4 +31,8 @@ export interface ViewAct {
 export interface LangScreenPorts {
   /** the open course: its languages, its home, lessons, aspects, drills, words (course.ts) */
   readonly course: CoursePort;
+  /** 🔤 scripts and input: the script lane, letters and characters, script drills, the answer field (script.ts) */
+  readonly script: ScriptPort;
+  /** 🎧 listening and speaking: the lane, the settings, the speech exercises, the device's voices (speech.ts) */
+  readonly speech: SpeechPort;
 }

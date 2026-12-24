@@ -6,6 +6,8 @@
  */
 import type { CourseRoute, LangScreenPorts } from '../../../ports/lang-screens/views.ts';
 import { NoemaLangParts, NoemaLangSort } from './lang-drills.ts';
+import { NoemaLangListen } from './lang-listen.ts';
+import { NoemaLangScript } from './lang-script.ts';
 
 /** Makes a view's screen, or null when the address has nothing to show there (the course's home then). */
 export type CourseView = (r: CourseRoute, ports: LangScreenPorts, doc: Document) => HTMLElement | null;
@@ -33,8 +35,26 @@ const DRILL_VIEWS: Readonly<Record<string, CourseView>> = {
   },
 };
 
+/** 🔤 the script lane, #/script/<code> (lang-script.ts); 🎧 listening and speaking, #/listen/<code>[/<aspect or set>] (lang-listen.ts). */
+const SCRIPT_SPEECH_VIEWS: Readonly<Record<string, CourseView>> = {
+  script: (r, P, doc) => {
+    const el = make(doc, 'noema-lang-script', NoemaLangScript);
+    el.port = P.script;
+    el.code = r.arg ?? '';
+    return el;
+  },
+  listen: (r, P, doc) => {
+    const el = make(doc, 'noema-lang-listen', NoemaLangListen);
+    el.port = P.speech;
+    el.code = r.arg ?? '';
+    el.aspect = r.arg2 ?? '';
+    return el;
+  },
+};
+
 export const COURSE_VIEWS: Readonly<Record<string, CourseView>> = {
   ...DRILL_VIEWS,
+  ...SCRIPT_SPEECH_VIEWS,
 };
 
 /** Puts the screen of a course view into `host`; false when the view is not a Lit screen yet, or has nothing to show. */
