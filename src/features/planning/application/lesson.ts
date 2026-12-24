@@ -15,7 +15,8 @@
  *  · Suggestions read the class picture (docs/adr/047) as its readers may, and are never applied.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
-import { err, ok } from '../../../kernel/result.ts';
+import { err, ok, type Result } from '../../../kernel/result.ts';
+import type { OversightItem } from '../../../contracts/audit.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import { MAX_INSIGHT_EVENTS } from '../../../contracts/insight.ts';
 import { holds, MANAGERS } from '../../../contracts/tenancy.ts';
@@ -190,7 +191,45 @@ const twiceNamed = (phases: readonly PlanPhase[]): string | null => {
   return null;
 };
 
-export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps): void {
+export interface PlanInput {
+  readonly tenantId: string;
+  readonly classId?: string;
+  readonly reteachId?: string;
+  readonly title: string;
+  readonly subject?: string;
+  readonly minutes: number;
+  readonly outcomes?: readonly string[];
+  readonly phases?: readonly PhaseInput[];
+  readonly release?: string;
+}
+export interface MakeHow {
+  readonly action: string;
+  readonly event: string;
+  /** made from an AI's texts, whoever calls: marked as such (docs/adr/060) */
+  readonly ai: boolean;
+  /** the plan's pedagogy in its release (none: every axis open) */
+  readonly pedagogy?: (i: CatalogIndex) => PlanPedagogy | NoemaError;
+  /** answer the lesson plan check of the plan made */
+  readonly check?: boolean;
+}
+
+/** What the AI draft's operations (docs/adr/060, application/draft.ts) build on, so that nothing is done twice. */
+export interface PlanKit {
+  /** make a draft plan as plan.create_lesson_plan does, under the action and event given */
+  readonly make: (input: PlanInput, ctx: CallContext, how: MakeHow) => Promise<Result<{ plan: LessonPlan; findings: Finding[]; events: string[] }>>;
+  /** a plan for its review: its author, a teacher of its class or a manager (anyone else: not found), its check, and
+   *  the review items the caller sees in the oversight queue */
+  readonly forReview: (
+    ctx: CallContext,
+    action: string,
+    tenantId: string,
+    planId: string,
+  ) => Promise<Result<{ plan: LessonPlan; findings: Finding[]; pending: readonly OversightItem[] }>>;
+  /** the refusal a pedagogy problem gives */
+  readonly pedagogyError: (p: PedagogyProblem) => NoemaError;
+}
+
+export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps): PlanKit {
   const reader = d.reader ?? catalogReader();
   const release = (version?: string): Promise<CatalogIndex | NoemaError> => d.catalog(tx => reader.open(tx, version));
   const newest = (): Promise<CatalogIndex | NoemaError> => release(undefined);
@@ -501,79 +540,74 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
 
   /* ---------- plans ---------- */
 
-  bus.handle(
-    'plan.create_lesson_plan',
-    async (
-      input: {
-        tenantId: string;
-        classId?: string;
-        reteachId?: string;
-        title: string;
-        subject?: string;
-        minutes: number;
-        outcomes?: readonly string[];
-        phases?: readonly PhaseInput[];
-        release?: string;
-      },
-      ctx,
-    ) => {
-      const now = d.now();
-      const title = input.title.trim();
-      if (!title) return err(rule('title', 'a plan has a title'));
-      if (input.reteachId !== undefined && input.classId === undefined) return err(rule('reteach_class', 'a reteaching lesson is a class’s'));
-      const phases = phasesOf(input.phases ?? []);
-      const dup = twiceNamed(phases);
-      if (dup !== null) return err(rule('dimension_twice', `an item names ${dup} once`, { dimension: dup }));
-      const i = await release(input.release);
-      if (i instanceof NoemaError) return err(i);
-      const classId = input.classId ?? null;
-      return d.transact(ctx.principal.id, async tx => {
-        const g = await gate(tx, ctx, now, 'plan.create_lesson_plan', input.tenantId, mayPlan, classId);
-        if ('error' in g) return err(g.error);
-        if (classId !== null) {
-          const space = await tx.classroom.space(classId);
-          if (space?.tenantId !== input.tenantId) return err(notFound('class', classId));
-          if (!(await teaches(tx, input.tenantId, classId)) && !holds(g.m, MANAGERS)) {
-            await denied(tx, ctx, now, input.tenantId, 'plan.create_lesson_plan', classId, 'not_allowed');
-            return err(refusal('plan.create_lesson_plan', 'not_allowed'));
-          }
-          if (input.reteachId !== undefined && !(await tx.insight.reteaches(input.tenantId, classId, 200)).some(r => r.id === input.reteachId))
-            return err(notFound('reteach', input.reteachId));
+  /** make a draft plan (plan.create_lesson_plan, and plan.draft_with_ai with Claude's texts, docs/adr/060) */
+  const makePlan = async (input: PlanInput, ctx: CallContext, how: MakeHow) => {
+    const now = d.now();
+    const title = input.title.trim();
+    if (!title) return err(rule('title', 'a plan has a title'));
+    if (input.reteachId !== undefined && input.classId === undefined) return err(rule('reteach_class', 'a reteaching lesson is a class’s'));
+    const phases = phasesOf(input.phases ?? []);
+    const dup = twiceNamed(phases);
+    if (dup !== null) return err(rule('dimension_twice', `an item names ${dup} once`, { dimension: dup }));
+    const i = await release(input.release);
+    if (i instanceof NoemaError) return err(i);
+    const pedagogy = how.pedagogy ? how.pedagogy(i) : { terms: {}, template: null, variants: [] };
+    if (pedagogy instanceof NoemaError) return err(pedagogy);
+    const classId = input.classId ?? null;
+    return d.transact(ctx.principal.id, async tx => {
+      const g = await gate(tx, ctx, now, how.action, input.tenantId, mayPlan, classId);
+      if ('error' in g) return err(g.error);
+      if (classId !== null) {
+        const space = await tx.classroom.space(classId);
+        if (space?.tenantId !== input.tenantId) return err(notFound('class', classId));
+        if (!(await teaches(tx, input.tenantId, classId)) && !holds(g.m, MANAGERS)) {
+          await denied(tx, ctx, now, input.tenantId, how.action, classId, 'not_allowed');
+          return err(refusal(how.action, 'not_allowed'));
         }
-        const outcomes = [...new Set(input.outcomes ?? [])];
-        const unknown = await knownOutcomes(tx, input.tenantId, outcomes, phases);
-        if (unknown) return err(unknown);
-        const busy = await writable(tx, ctx, now, 'plan.create_lesson_plan', input.tenantId, classId);
-        if (busy) return err(busy);
-        const p: LessonPlan = {
-          id: safeId('lp_', d.newId()),
-          tenantId: input.tenantId,
-          classId,
-          reteachId: input.reteachId ?? null,
-          title,
-          subject: input.subject ?? null,
-          release: i.release.version,
-          minutes: input.minutes,
-          outcomes,
-          phases,
-          pedagogy: { terms: {}, template: null, variants: [] },
-          status: 'draft',
-          aiRef: automated(ctx) ? (ctx.correlationId ?? `ai_${d.newId()}`) : null,
-          madeBy: ctx.principal.id,
-          madeAt: now,
-          updatedAt: now,
-          revision: 1,
-          publishedBy: null,
-          publishedAt: null,
-        };
-        await tx.plans.createPlan(p);
-        await audited(tx, ctx, now, p.tenantId, 'plan.create_lesson_plan', p.id, p.aiRef !== null ? ['ai_draft'] : []);
-        const e = event(ctx, 'LessonPlanCreated', p.id, p.tenantId, { planId: p.id, ...(p.classId !== null ? { classId: p.classId } : {}) });
-        await tx.outbox.append([e]);
-        return ok({ data: planView(p), events: [e.id] });
-      });
-    },
-  );
+        if (input.reteachId !== undefined && !(await tx.insight.reteaches(input.tenantId, classId, 200)).some(r => r.id === input.reteachId))
+          return err(notFound('reteach', input.reteachId));
+      }
+      const outcomes = [...new Set(input.outcomes ?? [])];
+      const unknown = await knownOutcomes(tx, input.tenantId, outcomes, phases);
+      if (unknown) return err(unknown);
+      const busy = await writable(tx, ctx, now, how.action, input.tenantId, classId);
+      if (busy) return err(busy);
+      const p: LessonPlan = {
+        id: safeId('lp_', d.newId()),
+        tenantId: input.tenantId,
+        classId,
+        reteachId: input.reteachId ?? null,
+        title,
+        subject: input.subject ?? null,
+        release: i.release.version,
+        minutes: input.minutes,
+        outcomes,
+        phases,
+        pedagogy,
+        status: 'draft',
+        aiRef: how.ai || automated(ctx) ? (ctx.correlationId ?? `ai_${d.newId()}`) : null,
+        madeBy: ctx.principal.id,
+        madeAt: now,
+        updatedAt: now,
+        revision: 1,
+        publishedBy: null,
+        publishedAt: null,
+      };
+      await tx.plans.createPlan(p);
+      await audited(tx, ctx, now, p.tenantId, how.action, p.id, p.aiRef !== null ? ['ai_draft'] : []);
+      const e = event(ctx, how.event, p.id, p.tenantId, { planId: p.id, ...(p.classId !== null ? { classId: p.classId } : {}) });
+      await tx.outbox.append([e]);
+      const made = (await tx.plans.plan(p.id)) ?? p;
+      const findings = how.check ? await checkOf(tx, made) : [];
+      if (findings instanceof NoemaError) return err(findings);
+      return ok({ plan: made, findings, events: [e.id] });
+    });
+  };
+
+  bus.handle('plan.create_lesson_plan', async (input: PlanInput, ctx) => {
+    const r = await makePlan(input, ctx, { action: 'plan.create_lesson_plan', event: 'LessonPlanCreated', ai: false });
+    return r.ok ? ok({ data: planView(r.value.plan), events: r.value.events }) : r;
+  });
 
   bus.handle(
     'plan.update_lesson_plan',
@@ -829,4 +863,21 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       });
     });
   });
+
+  return {
+    make: makePlan,
+    forReview: (ctx, action, tenantId, planId) =>
+      d.transact(ctx.principal.id, async tx => {
+        const g = await gate(tx, ctx, d.now(), action, tenantId, mayReadPlans, planId);
+        if ('error' in g) return err(g.error);
+        const p = await tx.plans.plan(planId);
+        if (p?.tenantId !== tenantId || !mayEditPlan(ctx.principal.id, g.m, p, await teaches(tx, tenantId, p.classId)))
+          return err(notFound('lesson_plan', planId));
+        const findings = await checkOf(tx, p);
+        if (findings instanceof NoemaError) return err(findings);
+        const pending = p.aiRef !== null ? (await tx.oversight.pending(tenantId)).filter(i => i.kind === 'review' && i.resultRef === p.aiRef) : [];
+        return ok({ plan: p, findings, pending });
+      }),
+    pedagogyError,
+  };
 }

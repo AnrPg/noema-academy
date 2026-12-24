@@ -3,6 +3,7 @@
 -- its lesson plans: phases, minutes, outcomes and the pedagogy per axis (catalogue terms, docs/adr/055). A plan changes
 -- only while it is a draft; it is published once (the trigger names who published it) and then never changes. Who reads
 -- and writes comes from the generated policies (090_policies.sql). Runs after 032 and before 090_policies.sql.
+-- An AI draft is settled in the oversight queue by its publishing (PD2-AI, docs/adr/060).
 -- Idempotent: safe to run again. Needs 002 to 024.
 
 create table if not exists inst.outcome_frameworks (
@@ -140,6 +141,22 @@ revoke all on function inst.lesson_plan_reteach() from public;
 drop trigger if exists lesson_plan_reteach on inst.lesson_plans;
 create trigger lesson_plan_reteach before insert on inst.lesson_plans
   for each row execute function inst.lesson_plan_reteach();
+
+-- an AI draft (plan PD2-AI, docs/adr/060): publishing it is the person's approval, which settles the review item its
+-- drafting call left in the oversight queue (owner's rights, as 018_ai_draft.sql: only the item that names this draft)
+create or replace function inst.lesson_plan_ai_settle() returns trigger
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+begin
+  update inst.oversight_items
+     set status = 'approved', decided_by = new.published_by, decided_at = to_timestamp(new.published_at / 1000.0)
+   where tenant_id = new.tenant_id and kind = 'review' and status = 'pending' and result_ref = new.ai_ref;
+  return null;
+end $$;
+revoke all on function inst.lesson_plan_ai_settle() from public;
+drop trigger if exists lesson_plan_ai_settle on inst.lesson_plans;
+create trigger lesson_plan_ai_settle after update of status on inst.lesson_plans
+  for each row when (old.status = 'draft' and new.status = 'published' and new.ai_ref is not null and new.published_by is not null)
+  execute function inst.lesson_plan_ai_settle();
 
 alter table inst.outcome_frameworks enable row level security;
 alter table inst.learning_outcomes enable row level security;

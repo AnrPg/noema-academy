@@ -166,7 +166,8 @@ statement-level answer marks, the recount that judges voided exercises afresh, a
 `033_lesson_plans.sql` (lesson plans, learning outcomes, outcome frameworks and their maps) runs after
 `032_features_r2.sql` and before `090_policies.sql`, with `006_retention.sql` again; the `plan.*` lesson-plan operations
 need the scopes `plan:read` and `plan:write`, `plan.import_framework` a manager, and `pedagogy.suggest_from_class_data`
-the scope `pedagogy:read` (docs/adr/059).
+the scope `pedagogy:read` (docs/adr/059). Publishing a plan Claude drafted (`plan.draft_with_ai`) settles the review item
+of its drafting call (the trigger `inst.lesson_plan_ai_settle` of the same file, docs/adr/060).
 
 ## noema-worker
 

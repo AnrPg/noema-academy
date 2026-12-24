@@ -5,6 +5,7 @@
  * it, where and what AI wrote into it stay) and the reteaching lesson's class. Its tables live in the memory tenancy's
  * (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
  */
+import type { OversightItem } from '../../contracts/audit.ts';
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import type { ClassSpace } from '../../contracts/classroom.ts';
 import type { Reteach } from '../../contracts/insight.ts';
@@ -27,6 +28,7 @@ export interface PlanningTables {
   learningOutcomes: LearningOutcome[];
   outcomeMaps: OutcomeMap[];
   lessonPlans: Map<string, LessonPlan>;
+  oversight: Map<string, OversightItem>;
 }
 
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
@@ -191,6 +193,12 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
       const old = db.t.lessonPlans.get(id);
       if (!changeable(old) || old.revision !== expectedRevision) return Promise.resolve(false);
       db.t.lessonPlans.set(id, { ...old, status: 'published', publishedBy: f.person, publishedAt: at, updatedAt: at, revision: old.revision + 1 });
+      // an AI draft: publishing it is the person's approval, which settles the review item its drafting call left
+      // (the trigger inst.lesson_plan_ai_settle of 033_lesson_plans.sql; docs/adr/060)
+      if (old.aiRef !== null)
+        for (const [k, i] of db.t.oversight)
+          if (i.tenantId === old.tenantId && i.kind === 'review' && i.status === 'pending' && i.resultRef === old.aiRef)
+            db.t.oversight.set(k, { ...i, status: 'approved', decidedBy: f.person, decidedAt: at });
       return Promise.resolve(true);
     },
   };

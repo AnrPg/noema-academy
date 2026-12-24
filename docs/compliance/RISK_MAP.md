@@ -52,6 +52,7 @@ tasks here in the same way before it closes.
 | UI-2 | no AI system | no | medium | — |
 | PD1-CAT | no AI system | yes | low | C5 |
 | PD2-PLAN | no AI system | yes | low | P16 |
+| PD2-AI | not high-risk | yes | low | P16 |
 
 ## Tasks
 
@@ -257,6 +258,15 @@ tasks here in the same way before it closes.
 - **Risk:** medium. Screens decide what people actually see: the oversight queues, consent texts and the learner's
   disagreement must be reachable there (GATE.md).
 - **Oversight:** the owner reviews the screens against this map.
+
+### PD2-AI
+
+- **AI Act:** not high-risk. Claude's draft of a lesson plan (`plan.draft_with_ai`, `review`, ADR 060) is text a person
+  publishes; it evaluates nobody and steers no learner by itself. Its structure is checked by fixed rules.
+- **Personal data:** yes, minimal. The draft names the teacher whose agent made it and the call it came from.
+- **Risk:** low.
+- **Oversight:** the draft waits in the oversight queue; the class's learners read nothing of it; only a person
+  publishes it, after its check passes, which approves it and settles the queue's item.
 
 ### PD2-PLAN
 

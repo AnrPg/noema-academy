@@ -33,6 +33,7 @@ import { handleInsightOperations } from '../features/analytics/application/insig
 import { handleQualityOperations } from '../features/content/application/quality.ts';
 import { handleDashboardOperations } from '../features/analytics/application/dashboard.ts';
 import { catalogReader, handlePedagogyOperations } from '../features/pedagogy/application/catalog.ts';
+import { handlePlanDraftOperations } from '../features/planning/application/draft.ts';
 import { handleLessonPlanOperations } from '../features/planning/application/lesson.ts';
 import { handleToolTaskOperations } from '../features/tool-tasks/application/check.ts';
 import { createToolRegistry } from './tool-tasks.ts';
@@ -339,7 +340,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     const catalog = catalogReader();
     handlePedagogyOperations(own, { transact: pedagogy, now, newId }, catalog);
     // lesson plans with their pedagogy, learning outcomes and the dimension check (docs/adr/059)
-    handleLessonPlanOperations(own, { transact: tenancy, catalog: pedagogy, reader: catalog, now, newId });
+    handlePlanDraftOperations(own, handleLessonPlanOperations(own, { transact: tenancy, catalog: pedagogy, reader: catalog, now, newId }));
     // a tool task checked in the learner's own account (docs/adr/057): the tools' own hosts only (a learner's workspace or stack
     // must be of the vendor's domains and resolve to a public address: pinnedFetch), no redirect, the key for that call only;
     // the checks of a published task come from its public pack where the deployment can read packs (NOEMA_PACKS_URL)

@@ -181,6 +181,23 @@ const template = obj(
   },
   ['id', 'name', 'family', 'field', 'rules', 'origin'],
 );
+const draft = obj(
+  {
+    plan,
+    findings: FINDINGS,
+    review: obj(
+      {
+        ref: str({ minLength: 1, maxLength: 200 }),
+        status: oneOf(['awaiting_approval', 'approved']),
+        queueItem: str({ minLength: 1, maxLength: 80 }),
+        approvedBy: PERSON,
+        approvedAt: WHEN,
+      },
+      ['ref', 'status'],
+    ),
+  },
+  ['plan', 'findings', 'review'],
+);
 const planRef = { tenantId: TENANT_ID, planId: PLAN_ID };
 const changeRef = { ...planRef, revision: REVISION };
 const AUD = ['teacher', 'admin', 'agent'] as const;
@@ -533,6 +550,67 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     emits: ['LessonPlanPublished'],
     examples: example('Publish', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 4 }),
     runs: 'server',
+  }),
+  /* ---------- an AI draft for review (PD2-AI, docs/adr/060) ---------- */
+  command({
+    name: 'plan.draft_with_ai',
+    context: 'C5',
+    summary:
+      'Claude drafts a lesson plan for a teacher: the texts it wrote (title, phases and their texts), the items, outcomes and catalogue terms it proposes, optionally under a template. The server checks the structure (the lesson plan check, as plan.check_lesson_plan) and keeps it as a draft marked as Claude’s, in the oversight queue for review; the class’s learners see nothing of it. Only a person publishes it (plan.publish_lesson_plan), which is their approval. Run as a teacher of the class or a manager.',
+    audiences: [...AUD],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        classId: CLASS_ID,
+        reteachId: str({ pattern: RETEACH_ID_PATTERN }),
+        title: text(MAX_PLAN_TITLE),
+        subject: KEY,
+        minutes: int({ minimum: 1, maximum: MAX_PLAN_MINUTES }),
+        outcomes: OUTCOMES,
+        phases: arr(phase, { minItems: 1, maxItems: MAX_PHASES }),
+        release: VERSION,
+        template: ID,
+        pedagogy: termsByAxis,
+      },
+      ['tenantId', 'title', 'minutes', 'phases'],
+    ),
+    output: draft,
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['DraftProduced'],
+    // not a high-risk use (it neither evaluates nor steers a learner); a person approves it before learners see it
+    risk: { aiActHighRisk: false, humanOversight: 'review' },
+    nextActions: ['plan.get_draft', 'plan.update_lesson_plan', 'plan.set_pedagogy', 'plan.publish_lesson_plan'],
+    examples: [
+      {
+        title: 'A lesson on falling bodies, drafted',
+        audience: 'agent',
+        input: {
+          tenantId: 'tn_abc123',
+          classId: 'cl_abc123',
+          title: 'Falling bodies',
+          subject: 'phys',
+          minutes: 40,
+          phases: SAMPLE_PHASES,
+          pedagogy: { technique: ['predict-observe-explain'] },
+        },
+      },
+    ],
+    runs: 'server',
+    mcp: true,
+  }),
+  query({
+    name: 'plan.get_draft',
+    context: 'C5',
+    summary:
+      'A lesson plan Claude drafted, for its review: the plan, its lesson plan check, and whether a person has approved it (by publishing it) or it still waits. Its author, the teachers of its class and the managers; never a learner.',
+    audiences: [...AUD],
+    input: obj(planRef, ['tenantId', 'planId']),
+    output: draft,
+    errors: ['state.not_found'],
+    nextActions: ['plan.update_lesson_plan', 'plan.publish_lesson_plan'],
+    examples: example('Claude’s draft', { tenantId: 'tn_abc123', planId: 'lp_abc123' }),
+    runs: 'server',
+    mcp: true,
   }),
   query({
     name: 'pedagogy.suggest_from_class_data',

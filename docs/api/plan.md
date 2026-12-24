@@ -2466,6 +2466,1513 @@ Example (teacher): Understand why bodies fall together
 {"tenantId":"tn_abc123","text":"Explain why a heavier body does not fall faster","subject":"phys","taxonomy":"revised-bloom-taxonomy","levels":[{"dimension":"cognitive-process","value":"understand"},{"dimension":"knowledge-type","value":"conceptual"}]}
 ```
 
+## `plan.draft_with_ai`
+
+Claude drafts a lesson plan for a teacher: the texts it wrote (title, phases and their texts), the items, outcomes and catalogue terms it proposes, optionally under a template. The server checks the structure (the lesson plan check, as plan.check_lesson_plan) and keeps it as a draft marked as Claude’s, in the oversight queue for review; the class’s learners see nothing of it. Only a person publishes it (plan.publish_lesson_plan), which is their approval. Run as a teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/plan/draft-with-ai` |
+| MCP | `noema_plan_draft_with_ai` |
+| Scopes | `plan:write` |
+| Emits | `DraftProduced` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reteachId": {
+      "type": "string",
+      "pattern": "^rt_[A-Za-z0-9_-]{6,64}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "subject": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+      },
+      "maxItems": 50
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+            },
+            "maxItems": 50
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "subject": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                },
+                "item": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                },
+                "dims": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "dimension": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                        "maxLength": 80
+                      },
+                      "values": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                          "maxLength": 80
+                        },
+                        "minItems": 1,
+                        "maxItems": 8
+                      }
+                    },
+                    "required": [
+                      "dimension",
+                      "values"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 30
+                }
+              },
+              "required": [
+                "subject",
+                "item",
+                "dims"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 60
+          }
+        },
+        "required": [
+          "title",
+          "minutes"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 20
+    },
+    "release": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+    },
+    "template": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 80
+    },
+    "pedagogy": {
+      "type": "object",
+      "properties": {
+        "learning-theory": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "subject-theory": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "principle": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "learner-factor": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "myth": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "approach": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "planning-model": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "reference-framework": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "syllabus-type": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "lesson-framework": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "delivery-mode": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "teacher-role": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "instructional-strategy": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "technique": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "assessment-type": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "activity-type": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "interaction-pattern": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "learner-strategy": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "engagement-element": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        },
+        "material-type": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "maxItems": 12
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "tenantId",
+    "title",
+    "minutes",
+    "phases"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "plan": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "reteachId": {
+          "type": "string",
+          "pattern": "^rt_[A-Za-z0-9_-]{6,64}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subject": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+        },
+        "release": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+        },
+        "minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+          },
+          "maxItems": 50
+        },
+        "phases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "minutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 600
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "outcomes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+                },
+                "maxItems": 50
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "subject": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                    },
+                    "item": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                    },
+                    "dims": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dimension": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                            "maxLength": 80
+                          },
+                          "values": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                              "maxLength": 80
+                            },
+                            "minItems": 1,
+                            "maxItems": 8
+                          }
+                        },
+                        "required": [
+                          "dimension",
+                          "values"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 30
+                    }
+                  },
+                  "required": [
+                    "subject",
+                    "item",
+                    "dims"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 60
+              }
+            },
+            "required": [
+              "title",
+              "minutes"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20
+        },
+        "pedagogy": {
+          "type": "object",
+          "properties": {
+            "terms": {
+              "type": "object",
+              "properties": {
+                "learning-theory": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "subject-theory": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "principle": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "learner-factor": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "myth": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "approach": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "planning-model": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "reference-framework": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "syllabus-type": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "lesson-framework": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "delivery-mode": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "teacher-role": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "instructional-strategy": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "technique": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "assessment-type": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "activity-type": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "interaction-pattern": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "learner-strategy": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "engagement-element": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "material-type": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                }
+              },
+              "additionalProperties": false
+            },
+            "template": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 80
+            },
+            "variants": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "axis": {
+                    "enum": [
+                      "learning-theory",
+                      "subject-theory",
+                      "principle",
+                      "learner-factor",
+                      "myth",
+                      "approach",
+                      "planning-model",
+                      "reference-framework",
+                      "syllabus-type",
+                      "lesson-framework",
+                      "delivery-mode",
+                      "teacher-role",
+                      "instructional-strategy",
+                      "technique",
+                      "assessment-type",
+                      "activity-type",
+                      "interaction-pattern",
+                      "learner-strategy",
+                      "engagement-element",
+                      "material-type"
+                    ]
+                  },
+                  "terms": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                      "maxLength": 80
+                    },
+                    "maxItems": 12
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "declaredAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  }
+                },
+                "required": [
+                  "axis",
+                  "terms",
+                  "reason",
+                  "declaredAt"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 20
+            }
+          },
+          "required": [
+            "terms",
+            "variants"
+          ],
+          "additionalProperties": false
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "published"
+          ]
+        },
+        "aiDrafted": {
+          "type": "boolean"
+        },
+        "madeBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "madeAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "publishedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "publishedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "title",
+        "release",
+        "minutes",
+        "outcomes",
+        "phases",
+        "status",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "enum": [
+              "unknown_term",
+              "dimension_conflict",
+              "dimension_no_items",
+              "dimension_missing",
+              "dimension_value_uncovered",
+              "dimension_too_few",
+              "dimension_value_not_allowed",
+              "dimension_unknown",
+              "term_wrong_axis",
+              "term_myth",
+              "template_locked",
+              "template_restricted",
+              "template_variant",
+              "axis_open",
+              "time_over",
+              "time_under",
+              "no_phases",
+              "outcome_unknown",
+              "outcome_unserved",
+              "outcome_taxonomy_not_chosen",
+              "release_old"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^inst\\.plan\\.check\\.[a-z_]+$"
+          },
+          "params": {
+            "type": "object",
+            "description": "the values the message names (ids, English names, counts)"
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "key",
+          "params"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "review": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "status": {
+          "enum": [
+            "awaiting_approval",
+            "approved"
+          ]
+        },
+        "queueItem": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "approvedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "approvedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "ref",
+        "status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "plan",
+    "findings",
+    "review"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (agent): A lesson on falling bodies, drafted
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","title":"Falling bodies","subject":"phys","minutes":40,"phases":[{"title":"Predict","minutes":10,"items":[{"subject":"phys","item":"ch3-q2","dims":[{"dimension":"poe-phase","values":["predict"]}]}]},{"title":"Observe and explain","minutes":30,"items":[{"subject":"phys","item":"ch3-q3","dims":[{"dimension":"poe-phase","values":["observe","explain"]}]}]}],"pedagogy":{"technique":["predict-observe-explain"]}}
+```
+
+## `plan.get_draft`
+
+A lesson plan Claude drafted, for its review: the plan, its lesson plan check, and whether a person has approved it (by publishing it) or it still waits. Its author, the teachers of its class and the managers; never a learner.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/plan/get-draft` |
+| MCP | `noema_plan_get_draft` |
+| Scopes | `plan:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "planId": {
+      "type": "string",
+      "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "planId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "plan": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "classId": {
+          "type": "string",
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+        },
+        "reteachId": {
+          "type": "string",
+          "pattern": "^rt_[A-Za-z0-9_-]{6,64}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subject": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+        },
+        "release": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+        },
+        "minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+          },
+          "maxItems": 50
+        },
+        "phases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "minutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 600
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "outcomes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
+                },
+                "maxItems": 50
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "subject": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                    },
+                    "item": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                    },
+                    "dims": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "dimension": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                            "maxLength": 80
+                          },
+                          "values": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                              "maxLength": 80
+                            },
+                            "minItems": 1,
+                            "maxItems": 8
+                          }
+                        },
+                        "required": [
+                          "dimension",
+                          "values"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 30
+                    }
+                  },
+                  "required": [
+                    "subject",
+                    "item",
+                    "dims"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 60
+              }
+            },
+            "required": [
+              "title",
+              "minutes"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20
+        },
+        "pedagogy": {
+          "type": "object",
+          "properties": {
+            "terms": {
+              "type": "object",
+              "properties": {
+                "learning-theory": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "subject-theory": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "principle": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "learner-factor": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "myth": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "approach": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "planning-model": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "reference-framework": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "syllabus-type": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "lesson-framework": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "delivery-mode": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "teacher-role": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "instructional-strategy": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "technique": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "assessment-type": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "activity-type": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "interaction-pattern": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "learner-strategy": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "engagement-element": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "material-type": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                }
+              },
+              "additionalProperties": false
+            },
+            "template": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 80
+            },
+            "variants": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "axis": {
+                    "enum": [
+                      "learning-theory",
+                      "subject-theory",
+                      "principle",
+                      "learner-factor",
+                      "myth",
+                      "approach",
+                      "planning-model",
+                      "reference-framework",
+                      "syllabus-type",
+                      "lesson-framework",
+                      "delivery-mode",
+                      "teacher-role",
+                      "instructional-strategy",
+                      "technique",
+                      "assessment-type",
+                      "activity-type",
+                      "interaction-pattern",
+                      "learner-strategy",
+                      "engagement-element",
+                      "material-type"
+                    ]
+                  },
+                  "terms": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                      "maxLength": 80
+                    },
+                    "maxItems": 12
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "declaredAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  }
+                },
+                "required": [
+                  "axis",
+                  "terms",
+                  "reason",
+                  "declaredAt"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 20
+            }
+          },
+          "required": [
+            "terms",
+            "variants"
+          ],
+          "additionalProperties": false
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "published"
+          ]
+        },
+        "aiDrafted": {
+          "type": "boolean"
+        },
+        "madeBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "madeAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "publishedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "publishedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "title",
+        "release",
+        "minutes",
+        "outcomes",
+        "phases",
+        "status",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "enum": [
+              "unknown_term",
+              "dimension_conflict",
+              "dimension_no_items",
+              "dimension_missing",
+              "dimension_value_uncovered",
+              "dimension_too_few",
+              "dimension_value_not_allowed",
+              "dimension_unknown",
+              "term_wrong_axis",
+              "term_myth",
+              "template_locked",
+              "template_restricted",
+              "template_variant",
+              "axis_open",
+              "time_over",
+              "time_under",
+              "no_phases",
+              "outcome_unknown",
+              "outcome_unserved",
+              "outcome_taxonomy_not_chosen",
+              "release_old"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^inst\\.plan\\.check\\.[a-z_]+$"
+          },
+          "params": {
+            "type": "object",
+            "description": "the values the message names (ids, English names, counts)"
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "key",
+          "params"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "review": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "status": {
+          "enum": [
+            "awaiting_approval",
+            "approved"
+          ]
+        },
+        "queueItem": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "approvedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "approvedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "ref",
+        "status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "plan",
+    "findings",
+    "review"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Claude’s draft
+
+```json
+{"tenantId":"tn_abc123","planId":"lp_abc123"}
+```
+
 ## `plan.get_lesson_plan`
 
 A lesson plan: its author, the teachers of its class and the managers read it; the class’s learners read it once it is published.

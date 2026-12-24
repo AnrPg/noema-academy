@@ -187,5 +187,30 @@ export function planningContract(name: string, make: TenancyFactory): void {
       await assert.rejects(run('t', tx => tx.plans.savePlan(samplePlan('lp_aiplan01', 't', { aiRef: null }), 1)));
       assert.equal((await run('t', tx => tx.plans.plan('lp_aiplan01')))?.aiRef, 'corr-ai-1');
     });
+
+    test('an AI draft: publishing it names the person and settles the review item its drafting call left', async () => {
+      const run = await assignmentSchool(make);
+      const ref = 'corr_plandraft1';
+      await run('t', tx => tx.plans.createPlan(samplePlan('lp_aidraft01', 't', { aiRef: ref })));
+      await run('t', tx =>
+        tx.oversight.enqueue({
+          id: 'ov_plandraft1',
+          tenantId: TN,
+          kind: 'review',
+          operation: 'plan.draft_with_ai',
+          inputHash: 'c'.repeat(64),
+          requestedBy: 't',
+          status: 'pending',
+          decidedBy: null,
+          createdAt: T0,
+          decidedAt: null,
+          resultRef: ref,
+        }),
+      );
+      assert.deepEqual((await run('o', tx => tx.oversight.pending(TN))).map(i => i.id), ['ov_plandraft1']);
+      assert.equal(await run('t', tx => tx.plans.publishPlan('lp_aidraft01', T0 + 50, 1)), true);
+      assert.equal((await run('t', tx => tx.plans.plan('lp_aidraft01')))?.publishedBy, 't');
+      assert.deepEqual(await run('o', tx => tx.oversight.pending(TN)), [], 'the review item is settled');
+    });
   });
 }
