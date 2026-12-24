@@ -294,6 +294,7 @@ test('suggestions from the class picture: fixed rules over what it shows, never 
     [
       ['common_wrong_answer', 'cognitive-conflict', true],
       ['common_wrong_answer', 'predict-observe-explain', false],
+      ['teach_again', 'worked-example', false],
       ['teach_again', 'retrieval-based-learning', false],
     ],
   );

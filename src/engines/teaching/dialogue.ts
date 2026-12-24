@@ -2,7 +2,9 @@
  * The engine `dialogue@1` (docs/adr/062): a short scenario of a few beats. Each beat opens with a situation in class (the
  * seed picks one of its variants) and offers teaching moves (the seed orders them, so the best is never always first).
  * A move tells what happens next and leads to the next beat. The result scores each of the scenario's criteria from the
- * moves chosen, against the best and the worst move of every beat met: 0 … 10 000.
+ * moves chosen, against the best and the worst move of every beat met: 0 … 10 000. A criterion that no beat met tells
+ * apart (every move of them had the same effect on it) was not measured on this path: it shows 10 000 but stays out of
+ * the total, so it inflates nothing.
  * Pure and deterministic: no clock and no random source but the seed; the state is folded from the seed and the actions every time.
  */
 import {
@@ -60,6 +62,7 @@ function fold(s: DialogueScenario, seed: number, actions: readonly string[]): Ru
 
 function score(s: DialogueScenario, steps: readonly Step[]): SimulationResult {
   const criteria: Record<string, number> = {};
+  const measured: number[] = [];
   for (const c of s.criteria) {
     let got = 0,
       best = 0,
@@ -72,9 +75,9 @@ function score(s: DialogueScenario, steps: readonly Step[]): SimulationResult {
       worst += Math.min(...e);
     }
     criteria[c.id] = best === worst ? BP : Math.round(((got - worst) / (best - worst)) * BP);
+    if (best !== worst) measured.push(criteria[c.id] ?? BP);
   }
-  const vals = Object.values(criteria);
-  return { criteria, total: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : BP };
+  return { criteria, total: measured.length ? Math.round(measured.reduce((a, b) => a + b, 0) / measured.length) : BP };
 }
 
 /** what a move does to all the criteria together */

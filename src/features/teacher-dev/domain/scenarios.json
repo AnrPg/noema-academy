@@ -3,7 +3,7 @@
   "scenarios": [
     {
       "id": "wait-time",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "engine": "dialogue@1",
       "minutes": 4,
       "title": {
@@ -193,7 +193,7 @@
                 "de": "Sie sagen „Nein, das ist falsch“ und geben die richtige Antwort.",
                 "fr": "Vous dites « Non, c’est faux » et donnez la bonne réponse."
               },
-              "terms": ["explicit-correction"],
+              "terms": [],
               "effects": {
                 "thinking": -1,
                 "climate": -2

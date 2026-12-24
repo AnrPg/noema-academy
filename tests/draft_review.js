@@ -172,8 +172,8 @@ const ok = (cond, what) => {
   /* 5 · under a template: the locked axes are the template's; Claude may not depart from them by itself */
   const tpl = { ...draftInput, template: 'noema-self-study', pedagogy: {} };
   const t1 = await agent('plan.draft_with_ai', tpl, 't');
-  ok(code(t1) === 'ok' && t1.value.data.plan.pedagogy.template === 'noema-self-study' && (t1.value.data.plan.pedagogy.terms['instructional-strategy'] ?? []).length > 0, '«Αυτομελέτη noema» sets its locked axes');
-  const lockedAxis = Object.keys(t1.value.data.plan.pedagogy.terms)[0];
+  ok(code(t1) === 'ok' && t1.value.data.plan.pedagogy.template === 'noema-self-study' && (t1.value.data.plan.pedagogy.terms['principle'] ?? []).includes('metacognition') && !(t1.value.data.plan.pedagogy.terms['instructional-strategy'] ?? []).includes('cognitive-conflict'), '«Αυτομελέτη noema» sets its locked axes (never cognitive conflict)');
+  const lockedAxis = 'principle';
   const other = release.terms.find(t => t.axis === lockedAxis && !t1.value.data.plan.pedagogy.terms[lockedAxis].includes(t.id));
   ok(!other || why(await agent('plan.draft_with_ai', { ...tpl, pedagogy: { [lockedAxis]: [other.id] } }, 't')) === 'template_locked', 'a term on a locked axis is refused (a person declares a variant)');
   ok(code(await agent('plan.draft_with_ai', { ...tpl, pedagogy: { [lockedAxis]: t1.value.data.plan.pedagogy.terms[lockedAxis] } }, 't')) === 'ok', 'the template’s own terms proposed again are fine');

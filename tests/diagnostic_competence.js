@@ -72,7 +72,17 @@ const ok = (cond, what) => {
     ...(K.failures(h).length ? { failure: K.failures(h)[0] } : {}),
     judgements: view.judgements.map(j => K.ans(j.a, j.id) !== K.ans(j.b, j.id)),
   });
-  const submit = (sim, a) => call('tdev.submit_diagnosis', { tenantId, simulationId: sim.id, ...a }, 't');
+  // each (scenario, seed) t completes: the profile counts each once (review S2-08)
+  const counted = new Set();
+  let submitted = 0;
+  const submit = async (sim, a, asker = 't') => {
+    const r = await call('tdev.submit_diagnosis', { tenantId, simulationId: sim.id, ...a }, asker);
+    if (r.ok && asker === 't') {
+      submitted++;
+      counted.add(`${sim.scenarioId}:${sim.seed}`);
+    }
+    return r;
+  };
 
   /** a careful teacher: asks the probe that splits the hypotheses left most, until one is left, then diagnoses */
   const careful = async (scenarioId, seed) => {
@@ -104,7 +114,11 @@ const ok = (cond, what) => {
       if (r.ok) hiddenSeen.add(`${scenarioId}:${r.value.data.debrief.hidden.id}`);
     }
   ok(all, 'a careful diagnosis earns 10 000 on all four criteria, for 16 runs');
-  ok(hiddenSeen.size === 4, `the seed hides each misconception of the libraries (${[...hiddenSeen].join(', ')})`);
+  ok(hiddenSeen.size === 6, `the seed hides each misconception of the libraries, and sometimes none (${[...hiddenSeen].join(', ')})`);
+  ok(
+    ['decimals-larger', 'fractions-compare-add'].every(x => hiddenSeen.has(`${x}:none`)),
+    'a virtual learner may have the right idea: "no misconception" is sometimes the right diagnosis (review S2-07)',
+  );
 
   // 2 · two different good probes both earn full credit
   const scenarioId = 'decimals-larger';
@@ -238,7 +252,10 @@ const ok = (cond, what) => {
   const prof = await call('tdev.get_diagnostic_profile', { tenantId }, 't');
   ok(code(prof) === 'ok', 'the diagnostic profile');
   const p = prof.ok ? prof.value.data : {};
-  ok(p.diagnoses >= 20, `counted over the diagnoses (${p.diagnoses})`);
+  ok(
+    p.diagnoses === counted.size && counted.size >= 16 && submitted > counted.size,
+    `counted over the diagnoses, each scenario and seed once — replayed seeds are practice (${p.diagnoses} counted, ${submitted} submitted)`,
+  );
   ok(
     p.criteria?.map(c => c.criterion).join() === 'accuracy,probing,reconstruction,assessment' &&
       p.criteria.every(c => c.mean >= 0 && c.mean <= 10000 && c.recent >= 0 && c.latest >= 0),

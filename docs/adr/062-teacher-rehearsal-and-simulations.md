@@ -19,7 +19,9 @@ nothing produced by AI reaching a learner.
   fold a run from its scenario, its **seed** and its **actions** every time; nothing of an engine's state is stored. The
   composition root hands the engines to the feature by id. Two engines: `dialogue@1` (a classroom situation in beats,
   one teaching move per beat; moves move the scenario's own criteria; the score per criterion is the share of the
-  distance from the worst to the best path, 0 … 10 000) and `diagnosis@1` (ADR 063).
+  distance from the worst to the best path, 0 … 10 000; a criterion that no beat met tells apart was not measured on
+  that path: it shows 10 000 but stays out of the total, and `scenarioProblems` refuses a criterion that no beat of the
+  scenario tells apart at all — review S2-16) and `diagnosis@1` (ADR 063).
 - **A seeded PRNG, and nothing else**: mulberry32 (`src/engines/teaching/prng.ts`), with a stream per purpose (the beat's
   variant, the order of its options, …) drawn from the seed and a label (FNV-1a). No clock and no `Math.random` in the
   engines; `tests/simulation_seed.js` checks the sources and that two runs with the same seed and actions give the same
@@ -33,8 +35,16 @@ nothing produced by AI reaching a learner.
   scenario changed refuses further actions (`scenario_changed`) — the replay then says `same: false`.
 - **A rehearsal** names a lesson and the catalogue terms it uses; it gets up to four scenarios, those that share the most
   terms (with none shared, the first of each engine), and its own seed: a scenario's run in a rehearsal draws its seed
-  from the rehearsal's (`seedOf("<rehearsal seed>:<scenario>")`), so the rehearsal is the same each time.
+  from the rehearsal's (`seedOf("<rehearsal seed>:<scenario>")`), so the rehearsal is the same each time — except a
+  diagnosis started again in the rehearsal, which draws a fresh seed from its run's id, since the first one's debrief
+  showed the hidden model (review S2-08).
   `RehearsalCompleted` is told once, when the run that completes the last open scenario ends.
+- **A scenario and a seed count once** (review S2-08): they make the same run, so playing them again — a branch
+  replayed with the same seed, a seed asked for once more — is practice, not new evidence. Progress (completed, minutes,
+  best, last) and the diagnostic profile (ADR 063) count each (scenario, seed) once, by its first completion; `runs`
+  still counts every run started. A seed may be asked for (`tdev.start_simulation`'s `seed`, to replay or study a run);
+  with the public scenarios a teacher could work out a run's hidden model from it, which misleads only their own,
+  private practice, and the count by (scenario, seed) keeps it from inflating the profile by repetition.
 - **Operations** (`src/contracts/operations/catalog/tdev.ts`, on noema-api, scopes `tdev:read` / `tdev:write`, audiences
   teacher and admin): `tdev.start_rehearsal`, `tdev.get_rehearsal` (a rehearsal, or the latest ones, with the progress
   and the scenarios there are), `tdev.start_simulation`, `tdev.act`, `tdev.get_simulation_view`, `tdev.complete_episode`

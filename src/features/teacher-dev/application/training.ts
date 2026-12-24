@@ -49,6 +49,11 @@ export interface TrainingDeps {
 
 /** the most runs one read folds (progress, profile) */
 const RUNS_READ = 2000;
+/**
+ * the classes' answers training suggestions look at: the last eight weeks (a teacher's recent classes, not all time;
+ * review S2-09: each open of the screen read every class's whole history)
+ */
+export const SUGGESTION_WINDOW_MS = 8 * 7 * 24 * 3_600_000;
 const REHEARSALS_SHOWN = 10;
 /** the runs not yet over that a read lists, the latest first */
 const UNFINISHED_SHOWN = 5;
@@ -321,6 +326,10 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
           if (!rehearsal || rehearsal.tenantId !== input.tenantId) return err(notFound('rehearsal', input.rehearsalId));
           if (!rehearsal.scenarios.includes(s.id)) return err(rule('rehearsal_scenario', 'this rehearsal does not hold that scenario'));
         }
+        const again =
+          rehearsal !== null &&
+          s.engine === 'diagnosis@1' &&
+          (await tx.tdev.simulations(input.tenantId, { rehearsalId: rehearsal.id, limit: RUNS_READ })).some(x => x.scenarioId === s.id);
         const id = safeId('sim_', d.newId());
         const sim: Simulation = {
           id,
@@ -330,8 +339,9 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
           scenarioId: s.id,
           scenarioVersion: s.version,
           engine: s.engine,
-          // the seed asked for; in a rehearsal, the rehearsal's own for this scenario; otherwise one drawn from the run's id
-          seed: input.seed ?? (rehearsal ? seedOf(`${String(rehearsal.seed)}:${s.id}`) : seedOf(id)),
+          // the seed asked for; in a rehearsal, the rehearsal's own for this scenario — except a diagnosis started again
+          // there, whose hidden model the first one's debrief may have shown: a fresh one; otherwise one drawn from the id
+          seed: input.seed ?? (rehearsal && !again ? seedOf(`${String(rehearsal.seed)}:${s.id}`) : seedOf(id)),
           actions: [],
           status: 'running',
           result: null,
@@ -501,7 +511,8 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
       if (no) return err(no);
       const sims = await tx.tdev.simulations(input.tenantId, { limit: RUNS_READ });
       const p = diagnosticProfileOf(sims);
-      const last = sims.filter(x => x.engine === 'diagnosis@1' && x.status === 'completed' && x.result).pop();
+      // the same run as `latest`: the last counted diagnosis by completion (review S2-19)
+      const last = p.last;
       return ok({
         data: {
           diagnoses: p.diagnoses,
@@ -534,7 +545,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
       for (const classId of taught) {
         const [members, events, voided] = await Promise.all([
           tx.classroom.members(classId),
-          tx.insight.answers(input.tenantId, classId, { subject: null, from: null, limit: MAX_INSIGHT_EVENTS }),
+          tx.insight.answers(input.tenantId, classId, { subject: null, from: now - SUGGESTION_WINDOW_MS, limit: MAX_INSIGHT_EVENTS }),
           tx.quality.voided(input.tenantId, classId, null),
         ]);
         const learners = [...new Set(members.filter(e => e.role === 'learner').map(e => e.personId))].sort();

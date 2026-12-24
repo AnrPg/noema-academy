@@ -186,9 +186,22 @@ const ok = (cond, what) => {
     'the rehearsal completes with its last scenario (RehearsalCompleted, once)',
   );
   ok(
-    got.progress.completed >= 4 && got.progress.terms.includes('wait-time'),
+    got.progress.completed >= 3 && got.progress.terms.includes('wait-time'),
     `progress: runs and terms practised (${got.progress.completed})`,
   );
+  const wt = got.progress.scenarios.find(x => x.scenarioId === 'wait-time');
+  // wait-time completed three times with seed 7 (a, b, another path) and once in the rehearsal with its own seed
+  ok(
+    wt?.completed === 2 && wt.runs >= 10,
+    `seed 7 played three times counts once in progress: a replay is practice (review S2-08) ${JSON.stringify(wt)}`,
+  );
+
+  // a diagnosis started again in a rehearsal draws a fresh seed: the first one's debrief showed its hidden model
+  const rd = (await call('tdev.start_rehearsal', { tenantId, title: 'Decimals', terms: ['error-analysis'], seed: 5 }, 't')).value?.data;
+  const diagId = rd?.scenarios.find(x => x.engine === 'diagnosis@1')?.scenarioId;
+  const d1 = (await call('tdev.start_simulation', { tenantId, scenarioId: diagId, rehearsalId: rd?.id }, 't')).value?.data;
+  const d2 = (await call('tdev.start_simulation', { tenantId, scenarioId: diagId, rehearsalId: rd?.id }, 't')).value?.data;
+  ok(diagId && d1 && d2 && d1.seed !== d2.seed, `a second diagnosis of ${diagId} in the rehearsal: another seed (${d1?.seed}, ${d2?.seed})`);
   ok(got.scenarios.length === SCENARIOS.length, 'with the scenarios there are');
   ok(got.progress.rehearsals === 1 && Array.isArray(got.unfinished), 'progress counts the rehearsals; the runs not yet over are listed');
   ok(

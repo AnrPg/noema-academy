@@ -64,7 +64,8 @@ strategy loadouts; nothing produced by AI reaches a learner without a teacher's 
   messages are in `i18n/inst-plan` in en, el, ru, de and fr.
 - **Suggestions from the class** (`pedagogy.suggest_from_class_data`) read the class picture of ADR 047 read-only and
   answer terms with a reason (`common_wrong_answer` → cognitive conflict and predict–observe–explain; `stuck` →
-  assessment for learning; `teach_again` → retrieval; `needs_help` → scaffolding; `knows_most` → interleaving) and
+  assessment for learning; `teach_again` → a worked example, then retrieval (re-instruction first: a group taught again
+  has not learnt the idea yet, review S2-17); `needs_help` → scaffolding; `knows_most` → interleaving) and
   `applied: false`: nothing is applied; the teacher chooses with `plan.set_pedagogy`. They are fixed rules over counts,
   not AI.
 - **A write made by an agent** (an MCP tool call) marks the plan with `aiRef` (the call's correlation id), which is never
