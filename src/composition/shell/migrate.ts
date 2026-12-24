@@ -1,8 +1,8 @@
 /**
  * Data written by the app's earlier versions, carried into this one (never deleted): the ONLY place where the old names
  * appear. The start runs prefix() and idb() once on every device (src/composition/ui-root.ts); quest() waits until the
- * Databricks pack is opened (engine/app/library.js openEngine). A backup or a pack of the old formats is read by
- * src/composition/shell/core.ts (backup.validate) and engine/app/community.js (importPack) through OLD_FORMATS.
+ * Databricks pack is opened (src/composition/library-area.ts openEngine). A backup or a pack of the old formats is read by
+ * src/composition/shell/core.ts (backup.validate) and src/features/library/application/library.ts (importPack) through OLD_FORMATS.
  */
 import { P, jsonOf, type AccountKv, type DeviceKv } from './kv.ts';
 

@@ -44,6 +44,9 @@ import { roadmapDialogsDoor } from './roadmap-dialogs-door.ts';
 import { legacyRoadmapsData } from './roadmaps-ui.ts';
 import { installRoadmapsArea, type RoadmapsPublished } from './roadmaps-area.ts';
 import { runtimeLocales, type I18nRuntimeLocales } from './ui-kit-root.ts';
+import { defineLibraryUi, installLibrary, type LibraryNoema } from './library-area.ts';
+import { defineCommunityArea, installCommunity } from './community-area.ts';
+import { defineStudyArea, installStudy } from './study-area.ts';
 
 export interface App {
   readonly Noema: NoemaCoreObject & NoemaAreas & AppExtras;
@@ -946,6 +949,9 @@ export function createApp(win: Window = window): App {
     defineUi(win.customElements);
     defineShell(win.customElements);
     defineRoadmapsUi(win.customElements);
+    defineLibraryUi(win.customElements);
+    defineCommunityArea(win.customElements);
+    defineStudyArea(win.customElements);
     win.customElements.upgrade(shell.preview); // the 5-minute try's bar was made before its element was defined
     const I18 = I();
     if (I18) await race(I18.ready, 4000).catch((e: unknown) => core.errors.report(e, { where: 'loader.i18n.ready', severity: 'warning' }));
@@ -1052,5 +1058,10 @@ export function createApp(win: Window = window): App {
   themes.apply(); // the first screen already wears the learner's character
   // the screens of area 5 (languages and activities): a lazy piece next to this script, on its Lit and kit
   const area5 = area5Door((document.currentScript as HTMLScriptElement | null)?.src);
-  return { Noema: N, themes, shell: Object.assign(shell, { area5, mt, bridge, lessonUpdates, roadmaps }), start };
+  const host = Object.assign(shell, { area5, mt, bridge, lessonUpdates, roadmaps });
+  // the areas of the app on the frame (docs/ARCHITECTURE.md §6.3): the library, sharing and Explore, the study area
+  const library = installLibrary(win, N as unknown as LibraryNoema, host);
+  installCommunity(win, N as unknown as LibraryNoema, host, library);
+  installStudy(win, N as unknown as LibraryNoema, host);
+  return { Noema: N, themes, shell: host, start };
 }

@@ -184,6 +184,7 @@ the engine's modals):
   screens in light DOM) — `NoemaCore.viewer` (the lazy piece `build/viewer.js`), `NoemaCore.bridges` / `NoemaShell.bridge`,
   `NoemaCore.mt` / `NoemaShell.mt`; the three old files are deleted.
 - **The Roadmaps' services ✅ (P3, 2026-12):** the logic of `engine/curjobs.js`, `curshare.js`, `curimport.js` and `sourceplan.js` is typed `src/features/roadmaps` code (domain + application with unit tests, the older globals behind `src/ports/roadmap-world.ts`) — `NoemaCore.roadmaps.jobs` / `.share` / `.import` / `.sourcePlan` (the window names kept); the four files are deleted.
+- **TD-13 A/B ✅ closed for the library and the community (2026-12-24):** `engine/app/library.js`, `engine/app/community.js` and `engine/app/study.js` are replaced by `src/features/library`, `src/features/community` and `src/features/study` (domain + application with unit tests, Lit in light DOM with the same classes) wired by `src/composition/{library,community,study}-area.ts`; the three old files are deleted.
 Each keeps its features and the CSS classes the suites read; the old code is deleted. Postponed to save the owner's
 weekly usage; start only when the owner says so (suggested split: three helpers along the three items).
 

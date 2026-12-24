@@ -330,13 +330,14 @@ const pick = async (page, btn, label) => { await page.click(btn); await page.wai
   ok(await page.evaluate(() => JSON.parse(NoemaCore.storage.kv.get(`noema1:${Noema.account.id}:a:settings`)).hiddenSubjects.includes(SUBJ.id)) && await page.$(`.ns-sgrp[data-k="c:${cid}/f"][open] .ns-hid`), 'hide: marked, and the open groups stay open');
   await pick(page, `.ns-sgrp[data-k="c:${cid}/f"] .ns-menubtn`, 'Show in the subject list'); await wait(400);
   await page.setViewportSize({ width: 760, height: 844 }); await wait(300);
-  { const fr = await page.$eval('.ns-view > .ns-fitrow', r => ({ stack: r.classList.contains('stack'), labels: [...r.children].map(b => b.textContent.trim()), tips: [...r.children].map(b => b.getAttribute('aria-description')) }));
+  // (My subjects is the Lit page noema-subjects-page since TD-13 A/B: the row is its own, the host takes no box)
+  { const fr = await page.$eval('.ns-view > noema-subjects-page > .ns-fitrow', r => ({ stack: r.classList.contains('stack'), labels: [...r.children].map(b => b.textContent.trim()), tips: [...r.children].map(b => b.getAttribute('aria-description')) }));
     ok(!fr.stack && fr.labels.join('|') === 'Create with Claude|Shelf|Import' && fr.tips.every(Boolean), 'three short buttons in one row, each explained: ' + JSON.stringify(fr)); }
   await page.hover('.ns-fitrow [data-act="import"]'); await wait(250);
   ok(/\.zip/.test(await page.$eval('.ns-hovertip', t => t.textContent)) && await page.$eval('.ns-hovertip', t => { const r = t.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), 'hovering shows the explanation, inside the screen');
   await page.mouse.move(0, 0);
   await page.setViewportSize({ width: 300, height: 700 }); await wait(400);
-  ok(await page.$eval('.ns-view > .ns-fitrow', r => r.classList.contains('stack')), 'when they do not fit in one row: one under the other, never ragged');
+  ok(await page.$eval('.ns-view > noema-subjects-page > .ns-fitrow', r => r.classList.contains('stack')), 'when they do not fit in one row: one under the other, never ragged');
   await page.setViewportSize({ width: 390, height: 844 }); await wait(200);
   await page.evaluate(() => { scrollTo(0, 0); document.getElementById('ns-top').classList.remove('hide'); }); await wait(200);
   await pick(page, '#ns-topme', 'Me'); await until(() => page.$('.ns-pfhead'), 6000);

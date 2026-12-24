@@ -7,7 +7,7 @@ import type { Account } from './kv.ts';
 
 export type Fn<A extends unknown[] = unknown[], R = unknown> = (...a: A) => R;
 
-/** a subject as the library lists it (engine/app/library.js subjectsFor) */
+/** a subject as the library lists it (src/features/library/domain/subjects.ts listSubjects) */
 export interface SubjectMeta {
   readonly id: string;
   readonly title?: string;
@@ -131,13 +131,13 @@ export interface NoemaAreas {
   notes?: Notes;
   shareRow?(sh: unknown, o: { onAccepted: (s: { kind?: string; curriculum?: string; id?: string; title?: string }) => void }): HTMLElement;
   boot?: AreaBoot;
-  /** what the areas lend each other (engine/app/*.js, src/composition/roadmaps-area.ts); the study area's focus sprint
-      (engine/app/study.js) */
+  /** what the areas lend each other (engine/app/*.js, src/composition/roadmaps-area.ts, library-area.ts…); the study
+      area's focus sprint (src/composition/study-area.ts) */
   app?: { study?: { toggleSprint(): void } } & Record<string, unknown>;
-  /** 📚 the Shelf of the classic screens (engine/app/library.js) */
+  /** 📚 the Shelf of the classic screens (src/composition/library-area.ts) */
   openShelf?(acc: string | null): void;
 }
-/** the library's part of the start (engine/app/library.js, engine/app/languages.js, src/composition/roadmaps-area.ts) */
+/** the library's part of the start (src/composition/library-area.ts, engine/app/languages.js, src/composition/roadmaps-area.ts) */
 export interface AreaBoot {
   /** the OAuth consent of the Claude connector (?authorization_id=) */
   connectClaude?(id: string): Promise<unknown>;

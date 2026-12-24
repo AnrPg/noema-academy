@@ -2,7 +2,7 @@
  * The frame as the study area sees it (src/features/study/ui/host.ts FramePort): the shell's <main>, top bar, ⋮ and ▾,
  * sheets, toasts, the learner's recent places and its words. The few things only the open subject's page knows (the setup
  * reminders, its dialogs, the character's name, the subject's tags) come from the study area's adapter
- * (engine/app/study.js), which asks for this with NoemaShell.studyFrame(page).
+ * (src/composition/study-area.ts), which asks for this with NoemaShell.studyFrame(page).
  */
 import type { Chrome as StudyChrome, FramePort, MenuEntry as StudyMenuEntry } from '../../features/study/ui/host.ts';
 import type { MenuEntry } from './dom.ts';
