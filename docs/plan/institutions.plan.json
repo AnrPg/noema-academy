@@ -3030,6 +3030,7 @@
     "plan.create_lesson_plan",
     "plan.declare_variant",
     "plan.define_outcome",
+    "plan.discard_draft",
     "plan.get_outcome_coverage",
     "plan.import_framework",
     "plan.map_outcome",
@@ -3039,6 +3040,7 @@
    "events": [
     "FrameworkImported",
     "LessonPlanCreated",
+    "LessonPlanDiscarded",
     "LessonPlanPublished",
     "OutcomeDefined",
     "OutcomeMapped",

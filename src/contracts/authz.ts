@@ -478,7 +478,15 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     update: {
       all: [
         { member: { tenant: 'tenant_id', roles: TUTORS } },
-        { any: [{ self: 'made_by' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+        // a class's plan is changed by those who teach the class now (its author too only while they do), a plan for no
+        // class by its author; a manager always (phase-3 review S1-10)
+        {
+          any: [
+            { all: [{ self: 'made_by' }, { isNull: 'class_id' }] },
+            { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+            manager('tenant_id'),
+          ],
+        },
       ],
     },
   },

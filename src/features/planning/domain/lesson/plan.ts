@@ -35,9 +35,18 @@ export function mayReadPlans(asker: string, tenant: Tenant | null, m: Membership
   return tenant.enabled || holds(m, MANAGERS) ? null : 'tenant_suspended';
 }
 
-/** Change a plan: its author, a teacher of its class, or a manager; only while it is a draft. */
+/**
+ * Change or publish a plan, only while it is a draft: a manager; a class's plan, a teacher of the class now (its author
+ * too only while they teach it: phase-3 review S1-10); a plan for no class, its author.
+ */
 export function mayEditPlan(asker: string, m: Membership, plan: LessonPlan, teacherOfClass: boolean): boolean {
-  return plan.madeBy === asker || teacherOfClass || holds(m, MANAGERS);
+  if (holds(m, MANAGERS)) return true;
+  return plan.classId !== null ? teacherOfClass : plan.madeBy === asker;
+}
+
+/** Discard a draft (phase-3 review S1-11): a manager, or its author while they may change it. */
+export function mayDiscardPlan(asker: string, m: Membership, plan: LessonPlan, teacherOfClass: boolean): boolean {
+  return holds(m, MANAGERS) || (plan.madeBy === asker && mayEditPlan(asker, m, plan, teacherOfClass));
 }
 
 /** The terms a plan chooses, every axis together (sorted, once each). */

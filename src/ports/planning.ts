@@ -44,10 +44,19 @@ export interface LessonPlanStore {
   createPlan(p: LessonPlan): Promise<void>;
   /** A plan the person may read, or null. */
   plan(id: string): Promise<LessonPlan | null>;
-  /** Plans the person may read in a tenant, the newest change first. */
+  /** Plans the person may read in a tenant, the newest change first; discarded ones only when `status` asks for them. */
   plans(tenantId: string, q: PlanQuery): Promise<readonly LessonPlan[]>;
   /** Replace a draft's content from the revision read (its revision grows by one); false: not a draft, moved on or not allowed. */
   savePlan(p: LessonPlan, expectedRevision: number): Promise<boolean>;
-  /** Publish a draft from the revision read; the person who asks is its publisher. False: not a draft, moved on or not allowed. */
+  /**
+   * Publish a draft from the revision read; the person who asks is its publisher. False: not a draft, moved on or not
+   * allowed. An AI draft settles its own pending review item as approved by them; one a manager rejected (aiRejected)
+   * is refused (it throws). `at` is the time kept in memory; Postgres keeps the database's own clock (038).
+   */
   publishPlan(id: string, at: number, expectedRevision: number): Promise<boolean>;
+  /**
+   * Discard a draft from the revision read (phase-3 review S1-11): it is never published. An AI draft settles its own
+   * pending review item as rejected by the person who asks. False: not a draft, moved on or not allowed.
+   */
+  discardPlan(id: string, at: number, expectedRevision: number): Promise<boolean>;
 }

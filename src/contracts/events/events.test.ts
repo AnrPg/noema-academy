@@ -5,7 +5,7 @@ import { CLOUD_TYPE_RE, EVENT_CATALOG } from './cloudevents.ts';
 
 test('the catalogue: 261 events, unique names and types, a context, a privacy class, a compiling schema', () => {
   const ajv = new Ajv2020({ strict: true });
-  assert.equal(EVENT_CATALOG.length, 261);
+  assert.equal(EVENT_CATALOG.length, 262);
   const names = new Set(EVENT_CATALOG.map(e => e.name));
   const types = new Set(EVENT_CATALOG.map(e => e.type));
   assert.equal(names.size, EVENT_CATALOG.length);

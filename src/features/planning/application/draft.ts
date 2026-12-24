@@ -62,7 +62,12 @@ export function handlePlanDraftOperations(bus: OperationBus, kit: PlanKit): void
         },
       });
       if (!r.ok) return r;
-      return ok({ data: draftView(r.value.plan, r.value.findings, []), events: r.value.events });
+      // the review item names the draft's own ref, made by the server (phase-3 review S1-02, S2-03)
+      return ok({
+        data: draftView(r.value.plan, r.value.findings, []),
+        events: r.value.events,
+        ...(r.value.plan.aiRef !== null ? { oversightRef: r.value.plan.aiRef } : {}),
+      });
     },
   );
 

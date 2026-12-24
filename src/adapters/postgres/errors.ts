@@ -14,7 +14,7 @@ import { NoemaError } from '../../kernel/errors.ts';
 
 const SQLSTATE = /^[0-9A-Z]{5}$/;
 /** the rules a trigger of ours raises by name (the names are ours, never a table's: safe to tell the caller) */
-const NAMED_RULES: ReadonlySet<string> = new Set(['last_owner']);
+const NAMED_RULES: ReadonlySet<string> = new Set(['last_owner', 'ai_draft_rejected']);
 
 /** The SQLSTATE of a driver error, or null. */
 export const sqlstateOf = (thrown: unknown): string | null => {

@@ -420,6 +420,7 @@ Input:
           "LatePolicySet",
           "LearningExportRequested",
           "LessonPlanCreated",
+          "LessonPlanDiscarded",
           "LessonPlanPublished",
           "LessonPlanUpdated",
           "LibraryItemApproved",
@@ -539,7 +540,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 210
+      "maxItems": 211
     },
     "description": {
       "type": "string",

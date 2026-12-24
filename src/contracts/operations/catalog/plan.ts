@@ -44,6 +44,7 @@ import {
   OUTCOME_ID_PATTERN,
   OUTCOME_MAP_ID_PATTERN,
   PLAN_STATUSES,
+  REVIEW_STATUSES,
 } from '../../planning.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
@@ -150,6 +151,7 @@ const plan = obj(
     pedagogy,
     status: oneOf([...PLAN_STATUSES]),
     aiDrafted: bool(),
+    aiRejected: bool(),
     madeBy: PERSON,
     madeAt: WHEN,
     updatedAt: WHEN,
@@ -188,7 +190,7 @@ const draft = obj(
     review: obj(
       {
         ref: str({ minLength: 1, maxLength: 200 }),
-        status: oneOf(['awaiting_approval', 'approved']),
+        status: oneOf([...REVIEW_STATUSES]),
         queueItem: str({ minLength: 1, maxLength: 80 }),
         approvedBy: PERSON,
         approvedAt: WHEN,
@@ -424,6 +426,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
   }),
   query({
     name: 'plan.get_lesson_plan',
+    // 1.1.0: a plan may be discarded, and an AI draft rejected (aiRejected), phase-3 review S1-03, S1-11
+    version: '1.1.0',
     context: 'C5',
     summary:
       'A lesson plan: its author, the teachers of its class and the managers read it; the class’s learners read it once it is published.',
@@ -584,9 +588,13 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
   }),
   command({
     name: 'plan.publish_lesson_plan',
+    // 1.1.0: an AI draft whose review a manager rejected is refused (ai_draft_rejected), phase-3 review S1-03
+    version: '1.1.0',
     context: 'C5',
     summary:
       'Publish a draft lesson plan from the revision read, once it passes the lesson plan check: the class’s learners read it from then on, and it never changes. A person’s decision: an agent’s or a service’s call is refused.',
+    description:
+      'A plan for a class is published by a teacher of the class or a manager (its author too only while they teach it). An AI draft whose review item a manager rejected in the oversight queue is never published (rule ai_draft_rejected): discard it with plan.discard_draft.',
     audiences: ['teacher', 'admin'],
     input: obj(changeRef, ['tenantId', 'planId', 'revision']),
     output: obj({ plan, already: bool() }, ['plan', 'already']),
@@ -594,6 +602,21 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     emits: ['LessonPlanPublished'],
     examples: example('Publish', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 4 }),
     runs: 'server',
+  }),
+  command({
+    name: 'plan.discard_draft',
+    context: 'C5',
+    summary:
+      'Discard a draft lesson plan from the revision read: it is never published and leaves the lists of plans (it stays as a record). An AI draft’s pending review item is settled as rejected by the person who discards it. Its author or a manager; a person’s decision: an agent’s or a service’s call is refused.',
+    audiences: ['teacher', 'admin'],
+    input: obj(changeRef, ['tenantId', 'planId', 'revision']),
+    output: plan,
+    errors: [...PLAN_ERRORS],
+    emits: ['LessonPlanDiscarded'],
+    examples: example('An abandoned draft', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 2 }),
+    runs: 'server',
+    mcp: true,
+    expectedRevision: true,
   }),
   /* ---------- an AI draft for review (PD2-AI, docs/adr/061) ---------- */
   command({
@@ -644,6 +667,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
   }),
   query({
     name: 'plan.get_draft',
+    // 1.1.0: the review may be rejected (by a manager) or discarded, phase-3 review S1-03, S1-11
+    version: '1.1.0',
     context: 'C5',
     summary:
       'A lesson plan Claude drafted, for its review: the plan, its lesson plan check, and whether a person has approved it (by publishing it) or it still waits. Its author, the teachers of its class and the managers; never a learner.',
@@ -651,7 +676,7 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     input: obj(planRef, ['tenantId', 'planId']),
     output: draft,
     errors: ['state.not_found'],
-    nextActions: ['plan.update_lesson_plan', 'plan.publish_lesson_plan'],
+    nextActions: ['plan.update_lesson_plan', 'plan.publish_lesson_plan', 'plan.discard_draft'],
     examples: example('Claude’s draft', { tenantId: 'tn_abc123', planId: 'lp_abc123' }),
     runs: 'server',
     mcp: true,

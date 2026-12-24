@@ -21,6 +21,7 @@ import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import { MAX_INSIGHT_EVENTS } from '../../../contracts/insight.ts';
 import { holds, MANAGERS } from '../../../contracts/tenancy.ts';
 import type { AxisId } from '../../../contracts/pedagogy.ts';
+import { draftRefOf } from '../../../contracts/planning.ts';
 import type {
   Finding,
   LearningOutcome,
@@ -46,6 +47,7 @@ import { duplicateCodes, frameworkHash, outcomeCoverage, type FrameworkInput } f
 import {
   checkLessonPlan,
   hasErrors,
+  mayDiscardPlan,
   mayEditPlan,
   mayImportFramework,
   mayPlan,
@@ -111,6 +113,7 @@ export const planView = (p: LessonPlan): Record<string, unknown> => ({
   },
   status: p.status,
   aiDrafted: p.aiRef !== null,
+  ...(p.aiRejected ? { aiRejected: true } : {}),
   madeBy: p.madeBy,
   madeAt: iso(p.madeAt),
   updatedAt: iso(p.updatedAt),
@@ -347,15 +350,15 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       await denied(tx, ctx, now, input.tenantId, action, p.id, 'not_allowed');
       return { error: refusal(action, 'not_allowed') } as const;
     }
+    if (p.status === 'discarded') return { error: rule('discarded', 'a discarded plan never changes') } as const;
     if (p.status !== 'draft') return { error: rule('published', 'a published plan never changes') } as const;
     if (p.revision !== input.revision) return { error: stale(p.id, p.revision) } as const;
     const busy = await writable(tx, ctx, now, action, input.tenantId, p.id);
     if (busy) return { error: busy } as const;
-    return { plan: p } as const;
+    return { plan: p, m: g.m } as const;
   };
-  /** what an agent writes into a plan marks it with the call it came from (docs/adr/061) */
-  const marked = (ctx: CallContext, p: LessonPlan): string | null =>
-    p.aiRef ?? (automated(ctx) ? (ctx.correlationId ?? `ai_${d.newId()}`) : null);
+  /** what an agent writes into a plan marks it, with the ref the server makes from the plan's id (docs/adr/061) */
+  const marked = (ctx: CallContext, p: LessonPlan): string | null => p.aiRef ?? (automated(ctx) ? draftRefOf(p.id) : null);
   /** save a draft and announce it */
   const save = async (
     tx: TenancyTx,
@@ -684,8 +687,9 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       if (unknown) return err(unknown);
       const busy = await writable(tx, ctx, now, how.action, input.tenantId, classId);
       if (busy) return err(busy);
+      const id = safeId('lp_', d.newId());
       const p: LessonPlan = {
-        id: safeId('lp_', d.newId()),
+        id,
         tenantId: input.tenantId,
         classId,
         reteachId: input.reteachId ?? null,
@@ -697,7 +701,9 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
         phases,
         pedagogy,
         status: 'draft',
-        aiRef: how.ai || automated(ctx) ? (ctx.correlationId ?? `ai_${d.newId()}`) : null,
+        // never the call's correlation id, which the client chooses (phase-3 review S1-02, S2-03)
+        aiRef: how.ai || automated(ctx) ? draftRefOf(id) : null,
+        aiRejected: false,
         madeBy: ctx.principal.id,
         madeAt: now,
         updatedAt: now,
@@ -965,6 +971,11 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       const run = await editable(tx, ctx, now, 'plan.publish_lesson_plan', input);
       if ('error' in run) return err(run.error);
       const p = run.plan;
+      // a manager rejected this AI draft in the oversight queue: it never reaches learners (phase-3 review S1-03)
+      if (p.aiRejected) {
+        await denied(tx, ctx, now, input.tenantId, 'plan.publish_lesson_plan', p.id, 'ai_draft_rejected');
+        return err(rule('ai_draft_rejected', 'a manager rejected this AI draft: it is never published (discard it)'));
+      }
       const findings = await checkOf(tx, p, cat);
       if (findings instanceof NoemaError) return err(findings);
       if (hasErrors(findings)) {
@@ -976,6 +987,35 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       await audited(tx, ctx, now, p.tenantId, 'plan.publish_lesson_plan', p.id, p.aiRef !== null ? ['ai_draft_approved'] : []);
       await tx.outbox.append([e]);
       return ok({ data: { plan: planView(published), already: false }, events: [e.id] });
+    });
+  });
+
+  bus.handle('plan.discard_draft', async (input: { tenantId: string; planId: string; revision: number }, ctx) => {
+    const now = d.now();
+    return d.transact(ctx.principal.id, async tx => {
+      // settling a review item is a person's decision (docs/adr/024): an agent's or a service's call is refused
+      if (automated(ctx)) {
+        await denied(tx, ctx, now, input.tenantId, 'plan.discard_draft', input.planId, 'person_discards');
+        return err(
+          new NoemaError('auth.forbidden', 'a person discards a lesson plan', {
+            params: { action: 'plan.discard_draft', reason: 'person_discards' },
+          }),
+        );
+      }
+      const run = await editable(tx, ctx, now, 'plan.discard_draft', input);
+      if ('error' in run) return err(run.error);
+      const p = run.plan;
+      if (!mayDiscardPlan(ctx.principal.id, run.m, p, await teaches(tx, p.tenantId, p.classId))) {
+        await denied(tx, ctx, now, input.tenantId, 'plan.discard_draft', p.id, 'not_allowed');
+        return err(refusal('plan.discard_draft', 'not_allowed'));
+      }
+      // the store settles the draft's pending review item as rejected by this person (033/038; the memory adapter alike)
+      if (!(await tx.plans.discardPlan(p.id, now, p.revision))) return err(stale(p.id, p.revision));
+      const discarded = (await tx.plans.plan(p.id)) ?? p;
+      await audited(tx, ctx, now, p.tenantId, 'plan.discard_draft', p.id, p.aiRef !== null ? ['ai_draft_rejected'] : []);
+      const e = event(ctx, 'LessonPlanDiscarded', p.id, p.tenantId, { planId: p.id });
+      await tx.outbox.append([e]);
+      return ok({ data: planView(discarded), events: [e.id] });
     });
   });
 

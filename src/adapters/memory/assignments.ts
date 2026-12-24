@@ -4,9 +4,10 @@
  * An agent's draft (018_ai_draft.sql) is approved by the person who publishes it. Groups (016_groups.sql): replaced only before work started, a learner in one group. Its tables live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
-import { DAY_MS, type Assignment, type AssignmentVariant, type Extension } from '../../contracts/assignments.ts';
+import { DAY_MS, draftRefOfAssignment, type Assignment, type AssignmentVariant, type Extension } from '../../contracts/assignments.ts';
 import type { Group } from '../../contracts/groups.ts';
 import type { OversightItem } from '../../contracts/audit.ts';
+import { NoemaError } from '../../kernel/errors.ts';
 import type { AssignmentStore } from '../../ports/assignments.ts';
 
 export interface AssignmentTables {
@@ -50,6 +51,8 @@ export function assignmentsFor(db: { t: AssignmentTables }, f: RowFacts): Assign
     create(a) {
       if (!rowAllowed(pa.insert, row(a), f)) return refused('this assignment');
       if (db.t.assignments.has(a.id)) return Promise.reject(new Error(`assignment ${a.id} exists`));
+      // an agent's draft carries its own ref (038: assignments_ai_draft_own)
+      if (a.aiDraft && a.aiDraft.ref !== draftRefOfAssignment(a.id)) return Promise.reject(new Error('a draft carries its own ref'));
       // made with no approval (the trigger of 018_ai_draft.sql)
       db.t.assignments.set(a.id, a.aiDraft ? { ...a, aiDraft: { ref: a.aiDraft.ref, approvedBy: null, approvedAt: null } } : a);
       return Promise.resolve();
@@ -67,14 +70,25 @@ export function assignmentsFor(db: { t: AssignmentTables }, f: RowFacts): Assign
     publish(id, at) {
       const a = db.t.assignments.get(id);
       if (!changeable(a) || a.status !== 'draft') return Promise.resolve(false);
+      const review = (i: OversightItem): boolean =>
+        i.tenantId === a.tenantId && i.kind === 'review' && i.operation === 'assign.draft_from_lesson' && i.resultRef === a.aiDraft?.ref;
+      // a draft whose review item a manager rejected is never published (038_phase3_r1.sql, phase-3 review S1-03)
+      if (a.aiDraft && [...db.t.oversight.values()].some(i => review(i) && i.status === 'rejected'))
+        return Promise.reject(
+          new NoemaError('input.constraint', 'a manager rejected this AI draft: it is not published', {
+            params: { rule: 'ai_draft_rejected' },
+          }),
+        );
       // an agent's draft: publishing it is the person's approval (the trigger of 018_ai_draft.sql), which settles the
-      // review item its drafting call left (inst.oversight_settle)
+      // review item its drafting call left, only that one (038_phase3_r1.sql)
       const aiDraft = a.aiDraft ? { ...a.aiDraft, approvedBy: f.person, approvedAt: at } : null;
       db.t.assignments.set(id, { ...a, status: 'published', publishedAt: at, aiDraft });
       if (aiDraft)
         for (const [k, i] of db.t.oversight)
-          if (i.tenantId === a.tenantId && i.kind === 'review' && i.status === 'pending' && i.resultRef === aiDraft.ref)
+          if (review(i) && i.status === 'pending') {
             db.t.oversight.set(k, { ...i, status: 'approved', decidedBy: f.person, decidedAt: at });
+            break;
+          }
       return Promise.resolve(true);
     },
     setLatePolicy(id, policy) {

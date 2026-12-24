@@ -39,8 +39,8 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 037_teacher_dev_plans.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 038_phase3_r1.sql and the generated 090_policies.sql run, and run again (idempotent)')
     ok(psql("select count(*) from pg_indexes where schemaname = 'inst' and indexname in ('enrolments_class_current', 'shared_events_contract_order')") == ['2'], 'a class’s current members and a contract’s events in order have their indexes (029, S2-15)')
     ok(psql("select count(*) from pg_trigger where tgname = 'shared_events_forward' and not tgisinternal") == ['1'], 'a shared daily total is replaced only by a newer one (030, S2-18)')
     ok(psql("select string_agg(tgname, ',' order by tgname) from pg_trigger where tgrelid = 'inst.shared_events'::regclass and tgname like 'item_stats_mark%'") == ['item_stats_mark_batch'], 'new answers mark their scopes once per statement (032, R2-S2-11)')
@@ -541,10 +541,30 @@ try:
     psql(lp.format(id='lp_rls00001', cl="'cl_bclass1'", by='t'), 't')
     ok(psql("select count(*) from inst.lesson_plans", 't') == ['1'] and psql("select count(*) from inst.lesson_plans", 'b') == ['1'] and psql("select count(*) from inst.lesson_plans", 'z') == ['0'] and psql("select count(*) from inst.lesson_plans", 'a') == ['0'],
        'its teacher and the managers read a draft; its learners and another tenant do not')
-    ok(psql("update inst.lesson_plans set status = 'published', revision = revision + 1, published_at = 60 where id = 'lp_rls00001' returning published_by", 't') == ['t'], 'the person who publishes it is recorded by the database')
+    ok(psql("update inst.lesson_plans set status = 'published', revision = revision + 1, published_at = 60 where id = 'lp_rls00001'", 't', expect_error=True), 'S1-02: the API’s role writes no publishing time (038)')
+    ok(psql("update inst.lesson_plans set status = 'published', revision = revision + 1 where id = 'lp_rls00001' returning published_by || ':' || (published_at > 1700000000000 and updated_at = published_at)::text", 't') == ['t:true'], 'the person who publishes it, and when, are the database’s (038)')
     ok(psql("select count(*) from inst.lesson_plans where status = 'published'", 'z') == ['1'], 'once published, the class’s learner reads it')
     ok(psql("update inst.lesson_plans set title = 'x', revision = revision + 1 returning 1", 't', expect_error=True), 'a published plan is never changed')
     ok(psql("update inst.lesson_plans set title = 'x' returning 1", 'z') == [], 'a learner changes no plan')
+    # an AI draft's review (038; phase-3 review S1-02, S1-03, S1-11, S2-03): the mark is the plan's own ref; publishing
+    # settles that plan's own item and nothing else; a manager's rejection stops it; discarding settles it as rejected
+    lpa = ("insert into inst.lesson_plans (id, tenant_id, class_id, title, release, minutes, pedagogy, ai_ref, made_by, made_at, updated_at) "
+           "values ('{id}', 'tn_b', 'cl_bclass1', 'Graphs', '1.0.0', 45, '{{}}', '{ref}', 't', 50, 50)")
+    ok(psql(lpa.format(id='lp_rlsai0x1', ref='corr-X'), 't', expect_error=True) and psql(lpa.format(id='lp_rlsai0x1', ref='plan:lp_rlsai001'), 't', expect_error=True), 'S1-02: an AI mark is the plan’s own ref, never a call’s or another plan’s')
+    for pid in ('lp_rlsai001', 'lp_rlsai002', 'lp_rlsai003'): psql(lpa.format(id=pid, ref=f'plan:{pid}'), 't')
+    ov = "insert into inst.oversight_items (id, tenant_id, kind, operation, input_hash, requested_by, result_ref) values ('{id}', 'tn_b', 'review', '{op}', repeat('{h}', 64), '{by}', '{ref}')"
+    psql(ov.format(id='ov_rlsai01', op='plan.draft_with_ai', h='a', by='t', ref='plan:lp_rlsai001'))
+    psql(ov.format(id='ov_rlsai02', op='assign.draft_from_lesson', h='b', by='c', ref='plan:lp_rlsai001'))
+    psql(ov.format(id='ov_rlsai03', op='plan.draft_with_ai', h='c', by='t', ref='plan:lp_rlsai002'))
+    psql(ov.format(id='ov_rlsai04', op='plan.draft_with_ai', h='d', by='t', ref='plan:lp_rlsai003'))
+    psql("update inst.lesson_plans set status = 'published', revision = revision + 1 where id = 'lp_rlsai001'", 't')
+    ok(psql("select id || ':' || status || ':' || coalesce(decided_by, '-') from inst.oversight_items where id like 'ov_rlsai%' order by id") == ['ov_rlsai01:approved:t', 'ov_rlsai02:pending:-', 'ov_rlsai03:pending:-', 'ov_rlsai04:pending:-'], 'S1-02: publishing a draft settles its own review item, never another operation’s or another draft’s')
+    ok(psql("update inst.lesson_plans set ai_rejected = false, revision = revision + 1 where id = 'lp_rlsai002' returning 1", 't', expect_error=True), 'S1-03: the API’s role never marks or unmarks a rejection')
+    psql("update inst.oversight_items set status = 'rejected', decided_by = 'b', decided_at = now() where id = 'ov_rlsai03'", 'b')
+    ok(psql("select ai_rejected from inst.lesson_plans where id = 'lp_rlsai002'", 't') == ['t'], 'S1-03: a manager’s rejection in the queue marks the draft')
+    ok(psql("update inst.lesson_plans set status = 'published', revision = revision + 1 where id = 'lp_rlsai002' returning 1", 't', expect_error=True), 'S1-03: and the database never publishes it')
+    ok(psql("update inst.lesson_plans set status = 'discarded', revision = revision + 1 where id = 'lp_rlsai003' returning status", 't') == ['discarded'] and psql("select status || ':' || decided_by from inst.oversight_items where id = 'ov_rlsai04'") == ['rejected:t'], 'S1-11: discarding a draft settles its review item as rejected by that person')
+    ok(psql("update inst.lesson_plans set status = 'draft', revision = revision + 1 where id = 'lp_rlsai003' returning 1", 't', expect_error=True) and psql("select count(*) from inst.lesson_plans where id = 'lp_rlsai003'", 'z') == ['0'], 'a discarded plan never changes, and its learners never read it')
 
     # teacher development (034, docs/adr/062, 063): a rehearsal and a run are their teacher's alone — no manager, no other
     # teacher reads them; a run keeps its teacher and seed, only grows and ends once; only a manager sets the switch

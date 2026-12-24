@@ -26,7 +26,7 @@ const ok = (cond, what) => {
   const { defaultRegistry } = await src('contracts/operations/index.ts');
   const { createOperationBus } = await src('features/platform/application/operation-bus.ts');
   const { handleTenancyOperations } = await src('features/org/application/tenancy.ts');
-  const { handleAuditOperations, oversightGuard } = await src('features/compliance/application/audit.ts');
+  const { handleAuditOperations, oversightGuard, decideOversight } = await src('features/compliance/application/audit.ts');
   const { handleDpaOperations } = await src('features/compliance/application/dpa.ts');
   const { handleConsentOperations } = await src('features/identity/application/consent.ts');
   const { handleInvitationOperations } = await src('features/enrolment/application/invitations.ts');
@@ -131,7 +131,7 @@ const ok = (cond, what) => {
   ok(JSON.stringify(draft.plan.pedagogy.terms) === JSON.stringify({ technique: ['predict-observe-explain'] }), 'its terms, as checked');
   const uncovered = draft.findings.filter(f => f.severity === 'error').map(f => f.code);
   ok(uncovered.includes('dimension_missing') || uncovered.includes('dimension_value_uncovered'), `the lesson plan check comes with it: predict–observe–explain’s phases are not covered (${uncovered.join(', ')})`);
-  ok(draft.review.status === 'awaiting_approval' && draft.review.ref === drafted.value.receipt.correlationId, 'its review waits, naming the call it came from');
+  ok(draft.review.status === 'awaiting_approval' && draft.review.ref === `plan:${planId}` && draft.review.ref !== drafted.value.receipt.correlationId, 'its review waits, naming the draft’s own ref (made by the server, never the call’s correlation id: S1-02, S2-03)');
   const produced = await events('DraftProduced');
   ok(produced.length === 1 && drafted.value.receipt.events[0] === produced[0].id, 'DraftProduced');
   ok(!JSON.stringify(produced[0].data).includes('heavy ball') && produced[0].data.planId === planId, 'DraftProduced carries ids only');
@@ -198,6 +198,43 @@ const ok = (cond, what) => {
   // a person's own plan has no draft to review
   const own = await call('plan.create_lesson_plan', { tenantId, classId, title: 'Mine', minutes: 10 }, 't');
   ok(code(await call('plan.get_draft', { tenantId, planId: own.value.data.id }, 't')) === 'state.not_found', 'a person’s own plan is no AI draft');
+
+  /* 7 · one correlation id for a whole session (S2-03, S1-02): each draft keeps its own review, settled by itself only */
+  const waiting = async () => (await queue()).map(i => i.resultRef);
+  const before = await waiting();
+  const session = (op, input, asker) => bus.call(op, input, { principal: { id: asker, kind: 'agent', scopes: PERSON_SCOPES }, correlationId: 'session-fixed-1' });
+  const d1 = (await session('plan.draft_with_ai', { ...draftInput, phases: fixedPhases, title: 'Session 1' }, 't')).value.data;
+  const d2 = (await session('plan.draft_with_ai', { ...draftInput, phases: fixedPhases, title: 'Session 2' }, 't')).value.data;
+  ok(d1.review.ref !== d2.review.ref && (await waiting()).filter(r => !before.includes(r)).length === 2, 'two drafts in one session: two refs, two review items');
+  ok(code(await call('plan.publish_lesson_plan', { tenantId, planId: d1.plan.id, revision: d1.plan.revision }, 't')) === 'ok', 't publishes the first');
+  const still = (await queue()).filter(i => !before.includes(i.resultRef));
+  ok(still.length === 1 && still[0].resultRef === d2.review.ref, 'the second still waits in the queue');
+  ok((await call('plan.get_draft', { tenantId, planId: d2.plan.id }, 't')).value.data.review.queueItem === still[0].id, 'and its review names its queue item');
+
+  /* 8 · a manager rejects the second in the queue: it is never published (S1-03) */
+  const dec = await decideOversight({ transact: store.transact, now: clock, newId }, as('o', 'learner'), tenantId, still[0].id, 'rejected');
+  ok(dec.ok, 'the manager rejects it');
+  const rejected = (await call('plan.get_draft', { tenantId, planId: d2.plan.id }, 't')).value.data;
+  ok(rejected.review.status === 'rejected' && rejected.plan.aiRejected === true, 'its review says rejected');
+  const refusedPub = await call('plan.publish_lesson_plan', { tenantId, planId: d2.plan.id, revision: rejected.plan.revision }, 't');
+  ok(why(refusedPub) === 'ai_draft_rejected', 'a teacher cannot publish it');
+  const logged = await store.transact('o', tx => tx.audit.search(tenantId, { limit: 500 }));
+  ok(logged.some(e => e.action === 'plan.publish_lesson_plan' && e.outcome === 'denied' && e.reasons.includes('ai_draft_rejected')), 'the refusal is on record');
+  ok((await call('plan.get_lesson_plan', { tenantId, planId: d2.plan.id }, 'a')).ok === false, 'its learners never read it');
+
+  /* 9 · an abandoned draft is discarded by a person (S1-11): it leaves the lists, its review item is rejected by them */
+  const d3 = (await agent('plan.draft_with_ai', { ...draftInput, title: 'Abandoned' }, 't')).value.data;
+  ok((await waiting()).includes(d3.review.ref), 'an abandoned draft waits in the queue');
+  ok(why(await agent('plan.discard_draft', { tenantId, planId: d3.plan.id, revision: d3.plan.revision }, 't')) === 'person_discards', 'Claude does not discard it');
+  ok(why(await call('plan.discard_draft', { tenantId, planId: d3.plan.id, revision: d3.plan.revision }, 'a')) === 'not_allowed' || code(await call('plan.discard_draft', { tenantId, planId: d3.plan.id, revision: d3.plan.revision }, 'a')) === 'state.not_found', 'nor a learner');
+  const disc = await call('plan.discard_draft', { tenantId, planId: d3.plan.id, revision: d3.plan.revision }, 't');
+  ok(code(disc) === 'ok' && disc.value.data.status === 'discarded' && (await events('LessonPlanDiscarded')).length === 1, 't discards it (LessonPlanDiscarded)');
+  ok(!(await waiting()).includes(d3.review.ref) && (await waiting()).length === before.length, 'its review item is settled, nothing else');
+  const item3 = [...store.db.t.oversight.values()].find(i => i.resultRef === d3.review.ref);
+  ok(item3?.status === 'rejected' && item3.decidedBy === 't', 'as rejected, by t');
+  ok(!(await call('plan.list_lesson_plans', { tenantId }, 't')).value.data.plans.some(p => p.id === d3.plan.id), 'it leaves t’s plans');
+  ok((await call('plan.get_draft', { tenantId, planId: d3.plan.id }, 't')).value.data.review.status === 'discarded', 'its review says discarded');
+  ok(why(await call('plan.publish_lesson_plan', { tenantId, planId: d3.plan.id, revision: disc.value.data.revision }, 't')) === 'discarded', 'and it is never published');
 
   ok(nested === 0, `no catalogue unit of work opens inside a tenancy one (S1-01): ${nested}`);
   console.log(`draft_review: ${passes} passed, ${fails} failed`);

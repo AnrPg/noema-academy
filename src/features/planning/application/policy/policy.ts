@@ -345,7 +345,14 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
   });
 
   /** run the selector for a plan */
-  const decide = async (tx: TenancyTx, ctx: CallContext, action: string, input: PlanCall, may: typeof mayReadPolicy, cat: ReadCatalogue) => {
+  const decide = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    action: string,
+    input: PlanCall,
+    may: typeof mayReadPolicy,
+    cat: ReadCatalogue,
+  ) => {
     const r = await reading(tx, ctx, action, input, may, cat);
     if (r instanceof NoemaError) return r;
     const c = lookupOf(r.i);

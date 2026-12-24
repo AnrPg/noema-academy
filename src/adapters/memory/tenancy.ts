@@ -749,6 +749,12 @@ function oversightFor(db: { t: Tables }, person: string): OversightStore {
       const next: OversightItem = { ...i, status, decidedBy: person, decidedAt: at };
       if (!rowAllowed(p.updateCheck ?? p.update, row(next), f)) return Promise.resolve(false);
       db.t.oversight.set(id, next);
+      // a manager's rejection of an AI lesson plan's review: the draft is never published (inst.oversight_rejects_plan of
+      // 038_phase3_r1.sql, phase-3 review S1-03)
+      if (status === 'rejected' && i.kind === 'review' && i.operation === 'plan.draft_with_ai')
+        for (const [k, pl] of db.t.lessonPlans)
+          if (pl.tenantId === i.tenantId && pl.aiRef === i.resultRef && pl.status === 'draft')
+            db.t.lessonPlans.set(k, { ...pl, aiRejected: true });
       return Promise.resolve(true);
     },
     pending(tenantId) {

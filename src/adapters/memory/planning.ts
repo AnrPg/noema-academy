@@ -9,7 +9,9 @@ import type { OversightItem } from '../../contracts/audit.ts';
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import type { ClassSpace } from '../../contracts/classroom.ts';
 import type { Reteach } from '../../contracts/insight.ts';
+import { NoemaError } from '../../kernel/errors.ts';
 import {
+  draftRefOf,
   FRAMEWORK_ID_PATTERN,
   LESSON_PLAN_ID_PATTERN,
   OUTCOME_ID_PATTERN,
@@ -47,6 +49,21 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
   const seen = (p: LessonPlan | undefined): p is LessonPlan => !!p && rowAllowed(pp.select, prow(p), f);
   const changeable = (p: LessonPlan | undefined): p is LessonPlan =>
     seen(p) && pp.update !== undefined && rowAllowed(pp.update, prow(p), f) && p.status === 'draft';
+  /** the pending review item of this plan's drafting call, and only that one, settled by the person (038) */
+  const settle = (p: LessonPlan, status: 'approved' | 'rejected', at: number): void => {
+    if (p.aiRef === null) return;
+    for (const [k, i] of db.t.oversight)
+      if (
+        i.tenantId === p.tenantId &&
+        i.kind === 'review' &&
+        i.operation === 'plan.draft_with_ai' &&
+        i.status === 'pending' &&
+        i.resultRef === p.aiRef
+      ) {
+        db.t.oversight.set(k, { ...i, status, decidedBy: f.person, decidedAt: at });
+        return;
+      }
+  };
   const outcomeIn = (tenantId: string, id: string): boolean => db.t.learningOutcomes.some(o => o.tenantId === tenantId && o.id === id);
 
   const outcomeProblem = (o: LearningOutcome, among: readonly LearningOutcome[]): string | null => {
@@ -156,8 +173,10 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
     },
     createPlan(p) {
       if (!ok(LESSON_PLAN_ID_PATTERN, p.id)) return fails(`bad plan id ${p.id}`);
-      // made a draft at revision 1, published by no one (the trigger)
-      const made: LessonPlan = { ...p, status: 'draft', revision: 1, publishedBy: null, publishedAt: null };
+      // an AI mark is the plan's own draft ref (038: never another plan's or another item's)
+      if (p.aiRef !== null && p.aiRef !== draftRefOf(p.id)) return fails('an AI mark is the plan’s own draft ref');
+      // made a draft at revision 1, published by no one, not rejected (the trigger)
+      const made: LessonPlan = { ...p, status: 'draft', aiRejected: false, revision: 1, publishedBy: null, publishedAt: null };
       if (!rowAllowed(pp.insert, prow(made), f)) return refused('this plan');
       if (db.t.lessonPlans.has(p.id)) return fails(`plan ${p.id} exists`);
       if (p.classId !== null) {
@@ -183,7 +202,7 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
             p =>
               p.tenantId === tenantId &&
               (q.classId === undefined || p.classId === q.classId) &&
-              (q.status === undefined || p.status === q.status) &&
+              (q.status === undefined ? p.status !== 'discarded' : p.status === q.status) &&
               seen(p),
           )
           .sort((a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : 1))
@@ -194,8 +213,10 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
       const old = db.t.lessonPlans.get(p.id);
       if (!changeable(old) || old.revision !== expectedRevision) return Promise.resolve(false);
       if (old.aiRef !== null && p.aiRef !== old.aiRef) return fails('what AI wrote into a plan stays named');
+      if (p.aiRef !== null && p.aiRef !== draftRefOf(p.id)) return fails('an AI mark is the plan’s own draft ref');
       db.t.lessonPlans.set(p.id, {
         ...p,
+        aiRejected: old.aiRejected,
         tenantId: old.tenantId,
         classId: old.classId,
         reteachId: old.reteachId,
@@ -211,6 +232,13 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
     publishPlan(id, at, expectedRevision) {
       const old = db.t.lessonPlans.get(id);
       if (!changeable(old) || old.revision !== expectedRevision) return Promise.resolve(false);
+      // a manager rejected this AI draft: never published (038_phase3_r1.sql, phase-3 review S1-03)
+      if (old.aiRejected)
+        return Promise.reject(
+          new NoemaError('input.constraint', 'a manager rejected this AI draft: it is not published', {
+            params: { rule: 'ai_draft_rejected' },
+          }),
+        );
       db.t.lessonPlans.set(id, {
         ...old,
         status: 'published',
@@ -220,11 +248,16 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
         revision: old.revision + 1,
       });
       // an AI draft: publishing it is the person's approval, which settles the review item its drafting call left
-      // (the trigger inst.lesson_plan_ai_settle of 033_lesson_plans.sql; docs/adr/061)
-      if (old.aiRef !== null)
-        for (const [k, i] of db.t.oversight)
-          if (i.tenantId === old.tenantId && i.kind === 'review' && i.status === 'pending' && i.resultRef === old.aiRef)
-            db.t.oversight.set(k, { ...i, status: 'approved', decidedBy: f.person, decidedAt: at });
+      // (the trigger inst.lesson_plan_ai_settle of 038_phase3_r1.sql; docs/adr/061)
+      settle(old, 'approved', at);
+      return Promise.resolve(true);
+    },
+    discardPlan(id, at, expectedRevision) {
+      const old = db.t.lessonPlans.get(id);
+      if (!changeable(old) || old.revision !== expectedRevision) return Promise.resolve(false);
+      db.t.lessonPlans.set(id, { ...old, status: 'discarded', updatedAt: at, revision: old.revision + 1 });
+      // an AI draft discarded: its review item is settled as rejected by the person (038_phase3_r1.sql)
+      settle(old, 'rejected', at);
       return Promise.resolve(true);
     },
   };

@@ -53,6 +53,12 @@ export interface HandlerOutput<T = unknown> {
    * emits no event; the bus then answers the reason `noop` instead of invariant.failed (phase-2 review R2-S1-11).
    */
   readonly noop?: boolean;
+  /**
+   * The ref of what the call produced, made by the server (a draft's: docs/adr/041, 061), for the review item human
+   * oversight leaves (docs/adr/024). Without one the item names the call's correlation id, which the client may choose:
+   * nothing is ever settled by that (phase-3 review S1-02).
+   */
+  readonly oversightRef?: string;
 }
 export type OperationHandler = (input: never, ctx: CallContext) => AsyncResult<HandlerOutput>;
 
@@ -74,7 +80,8 @@ const holds = (scopes: readonly string[], need: string): boolean =>
 export interface CallGuard {
   /** An error stops the call with it (it is not kept as the key's answer). */
   before(d: OperationDescriptor, input: unknown, ctx: CallContext): AsyncResult<void>;
-  after(d: OperationDescriptor, input: unknown, ctx: CallContext, result: OperationResult): Promise<void>;
+  /** `ref`: the handler's oversightRef (HandlerOutput), the ref a review item names. */
+  after(d: OperationDescriptor, input: unknown, ctx: CallContext, result: OperationResult, ref?: string): Promise<void>;
   /** The call was let through but its handler failed (an error, or a throw): undo what `before` spent. Never fails the call. */
   failed?(d: OperationDescriptor, input: unknown, ctx: CallContext, error: NoemaError): Promise<void>;
 }
@@ -195,7 +202,7 @@ export function createOperationBus(deps: {
         if (deps.guard) {
           // the handler's change is committed: a failing after-step must not answer an error for it
           try {
-            await deps.guard.after(d, input, ctx, result);
+            await deps.guard.after(d, input, ctx, result, out.value.oversightRef);
           } catch {
             return ok(Object.freeze({ ...result, warnings: [...result.warnings, { code: 'oversight.not_recorded' }] }));
           }

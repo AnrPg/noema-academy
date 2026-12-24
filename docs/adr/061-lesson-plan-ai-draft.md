@@ -23,16 +23,33 @@ structure is decided by fixed rules. Lesson plans (ADR 060) already refuse an ag
   locked or outside a restricted axis is refused with the same rule codes (a variant stays a person's declaration);
   the template's own terms proposed again are accepted. The lesson plan check (ADR 060) is answered with the draft.
   Event `DraftProduced` (ids only). The texts are kept as written; the server writes none.
-- **A proposal, marked:** the plan is a draft whose `aiRef` is the drafting call's correlation id, the id the oversight
-  guard's review item names. The mark is never taken off (033's trigger); a person's edits keep it. A person who calls
-  `plan.draft_with_ai` (a screen that asks Claude) gets a marked draft too, without a queue item.
+- **A proposal, marked:** the plan is a draft whose `aiRef` is its own draft ref, `plan:<plan id>` (`draftRefOf`), made by
+  the server; the handler hands it to the oversight guard (`HandlerOutput.oversightRef`), so the review item names the
+  same ref. Never the call's correlation id: the client chooses that (`X-Correlation-Id`), and an agent that kept one
+  for a session gave several drafts, and other operations' items, the same ref (phase-3 review S1-02, S2-03). The
+  database holds every mark to the plan's own ref (`lesson_plans_ai_ref_own`, 038). The mark is never taken off (the
+  trigger); a person's edits keep it. A person who calls `plan.draft_with_ai` (a screen that asks Claude) gets a marked
+  draft too, without a queue item. Only `plan.draft_with_ai` leaves a review item: a plan an agent made or changed with
+  `plan.create_lesson_plan` or `plan.update_lesson_plan` is marked the same way and still waits for a person's
+  publishing, but has no item in the queue (phase-3 review S1-11).
 - **Approval is a person's publishing:** `plan.publish_lesson_plan` refuses an agent or a service (`person_publishes`,
   audited) and a plan whose check has errors (`check_failed`); a person who publishes a marked plan approves it — the
-  database names them (`published_by` from the session's person) and settles the pending review item whose
-  `result_ref` is the plan's `aiRef` (`inst.lesson_plan_ai_settle`, owner's rights, as `018_ai_draft.sql`; the memory
-  adapter alike); the audit entry says `ai_draft_approved`. A class's learners read a plan only once it is published.
-- **`plan.get_draft`** (query): the draft, its check and its review — `awaiting_approval` (with the queue item when the
-  caller sees it) or `approved` (by whom, when) — for its author, the teachers of its class and the managers; never a
+  database names them (`published_by` from the session's person, `published_at` from its clock: the API's role writes
+  neither) and settles the pending review item of `plan.draft_with_ai` whose `result_ref` is the plan's `aiRef`, that
+  one only (`inst.lesson_plan_ai_settle`, owner's rights, as `018_ai_draft.sql`; the memory adapter alike); the audit
+  entry says `ai_draft_approved`. A class's learners read a plan only once it is published. A class's plan is published
+  (and changed) by a teacher of the class now or a manager, its author only while they teach it (phase-3 review S1-10).
+- **A manager's rejection stops the draft (phase-3 review S1-03):** rejecting the review item in the oversight queue
+  marks the plan (`aiRejected`, by the trigger `inst.oversight_rejects_plan`, owner's rights; the memory adapter alike);
+  `plan.publish_lesson_plan` refuses it (`ai_draft_rejected`, audited as denied) and so does the database. A person's
+  edit does not take the mark off: the draft is discarded and, if wanted, drafted again.
+- **`plan.discard_draft` (phase-3 review S1-11):** its author (while they may change it) or a manager discards a draft
+  from the revision read: status `discarded`, never published, out of the lists of plans unless asked for (it stays as
+  a record). Discarding an AI draft settles its pending review item as rejected by that person, so abandoned drafts do
+  not wait in the managers' queue for ever. A person's decision: an agent's call is refused (`person_discards`). Event
+  `LessonPlanDiscarded` (ids only).
+- **`plan.get_draft`** (query, 1.1.0): the draft, its check and its review — `awaiting_approval` (with the queue item
+  when the caller sees it), `approved` (by whom, when), `rejected` (a manager rejected it) or `discarded` — for its author, the teachers of its class and the managers; never a
   learner; a plan without the mark is no draft (`state.not_found`).
 - **No new table:** a draft is a lesson plan with its mark; the review is the oversight queue's item and the plan's
   publishing. No DecisionRecord of ADR 024 is made: those record a learning agent's choices on the learner's device;

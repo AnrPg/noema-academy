@@ -122,8 +122,9 @@ interface PlanRow {
   outcomes: string[];
   phases: PlanPhase[];
   pedagogy: PlanPedagogy;
-  status: 'draft' | 'published';
+  status: LessonPlan['status'];
   ai_ref: string | null;
+  ai_rejected: boolean;
   made_by: string;
   made_at: Num;
   updated_at: Num;
@@ -132,7 +133,7 @@ interface PlanRow {
   published_at: Num | null;
 }
 const PLAN =
-  'id, tenant_id, class_id, reteach_id, title, subject, release, minutes, outcomes, phases, pedagogy, status, ai_ref, made_by, made_at, updated_at, revision, published_by, published_at';
+  'id, tenant_id, class_id, reteach_id, title, subject, release, minutes, outcomes, phases, pedagogy, status, ai_ref, ai_rejected, made_by, made_at, updated_at, revision, published_by, published_at';
 const planOf = (r: PlanRow): LessonPlan => ({
   id: r.id,
   tenantId: r.tenant_id,
@@ -147,6 +148,7 @@ const planOf = (r: PlanRow): LessonPlan => ({
   pedagogy: r.pedagogy,
   status: r.status,
   aiRef: r.ai_ref,
+  aiRejected: r.ai_rejected,
   madeBy: r.made_by,
   madeAt: Number(r.made_at),
   updatedAt: Number(r.updated_at),
@@ -224,7 +226,7 @@ export function pgPlanningStore(tx: SqlClient): LessonPlanStore {
     async createPlan(p) {
       await tx.query(
         `insert into inst.lesson_plans (${PLAN})
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9::text[], ($10::text)::jsonb, ($11::text)::jsonb, 'draft', $12, $13, $14, $15, 1, null, null)`,
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9::text[], ($10::text)::jsonb, ($11::text)::jsonb, 'draft', $12, false, $13, $14, $15, 1, null, null)`,
         [
           p.id,
           p.tenantId,
@@ -251,7 +253,8 @@ export function pgPlanningStore(tx: SqlClient): LessonPlanStore {
     async plans(tenantId, q) {
       const rows = await tx.query<PlanRow>(
         `select ${PLAN} from inst.lesson_plans
-          where tenant_id = $1 and ($2::text is null or class_id = $2) and ($3::text is null or status = $3)
+          where tenant_id = $1 and ($2::text is null or class_id = $2)
+            and (case when $3::text is null then status <> 'discarded' else status = $3 end)
           order by updated_at desc, id collate "C" limit $4`,
         [tenantId, q.classId ?? null, q.status ?? null, q.limit],
       );
@@ -279,9 +282,18 @@ export function pgPlanningStore(tx: SqlClient): LessonPlanStore {
       );
       return rows.length === 1;
     },
-    async publishPlan(id, at, expectedRevision) {
+    async publishPlan(id, _at, expectedRevision) {
+      // who and when are the database's (the session's person, its clock: 038_phase3_r1.sql), never the API's values
       const rows = await tx.query<{ id: string }>(
-        `update inst.lesson_plans set status = 'published', published_at = $2, updated_at = $2, revision = revision + 1
+        `update inst.lesson_plans set status = 'published', revision = revision + 1
+          where id = $1 and status = 'draft' and revision = $2 returning id`,
+        [id, expectedRevision],
+      );
+      return rows.length === 1;
+    },
+    async discardPlan(id, at, expectedRevision) {
+      const rows = await tx.query<{ id: string }>(
+        `update inst.lesson_plans set status = 'discarded', updated_at = $2, revision = revision + 1
           where id = $1 and status = 'draft' and revision = $3 returning id`,
         [id, at, expectedRevision],
       );

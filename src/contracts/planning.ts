@@ -139,8 +139,19 @@ export interface PlanPedagogy {
   readonly variants: readonly PedagogyVariant[];
 }
 
-export const PLAN_STATUSES = ['draft', 'published'] as const;
+/** a draft changes; it is published once (learners read it) or discarded (nobody publishes it, it stays as a record) */
+export const PLAN_STATUSES = ['draft', 'published', 'discarded'] as const;
 export type PlanStatus = (typeof PLAN_STATUSES)[number];
+/** where an AI draft's review stands (plan.get_draft, docs/adr/061) */
+export const REVIEW_STATUSES = ['awaiting_approval', 'approved', 'rejected', 'discarded'] as const;
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
+
+/**
+ * The ref an AI-marked plan carries and its review item names (docs/adr/061): made by the server from the plan's own id,
+ * never from the call (a client's correlation id named other people's items: phase-3 review S1-02, S2-03), so a plan's
+ * publishing or discarding can settle only its own item.
+ */
+export const draftRefOf = (planId: string): string => `plan:${planId}`;
 
 export interface LessonPlan {
   readonly id: string;
@@ -159,8 +170,10 @@ export interface LessonPlan {
   readonly phases: readonly PlanPhase[];
   readonly pedagogy: PlanPedagogy;
   readonly status: PlanStatus;
-  /** what AI wrote into it: the ref of the drafting call (docs/adr/061); null: only people */
+  /** what AI wrote into it: its draft ref, always draftRefOf(id), the ref its review item names (docs/adr/061); null: only people */
   readonly aiRef: string | null;
+  /** a manager rejected the review item of this AI draft in the oversight queue: it is never published (docs/adr/061) */
+  readonly aiRejected: boolean;
   readonly madeBy: string;
   readonly madeAt: number;
   readonly updatedAt: number;

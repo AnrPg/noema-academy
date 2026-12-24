@@ -19,7 +19,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Operation registry](ops.md) | 2 |
 | [Organisations](org.md) | 6 |
 | [pedagogy](pedagogy.md) | 14 |
-| [plan](plan.md) | 22 |
+| [plan](plan.md) | 23 |
 | [Platform](platform.md) | 5 |
 | [report](report.md) | 5 |
 | [tdev](tdev.md) | 11 |

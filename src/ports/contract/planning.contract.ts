@@ -5,6 +5,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { draftRefOf } from '../../contracts/planning.ts';
 import type { LearningOutcome, LessonPlan, OutcomeFramework, OutcomeMap } from '../../contracts/planning.ts';
 import type { TenancyFactory } from './tenancy.contract.ts';
 import { T0, TN, assignmentSchool } from './assignments.contract.ts';
@@ -61,6 +62,7 @@ export const samplePlan = (id: string, by: string, over: Partial<LessonPlan> = {
   pedagogy: { terms: { technique: ['predict-observe-explain'] }, template: null, variants: [] },
   status: 'draft',
   aiRef: null,
+  aiRejected: false,
   madeBy: by,
   madeAt: T0 + 30,
   updatedAt: T0 + 30,
@@ -228,46 +230,119 @@ export function planningContract(name: string, make: TenancyFactory): void {
       const published = await run('l', tx => tx.plans.plan('lp_tplan001'));
       assert.equal(published?.status, 'published', 'its learners read it now');
       assert.equal(published.publishedBy, 'o');
-      assert.equal(published.publishedAt, T0 + 60);
+      // the time is the database's own clock in Postgres (038), never earlier than the API's
+      assert.ok((published.publishedAt ?? 0) >= T0 + 60);
       assert.equal(published.revision, 3);
       assert.equal(await run('m', tx => tx.plans.plan('lp_tplan001')), null, 'not another class’s learner');
       assert.equal(await run('o', tx => tx.plans.publishPlan('lp_tplan001', T0 + 70, 3)), false, 'once');
       assert.equal(await run('t', tx => tx.plans.savePlan({ ...changed, title: 'Later' }, 3)), false, 'never changed');
     });
 
-    test('what AI wrote into a plan stays named', async () => {
+    test('what AI wrote into a plan stays named, by its own ref only (S1-02)', async () => {
       const run = await assignmentSchool(make);
-      await run('t', tx => tx.plans.createPlan(samplePlan('lp_aiplan01', 't', { aiRef: 'corr-ai-1' })));
+      await assert.rejects(
+        run('t', tx => tx.plans.createPlan(samplePlan('lp_aiplan02', 't', { aiRef: 'corr-ai-1' }))),
+        'never a call’s ref',
+      );
+      await assert.rejects(
+        run('t', tx => tx.plans.createPlan(samplePlan('lp_aiplan02', 't', { aiRef: draftRefOf('lp_aiplan01') }))),
+        'nor another plan’s',
+      );
+      await run('t', tx => tx.plans.createPlan(samplePlan('lp_aiplan01', 't', { aiRef: draftRefOf('lp_aiplan01') })));
       await assert.rejects(run('t', tx => tx.plans.savePlan(samplePlan('lp_aiplan01', 't', { aiRef: null }), 1)));
-      assert.equal((await run('t', tx => tx.plans.plan('lp_aiplan01')))?.aiRef, 'corr-ai-1');
+      assert.equal((await run('t', tx => tx.plans.plan('lp_aiplan01')))?.aiRef, 'plan:lp_aiplan01');
+      // a person's plan an agent writes into is marked with its own ref
+      await run('t', tx => tx.plans.createPlan(samplePlan('lp_aiplan03', 't')));
+      await assert.rejects(run('t', tx => tx.plans.savePlan(samplePlan('lp_aiplan03', 't', { aiRef: 'plan:lp_aiplan01' }), 1)));
+      assert.equal(await run('t', tx => tx.plans.savePlan(samplePlan('lp_aiplan03', 't', { aiRef: draftRefOf('lp_aiplan03') }), 1)), true);
     });
 
-    test('an AI draft: publishing it names the person and settles the review item its drafting call left', async () => {
+    const review = (id: string, ref: string, operation = 'plan.draft_with_ai', by = 't') => ({
+      id,
+      tenantId: TN,
+      kind: 'review' as const,
+      operation,
+      inputHash: id
+        .slice(-1)
+        .repeat(64)
+        .replace(/[^0-9a-f]/g, 'c'),
+      requestedBy: by,
+      status: 'pending' as const,
+      decidedBy: null,
+      createdAt: T0,
+      decidedAt: null,
+      resultRef: ref,
+    });
+
+    test('an AI draft: publishing it names the person and settles its own review item, and only that one (S1-02)', async () => {
       const run = await assignmentSchool(make);
-      const ref = 'corr_plandraft1';
+      const ref = draftRefOf('lp_aidraft01');
       await run('t', tx => tx.plans.createPlan(samplePlan('lp_aidraft01', 't', { aiRef: ref })));
-      await run('t', tx =>
-        tx.oversight.enqueue({
-          id: 'ov_plandraft1',
-          tenantId: TN,
-          kind: 'review',
-          operation: 'plan.draft_with_ai',
-          inputHash: 'c'.repeat(64),
-          requestedBy: 't',
-          status: 'pending',
-          decidedBy: null,
-          createdAt: T0,
-          decidedAt: null,
-          resultRef: ref,
-        }),
-      );
-      assert.deepEqual(
-        (await run('o', tx => tx.oversight.pending(TN))).map(i => i.id),
-        ['ov_plandraft1'],
-      );
+      await run('t', tx => tx.oversight.enqueue(review('ov_plandraft1', ref)));
+      // another operation's item that names the same text is never this draft's
+      await run('t', tx => tx.oversight.enqueue(review('ov_assigndr1', ref, 'assign.draft_from_lesson')));
+      assert.deepEqual((await run('o', tx => tx.oversight.pending(TN))).map(i => i.id).sort(), ['ov_assigndr1', 'ov_plandraft1']);
       assert.equal(await run('t', tx => tx.plans.publishPlan('lp_aidraft01', T0 + 50, 1)), true);
       assert.equal((await run('t', tx => tx.plans.plan('lp_aidraft01')))?.publishedBy, 't');
-      assert.deepEqual(await run('o', tx => tx.oversight.pending(TN)), [], 'the review item is settled');
+      assert.deepEqual(
+        (await run('o', tx => tx.oversight.pending(TN))).map(i => i.id),
+        ['ov_assigndr1'],
+        'its own review item is settled, nothing else',
+      );
+    });
+
+    test('a manager’s rejection of an AI draft’s review stops it: never published (S1-03)', async () => {
+      const run = await assignmentSchool(make);
+      const ref = draftRefOf('lp_airejct01');
+      await run('t', tx => tx.plans.createPlan(samplePlan('lp_airejct01', 't', { aiRef: ref })));
+      await run('t', tx => tx.oversight.enqueue(review('ov_planrejct1', ref)));
+      assert.equal(await run('o', tx => tx.oversight.decide(TN, 'ov_planrejct1', 'rejected', T0 + 40)), true);
+      const marked = await run('t', tx => tx.plans.plan('lp_airejct01'));
+      assert.equal(marked?.aiRejected, true, 'the draft says so');
+      assert.equal(marked.revision, 1);
+      await assert.rejects(
+        run('t', tx => tx.plans.publishPlan('lp_airejct01', T0 + 50, 1)),
+        'and is never published',
+      );
+      assert.equal((await run('t', tx => tx.plans.plan('lp_airejct01')))?.status, 'draft');
+      await run('t', tx => tx.plans.savePlan({ ...samplePlan('lp_airejct01', 't', { aiRef: ref }), aiRejected: false }, 1));
+      assert.equal((await run('t', tx => tx.plans.plan('lp_airejct01')))?.aiRejected, true, 'an edit never takes the rejection off');
+    });
+
+    test('a draft is discarded once: it leaves the lists, its review item is rejected by that person (S1-11)', async () => {
+      const run = await assignmentSchool(make);
+      const ref = draftRefOf('lp_aidisc001');
+      await run('t', tx => tx.plans.createPlan(samplePlan('lp_aidisc001', 't', { aiRef: ref })));
+      await run('t', tx => tx.oversight.enqueue(review('ov_plandisc1', ref)));
+      assert.equal(await run('l', tx => tx.plans.discardPlan('lp_aidisc001', T0 + 50, 1)), false, 'not a learner');
+      assert.equal(await run('t', tx => tx.plans.discardPlan('lp_aidisc001', T0 + 50, 2)), false, 'a stale revision');
+      assert.equal(await run('t', tx => tx.plans.discardPlan('lp_aidisc001', T0 + 50, 1)), true);
+      const gone = await run('t', tx => tx.plans.plan('lp_aidisc001'));
+      assert.equal(gone?.status, 'discarded');
+      assert.equal(gone.revision, 2);
+      assert.deepEqual(await run('o', tx => tx.oversight.pending(TN)), [], 'its review item is settled');
+      assert.deepEqual(await run('o', tx => tx.plans.plans(TN, { limit: 10 })), [], 'it leaves the lists');
+      assert.deepEqual(
+        (await run('o', tx => tx.plans.plans(TN, { status: 'discarded', limit: 10 }))).map(p => p.id),
+        ['lp_aidisc001'],
+        'unless asked for',
+      );
+      assert.equal(await run('t', tx => tx.plans.publishPlan('lp_aidisc001', T0 + 60, 2)), false, 'never published');
+      assert.equal(await run('t', tx => tx.plans.discardPlan('lp_aidisc001', T0 + 60, 2)), false, 'discarded once');
+      assert.equal(await run('l', tx => tx.plans.plan('lp_aidisc001')), null, 'its learners never read it');
+    });
+
+    test('a class’s plan is changed by those who teach the class now; its author only while they do (S1-10)', async () => {
+      const run = await assignmentSchool(make);
+      // u, an admin for a while, drafts a plan for t's class; once u is a teacher of another class only, it is not theirs
+      await run('o', tx => tx.tenancy.setRoles(TN, 'u', ['admin', 'teacher'], T0 + 2));
+      await run('u', tx => tx.plans.createPlan(samplePlan('lp_s110aaa1', 'u')));
+      await run('o', tx => tx.tenancy.setRoles(TN, 'u', ['teacher'], T0 + 3));
+      await run('u', tx => tx.plans.createPlan(samplePlan('lp_s110bbb1', 'u', { classId: null })));
+      assert.equal(await run('u', tx => tx.plans.savePlan(samplePlan('lp_s110aaa1', 'u'), 1)), false, 'its author, no longer teaching it');
+      assert.equal(await run('u', tx => tx.plans.publishPlan('lp_s110aaa1', T0 + 50, 1)), false, 'nor publishes it');
+      assert.equal(await run('t', tx => tx.plans.savePlan(samplePlan('lp_s110aaa1', 'u', { title: 'By t' }), 1)), true, 'a teacher of it');
+      assert.equal(await run('u', tx => tx.plans.publishPlan('lp_s110bbb1', T0 + 50, 1)), true, 'a plan for no class: its author');
     });
   });
 }

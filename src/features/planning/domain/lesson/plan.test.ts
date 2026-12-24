@@ -37,6 +37,7 @@ const plan = (over: Partial<LessonPlan> = {}): LessonPlan => ({
   pedagogy: { terms: { technique: ['predict-observe-explain'] }, template: null, variants: [] },
   status: 'draft',
   aiRef: null,
+  aiRejected: false,
   madeBy: 't',
   madeAt: 0,
   updatedAt: 0,
