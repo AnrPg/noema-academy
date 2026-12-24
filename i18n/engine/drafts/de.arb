@@ -2123,5 +2123,18 @@
   "engine.workshop.ex.sqlSub.line": "Eine Abfrage in einer Abfrage",
   "engine.act.code.openWorkshop": "In der Werkstatt öffnen",
   "engine.act.code.openWorkshopTip": "Eine Kopie dieser Dateien in der Code-Werkstatt öffnen, wo du alles ausprobieren kannst",
-  "engine.act.code.debug.framesHidden": "Nicht gezeigte Aufrufe: {n}"
+  "engine.act.code.debug.framesHidden": "Nicht gezeigte Aufrufe: {n}",
+  "engine.act.tool.where": "Wo Sie arbeiten",
+  "engine.act.tool.env.localstack": "Auf diesem Computer (LocalStack, kostenlos)",
+  "engine.act.tool.env.real": "In meinem eigenen Konto (kann Geld kosten)",
+  "engine.act.tool.env.freeAccount": "In meinem kostenlosen Konto",
+  "engine.act.tool.hint": "Hinweis",
+  "engine.act.tool.check": "Meine Arbeit prüfen",
+  "engine.act.tool.needsAccount": "Dieser Schritt braucht Ihr eigenes Konto.",
+  "engine.act.tool.held": "{n} von {total} Prüfungen erfüllt",
+  "engine.act.tool.cannotCheck": "Noema konnte Ihre Arbeit diesmal nicht prüfen. Versuchen Sie es erneut.",
+  "engine.act.tool.noTools": "Werkzeugaufgaben sind hier nicht verfügbar.",
+  "engine.act.tool.unreachable": "Das Werkzeug hat nicht geantwortet. Läuft LocalStack?",
+  "engine.act.tool.denied": "Das Werkzeug hat den Blick auf Ihre Arbeit verweigert. Prüfen Sie die Rechte Ihres Kontos.",
+  "engine.act.tool.credentialMissing": "Verknüpfen Sie zuerst Ihr Konto."
 }

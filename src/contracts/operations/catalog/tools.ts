@@ -1,0 +1,123 @@
+/**
+ * A tool task's check in the learner's own account (docs/adr/057, docs/TOOL_TASKS.md §7), context C13 (learning), on the
+ * server (noema-api). The device observes LocalStack itself; a real or free account answers only to the learner's own key,
+ * and AWS's APIs answer no browser, so that check goes through our API: the key travels in the call's credential header
+ * (Noema-Tool-Credential), never in the input, and is used for that one call only — not kept with the idempotency receipt,
+ * not logged, not stored. The answer is the same report the device's engine gives; the event names ids and counts only.
+ */
+import { command } from '../define.ts';
+import { arr, bool, int, num, obj, oneOf, str } from '../schemas.ts';
+import type { OperationDescriptor } from '../descriptor.ts';
+import { ASSERTION_OPS, TOOL_LIM } from '../../tool-task.ts';
+
+/** the operations that take the learner's tool credential (the HTTP adapter refuses the header on any other) */
+export const TOOL_CREDENTIAL_OPERATIONS: ReadonlySet<string> = new Set(['learn.check_tool_task']);
+
+const ID = str({ pattern: '^[a-z0-9][a-z0-9-]{1,60}$' });
+const assertion = obj(
+  {
+    id: str({ pattern: '^[a-z][a-z0-9-]{0,40}$' }),
+    label: str({ maxLength: 64 }),
+    weight: num({ minimum: 0 }),
+    path: str({ minLength: 1, maxLength: TOOL_LIM.path }),
+    op: oneOf(ASSERTION_OPS),
+    value: { description: 'equals, includes: a JSON value' },
+    pattern: str({ maxLength: TOOL_LIM.pattern }),
+    min: num(),
+    max: num(),
+    quantifier: oneOf(['all', 'any']),
+  },
+  ['id', 'path', 'op'],
+);
+const result = obj(
+  { id: str(), label: { type: ['string', 'null'] }, ok: bool(), weight: num(), found: int({ minimum: 0 }), got: str({ maxLength: 200 }) },
+  ['id', 'label', 'ok', 'weight', 'found'],
+);
+
+export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
+  command({
+    name: 'learn.check_tool_task',
+    context: 'C13',
+    summary:
+      'Check a tool task in the learner’s own account (AWS…): observe the tool with the learner’s key and grade the task’s assertions.',
+    description:
+      'The key comes in the Noema-Tool-Credential header (base64url of {kind, id, secret, session?}), for this call only: it is not part of the input, not kept with the idempotency receipt, not logged and not stored. The server reaches only the tool’s own hosts (TOOL_CATALOG apiHosts) in a checked region. LocalStack is checked on the device, not here.',
+    audiences: ['learner'],
+    runs: 'server',
+    mcp: false,
+    input: obj(
+      {
+        activityId: ID,
+        subject: str({ maxLength: 200 }),
+        tenantId: str({
+          pattern: '^tn_[A-Za-z0-9_-]{6,64}$',
+          description: 'the institution the task was given in (its audit log records the check)',
+        }),
+        tool: str({ pattern: '^[a-z][a-z0-9-]{0,30}@[1-9][0-9]{0,2}$' }),
+        environment: oneOf(['real', 'free-account']),
+        region: str({ pattern: '^[a-z]{2}(-[a-z]+)+-\\d{1,2}$' }),
+        assertions: arr(assertion, { minItems: 1, maxItems: TOOL_LIM.assertions }),
+        hintsUsed: int({ minimum: 0, maximum: 100 }),
+        pass: num({ minimum: 0, maximum: 1 }),
+      },
+      ['activityId', 'tool', 'environment', 'assertions', 'hintsUsed'],
+    ),
+    output: obj(
+      {
+        score: num({ minimum: 0, maximum: 1 }),
+        passed: bool(),
+        detail: str({ maxLength: 500 }),
+        results: arr(result),
+        observedAt: str(),
+        partial: arr(obj({ key: str(), code: str() }, ['key', 'code'])),
+      },
+      ['score', 'passed', 'detail', 'results', 'observedAt'],
+    ),
+    errors: [
+      'tool.credential_missing',
+      'tool.denied',
+      'tool.unreachable',
+      'plugin.unknown',
+      'input.constraint',
+      'dependency.unavailable',
+      'rate.limited',
+    ],
+    emits: ['ToolTaskChecked'],
+    idempotent: true,
+    timeoutMs: 30_000,
+    costClass: 'medium',
+    examples: [
+      {
+        title: 'A versioned bucket in the learner’s own account',
+        audience: 'learner',
+        input: {
+          activityId: 's3-versioning',
+          tool: 'aws@1',
+          environment: 'real',
+          region: 'eu-central-1',
+          assertions: [{ id: 'versioned', path: 's3.buckets[name=noema-logs].versioning', op: 'equals', value: 'Enabled' }],
+          hintsUsed: 0,
+        },
+        output: {
+          score: 1,
+          passed: true,
+          detail: '+versioned',
+          results: [{ id: 'versioned', label: null, ok: true, weight: 1, found: 1, got: 'Enabled' }],
+          observedAt: '2026-12-24T09:00:00.000Z',
+        },
+      },
+      {
+        title: 'No key in the header',
+        audience: 'learner',
+        input: {
+          activityId: 's3-versioning',
+          tool: 'aws@1',
+          environment: 'real',
+          assertions: [{ id: 'b', path: 's3.buckets', op: 'exists' }],
+          hintsUsed: 0,
+        },
+        error: 'tool.credential_missing',
+      },
+    ],
+  }),
+];

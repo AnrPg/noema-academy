@@ -2097,5 +2097,18 @@
   "engine.workshop.ex.sqlSub.line": "Një pyetje brenda një pyetjeje",
   "engine.act.code.openWorkshop": "Hape në punishte",
   "engine.act.code.openWorkshopTip": "Hap një kopje të këtyre skedarëve në punishten e kodit, ku mund të provosh çdo gjë",
-  "engine.act.code.debug.framesHidden": "Thirrje që nuk shfaqen: {n}"
+  "engine.act.code.debug.framesHidden": "Thirrje që nuk shfaqen: {n}",
+  "engine.act.tool.where": "Ku punoni",
+  "engine.act.tool.env.localstack": "Në këtë kompjuter (LocalStack, falas)",
+  "engine.act.tool.env.real": "Në llogarinë time (mund të kushtojë)",
+  "engine.act.tool.env.freeAccount": "Në llogarinë time falas",
+  "engine.act.tool.hint": "Ndihmëz",
+  "engine.act.tool.check": "Kontrollo punën time",
+  "engine.act.tool.needsAccount": "Ky hap kërkon llogarinë tuaj.",
+  "engine.act.tool.held": "Plotësohen {n} nga {total} kontrolle",
+  "engine.act.tool.cannotCheck": "Noema nuk mundi ta kontrollonte punën tuaj këtë herë. Provoni përsëri.",
+  "engine.act.tool.noTools": "Detyrat me mjete nuk janë të disponueshme këtu.",
+  "engine.act.tool.unreachable": "Mjeti nuk u përgjigj. A po punon LocalStack?",
+  "engine.act.tool.denied": "Mjeti refuzoi të tregonte punën tuaj. Kontrolloni lejet e llogarisë.",
+  "engine.act.tool.credentialMissing": "Lidhni fillimisht llogarinë tuaj."
 }

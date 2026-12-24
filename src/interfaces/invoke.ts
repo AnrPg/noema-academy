@@ -13,6 +13,7 @@ import type { CallContext, OperationBus, Principal } from '../features/platform/
 import type { TokenVerifier, VerifiedToken } from '../ports/auth.ts';
 import type { RateDecision, RateLimiter } from '../ports/rate-limit.ts';
 import type { Attributes, Span, Tracer } from '../ports/telemetry.ts';
+import type { ToolCredential } from '../ports/tool.ts';
 
 /** FNV-1a of a text, as 8 hex digits */
 const fnv = (text: string): string => {
@@ -115,6 +116,8 @@ export interface Invocation {
   readonly correlationId?: string;
   /** the caller's W3C traceparent */
   readonly traceparent?: string;
+  /** the learner's tool key (HTTP: Noema-Tool-Credential), only for the operations that take one (docs/adr/057) */
+  readonly toolCredential?: ToolCredential;
 }
 
 export interface Invoked {
@@ -162,6 +165,7 @@ export async function invoke(d: ServerDeps, c: Invocation): Promise<Invoked> {
       principal: c.principal,
       correlationId,
       ...(c.idempotencyKey ? { idempotencyKey: c.idempotencyKey } : {}),
+      ...(c.toolCredential ? { toolCredential: c.toolCredential } : {}),
     };
     try {
       const call = () => d.bus.call(c.op.name, c.input, ctx);

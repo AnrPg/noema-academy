@@ -11,6 +11,7 @@ const ENTRIES: Readonly<Record<string, () => Promise<{ default: RuntimeModule }>
   'py-module@1': () => import('./py-module/runtime.ts'),
   'h5p@1': () => import('./h5p/runtime.ts'),
   'code@1': () => import('./code/runtime.ts'),
+  'tool-task@1': () => import('./tool-task/runtime.ts'),
 };
 
 export const RUNTIME_PLUGINS: readonly RuntimePlugin[] = Object.freeze(

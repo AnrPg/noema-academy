@@ -71,6 +71,10 @@ const RULES: readonly Rule[] = [
   ['settings.invalid', f('input.schema.invalid', 'permanent', 400, 'fix_input')],
   ['plugin.permission', f('auth.forbidden', 'permanent', 403, 'stop')],
   ['plugin.sandbox', f('input.constraint.violation', 'permanent', 422, 'read_rule')],
+  // a tool task's tool (docs/adr/057): the learner's credential, the tool's answer
+  ['tool.credential_missing', f('auth.invalid_token', 'permanent', 401, 'fix_input')],
+  ['tool.denied', f('auth.forbidden', 'permanent', 403, 'fix_input')],
+  ['tool.unreachable', f('dependency.unavailable', 'transient', 503, 'retry_same_key')],
   // the app's own codes
   ['invariant.failed', f('internal.invariant_violation', 'unknown', 500, 'report')],
   ['internal.unexpected', f('internal.unexpected', 'unknown', 500, 'report')],

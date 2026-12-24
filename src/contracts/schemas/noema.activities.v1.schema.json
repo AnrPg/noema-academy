@@ -21,7 +21,7 @@
         "id": { "title": "actId", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,60}$" },
         "runtime": {
           "title": "runtime",
-          "enum": ["html-app@1", "sim-spec@1", "py-module@1", "h5p@1", "wasm-module@1", "external-embed@1", "code@1"]
+          "enum": ["html-app@1", "sim-spec@1", "py-module@1", "h5p@1", "wasm-module@1", "external-embed@1", "code@1", "tool-task@1"]
         },
         "entry": {
           "title": "entry",

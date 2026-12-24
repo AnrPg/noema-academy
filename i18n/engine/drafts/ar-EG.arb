@@ -2097,5 +2097,18 @@
   "engine.workshop.ex.sqlSub.line": "استعلام داخل استعلام",
   "engine.act.code.openWorkshop": "افتح في الورشة",
   "engine.act.code.openWorkshopTip": "افتح نسخة من هذه الملفات في ورشة الكود، حيث يمكنك تجربة أي شيء",
-  "engine.act.code.debug.framesHidden": "استدعاءات غير معروضة: {n}"
+  "engine.act.code.debug.framesHidden": "استدعاءات غير معروضة: {n}",
+  "engine.act.tool.where": "مكان العمل",
+  "engine.act.tool.env.localstack": "على هذا الكمبيوتر (LocalStack، مجانًا)",
+  "engine.act.tool.env.real": "في حسابي الخاص (قد يكلّف مالًا)",
+  "engine.act.tool.env.freeAccount": "في حسابي المجاني",
+  "engine.act.tool.hint": "تلميح",
+  "engine.act.tool.check": "افحص عملي",
+  "engine.act.tool.needsAccount": "هذه الخطوة تحتاج إلى حسابك الخاص.",
+  "engine.act.tool.held": "تحقّق {n} من {total} فحوص",
+  "engine.act.tool.cannotCheck": "لم يتمكن Noema من فحص عملك هذه المرة. حاول مرة أخرى.",
+  "engine.act.tool.noTools": "مهام الأدوات غير متاحة هنا.",
+  "engine.act.tool.unreachable": "لم تستجب الأداة. هل LocalStack يعمل؟",
+  "engine.act.tool.denied": "رفضت الأداة عرض عملك. راجع صلاحيات حسابك.",
+  "engine.act.tool.credentialMissing": "اربط حسابك أولًا."
 }

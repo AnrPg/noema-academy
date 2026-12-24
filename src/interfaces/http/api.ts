@@ -15,6 +15,8 @@ import { NoemaError } from '../../kernel/errors.ts';
 import { toProblem } from '../../kernel/failure.ts';
 import { httpMethod, httpPath, inputInUrl } from '../../contracts/operations/transport.ts';
 import type { OperationDescriptor } from '../../contracts/operations/descriptor.ts';
+import { decodeToolCredential } from '../../contracts/tool-task.ts';
+import { TOOL_CREDENTIAL_OPERATIONS } from '../../contracts/operations/catalog/tools.ts';
 import type { RateDecision } from '../../ports/rate-limit.ts';
 import { correlationOf, IDEMPOTENCY_KEY_PATTERN, invoke, principalOf, served, type ServerDeps } from '../invoke.ts';
 
@@ -35,7 +37,7 @@ export interface HttpApi {
 
 const EXPOSE = 'x-correlation-id, traceparent, etag, location, ratelimit, ratelimit-policy, retry-after, deprecation, sunset, link';
 const ALLOW_HEADERS =
-  'authorization, content-type, idempotency-key, if-match, if-none-match, traceparent, x-correlation-id, mcp-protocol-version, mcp-method, mcp-name';
+  'authorization, content-type, idempotency-key, if-match, if-none-match, traceparent, x-correlation-id, mcp-protocol-version, mcp-method, mcp-name, noema-tool-credential';
 
 /** CORS headers for a request's Origin (none when the origin is not allowed). */
 export function corsFor(origin: string | null, allowed: readonly string[]): Record<string, string> {
@@ -212,6 +214,22 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
           correlationId,
           url.pathname,
         );
+      // the learner's own key for a tool (docs/adr/057): only for the operations that take one, used for that call and dropped
+      const credHeader = req.headers.get('noema-tool-credential');
+      const toolCredential = credHeader === null ? null : decodeToolCredential(credHeader);
+      if (credHeader !== null && (!TOOL_CREDENTIAL_OPERATIONS.has(op.name) || !toolCredential))
+        return problem(
+          new NoemaError(
+            'input.invalid',
+            TOOL_CREDENTIAL_OPERATIONS.has(op.name)
+              ? 'Noema-Tool-Credential must be base64url of {kind, id?, secret, session?}'
+              : `${op.name} takes no tool credential`,
+            { params: { path: '/Noema-Tool-Credential', rule: 'pattern' } },
+          ),
+          base,
+          correlationId,
+          url.pathname,
+        );
       const traceparent = req.headers.get('traceparent');
       const call = await invoke(d, {
         op,
@@ -221,6 +239,7 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
         correlationId,
         ...(key ? { idempotencyKey: key } : {}),
         ...(traceparent ? { traceparent } : {}),
+        ...(toolCredential ? { toolCredential } : {}),
       });
       const headers = {
         ...base,

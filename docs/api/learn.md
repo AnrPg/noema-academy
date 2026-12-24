@@ -175,6 +175,243 @@ Example (learner): Confused two neighbours
 {"subject":"dna","item":"ch2-q4","cause":"confused","with":"L-transcription"}
 ```
 
+## `learn.check_tool_task`
+
+Check a tool task in the learner’s own account (AWS…): observe the tool with the learner’s key and grade the task’s assertions.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C13 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/learn/check-tool-task` |
+| MCP | — |
+| Scopes | `learn:write` |
+| Emits | `ToolTaskChecked` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `plugin.unknown`, `rate.limited`, `tool.credential_missing`, `tool.denied`, `tool.unreachable` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "activityId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,60}$"
+    },
+    "subject": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$",
+      "description": "the institution the task was given in (its audit log records the check)"
+    },
+    "tool": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,30}@[1-9][0-9]{0,2}$"
+    },
+    "environment": {
+      "enum": [
+        "real",
+        "free-account"
+      ]
+    },
+    "region": {
+      "type": "string",
+      "pattern": "^[a-z]{2}(-[a-z]+)+-\\d{1,2}$"
+    },
+    "assertions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "op": {
+            "enum": [
+              "exists",
+              "absent",
+              "equals",
+              "matches",
+              "range",
+              "count",
+              "includes"
+            ]
+          },
+          "value": {
+            "description": "equals, includes: a JSON value"
+          },
+          "pattern": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "quantifier": {
+            "enum": [
+              "all",
+              "any"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "op"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 40
+    },
+    "hintsUsed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "pass": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "required": [
+    "activityId",
+    "tool",
+    "environment",
+    "assertions",
+    "hintsUsed"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "passed": {
+      "type": "boolean"
+    },
+    "detail": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "weight": {
+            "type": "number"
+          },
+          "found": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "got": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "ok",
+          "weight",
+          "found"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "observedAt": {
+      "type": "string"
+    },
+    "partial": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "code"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "score",
+    "passed",
+    "detail",
+    "results",
+    "observedAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): A versioned bucket in the learner’s own account
+
+```json
+{"activityId":"s3-versioning","tool":"aws@1","environment":"real","region":"eu-central-1","assertions":[{"id":"versioned","path":"s3.buckets[name=noema-logs].versioning","op":"equals","value":"Enabled"}],"hintsUsed":0}
+```
+
+Example (learner): No key in the header
+
+```json
+{"activityId":"s3-versioning","tool":"aws@1","environment":"real","assertions":[{"id":"b","path":"s3.buckets","op":"exists"}],"hintsUsed":0}
+```
+
 ## `learn.choose_study_method`
 
 The study method of the next session (metacognition stage 3): one of the practice modes the app has; its outcome is measured.
