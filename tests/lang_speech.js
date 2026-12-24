@@ -384,8 +384,8 @@ let BROWSER = null;
   // ---------- the session: the step and auto-play ----------
   await open('#/settings', 700);
   await page.check('.lx-speechset [data-key=autoplay] input'); await wait(80);
-  const step = await page.evaluate(() => { const items = NoemaLangUI.speech.sessionSpeechItems({ day: NoemaLang.dayNumber() }); return items.map(x => [x.kind, x.it.type, x.it.lang]); });
-  ok(step.length === 2 && step.every(x => x[0] === 'item' && x[2] !== 'he') && ['listen_pick', 'listen_meaning', 'dictation'].includes(step[0][1]) && step[1][1] === 'speak', 'the session step: a listening and a speaking item, in languages with a voice: ' + JSON.stringify(step));
+  const step = await page.evaluate(() => NoemaShell.area5.now().langPorts().speech.sessionItems(NoemaLang.dayNumber()).map(it => [it.type, it.lang]));
+  ok(step.length === 2 && step.every(x => x[1] !== 'he') && ['listen_pick', 'listen_meaning', 'dictation'].includes(step[0][0]) && step[1][0] === 'speak', 'the session step: a listening and a speaking item, in languages with a voice: ' + JSON.stringify(step));
   await page.evaluate(() => NoemaLangUI.poly.runSession({ day: NoemaLang.dayNumber(), steps: [] })); await wait(400);
   ok(await page.evaluate(() => NoemaLang.SPEECH_TYPES.includes(NoemaLangUI.UI.current?.it?.type)), 'the daily session runs it: ' + await page.evaluate(() => NoemaLangUI.UI.current?.it?.type));
   const learn = await page.evaluate(() => { const U = NoemaLangUI.UI, p = NoemaLang.planSession(U.C, U.L, { day: NoemaLang.dayNumber(), minutes: 30, languages: ['de'] }); return p.steps.find(s => s.kind === 'learn') || null; });
@@ -397,7 +397,7 @@ let BROWSER = null;
   // “I can't listen now”
   await open('#/', 500); await open('#/settings', 700);
   await page.check('.lx-speechset [data-key=noListen] input'); await wait(80);
-  ok(await page.evaluate(() => NoemaLangUI.speech.sessionSpeechItems({ day: NoemaLang.dayNumber() }).filter(x => x.it.type !== 'speak').length === 0), '“I can’t listen now”: no audio item in the session');
+  ok(await page.evaluate(() => NoemaShell.area5.now().langPorts().speech.sessionItems(NoemaLang.dayNumber()).filter(it => it.type !== 'speak').length === 0), '“I can’t listen now”: no audio item in the session');
   await open('#/listen/de', 900);
   cards = await page.$$eval('.lx-lanecard', b => b.map(x => [x.dataset.set, !x.disabled]));
   ok(cards.filter(c => c[1]).map(c => c[0]).join() === 'speak' && await page.locator('.lx-offnote').count() === 1, '… the lane offers only “say it” and says how to turn listening back on');

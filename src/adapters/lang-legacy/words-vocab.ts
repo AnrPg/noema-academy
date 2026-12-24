@@ -20,6 +20,7 @@ import { tutorActs } from './grammar.ts';
 import type { LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyLexeme, LegacyNode } from './runtime.ts';
 import type { CardTools, Known } from './words-card.ts';
 import { hasDepthData } from './words-card.ts';
+import { markLevelsEl } from './script.ts';
 import type { NotesTools } from './words-notes.ts';
 
 interface WorldLang {
@@ -69,8 +70,6 @@ declare module './runtime.ts' {
     uiLangName(code: string): string;
     /** “Which languages do you want to study?” in a sheet (30_vocab.js, kept for 99z_frame.js) */
     studySheet(): void;
-    /** the vowel marks per language (90_script.js, until its port) */
-    marksSettings(): Node | null;
     /** an answer field with its keyboards (90_script.js, until its port) */
     scriptInput(code: string, o: { cls?: string; placeholder?: string }): { el: Node; input: HTMLInputElement };
   }
@@ -388,7 +387,7 @@ export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools): 
           translit: rt.UI.prefs['translit'] !== false,
           pinyin: rt.UI.prefs['pinyin'] !== false,
         },
-        marks: rt.marksSettings(),
+        marks: markLevelsEl(rt, document),
         explainName: rt.info(Cc.explainLang).name,
       };
     },

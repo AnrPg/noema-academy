@@ -328,7 +328,7 @@ export interface SettingsModel {
   readonly batch: number;
   readonly minutes: { readonly value: number; readonly def: number };
   readonly toggles: { readonly marks: boolean; readonly translit: boolean; readonly pinyin: boolean };
-  /** the vowel marks per language (engine/lang/90_script.js marksSettings until its port) */
+  /** the vowel marks per language (noema-lang-mark-levels: src/adapters/lang-legacy/script.ts markLevelsEl) */
   readonly marks: Node | null;
   readonly explainName: string;
 }
