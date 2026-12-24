@@ -59,7 +59,7 @@ test('a class board counts every kind, lists what to act on, and one group submi
   const boards = classBoards(facts, 11 * DAY);
   const [a, b] = boards;
   assert.ok(a && b);
-  assert.deepEqual(a.counts, { to_grade: 2, open: 1, late: 1, missing: 1 });
+  assert.deepEqual(a.counts, { to_grade: 2, open: 1, late: 1, missing: 1, excused: 0 });
   assert.deepEqual(
     a.items.map(i => [i.kind, i.fact.learnerId, i.learners.join(',')]),
     [
@@ -70,7 +70,7 @@ test('a class board counts every kind, lists what to act on, and one group submi
     ],
     'to grade (the oldest hand-in first), then missing and late; open only counted',
   );
-  assert.deepEqual(b.counts, { to_grade: 0, open: 0, late: 1, missing: 0 });
+  assert.deepEqual(b.counts, { to_grade: 0, open: 0, late: 1, missing: 0, excused: 0 });
   assert.equal(classBoards(facts, 11 * DAY, 1)[0]?.items.filter(i => i.kind === 'to_grade').length, 1, 'each list is capped');
 });
 
@@ -79,7 +79,7 @@ test('a learner’s board lists their open work too', () => {
     [w('a'), w('a', { assignmentId: 'as_2', dueAt: 5 * DAY }), w('a', { assignmentId: 'as_3', ...handedIn('sb_3', { gradedVersion: 1 }) })],
     6 * DAY,
   );
-  assert.deepEqual(b.counts, { to_grade: 0, open: 1, late: 1, missing: 0 });
+  assert.deepEqual(b.counts, { to_grade: 0, open: 1, late: 1, missing: 0, excused: 0 });
   assert.deepEqual(
     b.items.map(i => i.kind),
     ['late', 'open'],
@@ -94,4 +94,36 @@ test('the board forgets: work past its window is no longer missing, excused work
   assert.equal(kindOf(w('a', { excused: true }), 11 * DAY), null, 'excused: not late, not missing');
   assert.equal(kindOf(w('a', { excused: true }), 5 * DAY), null, 'nor open');
   assert.equal(kindOf(w('a', { excused: true, ...handedIn('sb_2') }), 11 * DAY), 'to_grade', 'handed in anyway: it is graded');
+});
+
+test('excused work is listed as excused and counted apart, never as open, late or missing (R2-S2-09)', () => {
+  const now = Date.UTC(2027, 0, 20);
+  const base = {
+    tenantId: 'tn_1',
+    classId: 'cl_1',
+    assignmentId: 'as_1',
+    title: 'Quiz',
+    latePolicy: { kind: 'closed' } as const,
+    submissionId: null,
+    groupId: null,
+    status: 'none' as const,
+    version: 0,
+    submittedAt: null,
+    late: false,
+    gradedVersion: null,
+  };
+  const facts = [
+    { ...base, learnerId: 'a', dueAt: now - 86_400_000, excused: true },
+    { ...base, learnerId: 'b', dueAt: now - 86_400_000, excused: false },
+  ];
+  const [board] = classBoards(facts, now);
+  assert.deepEqual(board?.counts, { to_grade: 0, open: 0, late: 0, missing: 1, excused: 1 });
+  assert.deepEqual(
+    board?.items.map(i => [i.learners.join(), i.kind, i.excused]),
+    [
+      ['b', 'missing', false],
+      ['a', 'missing', true],
+    ],
+  );
+  assert.deepEqual(learnerBoard(facts.slice(0, 1), now).counts, { to_grade: 0, open: 0, late: 0, missing: 0, excused: 1 });
 });
