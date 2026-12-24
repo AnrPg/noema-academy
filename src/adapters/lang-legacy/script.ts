@@ -17,7 +17,7 @@ import type {
   TypedCheck,
   TypingPort,
 } from '../../ports/lang-screens/script.ts';
-import type { LangCore, LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyLexeme, LegacyUiState } from './runtime.ts';
+import type { LangCore, LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyLexeme } from './runtime.ts';
 
 /** A letter, mark or character of a script module (langcore scriptModule). */
 export interface LegacyGlyph {
@@ -74,15 +74,8 @@ export interface LegacyScriptState {
  * augmentation, so the other groups' fakes of the runtime need not grow).
  */
 export interface ScriptRuntime extends LegacyLangRuntime {
-  readonly UI: LegacyUiState & { current?: unknown };
   readonly N: LangCore & ScriptCore;
-  readonly STATE_LABEL: Readonly<Record<string, string | undefined>>;
-  /** a message of the course's explanation language (lang.expl.*) */
-  LE(key: string, params?: Record<string, unknown>): string;
   explName(code: string): string;
-  conceptPic(concept: string, cls?: string): Node;
-  /** prose of language c with its foreign words (45_grammar.js, until its port) */
-  wordsIn(code: string, text: string): Node[];
   /** a short notice (70_grammar2.js, until its port) */
   toast(text: string): void;
 }
@@ -96,7 +89,6 @@ export interface ScriptCore {
   reviewGlyph(C: LegacyCourse, L: LegacyLearner, code: string, key: string, track: string, grade: string, day: number): unknown;
   itemState(C: LegacyCourse, L: LegacyLearner, code: string, lex: string, o: object): string;
   letterClusters(C: LegacyCourse, code: string, text: string): readonly { readonly letter?: string; readonly base: string }[];
-  nfc(s: string): string;
   checkTyped(C: LegacyCourse, code: string, lex: string, typed: string, o?: { forms?: readonly string[] }): TypedCheck;
   strokeMatch(
     drawn: readonly (readonly [number, number])[],

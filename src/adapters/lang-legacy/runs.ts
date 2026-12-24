@@ -9,7 +9,7 @@ import type { RunResult } from '../../ports/lang-screens/course.ts';
 import type { ExModel, ExercisePort } from '../../ports/lang-screens/exercises.ts';
 import type { LangRun, RunAction, RunStep, RunSummary, RunsPort } from '../../ports/lang-screens/runs.ts';
 import type { LegacyItem } from './exercises.ts';
-import type { LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyNode } from './runtime.ts';
+import type { LegacyCourse, LegacyFeasibility, LegacyLangRuntime, LegacyLearner, LegacyNode } from './runtime.ts';
 
 /** A step of a plan (langcore planSession). */
 interface PlanStep {
@@ -21,7 +21,7 @@ interface PlanStep {
   readonly items?: readonly { readonly lang: string; readonly lex: string; readonly track?: string; readonly pair?: unknown }[];
   readonly concepts?: readonly { readonly concept: string; readonly langs: readonly { readonly lang: string; readonly lex: string }[] }[];
 }
-interface Plan {
+export interface Plan {
   readonly day?: number | null;
   readonly steps: readonly PlanStep[];
 }
@@ -40,32 +40,20 @@ export interface RunItem {
 type Known = { readonly state: Readonly<Record<string, string>>; readonly R?: unknown };
 
 declare module './runtime.ts' {
-  interface LegacyUiState {
-    current?: unknown;
-  }
   interface LegacyLangRuntime {
-    readonly metNew: Map<string, unknown>;
-    newWordsList(title?: string): Node | null;
     innerHash(): string;
-    readonly STATE_LABEL: Readonly<Record<string, string | undefined>>;
     /** the languages a page shows (14_screens.js) */
     scopeLangs(): readonly string[];
     /** shows the run on screen (50_session.js, the course's page) */
     showRun(): void;
     /** the day's extras of other files (until their ports): letters (90_script.js), listening (98_speech.js), deepening (75_vocab2.js) */
-    scriptSessionSteps?(): RunItem[];
-    sessionSpeechItems?(plan: object): RunItem[];
-    sessionDeep?(plan: object, only: string | null): RunItem[];
-    scriptStep?(a: RunItem, done: (ok: boolean) => void): Node;
-    readonly DEEP_LABEL?: Readonly<Record<string, string | undefined>>;
-    /** today's languages (80_poly.js, until its port) */
-    todayLangs(): readonly string[];
+    scriptSessionSteps(): RunItem[];
+    sessionSpeechItems(plan: Plan): RunItem[];
+    sessionDeep(plan: Plan, only: string | null): RunItem[];
+    scriptStep(a: RunItem, done: (ok: boolean) => void): Node;
   }
   interface LangCore {
-    planSession(C: LegacyCourse, L: LegacyLearner, o: object): Plan;
     introduce(C: LegacyCourse, L: LegacyLearner, code: string, lex: string, day: number): void;
-    practiceFunction(C: LegacyCourse, L: LegacyLearner, code: string, fn: string, right: number, n: number, day: number): void;
-    deepRecord(C: LegacyCourse, L: LegacyLearner, code: string, it: object, ok: boolean, day: number, perLex: unknown): void;
     nodeStates(C: LegacyCourse, L: LegacyLearner, code: string): Readonly<Record<string, string>>;
     lessonSteps(C: LegacyCourse, L: LegacyLearner, code: string, nid: string): { readonly steps: readonly { readonly done: boolean }[] };
     readonly LESSON_STEPS: readonly string[];
@@ -96,13 +84,7 @@ export interface LaneEntry {
   readonly lesson?: string;
   readonly feasibility: Feasibility;
 }
-export interface Feasibility {
-  readonly state: string;
-  readonly sentences?: number;
-  readonly usesBank?: boolean;
-  readonly needs?: Readonly<Record<string, readonly [number, number]>>;
-  readonly unlockBy?: readonly string[];
-}
+export type Feasibility = LegacyFeasibility;
 
 const FN_SIGN: Readonly<Record<string, string>> = { new: '○', practicing: '◑', solid: '●', mastered: '★' };
 
@@ -284,9 +266,9 @@ export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort): RunsOf {
     }
     if (!only && plan.day != null) {
       // the daily plan (planSession) — not a node's batch or a plan made for one drill
-      queue.push(...(rt.sessionSpeechItems?.(plan) ?? [])); // P9: listening and speaking (§7.5 step 6)
-      queue.push(...(rt.scriptSessionSteps?.() ?? [])); // a few letters / characters in the first weeks (P4, §5.5)
-      queue.push(...(rt.sessionDeep?.(plan, only) ?? [])); // P5v: 1–3 deepening items for words already known (§7.5)
+      queue.push(...rt.sessionSpeechItems(plan)); // P9: listening and speaking (§7.5 step 6)
+      queue.push(...rt.scriptSessionSteps()); // a few letters / characters in the first weeks (P4, §5.5)
+      queue.push(...rt.sessionDeep(plan, only)); // P5v: 1–3 deepening items for words already known (§7.5)
       queue.push(...grammarItems(plan)); // §7.5 step 3 (P5): one function with the words just learned
     }
     if (!queue.length) {
@@ -315,7 +297,7 @@ export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort): RunsOf {
           (a.kind === 'poly' ? '🌐 ' + rt.LT('lang.sess.across') : `${inf.flag} ${inf.label}`) +
           (a.review ? ' · ' + rt.LT('lang.sess.review') : '') +
           (a.pair ? ' · ⇄ ' + rt.LT('lang.sess.relative') : '') +
-          (a.kind === 'deep' ? ' · ' + (rt.DEEP_LABEL?.[it?.kind ?? ''] ?? '🏋️') : '') +
+          (a.kind === 'deep' ? ' · ' + (rt.DEEP_LABEL[it?.kind ?? ''] ?? '🏋️') : '') +
           (a.retry ? ' · ' + rt.LT('lang.sess.onceMore') : '');
         const cur = a;
         const model: ExModel =
@@ -326,7 +308,7 @@ export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort): RunsOf {
                 lang: cur.lang ?? '',
                 cls: '',
                 lines: [],
-                make: done => (rt.scriptStep ? rt.scriptStep(cur, done) : document.createTextNode('')),
+                make: done => rt.scriptStep(cur, done),
               }
             : it && ['item', 'deep', 'poly'].includes(cur.kind)
               ? itemModel(it)
@@ -353,7 +335,7 @@ export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort): RunsOf {
         if (x.kind === 'script' && x.intro) return 'next'; // a new letter: recorded by its card (P4)
         if (x.kind === 'item') {
           if (it?.fn) rt.N.practiceFunction(C(), L(), it.lang, it.fn, ok ? 1 : 0, 1, day);
-        } else if (x.kind === 'deep' && it) rt.N.deepRecord(C(), L(), lang, it, ok, day, it['perLex']);
+        } else if (x.kind === 'deep' && it) rt.N.deepRecord(C(), L(), lang, it, ok, day, it.perLex);
         else if (x.kind !== 'script' && x.kind !== 'poly' && x.kind !== 'deep')
           rt.N.review(C(), L(), lang, x.lex ?? '', x.kind === 'prod' ? 'p' : 'r', ok ? 'good' : 'again', day);
         rt.save();
@@ -559,7 +541,7 @@ export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort): RunsOf {
             if (ok) R.c++;
           } else if (it.fn) rt.N.practiceFunction(C(), L(), it.lang, it.fn, ok ? 1 : 0, 1, day);
           if (it.lex && it.kind === 'word') rt.N.review(C(), L(), it.lang, it.lex, 'r', ok ? 'good' : 'again', day);
-          else if (it['deep']) rt.N.deepRecord(C(), L(), it.lang, it, ok, day, it['perLex']); // a depth item listed as a generator (P5v)
+          else if (it['deep']) rt.N.deepRecord(C(), L(), it.lang, it, ok, day, it.perLex); // a depth item listed as a generator (P5v)
         } else rt.N.review(C(), L(), x.lang ?? '', x.lex ?? '', x.kind === 'rec' ? 'r' : 'p', ok ? 'good' : 'again', day);
         rt.save();
         if (ok) stats.right++;

@@ -629,7 +629,7 @@ export class NoemaLangEx extends NoemaScreen {
     if (m.task === 'legacy') {
       const node = this.#legacy;
       if (node instanceof HTMLElement) {
-        node.dataset['kind'] = m.kind;
+        if (m.kind) node.dataset['kind'] = m.kind;
         node.dataset['lang'] = m.lang;
         for (const [k, v] of Object.entries(this.data)) node.dataset[k] = v;
       }

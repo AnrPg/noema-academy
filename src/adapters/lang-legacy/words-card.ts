@@ -46,7 +46,7 @@ interface RawSense {
   words: string[];
   nuances: { def: string; register?: string | string[]; forms: { label: string; text: string }[] }[];
 }
-interface RawCard {
+export interface RawCard {
   gloss: string;
   state: string;
   frequency: string | null;
@@ -71,18 +71,12 @@ interface Concept {
 
 declare module './runtime.ts' {
   interface LegacyLangRuntime {
-    readonly STATE_LABEL: Readonly<Record<string, string | undefined>>;
-    /** a message of the course's catalog in the explanation language (lang.expl.*, lc.expl.*) */
-    LE(key: string, params?: Record<string, unknown>): string;
-    /** a number in the UI locale's digits */
-    LNUM(n: number): string;
     /** §5.5: Arabic and Hebrew words show their transliteration until the letters are known (90_script.js, until its port) */
     needTranslit(code: string): boolean;
     /** P6: bridges and false friends of a word across the learner's languages (80_poly.js, until its port) */
     polyWordExtras(code: string, lex: string): Node | null;
   }
   interface LangCore {
-    wordCard(C: LegacyCourse, L: LegacyLearner, code: string, lex: string, opts: { concept?: string | null }): RawCard;
     wordParams(C: LegacyCourse, lex: string, code: string, L: LegacyLearner | null): RawParam[];
     conceptState(C: LegacyCourse, L: LegacyLearner, code: string, cid: string, k?: unknown): string;
   }

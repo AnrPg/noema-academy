@@ -89,7 +89,7 @@ export class NoemaLangNode extends TilesScreen {
       },
     }));
     const keep = m.learn ? null : (acts.shift() ?? null);
-    this.menu(acts);
+    this.menu([...m.tutor, ...acts]);
     return html`<h1>${m.title}</h1>
       ${rail(m.rail, x => {
         P.setLang(x);

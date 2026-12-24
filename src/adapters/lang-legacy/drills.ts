@@ -3,15 +3,13 @@
  * and their records (CoursePort.sortDrill / sortRecord / partsDrill / partsRecord). Both record the answers as recognition
  * reviews of the words: first try right = good, otherwise again.
  */
-import type { CourseLang, PartsDrill, RailModel, SortDrill } from '../../ports/lang-screens/course.ts';
+import type { PartsDrill, SortDrill } from '../../ports/lang-screens/course.ts';
 import { partsDistractors } from './parts-distractors.ts';
 import type { LegacyCourse, LegacyLangRuntime, LegacyLexeme } from './runtime.ts';
 
 declare module './runtime.ts' {
   interface LegacyLangRuntime {
     readonly SUB_EMOJI: Readonly<Record<string, string>>;
-    courseLang(code: string): CourseLang;
-    railModel(concept: string | null, current: string, onPick: (code: string) => void): RailModel | null;
   }
   interface LangCore {
     /** what is memorized with a word: [label (words), value, id] */

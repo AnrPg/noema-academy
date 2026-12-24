@@ -78,7 +78,7 @@ const POLYPROD_VIEWS: Readonly<Record<string, CourseView>> = {
   },
   read: (r, P, doc) => {
     const el = make(doc, 'noema-lang-read', NoemaLangRead);
-    Object.assign(el, { port: P.polyprod, course: P.course, code: P.polyprod.laneLang(r.arg), text: r.arg2 ?? '' });
+    Object.assign(el, { port: P.polyprod, course: P.course, speech: P.speech, code: P.polyprod.laneLang(r.arg), text: r.arg2 ?? '' });
     return el;
   },
 };
@@ -108,6 +108,7 @@ const LESSON_VIEWS: Readonly<Record<string, CourseView>> = {
     if (!r.arg || !P.grammar.fnPage(r.arg, r.arg2)) return null;
     const el = make(doc, 'noema-lang-fn', NoemaLangFn);
     el.port = P.grammar;
+    el.claude = P.claude;
     el.fn = r.arg;
     el.code = r.arg2 ?? '';
     return el;
@@ -162,7 +163,14 @@ const WORD_VIEWS: Readonly<Record<string, CourseView>> = {
       ? Object.assign(make(doc, 'noema-lang-recall', NoemaLangRecall), { words: P.words, port: P.course, field: r.arg })
       : null,
   settings: (_r, P, doc) =>
-    P.words.settings() ? Object.assign(make(doc, 'noema-lang-settings', NoemaLangSettings), { words: P.words, port: P.course }) : null,
+    P.words.settings()
+      ? Object.assign(make(doc, 'noema-lang-settings', NoemaLangSettings), {
+          words: P.words,
+          port: P.course,
+          speech: P.speech,
+          claude: P.claude,
+        })
+      : null,
   peculiar: (r, P, doc) =>
     Object.assign(make(doc, 'noema-lang-peculiar', NoemaLangPeculiar), { words: P.words, port: P.course, code: r.arg ?? '' }),
   deep: (r, P, doc) =>

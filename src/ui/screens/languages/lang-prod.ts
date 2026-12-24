@@ -15,6 +15,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { CoursePort, RailModel } from './course-port.ts';
 import type { MessageParams } from '../../../ports/i18n.ts';
+import type { SpeechPort } from '../../../ports/lang-screens/speech.ts';
 import { rail } from './lang-drills.ts';
 import { longHint, mixedTpl, PolyScreen, RunScreen, sentenceTpl, tidyNewWords, wordsNoteTpl } from './lang-poly.ts';
 import type {
@@ -295,17 +296,19 @@ function textBody(
 }
 
 export class NoemaLangRead extends PolyScreen {
-  static override properties = { ...PolyScreen.properties, code: { type: String }, text: { type: String } };
+  static override properties = { ...PolyScreen.properties, speech: { attribute: false }, code: { type: String }, text: { type: String } };
+  /** 🔊 the whole text (<noema-lang-read-aloud>, lang-listen.ts) */
+  declare speech: SpeechPort | null;
   declare code: string;
   declare text: string;
   #shown = new Set<number>();
-  #aloudRow: HTMLElement | null = null;
   #ai: AiReadText | null = null;
   #busy = false;
   #err = '';
 
   constructor() {
     super();
+    this.speech = null;
     this.code = '';
     this.text = '';
   }
@@ -314,7 +317,6 @@ export class NoemaLangRead extends PolyScreen {
     if (ch.has('code') || ch.has('text')) {
       this.#shown = new Set();
       this.#ai = null;
-      this.#aloudRow = null;
     }
   }
 
@@ -406,25 +408,9 @@ export class NoemaLangRead extends PolyScreen {
     return t.rows[0]?.sentence.dir ?? 'ltr';
   }
 
-  /** 🔊 the whole text (the speech lane's button: it writes its own label while it reads, so it is not redrawn) */
-  #aloud(P: PolyProdPort, c: string): HTMLElement {
-    const row = document.createElement('div'),
-      b = document.createElement('button');
-    row.className = 'row lx-readaloud';
-    b.className = 'btn small lx-readall';
-    b.type = 'button';
-    b.textContent = '🔊 ' + this.t('lang.speech.wholeText');
-    b.addEventListener('click', () => {
-      P.readAloud(c, b);
-    });
-    row.append(b);
-    return row;
-  }
-
   #reader(P: PolyProdPort, C: CoursePort, c: string, t: ReadText, explain: string): TemplateResult {
-    this.#aloudRow ??= this.#aloud(P, c);
     return html`<h1>${t.title}</h1>
-      ${this.#aloudRow}
+      <noema-lang-read-aloud .port=${this.speech} code=${c}></noema-lang-read-aloud>
       ${textBody(
         C,
         c,

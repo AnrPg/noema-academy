@@ -22,24 +22,16 @@ interface RawGroup {
   notes: { for: string; rel?: string; ai?: boolean; text: string }[];
   seeAlso?: { lang: string; fn?: string; note?: string }[];
 }
-interface RawContrast {
+export interface RawContrast {
   yours?: RawGroup[];
   learning?: RawGroup[];
   others?: RawGroup[];
 }
 
 declare module './runtime.ts' {
-  interface LegacyLangRuntime {
-    /** the learner's native language (D19): null until it is known */
-    nativeL(): { readonly code?: string; readonly name?: string } | null;
-    /** a learner's language (or a group of languages: type:…, family:…) by name */
-    langName(code: string): string;
-    capFirst(s: string): string;
-  }
   interface LangCore {
     noteMarkdown(text: string): RawBlock[];
     speaksOf(knows: unknown, native: unknown): unknown[];
-    contrastFor(notes: readonly unknown[], native: unknown, opts: Record<string, unknown>): RawContrast;
   }
 }
 

@@ -315,7 +315,7 @@ export class NoemaLangReadAloud extends NoemaScreen {
           void this.#read();
         }}
       >
-        ${this.#job ? this.t('lang.sess.stop') : this.t('lang.speech.wholeText')}
+        ${this.#job ? '⏹ ' + this.t('lang.sess.stop') : '🔊 ' + this.t('lang.speech.wholeText')}
       </button>
     </div>`;
   }

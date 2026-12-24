@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { legacyPolyProd } from './polyprod.ts';
+import type { ExercisePort } from '../../ports/lang-screens/exercises.ts';
 import type { LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyUiState } from './runtime.ts';
 import type { PolyItem } from '../../ports/lang-screens/polyprod.ts';
 
@@ -178,9 +179,7 @@ function fake(o: { llm?: (x: Record<string, unknown>) => Promise<{ data: Record<
     wantRoman: () => false,
     romanTok: () => null,
     shownMarks: (_c: string, t: string) => t,
-    readAloud: () => Promise.resolve(),
     STATUS_LABEL: { periphrastic: '≈ periphrastic', absent: '— absent' },
-    exItem: () => ({}) as HTMLElement,
     courseLang: (c: string) => ({ code: c, flag: '', label: c, name: c, known: 1, total: 2 }),
     railModel: () => null,
   };
@@ -188,7 +187,7 @@ function fake(o: { llm?: (x: Record<string, unknown>) => Promise<{ data: Record<
     NoemaLLM: { pick: () => (o.llm ? 'gemini' : null), json: o.llm ?? (() => Promise.reject(new Error('no key'))) },
     NoemaCore: { storage: { kv: { set: (k: string, v: string) => log.push(`kv ${k}=${v}`) } } },
   } as unknown as Window;
-  return { P: legacyPolyProd(rt as unknown as LegacyLangRuntime, win), rt, log, went, met, saves: () => saves };
+  return { P: legacyPolyProd(rt as unknown as LegacyLangRuntime, win, {} as ExercisePort), rt, log, went, met, saves: () => saves };
 }
 
 describe('legacy adapter · polyglot and production', () => {

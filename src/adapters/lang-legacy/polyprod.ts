@@ -4,7 +4,7 @@
  * and 85_prod.js as they were (the rules stay in langcore, N). The AI calls go through the learner's own key on this device
  * (window.NoemaLLM, engine/llm.js); every text it writes is tokenized and checked against the course's form index.
  */
-import type { CourseLang, RailModel } from '../../ports/lang-screens/course.ts';
+import type { ExercisePort } from '../../ports/lang-screens/exercises.ts';
 import type {
   AiReadText,
   BridgeWord,
@@ -29,22 +29,8 @@ import type {
   WordsNote,
   WriteLane,
 } from '../../ports/lang-screens/polyprod.ts';
-import type { LangCore, LegacyCourse, LegacyLangData, LegacyLangRuntime, LegacyLearner } from './runtime.ts';
+import type { LangCore, LegacyCourse, LegacyLangData, LegacyLangRuntime, LegacyLearner, LegacySentence } from './runtime.ts';
 
-/** A bank sentence (langcore's shape). */
-export interface LegacySentence {
-  readonly id: string;
-  readonly text: string;
-  readonly gloss: string;
-  readonly req: readonly string[];
-  readonly functions?: readonly string[];
-  readonly tokens?: readonly {
-    readonly t: string;
-    readonly p?: boolean;
-    readonly l?: string;
-    readonly parts?: readonly { readonly l?: string }[];
-  }[];
-}
 /** A bridge between two words (N.bridges). */
 export interface LegacyBridge {
   readonly kind: string;
@@ -105,9 +91,7 @@ export interface PolyCore extends LangCore {
   bridges(C: LegacyCourse): { readonly list: readonly LegacyBridge[] };
   bridgesOf(C: LegacyCourse, code: string, lex: string): readonly LegacyBridge[];
   compareFn(C: LegacyCourse, fid: string, langs: readonly string[]): CompareFn;
-  selectSentences(C: LegacyCourse, code: string, o: Opts): readonly LegacySentence[];
   polyItems(C: LegacyCourse, L: LegacyLearner, type: string, o: Opts): readonly PolyItem[];
-  practiceFunction(C: LegacyCourse, L: LegacyLearner, code: string, fn: string, right: number, n: number, day: number): void;
   checkText(C: LegacyCourse, code: string, text: string, known: ReadonlySet<string>): LegacyCheck;
   readerTexts(
     C: LegacyCourse,
@@ -124,7 +108,6 @@ export interface PolyCore extends LangCore {
   readerTask(C: LegacyCourse, L: LegacyLearner, code: string, o: Opts): AiTask;
   tutorTask(C: LegacyCourse, L: LegacyLearner, code: string, ctx: Opts, o: Opts): AiTask;
   romanize(code: string, text: string): string | null;
-  nfc(text: string): string;
   translateItems(C: LegacyCourse, L: LegacyLearner, code: string, o: Opts): readonly PolyItem[];
   rewriteItems(C: LegacyCourse, L: LegacyLearner, code: string, o: Opts): readonly PolyItem[];
   composeTask(C: LegacyCourse, L: LegacyLearner, code: string, o: Opts): PolyItem | null;
@@ -136,30 +119,12 @@ export interface PolyCore extends LangCore {
 }
 export interface PolyRuntime extends LegacyLangRuntime {
   readonly N: PolyCore;
-  readonly metNew: { clear(): void };
-  noteNew(code: string, ids: readonly string[] | undefined): void;
-  newWordsList(title?: string): Node | null;
-  conceptPic(cid: string, cls?: string): Node;
-  knowsL(): readonly unknown[];
-  nativeL(): { readonly code?: string } | null;
-  langName(code: string): string;
-  capFirst(s: string): string;
-  LLIST(items: readonly string[]): string;
-  LNUM(n: number): string;
-  uniq<T>(a: readonly T[]): T[];
-  courseTitle(): string;
   wantRoman(code: string): boolean;
   romanTok(code: string, text: string, lex: string | null): string | null;
   /** (90_script.js, until its port) */
   shownMarks(code: string, text: string, lex: unknown, force?: string | null): string;
-  /** (98_speech.js, until its port) reads the reader's text aloud; the button says ⏹ while it reads */
-  readAloud(btn: HTMLElement, code: string): Promise<void>;
   /** (45_grammar.js, until its port) */
   readonly STATUS_LABEL: Readonly<Record<string, string | undefined>>;
-  /** (45_grammar.js, until the exercises' port) an exercise item drawn by the older runtime */
-  exItem(it: PolyItem, done: (ok: boolean) => void): HTMLElement;
-  courseLang(code: string): CourseLang;
-  railModel(concept: string | null, current: string, onPick: (code: string) => void): RailModel | null;
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -213,7 +178,7 @@ interface TutorState {
   busy: boolean;
 }
 
-export function legacyPolyProd(base: LegacyLangRuntime, win: Window): PolyProdPort {
+export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: ExercisePort): PolyProdPort {
   const rt = base as PolyRuntime;
   const W = win as Window & WinAi;
   const course = (): LegacyCourse => {
@@ -750,7 +715,7 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window): PolyProdPo
         );
       return list.map(flag).join(' ');
     },
-    exercise: (it, done) => rt.exItem(it, done),
+    exercises,
     current(it, wrap) {
       (rt.UI as unknown as { current: unknown }).current = it && wrap ? { kind: 'item', it } : it;
     },
@@ -841,11 +806,6 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window): PolyProdPo
           text: t.sentences,
         })),
       } satisfies ProdRunModel;
-    },
-    readAloud(code, btn) {
-      rt.readAloud(btn, code).catch((e: unknown) => {
-        report(e, 'lang.read.aloud');
-      });
     },
     pickLang,
     laneRail: (code, then) =>

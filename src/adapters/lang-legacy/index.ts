@@ -6,6 +6,7 @@
  * and then goes.
  */
 import type { CoursePort, WordPort } from '../../ports/lang-screens/course.ts';
+import type { SpeechPort } from '../../ports/lang-screens/speech.ts';
 import type { LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
 import { browserSpeech } from '../browser/speech.ts';
 import { claudePageOf, legacyClaude } from './claude.ts';
@@ -29,7 +30,13 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
   const have = made.get(rt);
   if (have) return have;
   const base = rt.COURSE_PORT as CoursePort;
-  const exercises = Object.freeze({ ...wordPort(base), ...legacyExercises(rt).port });
+  let speech: SpeechPort | null = null; // made below (it needs the course port, which needs the runs, which need the exercises)
+  const exercises = Object.freeze({
+    ...wordPort(base),
+    ...legacyExercises(rt, (code, lex, box) => {
+      speech?.introduced(code, lex, box);
+    }).port,
+  });
   const runs = legacyRuns(rt, exercises);
   const course: CoursePort = Object.freeze({
     ...base,
@@ -49,9 +56,9 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
     grammar,
     words: Object.freeze(legacyWords(rt)),
     claude: legacyClaude(rt, claudePageOf(win)),
-    polyprod: legacyPolyProd(rt, win),
+    polyprod: legacyPolyProd(rt, win, exercises),
     script: legacyScript(own, course, typing, win),
-    speech: legacySpeech(
+    speech: (speech = legacySpeech(
       own,
       course,
       typing,
@@ -59,7 +66,7 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
         reportError(win, e, where, 'debug');
       }),
       win,
-    ),
+    )),
   });
   made.set(rt, ports);
   return ports;

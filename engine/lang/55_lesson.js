@@ -15,7 +15,7 @@ function ladderOf(nid, langs) {
 /** The one primary button of a lesson: Continue · <next step> (all done: review). */
 const continueButton = (nid, langs, cls = 'btn primary') => { const L = ladderOf(nid, langs); return h('button', { class: cls + ' lx-continue', 'data-step': L.next || 'done', onclick: () => runLesson(nid, langs) }, '▶ ' + (L.next ? LT('lang.step.continue', { step: LT('lang.step.' + L.next) }) : LT('lang.step.review'))); };
 
-/** The lesson's head and page (14_screens.js COURSE_PORT; 85_prod.js wraps lessonPage): the ported models (lessons.ts). */
+/** The lesson's head and page (14_screens.js COURSE_PORT): the ported models (lessons.ts). */
 function lessonHead(nid) { return langPorts().course.lessonHead(nid); }
 function lessonPage(nid) { return langPorts().course.lessonPage(nid); }
 /** The next step of a lesson's ladder for these languages (runs.ts). */

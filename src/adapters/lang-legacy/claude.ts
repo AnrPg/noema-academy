@@ -4,10 +4,8 @@
  * the languages feature's course jobs (NoemaCore.languages.claude, src/features/languages/application/course-jobs.ts),
  * and the runtime's side of a merge (the open course rebuilt) and of the added languages (activated once, forgotten).
  *
- * The refill card goes under a grammar page and the added languages into the course settings: views another group still
- * draws with the older runtime (45_grammar.js VIEWS.fn, 30_vocab.js VIEWS.settings). Until they are Lit screens, their
- * view functions are wrapped here to put <noema-lang-refill> / <noema-lang-added> in them; their Lit screens put the same
- * elements in themselves.
+ * The refill card goes under a grammar page (lang-gram.ts NoemaLangFn) and the added languages into the course settings
+ * (lang-vocab.ts NoemaLangSettings): those screens put <noema-lang-refill> / <noema-lang-added> in themselves.
  */
 import type { CourseJobs, LangCourseData, LangRecord, LangTask, NewCourseOptions } from '../../ports/lang-courses.ts';
 import type {
@@ -18,11 +16,8 @@ import type {
   ClaudeRefillModel,
   NewCoursePort,
 } from '../../ports/lang-screens/claude.ts';
-import type { CourseRoute, ViewAct } from '../../ports/lang-screens/views.ts';
+import type { ViewAct } from '../../ports/lang-screens/views.ts';
 import type { LangCore, LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyUiState } from './runtime.ts';
-
-/** A view function of the older runtime (VIEWS[name]). */
-export type LegacyView = (v: HTMLElement, r: CourseRoute) => void;
 
 /** The course data the old runtime holds (UI.C.data) as far as these views read it. */
 interface ClaudeCourseData {
@@ -70,25 +65,15 @@ export interface ClaudeCore extends LangCore {
   langQueueNight(rec: LangRecord, data: unknown, o: { readonly langs: readonly string[] }): number;
   langOpenTasks(rec: LangRecord): LangTask[];
   readonly LANGJOBS: { readonly KIND: Readonly<Record<'core' | 'node' | 'function' | 'compare' | 'refill', string>> };
-  feasibility(
-    C: LegacyCourse,
-    L: LegacyLearner,
-    code: string,
-    fn: string,
-  ): { readonly state: 'ready' | 'thin' | 'locked' | 'absent'; readonly sentences: number; readonly unlockBy: readonly string[] };
 }
 export interface ClaudeRuntime extends LegacyLangRuntime {
   readonly UI: ClaudeUiState;
   readonly N: ClaudeCore;
-  readonly VIEWS: Record<string, LegacyView>;
   buildCourse(data: unknown): LegacyCourse;
   facadeProfMap(prof: unknown): unknown;
-  courseTitle(): string;
   /** D21: the languages the learner chose for the whole app (null: not answered) */
   studyAnswer(): string[] | null;
   putStudy(codes: readonly string[]): void;
-  /** a foreign run with its words linked (45_grammar.js, until its port) */
-  wordsIn(code: string, text: string): (string | Node)[];
 }
 
 /** What the adapter uses of the page besides the runtime. */
@@ -414,37 +399,5 @@ export function legacyClaude(rt0: LegacyLangRuntime, page: ClaudePage): ClaudePo
     if (UI.C && d.acc === UI.acc && (d.keys ?? []).some(k => k.includes(':a:langcourse:' + (UI.id ?? ''))) && UI.view === 'claude')
       rt.render();
   });
-  installViewHooks(rt, port);
   return port;
-}
-
-/** The refill card under a grammar page, the added languages in the settings: in the older views until they are Lit screens. */
-function installViewHooks(rt: ClaudeRuntime, port: ClaudePort): void {
-  const V = rt.VIEWS,
-    fn0 = V['fn'],
-    settings0 = V['settings'];
-  const el = (v: HTMLElement, tag: string, props: Record<string, unknown>): HTMLElement => {
-    const e = v.ownerDocument.createElement(tag);
-    Object.assign(e, { port, ...props });
-    return e;
-  };
-  if (fn0)
-    V['fn'] = (v, r) => {
-      fn0(v, r);
-      if (r.arg && port.refill(r.arg, r.arg2)) v.append(el(v, 'noema-lang-refill', { fn: r.arg, code: r.arg2 ?? '' }));
-    };
-  if (settings0)
-    V['settings'] = (v, r) => {
-      settings0(v, r);
-      if (!port.added().length) return;
-      // after the view is tidied for the frame (its sections become panels): the added languages are a panel of their own
-      queueMicrotask(() => {
-        if (!v.isConnected) return;
-        const e = el(v, 'noema-lang-added', {}),
-          tail = [...v.children].reverse().find(x => x.tagName === 'P');
-        const at = tail ?? v.querySelector(':scope > .lx-moved');
-        if (at) at.before(e);
-        else v.append(e);
-      });
-    };
 }

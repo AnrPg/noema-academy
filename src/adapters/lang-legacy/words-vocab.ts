@@ -16,6 +16,7 @@ import type {
   TileModel,
 } from '../../ports/lang-screens/words.ts';
 import type { RailModel } from '../../ports/lang-screens/course.ts';
+import { tutorActs } from './grammar.ts';
 import type { LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyLexeme, LegacyNode } from './runtime.ts';
 import type { CardTools, Known } from './words-card.ts';
 import { hasDepthData } from './words-card.ts';
@@ -72,24 +73,9 @@ declare module './runtime.ts' {
     marksSettings(): Node | null;
     /** an answer field with its keyboards (90_script.js, until its port) */
     scriptInput(code: string, o: { cls?: string; placeholder?: string }): { el: Node; input: HTMLInputElement };
-    /** the languages that decide what is familiar (D18, R1) */
-    knowsL(without?: string | null): unknown[];
-    LLIST(items: readonly string[]): string;
   }
   interface LangCore {
     readonly TYPES: readonly string[];
-    planSession(C: LegacyCourse, L: LegacyLearner, o: Record<string, unknown>): unknown;
-    forLearner(
-      C: LegacyCourse,
-      code: string,
-      knows: unknown[],
-    ): {
-      new: { p: { id: string } }[];
-      familiar: { p: { id: string }; from: string[] }[];
-      knownProfiles: string[];
-    };
-    stripMarks(code: string, s: string): string;
-    nfc(s: string): string;
     pinyinMarksToNumbers(s: string): string;
   }
 }
@@ -219,6 +205,7 @@ export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools): 
         deepen: dn ? { n: dn, href: `#/deepen/${encodeURIComponent(n.id)}/${c}` } : null,
         unwritten: !(X['prepared'] as Record<string, unknown>)[n.id],
         tiles,
+        tutor: tutorActs(rt, { lang: rt.UI.lang ?? c, node: n.id }, ['quiz', 'chat']),
       };
     },
     learnNode(id) {
@@ -425,9 +412,9 @@ export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools): 
         filter,
         areas: [],
       };
-      if (!W) return base;
-      const r2 = rt.N.forLearner(Cc, c, rt.knowsL()),
-        isNew = new Set(r2.new.map(x => x.p.id)),
+      const r2 = W ? rt.N.forLearner(Cc, c, rt.knowsL()) : null;
+      if (!W || !r2) return base;
+      const isNew = new Set(r2.new.map(x => x.p.id)),
         fam = new Map(r2.familiar.map(x => [x.p.id, x.from]));
       const byArea = new Map<string, Phenomenon[]>();
       for (const p of W.phenomena[c] ?? []) {

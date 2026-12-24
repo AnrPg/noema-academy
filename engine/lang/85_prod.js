@@ -248,15 +248,8 @@ function sendTutor(text) { return polyPort()?.sendTutor(text); }
 const INTENT_SIGN = { explain: '📘', compare: '⇄', quiz: '❓', chat: '💬' };
 const INTENT_LABEL = new Proxy({}, { get: (o, x) => typeof x === 'string' && INTENT_SIGN[x] ? INTENT_SIGN[x] + ' ' + LT('lang.tutor.intent.' + x) : undefined });   // lang.tutor.intent.<intent>
 
-/* ---------- hooks: the tutor on the grammar, lesson and node pages (older views of 45_grammar.js, 55_lesson.js, 20_cards.js) ---------- */
+/* ---------- the tutor's row (its intents for a page): the grammar, lesson and node pages hand them to the frame's ⋮ (grammar.ts
+   tutorActs, lessons.ts, words-vocab.ts) ---------- */
 const tutorRow = (ctx, intents) => h('div', { class: 'row lx-tutorrow' }, h('span', { class: 'tiny' }, '🎓 ' + LT('lang.tutor.rowLabel') + ' '),
   ...intents.map(x => h('button', { class: 'btn ghost small', 'data-intent': x, onclick: () => openLangTutor({ ...ctx, intent: x }) }, INTENT_LABEL[x])));
-{
-  const fn = VIEWS.fn;
-  VIEWS.fn = (v, r) => { fn(v, r); const fid = r.arg; if (!UI.C.functions[fid] || fid === 'fn.overview') return; const c = r.arg2 && UI.C.lang[r.arg2] ? r.arg2 : UI.lang; v.querySelector('.lx-gram')?.before(tutorRow({ lang: c, fn: fid }, ['explain', 'compare', 'quiz'])); };
-  const page = lessonPage;   // the tutor under the lesson's head (src/ui/screens/languages/lang-lesson.ts: LessonPage.tutor)
-  lessonPage = nid => { const m = page(nid); if (!m) return m; const langs = lessonLangs(nid), c = langs.includes(UI.lang) ? UI.lang : langs[0]; return { ...m, tutor: tutorRow({ lang: c, node: nid }, ['quiz', 'chat']) }; };
-  const node = VIEWS.node;
-  VIEWS.node = (v, r) => { node(v, r); const n = UI.C.nodes[r.arg]; if (!n || n.kind === 'lesson') return; v.querySelector('.lx-actions')?.after(tutorRow({ lang: UI.lang, node: r.arg }, ['quiz', 'chat'])); };
-}
 Object.assign(window.NoemaLangUI || {}, { prod: { runProd, openLangTutor, closeLangTutor, sendTutor } });

@@ -8,6 +8,8 @@
  *                                                               described by its type and family); beforePick: called first
  */
 import { html, nothing, type TemplateResult } from 'lit';
+import type { ClaudePort } from '../../../ports/lang-screens/claude.ts';
+import type { SpeechPort } from '../../../ports/lang-screens/speech.ts';
 import type { NativeModel, RecallModel, SettingsModel, TileModel } from '../../../ports/lang-screens/words.ts';
 import { WordsElement, tile } from './lang-card.ts';
 
@@ -240,6 +242,18 @@ const LEVELS = ['native', 'C2', 'C1', 'B2', 'B1', 'A2'] as const;
 
 /** ⚙️ the course's settings: the frame's panels. */
 export class NoemaLangSettings extends WordsElement {
+  static override properties = { ...WordsElement.properties, speech: { attribute: false }, claude: { attribute: false } };
+  /** ⚙️ › 🎧 (<noema-lang-speech-settings>, lang-listen.ts) */
+  declare speech: SpeechPort | null;
+  /** the languages a package added (<noema-lang-added>, lang-claude.ts) */
+  declare claude: ClaudePort | null;
+
+  constructor() {
+    super();
+    this.speech = null;
+    this.claude = null;
+  }
+
   #panel(label: string, body: unknown): TemplateResult {
     return html`<section class="ns-panel lx-fpanel"><span class="ns-label">${label}</span>${body}</section>`;
   }
@@ -415,10 +429,15 @@ export class NoemaLangSettings extends WordsElement {
       ${this.#panel(
         this.t('lang.set.readingHelp'),
         html`${tog(this.t('lang.set.marks'), 'marks')}${m.marks ?? nothing}${tog(this.t('lang.set.translit'), 'translit')}${tog(
-            this.t('lang.set.pinyin'),
-            'pinyin',
-          )}
+          this.t('lang.set.pinyin'),
+          'pinyin',
+        )}`,
+      )}
+      ${this.#panel(
+        this.t('lang.view.listen'),
+        html`<noema-lang-speech-settings .port=${this.speech}></noema-lang-speech-settings>
           <p class="tiny">${this.t('lang.set.explainNote', { lang: m.explainName })}</p>`,
-      )}`;
+      )}
+      <noema-lang-added .port=${this.claude}></noema-lang-added>`;
   }
 }

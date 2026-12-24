@@ -17,6 +17,8 @@ import { html, nothing, render, type TemplateResult } from 'lit';
 import { NoemaScreen } from '../screen.ts';
 import type { MessageParams } from '../../../ports/i18n.ts';
 import type { CoursePort } from './course-port.ts';
+import type { ExDone } from '../../../ports/lang-screens/exercises.ts';
+import { NoemaLangEx } from './lang-ex.ts';
 import type {
   BridgeWord,
   CmpFn,
@@ -658,7 +660,13 @@ export abstract class RunScreen extends PolyScreen {
     which.className = 'tiny lx-which';
     render(this.which(it), which);
     this.stage.append(which);
-    const ex = P.exercise(it, ok => {
+    const ex = this.ownerDocument.createElement('noema-lang-ex');
+    if (!(ex instanceof NoemaLangEx)) throw new Error('noema-lang-ex is not defined (defineArea5)');
+    ex.port = P.exercises;
+    ex.model = P.exercises.exercise({ kind: 'item', it });
+    ex.data = this.dataOf?.(it) ?? {};
+    ex.addEventListener('lang-ex-done', (e: Event) => {
+      const ok = (e as CustomEvent<ExDone>).detail.ok;
       if (ok) this.right++;
       this.record(it, ok);
       const b = document.createElement('button');
@@ -676,13 +684,12 @@ export abstract class RunScreen extends PolyScreen {
         b.focus();
       }, 30);
     });
-    this.decorate?.(ex, it);
     this.stage.append(ex);
     this.requestUpdate();
   }
 
-  /** marks on the exercise's box (the polyglot drills: kind, lang, type) */
-  protected decorate: ((ex: Node, it: PolyItem) => void) | null = null;
+  /** marks on the exercise's box besides its kind and language (the polyglot drills: its type) */
+  protected dataOf: ((it: PolyItem) => Record<string, string>) | null = null;
 
   protected bar(title: string, back: () => void): TemplateResult {
     const pct = this.over ? 100 : Math.round(((this.i - 1 < 0 ? 0 : this.i - 1) / Math.max(1, this.items.length)) * 100);
@@ -723,12 +730,7 @@ export class NoemaLangPolyRun extends RunScreen {
     return html`${this.port?.itemFlags(it) ?? ''}`;
   }
 
-  protected override decorate = (ex: Node, it: PolyItem): void => {
-    if (!(ex instanceof HTMLElement)) return;
-    if (it.kind != null) ex.dataset['kind'] = it.kind;
-    ex.dataset['lang'] = it.lang;
-    ex.dataset['type'] = it.type;
-  };
+  protected override dataOf = (it: PolyItem): Record<string, string> => ({ type: it.type });
 
   protected result(): TemplateResult {
     const m = this.#m,

@@ -1,12 +1,12 @@
 /* ✨ The models of the queue page, the refill card and the added languages over a small fake of the older course runtime
    and of the course jobs: what an account course still needs among the languages studied (D21), the queue buttons, a
    refill card (none for a language a package added), a removed language forgotten, an added one activated once, the ⋮
-   actions merged with the frame's, and the older views wrapped to show the refill card and the added languages. */
+   actions merged with the frame's. */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { CourseJobs, LangCourseData, LangRecord, LangTask } from '../../ports/lang-courses.ts';
-import type { CourseRoute, ViewAct } from '../../ports/lang-screens/views.ts';
-import { coworkBrief, legacyClaude, legacyNewCourse, type ClaudePage, type LegacyView } from './claude.ts';
+import type { ViewAct } from '../../ports/lang-screens/views.ts';
+import { coworkBrief, legacyClaude, legacyNewCourse, type ClaudePage } from './claude.ts';
 import type { LegacyLangRuntime } from './runtime.ts';
 
 const task = (id: string, kind: string, o: Partial<LangTask> = {}): LangTask => ({ id, kind, status: 'queued', ...o });
@@ -44,14 +44,6 @@ function fake(o: { added?: Record<string, { name?: string; built?: string }>; no
     view: 'claude',
     prefs: {} as Record<string, unknown>,
   };
-  const VIEWS: Record<string, LegacyView> = {
-    fn: v => {
-      v.append('the page');
-    },
-    settings: v => {
-      v.append('settings');
-    },
-  };
   const study: string[][] = [];
   const rt = {
     UI,
@@ -63,7 +55,6 @@ function fake(o: { added?: Record<string, { name?: string; built?: string }>; no
         { label: 'Same', icon: 'y', run: () => undefined },
       ],
     },
-    VIEWS,
     N: {
       langNeeds: () => ({
         core: false,
@@ -214,22 +205,6 @@ describe('✨ through Claude over the older runtime', () => {
     assert.equal(f.log.at(-1), 'render');
     f.merged()?.('u_1', 'other', { course: { id: 'other' }, nodes: [] });
     assert.deepEqual((f.UI.C.data as { nodes: string[] }).nodes, ['a', 'b'], 'another course: untouched');
-  });
-
-  test('the older grammar view gets the refill card', () => {
-    const { rt } = fake();
-    const made: { tag: string; fn?: unknown; code?: unknown }[] = [];
-    const v = {
-      ownerDocument: { createElement: (tag: string) => ({ tag }) },
-      append: (x: unknown) => {
-        if (typeof x === 'object') made.push(x as { tag: string });
-      },
-    } as unknown as HTMLElement;
-    rt.VIEWS['fn']?.(v, { name: 'fn', arg: 'fn.def', arg2: 'de' } satisfies CourseRoute);
-    assert.deepEqual(
-      made.map(m => [m.tag, m.fn, m.code]),
-      [['noema-lang-refill', 'fn.def', 'de']],
-    );
   });
 });
 

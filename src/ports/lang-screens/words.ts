@@ -9,6 +9,7 @@
  * as a word of its language); the course's notes and comparison-like texts come as Markdown blocks (`Md`, R2). A model
  * holds a `Node` only for a part another group of views still draws (marked where it does).
  */
+import type { ViewAct } from './views.ts';
 
 /** A piece of a text: plain text, or a run of another script (a word of a course language: its font, direction and card). */
 export type RichPart =
@@ -219,6 +220,8 @@ export interface NodePage {
   readonly deepen: { readonly n: number; readonly href: string } | null;
   readonly unwritten: boolean;
   readonly tiles: readonly TileModel[];
+  /** 🎓 the language tutor's intents for this node (quiz, chat): they wait in the frame's ⋮ */
+  readonly tutor: readonly ViewAct[];
 }
 
 /** The rail of a page's languages (outside the frame: the frame's strip picks there). */

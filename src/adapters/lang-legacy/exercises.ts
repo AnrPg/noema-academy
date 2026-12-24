@@ -69,6 +69,8 @@ export interface LegacyItem {
   }[];
   readonly wrongAt?: number;
   readonly fix?: { readonly options: readonly string[]; readonly accept: readonly string[] };
+  /** a depth item over several words: each word right or wrong (langcore deepRecord) */
+  readonly perLex?: Readonly<Record<string, boolean>>;
   readonly [key: string]: unknown;
 }
 export interface LegacyUnit {
@@ -87,37 +89,17 @@ interface LegacySentence {
   readonly text: string;
   readonly [key: string]: unknown;
 }
-interface WordCard {
-  readonly gloss: string;
-  readonly params?: readonly unknown[];
-  readonly parts: readonly (readonly [string, string, string?])[];
-  readonly examples: readonly { readonly text: string; readonly tr: string }[];
-  readonly sections: readonly { readonly key: string; readonly items: readonly string[] }[];
-}
 
 declare module './runtime.ts' {
   interface LegacyLangRuntime {
-    conceptPic(cid: string, cls?: string): Node;
-    sentenceView(code: string, s: unknown, unknown?: readonly string[]): Node;
-    noteNew(code: string, ids: readonly string[] | undefined): void;
-    uniq<T>(a: readonly T[]): T[];
     /** a word's parameters as its card shows them (20_cards.js, until its port) */
     paramsBlock(code: string, params: readonly unknown[], o: { compact: boolean; max: number }): Node | null;
     /** typing instead of tiles in the production exercise (90_script.js, until its port) */
     produceTyping(code: string, lex: string, onAnswer: (ok: boolean, typed: string) => void): Node | null;
-    /** the widgets other files register for their item types (45_grammar.js: WIDGETS, exItem; until their ports) */
+    /** the widgets other files register for their item types (45_grammar.js: WIDGETS; until their ports) */
     readonly WIDGETS: Readonly<Record<string, unknown>>;
-    exItem(it: object, done: (ok: boolean) => void): Node;
-    /** reading a new word aloud (98_speech.js, until its port) */
-    spPrefs(): { readonly autoplay?: boolean };
-    spToday(key: string): boolean;
-    hasVoice(code: string): boolean;
-    say(code: string, text: string): Promise<boolean>;
   }
   interface LangCore {
-    nfc(s: string): string;
-    stripMarks(code: string, s: string): string;
-    wordCard(C: LegacyCourse, L: unknown, code: string, lex: string): WordCard;
     joinTokens(tokens: readonly { readonly t: string }[], how: unknown): string;
     checkBuilt(C: LegacyCourse, code: string, it: object, built: readonly string[]): boolean;
     checkSlots(it: object, values: readonly string[]): { readonly ok: boolean; readonly wrong: readonly number[] };
@@ -162,7 +144,10 @@ export interface ExercisesOf {
   itemOf(m: ExModel): LegacyItem | null;
 }
 
-export function legacyExercises(rt: LegacyLangRuntime): ExercisesOf {
+/** A new word was introduced on screen (`box`): the speech port says it when the learner asked for it (⚙️ auto-play). */
+export type Introduced = (code: string, lex: string, box: HTMLElement) => void;
+
+export function legacyExercises(rt: LegacyLangRuntime, introduced: Introduced = () => undefined): ExercisesOf {
   const C = (): LegacyCourse => {
     if (!rt.UI.C) throw new Error('no course is open');
     return rt.UI.C;
@@ -330,8 +315,9 @@ export function legacyExercises(rt: LegacyLangRuntime): ExercisesOf {
       card = rt.N.wordCard(C(), rt.UI.L, c, lid),
       e1 = card.examples[0],
       inf = rt.info(c);
-    const pit = card.sections.find(s => s.key === 'pitfalls')?.items[0];
-    const params = card.params?.length ? rt.paramsBlock(c, card.params, { compact: true, max: 5 }) : null; // R3: the word's main parameters
+    const pits = card.sections.find(s => s.key === 'pitfalls')?.items,
+      pit = Array.isArray(pits) && typeof pits[0] === 'string' ? pits[0] : null;
+    const params = card.params.length ? rt.paramsBlock(c, card.params, { compact: true, max: 5 }) : null; // R3: the word's main parameters
     const body: ExIntro['body'] = [
       { cls: 'lx-meaning', text: [me.senses?.[0] ? rt.conceptPic(me.senses[0], 'lx-exemoji') : '', ' ', card.gloss] },
       ...(params
@@ -343,7 +329,7 @@ export function legacyExercises(rt: LegacyLangRuntime): ExercisesOf {
               },
             ]
           : []),
-      ...(e1 ? [{ cls: 'lx-ex1', text: [w(c, e1.text)], note: e1.tr }] : []),
+      ...(e1 ? [{ cls: 'lx-ex1', text: [w(c, e1.text)], note: e1.tr ?? '' }] : []),
       ...(pit ? [{ cls: 'lx-warn tiny', text: ['⚠️ ', pit] }] : []),
     ];
     return {
@@ -623,12 +609,7 @@ export function legacyExercises(rt: LegacyLangRuntime): ExercisesOf {
       ); // it.join: pieces of one word (morph)
     },
     shown(m: ExModel, box: HTMLElement): void {
-      if (m.task !== 'intro' || !m.lex) return;
-      const lex = m.lex;
-      if (!rt.spPrefs().autoplay || rt.spToday('noListen')) return;
-      setTimeout(() => {
-        if (box.isConnected && rt.hasVoice(m.lang)) void rt.say(m.lang, lexOf(m.lang, lex).lemma);
-      }, 150);
+      if (m.task === 'intro' && m.lex) introduced(m.lang, m.lex, box);
     },
   };
   return { port, itemOf: m => items.get(m) ?? null };

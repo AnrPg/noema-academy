@@ -162,7 +162,7 @@ describe('legacy adapter · grammar', () => {
     assert.deepEqual(ran, ['practise de fn.art', 'mixed de']);
   });
 
-  test('the page of a function: the tutor’s intents for the frame’s ⋮, what the other files add below it', () => {
+  test('the page of a function: the tutor’s intents for the frame’s ⋮', () => {
     const { g, ran } = fake();
     const page = g.fnPage('fn.art', 'xx');
     assert.ok(page);
@@ -173,10 +173,6 @@ describe('legacy adapter · grammar', () => {
     );
     page.acts[0]?.run();
     assert.deepEqual(ran, ['explain']);
-    assert.deepEqual(
-      page.foreign.map(n => n.textContent),
-      ['refill'],
-    );
     assert.equal(g.fnPage('fn.nothing', 'de'), null);
   });
 });

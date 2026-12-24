@@ -179,9 +179,6 @@ export interface GrammarPort extends WordPort {
     readonly lang: string;
     readonly rail: RailModel | null;
     readonly acts: readonly ViewAct[];
-    /** what the old files still to port draw under the page (95_claude.js: the ⇄ comparison and ✨ more sentences), drawn by
-        them until their port */
-    readonly foreign: readonly Node[];
   } | null;
   /** #/grammar: the language shown, its rail, the functions of its open lessons */
   lane(code: string | null): {

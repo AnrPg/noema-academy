@@ -48,31 +48,12 @@ interface RawItem extends DeepItem {
 
 declare module './runtime.ts' {
   interface LegacyUiState {
-    /** the item on screen (the frame's "Ask" reads it) */
-    current?: unknown;
     /** the word profiles have loaded */
     profiles?: unknown;
-  }
-  interface LegacyLangRuntime {
-    uniq<T>(a: readonly T[]): T[];
-    /** the words met before they were learned (D20), counted for the end of a set */
-    readonly metNew: Map<string, unknown>;
-    noteNew(code: string, ids: readonly string[]): void;
-    /** their list at the end of a set (00_base.js, until its port) */
-    newWordsList(): Node | null;
   }
   interface LangCore {
     deepTypes(C: LegacyCourse, L: LegacyLearner, code: string, lex: string): string[];
     deepItems(C: LegacyCourse, L: LegacyLearner, code: string, lex: readonly string[], o: Record<string, unknown>): DeepItem[];
-    deepRecord(
-      C: LegacyCourse,
-      L: LegacyLearner,
-      code: string,
-      item: DeepItem,
-      ok: boolean,
-      day: number,
-      perLex?: Readonly<Record<string, boolean>>,
-    ): void;
   }
 }
 
@@ -231,11 +212,4 @@ export function deepTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools): D
       rt.save();
     },
   };
-}
-
-declare module './runtime.ts' {
-  interface LegacyLangRuntime {
-    /** a depth kind with its sign and name (75_vocab2.js, kept for 50_session.js) */
-    readonly DEEP_LABEL: Readonly<Record<string, string | undefined>>;
-  }
 }

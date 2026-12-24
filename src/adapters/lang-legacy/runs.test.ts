@@ -62,6 +62,10 @@ function fake(o: { readonly lessonDone?: readonly boolean[] } = {}) {
       shown++;
     },
     todayLangs: () => ['de'],
+    sessionSpeechItems: () => [],
+    scriptSessionSteps: () => [],
+    sessionDeep: () => [],
+    DEEP_LABEL: {},
     activeLangs: () => ['de'],
     uniq: <T>(a: readonly T[]) => [...new Set(a)],
     shuffle: <T>(a: readonly T[]) => [...a],

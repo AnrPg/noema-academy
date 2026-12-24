@@ -22,11 +22,6 @@ interface LegacySentence {
 export interface SpeechRuntime extends ScriptRuntime {
   readonly N: ScriptRuntime['N'] & SpeechCore;
   word(code: string, text: string, o?: { lex?: unknown; sub?: boolean; marks?: string | null }): Node;
-  sentenceView(code: string, s: unknown, unknown?: readonly string[]): Node;
-  noteNew(code: string, ids: readonly string[]): void;
-  langName(code: string): string;
-  /** today's languages (80_poly.js, until its port) */
-  todayLangs(): string[];
   /** a run of exercises with its bar and result (85_prod.js, until its port) */
   runProd(items: readonly unknown[], o: { title: string; back: string; lang: string }): void;
 }

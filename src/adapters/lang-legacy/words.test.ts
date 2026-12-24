@@ -183,6 +183,7 @@ function fake(o: { native?: boolean; world?: boolean; profiles?: boolean } = {})
     toHash: (h: string) => '#/lang/poly' + h.slice(1),
     needTranslit: () => false,
     polyWordExtras: () => null,
+    tutorRow: () => ({ querySelectorAll: () => [] }),
     railModel: (_cid: string | null, current: string) => ({
       label: 'Languages',
       langs: [{ code: current, flag: '', title: '', on: true, state: null }],

@@ -4,7 +4,6 @@
  * grammarCard, blocks, notesView, aiNotes, acrossLanguages, typologyCard, overviewCard, learnerView), the feasibility light
  * and the 📐 lane (70_grammar2.js feasText, feasibilityBar, kindsOf, laneRow, grammarLaneHome, VIEWS.grammar).
  */
-import type { RailModel } from '../../ports/lang-screens/course.ts';
 import type { ExPiece, ExText } from '../../ports/lang-screens/exercises.ts';
 import type {
   AcrossRow,
@@ -21,7 +20,7 @@ import type { ViewAct } from '../../ports/lang-screens/views.ts';
 import { richIn } from './exercises.ts';
 import type { Feasibility, LaneEntry, RunsOf } from './runs.ts';
 import { stepLabel } from './runs.ts';
-import type { LegacyCourse, LegacyLangRuntime, LegacyLearner } from './runtime.ts';
+import type { KnownLang, LearnerItem, LegacyCourse, LegacyLangRuntime, LegacyLearner } from './runtime.ts';
 
 type Typology = unknown;
 interface LegacyGrammar {
@@ -52,11 +51,6 @@ interface RawBlock {
   readonly notes?: readonly unknown[];
   readonly typology?: Typology;
 }
-interface KnownLang {
-  readonly code?: string;
-  readonly name?: string;
-  readonly supported?: boolean;
-}
 interface Note {
   readonly for?: string;
   readonly ai?: boolean;
@@ -64,12 +58,6 @@ interface Note {
 
 declare module './runtime.ts' {
   interface LegacyLangRuntime {
-    LE(key: string, params?: Record<string, unknown>): string;
-    LLIST(items: readonly string[]): string;
-    LNUM(n: number): string;
-    knowsL(without?: string | null): readonly KnownLang[];
-    nativeL(): (KnownLang & { readonly code?: string }) | null;
-    langName(code: string): string;
     langDisplay(code: string): string;
     profileOf(code: string): { readonly name?: string } | null;
     /** a course address as the address bar holds it */
@@ -83,47 +71,14 @@ declare module './runtime.ts' {
     scriptRuns(s: unknown, forLang?: string | null): Node[];
     /** the side-by-side strip and today's languages (80_poly.js, until its port) */
     polyFnStrip(fn: string): Node | null;
-    /** the tutor's intents for a page (85_prod.js, until its port) */
-    tutorRow(ctx: { lang: string; fn?: string; node?: string }, intents: readonly string[]): HTMLElement;
-    railModel(cid: string | null, current: string, onPick: (code: string) => void): RailModel | null;
     h(tag: string, attrs?: Record<string, unknown>, ...kids: unknown[]): HTMLElement;
-    /** the old views by name (10_shell.js); VIEWS.fn: what 85_prod.js and 95_claude.js add under a function's page */
-    readonly VIEWS: Readonly<
-      Record<string, ((v: HTMLElement, r: { name: string; arg: string | null; arg2: string | null }) => void) | undefined>
-    >;
   }
   interface LangCore {
     familiarFrom(C: LegacyCourse, typology: unknown, knows: readonly KnownLang[]): readonly string[];
-    forLearner(
-      C: LegacyCourse,
-      code: string,
-      knows: readonly KnownLang[],
-    ): {
-      readonly unknownLangs: readonly string[];
-      readonly knownProfiles: readonly string[];
-      readonly new: readonly LearnerItem[];
-      readonly familiar: readonly LearnerItem[];
-    } | null;
-    selectSentences(
-      C: LegacyCourse,
-      code: string,
-      o: object,
-    ): (Sentence & { readonly unknown: readonly string[]; readonly gloss: string })[];
-    feasibility(C: LegacyCourse, L: LegacyLearner, code: string, fn: string): Feasibility;
     readonly POS_LABEL: Readonly<Record<string, string>>;
-    contrastFor(notes: readonly unknown[], native: unknown): unknown;
     nativeRule(native: unknown, langs: unknown): string;
     ruleLangs(C: LegacyCourse, L: LegacyLearner, native: unknown): unknown;
   }
-}
-interface Sentence {
-  readonly id: string;
-  readonly text: string;
-}
-interface LearnerItem {
-  readonly p: { readonly kind?: string; readonly title: string; readonly what?: string };
-  readonly notes: readonly { readonly title: string; readonly value: string; readonly note?: string }[];
-  readonly from: readonly string[];
 }
 
 const KIND_KEYS = [
@@ -148,6 +103,21 @@ const KIND_KEYS = [
 ];
 const FN_SIGN: Readonly<Record<string, string>> = { new: '○', practicing: '◑', solid: '●', mastered: '★' };
 const firstSentence = (s: string | undefined): string => (/^.*?[.!?](\s|$)/.exec(s ?? '')?.[0] ?? s ?? '').trim();
+
+/** The language tutor's intents for a page as the frame's ⋮ actions (85_prod.js tutorRow, until its port: each presses its button). */
+export const tutorActs = (
+  rt: Pick<LegacyLangRuntime, 'tutorRow' | 'LT'>,
+  ctx: { lang: string; fn?: string; node?: string },
+  intents: readonly string[],
+): ViewAct[] =>
+  [...rt.tutorRow(ctx, intents).querySelectorAll('button')].map(b => ({
+    label: b.textContent.replace(/\p{Extended_Pictographic}\uFE0F?\s*/gu, '').trim() || b.title,
+    icon: 'chat',
+    sub: rt.LT('lang.frame.tutor'),
+    run: () => {
+      b.click();
+    },
+  }));
 
 export function legacyGrammar(
   rt: LegacyLangRuntime,
@@ -180,7 +150,7 @@ export function legacyGrammar(
     const miss = Object.entries(f.needs ?? {})
       .filter(([, [have, need]]) => have < need)
       .map(([pos, [have, need]]) => rt.LT('lang.feas.missPosN', { have, need, pos, posWord: (rt.N.POS_LABEL[pos] ?? pos).split(' ')[0] }));
-    const nid = f.unlockBy?.[0],
+    const nid = f.unlockBy[0],
       node = nid ? (C().nodes[nid] as { title: string; step?: number; stage?: string } | undefined) : undefined;
     return (
       '🔒 ' +
@@ -524,30 +494,13 @@ Write the notes in the language with code "${C().explainLang}". ${rt.N.nativeRul
       .filter(x => x.state !== 'mastered' && ['ready', 'thin'].includes(x.feasibility.state))
       .sort((a, b) => ['practicing', 'new', 'solid'].indexOf(a.state) - ['practicing', 'new', 'solid'].indexOf(b.state));
 
-  /** what the other files' wraps of VIEWS.fn add under the page (95_claude.js), drawn by them into a box of its own */
-  const foreign = (fid: string, c: string): Node[] => {
-    const box = rt.h('div');
-    rt.VIEWS.fn?.(box, { name: 'fn', arg: fid, arg2: c });
-    return [...box.childNodes];
-  };
-
   return {
     card,
     typology,
     fnPage(fid, code) {
       if (!C().functions[fid]) return null;
       const c = shown(code);
-      const acts: ViewAct[] =
-        fid === 'fn.overview'
-          ? []
-          : [...rt.tutorRow({ lang: c, fn: fid }, ['explain', 'compare', 'quiz']).querySelectorAll('button')].map(b => ({
-              label: b.textContent.replace(/\p{Extended_Pictographic}\uFE0F?\s*/gu, '').trim() || b.title,
-              icon: 'chat',
-              sub: rt.LT('lang.frame.tutor'),
-              run: () => {
-                b.click();
-              },
-            }));
+      const acts = fid === 'fn.overview' ? [] : tutorActs(rt, { lang: c, fn: fid }, ['explain', 'compare', 'quiz']);
       return {
         lang: c,
         rail: rt.railModel(
@@ -556,7 +509,6 @@ Write the notes in the language with code "${C().explainLang}". ${rt.N.nativeRul
           pick(x => `#/fn/${encodeURIComponent(fid)}/${x}`),
         ),
         acts,
-        foreign: foreign(fid, c),
       };
     },
     lane(code) {

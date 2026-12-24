@@ -72,6 +72,7 @@ const nodePage = (o: Partial<NodePage> = {}): NodePage => ({
   recall: '#/recall/food',
   deepen: { n: 2, href: '#/deepen/n.food/de' },
   unwritten: false,
+  tutor: [],
   tiles: [],
   ...o,
 });

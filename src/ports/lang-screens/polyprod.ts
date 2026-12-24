@@ -3,9 +3,10 @@
  * (#/cmp …), the polyglot drills (#/poly/<type>), the ✍️ writing lane (#/write/<code>), the 📖 reading lane (#/read/<code>)
  * and the 🎓 language tutor read, and the commands they start. Plain models; foreign text comes as tokens (Sentence) or as
  * runs of a script (Mixed) the screens draw with noema-lang-word. A port returns a Node only for a part another group still
- * draws (the words met before they were taught, a concept's picture, an exercise of the older runtime: each says so).
+ * draws (the words met before they were taught, a concept's picture: each says so).
  */
 import type { CourseLang, RailModel } from './course.ts';
+import type { ExercisePort } from './exercises.ts';
 import type { ViewAct } from './views.ts';
 
 /** Text in the explanation language with runs of a course language's script in it (Arabic, Hebrew, Chinese): each run in
@@ -310,8 +311,8 @@ export interface PolyProdPort extends PolyAiPort, TutorPort {
   polyRecord(it: PolyItem, ok: boolean): void;
   /** the flags of the languages an item is about */
   itemFlags(it: PolyItem): string;
-  /** an exercise of an item, drawn by the older runtime (engine/lang/45_grammar.js exItem, until the exercises' port) */
-  exercise(it: PolyItem, done: (ok: boolean) => void): Node;
+  /** the exercises of the items (<noema-lang-ex>, lang-ex.ts): it records nothing, the run records (polyRecord, prodRecord) */
+  readonly exercises: ExercisePort;
   /** what is on screen (the tutor's hint, the tests): an item, or nothing */
   current(it: PolyItem | null, wrap: boolean): void;
   /** the words met before they were taught are listed from here on */
@@ -327,8 +328,6 @@ export interface PolyProdPort extends PolyAiPort, TutorPort {
   readLane(code: string): ReadLane;
   /** null: no such text */
   readText(code: string, id: string): ReadText | null;
-  /** 🔊 reads the text on the page aloud, sentence by sentence; again: stops (the button says which) (98_speech.js) */
-  readAloud(code: string, btn: HTMLElement): void;
   /** ❓ the questions on a text */
   readQuestions(code: string, id: string): ProdRunModel | null;
   /** the language a lane shows (the strip picks it in the frame) */

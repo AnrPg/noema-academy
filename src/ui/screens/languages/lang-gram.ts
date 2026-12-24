@@ -13,6 +13,7 @@
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { NoemaScreen } from '../screen.ts';
+import type { ClaudePort } from '../../../ports/lang-screens/claude.ts';
 import type { ExText } from '../../../ports/lang-screens/exercises.ts';
 import type {
   FeasBar,
@@ -524,14 +525,17 @@ export class NoemaLangTypology extends Folding {
 
 /** #/fn/<id>/<code>: a function in one language (the four types first on the overview), in the frame's calm look. */
 export class NoemaLangFn extends NoemaScreen {
-  static override properties = { port: { attribute: false }, fn: { type: String }, code: { type: String } };
+  static override properties = { port: { attribute: false }, claude: { attribute: false }, fn: { type: String }, code: { type: String } };
   declare port: GrammarPort | null;
+  /** ✨ more sentences through Claude under the page (<noema-lang-refill>, lang-claude.ts) */
+  declare claude: ClaudePort | null;
   declare fn: string;
   declare code: string;
 
   constructor() {
     super();
     this.port = null;
+    this.claude = null;
     this.fn = '';
     this.code = '';
   }
@@ -545,7 +549,11 @@ export class NoemaLangFn extends NoemaScreen {
         P.go(`#/fn/${encodeURIComponent(this.fn)}/${x}`);
       })}
       ${this.fn === 'fn.overview' ? html`<noema-lang-typology .port=${P} tidy></noema-lang-typology>` : nothing}
-      <noema-lang-gram .port=${P} code=${m.lang} fn=${this.fn} tidy></noema-lang-gram>${m.foreign}`;
+      <noema-lang-gram .port=${P} code=${m.lang} fn=${this.fn} tidy></noema-lang-gram>${
+        this.claude?.refill(this.fn, this.code || null)
+          ? html`<noema-lang-refill .port=${this.claude} fn=${this.fn} code=${this.code}></noema-lang-refill>`
+          : nothing
+      }`;
   }
 }
 
