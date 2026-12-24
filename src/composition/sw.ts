@@ -20,7 +20,7 @@
      · on activate: every noema-* cache of another build is deleted; Python files the current manifest no longer pins too;
      · Web Push (docs/adr/033): a push of the worker (JSON { title, body, url, tag }, encrypted for this device) is shown
        as a notification; a press on it focuses a tab of the app (or opens one) at the notifications of the institutions
-       area (#/inst/notify). The page asks for the subscription (src/features/communication/ui/inst-push.ts).
+       area (#/inst/notify): a tab this worker controls only gets the new hash by a message (no reload); The page asks for the subscription (src/features/communication/ui/inst-push.ts).
    On `npm run dev` the prelude is { version: 'dev', shell: [] }: only the Python part works, everything else goes to the
    network, so a reload always shows the code as it is. */
 
@@ -283,17 +283,46 @@ sw.addEventListener('push', e => {
     }),
   );
 });
+/* the browser renewed the subscription (an endpoint rotated): a new one with the same server key; the page tells the
+   server at the person's next visit of their settings (inst-push.ts pushState: the device's note names the old endpoint) */
+type SubscriptionChange = ExtendableEvent & { readonly oldSubscription?: PushSubscription | null };
+sw.addEventListener('pushsubscriptionchange', (ev: Event) => {
+  const e = ev as SubscriptionChange;
+  const key = e.oldSubscription?.options.applicationServerKey;
+  if (!key) return;
+  e.waitUntil(
+    sw.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }).then(
+      () => undefined,
+      (x: unknown) => {
+        console.info('[noema] push: the renewed subscription was refused', x);
+      },
+    ),
+  );
+});
 sw.addEventListener('notificationclick', e => {
   e.notification.close();
   const data: unknown = e.notification.data;
   const url = pushTarget(data && typeof data === 'object' ? (data as { url?: unknown }).url : undefined);
   e.waitUntil(
     (async () => {
+      const target = new URL(url);
+      // a tab of this page that this worker controls only changes its hash (the page sets it: src/composition/pwa.ts),
+      // so the app does not reload and nothing typed is lost (S3-23); another tab of the site is navigated; else a new one
+      const mine = await sw.clients.matchAll({ type: 'window' });
+      const same = mine.find(c => {
+        const u = new URL(c.url);
+        return u.origin === ORIGIN && u.pathname === target.pathname;
+      });
+      if (same) {
+        same.postMessage({ type: 'noema-open', hash: target.hash });
+        await same.focus();
+        return;
+      }
       const tabs = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
       const tab = tabs.find(c => new URL(c.url).origin === ORIGIN);
-      if (tab) {
-        await tab.navigate(url).catch(() => null);
-        await tab.focus();
+      const moved = tab ? await tab.navigate(url).catch(() => null) : null;
+      if (moved) {
+        await moved.focus();
         return;
       }
       await sw.clients.openWindow(url);

@@ -303,9 +303,19 @@ export class NotifyHooks extends InstScreen {
     return html`<li class="ia-item nt-hook" data-id=${h.id}>
       <span class="ia-row"
         ><b><code>${h.url}</code></b
-        ><span class="ia-pill">${this.t(active ? 'inst.notify.hooks.status.active' : 'inst.notify.hooks.status.disabled')}</span>${
+        ><span class=${h.disabledReason === 'failing' ? 'ia-pill nt-warn' : 'ia-pill'}
+          >${h.disabledReason === 'failing' ? icon('alert') : nothing}${this.t(
+            active ? 'inst.notify.hooks.status.active' : 'inst.notify.hooks.status.disabled',
+          )}</span
+        >${
           !active && h.disabledReason
-            ? html`<span class="ia-muted">${this.t(`inst.notify.hooks.reason.${h.disabledReason}`)}</span>`
+            ? html`<span class="ia-muted">${this.t(`inst.notify.hooks.reason.${h.disabledReason}`)}</span>${
+                  h.disabledReason === 'failing'
+                    ? html`<noema-tip topic=${this.t('inst.notify.hooks.reason.failing')}
+                        >${this.t('inst.notify.hooks.failingTip')}</noema-tip
+                      >`
+                    : nothing
+                }`
             : nothing
         }</span
       >
@@ -398,7 +408,14 @@ export class NotifyHooks extends InstScreen {
   }
 
   #body(out: HooksListOutput): TemplateResult {
-    return html`${this.#secretCard()}${this.#formPart(out.events)}
+    const failing = out.subscriptions.filter(x => x.subscription.disabledReason === 'failing').length;
+    return html`${
+      failing
+        ? html`<p class="ia-row nt-failing" role="status">
+            ${icon('alert')}<span>${this.t('inst.notify.hooks.failing', { n: failing })}</span>
+          </p>`
+        : nothing
+    }${this.#secretCard()}${this.#formPart(out.events)}
     ${
       out.subscriptions.length
         ? html`<ul class="ia-list">
@@ -415,10 +432,10 @@ export class NotifyHooks extends InstScreen {
     if (!c) return html``;
     return html`<section class="ia-page ia-notify ia-hooks">
       <div class="ia-head">
-        <h1 class="ia-row">
-          ${this.t('inst.notify.hooks.title')}
+        <span class="ia-row">
+          <h1>${this.t('inst.notify.hooks.title')}</h1>
           <noema-tip topic=${this.t('inst.notify.hooks.title')}>${this.t('inst.notify.hooks.tip')}</noema-tip>
-        </h1>
+        </span>
         ${
           this.#form || !this.#data.value
             ? nothing

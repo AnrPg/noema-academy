@@ -18,6 +18,16 @@ export const NOTIFY_CSS = css`
   .ia-notify a.ia-btn {
     text-decoration: none;
   }
+  .ia-notify .nt-warn,
+  .ia-notify .nt-failing {
+    color: var(--bad-text, #a3251f);
+  }
+  .ia-notify .nt-warn svg,
+  .ia-notify .nt-failing svg {
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+  }
   .ia-notify .ia-btn[aria-pressed='true'] {
     border-color: var(--ia-acc);
     background: var(--ia-soft);
