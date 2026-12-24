@@ -425,9 +425,10 @@ test('unlinkFromStep: the card no longer names its step (📚 the Shelf) — onl
   const key = 'noema1:me:a:packmeta:p1';
   w.records.set(key, JSON.stringify({ id: 'p1', title: 'P', curriculum: 'c1', node: 'a' }));
   L.unlinkFromStep('me', 'p1', { roadmap: 'c1', node: 'b' }); // another step's
-  assert.equal(JSON.parse(w.records.get(key) ?? '{}').node, 'a');
+  const card = (): Record<string, unknown> => JSON.parse(w.records.get(key) ?? '{}') as Record<string, unknown>;
+  assert.equal(card()['node'], 'a');
   L.unlinkFromStep('me', 'p1', { roadmap: 'c2', node: null }); // another Roadmap's
-  assert.equal(JSON.parse(w.records.get(key) ?? '{}').curriculum, 'c1');
+  assert.equal(card()['curriculum'], 'c1');
   L.unlinkFromStep('me', 'p1', { roadmap: 'c1', node: null }); // any step of c1
   assert.deepEqual(JSON.parse(w.records.get(key) ?? '{}'), { id: 'p1', title: 'P' });
   w.records.set(key, JSON.stringify({ id: 'p1', curriculum: 'c9', node: 'z' }));

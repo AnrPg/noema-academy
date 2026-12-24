@@ -25,7 +25,7 @@ interface Lock {
 }
 
 export function createGeneration(C: CurriculumCore, inner: CurriculumInternals, deps: CurriculumDeps) {
-  const { kv, clock, reporter, llm, share: SH } = deps;
+  const { clock, reporter, llm, share: SH } = deps;
   const rt = C.rt,
     errW = C.errW;
   const TAB = 't' + deps.random().toString(36).slice(2, 9);

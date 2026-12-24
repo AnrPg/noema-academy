@@ -11,6 +11,8 @@ import { createImport } from './import.ts';
 import { createJobs } from './jobs.ts';
 import { createRoadmapServices, shareBasics } from './roadmap-services.ts';
 import { createSourcePlan, type MaterialFile } from './source-plan.ts';
+import { createShare } from './share.ts';
+import { shareOwnerOps } from './share-owner.ts';
 import type { ServiceClock } from './services.ts';
 import type { TimerHandle } from '../../../ports/clock.ts';
 
@@ -291,4 +293,19 @@ test('the services together: one set, frozen, over the same curriculum', () => {
   assert.equal(typeof s.import.parse, 'function');
   assert.equal(typeof s.sourcePlan.estimate, 'function');
   assert.equal(s.share.isMember(roadmap()), false);
+});
+
+test("sharing's owner half loads when first asked (the app: build/roadmap-services.js), once, then runs over the same kit", async () => {
+  const C = fakeCurriculum([roadmap()]);
+  let loads = 0;
+  const S = createShare({ curriculum: () => C.api, world: fakeWorld([]).world, clock: fixedClock }, () => {
+    loads++;
+    return Promise.resolve({ shareOwnerOps });
+  });
+  assert.equal(loads, 0, 'nothing loaded to make the service');
+  assert.equal(S.isMember(roadmap()), false, 'the rules of a step answer at once');
+  assert.deepEqual(await S.explore(), []);
+  assert.deepEqual(await S.invites(), []);
+  assert.equal(loads, 1, 'loaded once');
+  await assert.rejects(S.invite('local', 'c1', 'a@b.c'), /cloud/i, 'a refusal of the loaded half is thrown as before');
 });

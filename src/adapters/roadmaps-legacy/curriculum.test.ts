@@ -94,10 +94,12 @@ test("the library's cards are read as text (a description that is not text never
   };
   const P = legacyCurriculumPorts(() => g);
   const list = await P.library.subjectsFor('a');
-  assert.equal(list[0]?.description, '{"en":"Motion"}');
-  assert.equal(list[0]?.version, null);
-  assert.equal(list[1]?.title, undefined);
-  assert.equal(list[1]?.kind, 'pack');
+  const [a, b] = list;
+  assert.ok(a && b);
+  assert.equal(a.description, '{"en":"Motion"}');
+  assert.equal(a.version, null);
+  assert.equal(b.title, undefined);
+  assert.equal(b.kind, 'pack');
   await assert.rejects(P.claude.jobs('a'), /not a job/);
 });
 

@@ -10,12 +10,26 @@
  * adapter (the scripts become ports of their own); the feature never changes for it.
  */
 import { NoemaError, type Severity } from '../../kernel/errors.ts';
-import type { SubjectMeta } from '../../features/roadmaps/application/curriculum-ports.ts';
-import { asText } from '../../features/roadmaps/domain/texts.ts';
 import { accountRecordKey } from '../../ports/storage.ts';
 
 type Fn = (...a: never[]) => unknown;
 type Rec = Record<string, unknown>;
+/** A subject's card as the Roadmap builder reads it (structurally its SubjectMeta, curriculum-ports.ts). */
+export interface SubjectMeta {
+  id: string;
+  kind?: string;
+  title?: string;
+  description?: string;
+  version?: string | null;
+  [k: string]: unknown;
+}
+/** A value as text, as the older code read it: '' for null or undefined, JSON for an object (as the domain's asText). */
+const asText = (x: unknown): string => {
+  if (typeof x === 'string') return x;
+  if (x == null) return '';
+  if (typeof x === 'number' || typeof x === 'boolean' || typeof x === 'bigint') return x.toString();
+  return typeof x === 'object' ? JSON.stringify(x) : ''; // a function or a symbol: no text
+};
 /** What the AI used (NoemaLLM's counts). */
 interface Usage {
   input?: number;
