@@ -329,7 +329,7 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
       await page.waitForFunction(() => !document.querySelector('noema-inst-area')?.isConnected, null, { timeout: 10000 }).catch(() => null);
       await wait(600);
       const m = await bar(page);
-      ok(!!m.name && m.whole && !m.emptyBms && !m.sideways, `${w} px: My learning's top bar shows its space's name whole, nothing sideways (${m.name})`);
+      ok(m.name === 'My learning' && m.whole && !m.emptyBms && !m.sideways, `${w} px: My learning's top bar shows its space's name whole, nothing sideways (${m.name})`);
       await shot(page, `r3-mylearning-${w}`);
       await ctx.close();
     }
