@@ -230,6 +230,43 @@ ok(
   }
   ok(!bad.length, `every literal key in the code is in the English catalog${bad.length ? ' — missing: ' + bad.join(' | ') : ''}`);
 }
+// the register (phase-3 review S3-04): the app says du, tu, ты, εσύ; the lesson-planning screens and the Teaching page too
+{
+  const FORMAL = {
+    de: /(?<!\p{L})(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Ihnen)(?!\p{L})/u,
+    fr: /(?<!\p{L})(vous|votre|vos)(?!\p{L})|\p{L}+ez(?!\p{L})/iu,
+    el: /(?<!\p{L})(σας|εσείς)(?!\p{L})|\p{L}+(ετε|άτε|ήστε|άστε|ίστε|έστε|ξτε|ψτε)(?!\p{L})/iu,
+    ru: /(?<!\p{L})(вы|вас|вам|вами|ваш\p{L}*)(?!\p{L})|\p{L}+(ите|йте|ьте)(?!\p{L})/iu,
+  };
+  const formal = [];
+  for (const comp of ['inst-plan', 'inst-teach'])
+    for (const [lang, re] of Object.entries(FORMAL)) {
+      const f = path.join(ROOT, 'i18n', comp, 'drafts', lang + '.arb');
+      if (!fs.existsSync(f)) continue;
+      for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(f, 'utf8'))))
+        if (!k.startsWith('@') && typeof v === 'string' && re.test(v)) formal.push(`${comp}/${lang} ${k}: ${v}`);
+    }
+  ok(!formal.length, `the lesson-planning words address the person informally${formal.length ? ' — formal: ' + formal.join(' | ') : ''}`);
+}
+// the register (S3-04): the app speaks to the person informally (du, tu, ты, εσύ); these components are checked
+{
+  const REGISTER_CHECKED = ['inst-pedagogy', 'inst-tdev'];
+  const FORMAL = {
+    de: /(?<!\p{L})(Sie|Ihr|Ihre[mnrs]?|Ihnen)(?!\p{L})/u,
+    fr: /(?<!\p{L})(vous|votre|vos)(?!\p{L})/iu,
+    el: /(?<!\p{L})(σας|εσείς)(?!\p{L})/iu,
+    ru: /(?<!\p{L})(вы|вас|вам|вами|ваш\p{L}*)(?!\p{L})/iu,
+  };
+  const formal = [];
+  for (const c of REGISTER_CHECKED)
+    for (const [lang, re] of Object.entries(FORMAL)) {
+      const f = path.join(ROOT, 'i18n', c, 'drafts', lang + '.arb');
+      if (!fs.existsSync(f)) continue;
+      for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(f, 'utf8'))))
+        if (!k.startsWith('@') && typeof v === 'string' && re.test(v)) formal.push(`${c}/${lang} ${k}: ${v}`);
+    }
+  ok(!formal.length, `the informal register in ${REGISTER_CHECKED.join(', ')}${formal.length ? ' — formal: ' + formal.join(' | ') : ''}`);
+}
 const icu = require(path.join(ROOT, 'tools/i18n/check.js'));
 ok(
   icu.apostropheHazard("l'{x}") && !icu.apostropheHazard('l’{x}') && !icu.apostropheHazard("it''s {x}"),

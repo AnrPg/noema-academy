@@ -7,8 +7,10 @@
  *   </noema-tabs>
  *
  * Keyboard (WAI-ARIA tabs, automatic activation): ← → move and select (swapped right to left), Home End; Tab goes into the
- * panel. A strip that does not fit wraps onto a second line (no sideways scrolling on 320 px). `noema-change` tells the
- * new id; the selection may also follow the address (`selected` set by the page from the router).
+ * panel. A strip that does not fit wraps onto a second line (no sideways scrolling on 320 px). `compact`: on a narrow
+ * strip (under 480 px) the tabs that have an icon and are not selected show the icon alone (their words stay their name
+ * and their tooltip), so four tabs keep one row on a phone. `noema-change` tells the new id; the selection may also follow
+ * the address (`selected` set by the page from the router).
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
@@ -35,6 +37,7 @@ export class NoemaTabs extends NoemaElement {
     tabs: { attribute: false },
     selected: { type: String, reflect: true },
     label: { type: String },
+    compact: { type: Boolean, reflect: true },
   };
   static override styles = [
     base,
@@ -86,6 +89,23 @@ export class NoemaTabs extends NoemaElement {
         color: var(--u-ink);
         font-size: 0.78rem;
       }
+      :host([compact]) {
+        container-type: inline-size;
+      }
+      @container (max-width: 480px) {
+        :host([compact]) [role='tab'] {
+          gap: 6px;
+          padding: 0 10px;
+        }
+        :host([compact]) [role='tab'][data-icon][aria-selected='false'] .l {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip: rect(0 0 0 0);
+          white-space: nowrap;
+        }
+      }
       [role='tabpanel']:focus-visible {
         outline-offset: 4px;
         border-radius: 4px;
@@ -96,6 +116,8 @@ export class NoemaTabs extends NoemaElement {
   declare selected: string;
   /** the tab list's name (what the tabs are of) */
   declare label: string;
+  /** a narrow strip shows the icon alone on the tabs not selected (one row on a phone) */
+  declare compact: boolean;
   readonly #id = uid('tabs');
 
   constructor() {
@@ -103,6 +125,7 @@ export class NoemaTabs extends NoemaElement {
     this.tabs = [];
     this.selected = '';
     this.label = '';
+    this.compact = false;
   }
 
   #current(): string {
@@ -146,6 +169,8 @@ export class NoemaTabs extends NoemaElement {
               type="button"
               id=${tabId(t.id)}
               data-id=${t.id}
+              data-icon=${this.compact && isIconName(t.icon) ? '' : nothing}
+              title=${this.compact && isIconName(t.icon) ? t.label : nothing}
               aria-selected=${String(t.id === cur)}
               aria-controls="${this.#id}-panel"
               tabindex=${t.id === cur ? '0' : '-1'}
@@ -154,7 +179,7 @@ export class NoemaTabs extends NoemaElement {
                 this.#select(t.id, false);
               }}
             >
-              ${isIconName(t.icon) ? icon(t.icon) : nothing}<span>${t.label}</span>${
+              ${isIconName(t.icon) ? icon(t.icon) : nothing}<span class="l">${t.label}</span>${
                 t.badge
                   ? html`<span class="n" aria-hidden="true">${this.i18n.format.number(t.badge)}</span
                       ><span class="vh">${this.t('ui.tabs.count', { n: t.badge })}</span>`

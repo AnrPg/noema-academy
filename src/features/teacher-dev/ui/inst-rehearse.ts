@@ -24,8 +24,11 @@ export class TrainingRehearse extends TrainScreen {
   });
 
   async #start(c: InstContext, what: string, input: { planId?: string; title?: string }): Promise<void> {
-    const r = await this.run(what, input, idempotencyKey =>
-      c.ops.tdevStartRehearsal({ tenantId: c.tenant.id, locale: this.locale, ...input }, { idempotencyKey }),
+    const r = await this.run(
+      what,
+      input,
+      idempotencyKey => c.ops.tdevStartRehearsal({ tenantId: c.tenant.id, locale: this.locale, ...input }, { idempotencyKey }),
+      () => void this.#start(c, what, input),
     );
     if (r) c.go(c.href('training.rehearsal', { rehearsalId: r.id }));
   }
@@ -66,7 +69,7 @@ export class TrainingRehearse extends TrainScreen {
     const wanted = c.query['plan'];
     return html`<section class="ia-page ia-training it-rehearse">
       ${this.head(this.t('inst.tdev.rh.title'))}
-      ${this.#data.render(this.i18n, d => {
+      ${this.show(this.#data, d => {
         const plans = [...d.plans].sort((a, b) => Number(b.id === wanted) - Number(a.id === wanted));
         return html`<section aria-labelledby="it-plans-h">
             <h2 id="it-plans-h">${this.t('inst.tdev.rh.plans')}</h2>

@@ -3,7 +3,8 @@
  * classes (the class picture as they may read it, groups under five learners held back) and in their own training,
  * worked out when asked (tdev.get_training_suggestions) and never stored, never shown to anyone else.
  *
- * The owner's layout (phase 3 choices, "A · Cards: seen, then try"): each card says the pattern in one line ("Seen") and
+ * The owner's layout (phase 3 choices, "A · Cards: seen, then try"): each card says the pattern in one line, led in by
+ * "What we noticed" (a lead-in, not a pill: "seen" in the choice is what the app noticed, never a read status, S3-12), and
  * one training to try, with Start (a run of its first scenario) and Not now (hidden on this device for two weeks,
  * model.ts putOff); the ⓘ says where it comes from and that nobody else sees it.
  */
@@ -34,7 +35,7 @@ export class TrainingSuggestions extends TrainScreen {
     const c = this.ctx;
     const sc = s.scenarios[0];
     return html`<li class="ia-card it-sug" data-code=${s.code}>
-      <span class="ia-muted">${this.t('inst.tdev.sug.seen')}</span>
+      <span class="it-lead">${this.t('inst.tdev.sug.noticed')}</span>
       <b>${suggestionText(this.t.bind(this), s)}</b>
       ${sc ? muted(this.t('inst.tdev.sug.try', { title: sc.title })) : nothing}
       ${row(
@@ -53,7 +54,7 @@ export class TrainingSuggestions extends TrainScreen {
     if (!c) return html``;
     return html`<section class="ia-page ia-training it-suggestions">
       ${this.head(this.t('inst.tdev.sug.title'))}
-      ${this.#data.render(this.i18n, d => {
+      ${this.show(this.#data, d => {
         const later = laterCodes(deviceStore(), c.person, c.tenant.id, Date.now());
         const open = d.suggestions.filter(s => !later.has(s.code));
         return html`${

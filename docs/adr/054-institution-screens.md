@@ -265,20 +265,29 @@ code as words when a rule has no name yet). Each follows the owner's choice:
 - **My lesson plans** (`teaching/plans`, A): one list with a status pill (Draft, Claude's draft, Published), filters
   All / Draft / To review / Published (`?show=`), New plan (title, class, minutes) that opens the editor. A plan shows
   class · minutes · its last change: a plan has no date of its own.
-- **The editor** (`teaching/plans/:planId`, B): tabs Phases, Outcomes, Pedagogy, Check (`?tab=`); Publish (Approve
-  and publish for Claude's draft) only when the check lets it and nothing is unsaved; a ⋮ menu to the draft review,
+- **The editor** (`teaching/plans/:planId`, B): tabs Phases, Outcomes, Pedagogy, Check (`?tab=`), one row at 320 px (the
+  tabs not selected show their icon alone: `noema-tabs compact`); Publish (Approve and publish for Claude's draft, once
+  its review was done: ADR 061) only when the check lets it and nothing is unsaved, and it asks first who will see the
+  plan and that publishing is final. Unsaved phases are never dropped (phase-3 review S3-02): a line above the tabs says
+  so with Save and Discard; an outcome change or a check's fix saves them with it, a change of the pedagogy keeps them,
+  they are kept for the browser tab when the person goes elsewhere and brought back, and the browser asks before the
+  page is closed with them. Minutes are whole numbers from 1 to 600, checked with their own message (S3-15). An
+  exercise is picked by name among those the other phases, the person's other plans (of the plan's subject) and the
+  class picture know, or given by hand with its name (S3-03); a ⋮ menu to the draft review,
   the predictions (a plan of a class), the policy and the outcomes. The check (A) shows each finding to fix as a card
   with its fix in place — open the tab, take a term out, drop a value, mark items, serve an outcome in a phase — and
   folds the notes.
-- **Choosing the pedagogy** (`…/pedagogy`, C): three numbered steps, any one at any time — a template (applied on Next:
-  the terms it drops are named), what it fixes (read only, with Declare a variant and its reason), your terms (the
+- **Choosing the pedagogy** (`…/pedagogy`, C): three numbered steps, any one at any time — a template (never applied
+  by moving on: picking another one shows the terms it adds and takes out, and only "Use this template" applies it;
+  S3-10), what it fixes (read only, with Declare a variant and its reason), your terms (the
   class's suggestions first, then the axes the template does not fix).
 - **Outcomes and coverage** (`teaching/outcomes`, B): framework first (the newest, or All outcomes; owners and admins
   import CASE 1.1 or a short JSON), covered or not yet per outcome, and on one that is not: map an exercise, or add it to
   a draft. The new query `plan.list_frameworks` lists the frameworks (ADR 060).
 - **Claude's draft beside your plan** (`…/draft`, B): part by part — title, minutes, each phase, outcomes, each axis —
   your plan (the newest plan of the same class by default, any other by choice) beside Claude's, with Take or Keep
-  mine; Save, once every part is decided, writes the result into the draft, which keeps Claude's mark; nothing reaches
+  mine (Add Claude's or Leave out where you have nothing; a part where Claude proposes nothing keeps yours and is not
+  shown), and Take all / Keep all mine (S3-07); Save, once every part is decided, writes the result into the draft, which keeps Claude's mark; nothing reaches
   learners until a person publishes it from the editor, which is the approval (ADR 061).
 - **Predict and compare** (`…/predict`, B with C): one table, a row per exercise of the plan — your share, the class's,
   the gap — as cards on a phone; and one question at a time for a set of three or five. A set is one call of

@@ -6,7 +6,12 @@
          simulation to its map of branches, a diagnosis on the learner's sheet to its result, the profile and the
          suggestions (Not now): nothing scrolls sideways, axe finds no serious or critical violation (WCAG 2.2 AA);
      3 · a learner: the address is not for them;
-     4 · the screens' words in en, el, ru, de, fr: translated (no key, not the English).
+     4 · the screens' words in en, el, ru, de, fr: translated (no key, not the English);
+     5 · review S3 round 1, 320 px: a link to no run says so with Try again; training switched off by the institution
+         is one quiet line on every screen, no error (axe too).
+   Also in 2: a rehearsal's run survives leaving for the home and coming back by Continue (S3-13); each branch of the
+   map shows its Replay folded (S3-20); the graded-help scenario is in the practice list; a diagnosis offers "no
+   misconception"; suggestions lead in with "What we noticed" (S3-12).
    Usage: node tests/inst_training.js [prepared-repo-dir]   SHOTS=<dir>: screenshots (deviceScaleFactor 2) */
 const path = require('path'),
   fs = require('fs');
@@ -130,6 +135,33 @@ const found = (page, sel, timeout = 20000) =>
     );
     ok(await page.evaluate(() => document.activeElement?.id === 'it-step-h'), 'the focus moves to the phase’s heading');
     await check('training-rehearsal-phase', 'a rehearsal’s phase');
+    // leave for the home and come back by Continue: the phase and the times are where they were (S3-13)
+    await go(page, '#/inst/teaching/training');
+    ok(await found(page, 'noema-inst-training-home a.it-cont-rh'), 'the home offers the rehearsal under Continue');
+    await page.click('noema-inst-training-home a.it-cont-rh');
+    ok(
+      await page
+        .waitForFunction(
+          () => /Elaborate/.test(document.querySelector('noema-inst-training-rehearsal #it-step-h')?.textContent || ''),
+          null,
+          { timeout: 8000 },
+        )
+        .then(
+          () => true,
+          () => false,
+        ),
+      'back at the phase it was left at',
+    );
+    ok(
+      await page.evaluate(() => {
+        const r = document.querySelector('noema-inst-training-rehearsal');
+        return (
+          r?.querySelector('.it-clock-btn')?.getAttribute('aria-pressed') === 'true' &&
+          !!r.querySelector('.it-steps li:nth-child(1) button')?.classList.contains('it-seen')
+        );
+      }),
+      'the clock still runs and the time of phase 1 is kept',
+    );
     await page.click('noema-inst-training-rehearsal .it-step-run');
     ok(await found(page, 'noema-inst-training-rehearsal table.it-table', 5000), 'the run: each phase planned and spent');
     ok(await found(page, 'noema-inst-training-rehearsal [data-scenario]', 5000), 'and the simulations to practise');
@@ -147,6 +179,14 @@ const found = (page, sel, timeout = 20000) =>
     }
     ok(await found(page, 'noema-inst-training-sim #it-map-h'), 'after the last beat: the map of every branch');
     ok((await page.$$('noema-inst-training-sim .it-map li.it-mine')).length >= 1, 'your choices marked');
+    ok(
+      await page.evaluate(() => {
+        const bs = [...document.querySelectorAll('noema-inst-training-sim .it-map li:not(.it-mine) > .it-replay')];
+        return bs.length > 0 && bs.every(b => b.getBoundingClientRect().height > 0);
+      }),
+      'each branch not taken shows its Replay without unfolding',
+    );
+    ok(!/seed \d/i.test((await page.textContent('noema-inst-training-sim')) || ''), 'no seed number');
     await check('training-sim-map', 'the map of branches');
     // the home: tiles, Continue; the practice list
     await go(page, '#/inst/teaching/training');
@@ -154,9 +194,17 @@ const found = (page, sel, timeout = 20000) =>
     await check('training-home', 'the training home');
     await go(page, '#/inst/teaching/training/practice?kind=diagnosis');
     ok(await found(page, 'noema-inst-training-practice [data-scenario="decimals-larger"]'), 'the diagnoses to practise');
+    await go(page, '#/inst/teaching/training/practice?kind=dialogue');
+    ok(await found(page, 'noema-inst-training-practice [data-scenario="graded-help"]'), 'the graded-help scenario to practise');
+    await go(page, '#/inst/teaching/training/practice?kind=diagnosis');
+    await found(page, 'noema-inst-training-practice [data-scenario="decimals-larger"]');
     await check('training-practice', 'the short simulations');
     await page.click('noema-inst-training-practice [data-scenario="decimals-larger"] .it-main');
     ok(await found(page, 'noema-inst-training-diagnose .it-see'), 'a diagnosis opens on the learner’s sheet');
+    ok(
+      /No misconception/.test((await page.textContent('noema-inst-training-diagnose form.it-diag')) || ''),
+      '“no misconception” is one of the ideas to choose',
+    );
     await page.click('noema-inst-training-diagnose .it-see');
     ok(await found(page, 'noema-inst-training-diagnose .it-answer', 5000), 'an answer seen');
     await check('training-diagnose-sheet', 'the learner’s sheet');
@@ -173,6 +221,11 @@ const found = (page, sel, timeout = 20000) =>
     await check('training-profile', 'the profile');
     await go(page, '#/inst/teaching/training/suggestions');
     ok(await found(page, 'noema-inst-training-suggestions .it-sug, noema-inst-training-suggestions .ia-muted'), 'the suggestions');
+    if (await page.$('noema-inst-training-suggestions .it-sug'))
+      ok(
+        ((await page.textContent('noema-inst-training-suggestions .it-sug .it-lead')) || '').trim() === 'What we noticed',
+        'a suggestion leads in with what we noticed, not a read status',
+      );
     await check('training-suggestions', 'the suggestions');
     await ctx.close();
   }
@@ -185,6 +238,53 @@ const found = (page, sel, timeout = 20000) =>
       (await found(page, 'noema-inst-area .ia-empty', 10000)) && !(await page.$('noema-inst-training-home')),
       'training is not for a learner',
     );
+    await ctx.close();
+  }
+
+  console.log('— 5 · review S3: a link to no run, training switched off');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: SHOTS ? 2 : 1 });
+    const page = await openInst(ctx, url, { fake, person: teacher, hash: '#/inst/teaching/training/sim/not-a-run' });
+    ok(await found(page, 'noema-inst-training-sim .ia-error'), 'a link to no run: an error state');
+    const err = (await page.textContent('noema-inst-training-sim .ia-error')) || '';
+    ok(/This run is not here/.test(err) && !/ form /.test(err), `it says the run is not there (${err.trim()})`);
+    ok(!!(await page.$('noema-inst-training-sim .ia-error button')), 'with Try again');
+    ok(!!(await page.$('noema-inst-training-sim h1')), 'under the screen’s heading');
+    await shot(page, 'training-gone-320');
+    await go(page, '#/inst/teaching/training/rehearsal/not-a-rehearsal');
+    ok(
+      await page
+        .waitForFunction(
+          () => /This rehearsal is not here/.test(document.querySelector('noema-inst-training-rehearsal .ia-error')?.textContent || ''),
+          null,
+          { timeout: 10000 },
+        )
+        .then(
+          () => true,
+          () => false,
+        ),
+      'a link to no rehearsal says so',
+    );
+    const owner = fake.client(demo.people.owner);
+    await owner.orgSetFeature({ tenantId, feature: 'tdev', enabled: false });
+    try {
+      for (const [hash, tag] of [
+        ['#/inst/teaching/training', 'noema-inst-training-home'],
+        ['#/inst/teaching/training/practice', 'noema-inst-training-practice'],
+        ['#/inst/teaching/training/rehearse', 'noema-inst-training-rehearse'],
+        ['#/inst/teaching/training/profile', 'noema-inst-training-profile'],
+        ['#/inst/teaching/training/suggestions', 'noema-inst-training-suggestions'],
+      ]) {
+        await go(page, hash);
+        const quiet = await found(page, `${tag} .it-off`, 10000);
+        ok(quiet && !(await page.$(`${tag} .ia-error`)), `switched off: ${hash} shows the quiet line, no error`);
+      }
+      ok(await noSideways(page), 'switched off at 320 px: nothing scrolls sideways');
+      await axe(page, 'training switched off, 320 px');
+      await shot(page, 'training-off-320');
+    } finally {
+      await owner.orgSetFeature({ tenantId, feature: 'tdev', enabled: true });
+    }
     await ctx.close();
   }
 

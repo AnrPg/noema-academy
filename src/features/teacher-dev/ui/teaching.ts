@@ -3,10 +3,12 @@
  * explains a tile). The page's list (src/features/planning/ui/inst-teaching-tiles.ts) already names this module: a tile
  * is added here only. Orders: lesson plans 10–19, the catalogue 20–29, training 30–39.
  *
- * Training's way in counts the teacher's own suggestions (tdev.get_training_suggestions, worked out for them alone);
+ * Training's way in counts the teacher's own suggestions (tdev.get_training_suggestions, worked out for them alone,
+ * less those put off "Not now" on this device);
  * it is shown always, with its icon when the count cannot be read (training switched off answers no number).
  */
 import type { TeachingTile } from '../../../ui/screens/inst/teaching.ts';
+import { deviceStore, laterCodes } from './model.ts';
 
 export const TRAINING_TILES: readonly TeachingTile[] = [
   {
@@ -17,6 +19,10 @@ export const TRAINING_TILES: readonly TeachingTile[] = [
     order: 30,
     roles: ['owner', 'admin', 'teacher'],
     always: true,
-    count: async ctx => (await ctx.ops.tdevGetTrainingSuggestions({ tenantId: ctx.tenant.id })).suggestions.length,
+    // the suggestions the training home shows: those put off "Not now" on this device left out (review S3-11)
+    count: async ctx => {
+      const later = laterCodes(deviceStore(), ctx.person, ctx.tenant.id, Date.now());
+      return (await ctx.ops.tdevGetTrainingSuggestions({ tenantId: ctx.tenant.id })).suggestions.filter(s => !later.has(s.code)).length;
+    },
   },
 ];

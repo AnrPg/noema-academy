@@ -191,10 +191,7 @@ export class TeachOutcomes extends PlanScreen {
     return html`<section class="ia-page ia-plan">
       ${
         this.failed
-          ? html`<div class="ia-state ia-error" role="alert">
-              <p>${this.t('inst.err.other')}</p>
-              ${btn(this.t('inst.state.retry'), 'regenerate', () => void this.#load(null))}
-            </div>`
+          ? this.readFailure(this.failed, 'inst.plan.cov.notFound', () => void this.#load(c.query['framework'] ?? null))
           : !d
             ? html`<div class="ia-state" role="status">${this.t('inst.state.loading')}</div>`
             : html`<div class="ia-head">
