@@ -14,7 +14,8 @@ const { pathToFileURL } = require('url');
 const { chromium } = require(process.env.PW || 'playwright');
 const { AxeBuilder } = require('@axe-core/playwright');
 const { appUrl } = require('./serve');
-const { openInst, wait } = require('./inst_harness');
+const harness = require('./inst_harness');
+const { openInst, wait } = harness;
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const SRC = path.resolve(__dirname, '..', 'src');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -49,9 +50,7 @@ async function check(page, hash, ready, name) {
   await shot(page, 'tutor-' + name.replace(/\W+/g, '-'));
 }
 async function pickTenant(page, name) {
-  await page.waitForSelector('select.ia-tenant-pick', { timeout: 20000 });
-  const v = await page.$$eval('select.ia-tenant-pick option', (os, t) => os.find(o => o.textContent === t)?.value ?? '', name);
-  await page.selectOption('select.ia-tenant-pick', v);
+  await harness.pickTenant(page, name);
   await wait(500);
 }
 
@@ -179,7 +178,7 @@ async function pickTenant(page, name) {
     const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: 1 });
     const page = await openInst(ctx, url, { fake, person: ana });
     await page.waitForSelector('noema-inst-area nav a', { timeout: 20000 }).catch(() => null);
-    if (await page.$('select.ia-tenant-pick')) await pickTenant(page, demo.practice.name);
+    if (await page.$('noema-inst-area .ia-tenant-pick > button')) await pickTenant(page, demo.practice.name);
     await check(page, '#/inst/tutor/mine', 'noema-inst-tutor-mine a.ia-item', 'my lessons');
     await check(page, '#/inst/tutor/lessons/' + C, 'noema-inst-tutor-lessons h1', 'lessons page');
     ok(!/Notes|Likes/.test(await page.textContent('noema-inst-tutor-lessons')), 'no notes for the learner');
