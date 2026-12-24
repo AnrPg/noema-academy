@@ -223,34 +223,6 @@ export function shareOwnerOps(k: ShareKit) {
       }
       return list;
     },
-    /** Invitations waiting for me → [{ curriculum, title, owner_name, message, meta, … }] */
-    async invites(): Promise<JsonObject[]> {
-      const em = (W.cloud()?.user()?.email ?? '').toLowerCase();
-      if (!em) return [];
-      const inv = rowsOf<MemberRow>(await api(`${T.mem}?select=*&email=eq.${enc(em)}&status=eq.pending`)); // i18n-ignore (REST queries)
-      if (!inv.length) return [];
-      const curs = rowsOf<SharedRow>(
-        await api(
-          `${T.cur}?select=id,owner,owner_name,title,description,language,meta,updated_at&id=in.(${inv.map(x => enc(x.curriculum)).join(',')})`,
-        ),
-      ); // i18n-ignore (REST queries)
-      return inv
-        .map(i => {
-          const c = curs.find(x => x.id === i.curriculum);
-          return c
-            ? {
-                ...i,
-                title: c.title,
-                owner_name: c.owner_name,
-                owner: c.owner,
-                description: c.description,
-                language: c.language,
-                meta: c.meta ?? {},
-              }
-            : null;
-        })
-        .filter((x): x is NonNullable<typeof x> => x !== null);
-    },
     /** Join (an invitation, or a public curriculum) → this person's copy of the map; their progress is their own.
       viaRoom: shared in a conversation or study group (docs/SOCIAL.md). */
     async join(acc: string, cid: string, { viaRoom = false }: { viaRoom?: boolean } = {}): Promise<Roadmap | null> {

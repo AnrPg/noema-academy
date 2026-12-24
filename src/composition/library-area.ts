@@ -10,6 +10,7 @@
  */
 import { roadmapDialogs, roadmapLogic } from './roadmaps-logic.ts';
 import { isCloudAccount } from '../ports/auth.ts';
+import { accountRecordKey } from '../ports/storage.ts';
 import { createLibrary, type Library } from '../features/library/application/library.ts';
 import type { LibraryDeps, Roadmaps, SourceFiles } from '../features/library/application/ports.ts';
 import { contentTagOf, localizedSubject, translatedChapters } from '../features/library/domain/locale.ts';
@@ -760,7 +761,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
   const open = (id: string, hash?: string): void => {
     shell.open(id, hash);
   };
-  const settings = (): Json => N.jget<Json | null>(`noema1:${acc0()}:a:settings`, {}) ?? {};
+  const settings = (): Json => N.jget<Json | null>(accountRecordKey(acc0(), 'settings'), {}) ?? {};
   const XL = (k: string): string => I()?.t('engine.xapi.' + k, null, settings()['lang']) ?? k;
   /** a subject's ⋮ › the learning record (xAPI, from the learning log) or the course package for an LMS (cmi5) — the same
       files as the subject's own ⋮ in the engine (src/features/study/application/learning-record.ts) */

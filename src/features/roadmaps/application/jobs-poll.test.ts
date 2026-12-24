@@ -454,3 +454,83 @@ test('bundle: a step that is not here, and no zip writer, are refused with their
   await assert.rejects(J.App.bundle('acc', 'c1', 'zz'), (e: unknown) => (e as { code?: string }).code === 'state.not_found');
   await assert.rejects(J.App.bundle('acc', 'c1', 'a'), (e: unknown) => (e as { code?: string }).code === 'files.no_writer');
 });
+
+/** A clock whose timers run when the test says, and a page that counts the handlers held (review L2-6). */
+function startRig() {
+  let seq = 0;
+  const timers = new Map<number, () => void>();
+  const M: ServiceClock = {
+    now: () => NOW,
+    setTimeout: f => {
+      timers.set(++seq, f);
+      return seq as unknown as TimerHandle;
+    },
+    clearTimeout: h => {
+      timers.delete(h as unknown as number);
+    },
+    setInterval: () => 0 as unknown as TimerHandle,
+    clearInterval: () => undefined,
+  };
+  const held = { visible: new Set<() => void>(), focus: new Set<() => void>() };
+  const reads: ((rows: CloudKvRow[]) => void)[] = [];
+  const W = fakeWorld([]);
+  const cloud = W.world.cloud();
+  if (!cloud) throw new Error('the fake has a cloud');
+  const world: RoadmapWorld = {
+    ...W.world,
+    cloud: () => ({ ...cloud, kvRows: () => new Promise<CloudKvRow[]>(r => reads.push(r)) }),
+    page: () => ({
+      ...W.world.page(),
+      onVisible: f => {
+        held.visible.add(f);
+        return () => held.visible.delete(f);
+      },
+      onFocus: f => {
+        held.focus.add(f);
+        return () => held.focus.delete(f);
+      },
+    }),
+  };
+  const c = roadmap();
+  const a = c.nodes['a'];
+  if (a) a.pack = { status: 'app', queuedAt: ISO }; // something waits for the Claude app: the loop polls
+  const f = fakeCurriculum(c);
+  const J = createJobs({ curriculum: () => f.api, world, clock: M });
+  const fire = (): void => {
+    const all = [...timers.entries()];
+    timers.clear();
+    for (const [, run] of all) run();
+  };
+  const flush = (): Promise<void> => new Promise(r => setImmediate(r));
+  return { J, timers, held, reads, fire, flush };
+}
+
+test('App.start: another account lets go of the first one’s visibility and focus handlers and its loop', () => {
+  const R = startRig();
+  R.J.App.start('A');
+  assert.equal(R.held.visible.size, 1);
+  assert.equal(R.held.focus.size, 1);
+  assert.equal(R.timers.size, 1, 'the 20 s loop');
+  R.J.App.start('A');
+  assert.equal(R.held.visible.size + R.held.focus.size + R.timers.size, 3, 'the same account: nothing new');
+  R.J.App.start('B');
+  assert.equal(R.held.visible.size, 1, "A's visibility handler is removed, B's added");
+  assert.equal(R.held.focus.size, 1);
+  assert.equal(R.timers.size, 1, "A's loop is cleared, B's set");
+});
+
+test('App.start A → B → A while a poll of the first loop waits: one loop, not two (review L2-7)', async () => {
+  const R = startRig();
+  R.J.App.start('A');
+  R.reads.shift()?.([]); // the first poll of start()
+  await R.flush();
+  R.fire(); // the 20 s loop polls, and waits for the inbox
+  await R.flush();
+  assert.equal(R.reads.length, 1, 'the loop awaits its poll');
+  R.J.App.start('B');
+  R.J.App.start('A');
+  assert.equal(R.timers.size, 1, 'the second start of A has its loop');
+  R.reads.shift()?.([]); // the first loop's poll ends
+  await R.flush();
+  assert.equal(R.timers.size, 1, 'the first loop ends instead of setting a second timer');
+});

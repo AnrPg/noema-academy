@@ -10,6 +10,7 @@ import type { MaterialFile, Roadmap } from '../features/roadmaps/domain/model.ts
 import type { StepStatus } from '../features/roadmaps/domain/status.ts';
 import type { DialogsPort, EditPort, ImportPort, ParsedMap, SourceAvailability } from '../features/roadmaps/ui/index.ts';
 import type { Unsubscribe } from '../ports/common.ts';
+import { accountRecordKey } from '../ports/storage.ts';
 
 type Fn = (...a: never[]) => unknown;
 /** What the dialogs use of the older globals (engine/*.js). */
@@ -173,7 +174,7 @@ export function legacyDialogsPort(win: Window): DialogsPort {
     pick: (acc, provider) => g().NoemaLLM?.pick(acc, provider) ?? null,
     prefs(acc) {
       try {
-        const v = JSON.parse(g().NoemaCore?.storage.kv.get(`noema1:${acc}:a:settings`) ?? '{}') as unknown;
+        const v = JSON.parse(g().NoemaCore?.storage.kv.get(accountRecordKey(acc, 'settings')) ?? '{}') as unknown;
         return v && typeof v === 'object' ? v : {};
       } catch {
         return {}; // unreadable settings: the defaults

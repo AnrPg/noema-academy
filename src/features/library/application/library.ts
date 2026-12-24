@@ -462,9 +462,28 @@ export function createLibrary(d: LibraryDeps) {
     d.records.set(key, JSON.stringify(m));
   }
 
+  /** The account's subject cards (a:packmeta:*) as they are stored (null: a card that is no JSON), for the screens that read
+      fields the library does not model (the public subjects' updates). */
+  function cards(acc: string): (Json | null)[] {
+    return d.records.keys(d.records.key('packmeta:', acc)).map(k => {
+      const m = json<unknown>(k, null);
+      return isRecord(m) ? m : null;
+    });
+  }
+  /** ⭐ A public subject's update the learner keeps out (mark: the version or the date skipped). The library owns the
+      cards; the community's updates ask it. Nothing happens without a card. */
+  function markPublicSkip(acc: string, id: string, mark: string): void {
+    const key = cardKey(acc, id),
+      m = json<Json | null>(key, null);
+    if (!isRecord(m)) return;
+    d.records.set(key, JSON.stringify({ ...m, publicSkip: mark }));
+  }
+
   return {
     cache,
     subjectsFor,
+    cards,
+    markPublicSkip,
     unlinkFromStep,
     importedPacks,
     setOverride,

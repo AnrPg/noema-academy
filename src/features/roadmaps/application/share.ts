@@ -30,7 +30,7 @@ import {
 import { asText, textsOr, type Translate } from '../domain/texts.ts';
 import { plainErr, refusal, type ServiceDeps } from './services.ts';
 import type { ShareKit, ShareOwnerOps, shareOwnerOps } from './share-owner.ts';
-import { asRec, asRoadmap, enc, one, rowsOf, sharedOf, type SharedRow } from './share-rows.ts';
+import { asRec, asRoadmap, enc, one, rowsOf, sharedOf, type MemberRow, type SharedRow } from './share-rows.ts';
 
 /** The operations of share-owner.ts: the module itself, or its load (the app: build/roadmap-services.js, review L-2). */
 export type ShareOwnerSource = { shareOwnerOps: typeof shareOwnerOps } | (() => Promise<{ shareOwnerOps: typeof shareOwnerOps }>);
@@ -337,7 +337,7 @@ export function createShare(deps: ServiceDeps, ownerOps: ShareOwnerSource) {
       listeners.add(f);
       return () => listeners.delete(f);
     },
-    /* ---------- the owner: share, change how, stop, members; everybody: the public ones, invitations, join (share-owner.ts) ---------- */
+    /* ---------- the owner: share, change how, stop, members; everybody: the public ones, join (share-owner.ts) ---------- */
     publish: owner('publish'),
     setPublic: owner('setPublic'),
     unpublish: owner('unpublish'),
@@ -346,9 +346,37 @@ export function createShare(deps: ServiceDeps, ownerOps: ShareOwnerSource) {
     removeMember: owner('removeMember'),
     removeStep: owner('removeStep'),
     explore: owner('explore'),
-    invites: owner('invites'),
     join: owner('join'),
     decline: owner('decline'),
+    /** Invitations waiting for me → [{ curriculum, title, owner_name, message, meta, … }]. Here, not in share-owner.ts: the
+      Knowledge screen reads them whenever a signed-in learner opens it (review L2-2), so they never load the lazy piece. */
+    async invites(): Promise<JsonObject[]> {
+      const em = (W.cloud()?.user()?.email ?? '').toLowerCase();
+      if (!em) return [];
+      const inv = rowsOf<MemberRow>(await api(`${T.mem}?select=*&email=eq.${enc(em)}&status=eq.pending`)); // i18n-ignore (REST queries)
+      if (!inv.length) return [];
+      const curs = rowsOf<SharedRow>(
+        await api(
+          `${T.cur}?select=id,owner,owner_name,title,description,language,meta,updated_at&id=in.(${inv.map(x => enc(x.curriculum)).join(',')})`,
+        ),
+      ); // i18n-ignore (REST queries)
+      return inv
+        .map(i => {
+          const c = curs.find(x => x.id === i.curriculum);
+          return c
+            ? {
+                ...i,
+                title: c.title,
+                owner_name: c.owner_name,
+                owner: c.owner,
+                description: c.description,
+                language: c.language,
+                meta: c.meta ?? {},
+              }
+            : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+    },
 
     /** The owner's map changed → the shared map (new material files too). Called by itself shortly after every change. */
     async push(acc: string, cid: string): Promise<boolean> {

@@ -8,6 +8,7 @@
  * services, so any page (src/composition/roadmaps-area.ts, a classic overlay) can put a <noema-roadmap-…> element anywhere.
  */
 import { isCloudAccount } from '../ports/auth.ts';
+import { accountRecordKey } from '../ports/storage.ts';
 import type { LevelService } from '../features/roadmaps/application/levels.ts';
 import type { Roadmap } from '../features/roadmaps/domain/model.ts';
 import type { StepStatus } from '../features/roadmaps/domain/status.ts';
@@ -355,7 +356,7 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
       defaultProvider(acc) {
         let pref = '';
         try {
-          const s = JSON.parse(g().NoemaCore?.storage.kv.get(`noema1:${acc}:a:settings`) ?? '{}') as { curProvider?: unknown };
+          const s = JSON.parse(g().NoemaCore?.storage.kv.get(accountRecordKey(acc, 'settings')) ?? '{}') as { curProvider?: unknown };
           pref = typeof s.curProvider === 'string' ? s.curProvider : '';
         } catch {
           pref = '';

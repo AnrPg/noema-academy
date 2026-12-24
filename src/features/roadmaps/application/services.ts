@@ -27,7 +27,8 @@ export type ServiceClock = Pick<Clock, 'now' | 'setTimeout' | 'clearTimeout' | '
 export const plainErr = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 /** A failure the learner reads (ADR 004): a NoemaError whose code says what failed and whose message is the learner's words
     (the older callers catch and show `.message`; `NoemaError extends Error`). key: the i18n key of those words, kept in
-    params so a later screen can say them again in another language. */
+    params so an error report (ErrorReporter, src/adapters/local/error-reporter.ts keeps `params`) names which text the
+    learner was shown whatever their language; the text's own values are left out (names, addresses: not for reports). */
 export const failure = (code: ErrorCode, message: string, key?: string): NoemaError =>
   new NoemaError(code, message, key ? { params: { key } } : {});
 /** failure() with the words of a key: refusal(rt)('state.not_found', 'roadmap.notFound'). */

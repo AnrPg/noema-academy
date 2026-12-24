@@ -469,7 +469,10 @@ export function createJobs(deps: JobsDeps) {
   /** Keep an eye on the inbox: when the app comes back to the front, and every 20 s while something waits for the Claude app. */
   /** what start() listens to for the account it was started for: let go when the account changes */
   let offs: (() => void)[] = [];
+  /** one number per start: a loop of an earlier start (A → B → A while it awaited a poll) ends instead of setting a timer */
+  let gen = 0;
   function stop(): void {
+    gen++;
     for (const off of offs) off();
     offs = [];
     if (S.timer) deps.clock.clearTimeout(S.timer);
@@ -481,16 +484,18 @@ export function createJobs(deps: JobsDeps) {
     if (S.acc === acc) return;
     stop(); // the previous account's listeners and loop
     S.acc = acc;
+    const mine = ++gen;
     const P = W.page(),
       T = deps.clock;
     const later = (): void => {
       poll().catch(warn('roadmap.jobs.poll'));
     };
     const loop = async (): Promise<void> => {
+      if (gen !== mine) return;
       if (S.timer) T.clearTimeout(S.timer);
       S.timer = null;
       if (P.visible() && S.acc && App.waiting(S.acc)) await poll().catch(warn('roadmap.jobs.poll'));
-      if (S.acc === acc) S.timer = T.setTimeout(() => void loop(), 20000);
+      if (gen === mine) S.timer = T.setTimeout(() => void loop(), 20000);
     };
     offs = [P.onVisible(later), P.onFocus(later)];
     later();

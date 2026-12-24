@@ -11,7 +11,7 @@ import { isCloudAccount } from '../ports/auth.ts';
 import { createExplore, type ExploreItem, type KnownSubject } from '../features/community/application/explore.ts';
 import { createNotes, createSubjectUpdates } from '../features/community/application/notes.ts';
 import type { CommunityDeps, Note, PublicListRow, SharedRoadmaps } from '../features/community/application/ports.ts';
-import type { PublicCard, PublicRow } from '../features/community/domain/updates.ts';
+import { publicCardOf, type PublicRow } from '../features/community/domain/updates.ts';
 import { NoemaDiscover } from '../features/community/ui/discover.ts';
 import { localizedSubject } from '../features/library/domain/locale.ts';
 import { packInfo } from '../features/library/domain/pack-info.ts';
@@ -108,15 +108,6 @@ export function installCommunity(win: Window, N: LibraryNoema, shell: AreaShell,
     const ui = G().NoemaI18n?.lang(N.uiPref()) ?? 'en';
     return { ui, chain: G().NoemaI18n?.chain?.(ui) ?? [ui] };
   };
-  const json = (k: string): unknown => {
-    const s = N.kv.get(k);
-    if (s == null) return null;
-    try {
-      return JSON.parse(s) as unknown;
-    } catch {
-      return null; // a card that is no JSON reads as missing
-    }
-  };
   const publicPack = async (owner: string, id: string): Promise<unknown> => {
     const r = await fetch(cloud().publicPackUrl(owner, id));
     if (!r.ok) throw new Error(tr('loader.explore.downloadFailed', { status: r.status }));
@@ -179,14 +170,10 @@ export function installCommunity(win: Window, N: LibraryNoema, shell: AreaShell,
         N.toast('📎 ' + tr('loader.files.getting', { n: Object.keys(f).length }), 2500);
         return (await SF.attachShared(acc, { ...(p as Json), sharedFiles: f }, bucket)).failed;
       },
-      publicCards: acc =>
-        core()
-          .storage.kv.keys(`noema1:${acc}:a:packmeta:`)
-          .map(k => json(k) as PublicCard | null),
+      // the cards are the library's (one writer of a:packmeta: src/features/library/application/library.ts)
+      publicCards: acc => lib.library.cards(acc).map(publicCardOf),
       keepMine: (acc, subject, mark) => {
-        const k = N.kv.accountKey('packmeta:' + subject, acc),
-          m = json(k) as Json | null;
-        if (m) N.kv.set(k, JSON.stringify({ ...m, publicSkip: mark }));
+        lib.library.markPublicSkip(acc, subject, mark);
       },
       takenId: id => registry().some(x => x.id === id),
     },

@@ -11,7 +11,7 @@ import type { Roadmap, SharedInfo } from '../domain/model.ts';
 import { TABLES as T } from '../domain/share.ts';
 import type { CurriculumApi } from './curriculum-api.ts';
 import type { ServiceClock } from './services.ts';
-import { createShare } from './share.ts';
+import { createShare, type ShareOwnerSource } from './share.ts';
 import { shareOwnerOps } from './share-owner.ts';
 
 const NOW = Date.parse('2026-06-01T12:00:00Z');
@@ -56,7 +56,11 @@ function manualClock() {
   return { clock, timers, intervals };
 }
 
-function setup(c: Roadmap, route: (path: string, o?: CurApiOptions) => unknown, o: { packs?: Record<string, JsonObject> } = {}) {
+function setup(
+  c: Roadmap,
+  route: (path: string, o?: CurApiOptions) => unknown,
+  o: { packs?: Record<string, JsonObject>; owner?: ShareOwnerSource } = {},
+) {
   const store = new Map<string, Roadmap>([[c.id, c]]);
   const saves: string[] = [],
     calls: string[] = [],
@@ -143,7 +147,7 @@ function setup(c: Roadmap, route: (path: string, o?: CurApiOptions) => unknown, 
     warn: () => undefined,
   };
   const M = manualClock();
-  const S = createShare({ curriculum: () => curriculum, world, clock: M.clock }, { shareOwnerOps });
+  const S = createShare({ curriculum: () => curriculum, world, clock: M.clock }, o.owner ?? { shareOwnerOps });
   return { S, store, saves, calls, imported, removed, M, curriculum, listening: () => visible !== null, changeListeners };
 }
 
@@ -321,4 +325,36 @@ test('start: an owner’s change is pushed after a pause; another account lets t
   assert.equal(M.intervals.size, 0, 'and its interval');
   assert.ok(!listening());
   assert.equal(S.acc, null);
+});
+
+test("the owner's operations: a failed load of their piece is said, and the next call loads again (review L2-6)", async () => {
+  let loads = 0;
+  const { S } = setup(roadmap(), p => (p.startsWith(T.mem) ? [{ email: 'a@example.com' }] : []), {
+    owner: () => (++loads === 1 ? Promise.reject(new Error('offline')) : Promise.resolve({ shareOwnerOps })),
+  });
+  await assert.rejects(S.members('c1'), /offline/);
+  assert.deepEqual(await S.members('c1'), [{ email: 'a@example.com' }]);
+  await S.members('c1');
+  assert.equal(loads, 2, 'loaded again once, then kept');
+});
+
+test("invites: read without the owner's piece (the Knowledge screen, review L2-2)", async () => {
+  let loads = 0;
+  const { S } = setup(
+    roadmap(),
+    p =>
+      p.startsWith(T.mem)
+        ? [{ curriculum: 'c1', email: 'me@example.com', status: 'pending' }]
+        : [{ id: 'c1', title: 'Patterns', owner: 'u2', owner_name: 'Anna' }],
+    {
+      owner: () => {
+        loads++;
+        return Promise.resolve({ shareOwnerOps });
+      },
+    },
+  );
+  const inv = await S.invites();
+  assert.equal(inv.length, 1);
+  assert.equal(inv[0]?.['title'], 'Patterns');
+  assert.equal(loads, 0, 'the lazy piece is not loaded');
 });
