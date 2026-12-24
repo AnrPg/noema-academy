@@ -73,6 +73,8 @@ const SCREENS = [
     ok((await fake.client(owner).orgGetSettings({ tenantId: demo.school.id })).lessonMinutes === 50, 'the settings are saved');
     // an invitation made
     await go(page, '#/inst/admin/members', 'noema-inst-admin-members form');
+    // the invitation is one of the folded parts under the list (R2-S3-04): opened first
+    await page.click('noema-inst-admin-members details.am-part:has(#am-role) > summary');
     await page.click('noema-inst-admin-members form:has(#am-role) button[type=submit]');
     ok(await page.waitForSelector('noema-inst-admin-members [aria-live] .ia-item code', { timeout: 10000 }).then(() => true, () => false), 'an invitation is made and its code shown');
     ok(await noSideways(page), 'the invitation’s link wraps (no sideways scroll)');

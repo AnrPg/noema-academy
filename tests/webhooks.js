@@ -198,15 +198,23 @@ function verify(secret, h, body, nowSec) {
   const c2 = await queue.claim(now + 4, 10);
   ok(c2.length === 1, 'then the next one');
   await queue.finish(c2[0].id, c2[0].attempts, 'pending', now + 2 + 5 * 86_400_000, now + 5 * 86_400_000 + 9, 500, 'http_500', false);
-  const slowListed = (await call('hooks.list', { tenantId }, 'o')).value.data.subscriptions.find(x => x.subscription.id === slow.id);
-  ok(slowListed.subscription.status === 'disabled' && slowListed.subscription.disabledReason === 'failing', 'S1-26: nothing through for 5 days: stopped (failing)');
+  const slowOf = async () => (await call('hooks.list', { tenantId }, 'o')).value.data.subscriptions.find(x => x.subscription.id === slow.id);
+  ok((await slowOf()).subscription.status === 'active', 'R2-S1-15: two failures five days apart do not stop it');
+  let t = now + 5 * 86_400_000 + 10;
+  for (let k = 0; k < 8; k++) {
+    const c = await queue.claim(t, 10);
+    await queue.finish(c[0].id, c[0].attempts, 'pending', t + 1, t + 2, 500, 'http_500', false);
+    t += 3;
+  }
+  const slowListed = await slowOf();
+  ok(slowListed.subscription.status === 'disabled' && slowListed.subscription.disabledReason === 'failing', 'S1-26: nothing through for 5 days, ten tries in a row: stopped (failing)');
 
   // 7 · retention: 30 days by default
   const count = () => store.db.t.webhookDeliveries.length;
   const had = count();
-  await store.transact('o', tx => tx.retention.sweep(now + 29 * 86_400_000));
+  await store.transact('service:retention', tx => tx.retention.sweep(now + 29 * 86_400_000));
   ok(count() === had && had > 0, 'kept for 30 days');
-  await store.transact('o', tx => tx.retention.sweep(now + 31 * 86_400_000));
+  await store.transact('service:retention', tx => tx.retention.sweep(now + 31 * 86_400_000));
   ok(count() === 0, 'then swept');
 
   const types = new Set(outbox.rows().map(r => r.event.type));

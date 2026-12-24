@@ -63,5 +63,10 @@
   "inst.err.input.constraint.title": "Indique un titre.",
   "inst.err.input.constraint.lock_future": "Une période se verrouille une fois terminée : choisis un moment avant maintenant.",
   "inst.err.input.constraint.decisions": "Chaque proposition est décidée une seule fois.",
-  "inst.people.pick": "Choisis une personne"
+  "inst.people.pick": "Choisis une personne",
+  "inst.area.admin.tutor": "Mon activité",
+  "inst.people.lost": "Certains noms n’ont pas pu être chargés.",
+  "inst.people.more": "Les {n, number} premiers sont affichés. Cherche par nom pour trouver les autres.",
+  "inst.people.search": "Chercher par nom",
+  "inst.state.notFoundTitle": "Page introuvable"
 }

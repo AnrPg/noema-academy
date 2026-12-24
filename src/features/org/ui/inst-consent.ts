@@ -17,10 +17,8 @@ import { AdminScreen, field, formValues, peopleSelect, tenantMembers, when } fro
  * this constant is only the version the app was built with.
  */
 export { DPA_VERSION };
-/** the date of the consent texts this app shows (inst.admin.purpose.<purpose>.text), the date of the compliance texts
- *  in force (the DPA's): version <purpose>@<date> */
-export const CONSENT_TEXT_DATE = DPA_VERSION.slice(DPA_VERSION.indexOf('@') + 1);
-export const consentVersion = (p: ConsentPurpose): string => `${p}@${CONSENT_TEXT_DATE}`;
+/** the date of the consent texts and the version a consent records: one place for every screen (consent-text.ts) */
+export { CONSENT_TEXT_DATE, consentVersion } from '../../../ui/screens/inst/consent-text.ts';
 export const DPA_POINTS = [1, 2, 3, 4, 5] as const;
 
 /** per purpose: the consent in force, else the newest one, else none */

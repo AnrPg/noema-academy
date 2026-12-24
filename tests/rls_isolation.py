@@ -10,7 +10,10 @@ for _s in (sys.stdout, sys.stderr):
     except Exception: pass
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 BIN = sorted(glob.glob('/usr/lib/postgresql/*/bin'))[-1] if glob.glob('/usr/lib/postgresql/*/bin') else os.path.dirname(shutil.which('pg_ctl') or '')
-if not BIN or not os.path.exists(os.path.join(BIN, 'initdb')): print('SKIPPED: no PostgreSQL server binaries'); sys.exit(0)
+if not BIN or not os.path.exists(os.path.join(BIN, 'initdb')):
+    # in CI the gate must not pass without running (R2-S1-18): no server binaries there is a failure
+    if os.environ.get('CI') == 'true': print('FAILED: no PostgreSQL server binaries on a CI runner'); sys.exit(1)
+    print('SKIPPED: no PostgreSQL server binaries'); sys.exit(0)
 as_pg = ['runuser', '-u', 'postgres', '--'] if os.geteuid() == 0 else []
 data = tempfile.mkdtemp(prefix='noema-rls-'); shutil.chown(data, 'postgres') if as_pg else None
 PORT = '54397'
@@ -36,12 +39,15 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 030_review_fixes.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 032_features_r2.sql and the generated 090_policies.sql run, and run again (idempotent)')
     ok(psql("select count(*) from pg_indexes where schemaname = 'inst' and indexname in ('enrolments_class_current', 'shared_events_contract_order')") == ['2'], 'a class’s current members and a contract’s events in order have their indexes (029, S2-15)')
     ok(psql("select count(*) from pg_trigger where tgname = 'shared_events_forward' and not tgisinternal") == ['1'], 'a shared daily total is replaced only by a newer one (030, S2-18)')
+    ok(psql("select string_agg(tgname, ',' order by tgname) from pg_trigger where tgrelid = 'inst.shared_events'::regclass and tgname like 'item_stats_mark%'") == ['item_stats_mark_batch'], 'new answers mark their scopes once per statement (032, R2-S2-11)')
+    ok(psql("select count(*) from pg_trigger where tgname in ('tutor_bookings_erased_text', 'tutor_ledger_erased_text') and not tgisinternal") == ['2'], 'an erased client’s kept lessons and entries keep no free text (032, R2-S2-07)')
+    ok(psql("select string_agg(name, ',' order by name) from inst.schema_backfills") == ['peer_reviews_version,tutor_bookings_charge_percent'], 'the backfills ran once each, recorded (032, R2-S2-04)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_reteach', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grade_entries', 'grade_scales', 'gradebooks', 'grants', 'guardian_requests', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'org_settings', 'oversight_items', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tenants', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_reteach', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grade_entries', 'grade_scales', 'gradebooks', 'grants', 'guardian_requests', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'org_settings', 'oversight_items', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'schema_backfills', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tenants', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -372,7 +378,13 @@ try:
     ok(len(nxt) == 1, 'and the subscription gets one try again')
     nid, natt = nxt[0].split(' ')
     late = 53 + 5 * 86400000
-    ok(psql(f"select inst.finish_webhook('{nid}', {natt}, 'pending', {late}, {late + 1}, 500, 'http_500', false)") == ['t'] and psql("select status || ' ' || disabled_reason from inst.webhook_subscriptions where id = 'wh_rlstest4'", 'b') == ['disabled failing'], 'S1-26: nothing through for 5 days: stopped (failing)')
+    ok(psql(f"select inst.finish_webhook('{nid}', {natt}, 'pending', {late}, {late + 1}, 500, 'http_500', false)") == ['t'] and psql("select status from inst.webhook_subscriptions where id = 'wh_rlstest4'", 'b') == ['active'], 'R2-S1-15: two failures five days apart do not stop it')
+    t = late + 2
+    for _ in range(8):
+        c = psql(f"select id || ' ' || attempts from inst.claim_webhooks({t}, 10)")[0].split(' ')
+        psql(f"select inst.finish_webhook('{c[0]}', {c[1]}, 'pending', {t + 1}, {t + 2}, 500, 'http_500', false)")
+        t += 3
+    ok(psql("select status || ' ' || disabled_reason from inst.webhook_subscriptions where id = 'wh_rlstest4'", 'b') == ['disabled failing'], 'S1-26: nothing through for 5 days, ten tries in a row: stopped (failing)')
 
     # Web Push devices: each person's own; adding an endpoint takes it from whoever had it; only the worker reads them
     ps = "select inst.add_push_subscription('https://fcm.googleapis.com/fcm/send/{e}', '" + 'B' * 87 + "', '" + 'a' * 22 + "', {at}, 2)"
@@ -549,7 +561,8 @@ try:
        f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore, ClassroomStore, ShareStore, NotifyStore, AssignmentStore, SubmissionStore, FeedbackStore, PeerStore, TutoringStore (with its reports), LedgerStore, GradebookStore, PendingWorkStore, ClassInsightStore, ItemStatsStore and OrgStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
     # S2-25: once the cluster has noema_worker, the worker-only functions are its own; the API's role cannot call them
     psql("create role noema_worker login")
-    psql(sql('028_iam.sql'))
+    # the files that follow 027 run again in their order (a later file redefines what an earlier one made), then 090
+    for f in ('028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql'): psql(sql(f))
     def as_role(role, q, expect_error=False):
         return psql(f"set role {role};\n{q}", None, expect_error)
     ok(as_role('noema_app', "select count(*) from inst.claim_webhooks(1, 1)", True) and as_role('noema_app', "select inst.retention_sweep(1)", True), 'S2-25: the API’s role cannot call the worker’s functions')
@@ -559,6 +572,60 @@ try:
     ok(psql("select count(*) from inst.audit_anchors", 'a', expect_error=True), 'S1-09: nobody reads the anchors table directly')
     ok(psql("select count(*) from inst.audit_unanchored(10)", 'a', expect_error=True) and as_role('noema_app', "select inst.audit_anchor_put('tn_a', 1, repeat('a', 64), 1, repeat('b', 64))", True), 'S1-09: a person, and the API’s role, cannot sign an anchor')
     ok(as_role('noema_worker', "select count(*) from inst.audit_unanchored(10)") is not None, 'S1-09: the worker lists the heads to anchor')
+
+    # ── phase-2 review, round 2 (031_platform_r2.sql) ──
+    # R2-S1-08: an older file run again alone gives the API's role a worker's function back; 090 (always last) takes it away
+    psql(sql('006_retention.sql'))
+    ok(as_role('noema_app', "select inst.retention_sweep(1)") is not None, 'R2-S1-08: (re-running 006 alone grants it to the API’s role again)')
+    psql(sql('090_policies.sql'))
+    ok(as_role('noema_app', "select inst.retention_sweep(1)", True) and as_role('noema_app', "select inst.retention_sweep_batch(1, 10, null)", True)
+       and as_role('noema_worker', "select inst.retention_sweep_batch(1, 10, null) is not null") == ['t'], 'R2-S1-08: 090 always takes the worker’s functions back from the API’s role')
+    # R2-S1-01: the platform's service founds a school for the person it names, and is never its member
+    psql("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_svc001', 'school', 'S', 'GR', 3000, 'units', 'service:proj')", 'service:proj')
+    ok(psql("select inst.found_tenant_owner('tn_svc001', 'service:other', 1)", 'service:proj') == ['f'], 'R2-S1-01: the service names a person, never a service')
+    ok(psql("select inst.found_tenant_owner('tn_svc001', 'head', 1)", 'mallory') == ['f'], 'R2-S1-01: only the service that created it')
+    ok(psql("select inst.found_tenant_owner('tn_svc001', 'head', 1)", 'service:proj') == ['t'], 'R2-S1-01: the service founds it for its head')
+    ok(psql("select inst.found_tenant_owner('tn_svc001', 'head2', 1)", 'service:proj') == ['f'], 'R2-S1-01: only the first membership')
+    ok(psql("select person_id || ':' || array_to_string(roles, ',') from inst.memberships where tenant_id = 'tn_svc001'") == ['head:owner,admin'], 'R2-S1-01: the person is its only owner')
+    psql("select count(*) from inst.audit_append('tn_svc001', 'org.create_tenant', 'tn_svc001', 'ok', '{}', null, 5)", 'service:proj')
+    ok(psql("select actor_id || ':' || actor_kind from inst.audit_log where tenant_id = 'tn_svc001'") == ['service:proj:service'], 'R2-S1-12: the service’s act is recorded as a service’s')
+    # R2-S1-02: two owners who demote each other at the same time: the second waits for the first and is refused
+    psql("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_race01', 'tutor', 'R', 'GR', 30, 'single', 'o1')")
+    psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_race01', 'o1', '{owner,admin}'), ('tn_race01', 'o2', '{owner,admin}')")
+    def session(me, other, pause):
+        q = (f"set role noema_app;\nbegin;\nselect set_config('noema.person', '{me}', true) \\g /dev/null\n"
+             f"update inst.memberships set roles = '{{admin}}' where tenant_id = 'tn_race01' and person_id = '{other}';\n"
+             f"select pg_sleep({pause}) \\g /dev/null\ncommit;\n")
+        return subprocess.Popen(['psql', '-h', '/tmp', '-p', PORT, '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-At', '-q'],
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True), q
+    import time
+    p1, q1 = session('o1', 'o2', 1.5); p1.stdin.write(q1); p1.stdin.flush()
+    time.sleep(0.5)
+    p2, q2 = session('o2', 'o1', 0); p2.stdin.write(q2); p2.stdin.flush()
+    out1 = p1.communicate(); out2 = p2.communicate()
+    owners = psql("select count(*) from inst.memberships where tenant_id = 'tn_race01' and status = 'active' and 'owner' = any (roles)")
+    ok(owners == ['1'] and p1.returncode == 0 and p2.returncode != 0 and 'last owner' in out2[1], 'R2-S1-02: the race leaves one owner (the second demotion is refused: last_owner)' + ('' if owners == ['1'] else f' {owners} {out1} {out2}'))
+    ok(psql("update inst.memberships set status = 'ended' where tenant_id = 'tn_race01' and person_id = 'o1'", expect_error=True), 'R2-S1-02: the last owner is never ended either')
+    # R2-S1-03: removing a member ends their enrolments and share contracts with the membership
+    psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_race01', 'lx', '{learner}')")
+    psql("insert into inst.invitations (id, tenant_id, code, role, max_uses, created_by, created_at) values ('iv_race001', 'tn_race01', 'RACEXE23', 'learner', 5, 'o1', 1)")
+    psql("insert into inst.enrolments (id, tenant_id, person_id, invitation_id, role, class_id, from_ms) values ('en_race001', 'tn_race01', 'lx', 'iv_race001', 'learner', null, 1)")
+    ok(psql("select inst.end_membership('tn_race01', 'lx', 50)", 'lx') == ['f'], 'R2-S1-03: only a manager ends a membership')
+    ok(psql("select inst.end_membership('tn_race01', 'lx', 50)", 'o1') == ['t'], 'R2-S1-03: a manager ends it')
+    ok(psql("select status from inst.memberships where tenant_id = 'tn_race01' and person_id = 'lx'") == ['ended'] and psql("select until_ms from inst.enrolments where id = 'en_race001'") == ['50'], 'R2-S1-03: and the enrolment ends with it')
+    # R2-S1-04: an anchor is never changed or removed while its tenant exists
+    psql("insert into inst.audit_anchors (tenant_id, seq, hash, at_ms, mac) values ('tn_race01', 1, repeat('a', 64), 1, repeat('b', 64))")
+    ok(psql("delete from inst.audit_anchors where tenant_id = 'tn_race01'", expect_error=True) and psql("update inst.audit_anchors set mac = repeat('c', 64)", expect_error=True), 'R2-S1-04: not even the database’s owner deletes or changes an anchor (short of dropping the trigger)')
+    ok(psql("select seq from inst.audit_heads where tenant_id = 'tn_svc001'") == ['1'], 'R2-S1-14: the chain’s head is kept as it grows')
+    # R2-S1-05: the sweep's bound is the same for every row, so the index drives it
+    plan = '\n'.join(psql("set enable_seqscan = off; explain select x.ctid from inst.notifications x where x.created_at < inst.retention_floor(9999999999999, 'notifications', 180)"))
+    ok('Index' in plan and 'Seq Scan' not in plan, 'R2-S1-05: the notifications’ old rows are found through their index')
+    psql("insert into inst.security_events (tenant_id, actor_id, action, hour_ms) values ('tn_race01', 'x', 'a', 0)")
+    swept = json.loads(''.join(as_role('noema_worker', "select inst.retention_sweep_batch(9999999999999, 1000, array['security_events'])")))
+    ok(swept.get('security_events', 0) >= 1 and psql("select count(*) from inst.security_events where tenant_id = 'tn_race01'") == ['0'], f'R2-S1-06: the outsiders’ refusals are swept after 90 days {swept}')
+    # comm.get_push_state: whether a device's endpoint pushes, and for whom
+    psql("insert into inst.push_subscriptions (endpoint, person_id, p256dh, auth, created_at) values ('https://push.example/1', 'pa', 'B' || repeat('A', 86), repeat('a', 22), 1)")
+    ok(psql("select subscribed || ':' || mine from inst.push_state('https://push.example/1')", 'pa') == ['true:true'] and psql("select subscribed || ':' || mine from inst.push_state('https://push.example/1')", 'pb') == ['true:false'], 'comm.get_push_state: the device pushes, for its own account only')
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

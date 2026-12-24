@@ -220,6 +220,8 @@ const AREA_CSS = css`
 
 /** how long the area's message stays (ms) */
 const FLASH_MS = 6000;
+/** how long a move waits for the new screen's heading before leaving the focus be (ms) */
+const FOCUS_WAIT_MS = 4000;
 
 export class NoemaInstArea extends InstScreen {
   static override properties = { ...InstScreen.properties, deps: { attribute: false }, hash: { type: String } };
@@ -229,6 +231,10 @@ export class NoemaInstArea extends InstScreen {
   #loadedFor: InstAreaDeps | null = null;
   #tenant: string | null = null;
   #screen: { readonly key: string; readonly def: InstScreenDef; readonly el: Mounted } | null = null;
+  /** the page shown instead of a screen that does not open here (its id and the tenant's), '' while a screen is shown */
+  #closedAt = '';
+  /** the words of the shown screen's heading, which the page's title takes */
+  #heading = { key: '', words: '' };
   #ctxKey = '';
   /** the nav badges' numbers (screen id → n), read for #badgeKey; #badgeAsk: what the next update reads them for */
   #badges = new Map<string, number>();
@@ -237,6 +243,10 @@ export class NoemaInstArea extends InstScreen {
   #badgeAsk: { readonly ctx: InstContext; readonly entries: readonly InstScreenDef[] } | null = null;
   /** the names of each tenant's people, per person and tenant */
   #people = new Map<string, InstPeople>();
+  /** has a one-tutor practice a class (per person and tenant): R2-S3-14 */
+  #hasClass = new Map<string, boolean | 'asking'>();
+  /** per person and tenant: is the institution's setup done (org.get_setup), so "Get started" leaves the nav */
+  #setupDone = new Map<string, boolean | 'asking'>();
   /** the areas whose elements are loading or failed to load */
   #areas = new Map<InstArea, { readonly kind: 'loading' } | { readonly kind: 'error'; readonly error: unknown }>();
   /** the area's one message (a new one replaces the last) */
@@ -245,6 +255,9 @@ export class NoemaInstArea extends InstScreen {
   #menuOpen = false;
   /** the address last drawn: a new one moves the focus to the screen's heading */
   #shown = '';
+  /** the title names the screen (false after the area left the page: it gives the page's title back) */
+  #titled = false;
+  #focusWait: MutationObserver | null = null;
   #baseTitle = '';
   #onBadges = (): void => {
     this.#badgeKey = '';
@@ -262,13 +275,18 @@ export class NoemaInstArea extends InstScreen {
     adoptInstCss(this.ownerDocument, 'inst-area', INST_CSS, AREA_CSS);
     this.addEventListener(INST_BADGES_EVENT, this.#onBadges);
     this.#baseTitle ||= this.ownerDocument.title;
+    this.#titled = false;
+    this.requestUpdate(); // back on a page: the title names the screen again
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener(INST_BADGES_EVENT, this.#onBadges);
     if (this.#baseTitle) this.ownerDocument.title = this.#baseTitle;
-    this.#shown = '';
+    // the shell moves this element into a new page on every move (host.ts page()): #shown is kept, so the next screen
+    // is a move and its heading gets the focus (R2-S3-01); only new deps (another account) make the next one a first
+    this.#focusWait?.disconnect();
+    this.#focusWait = null;
   }
 
   protected override updated(): void {
@@ -301,26 +319,113 @@ export class NoemaInstArea extends InstScreen {
   /** after a move to another screen: the page's title names it, and the focus goes to its heading */
   #afterMove(): void {
     const s = this.#screen;
-    const at = s ? s.key : '';
-    if (!s || at === this.#shown) return;
+    if (!s) {
+      this.#afterClosed();
+      return;
+    }
+    this.#closedAt = '';
+    if (!this.#titled) this.#title(s.def, this.#heading.key === s.key ? this.#heading.words : undefined);
+    if (s.key === this.#shown) return;
+    const first = this.#shown === '';
+    this.#shown = s.key;
+    this.#title(s.def);
+    // the area's first screen: the focus stays where the person left it (the tab, the page); the title still follows
+    this.#focusWhenReady(s, !first);
+  }
+
+  /** a page that does not open here: its heading names the title, and takes the focus after a move */
+  #afterClosed(): void {
+    const at = this.#closedAt,
+      h = this.querySelector<HTMLElement>('.ia-closed h1');
+    if (!at || !h || at === this.#shown) return;
     const first = this.#shown === '';
     this.#shown = at;
-    const tenant = this.tenant;
-    const parts = [this.t(s.def.title), tenant?.name, this.#baseTitle].filter((x): x is string => !!x);
+    this.ownerDocument.title = [h.textContent.trim(), this.tenant?.name, this.#baseTitle].filter(Boolean).join(' · ');
+    this.#titled = false;
+    if (!first && this.#focusFree()) this.#focusHeading(h);
+  }
+
+  #title(def: InstScreenDef, heading?: string): void {
+    const parts = [heading || this.t(def.title), this.tenant?.name, this.#baseTitle].filter((x): x is string => !!x);
     this.ownerDocument.title = parts.join(' · ');
-    if (first) return; // the page's first screen: the shell has just placed the focus
+    this.#titled = this.isConnected;
+  }
+
+  /**
+   * focuses the screen's heading as soon as it is drawn: many screens draw their h1 only once their data is in (InstLoad),
+   * so the outlet is watched for it, for at most FOCUS_WAIT_MS; never when the person has meanwhile put the focus
+   * somewhere of their own (a field, a link outside the area). The page's title takes the heading's words (the class's
+   * name, the learner's, "Lessons with …"), and follows them while they change in that time (R2-S3-15).
+   */
+  #focusWhenReady(s: { readonly key: string; readonly def: InstScreenDef; readonly el: Mounted }, focus = true): void {
+    this.#focusWait?.disconnect();
+    this.#focusWait = null;
+    let toFocus = focus,
+      said = '';
+    /** true once there is nothing more to do for this screen */
+    const step = (): boolean => {
+      if (this.#screen !== s) return true;
+      const h = this.querySelector<HTMLElement>('.ia-outlet h1');
+      if (!h) return false;
+      const words = h.textContent.replace(/\s+/g, ' ').trim();
+      if (words && words !== said) {
+        said = words;
+        this.#heading = { key: s.key, words };
+        this.#title(s.def, words);
+      }
+      if (toFocus) {
+        toFocus = false;
+        if (this.#focusFree()) this.#focusHeading(h);
+      }
+      return false;
+    };
     void (s.el.updateComplete ?? Promise.resolve()).then(() => {
-      if (this.#screen !== s) return;
-      this.#focusHeading();
+      if (step() || !this.isConnected) return;
+      const watch = new MutationObserver(() => {
+        if (step()) stop();
+      });
+      const timer = setTimeout(() => {
+        stop();
+      }, FOCUS_WAIT_MS);
+      const stop = (): void => {
+        clearTimeout(timer);
+        watch.disconnect();
+        if (this.#focusWait === watch) this.#focusWait = null;
+      };
+      watch.observe(this, { childList: true, subtree: true, characterData: true });
+      this.#focusWait = watch;
     });
   }
 
-  #focusHeading(): void {
-    const h = this.querySelector<HTMLElement>('.ia-outlet h1');
+  /** the focus is nowhere of the person's choosing: lost with the last page, or on the area's own frame */
+  #focusFree(): boolean {
+    const a = this.ownerDocument.activeElement;
+    if (!a || a === this.ownerDocument.body || a === this.ownerDocument.documentElement) return true;
+    return this.contains(a) && !a.closest('.ia-outlet input, .ia-outlet select, .ia-outlet textarea, .ia-outlet [contenteditable]');
+  }
+
+  #focusHeading(h = this.querySelector<HTMLElement>('.ia-outlet h1')): void {
     if (!h) return;
     if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
     h.focus();
   }
+
+  /** Escape closes the folded menu and gives the focus back to its button (R2-S3-12) */
+  #onBarKey = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape' || !this.#menuOpen) return;
+    e.preventDefault();
+    this.#menuOpen = false;
+    this.requestUpdate();
+    this.querySelector<HTMLElement>('.ia-menu')?.focus();
+  };
+
+  /** the focus left the bar (Tab past the last entry): the folded menu closes */
+  #onBarLeave = (e: FocusEvent): void => {
+    const to = e.relatedTarget;
+    if (!this.#menuOpen || !(to instanceof Node) || (e.currentTarget as HTMLElement).contains(to)) return;
+    this.#menuOpen = false;
+    this.requestUpdate();
+  };
 
   /** the tenant now shown (tests and the shell read it) */
   get tenant(): InstTenant | null {
@@ -337,9 +442,12 @@ export class NoemaInstArea extends InstScreen {
     if (changed.has('deps') && d && d !== this.#loadedFor) {
       this.#loadedFor = d;
       this.#people.clear();
+      this.#hasClass.clear();
+      this.#setupDone.clear();
       this.#badges = new Map();
       this.#badgeKey = '';
       this.#screen = null;
+      this.#shown = ''; // another account: its first screen keeps the focus where it is
       void this.reload();
     }
     if (changed.has('hash')) this.#menuOpen = false;
@@ -404,7 +512,13 @@ export class NoemaInstArea extends InstScreen {
   #peopleOf(ops: NoemaOpsClient, person: string, tenantId: string): InstPeople {
     const k = person + '|' + tenantId;
     let p = this.#people.get(k);
-    if (!p) this.#people.set(k, (p = instPeople(ops, tenantId)));
+    if (!p)
+      this.#people.set(
+        k,
+        (p = instPeople(ops, tenantId, () => {
+          this.requestUpdate();
+        })),
+      );
     return p;
   }
 
@@ -489,6 +603,60 @@ export class NoemaInstArea extends InstScreen {
     };
   }
 
+  /**
+   * the nav of a one-tutor practice (kind `tutor`, R2-S3-14): its assignments and grades are shown once it has a class
+   * (class.list_spaces answers one), and its classes to a learner or a guardian only then; the tutor always sees Classes,
+   * where a group's first class is made. Until the answer is in, those entries wait; a failed read shows them all.
+   */
+  #visible(ctx: InstContext, entries: readonly InstScreenDef[], here?: string): readonly InstScreenDef[] {
+    return this.#practice(ctx, this.#setup(ctx, entries, here));
+  }
+
+  /**
+   * "Get started" (admin.setup) stays in the nav until org.get_setup says every step is done; then it leaves the nav
+   * (it is still there while open, and a failed read keeps it). The Institution entry then opens its next screen.
+   */
+  #setup(ctx: InstContext, entries: readonly InstScreenDef[], here?: string): readonly InstScreenDef[] {
+    if (!entries.some(e => e.id === 'admin.setup') || here === 'admin.setup') return entries;
+    const k = ctx.person + '|' + ctx.tenant.id;
+    const done = this.#setupDone.get(k);
+    if (done === undefined) {
+      this.#setupDone.set(k, 'asking');
+      ctx.ops.orgGetSetup({ tenantId: ctx.tenant.id }).then(
+        r => {
+          this.#setupDone.set(k, r.done);
+          if (r.done) this.requestUpdate();
+        },
+        () => {
+          this.#setupDone.set(k, false);
+        },
+      );
+    }
+    return done === true ? entries.filter(e => e.id !== 'admin.setup') : entries;
+  }
+
+  #practice(ctx: InstContext, entries: readonly InstScreenDef[]): readonly InstScreenDef[] {
+    if (ctx.tenant.kind !== 'tutor') return entries;
+    const k = ctx.person + '|' + ctx.tenant.id;
+    const has = this.#hasClass.get(k);
+    if (has === undefined) {
+      this.#hasClass.set(k, 'asking');
+      ctx.ops.classListSpaces({ tenantId: ctx.tenant.id }).then(
+        r => {
+          this.#hasClass.set(k, r.spaces.length > 0);
+          this.requestUpdate();
+        },
+        () => {
+          this.#hasClass.set(k, true);
+          this.requestUpdate();
+        },
+      );
+    }
+    if (has === true) return entries;
+    const staff = ctx.can('owner', 'admin', 'teacher');
+    return entries.filter(e => !(e.area === 'assign' || e.area === 'grades' || (e.area === 'class' && !staff)));
+  }
+
   /** no membership yet: the invitation's code field (the way in) */
   #none(d: InstAreaDeps): TemplateResult {
     const join = d.registry.get('class.join');
@@ -515,6 +683,15 @@ export class NoemaInstArea extends InstScreen {
 
   /** an address the person cannot open here: which case, and the way out */
   #closed(d: InstAreaDeps, tenant: InstTenant, tenants: readonly InstTenant[], here: InstScreenDef | undefined): TemplateResult {
+    // a page of its own: a heading (the screen's name, or "Page not found") that the title names and the focus reaches
+    this.#closedAt = (here?.id ?? '-') + '|' + tenant.id;
+    return html`<div class="ia-closed">
+      <h1 tabindex="-1">${this.t(here ? here.title : 'inst.state.notFoundTitle')}</h1>
+      ${this.#closedWhy(d, tenant, tenants, here)}
+    </div>`;
+  }
+
+  #closedWhy(d: InstAreaDeps, tenant: InstTenant, tenants: readonly InstTenant[], here: InstScreenDef | undefined): TemplateResult {
     const home = {
       label: this.t('inst.state.home'),
       run: () => {
@@ -571,8 +748,8 @@ export class NoemaInstArea extends InstScreen {
       this.#screen = null;
       return page(html`${flash}${this.#none(d)}`);
     }
-    const entries = reg.nav(tenant.roles, tenant.kind);
     const ctx = this.#context(d, ops, person, tenant, L.tenants);
+    const entries = this.#visible(ctx, reg.nav(tenant.roles, tenant.kind), here?.id);
     const switcher =
       L.tenants.length > 1
         ? html`<label class="ia-tenant"
@@ -599,10 +776,14 @@ export class NoemaInstArea extends InstScreen {
     const count = (items: readonly InstScreenDef[]): number => items.reduce((n, e) => n + (this.#badges.get(e.id) ?? 0), 0);
     const badge = (items: readonly InstScreenDef[]): TemplateResult | typeof nothing => {
       const n = count(items);
-      const b = items.find(e => e.nav?.badge)?.nav?.badge;
-      return b && n > 0
+      // each badge says what it counts in its own words ("3 unread, 4 due"), the pill shows the sum (R2-S3-17)
+      const said = items.flatMap(e => {
+        const k = this.#badges.get(e.id) ?? 0;
+        return e.nav?.badge && k > 0 ? [this.t(e.nav.badge.label, { n: k })] : [];
+      });
+      return n > 0 && said.length
         ? html`<span class="ia-pill ia-badge" aria-hidden="true">${this.i18n.format.number(n)}</span
-            ><span class="ia-vh">${this.t(b.label, { n })}</span>`
+            ><span class="ia-vh">${said.join(', ')}</span>`
         : nothing;
     };
     const open = here && opens(here, tenant) ? here : undefined;
@@ -611,7 +792,10 @@ export class NoemaInstArea extends InstScreen {
     const group = at ? groups.find(g => g.area === at.area) : undefined;
     const label = (g: NavGroup): string => {
       const only = g.items.length === 1 ? g.items[0] : undefined;
-      return this.t(only ? (only.nav?.label ?? only.title) : 'inst.area.' + g.area);
+      if (only) return this.t(only.nav?.label ?? only.title);
+      // an area may be named for the tenant's kind ("My practice" for a tutor's own admin area)
+      const own = tenant.kind ? `inst.area.${g.area}.${tenant.kind}` : '';
+      return this.t(own && this.i18n.has(own) ? own : 'inst.area.' + g.area);
     };
     const top = html`<nav class=${this.#menuOpen ? 'ia-top ia-open' : 'ia-top'} aria-label=${this.t('inst.nav.label')} id="ia-top">
       <ul>
@@ -660,6 +844,25 @@ export class NoemaInstArea extends InstScreen {
           </nav>`
         : nothing;
     const body = open ? this.#mount(open, ctx, entries) : ((this.#screen = null), this.#closed(d, tenant, L.tenants, here));
+    // names that could not be read are said once, above the screen, with Try again (R2-S3-02)
+    const lost =
+      ctx.people.failed() > 0
+        ? html`<p class="ia-row ia-names-lost" role="status">
+            <span class="ia-muted">${this.t('inst.people.lost')}</span
+            ><button
+              type="button"
+              class="ia-btn"
+              @click=${() => {
+                void ctx.people.retry().then(() => {
+                  (this.#screen?.el as (Mounted & { requestUpdate?: () => void }) | undefined)?.requestUpdate?.();
+                  this.requestUpdate();
+                });
+              }}
+            >
+              ${icon('regenerate')}<span>${this.t('inst.state.retry')}</span>
+            </button>
+          </p>`
+        : nothing;
     const skip = html`<button
       type="button"
       class="ia-btn ia-skip"
@@ -671,8 +874,8 @@ export class NoemaInstArea extends InstScreen {
     </button>`;
     return page(
       html`${skip}
-        <div class="ia-bar">${switcher}${menu}${top}</div>
-        ${sub}${flash}
+        <div class="ia-bar" @keydown=${this.#onBarKey} @focusout=${this.#onBarLeave}>${switcher}${menu}${top}</div>
+        ${sub}${flash}${lost}
         <div class="ia-outlet">${body}</div>`,
     );
   }

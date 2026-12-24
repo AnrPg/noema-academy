@@ -22,6 +22,7 @@ import { err, ok } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import type { Assignment, AssignmentVariant, Extension } from '../../../contracts/assignments.ts';
 import {
+  isMediaPart,
   MAX_PARTS,
   partPath,
   SUBMISSIONS_BUCKET,
@@ -47,8 +48,6 @@ export interface SubmissionDeps {
   readonly files: FileStore | null;
 }
 
-/** a photo, a recording or a video: what the consent purpose `media` covers */
-const isMedia = (kind: PartKind, mime: string): boolean => kind === 'photo' || kind === 'audio' || /^(video|audio)\//i.test(mime);
 /** how long a link to read a part stays valid */
 const DOWNLOAD_TTL_SEC = 600;
 
@@ -146,7 +145,7 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
     return (learner: string) => {
       const v: AssignmentVariant | null = vs.find(y => y.learnerId === learner) ?? null;
       const x: Extension | null = xs.find(y => y.learnerId === learner) ?? null;
-      return { due: effectiveDue(a, v, x), items: effectiveItems(a, v), extension: x?.dueAt ?? null };
+      return { due: effectiveDue(a, v, x), items: effectiveItems(a, v), extension: x?.dueAt ?? null, excused: v?.excused === true };
     };
   };
   /** the learner's own: v, x, due time and items of an assignment published to them in a class they are in */
@@ -288,7 +287,7 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
       if (problem)
         return err(rule(problem, problem === 'part_type' ? `a ${input.kind} cannot be of type ${input.mime}` : 'a part is at most 250 MB'));
       // photos, audio and video of the learner need their consent to `media` (a guardian's, for a minor: DPIA §6 A1-ASG)
-      if (isMedia(input.kind, input.mime) && !(await tx.consent.allows(a.tenantId, ctx.principal.id, 'media'))) {
+      if (isMediaPart(input.kind, input.mime) && !(await tx.consent.allows(a.tenantId, ctx.principal.id, 'media'))) {
         await denied(tx, ctx, now, a.tenantId, 'assign.upload_part', a.id, 'no_consent');
         return err(rule('no_consent', 'photos, audio and video need your consent to media first (iam.record_consent)'));
       }
@@ -499,12 +498,14 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
       const rows = [...ids].sort().map(l => {
         const s = by.get(l);
         const me = own(l);
-        if (!s) return { learnerId: l, status: 'none', dueAt: iso(me.due) };
+        // excused: the teacher excused the learner from it (their variant), so "no work" is not "nothing yet" (R2-S2-09)
+        if (!s) return { learnerId: l, status: 'none', excused: me.excused, dueAt: iso(me.due) };
         // an asked-again version has the due time the teacher gave, or a later extension (none: left out)
         const due = versionDue(me.due, s, me.extension);
         return {
           learnerId: l,
           status: s.status,
+          excused: me.excused,
           ...(due !== null ? { dueAt: iso(due) } : {}),
           submissionId: s.id,
           ...(s.groupId !== null ? { groupId: s.groupId } : {}),

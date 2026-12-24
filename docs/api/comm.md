@@ -77,6 +77,15 @@ Output:
             "type": "object",
             "description": "the ids the notification is about (a contract, a class and a post, an invitation)"
           },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "link": {
+            "type": "string",
+            "pattern": "^#/inst/[A-Za-z0-9_/-]{0,200}$"
+          },
           "createdAt": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
@@ -388,6 +397,72 @@ Example (learner): The key
 
 ```json
 {}
+```
+
+## `comm.get_push_state`
+
+Whether this device gets pushes (its endpoint is subscribed on the server) and whether it gets them for you, not for another account that signed in on it before. The tenant names the screen asking; pushes are per person and device.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/comm/get-push-state` |
+| MCP | — |
+| Scopes | `comm:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "endpoint": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "endpoint"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "subscribed": {
+      "type": "boolean"
+    },
+    "accountMatches": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "subscribed",
+    "accountMatches"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Is this browser mine?
+
+```json
+{"endpoint":"https://fcm.googleapis.com/fcm/send/abc123"}
 ```
 
 ## `comm.mark_read`

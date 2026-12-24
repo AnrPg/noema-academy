@@ -499,5 +499,9 @@
   "inst.notify.inbox.switchTo": "From {name} — open it",
   "@inst.notify.inbox.switchTo": {
     "description": "Accessible name of a notification's institution name: a press opens that institution"
+  },
+  "inst.notify.push.renewFailed": "This device’s new push address could not be saved yet; it is tried again next time.",
+  "@inst.notify.push.renewFailed": {
+    "description": "Small note in the push settings when the browser renewed its push subscription and the server could not be told of it."
   }
 }

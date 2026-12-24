@@ -180,3 +180,69 @@ test('relations: the roles must fit; the same relation twice is one; list and re
   assert.equal(why2.data['allow'], false);
   assert.equal(code(await bus.call('iam.explain_access', { tenantId, action: 'tenant.read' }, who('stranger'))), 'state.not_found');
 });
+
+test('R2-S1-07: an admin changes nothing on an owner’s row, nor gives the owner role', async () => {
+  const { bus, tenantId } = await setup();
+  value(await bus.call('iam.set_member_role', { tenantId, personId: 'adm', roles: ['owner', 'admin'] }, who('own')));
+  value(await bus.call('iam.set_member_role', { tenantId, personId: 'tch', roles: ['admin'] }, who('own')));
+  // tch is an admin now, not an owner: the owners' rows stay out of reach, even with the owner role kept
+  for (const roles of [['owner', 'admin', 'staff'], ['owner'], ['admin']])
+    assert.equal(code(await bus.call('iam.set_member_role', { tenantId, personId: 'own', roles }, who('tch'))), 'auth.forbidden');
+  assert.equal(code(await bus.call('iam.remove_member', { tenantId, personId: 'adm' }, who('tch'))), 'auth.forbidden');
+});
+
+test('R2-S1-11: a change that changes nothing is a no-op: no audit entry, no event; an agent’s remove_relation waits', async () => {
+  const { bus, tenantId, outbox, store } = await setup();
+  value(await bus.call('iam.add_relation', { tenantId, kind: 'teacher_of', from: 'tch', to: 'lrn' }, who('own')));
+  const events = () => outbox.rows().length;
+  const audits = () => store.transact('own', tx => tx.audit.search(tenantId, { limit: 500 })).then(r => r.length);
+  const [e0, a0] = [events(), await audits()];
+  const again = value(await bus.call('iam.add_relation', { tenantId, kind: 'teacher_of', from: 'tch', to: 'lrn' }, who('own')));
+  assert.deepEqual(again.receipt.events, []);
+  const missing = value(await bus.call('iam.remove_relation', { tenantId, kind: 'guardian_of', from: 'grd', to: 'lrn' }, who('own')));
+  assert.equal(missing.data['removed'], false);
+  value(await bus.call('iam.remove_member', { tenantId, personId: 'grd' }, who('own')));
+  const [e1, a1] = [events(), await audits()];
+  value(await bus.call('iam.remove_member', { tenantId, personId: 'grd' }, who('own')));
+  assert.equal(events(), e1, 'removing an ended member again emits nothing');
+  assert.equal(await audits(), a1);
+  assert.equal(e1 - e0, 1, 'only the real removal emitted an event');
+  assert.ok(a1 >= a0);
+  assert.equal(
+    code(await bus.call('iam.remove_relation', { tenantId, kind: 'teacher_of', from: 'tch', to: 'lrn' }, who('own', 'agent'))),
+    'human.approval_required',
+  );
+});
+
+test('list_members q, list_relations by pages, explain_access for another member', async () => {
+  const { bus, tenantId } = await setup();
+  for (const id of ['own', 'adm', 'tch', 'lrn', 'grd'])
+    value(await bus.call('iam.set_display_name', { tenantId, displayName: `Person ${id}` }, who(id)));
+  const found = value(await bus.call('iam.list_members', { tenantId, q: 'son T' }, who('own')));
+  assert.deepEqual(
+    (found.data['items'] as { personId: string }[]).map(m => m.personId),
+    ['tch'],
+  );
+  value(await bus.call('iam.add_relation', { tenantId, kind: 'teacher_of', from: 'tch', to: 'lrn' }, who('own')));
+  value(await bus.call('iam.add_relation', { tenantId, kind: 'guardian_of', from: 'grd', to: 'lrn' }, who('own')));
+  const p1 = value(await bus.call('iam.list_relations', { tenantId, limit: 1 }, who('own')));
+  assert.equal((p1.data['items'] as unknown[]).length, 1);
+  const p2 = value(await bus.call('iam.list_relations', { tenantId, limit: 1, cursor: p1.data['next'] as string }, who('own')));
+  assert.equal((p2.data['items'] as unknown[]).length, 1);
+  assert.notDeepEqual(p1.data['items'], p2.data['items']);
+  assert.equal(p2.data['next'], undefined);
+  assert.equal(code(await bus.call('iam.list_relations', { tenantId, cursor: 'x|y' }, who('own'))), 'input.invalid');
+  // a manager asks why tch may see lrn; a learner may not ask for someone else
+  const why = value(
+    await bus.call(
+      'iam.explain_access',
+      { tenantId, action: 'learner.view', personId: 'lrn', purpose: 'teaching', subjectId: 'tch' },
+      who('adm'),
+    ),
+  );
+  assert.equal(why.data['allow'], true);
+  assert.equal(
+    code(await bus.call('iam.explain_access', { tenantId, action: 'tenant.read', subjectId: 'tch' }, who('lrn'))),
+    'auth.forbidden',
+  );
+});

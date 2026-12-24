@@ -172,17 +172,17 @@
   "@inst.class.space.attached": {
     "description": "When a Roadmap was attached."
   },
-  "inst.class.space.roadmapId": "Code of a shared Roadmap",
+  "inst.class.space.roadmapId": "Share link or code of a Roadmap",
   "@inst.class.space.roadmapId": {
-    "description": "Label of the field for a shared Roadmap’s id."
+    "description": "Class material: the field for a shared Roadmap — its whole share link may be pasted, or just its code."
   },
   "inst.class.space.roadmapTitle": "Its title for the class",
   "@inst.class.space.roadmapTitle": {
     "description": "Label of the field for the Roadmap’s title."
   },
-  "inst.class.space.roadmapHint": "The code is in the Roadmap’s share link; it starts with “c”.",
+  "inst.class.space.roadmapHint": "Paste the Roadmap’s share link; the code in it (starting with “c”) is found for you.",
   "@inst.class.space.roadmapHint": {
-    "description": "Hint where to find a Roadmap’s code."
+    "description": "Class material: under the Roadmap field — the whole share link can be pasted, the code in it is taken."
   },
   "inst.class.space.attach": "Attach",
   "@inst.class.space.attach": {

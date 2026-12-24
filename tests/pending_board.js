@@ -96,11 +96,11 @@ const ok = (cond, what) => {
   ok(code(await board('t', { classId: 'cl_nothing01' })) === 'state.not_found', 'a class that is not there');
   const tb = await board('t');
   ok(code(tb) === 'ok' && tb.value.data.teaching.length === 1, 'the teacher reads their class only');
-  ok(JSON.stringify(cls(tb).counts) === JSON.stringify({ toGrade: 0, open: 9, late: 0, missing: 0 }) && cls(tb).items.length === 0,
+  ok(JSON.stringify(cls(tb).counts) === JSON.stringify({ toGrade: 0, open: 9, late: 0, missing: 0, excused: 0 }) && cls(tb).items.length === 0,
     'nothing handed in yet: 3 assignments × 3 learners open (a draft is not work), nothing to act on');
   ok((await board('u')).value.data.teaching.length === 0, 'another class’s teacher reads nothing of it');
   ok((await board('o')).value.data.teaching.length === 1 && cls(await board('o')).counts.open === 9, 'a manager reads every class with work');
-  ok(JSON.stringify((await board('a')).value.data.own.counts) === JSON.stringify({ toGrade: 0, open: 3, late: 0, missing: 0 }), 'a learner reads their own: 3 open');
+  ok(JSON.stringify((await board('a')).value.data.own.counts) === JSON.stringify({ toGrade: 0, open: 3, late: 0, missing: 0, excused: 0 }), 'a learner reads their own: 3 open');
   ok((await board('a')).value.data.teaching.length === 0 && (await board('a')).value.data.wards.length === 0, 'a learner teaches nobody and has no ward');
 
   // 2 · a hand-in is on the board at the next read, well under 5 s
@@ -119,7 +119,7 @@ const ok = (cond, what) => {
   // 3 · time passes: past due, the late policy decides late or missing
   now += 2.5 * DAY;
   const late = cls(await board('t'));
-  ok(JSON.stringify(late.counts) === JSON.stringify({ toGrade: 2, open: 1, late: 2, missing: 3 }),
+  ok(JSON.stringify(late.counts) === JSON.stringify({ toGrade: 2, open: 1, late: 2, missing: 3, excused: 0 }),
     'the quiz (closed when due) is missing for 3, the essay late for a and b; the poster is in from a and b, open for c');
   ok(late.items.map(i => i.kind).join() === 'to_grade,to_grade,missing,missing,missing,late,late', 'to grade first, then missing, then late');
   ok(late.items.filter(i => i.kind === 'late').every(i => i.dueAt === iso(now - 0.5 * DAY) && i.started === false), 'late: due 12 hours ago, not started');
@@ -136,7 +136,7 @@ const ok = (cond, what) => {
 
   // 5 · the learner's own, and the guardian's view of their ward
   const own = (await board('a')).value.data.own;
-  ok(JSON.stringify(own.counts) === JSON.stringify({ toGrade: 1, open: 0, late: 1, missing: 1 }) && own.items.every(i => !('learners' in i)),
+  ok(JSON.stringify(own.counts) === JSON.stringify({ toGrade: 1, open: 0, late: 1, missing: 1, excused: 0 }) && own.items.every(i => !('learners' in i)),
     'a: the poster waits for a grade, the essay is late, the quiz missing');
   const ward = (await board('g')).value.data.wards;
   ok(ward.length === 1 && ward[0].learnerId === 'a' && JSON.stringify(ward[0].counts) === JSON.stringify(own.counts), 'the guardian reads where a’s work stands, as a does');
@@ -145,14 +145,27 @@ const ok = (cond, what) => {
   ok(ward[0].classes.length === 1 && ward[0].classes[0].classId === classId && ward[0].classes[0].title === 'Maths B', 'with the titles of a’s classes (a guardian reads no class otherwise)');
 
   // 5b · the teacher excuses c from the quiz; old work is forgotten (S2-13)
-  const missingOf = async who => cls(await board('t')).items.filter(i => i.kind === 'missing' && i.learners.includes(who)).length;
+  const missingOf = async who => cls(await board('t')).items.filter(i => i.kind === 'missing' && !i.excused && i.learners.includes(who)).length;
   ok((await missingOf('c')) === 1, 'c’s quiz is missing');
   ok(code(await call('assign.set_variant_for', { ...quiz, learnerId: 'c', excused: true }, 't')) === 'ok', 'the teacher excuses c from it');
   ok((await missingOf('c')) === 0 && (await call('assign.get_due_for', { tenantId, includeClosed: true }, 'c')).value.data.assignments.find(x => x.id === quiz.assignmentId)?.excused === true, 'no longer missing; c’s own list says excused');
+  const exc = cls(await board('t'));
+  ok(exc.counts.excused === 1 && exc.items.some(i => i.excused === true && i.kind === 'missing' && i.learners.join() === 'c' && i.assignmentId === quiz.assignmentId),
+    'the teacher’s board lists c as excused from the quiz, counted apart (R2-S2-09)');
+  ok(exc.items.filter(i => !i.excused).every(i => i.excused === false), 'every other item says it is not excused');
+  const ownC = (await board('c')).value.data.own;
+  ok(ownC.counts.excused === 1 && ownC.counts.missing === 0 && ownC.items.some(i => i.excused && i.assignmentId === quiz.assignmentId), 'c’s own board says excused, not missing');
+  const subs = (await call('assign.list_submissions', quiz, 't')).value.data.submissions;
+  ok(subs.find(x => x.learnerId === 'c')?.excused === true && subs.filter(x => x.learnerId !== 'c').every(x => x.excused === false),
+    'the hand-ins list says c is excused, the others not (R2-S2-09)');
   const later = now;
   now += 64 * DAY;
   const old = await board('t');
   ok(cls(old) === undefined || cls(old).items.every(i => i.kind === 'to_grade'), 'two months on, work never handed in is no longer late or missing; what waits for a grade stays');
+  // R2-S2-02: the window bounds the rows read, not only the assignments: only work that waits for its grade is read
+  const rows = await store.transact('t', tx => tx.pending.work({ tenantId, classIds: null, learnerId: null, since: now - 60 * DAY }));
+  ok(rows.length > 0 && rows.every(w => w.status === 'submitted' && (w.gradedVersion ?? 0) < w.version),
+    `two months on, the read returns only the work that waits for a grade (${rows.length} rows), not every roster`);
   now = later;
 
   // 6 · peer reviews to write

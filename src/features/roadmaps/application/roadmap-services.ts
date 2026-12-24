@@ -5,12 +5,13 @@ import { createImport } from './import.ts';
 import { createJobs, type JobsDeps } from './jobs.ts';
 import { createShare, shareCore } from './share.ts';
 import { createSourcePlan } from './source-plan.ts';
+import { shareOwnerOps } from './share-owner.ts';
 import type { Translate } from '../domain/texts.ts';
 
 export function createRoadmapServices(deps: JobsDeps) {
   return Object.freeze({
     jobs: Object.freeze(createJobs(deps)),
-    share: Object.freeze(createShare(deps)),
+    share: Object.freeze(createShare(deps, { shareOwnerOps })),
     import: Object.freeze(createImport(deps)),
     sourcePlan: Object.freeze(createSourcePlan(deps)),
   });

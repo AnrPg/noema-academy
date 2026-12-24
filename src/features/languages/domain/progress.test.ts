@@ -2,42 +2,23 @@
 /* A language course's progress on the learning log: the migration of the KV records loses nothing (the fold gives back
    exactly what langcore toKV wrote, and langcore fromKV reads the same learner from it), the SM-2 → FSRS conversion, the
    answers scheduled by FSRS-6 in the shape the runtime reads, the merge of two copies, and the study fold passing them over.
-   The runtime itself (engine/langcore.js, the mini course of tests/fixtures/lang-mini) makes the progress. */
+   The runtime itself (src/features/languages/domain, the mini course of tests/fixtures/lang-mini) makes the progress. */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { makeEvent, Projection, type EventDraft, type LearningEvent } from '../../study/domain/events/index.ts';
+import * as API from './lang-api.ts';
+import type { Grade } from './lang-learner.ts';
+import type { Learner } from './lang-types.ts';
 import { languageMigration, recordKind, splitKey } from './progress-migration.ts';
 import { difficultyOfEase, easeOfDifficulty, fromSm2, LanguageFold, learnerOf, ratingOf, replayTrack, type Json } from './progress.ts';
 
-/* ---------- the runtime, as the tests of tests/langcore.js load it ---------- */
-type L = Json;
-interface Runtime {
-  course(data: unknown): Course;
-  readCourse(read: (rel: string) => unknown, list: (rel: string) => string[]): unknown;
-  newLearner(C: Course, settings?: unknown): L;
-  introduce(C: Course, L: L, code: string, id: string, day: number): unknown;
-  review(C: Course, L: L, code: string, id: string, track: string, grade: unknown, day: number): unknown;
-  reviewGlyph(C: Course, L: L, code: string, key: string, track: string, grade: unknown, day: number): unknown;
-  recordCheck(C: Course, L: L, code: string, nid: string, score: number, day: number): unknown;
-  recordStep(C: Course, L: L, code: string, nid: string, step: string, day: number): unknown;
-  practiceFunction(C: Course, L: L, code: string, fid: string, c: number, n: number, day: number): unknown;
-  scriptState(C: Course, L: L, code: string): { items: Record<string, string> } | null;
-  itemState(C: Course, L: L, code: string, id: string): string;
-  toKV(C: Course, L: L): Json;
-  fromKV(C: Course, kv: Json): L;
-}
-interface Course {
-  id: string;
-  languages: string[];
-  nodes: Record<string, { kind: string }>;
-  lang: Record<string, { lex: Record<string, { node: string }> }>;
-}
+/* ---------- the runtime (src/features/languages/domain), on the mini course ---------- */
+type L = Learner;
+const N = API;
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
-const N = createRequire(import.meta.url)(join(ROOT, 'engine', 'langcore.js')) as Runtime;
 const MINI = join(ROOT, 'tests', 'fixtures', 'lang-mini');
 const read = (rel: string): unknown =>
   existsSync(join(MINI, rel)) ? (JSON.parse(readFileSync(join(MINI, rel), 'utf8')) as unknown) : null;
@@ -65,13 +46,13 @@ function rng(seed: number): () => number {
 function oldLearner(seed: number): L {
   const r = rng(seed),
     L = N.newLearner(C, { batch: 8 });
-  const grades = [true, false, 'again', 'hard', 'good', 'easy', 0, 3, 5];
+  const grades: Grade[] = [true, false, 'again', 'hard', 'good', 'easy', 0, 3, 5];
   for (const code of C.languages)
     for (const id of Object.keys(C.lang[code]?.lex ?? {})) {
       if (r() < 0.2) continue;
       N.introduce(C, L, code, id, Math.floor(r() * 5));
       for (let d = 0, n = Math.floor(r() * 5); d < n; d++)
-        N.review(C, L, code, id, r() < 0.5 ? 'r' : 'p', grades[Math.floor(r() * grades.length)], 5 + d * 3 + Math.floor(r() * 3));
+        N.review(C, L, code, id, r() < 0.5 ? 'r' : 'p', grades[Math.floor(r() * grades.length)] ?? true, 5 + d * 3 + Math.floor(r() * 3));
     }
   for (const code of ['ar', 'he']) {
     const keys = Object.keys(N.scriptState(C, L, code)?.items ?? {}).slice(0, 6);

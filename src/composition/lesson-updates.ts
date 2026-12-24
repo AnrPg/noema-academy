@@ -17,6 +17,7 @@
  *   review(id)                           the proposal's window (the 🔔 row's Review)
  *   decline(id)                          the 🔔 row's ✕
  */
+import { isCloudAccount } from '../ports/auth.ts';
 import { noemaI18n } from '../adapters/browser/i18n.ts';
 import { pairOf } from '../features/bridges/domain/lookup.ts';
 import type { Base, ChatRecord, Checks } from '../features/lesson-updates/domain/index.ts';
@@ -126,7 +127,7 @@ export function lessonUpdatesPiece(win: Win = globalThis as unknown as Win): Les
   const acc = (): string | null => str(obj(N()?.['account'])?.['id']) || str(obj(N()?.['kv'])?.['acc']) || null;
   const signedIn = (a: string | null): boolean => {
     const s = obj(call<unknown>(cloud(), 'session'));
-    return !!a && !!s && a === 'u_' + str(obj(s['user'])?.['id']);
+    return !!s && isCloudAccount(a, obj(s['user']));
   };
   const kv = (): Any | null => obj(obj(core()?.['storage'])?.['kv']);
   const keyOf = (a: string, name: string): string => `${P}${a}:${name}`;

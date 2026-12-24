@@ -119,7 +119,7 @@ const cur = p => p.evaluate(() => NoemaCurriculum.list(Noema.account?.id || Noem
   await p.fill('input[placeholder^="sk-ant-… (Claude"]', KEY); await p.click('button:has-text("Use this key")');
   ok(await until(async () => /✅ Claude/.test(await p.locator('.cm-keys').first().innerText()), 5000), 'the Claude key is checked and kept on this device');
   await p.fill('textarea[placeholder^="e.g. “Bayesian"]', 'Bayesian inference');
-  await p.click('.cm-nr-more > summary'); await p.selectOption('label:has-text("Depth") select', 'standard'); await p.selectOption('label:has-text("Prepare ahead") select', '2');
+  await p.click('.cm-nr-more > summary'); await p.selectOption('.cg-field:has(label:has-text("Depth")) select', 'standard'); await p.selectOption('.cg-field:has(label:has-text("Prepare ahead")) select', '2');
   await p.screenshot({ path: SHOTS + '/k1_new.png', fullPage: true });
   await p.click('.cg-go');
   ok(await until(() => p.locator('.cg-status.ready').count(), 30000), 'the four agents finish: “Your curriculum is ready”');
@@ -250,7 +250,7 @@ const cur = p => p.evaluate(() => NoemaCurriculum.list(Noema.account?.id || Noem
   await q.click('.cm-mode:has-text("Roadmaps")'); await q.locator('noema-roadmap-library .cm-new').click(); await wait(150); await q.locator('noema-roadmap-library .cm-newgoal').click(); await wait(300);
   await q.click('.cm-aichip'); await q.selectOption('.cm-provider', 'auto');
   ok(/✅ Gemini/.test(await q.locator('.cm-keys').first().innerText()) && /➖ Claude/.test(await q.locator('.cm-keys').first().innerText()), 'without a Claude key the Gemini key is used');
-  await q.fill('textarea[placeholder^="e.g. “Bayesian"]', 'Bayesian inference'); await q.click('.cm-nr-more > summary'); await q.selectOption('label:has-text("Depth") select', 'standard'); await q.selectOption('label:has-text("Prepare ahead") select', '1');
+  await q.fill('textarea[placeholder^="e.g. “Bayesian"]', 'Bayesian inference'); await q.click('.cm-nr-more > summary'); await q.selectOption('.cg-field:has(label:has-text("Depth")) select', 'standard'); await q.selectOption('.cg-field:has(label:has-text("Prepare ahead")) select', '1');
   A.slowPlan = 1200;
   await q.click('.cg-go');
   ok(await until(async () => /Agent 3/.test(await q.locator('.cg-log').innerText()), 15000), 'Gemini agents run (graph, audit, expansion, now chapter plans)');

@@ -6,9 +6,11 @@
          remembered after a reload; the same at desktop width;
      3 · signed out: the area says to sign in;
      4 · every nav label, the tab and the switcher's label in en, el, ru, de, fr: translated (no key, not the English);
-     5 · people by name (phase-2 review S3-30): the owner, the teacher and the guardian open every screen of their nav —
-         no screen shows a raw id, every move sets the title and focuses the heading; a newcomer with no membership joins
-         with a code and their name, and lands in the institution.
+     5 · people by name (phase-2 review S3-30, R2-S3-15): the owner, the teacher (school and practice), the learner (school
+         and practice), a learner with no name and the guardian walk every entry of the nav and its sub-nav by keyboard,
+         then the demo's deep screens — no screen shows a raw id, an i18n key or "A class", every move sets the title and
+         focuses the heading, nothing scrolls sideways at 320 px; a newcomer with no membership joins with a code and
+         their name, and lands in the institution.
    Usage: node tests/inst_shell.js [prepared-repo-dir]   SHOTS=<dir>: screenshots for a look (deviceScaleFactor 1) */
 const path = require('path'), fs = require('fs');
 const { chromium } = require(process.env.PW || 'playwright');
@@ -117,28 +119,97 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
   }
 
   console.log('— 5 · people by name, the title and the focus, a newcomer (S3-30)');
-  const RAW = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-|\b(cl|tn|ct|as)_fk/;
-  for (const [who, person] of [['owner', demo.people.owner], ['teacher', demo.people.teacher], ['guardian', demo.people.guardian]]) {
+  // every screen of every area per persona (R2-S3-15): the nav's entries and their sub-entries, reached by keyboard (the
+  // link focused, Enter pressed), then the deep screens of the demo by address; on every move: no raw id, no i18n key, no
+  // "A class" for a class whose title is known, a heading the title names, the focus on that heading (no tolerance), and
+  // nothing scrolling sideways at 320 px
+  const RAW = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-|\b(cl|tn|ct|as|cs|bk|sb|ge|tc)_[a-z0-9]{4,}/;
+  const KEY = /\binst\.[a-z]+\.[a-zA-Z.]+/;
+  const P = demo.people, S = demo.school.id, T = demo.practice.id, C = demo.classId, A = demo.assignmentId, K = demo.clientId;
+  const L0 = P.learners[0], L5 = P.learners[5];
+  const PERSONAS = [
+    ['owner', P.owner, S, [`#/inst/class/${C}`, `#/inst/class/${C}/invite`, `#/inst/class/${C}/picture`, `#/inst/assign/c/${C}/${A}`, `#/inst/assign/c/${C}/${A}/work`, `#/inst/assign/c/${C}/${A}/work/${L0}`, `#/inst/grades/class/${C}`, `#/inst/grades/class/${C}/record`, `#/inst/grades/class/${C}/setup`, `#/inst/grades/class/${C}/lock`, `#/inst/grades/class/${C}/outcomes`, `#/inst/grades/class/${C}/learner/${L0}`]],
+    ['teacher (school)', P.teacher, S, [`#/inst/class/${C}`, `#/inst/class/${C}/picture`, `#/inst/assign/c/${C}/${A}/work`, `#/inst/grades/class/${C}`]],
+    ['teacher (practice)', P.teacher, T, [`#/inst/tutor/client/${K}`, `#/inst/tutor/client/${K}/ledger`, `#/inst/tutor/client/${K}/report`]],
+    ['learner (school)', L0, S, [`#/inst/class/${C}`, `#/inst/assign/mine/${A}`, `#/inst/grades/class/${C}/learner/${L0}`]],
+    ['learner (practice)', L0, T, ['#/inst/tutor/mine', `#/inst/tutor/lessons/${K}`]],
+    ['learner with no name', L5, S, [`#/inst/class/${C}`, `#/inst/assign/mine/${A}`]],
+    ['guardian', P.guardian, S, [`#/inst/grades/class/${C}/learner/${L0}`, '#/inst/tutor/mine']],
+  ];
+  const settled = page => page.waitForFunction(() => {
+    const a = document.querySelector('noema-inst-area');
+    return !!a && !a.querySelector('.ia-loading, .ia-spin') && !!a.querySelector('.ia-outlet h1, .ia-empty h1, h1');
+  }, null, { timeout: 15000 }).catch(() => null);
+  const look = page => page.evaluate(() => {
+    const a = document.querySelector('noema-inst-area');
+    const h1 = a?.querySelector('h1');
+    return { text: a?.innerText || '', head: h1?.textContent?.trim() || '', focused: !!h1 && document.activeElement === h1, title: document.title };
+  });
+  let walked = 0;
+  for (const [who, person, tenant, deep] of PERSONAS) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
-    const page = await openInst(ctx, url, { fake, person });
+    const page = await openInst(ctx, url, { fake, person, hash: '#/' });
+    await page.evaluate(([k, t]) => localStorage.setItem(k, t), ['noema-inst:tenant:' + person, tenant]);
+    await page.evaluate(() => { location.hash = '#/inst'; });
     await page.waitForSelector('noema-inst-home h1', { timeout: 20000 }).catch(() => null);
-    const hrefs = await page.$$eval('noema-inst-area nav a', as => [...new Set(as.map(a => a.getAttribute('href')).filter(Boolean))]);
-    const leaks = [], untitled = [], unfocused = [];
-    for (const h of hrefs) {
-      await page.evaluate(x => { location.hash = x; }, h);
-      await page.waitForFunction(() => !document.querySelector('noema-inst-area .ia-loading') && !!document.querySelector('noema-inst-area main h1, noema-inst-area h1'), null, { timeout: 15000 }).catch(() => null);
-      await wait(400);
-      const t = await page.evaluate(() => document.querySelector('noema-inst-area')?.textContent || '');
-      if (RAW.test(t)) leaks.push(h + ' → ' + (t.match(RAW) || [''])[0]);
-      const head = await page.evaluate(() => document.querySelector('noema-inst-area h1')?.textContent?.trim() || '');
-      if (!head || !(await page.title()).includes(head)) untitled.push(h);
-      if (!(await page.evaluate(() => document.activeElement?.tagName === 'H1'))) unfocused.push(h);
+    const bad = { leak: [], key: [], aClass: [], untitled: [], unfocused: [], sideways: [] };
+    const check = async (h) => {
+      await settled(page);
+      await wait(250);
+      const v = await look(page);
+      walked++;
+      const leak = (v.text.match(RAW) || [])[0], key = (v.text.match(KEY) || [])[0];
+      if (leak) bad.leak.push(`${h} → ${leak}`);
+      if (key) bad.key.push(`${h} → ${key}`);
+      if (/(^|\n)A class(\n|$)|· A class\b/.test(v.text)) bad.aClass.push(h);
+      if (!v.head || !v.title.includes(v.head)) bad.untitled.push(h);
+      if (!v.focused) bad.unfocused.push(h);
+    };
+    const seen = new Set();
+    // the nav and its sub-entries, by keyboard
+    const links = sel => page.$$eval(sel, as => [...new Set(as.map(a => a.getAttribute('href')).filter(Boolean))]);
+    const tops = await links('noema-inst-area nav.ia-top a');
+    const enter = async (sel, h) => {
+      const a = await page.$(sel);
+      // a link to the screen already shown moves nowhere (and the area's first screen keeps the focus where it was)
+      if (!a || (await page.evaluate(() => location.hash)) === h) return false;
+      await a.focus();
+      await page.keyboard.press('Enter');
+      await check(h);
+      seen.add(h);
+      return true;
+    };
+    for (const top of tops) {
+      await enter(`noema-inst-area nav.ia-top a[href="${top}"]`, top);
+      for (const h of (await links('noema-inst-area nav.ia-sub a')).filter(x => !seen.has(x))) {
+        await enter(`noema-inst-area nav.ia-sub a[href="${h}"]`, h);
+      }
     }
-    ok(!leaks.length, `${who}: no raw id on ${hrefs.length} screens${leaks.length ? ' — ' + leaks.join(', ') : ''}`);
-    ok(!untitled.length && (await page.title()).includes('·'), `${who}: every screen has a heading and the title names it (${await page.title()})`);
-    ok(unfocused.length <= 1, `${who}: after a move the focus is on the screen's heading${unfocused.length ? ' — not: ' + unfocused.join(', ') : ''}`);
+    for (const top of tops.filter(x => !seen.has(x))) await enter(`noema-inst-area nav.ia-top a[href="${top}"]`, top);
+    // the deep screens of the demo, by address
+    for (const h of deep) {
+      await page.evaluate(x => { location.hash = x; }, h);
+      await check(h);
+      seen.add(h);
+    }
+    // the same screens at 320 px: nothing scrolls sideways
+    await page.setViewportSize({ width: 320, height: 720 });
+    for (const h of seen) {
+      await page.evaluate(x => { location.hash = x; }, h);
+      await settled(page);
+      await wait(150);
+      if (!(await noSideways(page))) bad.sideways.push(h);
+    }
+    const n = seen.size, say = xs => (xs.length ? ' — ' + xs.slice(0, 6).join(', ') : '');
+    ok(!bad.leak.length, `${who}: no raw id on ${n} screens${say(bad.leak)}`);
+    ok(!bad.key.length, `${who}: no i18n key${say(bad.key)}`);
+    ok(!bad.aClass.length, `${who}: every class is named, never "A class"${say(bad.aClass)}`);
+    ok(!bad.untitled.length, `${who}: every screen has a heading and the title names it${say(bad.untitled)}`);
+    ok(!bad.unfocused.length, `${who}: after every move the focus is on the screen's heading${say(bad.unfocused)}`);
+    ok(!bad.sideways.length, `${who}: nothing scrolls sideways at 320 px${say(bad.sideways)}`);
     await ctx.close();
   }
+  console.log(`     (${walked} moves walked)`);
   {
     const inv = await fake.client(demo.people.owner).enrolCreateInvitation({ tenantId: demo.school.id, role: 'learner' }, { idempotencyKey: 'gate-newcomer' });
     const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: 1 });

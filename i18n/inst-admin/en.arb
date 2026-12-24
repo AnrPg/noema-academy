@@ -856,9 +856,9 @@
   "@inst.admin.audit.action": {
     "description": "Filter: the operation name."
   },
-  "inst.admin.audit.actionTip": "Its exact name, such as org.update_settings.",
+  "inst.admin.audit.actionTip": "Only the entries of this kind of action.",
   "@inst.admin.audit.actionTip": {
-    "description": "Tooltip of the operation filter."
+    "description": "ⓘ of the audit filter by operation."
   },
   "inst.admin.audit.outcome": "Outcome",
   "@inst.admin.audit.outcome": {
@@ -1199,5 +1199,321 @@
   "inst.admin.me.decided": "decided {when}",
   "@inst.admin.me.decided": {
     "description": "When a correction was decided"
+  },
+  "inst.admin.audit.op.iam.add_relation": "Linked two people",
+  "@inst.admin.audit.op.iam.add_relation": {
+    "description": "An entry of the audit log: what the operation iam.add_relation did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.iam.remove_relation": "Removed a link between people",
+  "@inst.admin.audit.op.iam.remove_relation": {
+    "description": "An entry of the audit log: what the operation iam.remove_relation did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.iam.set_member_role": "Changed a member’s role",
+  "@inst.admin.audit.op.iam.set_member_role": {
+    "description": "An entry of the audit log: what the operation iam.set_member_role did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.iam.remove_member": "Removed a member",
+  "@inst.admin.audit.op.iam.remove_member": {
+    "description": "An entry of the audit log: what the operation iam.remove_member did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.iam.set_display_name": "Set their name",
+  "@inst.admin.audit.op.iam.set_display_name": {
+    "description": "An entry of the audit log: what the operation iam.set_display_name did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.iam.switch_membership": "Switched institution",
+  "@inst.admin.audit.op.iam.switch_membership": {
+    "description": "An entry of the audit log: what the operation iam.switch_membership did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.iam.record_consent": "Gave a consent",
+  "@inst.admin.audit.op.iam.record_consent": {
+    "description": "An entry of the audit log: what the operation iam.record_consent did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.iam.withdraw_consent": "Withdrew a consent",
+  "@inst.admin.audit.op.iam.withdraw_consent": {
+    "description": "An entry of the audit log: what the operation iam.withdraw_consent did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.iam.request_guardian_consent": "Asked a guardian for consent",
+  "@inst.admin.audit.op.iam.request_guardian_consent": {
+    "description": "An entry of the audit log: what the operation iam.request_guardian_consent did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.iam.issue_grant": "Granted access",
+  "@inst.admin.audit.op.iam.issue_grant": {
+    "description": "An entry of the audit log: what the operation iam.issue_grant did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.iam.create_service_principal": "Created a service account",
+  "@inst.admin.audit.op.iam.create_service_principal": {
+    "description": "An entry of the audit log: what the operation iam.create_service_principal did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.iam.disable_service_principal": "Disabled a service account",
+  "@inst.admin.audit.op.iam.disable_service_principal": {
+    "description": "An entry of the audit log: what the operation iam.disable_service_principal did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.org.create_tenant": "Created the institution",
+  "@inst.admin.audit.op.org.create_tenant": {
+    "description": "An entry of the audit log: what the operation org.create_tenant did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.org.update_tenant": "Changed the institution",
+  "@inst.admin.audit.op.org.update_tenant": {
+    "description": "An entry of the audit log: what the operation org.update_tenant did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.org.update_settings": "Changed the settings",
+  "@inst.admin.audit.op.org.update_settings": {
+    "description": "An entry of the audit log: what the operation org.update_settings did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.audit.sign_dpa": "Signed the data agreement",
+  "@inst.admin.audit.op.audit.sign_dpa": {
+    "description": "An entry of the audit log: what the operation audit.sign_dpa did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.audit.set_retention": "Changed how long data is kept",
+  "@inst.admin.audit.op.audit.set_retention": {
+    "description": "An entry of the audit log: what the operation audit.set_retention did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.audit.request_erasure": "Asked to erase data",
+  "@inst.admin.audit.op.audit.request_erasure": {
+    "description": "An entry of the audit log: what the operation audit.request_erasure did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.audit.resume_erasure": "Resumed an erasure",
+  "@inst.admin.audit.op.audit.resume_erasure": {
+    "description": "An entry of the audit log: what the operation audit.resume_erasure did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.audit.request_export": "Asked for a data export",
+  "@inst.admin.audit.op.audit.request_export": {
+    "description": "An entry of the audit log: what the operation audit.request_export did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.audit.decide_oversight": "Decided on a request to approve",
+  "@inst.admin.audit.op.audit.decide_oversight": {
+    "description": "An entry of the audit log: what the operation audit.decide_oversight did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.oversight.decide": "Decided on a request to approve",
+  "@inst.admin.audit.op.oversight.decide": {
+    "description": "An entry of the audit log: what the operation oversight.decide did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.enrol.create_invitation": "Created an invitation",
+  "@inst.admin.audit.op.enrol.create_invitation": {
+    "description": "An entry of the audit log: what the operation enrol.create_invitation did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.enrol.revoke_invitation": "Withdrew an invitation",
+  "@inst.admin.audit.op.enrol.revoke_invitation": {
+    "description": "An entry of the audit log: what the operation enrol.revoke_invitation did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.enrol.accept_invitation": "Joined with an invitation",
+  "@inst.admin.audit.op.enrol.accept_invitation": {
+    "description": "An entry of the audit log: what the operation enrol.accept_invitation did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.enrol.export_my_learning": "Took their learning along",
+  "@inst.admin.audit.op.enrol.export_my_learning": {
+    "description": "An entry of the audit log: what the operation enrol.export_my_learning did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.class.create_space": "Created a class",
+  "@inst.admin.audit.op.class.create_space": {
+    "description": "An entry of the audit log: what the operation class.create_space did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.class.post": "Posted in a class",
+  "@inst.admin.audit.op.class.post": {
+    "description": "An entry of the audit log: what the operation class.post did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.class.attach_roadmap": "Added a Roadmap to a class",
+  "@inst.admin.audit.op.class.attach_roadmap": {
+    "description": "An entry of the audit log: what the operation class.attach_roadmap did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.create_from_bank": "Created an assignment",
+  "@inst.admin.audit.op.assign.create_from_bank": {
+    "description": "An entry of the audit log: what the operation assign.create_from_bank did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.create_from_pack": "Created an assignment",
+  "@inst.admin.audit.op.assign.create_from_pack": {
+    "description": "An entry of the audit log: what the operation assign.create_from_pack did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.draft_from_lesson": "Drafted an assignment",
+  "@inst.admin.audit.op.assign.draft_from_lesson": {
+    "description": "An entry of the audit log: what the operation assign.draft_from_lesson did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.publish": "Published an assignment",
+  "@inst.admin.audit.op.assign.publish": {
+    "description": "An entry of the audit log: what the operation assign.publish did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.submit": "Handed in work",
+  "@inst.admin.audit.op.assign.submit": {
+    "description": "An entry of the audit log: what the operation assign.submit did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.start_submission": "Started a hand-in",
+  "@inst.admin.audit.op.assign.start_submission": {
+    "description": "An entry of the audit log: what the operation assign.start_submission did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.upload_part": "Uploaded a file",
+  "@inst.admin.audit.op.assign.upload_part": {
+    "description": "An entry of the audit log: what the operation assign.upload_part did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.grade_with_rubric": "Graded work",
+  "@inst.admin.audit.op.assign.grade_with_rubric": {
+    "description": "An entry of the audit log: what the operation assign.grade_with_rubric did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.request_resubmission": "Asked for a new hand-in",
+  "@inst.admin.audit.op.assign.request_resubmission": {
+    "description": "An entry of the audit log: what the operation assign.request_resubmission did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.grant_extension": "Gave more time",
+  "@inst.admin.audit.op.assign.grant_extension": {
+    "description": "An entry of the audit log: what the operation assign.grant_extension did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.set_late_policy": "Changed the late rule",
+  "@inst.admin.audit.op.assign.set_late_policy": {
+    "description": "An entry of the audit log: what the operation assign.set_late_policy did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.set_rubric": "Changed a rubric",
+  "@inst.admin.audit.op.assign.set_rubric": {
+    "description": "An entry of the audit log: what the operation assign.set_rubric did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.set_variant_for": "Gave a learner another version",
+  "@inst.admin.audit.op.assign.set_variant_for": {
+    "description": "An entry of the audit log: what the operation assign.set_variant_for did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.comment_inline": "Commented on work",
+  "@inst.admin.audit.op.assign.comment_inline": {
+    "description": "An entry of the audit log: what the operation assign.comment_inline did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.assign_peer_reviews": "Set up peer reviews",
+  "@inst.admin.audit.op.assign.assign_peer_reviews": {
+    "description": "An entry of the audit log: what the operation assign.assign_peer_reviews did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.submit_peer_review": "Sent a peer review",
+  "@inst.admin.audit.op.assign.submit_peer_review": {
+    "description": "An entry of the audit log: what the operation assign.submit_peer_review did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.assign.form_groups": "Formed groups",
+  "@inst.admin.audit.op.assign.form_groups": {
+    "description": "An entry of the audit log: what the operation assign.form_groups did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.grade.record": "Recorded a grade",
+  "@inst.admin.audit.op.grade.record": {
+    "description": "An entry of the audit log: what the operation grade.record did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.grade.define_categories": "Changed the grade categories",
+  "@inst.admin.audit.op.grade.define_categories": {
+    "description": "An entry of the audit log: what the operation grade.define_categories did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.grade.define_scale": "Changed the grade scale",
+  "@inst.admin.audit.op.grade.define_scale": {
+    "description": "An entry of the audit log: what the operation grade.define_scale did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.grade.lock_period": "Locked a grading period",
+  "@inst.admin.audit.op.grade.lock_period": {
+    "description": "An entry of the audit log: what the operation grade.lock_period did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.tutor.add_client": "Added a client",
+  "@inst.admin.audit.op.tutor.add_client": {
+    "description": "An entry of the audit log: what the operation tutor.add_client did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.tutor.book": "Booked a lesson",
+  "@inst.admin.audit.op.tutor.book": {
+    "description": "An entry of the audit log: what the operation tutor.book did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.tutor.cancel": "Cancelled a lesson",
+  "@inst.admin.audit.op.tutor.cancel": {
+    "description": "An entry of the audit log: what the operation tutor.cancel did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.tutor.set_availability": "Changed the hours",
+  "@inst.admin.audit.op.tutor.set_availability": {
+    "description": "An entry of the audit log: what the operation tutor.set_availability did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.tutor.note": "Wrote a lesson note",
+  "@inst.admin.audit.op.tutor.note": {
+    "description": "An entry of the audit log: what the operation tutor.note did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.tutor.add_package": "Added a package of lessons",
+  "@inst.admin.audit.op.tutor.add_package": {
+    "description": "An entry of the audit log: what the operation tutor.add_package did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.tutor.record_charge": "Recorded a charge",
+  "@inst.admin.audit.op.tutor.record_charge": {
+    "description": "An entry of the audit log: what the operation tutor.record_charge did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.tutor.record_payment": "Recorded a payment",
+  "@inst.admin.audit.op.tutor.record_payment": {
+    "description": "An entry of the audit log: what the operation tutor.record_payment did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.tutor.refund": "Recorded a refund",
+  "@inst.admin.audit.op.tutor.refund": {
+    "description": "An entry of the audit log: what the operation tutor.refund did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.tutor.preview_progress_report": "Prepared a progress report",
+  "@inst.admin.audit.op.tutor.preview_progress_report": {
+    "description": "An entry of the audit log: what the operation tutor.preview_progress_report did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.tutor.send_progress_report": "Sent a progress report",
+  "@inst.admin.audit.op.tutor.send_progress_report": {
+    "description": "An entry of the audit log: what the operation tutor.send_progress_report did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.hooks.subscribe": "Added a webhook",
+  "@inst.admin.audit.op.hooks.subscribe": {
+    "description": "An entry of the audit log: what the operation hooks.subscribe did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.hooks.unsubscribe": "Stopped a webhook",
+  "@inst.admin.audit.op.hooks.unsubscribe": {
+    "description": "An entry of the audit log: what the operation hooks.unsubscribe did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.hooks.replay": "Sent a webhook again",
+  "@inst.admin.audit.op.hooks.replay": {
+    "description": "An entry of the audit log: what the operation hooks.replay did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.comm.set_preferences": "Changed notification settings",
+  "@inst.admin.audit.op.comm.set_preferences": {
+    "description": "An entry of the audit log: what the operation comm.set_preferences did, in a few words (no subject: \"By <name>\" is shown beside it)."
+  },
+  "inst.admin.audit.op.other": "Another action",
+  "@inst.admin.audit.op.other": {
+    "description": "An entry of the audit log whose operation has no words of its own; its technical name is in the ⓘ beside it."
+  },
+  "inst.admin.audit.code": "Technical details",
+  "@inst.admin.audit.code": {
+    "description": "Title of the ⓘ beside an audit entry that holds its operation and reason codes."
+  },
+  "inst.admin.audit.target.tenant": "this institution",
+  "@inst.admin.audit.target.tenant": {
+    "description": "What an audit entry was about, when it is the institution itself."
+  },
+  "inst.admin.audit.target.record": "a record",
+  "@inst.admin.audit.target.record": {
+    "description": "What an audit entry was about when it has no name to show; a button beside it copies its reference."
+  },
+  "inst.admin.audit.copy": "Copy its reference",
+  "@inst.admin.audit.copy": {
+    "description": "Button beside an audit entry that copies the reference (id) of what it was about, for support."
+  },
+  "inst.admin.audit.copied": "Reference copied.",
+  "@inst.admin.audit.copied": {
+    "description": "Message after the reference of an audit entry was copied."
+  },
+  "inst.admin.audit.checking": "Checking…",
+  "@inst.admin.audit.checking": {
+    "description": "The integrity check button while the check runs (it may take a while)."
+  },
+  "inst.admin.members.manage": "Manage",
+  "@inst.admin.members.manage": {
+    "description": "Disclosure under a member's name that holds the role change, why they can be seen, and removal."
+  },
+  "inst.admin.members.manageOf": "Manage {name}",
+  "@inst.admin.members.manageOf": {
+    "description": "Screen-reader label of the Manage disclosure of one member."
+  },
+  "inst.admin.members.byRole": "Role",
+  "@inst.admin.members.byRole": {
+    "description": "Label of the role filter of the people list."
+  },
+  "inst.admin.members.anyRole": "Every role",
+  "@inst.admin.members.anyRole": {
+    "description": "Option of the role filter that shows everyone."
+  },
+  "inst.admin.members.find": "Find",
+  "@inst.admin.members.find": {
+    "description": "Button that applies the people list's name search and role filter."
+  },
+  "inst.admin.members.none": "Nobody matches.",
+  "@inst.admin.members.none": {
+    "description": "The people list when nobody matches the search or the role."
+  },
+  "inst.admin.members.more": "Show more",
+  "@inst.admin.members.more": {
+    "description": "Button under the people list that reads the next page."
   }
 }

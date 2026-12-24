@@ -132,3 +132,18 @@ Schools must keep grades for years; learners may ask for erasure; every sensitiv
 - A DPA signature keeps the SHA-256 of the text signed (`DPA_TEXT_SHA256`, checked against docs/compliance/DPA.md by the
   unit tests, so a changed text needs a new version), and only the tenant's managers see who signed; other members see
   the role and the day (review S1-30).
+
+## Phase-2 review, round 2 (2026-12-24)
+
+- What the anchors protect against (review R2-S1-04): the worker logs each anchor with its tenant id, sequence number,
+  entry hash, time and MAC, so the log alone can re-check an anchor; anchors cannot be changed or deleted while their
+  tenant exists; and `audit.verify_chain` reports an entry that no anchor covered within six hours
+  (`ANCHOR_GRACE_MS`) as `unanchored`, from `NOEMA_AUDIT_ANCHORED_SINCE` (kept outside the database) or else from the
+  tenant's first anchor. A database owner who deletes the anchor rows and the tenant together is found only by the log.
+- The worker anchors the heads kept in `inst.audit_heads`, the longest-waiting first, and `audit.verify_chain` checks a
+  long chain in parts (`afterSeq`, `next`) and every anchor on the way (reviews R2-S1-14, S1-27).
+- The retention sweep's predicates use their indexes through a global bound (`inst.retention_floor`), and each pass
+  runs again only the categories that reached the batch limit (`inst.retention_sweep_batch`, review R2-S1-05). The sweep
+  also deletes `inst.security_events` older than 90 days (review R2-S1-06).
+- The worker-only grants are given and taken in `090_policies.sql`, which always runs last, so rerunning an older file
+  gives the API's role nothing back (review R2-S1-08). The worker warns at start when `NOEMA_AUDIT_ANCHOR_KEY` is unset.

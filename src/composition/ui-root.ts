@@ -701,7 +701,8 @@ export function createApp(win: Window = window): App {
     if (a?.kind === 'cloud') {
       if (!confirm(L('logOutQ', { name: a.name || a.email || '' }))) return;
       await C?.push(a.id).catch(core.errors.catcher('shell.logout.push', { severity: 'warning' }));
-      await C?.signOut().catch(core.errors.catcher('shell.logout.signout', { severity: 'info' }));
+      // false: the person chose to stay signed in (hand-ins still waiting on this device: engine/cloud.js signOut)
+      if ((await C?.signOut().catch(core.errors.catcher('shell.logout.signout', { severity: 'info' }))) === false) return;
     }
     N.jset(P + 'current', { loggedOut: true });
     history.replaceState(null, '', location.pathname);
@@ -1019,6 +1020,7 @@ export function createApp(win: Window = window): App {
     void core.storage.persist().catch(core.errors.catcher('loader.storage.persist', { severity: 'info' }));
     // the data of the app's earlier versions on this device (its keys, its database), once (shell/migrate.ts)
     N.migrate.prefix();
+    N.migrate.deviceJunk();
     await N.migrate.idb().catch(core.errors.catcher('loader.migrate.idb', { severity: 'warning' }));
     const services = uiServices();
     provideServices(document.body, services);

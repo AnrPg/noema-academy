@@ -185,5 +185,8 @@
   "inst.grades.tile.mine.to_grade": "Ждут оценки",
   "inst.grades.tile.mine.open": "Сдать",
   "inst.grades.tile.mine.late": "С опозданием",
-  "inst.grades.tile.mine.missing": "Не сдано"
+  "inst.grades.tile.mine.missing": "Не сдано",
+  "inst.grades.record.outcomesKnown": "Учебные результаты этого класса",
+  "inst.grades.record.outcomesNew": "Другие учебные результаты",
+  "inst.grades.board.excused": "Освобождение"
 }

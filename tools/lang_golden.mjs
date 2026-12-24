@@ -1,34 +1,48 @@
-/* noema-lite — the parity harness of the language runtime (phase P1: engine/langcore.js → src/features/languages/domain).
+/* noema-lite — the golden test of the language runtime (src/features/languages/domain, built as build/langcore-node.cjs).
 
-   Runs the OLD runtime (engine/langcore.js) and the NEW one (build/langcore-node.cjs, built by `npm run build`) side by side on
-   every course under library/languages (and the mini course of the tests), with the same learner history and the same seeded
-   random sources, and compares what every API function returns. The old file stays until the port is complete; this harness
-   proves the port changes nothing.
+   It began as the parity harness of phase P1 (engine/langcore.js → TypeScript): it ran the OLD runtime and the NEW one side by
+   side on every course under library/languages (and the mini course of the tests), with the same learner history and the same
+   seeded random sources, and compared what every API function returned — 211 functions, 332,658 calls, all the same. Before
+   the old file was deleted, its outputs on a compact, representative sample of those calls (the --quick sample: a few words
+   and sentences of each course, every function) were recorded as golden fixtures: tests/fixtures/lang-golden/<section>.json.gz.
 
-     · the API surface: every name of the new NoemaLang must be in the old one, with the same kind (function / value), and its
-       constants equal; the old names not ported yet are listed by section (they are the work left);
-     · every ported function, called on every course with many arguments: the results must be deeply equal (Sets, Maps and
-       the properties of a Set compared too; object keys in any order, arrays in order);
-     · PENDING: functions whose results also depend on sections not ported yet (exercise generators of later sections, the
-       polyglot step of the session plan): run and reported, never failing — a section's porter removes its entry when the
-       section lands, and from then on any difference fails.
+     · per section (the calls without a course, then each course) and per function: the number of calls and a SHA-256 over every
+       call's label and result (results normalized: Sets, Maps and the properties of a Set kept; object keys in any order);
+     · a few calls of each function in full (the first four and every power of two), so a difference shows what changed;
+     · the hash of every input file a section read (the course's JSON, tests/fixtures/lang-vectors.json, the catalogues of
+       phenomena): a course whose files changed since the recording is not compared (said so, never silently) — re-record it.
 
-   Usage: npm run build && node tools/lang_parity.mjs [--quick] [--verbose]
-          --quick: a sample of the words and sentences of each course (a few seconds); default: all of them.
-   Exit code 0 = every ported function agrees; 1 = a difference (the first ones are printed, with the call). */
+   The test runs the TypeScript runtime twice (two instances of build/langcore-node.cjs: one builds the inputs as the old one
+   did, the other answers) and compares the answers with the fixtures; it also checks that every function of NoemaLang is
+   called and that the exercise types equal the validator's IMPLEMENTED_TYPES (validate-rules.ts).
+
+   Usage: npm run build && node tools/lang_golden.mjs [--verbose]       compare with the fixtures (CI)
+          node tools/lang_golden.mjs --record    record the fixtures again from the TypeScript runtime: only when a change of
+                                                 the course data or a deliberate change of the runtime's behaviour is meant
+          node tools/lang_golden.mjs --full      every word and sentence of each course (no fixtures: a long smoke run)
+   While engine/langcore.js was in the tree, the harness also compared every call with it (and --record recorded only when
+   all agreed). Exit code 0 = every call agrees; 1 = a difference (the first ones are printed, with the call). */
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
-const QUICK = process.argv.includes('--quick'), VERBOSE = process.argv.includes('--verbose');
+const FULL = process.argv.includes('--full'), QUICK = !FULL, VERBOSE = process.argv.includes('--verbose'), RECORD = process.argv.includes('--record');
+if (RECORD && FULL) { console.error('✗ the fixtures hold the compact sample: --record goes without --full'); process.exit(2); }
 const NEW_FILE = path.join(ROOT, 'build', 'langcore-node.cjs');
 if (!fs.existsSync(NEW_FILE)) { console.error('✗ build/langcore-node.cjs is missing: run `npm run build` first'); process.exit(2); }
-const OLD = require(path.join(ROOT, 'engine', 'langcore.js'));
-const NEW = require(NEW_FILE);
+/** A fresh instance of the TypeScript runtime (its module state — clock, explanation locale, speech caps — of its own). */
+const freshNew = () => { delete require.cache[require.resolve(NEW_FILE)]; return require(NEW_FILE); };
+const OLD_FILE = path.join(ROOT, 'engine', 'langcore.js');
+const PARITY = fs.existsSync(OLD_FILE);   // the old runtime (deleted in phase P1's last step): compared with while it is there
+const OLD = PARITY ? require(OLD_FILE) : freshNew();   // without it, a second instance builds the inputs as it did
+const NEW = freshNew();
+const GOLDEN = path.join(ROOT, 'tests', 'fixtures', 'lang-golden');
 
 /** Functions whose results depend on sections not ported yet → the section. A porter removes the entry with the section. */
 const PENDING = {
@@ -56,6 +70,7 @@ function genPending(C, code, fid, auto) {
 
 /* ---------- the old API by section (the Object.assign(API, {…}) lines of engine/langcore.js) ---------- */
 function oldSections() {
+  if (!PARITY) return {};
   const src = fs.readFileSync(path.join(ROOT, 'engine', 'langcore.js'), 'utf8'), out = {};
   const names = s => s.split(',').map(x => x.trim().split(':')[0].trim()).filter(x => /^[A-Za-z_$][\w$]*$/.test(x));
   const core = /const API = \{([\s\S]*?)\};/.exec(src);
@@ -116,12 +131,77 @@ const outcome = f => { try { return { v: f() }; } catch (e) { return { err: Stri
 function check(fn, label, argsOf, { post = x => x, pending = !!PENDING[fn], intended = null } = {}) {
   const s = stat(fn); s.calls++;
   const a = outcome(() => post(OLD[fn](...argsOf(OLD, 'old')), OLD)), b = outcome(() => post(NEW[fn](...argsOf(NEW, 'new')), NEW));
-  const d = a.err || b.err ? (a.err === b.err ? null : `throws: ${show(a.err)} ≠ ${show(b.err)}`) : diff(norm(a.v), norm(b.v));
+  const nb = b.err ? null : norm(b.v);
+  golden(fn, label, b.err ? 'throws ' + JSON.stringify(b.err) : stable(nb));
+  const d = a.err || b.err ? (a.err === b.err ? null : `throws: ${show(a.err)} ≠ ${show(b.err)}`) : diff(norm(a.v), nb);
   if (!d) { s.same++; return; }
   if (pending) { s.pending++; return; }
   if (intended) { s.intended = (s.intended || 0) + 1; intendedSeen.add(intended); return; }
   s.diff++;
   if (failures.length < 25) failures.push(`${fn}(${label}) ${d}`);
+}
+
+/* ---------- the golden fixtures ---------- */
+/** One text per normalized value: object keys sorted and undefined members left out (as diff compares), NaN and ±Infinity kept. */
+function stable(x) {
+  if (x === undefined) return 'u';
+  if (typeof x === 'number') return Number.isFinite(x) ? JSON.stringify(x) : String(x);
+  if (x === null || typeof x !== 'object') return JSON.stringify(x);
+  if (Array.isArray(x)) return '[' + x.map(stable).join(',') + ']';
+  return '{' + Object.keys(x).filter(k => x[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(x[k])).join(',') + '}';
+}
+const sha = t => createHash('sha256').update(t).digest('hex');
+let SEC = '-';   // the section the calls belong to: '-' (no course) or the course's folder
+const runs = new Map();   // section → fn → { n, h (running hash), s: [[i, label, value or #hash]] }
+const inputs = new Map();   // section → { file: hash of its text }
+/** An input file of the current section (its hash goes into the fixture: a changed file means a section to record again). */
+function input(file, text) { if (!inputs.has(SEC)) inputs.set(SEC, {}); inputs.get(SEC)[path.relative(ROOT, file).split(path.sep).join('/')] = sha(text).slice(0, 16); return text; }
+const SAMPLE_CHARS = 4000;   // a sampled result longer than this is kept as its hash
+const sampled = i => i < 4 || (i & (i - 1)) === 0;
+function golden(fn, label, text) {
+  if (FULL) return;
+  if (!runs.has(SEC)) runs.set(SEC, new Map());
+  const m = runs.get(SEC);
+  if (!m.has(fn)) m.set(fn, { n: 0, h: createHash('sha256'), s: [] });
+  const r = m.get(fn);
+  r.h.update(label + '\0' + text + '\n');
+  if (sampled(r.n)) r.s.push([r.n, label, text.length > SAMPLE_CHARS ? '#' + sha(text) : text]);
+  r.n++;
+}
+const sectionFile = sec => path.join(GOLDEN, (sec === '-' ? 'no-course' : path.basename(sec)) + '.json.gz');
+/** → the problems of the run against the fixtures (and the notes: sections whose inputs changed) */
+function compareGolden() {
+  const problems = [], notes = [];
+  for (const [sec, m] of runs) {
+    const f = sectionFile(sec);
+    if (!fs.existsSync(f)) { problems.push(`${path.relative(ROOT, f)} is missing: record it with node tools/lang_golden.mjs --record`); continue; }
+    const g = JSON.parse(gunzipSync(fs.readFileSync(f)).toString('utf8')), now = inputs.get(sec) || {};
+    const changed = [...new Set([...Object.keys(g.inputs), ...Object.keys(now)])].filter(k => g.inputs[k] !== now[k]);
+    if (changed.length) { notes.push(`${sec === '-' ? 'the calls without a course' : sec}: ${changed.length} input file(s) changed since the recording (${changed.slice(0, 3).join(', ')}${changed.length > 3 ? ', …' : ''}) — not compared; record again (--record) when the change is meant`); continue; }
+    for (const fn of [...new Set([...Object.keys(g.calls), ...m.keys()])].sort()) {
+      const want = g.calls[fn], got = m.get(fn), where = `${sec === '-' ? '' : path.basename(sec) + ' · '}${fn}`;
+      if (!want) { problems.push(`${where}: called ${got.n} times, not in the fixtures`); continue; }
+      if (!got) { problems.push(`${where}: in the fixtures (${want.n} calls), not called`); continue; }
+      if (want.n === got.n && want.h === got.h.digest('hex')) continue;
+      const first = want.s.find(([i, l, v]) => { const o = got.s.find(x => x[0] === i); return !o || o[1] !== l || o[2] !== v; });
+      const o = first && got.s.find(x => x[0] === first[0]);
+      problems.push(`${where}: ${got.n} calls (fixtures ${want.n}), results differ` + (first ? ` — call #${first[0]} ${first[1]}: ${show(first[2])} ≠ ${o ? (o[1] !== first[1] ? 'call ' + o[1] : show(o[2])) : 'none'}` : ' (in a call that is not sampled)'));
+    }
+  }
+  return { problems, notes };
+}
+function recordGolden() {
+  fs.mkdirSync(GOLDEN, { recursive: true });
+  for (const f of fs.readdirSync(GOLDEN)) if (f.endsWith('.json.gz')) fs.rmSync(path.join(GOLDEN, f));
+  let bytes = 0;
+  for (const [sec, m] of runs) {
+    const calls = Object.fromEntries([...m.keys()].sort().map(fn => { const r = m.get(fn); return [fn, { n: r.n, h: r.h.digest('hex'), s: r.s }]; }));
+    const body = { format: 'noema.lang-golden/v1', section: sec, recorded: PARITY ? 'engine/langcore.js (every call equal to build/langcore-node.cjs)' : 'build/langcore-node.cjs', inputs: inputs.get(sec) || {}, calls };
+    const gz = gzipSync(JSON.stringify(body, null, 1), { level: 9 });
+    fs.writeFileSync(sectionFile(sec), gz); bytes += gz.length;
+    console.log(`  recorded ${path.relative(ROOT, sectionFile(sec))}: ${Object.keys(calls).length} functions, ${Object.values(calls).reduce((n, c) => n + c.n, 0)} calls, ${(gz.length / 1024).toFixed(0)} KB`);
+  }
+  console.log(`  golden fixtures: ${(bytes / 1024).toFixed(0)} KB`);
 }
 /** A small seeded random source (the same sequence for both runtimes). */
 const rngOf = seed => { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -139,7 +219,7 @@ const todo = Object.fromEntries(Object.entries(sections).map(([sec, ns]) => [sec
 
 /* the courses */
 function folderIO(dir) {
-  const read = rel => { const p = path.join(dir, rel); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; };
+  const read = rel => { const p = path.join(dir, rel); return fs.existsSync(p) ? JSON.parse(input(p, fs.readFileSync(p, 'utf8'))) : null; };
   const list = rel => { const p = path.join(dir, rel); return fs.existsSync(p) ? fs.readdirSync(p).filter(f => f.endsWith('.json')).sort() : []; };
   return { read, list };
 }
@@ -150,7 +230,7 @@ const COURSES = [
 ];
 
 /* functions without a course */
-const V = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'lang-vectors.json'), 'utf8'));
+const V = JSON.parse(input(path.join(ROOT, 'tests', 'fixtures', 'lang-vectors.json'), fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'lang-vectors.json'), 'utf8')));
 for (const c of V.canon) for (const fn of ['canon', 'cellParts']) check(fn, show(c[0]), () => [c[0]]);
 for (const c of V.strip) { check('stripMarks', show(c), () => [c[0], c[1]]); check('hasMarks', show(c), () => [c[0], c[1]]); }
 for (const c of V.pinyinValid) for (const fn of ['pinyinSyllableErrors', 'pinyinTone']) check(fn, c[0], () => [c[0]]);
@@ -190,6 +270,7 @@ check('facadeTexts', 'format', () => [{ format: 'x', 'c:a/gloss': 'A' }]);
 
 /* every course */
 for (const dir of COURSES) {
+  SEC = path.relative(ROOT, dir);
   const name = path.relative(ROOT, dir), io = folderIO(dir), t0 = Date.now();
   check('readCourse', name, () => [io.read, io.list]);
   const D = { old: OLD.readCourse(io.read, io.list), new: NEW.readCourse(io.read, io.list) };
@@ -559,6 +640,7 @@ for (const dir of COURSES) {
   for (const nat of [{ code: 'el' }, { code: 'ar' }, { name: 'Quenya', family: 'Semitic' }]) check('nativeOf', `${name} ${show(nat)}`, (R, w) => [C[w], nat]);
   console.log(`  ${name}: ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }
+SEC = '-';
 /* P4 and P9 without a course */
 for (const [c, t] of [[['你', '好'], [3, 3]], [['不', '是'], [4, 4]], [['老', '虎', '好'], [3, 3, 3]], [['我', '很', '好'], [3, 3, 3]], [['一'], [1]], [['好'], [3]]])
   check('toneSandhi', show(c), () => [c, t]);
@@ -598,6 +680,7 @@ for (const seed of [0, 1, 12345]) { check('seeded', String(seed), () => [seed], 
   check('langNewCourse', 'no language', () => [{ title: 'T', languages: ['german', 7], now: NOW }]);
 }
 for (const dir of COURSES) {
+  SEC = path.relative(ROOT, dir);
   const name = path.relative(ROOT, dir), io = folderIO(dir), NOW = Date.UTC(2026, 11, 24, 9, 30), cl = x => JSON.parse(JSON.stringify(x));
   const D0 = OLD.readCourse(io.read, io.list), D = { old: D0, new: NEW.readCourse(io.read, io.list) }, langs = D0.course.languages;
   const C = { old: OLD.course(D.old), new: NEW.course(D.new) };
@@ -725,7 +808,7 @@ for (const dir of COURSES) {
   for (const code of langs) {
     const without = cl(D0); without.course.languages = langs.filter(c => c !== code); delete without.langs[code];
     if (without.world) without.world.languages = without.world.languages.filter(l => l.code !== code);
-    const phen = JSON.parse(fs.readFileSync(path.join(LIB, '_phenomena', code + '.json'), 'utf8'));
+    const phen = JSON.parse(input(path.join(LIB, '_phenomena', code + '.json'), fs.readFileSync(path.join(LIB, '_phenomena', code + '.json'), 'utf8')));
     const pkg = { format: 'noema.langpack/v1', code, course: D0.course.id, name: D0.langs[code].language.name || code, language: D0.langs[code].language, lexicon: D0.langs[code].lexicon, grammar: D0.langs[code].grammar, bank: D0.langs[code].bank,
       phenomena: phen, typology: (D0.world?.languages || []).find(l => l.code === code), checks: { validator: { errors: 0 } }, flag: '🏳', built: '2026-12-24', seeAlso: Object.fromEntries(langs.filter(c => c !== code).slice(0, 1).map(c => [c, { [Object.keys(D0.langs[c].grammar)[0]]: [{ lang: code, fn: Object.keys(D0.langs[c].grammar)[0], note: 'one line' }] }])) };
     check('checkLangPackage', `${name} ${code}`, () => [cl(without), cl(pkg), { peers: [cl(D0)] }]);
@@ -741,6 +824,7 @@ for (const dir of COURSES) {
     check('langApplyPackage', `${name} ${code} no language`, () => [cl(without), { code }]);
   }
 }
+SEC = '-';
 function C0of(C, w) { return C[w]; }
 /** n items of a list drawn with a seed, in every mode (the P8 answers copy the whole course: a sample is enough). */
 function pick(arr, n, seed) { const r = rngOf(seed), out = arr.slice(); for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out.slice(0, n); }
@@ -762,12 +846,23 @@ const ported = rows, pending = rows.filter(([, s]) => s.pending);
 const calls = ported.reduce((n, [, s]) => n + s.calls, 0), bad = ported.reduce((n, [, s]) => n + s.diff, 0);
 if (VERBOSE) for (const [fn, s] of rows) console.log(`  ${fn.padEnd(22)} ${String(s.calls).padStart(6)} calls · ${s.same} same${s.diff ? ` · ${s.diff} DIFFERENT` : ''}${s.pending ? ` · ${s.pending} differ (pending)` : ''}`);
 const untested = Object.keys(NEW).filter(k => typeof NEW[k] === 'function' && !stats[k]);
-console.log(`lang parity: ${ported.length} functions, ${calls} calls compared on ${COURSES.length} courses — ${bad ? `${bad} DIFFERENT` : 'all the same'}`);
-for (const x of intendedSeen) console.log(`  intended (a documented change of the port): ${x}`);
+console.log(`lang golden: ${ported.length} functions, ${calls} calls on ${COURSES.length} courses${PARITY ? ` — against engine/langcore.js: ${bad ? `${bad} DIFFERENT` : 'all the same'}` : ''}`);
+for (const x of intendedSeen) if (PARITY) console.log(`  intended (a documented change of the port): ${x}`);
 for (const [fn, s] of pending) console.log(`  pending (${PENDING[fn] || '?'}): ${fn} — ${s.pending} of ${s.calls} calls differ (they wait on a section), the other ${s.calls - s.pending} agree`);
 if (untested.length) console.log(`  not called by the harness: ${untested.join(', ')}`);
-console.log('  still in engine/langcore.js only: ' + Object.entries(todo).filter(([, ns]) => ns.length).map(([sec, ns]) => `${sec} ${ns.length}`).join(' · '));
+if (PARITY) console.log('  still in engine/langcore.js only: ' + (Object.entries(todo).filter(([, ns]) => ns.length).map(([sec, ns]) => `${sec} ${ns.length}`).join(' · ') || 'nothing'));
 if (VERBOSE) for (const [sec, ns] of Object.entries(todo)) if (ns.length) console.log(`    ${sec}: ${ns.join(', ')}`);
 for (const s of surface) console.log('  ✗ surface: ' + s);
 for (const f of failures) console.log('  ✗ ' + f);
-process.exit(bad || surface.length || untested.length ? 1 : 0);
+let goldenBad = 0;
+if (RECORD) {
+  if (bad || surface.length || untested.length) console.log('  ✗ not recorded: the runtimes differ');
+  else recordGolden();
+} else if (!FULL) {
+  const { problems, notes } = compareGolden();
+  goldenBad = problems.length;
+  for (const n of notes) console.log('  ⚠ ' + n);
+  console.log(`  golden fixtures (tests/fixtures/lang-golden): ${problems.length ? `${problems.length} DIFFERENT` : `${[...runs.keys()].length - notes.length} of ${[...runs.keys()].length} sections the same`}`);
+  for (const p of problems.slice(0, 25)) console.log('  ✗ ' + p);
+}
+process.exit(bad || surface.length || untested.length || goldenBad ? 1 : 0);

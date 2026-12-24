@@ -119,6 +119,20 @@ test('a failed plan is said; detach re-plans when the step needs it', async () =
   );
   await failing.replanNow('me', 'r', 's');
   assert.equal(s.news[0]?.kind, 'replanFail');
+  const gone = createStepAttach(
+    {
+      get: () => s.c,
+      save: () => undefined,
+      assign: () => Promise.resolve({}),
+      plan: () => Promise.resolve({ error: 'This Roadmap is no longer here.' }),
+      detach: () => ({}),
+      keyReady: () => true,
+    },
+    n => s.news.push(n),
+  );
+  await gone.replanNow('me', 'r', 's'); // the Roadmap was deleted on another device meanwhile: never "✅ new plan"
+  assert.deepEqual(s.news[1], { kind: 'replanFail', title: 'Step', error: 'This Roadmap is no longer here.' });
+  s.news.length = 1;
   step(s.c).replan = true;
   assert.equal(deps.detach('me', 'r', 's'), null);
   assert.ok(s.calls.includes('detach s') && s.calls.includes('plan'));

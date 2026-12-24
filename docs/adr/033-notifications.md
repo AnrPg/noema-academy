@@ -74,3 +74,9 @@ notification must not carry what the recipient's role may not read, nor words fi
 - The database is as strict as the application (review S1-20): only staff tell a notification, except `enrol.joined`,
   which a learner tells only of their own enrolment and only to its inviter (`inst.notification_origin`).
 - A try the pass deferred never started, so it does not count towards the limit of attempts (review S1-29).
+
+## Phase-2 review, round 2 (2026-12-24)
+
+- A notification leads to its item (`notificationLink`): the inbox answers its `link` and `subject` (the title of the
+  assignment or class it is about, read by the person themselves), and a push opens the same address; the e-mail keeps
+  the inbox's link. `comm.get_push_state` tells a browser whether its device is subscribed, and whether for this account.

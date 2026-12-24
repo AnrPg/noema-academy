@@ -58,13 +58,29 @@ export interface TenancyStore {
    */
   members(
     tenantId: string,
-    options: { readonly role?: Role; readonly after?: { readonly at: number; readonly personId: string }; readonly limit: number },
+    options: {
+      readonly role?: Role;
+      /** only members whose display name holds this text (any case; phase-2 review R2-S3-03) */
+      readonly q?: string;
+      readonly after?: { readonly at: number; readonly personId: string };
+      readonly limit: number;
+    },
   ): Promise<readonly MemberEntry[]>;
+  /**
+   * One membership of the tenant with its display name, by a keyed read (phase-2 review R2-S1-14): any of them for a
+   * manager (owner, admin), otherwise only the person's own (null: none, or not visible).
+   */
+  member(tenantId: string, personId: string): Promise<MemberEntry | null>;
+  /** How many active owners the tenant has (a manager; 0 for anyone else). */
+  ownerCount(tenantId: string): Promise<number>;
   /**
    * The display names of these people that the person may already see in the tenant (an active member only): themselves;
    * everyone for an owner, admin or staff member; the people they stand in a relation to (either way); the members of
    * the classes they teach; the teachers of the classes they or their wards are in. Anyone else, and anyone without a
    * name, is left out.
+   * Also (phase-2 review R2-S2-09): the private tutor of a client record whose learner or guardian they are, and the
+   * learner and guardian of a tutor's own client records; the co-members of their groups; the reviewers of their own
+   * submitted work whose review is not anonymous. Outside an owner's, admin's or staff member's view, only active members.
    */
   people(tenantId: string, personIds: readonly string[]): Promise<readonly { readonly personId: string; readonly displayName: string }[]>;
   /** The person's own display name in the tenant (null: none); false when they have no membership there. */
@@ -72,9 +88,15 @@ export interface TenancyStore {
   /**
    * Replace a member's roles (a manager of the tenant; the caller checked the owner rules). Giving or taking the role
    * owner is refused unless the person is an owner themselves. false: no such membership the person may change.
+   * Any change of an owner's roles is an owner's (auth.forbidden otherwise), and a change that would leave the tenant
+   * without an active owner is refused (input.constraint, rule last_owner), serialised per tenant (R2-S1-02, R2-S1-07).
    */
   setRoles(tenantId: string, personId: string, roles: readonly Role[], now: number): Promise<boolean>;
-  /** End a membership (a manager; the owner rule as in setRoles); the tenant's relations that name the person go too. */
+  /**
+   * End a membership (a manager; the owner rule as in setRoles); the tenant's relations that name the person go too.
+   * Their current enrolments end at `now` and their open share contracts with them (phase-2 review R2-S1-03), so they
+   * leave every roster, board and gradebook of the tenant.
+   */
   endMembership(tenantId: string, personId: string, now: number): Promise<boolean>;
 }
 

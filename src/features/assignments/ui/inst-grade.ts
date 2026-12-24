@@ -28,8 +28,11 @@ export class AssignWork extends AsgScreen {
       ${this.#data.render(
         this.i18n,
         d => {
+          // a learner excused from it (ADR 045/046, `excused` in the agreed output) is not counted as missing
+          const excused = (s: object): boolean => (s as { excused?: unknown }).excused === true;
           const handed = d.submissions.filter(s => s.status === 'submitted').length;
-          return html`<p class="ia-muted">${this.t('inst.assign.work.count', { n: handed, all: d.submissions.length })}</p>
+          const due = d.submissions.filter(s => !excused(s)).length;
+          return html`<p class="ia-muted">${this.t('inst.assign.work.count', { n: handed, all: due })}</p>
             <ul class="ia-list">
               ${d.submissions.map(
                 s =>
@@ -37,7 +40,11 @@ export class AssignWork extends AsgScreen {
                     <a class="ia-item" href=${c.href('assign.grade', { ...c.params, learnerId: s.learnerId })}
                       ><b>${personName(c, this.t.bind(this), s.learnerId)}</b
                       ><span class="ia-row"
-                        ><span class="ia-pill asg-${s.status}">${this.t('inst.assign.state.' + s.status)}</span>${
+                        >${
+                          excused(s) && s.status !== 'submitted'
+                            ? html`<span class="ia-pill asg-excused">${this.t('inst.assign.excused')}</span>`
+                            : html`<span class="ia-pill asg-${s.status}">${this.t('inst.assign.state.' + s.status)}</span>`
+                        }${
                           s.version && s.version > 1
                             ? html`<span class="ia-pill">${this.t('inst.assign.version', { n: s.version })}</span>`
                             : nothing

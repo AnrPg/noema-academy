@@ -95,6 +95,10 @@ export function handleInsightOperations(bus: OperationBus, d: InsightDeps): void
     };
   };
 
+  /** the exercises the content-quality analysis voided for the class, in one read (docs/adr/048, S2-27, R2-S2-08) */
+  const voidedOf = async (tx: TenancyTx, input: Filter): Promise<Set<string>> =>
+    new Set((await tx.quality.voided(input.tenantId, input.classId, null)).map(v => voidedKey(v.subject, v.item)));
+
   bus.handle('report.get_class_insight', async (input: Filter, ctx) => {
     const person = ctx.principal.id;
     const now = d.now();
@@ -103,11 +107,7 @@ export function handleInsightOperations(bus: OperationBus, d: InsightDeps): void
       const g = await gate(tx, ctx, now, 'report.get_class_insight', input, false);
       if ('error' in g) return err(g.error);
       const s = await sources(tx, input, from);
-      // the exercises the content-quality analysis voided for the class count for nothing here (docs/adr/048, S2-27)
-      const voided = new Set<string>();
-      for (const sc of await tx.quality.scopes(input.tenantId, input.classId))
-        for (const i of await tx.quality.items({ tenantId: input.tenantId, classId: input.classId, subject: sc.subject }))
-          if (i.voided) voided.add(voidedKey(sc.subject, i.item));
+      const voided = await voidedOf(tx, input);
       const picture = classInsight(s.events, s.learners, { subject: input.subject ?? null, from, voided });
       const planned = await tx.insight.reteaches(input.tenantId, input.classId, PLANNED_SHOWN);
       return ok({ data: { ...picture, planned: planned.map(reteachView), ...(s.cut ? { cut: 'oldest' } : {}) } });
@@ -124,7 +124,9 @@ export function handleInsightOperations(bus: OperationBus, d: InsightDeps): void
       const g = await gate(tx, ctx, now, 'report.get_class_misconception_map', input, false);
       if ('error' in g) return err(g.error);
       const s = await sources(tx, input, from);
-      const map = misconceptionMap(s.events, s.learners, input.tags ?? [], { subject: input.subject ?? null, from });
+      // voided exercises count for nothing in the misconception map either (R2-S2-08)
+      const voided = await voidedOf(tx, input);
+      const map = misconceptionMap(s.events, s.learners, input.tags ?? [], { subject: input.subject ?? null, from, voided });
       return ok({ data: { ...map, ...(s.cut ? { cut: 'oldest' } : {}) } });
     });
   });

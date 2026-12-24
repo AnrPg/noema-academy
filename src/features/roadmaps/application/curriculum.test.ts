@@ -9,9 +9,9 @@ import type { TimerHandle } from '../../../ports/clock.ts';
 import { domainOf } from '../domain/curriculum.ts';
 import { packTest, possibleChildren, possibleParents, slug } from '../domain/editing.ts';
 import type { Roadmap } from '../domain/model.ts';
-import { createCurriculum } from './curriculum.ts';
+import { createCurriculum, errInfo } from './curriculum.ts';
 import { detachedCurriculumDeps } from './curriculum-detached.ts';
-import type { CurriculumDeps, LlmJsonRequest, SubjectMeta } from './curriculum-ports.ts';
+import type { ClaudeJob, CurriculumDeps, LlmJsonRequest, SubjectMeta } from './curriculum-ports.ts';
 
 const ACC = 'u_1';
 const T0 = Date.UTC(2026, 11, 23, 12);
@@ -84,6 +84,7 @@ const idsIn = (prompt: string): string[] => (/node IDs: ([^\n]+)\./.exec(prompt)
 interface Fakes {
   deps: CurriculumDeps;
   store: Map<string, string>;
+  device: Map<string, string>;
   calls: string[];
   now: { t: number };
   timers: (() => void)[];
@@ -99,7 +100,8 @@ function fakes(
     packs?: Record<string, unknown>;
   } = {},
 ): Fakes {
-  const store = new Map<string, string>();
+  const store = new Map<string, string>(),
+    device = new Map<string, string>();
   const now = { t: T0 };
   const calls: string[] = [];
   const timers: (() => void)[] = [];
@@ -107,7 +109,7 @@ function fakes(
   const imported: Fakes['imported'] = [];
   let seq = 0;
   const base = detachedCurriculumDeps({ now: () => now.t, random: () => (seq = (seq + 0.137) % 1) });
-  const f: Fakes = { deps: base, store, calls, now, timers, notices, imported, pushes: 0 };
+  const f: Fakes = { deps: base, store, device, calls, now, timers, notices, imported, pushes: 0 };
   const answer =
     o.answer ??
     ((req: LlmJsonRequest<unknown>) =>
@@ -121,6 +123,7 @@ function fakes(
   f.deps = {
     ...base,
     kv: {
+      accountKey: (acc, name) => `noema1:${acc}:a:${name}`,
       get: k => store.get(k) ?? null,
       set: (k, v) => {
         store.set(k, v);
@@ -129,6 +132,12 @@ function fakes(
         store.delete(k);
       },
       keys: p => [...store.keys()].filter(k => k.startsWith(p)),
+    },
+    device: {
+      get: k => device.get(k) ?? null,
+      set: (k, v) => {
+        device.set(k, v);
+      },
     },
     words: { t: (k, p) => (p ? `${k} ${JSON.stringify(p)}` : k), err: e => (e instanceof Error ? e.message : String(e)) },
     clock: {
@@ -539,6 +548,239 @@ test('a prepared subject is stored and the step is ready; a placement test comes
   assert.equal(C2.Gen.passTest(cur, 'sets', 0.7), false);
   assert.equal(C2.Gen.passTest(cur, 'sets', 0.9), true);
   assert.equal(C2.statuses(ACC, cur).sets?.mastered, true);
+});
+
+/* ---------- the step generator: what it prepares next, locks, back-off, sharing, Claude's jobs (review L-3) ---------- */
+const PACK_OK = { subject: {}, chapters: [{ sections: [{ id: 's0' }], exercises: [] }] };
+/** Fire the generator's waiting timers, a few rounds, letting each tick's work finish. */
+async function drain(f: Fakes, rounds = 4): Promise<void> {
+  for (let i = 0; i < rounds; i++) {
+    for (const t of f.timers.splice(0)) t();
+    await new Promise(r => setImmediate(r));
+    await new Promise(r => setImmediate(r));
+  }
+}
+interface GenWorld {
+  made: string[];
+  share: { claims: string[]; released: string[]; contributed: string[]; claimOk: boolean; taken: Set<string> };
+}
+/** A built Roadmap (every step planned, autoApprove off) and a generator over packGen/share fakes. */
+async function genSetup(
+  o: {
+    generate?: (nid: string, signal: AbortSignal) => Promise<unknown>;
+    shared?: boolean;
+    provider?: string;
+    claude?: Partial<CurriculumDeps['claude']>;
+  } = {},
+) {
+  const f = fakes();
+  const w: GenWorld = { made: [], share: { claims: [], released: [], contributed: [], claimOk: true, taken: new Set() } };
+  f.deps = {
+    ...f.deps,
+    ...(o.provider ? { llm: { ...f.deps.llm, pick: () => o.provider ?? null } } : {}),
+    packGen: {
+      generate: ({ nodeId, signal }) => {
+        w.made.push(nodeId);
+        return o.generate ? o.generate(nodeId, signal) : Promise.resolve(structuredClone(PACK_OK));
+      },
+    },
+    ...(o.claude ? { claude: { ...f.deps.claude, ...o.claude } } : {}),
+    share: {
+      available: () => !!o.shared,
+      taken: (_c, nid) => w.share.taken.has(nid),
+      isMember: () => false,
+      claim: (_a, _c, nid) => {
+        w.share.claims.push(nid);
+        return Promise.resolve(w.share.claimOk);
+      },
+      ensureNodeFiles: () => Promise.resolve(),
+      renew: () => undefined,
+      release: (_a, _c, nid) => {
+        w.share.released.push(nid);
+      },
+      contribute: (_a, _cid, nid) => {
+        w.share.contributed.push(nid);
+        return Promise.resolve({ ok: true });
+      },
+      start: () => undefined,
+    },
+  };
+  const { C, c } = await built(f);
+  const cur = def(C.get(ACC, c.id));
+  if (o.shared) cur.shared = { role: 'owner' };
+  C.save(ACC, cur);
+  const first = def(C.nextUp(ACC, cur)[0]);
+  return { f, w, C, c: cur, first };
+}
+
+test('Gen: the review gate holds a step back; the learner’s request goes first; ⏸ stops the prefetch, not a request', async () => {
+  const { f, w, C, c, first } = await genSetup();
+  C.Gen.start(ACC);
+  await drain(f);
+  assert.deepEqual(w.made, [], 'no step was reviewed: nothing is prepared ahead');
+  C.Gen.setPaused(true);
+  assert.equal(f.device.get('noema-device:curgen:paused'), '1', 'this device only');
+  assert.ok(![...f.store.keys()].some(k => k.includes('curgen:paused')), 'never in the synced store');
+  C.Gen.request(c, first);
+  await drain(f);
+  assert.deepEqual(w.made, [first], 'a request is prepared even while ⏸');
+  assert.equal(def(C.get(ACC, c.id)).nodes[first]?.pack?.status, 'ready');
+  const cur = def(C.get(ACC, c.id));
+  cur.autoApprove = true;
+  C.save(ACC, cur);
+  await drain(f);
+  assert.deepEqual(w.made, [first], '⏸: nothing more ahead');
+  C.Gen.setPaused(false);
+  await drain(f);
+  assert.ok(w.made.length > 1, 'prepared ahead again');
+});
+
+test('Gen: a failure waits 30 minutes before the step is tried again; a stop pauses it', async () => {
+  let fail = true;
+  const { f, w, C, c, first } = await genSetup({
+    generate: (_nid, signal) =>
+      fail
+        ? Promise.reject(Object.assign(new Error('HTTP 500'), { code: 500 }))
+        : new Promise((_r, reject) => {
+            signal.addEventListener('abort', () => {
+              reject(Object.assign(new Error('Stopped'), { kind: 'aborted' }));
+            });
+          }),
+  });
+  const cur = def(C.get(ACC, c.id));
+  cur.autoApprove = true;
+  cur.prefetch = 1;
+  C.save(ACC, cur);
+  C.Gen.start(ACC);
+  await drain(f);
+  const p = def(C.get(ACC, c.id)).nodes[first]?.pack;
+  assert.equal(p?.status, 'failed');
+  assert.equal(p.errorInfo, null, 'a numeric code is not an error code (errInfo)');
+  assert.equal(w.made.length, 1);
+  f.now.t += 10 * 60e3;
+  await drain(f);
+  assert.equal(w.made.length, 1, 'within 30 minutes: not again');
+  f.now.t += 25 * 60e3;
+  fail = false;
+  await drain(f);
+  assert.equal(w.made.length, 2, 'after 30 minutes: tried again');
+  assert.equal(C.Gen.busy(), `${c.id}/${first}`);
+  C.Gen.stop();
+  await drain(f);
+  assert.equal(def(C.get(ACC, c.id)).nodes[first]?.pack?.status, 'paused');
+  assert.equal(C.Gen.busy(), null);
+  const locks = JSON.parse(f.store.get(`noema1:${ACC}:a:curgen:${c.id}`) ?? '{}') as Record<string, unknown>;
+  assert.deepEqual(locks, {}, 'the lock is let go');
+});
+
+test('Gen: a step another tab works on is left alone until its lock is 15 minutes old', async () => {
+  const { f, w, C, c, first } = await genSetup();
+  f.store.set(`noema1:${ACC}:a:curgen:${c.id}`, JSON.stringify({ [first]: { by: 'other-tab', at: f.now.t } }));
+  C.Gen.start(ACC);
+  C.Gen.request(c, first);
+  await drain(f);
+  assert.deepEqual(w.made, []);
+  f.now.t += 16 * 60e3;
+  await drain(f);
+  assert.deepEqual(w.made, [first]);
+});
+
+test('Gen: a shared Roadmap — a step somebody else reserved says who; a failure frees it; a prepared one is contributed', async () => {
+  const { f, w, C, c, first } = await genSetup({ shared: true });
+  w.share.claimOk = false;
+  C.Gen.start(ACC);
+  C.Gen.request(c, first);
+  await drain(f);
+  assert.deepEqual(w.share.claims, [first]);
+  assert.deepEqual(w.made, [], 'not prepared: somebody else has it');
+  const p = def(C.get(ACC, c.id)).nodes[first]?.pack;
+  assert.ok(p?.failedAt, 'it waits before it is tried again');
+  assert.match(C.Gen.live[`${c.id}/${first}`]?.msg ?? '', /roadmap\.gen\.sharedBusy/);
+  w.share.claimOk = true;
+  C.Gen.request(c, first);
+  await drain(f);
+  assert.deepEqual(w.made, [first]);
+  assert.deepEqual(w.share.contributed, [first]);
+
+  const g = await genSetup({ shared: true, generate: () => Promise.reject(new Error('boom')) });
+  g.C.Gen.start(ACC);
+  g.C.Gen.request(g.c, g.first);
+  await drain(g.f);
+  assert.deepEqual(g.w.share.released, [g.first], 'a failure frees the step for the others');
+  g.w.share.taken.add(g.first);
+  g.C.Gen.request(g.c, g.first);
+  await drain(g.f);
+  assert.equal(g.w.made.length, 1, 'taken by somebody else: out of the queue');
+});
+
+test('Gen: the Claude app’s Roadmap hands its steps over instead of preparing them', async () => {
+  const { f, w, C, c, first } = await genSetup();
+  const cur = def(C.get(ACC, c.id));
+  cur.provider = 'claudeapp';
+  C.save(ACC, cur);
+  C.Gen.start(ACC);
+  C.Gen.request(cur, first);
+  assert.equal(def(C.get(ACC, c.id)).nodes[first]?.pack?.status, 'app');
+  assert.equal(f.pushes, 1, 'the connector reads it from the cloud');
+  await drain(f);
+  assert.deepEqual(w.made, []);
+});
+
+test('Gen via Claude: a question is answered, the pack is finished; the budget pauses the step with its cost; a raised budget', async () => {
+  const jobs: ClaudeJob[] = [];
+  const asked: string[] = [];
+  let budget = false;
+  const claude: Partial<CurriculumDeps['claude']> = {
+    available: () => true,
+    key: () => 'k',
+    models: () => Promise.resolve([{ id: 'm' }]),
+    defaultModel: () => 'm',
+    jobs: () => Promise.resolve(jobs),
+    create: o => {
+      const j: ClaudeJob = { id: 'j1', kind: 'node', subjectId: o.subjectId, status: 'running', budget: o.budget };
+      jobs.push(j);
+      return Promise.resolve(j);
+    },
+    run: j => {
+      asked.push('run');
+      return Promise.resolve(budget ? { ...j, status: 'budget', error: 'over budget', usage: { input: 1 } } : { ...j, status: 'question' });
+    },
+    answer: j => {
+      asked.push('answer');
+      return Promise.resolve({ ...j, status: 'done', pack: structuredClone(PACK_OK) });
+    },
+    deleteJob: () => Promise.resolve(),
+    cost: () => 0.42,
+    saveJob: j => {
+      jobs.splice(0, jobs.length, j);
+    },
+  };
+  const { f, C, c, first } = await genSetup({ provider: 'claude', claude });
+  C.Gen.start(ACC);
+  C.Gen.request(c, first);
+  await drain(f, 6);
+  assert.deepEqual(asked, ['run', 'answer']);
+  assert.equal(def(C.get(ACC, c.id)).nodes[first]?.pack?.status, 'ready');
+
+  budget = true;
+  jobs.length = 0;
+  const second = def(C.nextUp(ACC, def(C.get(ACC, c.id))).find(id => id !== first));
+  C.Gen.request(def(C.get(ACC, c.id)), second);
+  await drain(f, 6);
+  const p = def(C.get(ACC, c.id)).nodes[second]?.pack;
+  assert.equal(p?.status, 'paused');
+  assert.equal(p.budgetHit, true);
+  assert.equal(p.cost, 0.42);
+  C.Gen.request(def(C.get(ACC, c.id)), second, { raiseBudget: 20 });
+  await new Promise(r => setImmediate(r));
+  assert.equal(def(C.get(ACC, c.id)).nodeBudget, 20);
+  assert.equal(jobs[0]?.budget, 20, 'the job waiting goes on with the new budget');
+});
+
+test('errInfo: only a text code is an error code', () => {
+  assert.equal(errInfo({ code: 500, message: 'x' }), null);
+  assert.equal(errInfo({ code: '', message: 'x' }), null);
+  assert.deepEqual(errInfo({ code: 'ai.api', params: { n: 1 }, message: 'x' }), { code: 'ai.api', params: { n: 1 }, message: 'x' });
 });
 
 /* ---------- pure helpers ---------- */

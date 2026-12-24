@@ -10,6 +10,7 @@ import type { AttachDone, RoadmapDialogs } from '../features/roadmaps/ui/dialogs
 import type { RoadmapsData } from '../features/roadmaps/ui/index.ts';
 import type { I18n } from '../ports/i18n.ts';
 import { pieceLoader } from './pieces.ts';
+import { roadmapToolsReady } from './roadmaps-logic.ts';
 import { UI_SHARED, UI_SHARED_KEY } from './ui-shared.ts';
 
 /** Where build/roadmap-dialogs.js leaves its module (src/composition/roadmap-dialogs-piece.ts). */
@@ -32,7 +33,7 @@ export function roadmapDialogsDoor(
   let api: RoadmapDialogs | null = null;
   const ready = async (): Promise<RoadmapDialogs> => {
     if (api) return api;
-    const p = await load();
+    const [p] = await Promise.all([load(), roadmapToolsReady(globalThis)]); // the import dialog parses at once (L-2)
     p.define(page.customElements);
     return (api = p.dialogs(data, i18n));
   };

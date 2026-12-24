@@ -9,7 +9,7 @@ const { appUrl } = require('./serve');   // the app over http, as the website se
 const path = require('path'), fs = require('fs');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 require('./built').ensureBuilt(ROOT);   // the generated files it reads (never committed): built first, unless tests/run_e2e.sh did
-const N = require(path.join(ROOT, 'engine', 'langcore.js'));
+const N = require(path.join(ROOT, 'build', 'langcore-node.cjs'));
 let fails = 0, checks = 0; const ok = (c, m) => { checks++; console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const COURSE = 'polyglot-semitic-zh-de', SUBJ = 'lang:' + COURSE, SUBJ_Q = '?account=anr&subject=' + SUBJ;
@@ -24,7 +24,7 @@ function setupLearner(prof) {
   const fd = nid => nid.startsWith('fd.');
   if (prof === 'b') { for (const c of ['de', 'ar']) pass(c, fd); for (const id of (C.lang.de.byNode['veg.1'] || []).slice(0, 12)) { N.introduce(C, L, 'de', id, d - 5); N.review(C, L, 'de', id, 'r', 'good', d - 5); N.review(C, L, 'de', id, 'p', 'good', d - 2); } }
   if (prof === 'c') { for (const c of C.languages) pass(c, n => fd(n) || ['cr.01', 'cr.02', 'cr.03'].includes(n)); for (const c of C.languages) for (const id of (C.lang[c].byNode['veg.1'] || []).slice(0, 10)) { N.introduce(C, L, c, id, d - 5); N.review(C, L, c, id, 'r', 'good', d - 5); } }
-  NoemaLangUI.save(true);
+  NoemaLangUI.save(true); return NoemaCore.learning.flush();   // stored before the page changes (the learning log writes in the background)
 }
 async function open(browser, prof, width) {
   const ctx = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 } });
@@ -33,7 +33,7 @@ async function open(browser, prof, width) {
   page.on('pageerror', e => E.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) CE.push(m.text()); });   // config.local.js is optional
   page.on('dialog', d => d.accept());
-  await page.goto(URL0); await page.evaluate(() => localStorage.clear());
+  await page.goto(URL0); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
   await page.goto(URL1); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }); await wait(600);
   if (prof !== 'a') { await page.evaluate(setupLearner, prof); await reload(page, '#/'); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }); await wait(500); }
   return { ctx, page, E, CE };

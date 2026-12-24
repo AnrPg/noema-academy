@@ -12,10 +12,10 @@
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
-import type { Relation } from '../../../contracts/authz.ts';
+import { RELATIONS, type Relation } from '../../../contracts/authz.ts';
 import type { Role } from '../../../contracts/tenancy.ts';
-import type { RelationTuple } from '../../../ports/access.ts';
-import type { MemberEntry, TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
+import type { RelationKey, RelationTuple } from '../../../ports/access.ts';
+import type { MemberEntry, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { explainAccess, type Action, type Purpose } from '../domain/authorize.ts';
 import { audited, check, personFacts } from './access.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
@@ -58,32 +58,23 @@ const relationView = (r: RelationTuple): Record<string, unknown> => ({
   since: iso(r.createdAt),
 });
 
-/** The tenant's active owners, read by a manager (every membership is visible to them). */
-async function activeOwners(tx: TenancyTx, tenantId: string): Promise<string[]> {
-  const owners: string[] = [];
-  let after: { at: number; personId: string } | undefined;
-  for (;;) {
-    const page = await tx.tenancy.members(tenantId, { role: 'owner', limit: 200, ...(after ? { after } : {}) });
-    owners.push(...page.filter(m => m.status === 'active').map(m => m.personId));
-    const last = page.at(-1);
-    if (page.length < 200 || !last) return owners;
-    after = { at: last.createdAt, personId: last.personId };
-  }
-}
-
-/** A member of the tenant, as a manager reads it (null: none). */
-async function memberOf(tx: TenancyTx, tenantId: string, personId: string): Promise<MemberEntry | null> {
-  // members() lists in (createdAt, personId) order; the person is found by scanning pages (managers only)
-  let after: { at: number; personId: string } | undefined;
-  for (;;) {
-    const page = await tx.tenancy.members(tenantId, { limit: 200, ...(after ? { after } : {}) });
-    const hit = page.find(m => m.personId === personId);
-    if (hit) return hit;
-    const last = page.at(-1);
-    if (page.length < 200 || !last) return null;
-    after = { at: last.createdAt, personId: last.personId };
-  }
-}
+/** A cursor of iam.list_relations: the last relation's three names, opaque to the caller. */
+const relationCursor = (r: RelationKey): string => [r.subjectId, r.relation, r.objectId].map(encodeURIComponent).join('|');
+const readRelationCursor = (c: string): RelationKey | null => {
+  const parts = c.split('|').map(x => {
+    try {
+      return decodeURIComponent(x);
+    } catch {
+      return '';
+    }
+  });
+  const [subjectId, relation, objectId] = parts;
+  return parts.length === 3 && subjectId && objectId && (RELATIONS as readonly string[]).includes(relation ?? '')
+    ? { subjectId, relation: relation as Relation, objectId }
+    : null;
+};
+const forbiddenOwner = (message: string): NoemaError =>
+  new NoemaError('auth.forbidden', message, { params: { action: 'member.manage', reason: 'owner' } });
 
 export function handleMemberOperations(bus: OperationBus, d: MemberDeps): void {
   const event = (ctx: CallContext, type: string, subject: string, tenant: string, data: unknown): CloudEvent => ({
@@ -101,7 +92,7 @@ export function handleMemberOperations(bus: OperationBus, d: MemberDeps): void {
   const membershipChanged = (ctx: CallContext, tenantId: string, personId: string, change: string): CloudEvent =>
     event(ctx, 'noema.iam.MembershipChanged.v1', personId, tenantId, { tenantId, personId, change });
 
-  bus.handle('iam.list_members', async (input: { tenantId: string; role?: Role; cursor?: string; limit?: number }, ctx) => {
+  bus.handle('iam.list_members', async (input: { tenantId: string; role?: Role; q?: string; cursor?: string; limit?: number }, ctx) => {
     const now = d.now();
     const after = input.cursor !== undefined ? readCursor(input.cursor) : undefined;
     if (after === null) return err(new NoemaError('input.invalid', 'not a cursor of iam.list_members', { params: { path: '/cursor' } }));
@@ -112,6 +103,7 @@ export function handleMemberOperations(bus: OperationBus, d: MemberDeps): void {
       const rows = await tx.tenancy.members(input.tenantId, {
         limit: limit + 1,
         ...(input.role ? { role: input.role } : {}),
+        ...(input.q?.trim() ? { q: input.q.trim() } : {}),
         ...(after ? { after } : {}),
       });
       const page = rows.slice(0, limit);
@@ -159,21 +151,15 @@ export function handleMemberOperations(bus: OperationBus, d: MemberDeps): void {
     return d.transact(person, async tx => {
       const allowed = await check(tx, person, 'member.manage', { tenantId: input.tenantId }, { now }, 'tenant', ctx.correlationId);
       if (!allowed.ok) return allowed;
-      const target = await memberOf(tx, input.tenantId, input.personId);
+      const target = await tx.tenancy.member(input.tenantId, input.personId);
       if (!target || target.status === 'ended') return err(notFound('member'));
       const iAmOwner = allowed.value.membership?.roles.includes('owner') === true;
       const wasOwner = target.roles.includes('owner');
       const willOwn = roles.includes('owner');
-      if ((wasOwner || willOwn) && wasOwner !== willOwn && !iAmOwner)
-        return err(
-          new NoemaError('auth.forbidden', 'only an owner gives or takes the role owner', {
-            params: { action: 'member.manage', reason: 'owner' },
-          }),
-        );
-      if (wasOwner && !willOwn && target.status === 'active') {
-        const owners = await activeOwners(tx, input.tenantId);
-        if (owners.length <= 1) return err(constraint('last_owner', 'the last owner keeps the role: hand the tenant over first'));
-      }
+      // an owner's row, and the role owner, are an owner's to change, as the database's guard says (R2-S1-07)
+      if ((wasOwner || willOwn) && !iAmOwner) return err(forbiddenOwner('only an owner changes an owner or gives the role owner'));
+      if (wasOwner && !willOwn && target.status === 'active' && (await tx.tenancy.ownerCount(input.tenantId)) <= 1)
+        return err(constraint('last_owner', 'the last owner keeps the role: hand the tenant over first'));
       if (!(await tx.tenancy.setRoles(input.tenantId, input.personId, roles, now))) return err(notFound('member'));
       await audited(tx, ctx, now, input.tenantId, 'iam.set_member_role', input.personId, roles);
       const e = membershipChanged(ctx, input.tenantId, input.personId, 'roles');
@@ -188,23 +174,22 @@ export function handleMemberOperations(bus: OperationBus, d: MemberDeps): void {
     return d.transact(person, async tx => {
       const allowed = await check(tx, person, 'member.manage', { tenantId: input.tenantId }, { now }, 'tenant', ctx.correlationId);
       if (!allowed.ok) return allowed;
-      const target = await memberOf(tx, input.tenantId, input.personId);
+      const target = await tx.tenancy.member(input.tenantId, input.personId);
       if (!target) return err(notFound('member'));
-      if (target.status !== 'ended') {
-        if (target.roles.includes('owner') && target.status === 'active') {
-          if (allowed.value.membership?.roles.includes('owner') !== true)
-            return err(
-              new NoemaError('auth.forbidden', 'only an owner removes an owner', { params: { action: 'member.manage', reason: 'owner' } }),
-            );
-          if ((await activeOwners(tx, input.tenantId)).length <= 1)
-            return err(constraint('last_owner', 'the last owner stays: hand the tenant over first'));
-        }
-        if (!(await tx.tenancy.endMembership(input.tenantId, input.personId, now))) return err(notFound('member'));
+      const data = { tenantId: input.tenantId, personId: input.personId, status: 'ended' };
+      // gone already: nothing changes, so nothing is recorded or told (R2-S1-11)
+      if (target.status === 'ended') return ok({ data, noop: true });
+      if (target.roles.includes('owner')) {
+        if (allowed.value.membership?.roles.includes('owner') !== true) return err(forbiddenOwner('only an owner removes an owner'));
+        if (target.status === 'active' && (await tx.tenancy.ownerCount(input.tenantId)) <= 1)
+          return err(constraint('last_owner', 'the last owner stays: hand the tenant over first'));
       }
+      // the membership, its relations, its enrolments and their share contracts end together (R2-S1-03)
+      if (!(await tx.tenancy.endMembership(input.tenantId, input.personId, now))) return err(notFound('member'));
       await audited(tx, ctx, now, input.tenantId, 'iam.remove_member', input.personId);
       const e = membershipChanged(ctx, input.tenantId, input.personId, 'ended');
       await tx.outbox.append([e]);
-      return ok({ data: { tenantId: input.tenantId, personId: input.personId, status: 'ended' }, events: [e.id] });
+      return ok({ data, events: [e.id] });
     });
   });
 
@@ -215,15 +200,12 @@ export function handleMemberOperations(bus: OperationBus, d: MemberDeps): void {
     return d.transact(person, async tx => {
       const allowed = await check(tx, person, 'relation.manage', { tenantId: input.tenantId }, { now }, 'tenant', ctx.correlationId);
       if (!allowed.ok) return allowed;
-      const [from, to] = [await memberOf(tx, input.tenantId, input.from), await memberOf(tx, input.tenantId, input.to)];
+      const [from, to] = [await tx.tenancy.member(input.tenantId, input.from), await tx.tenancy.member(input.tenantId, input.to)];
       if (!from || from.status !== 'active' || !to || to.status !== 'active') return err(notFound('member'));
       const need = RELATION_ROLES[input.kind];
       if (!from.roles.some(r => need.from.includes(r)) || !to.roles.some(r => need.to.includes(r)))
         return err(constraint('relation_roles', `${input.kind} links a ${need.from[0] ?? ''} to a ${need.to[0] ?? ''}`));
-      const existing = (await tx.access.relations(input.tenantId)).find(
-        r => r.subjectId === input.from && r.relation === input.kind && r.objectId === input.to,
-      );
-      const r: RelationTuple = existing ?? {
+      const r: RelationTuple = {
         tenantId: input.tenantId,
         subjectId: input.from,
         relation: input.kind,
@@ -231,7 +213,9 @@ export function handleMemberOperations(bus: OperationBus, d: MemberDeps): void {
         createdBy: person,
         createdAt: now,
       };
-      if (!existing) await tx.access.addRelation(r);
+      // a keyed insert (R2-S1-14); a link that is there already changes nothing, and nothing is recorded or told (R2-S1-11)
+      const put = await tx.access.addRelation(r);
+      if (!put.added) return ok({ data: relationView(put.relation), noop: true });
       await audited(tx, ctx, now, input.tenantId, 'iam.add_relation', input.to, [input.kind]);
       const e = event(ctx, 'noema.iam.RelationAdded.v1', input.to, input.tenantId, {
         tenantId: input.tenantId,
@@ -251,6 +235,9 @@ export function handleMemberOperations(bus: OperationBus, d: MemberDeps): void {
       const allowed = await check(tx, person, 'relation.manage', { tenantId: input.tenantId }, { now }, 'tenant', ctx.correlationId);
       if (!allowed.ok) return allowed;
       const removed = await tx.access.removeRelation(input.tenantId, input.from, input.kind, input.to);
+      const data = { tenantId: input.tenantId, kind: input.kind, from: input.from, to: input.to, removed };
+      // nothing was there: nothing is recorded or told (R2-S1-11)
+      if (!removed) return ok({ data, noop: true });
       await audited(tx, ctx, now, input.tenantId, 'iam.remove_relation', input.to, [input.kind]);
       const e = event(ctx, 'noema.iam.RelationRemoved.v1', input.to, input.tenantId, {
         tenantId: input.tenantId,
@@ -259,12 +246,15 @@ export function handleMemberOperations(bus: OperationBus, d: MemberDeps): void {
         to: input.to,
       });
       await tx.outbox.append([e]);
-      return ok({ data: { tenantId: input.tenantId, kind: input.kind, from: input.from, to: input.to, removed }, events: [e.id] });
+      return ok({ data, events: [e.id] });
     });
   });
 
-  bus.handle('iam.list_relations', async (input: { tenantId: string; personId?: string }, ctx) =>
-    d.transact(ctx.principal.id, async tx => {
+  bus.handle('iam.list_relations', async (input: { tenantId: string; personId?: string; cursor?: string; limit?: number }, ctx) => {
+    const after = input.cursor !== undefined ? readRelationCursor(input.cursor) : undefined;
+    if (after === null) return err(new NoemaError('input.invalid', 'not a cursor of iam.list_relations', { params: { path: '/cursor' } }));
+    const limit = input.limit ?? 100;
+    return d.transact(ctx.principal.id, async tx => {
       const allowed = await check(
         tx,
         ctx.principal.id,
@@ -275,35 +265,61 @@ export function handleMemberOperations(bus: OperationBus, d: MemberDeps): void {
         ctx.correlationId,
       );
       if (!allowed.ok) return allowed;
-      // the store answers what the person may see: all of them for a manager, otherwise those they are part of
-      const all = await tx.access.relations(input.tenantId);
-      const who = input.personId;
-      const items = who === undefined ? all : all.filter(r => r.subjectId === who || r.objectId === who);
-      return ok({ data: { items: items.map(relationView) } });
-    }),
-  );
-
-  bus.handle('iam.explain_access', async (input: { tenantId: string; action: Action; personId?: string; purpose?: Purpose }, ctx) =>
-    d.transact(ctx.principal.id, async tx => {
-      const facts = await personFacts(tx, input.tenantId);
-      if (!facts.tenant) return err(notFound('tenant'));
-      const x = explainAccess(
-        { id: ctx.principal.id, kind: 'person' },
-        input.action,
-        { tenantId: input.tenantId, ...(input.personId ? { personId: input.personId } : {}) },
-        facts,
-        { now: d.now(), ...(input.purpose ? { purpose: input.purpose } : {}) },
-      );
-      const out: Result<{ data: unknown }> = ok({
-        data: {
-          allow: x.allow,
-          action: x.action,
-          reasons: x.reasons.map(r => ({ code: r.code, ...(r.role ? { role: r.role } : {}), ...(r.path ? { path: r.path } : {}) })),
-          roles: x.roles,
-          relations: x.relations.map(r => ({ kind: r.relation, to: r.objectId })),
-        },
+      // the store answers what the person may see: all of them for a manager, otherwise those they are part of; a page
+      // at a time (R2-S1-14)
+      const rows = await tx.access.relationPage(input.tenantId, {
+        limit: limit + 1,
+        ...(input.personId !== undefined ? { personId: input.personId } : {}),
+        ...(after ? { after } : {}),
       });
-      return out;
-    }),
+      const page = rows.slice(0, limit);
+      const last = page.at(-1);
+      return ok({ data: { items: page.map(relationView), ...(rows.length > limit && last ? { next: relationCursor(last) } : {}) } });
+    });
+  });
+
+  bus.handle(
+    'iam.explain_access',
+    async (input: { tenantId: string; action: Action; personId?: string; purpose?: Purpose; subjectId?: string }, ctx) =>
+      d.transact(ctx.principal.id, async tx => {
+        const own = await personFacts(tx, input.tenantId);
+        if (!own.tenant) return err(notFound('tenant'));
+        // another member's access (phase-2 review S1-04): a manager asks why someone may or may not, read with the
+        // manager's own view of the tenant's memberships and relations
+        const subject = input.subjectId !== undefined && input.subjectId !== ctx.principal.id ? input.subjectId : null;
+        let facts = own;
+        if (subject !== null) {
+          const allowed = await check(
+            tx,
+            ctx.principal.id,
+            'member.manage',
+            { tenantId: input.tenantId },
+            { now: d.now() },
+            'tenant',
+            ctx.correlationId,
+          );
+          if (!allowed.ok) return allowed;
+          const membership = await tx.tenancy.member(input.tenantId, subject);
+          if (!membership) return err(notFound('member'));
+          facts = { ...own, membership };
+        }
+        const x = explainAccess(
+          { id: subject ?? ctx.principal.id, kind: 'person' },
+          input.action,
+          { tenantId: input.tenantId, ...(input.personId ? { personId: input.personId } : {}) },
+          facts,
+          { now: d.now(), ...(input.purpose ? { purpose: input.purpose } : {}) },
+        );
+        const out: Result<{ data: unknown }> = ok({
+          data: {
+            allow: x.allow,
+            action: x.action,
+            reasons: x.reasons.map(r => ({ code: r.code, ...(r.role ? { role: r.role } : {}), ...(r.path ? { path: r.path } : {}) })),
+            roles: x.roles,
+            relations: x.relations.map(r => ({ kind: r.relation, to: r.objectId })),
+          },
+        });
+        return out;
+      }),
   );
 }
