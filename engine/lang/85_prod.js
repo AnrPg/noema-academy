@@ -3,10 +3,12 @@
    words are accepted — anything else goes to the AI, labelled "AI-judged"), rewrite / expand, guided writing with a rubric,
    numbers / clock / date, register and dialogue turns. 📖 Reading lane: graded texts from the bank, tap-to-gloss, questions
    from the stored glosses; a new text by the AI only after the tokenizer accepted every sentence. 🎓 The tutor in a language.
-   Every AI call uses the learner's own key on this device (NoemaLLM); its text is tokenized and checked against the form index. */
+   Every AI call uses the learner's own key on this device, through NoemaCore.languages.claude (src/features/languages/application/
+   claude.ts over engine/llm.js); its text is tokenized and checked against the form index. */
 
 /* ---------- the AI: availability, the key, the label ---------- */
-const aiVendor = () => { try { return window.NoemaLLM?.pick?.(UI.acc) || null; } catch (e) { return null; } };
+const AI = () => NoemaCore.languages.claude;
+const aiVendor = () => AI().provider(UI.acc);
 const chatLangOf = () => UI.prefs.chatLang || UI.C.explainLang;
 const aiBadge = (txt = '🤖 ' + LT('lang.prod.aiJudged')) => h('span', { class: 'lx-badge lx-ai', title: LT('lang.prod.aiJudgedTitle') }, txt);
 /** How to add a key — shown wherever an AI button cannot work yet. The Gemini key is stored on this device only. */
@@ -21,9 +23,6 @@ function keyHelp(onSaved) {
       box.replaceWith(h('div', { class: 'tiny lx-keyok' }, '✅ ' + LT('lang.prod.keySaved'))); onSaved?.();
     } }, LT('lang.prod.keySave'))));
   return box;
-}
-async function aiJSON(t, extra = {}) {
-  return NoemaLLM.json({ acc: UI.acc, system: t.system, prompt: t.prompt, schema: t.schema, name: t.name, validate: t.validate, repairs: extra.repairs ?? 1, maxTokens: 8000 });
 }
 /** Text checked against the form index (§7.2): course words open their card (🆕 when not learned yet); words not in the course are marked. */
 function checkedText(c, text, r) {
@@ -66,8 +65,7 @@ async function judgeOpen(box, c, task) {
   if (!aiVendor()) { box.append(h('div', { class: 'lx-fb bad' }, '🤷 ' + LT('lang.prod.notStored') + ' ', keyHelp())); return false; }
   const wait = h('div', { class: 'tiny lx-aiwait' }, '🤖 ' + LT('lang.prod.asking')); box.append(wait);
   try {
-    const t = N.aiTask(UI.C, UI.L, c, task, { chatLang: chatLangOf(), native: nativeL() });
-    const r = await aiJSON(t); wait.remove();
+    const r = await AI().judge(UI.acc, UI.C, UI.L, c, task, { chatLang: chatLangOf(), native: nativeL() }); wait.remove();
     box.append(verdictView(c, r.data));
     return r.data.verdict !== 'wrong';
   } catch (e) { wait.remove(); box.append(h('div', { class: 'lx-fb bad' }, '⚠️ ' + LT('lang.prod.couldNotJudge', { err: window.NoemaI18n ? NoemaI18n.err(e) : (e.message || e) }), /key/i.test(e.message || '') ? keyHelp() : null)); return false; }
@@ -139,7 +137,7 @@ WIDGETS.compose = (it, done) => {
     if (!aiVendor()) { out.append(h('p', { class: 'tiny' }, LT('lang.prod.rubricNeedsAI') + ' '), keyHelp()); return done(ok); }
     const wait = h('div', { class: 'tiny' }, '🤖 ' + LT('lang.prod.aiReads')); out.append(wait);
     try {
-      const res = await aiJSON(N.aiTask(UI.C, UI.L, c, { ...it, kind: 'compose', answer: val }, { chatLang: chatLangOf(), native: nativeL() })); wait.remove();
+      const res = await AI().judge(UI.acc, UI.C, UI.L, c, { ...it, kind: 'compose', answer: val }, { chatLang: chatLangOf(), native: nativeL() }); wait.remove();
       out.append(rubricView(c, val, res.data));
       const avg = ['grammar', 'vocabulary', 'spelling', 'cohesion'].reduce((a, x) => a + (res.data.aspects[x]?.score || 0), 0) / 4;
       ok = ok && avg >= 3;
@@ -307,14 +305,12 @@ function textBody(c, rows, { aiGloss = false, noEye = false } = {}) {
 async function aiReader(c, btn) {
   btn.disabled = true; const old = btn.textContent; btn.textContent = '✨ ' + LT('lang.gram.writing');
   try {
-    const k = N.known(UI.C, UI.L, c), t = N.readerTask(UI.C, UI.L, c, { k, chatLang: chatLangOf(), native: nativeL() });
-    const res = await aiJSON(t, { repairs: 2 });
-    const rows = res.data.sentences.map(x => ({ r: { text: x.text, check: N.checkText(UI.C, c, x.text, k.R) }, gl: x.gloss }));
-    const okRows = rows.filter(x => !x.r.check.unknown.length && x.r.check.unlearned.length <= 1);
+    const res = await AI().readerText(UI.acc, UI.C, UI.L, c, { chatLang: chatLangOf(), native: nativeL() });   // only the sentences the tokenizer accepts
+    const okRows = res.sentences.map(x => ({ r: { text: x.text, check: x.check }, gl: x.gloss }));
     const v = $('.lx-view'); metNew.clear(); for (const x of okRows) noteNew(c, x.r.check.unlearned);
     v.innerHTML = '';
-    v.append(h('div', { class: 'lx-back' }, h('button', { class: 'btn ghost small', onclick: () => go('#/read/' + c) }, arrowBack() + ' ' + LT('lang.read.texts'))), h('h1', {}, '📖 ', res.data.title, ' ', aiBadge('🤖 ' + LT('lang.read.aiWritten'))),
-      h('p', { class: 'tiny' }, LT(rows.length > okRows.length ? 'lang.read.passedSome' : 'lang.read.passedAll', { ok: okRows.length, n: rows.length })),
+    v.append(h('div', { class: 'lx-back' }, h('button', { class: 'btn ghost small', onclick: () => go('#/read/' + c) }, arrowBack() + ' ' + LT('lang.read.texts'))), h('h1', {}, '📖 ', res.title, ' ', aiBadge('🤖 ' + LT('lang.read.aiWritten'))),
+      h('p', { class: 'tiny' }, LT(res.all > okRows.length ? 'lang.read.passedSome' : 'lang.read.passedAll', { ok: okRows.length, n: res.all })),
       textBody(c, okRows, { aiGloss: true }), newWordsList('🆕 ' + LT('lang.read.newInText')) || h('p', { class: 'tiny' }, '✓ ' + LT('lang.prod.onlyKnown')));
   } catch (e) { btn.disabled = false; btn.textContent = '⚠️ ' + LT('lang.read.tryAgain', { err: (window.NoemaI18n ? NoemaI18n.err(e) : e.message) || LT('lang.gram.failed') }); console.warn(e); return; }
   btn.textContent = old;
@@ -399,13 +395,8 @@ async function sendTutor(text) {
   hist.push({ role: 'user', text, t: Date.now() }); TT.busy = true; drawTutor();
   const msgs = document.querySelector('.lx-tmsgs'); msgs?.append(h('div', { class: 'lx-tmsg ai lx-typing' }, '…'));
   try {
-    const k = N.known(UI.C, UI.L, c), task = N.tutorTask(UI.C, UI.L, c, ctx, { k, chatLang: chatLangOf(), tutorName: tutorNameNow(), native: nativeL() });
-    /* i18n-ignore-start (the prompt for the AI stays English; the reply language is chatLang, set in langcore.tutorTask's system prompt) */
-    const convo = hist.filter(m => m.role !== 'error').map(m => `${m.role === 'user' ? 'Learner' : 'Tutor'}: ${m.text}`).join('\n\n');
-    const r = await NoemaLLM.json({ acc: UI.acc, system: task.system, prompt: `The conversation so far:\n\n${convo}\n\nWrite the tutor's next message.`, schema: task.schema, name: task.name, repairs: 1, maxTokens: 6000 });
-    /* i18n-ignore-end */
-    const target = (r.data.target || []).filter(x => typeof x === 'string' && x.trim());
-    hist.push({ role: 'assistant', text: r.data.reply, target, check: target.map(t => N.checkText(UI.C, c, t, k.R)), t: Date.now() });
+    const r = await AI().tutorReply(UI.acc, UI.C, UI.L, c, ctx, hist, { chatLang: chatLangOf(), tutorName: tutorNameNow(), native: nativeL() });
+    hist.push({ role: 'assistant', text: r.reply, target: r.target.slice(), check: r.check.slice(), t: Date.now() });
     persistTutor(key, ctx, hist, r.provider);
   } catch (e) { hist.push({ role: 'error', text: (window.NoemaI18n ? NoemaI18n.err(e) : e.message) || String(e) }); }
   finally { TT.busy = false; if (TT.open && tutorKey(TT.ctx) === key) drawTutor(); }

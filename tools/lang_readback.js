@@ -8,8 +8,8 @@
    the connector do (langcore.checkLangPackage), and reads the course back with the package applied.
    Exit 0 when everything passes. */
 const fs = require('fs'), path = require('path');
-const LC = [path.join(__dirname, '..', 'engine', 'langcore.js'), path.join(__dirname, 'langcore.js')].find(p => fs.existsSync(p));
-if (!LC) { console.error('langcore.js not found (engine/langcore.js or next to this script)'); process.exit(2); }
+const LC = [path.join(__dirname, '..', 'build', 'langcore-node.cjs'), path.join(__dirname, 'langcore.js')].find(p => fs.existsSync(p));
+if (!LC) { console.error('the language runtime not found (build/langcore-node.cjs: npm run build; or langcore.js next to this script)'); process.exit(2); }
 const N = require(LC);
 const a = process.argv.slice(2), opt = k => (a.includes(k) ? a[a.indexOf(k) + 1] : null);
 if (!a[0] || a[0].startsWith('--')) { console.log('usage: node lang_readback.js <course-dir> [--lang <code>] [--package <pkg.json> --course <course file>]'); process.exit(2); }

@@ -1,4 +1,4 @@
-/* The shared helpers against the vectors engine/langcore.js passes too (tests/fixtures/lang-vectors.json). */
+/* The shared helpers against the vectors the old engine/langcore.js passed too (tests/fixtures/lang-vectors.json). */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { describe, test } from 'node:test';

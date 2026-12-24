@@ -29,6 +29,10 @@ can overwrite what another one did.
 | conversations | `noema_conversations` — one row each | the newer conversation wins |
 | who is using the account right now | `noema_kv` row `a:inuse` | compare-and-swap (the lease, below) |
 
+The app no longer writes the `s:lang:<course>:…` rows while the learning log is open (the course runtime records events,
+ADR 053); rows an older app on another device still writes come through the pull and are moved into the log as they come
+(`NoemaCore.languages.progress.migrate`, idempotent by content id).
+
 A device's secrets (the Gemini key: `apiKey`) are never sent; they stay in `noema-device:geminiKey:<account>`.
 
 ## The clock

@@ -8,6 +8,7 @@ import * as contracts from '../contracts/index.ts';
 import { nodeEngines } from '../engines/node.ts';
 import { engineFrom } from '../connector/engine/index.ts';
 import { LEGACY_SOURCES } from '../connector/engine/sources.ts';
+import { noemaLang } from './langcore-api.ts';
 import { createConnector, type ConnectorData, type ConnectorSecrets, type Router } from '../connector/index.ts';
 import { bridgesDomain, roadmapsDomain } from './roadmaps.ts';
 
@@ -33,9 +34,11 @@ function withSite(d: ConnectorData): ConnectorData {
 }
 
 export function register(d: ConnectorData = withSite(data), o: { fetch?: typeof fetch; secrets?: ConnectorSecrets } = {}): Router {
-  const engine = engineFrom(LEGACY_SOURCES, {
-    NoemaCore: Object.freeze({ version: 1, contracts, engines: nodeEngines(), roadmaps: roadmapsDomain, bridges: bridgesDomain }),
-  });
+  const engine = engineFrom(
+    LEGACY_SOURCES,
+    { NoemaCore: Object.freeze({ version: 1, contracts, engines: nodeEngines(), roadmaps: roadmapsDomain, bridges: bridgesDomain }) },
+    noemaLang(), // the language courses' runtime; its words: the keys' last segments, as in the old file (the prompts and checks are English)
+  );
   return createConnector({ ...d, engine, secrets: o.secrets ?? secretsFromEnv(), fetch: o.fetch ?? ((input, init) => fetch(input, init)) });
 }
 

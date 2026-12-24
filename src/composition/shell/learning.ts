@@ -61,6 +61,8 @@ export type Phase2Bridge = NoemaCoreBridge & {
   readonly sync: SyncBridge;
   readonly study: StudyBridge;
   readonly contracts: { ready(): Promise<void> };
+  /** the language courses' progress on the log (src/composition/languages.ts progressSurface) */
+  readonly languages?: { readonly progress?: { open(account: string): Promise<unknown> } };
   /** the learning loop and the learning helpers (src/composition/learner-loop.ts) */
   readonly learner: {
     call<T = unknown>(op: string, input?: unknown): Promise<T>;
@@ -145,6 +147,10 @@ export function settingsCopy(core: Phase2Bridge, KV: AccountKv) {
         core.errors.report(e, { where: 'loader.learning.open', severity: 'error', notify: true });
         return false;
       }
+      // the language courses' progress on the log (ADR 053): the old s:lang: records moved in once, then folded
+      await core.languages?.progress?.open(acc).catch((e: unknown) => {
+        core.errors.report(e, { where: 'loader.languages.progress', severity: 'error' });
+      });
       L.settingsWritten(read(KV.accountKey('settings', acc))); // what was written while the log was closed (a pull, a restore into this profile)
       write(acc, L.settings());
       L.onSettings(s => {

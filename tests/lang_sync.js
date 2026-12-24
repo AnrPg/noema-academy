@@ -1,9 +1,11 @@
-/* 🌍 Language courses across devices (docs/SYNC.md, docs/LANGUAGES.md §5.6): two browsers on one cloud account (mock Supabase).
-   Progress made on one device reaches the other; two copies changed on both sides are combined (nothing is lost); an open
-   course folds in what another device changed, so its next save keeps both.
+/* 🌍 Language courses across devices (docs/SYNC.md, docs/LANGUAGES.md §5.6, ADR 053): two browsers on one cloud account (mock
+   Supabase). Progress is events of the learning log (lang.*), synced by id: made on one device it reaches the other; a reload
+   reads the same learner; the s:lang: records an older app keeps (on this device or another) are moved into the log without
+   loss and an open course folds them in; the old rows' combining rules (engine/cloud.js mergeLang) still hold for those rows.
    Usage: node tests/lang_sync.js <prepared-repo-dir>   (built with tools/build.py site) */
 const { chromium } = require(process.env.PW || 'playwright');
 const path = require('path');
+const { isDeepStrictEqual: same } = require('util');
 const { start } = require('./mock_supabase');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
@@ -40,16 +42,23 @@ const COURSE = 'polyglot-semitic-zh-de', PORT = 54333, URL = `http://localhost:$
     N.practiceFunction(U.C, U.L, 'ar', 'fn.definite', 4, 5, U.day); }, W.ids);
   await flush(A.p);
   const KEY = `s:lang:${COURSE}:lang:ar:node:${W.node}`, FKEY = `s:lang:${COURSE}:lang:ar:fn:fn.definite`;
-  const r1 = rows()[KEY] && JSON.parse(rows()[KEY].value);
-  ok(!!r1?.items?.[W.ids[0]]?.r && !!r1.items[W.ids[0]].p, 'the word answered on device A reaches the cloud (s:lang:<course>:lang:ar:node:<node>)');
-  ok(!!rows()[FKEY], 'the grammar practice reaches the cloud too (…:fn:<function>)');
+  const ev = () => srv.state.events.map(r => ({ type: r.type, ...r.body }));
+  const evOf = (type, f = () => true) => ev().filter(e => e.type === type && e.subject === 'lang:' + COURSE && f(e));
+  ok(['r', 'p'].every(t => evOf('lang.reviewed', e => e.item === 'ar:word:' + W.ids[0] && e.data.track === t).length === 1),
+    'the word answered on device A reaches the cloud as events of the learning log (lang.reviewed, one per answer)');
+  ok(evOf('lang.practised', e => e.data.fn === 'fn.definite' && e.data.correct === 4 && e.data.total === 5).length === 1, 'the grammar practice too (lang.practised)');
+  ok(!rows()[KEY] && !rows()[FKEY], 'no s:lang: row is written any more (the log is the source)');
+  ok(await A.p.evaluate(id => { const t = NoemaLangUI.UI.L.langs.ar.items[id].r; return typeof t.s === 'number' && typeof t.d === 'number' && t.due > t.last; }, W.ids[0]),
+    'the answer is scheduled by FSRS-6 (the track keeps ivl, due, last and adds s, d)');
 
   // ---------- device B continues ----------
   const B = await device({ width: 390, height: 844 }, false); await open(B.p);
-  ok(await B.p.evaluate(id => !!NoemaLangUI.UI.L.langs.ar.items[id]?.p, W.ids[0]), 'device B (phone) starts with device A\'s progress');
+  ok(await B.p.evaluate(id => !!NoemaLangUI.UI.L.langs.ar.items[id]?.p, W.ids[0]), 'device B (phone) starts with device A\'s progress (the events)');
+  ok(same(await B.p.evaluate(id => NoemaLangUI.UI.L.langs.ar.items[id].r, W.ids[0]), await A.p.evaluate(id => NoemaLangUI.UI.L.langs.ar.items[id].r, W.ids[0])),
+    '… with the same schedule as device A');
   ok(await A.p.evaluate(() => NoemaCore.sync.lease.check()) === 'other', 'device A waits while device B is in use');
 
-  // ---------- the combining rules (the same as the cloud uses) ----------
+  // ---------- the combining rules of the old rows (an older app's; the same as the cloud uses) ----------
   const m = await B.p.evaluate(({ KEY, FKEY }) => {
     const mv = (k, a, b) => JSON.parse(NoemaCloud.mergeValue(k, JSON.stringify(a), JSON.stringify(b), false).value);
     const t = (last, reps) => ({ reps, ivl: reps, ease: 2.5, lapses: 0, streak: reps, due: last + reps, last });
@@ -65,16 +74,34 @@ const COURSE = 'polyglot-semitic-zh-de', PORT = 54333, URL = `http://localhost:$
   ok(m.f.log.map(e => e.day).join() === '1,2,3' && m.f.log[2].n === 6, 'combining a grammar function: every day of both logs (the fuller entry of a day)');
   ok(m.s.knows?.[0]?.code === 'el' && m.s.batch === 8, 'settings: every field of both copies');
 
-  // ---------- an open course takes in what another device changed ----------
-  await B.p.evaluate(ids => { const U = NoemaLangUI.UI; NoemaLang.review(U.C, U.L, 'ar', ids[1], 'r', true, U.day); }, W.ids);   // B answers word 2 (not saved yet)
-  { const row = rows()[KEY], v = JSON.parse(row.value); v.items[W.ids[2]] = { seen: 1, r: { reps: 1, ivl: 1, ease: 2.5, lapses: 0, streak: 1, due: 2, last: 1 } };   // meanwhile another device (an offline tablet) answered word 3
-    rows()[KEY] = { value: JSON.stringify(v), updated_at: new Date(Date.now() + 1000).toISOString() }; }
-  await B.p.evaluate(() => NoemaCloud.pull(NoemaLangUI.UI.acc)); await wait(600);
+  // ---------- an open course takes in what an older app on another device wrote ----------
+  await B.p.evaluate(ids => { const U = NoemaLangUI.UI; NoemaLang.review(U.C, U.L, 'ar', ids[1], 'r', true, U.day); }, W.ids);   // B answers word 2 (an event at once)
+  const T3 = { reps: 1, ivl: 1, ease: 2.5, lapses: 0, streak: 1, due: 2, last: 1 };
+  rows()[KEY] = { value: JSON.stringify({ items: { [W.ids[2]]: { seen: 1, r: T3 } } }), updated_at: new Date(Date.now() + 1000).toISOString() };   // meanwhile an offline tablet on an older app answered word 3
+  await B.p.evaluate(() => NoemaCloud.pull(NoemaLangUI.UI.acc)); await wait(800);
   ok(await B.p.evaluate(ids => { const it = NoemaLangUI.UI.L.langs.ar.items; return !!it[ids[1]]?.r && !!it[ids[2]]?.r && !!it[ids[0]]?.p; }, W.ids) && await B.p.evaluate(() => NoemaLangUI.UI.remoteFolds >= 1),
-    'the open course folds in the other device\'s answers and keeps its own unsaved one');
+    'the open course folds in the older app\'s row (moved into the log) and keeps its own answer');
+  ok(same(await B.p.evaluate(id => NoemaLangUI.UI.L.langs.ar.items[id].r, W.ids[2]), T3), '… the old row\'s track exactly as it was (SM-2, converted only at the next answer)');
   await flush(B.p);
-  const r2 = JSON.parse(rows()[KEY].value);
-  ok([0, 1, 2].every(i => r2.items[W.ids[i]]?.r), '… so its next save keeps all three words in the cloud');
+  ok(evOf('lang.imported', e => e.data.record === 'node' && e.data.key === W.node).length === 1 && evOf('lang.reviewed', e => e.item === 'ar:word:' + W.ids[1]).length === 1,
+    '… and the import and B\'s answer reach the cloud as events');
+
+  // ---------- a reload reads the same learner; an existing learner of the KV on this device migrates on open ----------
+  const he = await B.p.evaluate(() => { const U = NoemaLangUI.UI, X = U.C.lang.he, id = Object.keys(X.lex)[0]; return { id, node: X.lex[id].node }; });
+  const T4 = { reps: 3, ivl: 9, ease: 2.36, lapses: 1, streak: 2, due: 30, last: 21 };
+  await B.p.evaluate(([k, v]) => NoemaCore.storage.kv.set(`noema1:${NoemaLangUI.UI.acc}:${k}`, v), [`s:lang:${COURSE}:lang:he:node:${he.node}`, JSON.stringify({ items: { [he.id]: { seen: 20, r: T4 } }, check: { day: 22, score: 0.7, best: 0.85, tries: 2 } })]);   // the record an older app kept on this device
+  const before = await B.p.evaluate(() => NoemaLangUI.UI.L.langs.ar);
+  await open(B.p);
+  ok(same(await B.p.evaluate(() => NoemaLangUI.UI.L.langs.ar), before), 'after a reload the course reads the same progress from the log');
+  ok(await B.p.evaluate(([id, node]) => { const S = NoemaLangUI.UI.L.langs.he; return S.items[id]?.seen === 20 && S.checks[node]?.best === 0.85; }, [he.id, he.node]) && same(await B.p.evaluate(id => NoemaLangUI.UI.L.langs.he.items[id]?.r, he.id), T4),
+    'a learner kept in the KV by an older app is moved into the log on open, without loss (its key stays as a backup)');
+  ok(await B.p.evaluate(k => !!NoemaCore.storage.kv.get(`noema1:${NoemaLangUI.UI.acc}:${k}`), `s:lang:${COURSE}:lang:he:node:${he.node}`), '… the old key is still there');
+
+  // ---------- back on device A: everything B did and took in ----------
+  await flush(B.p);
+  await open(A.p);
+  ok(await A.p.evaluate(([ids, hid]) => { const L = NoemaLangUI.UI.L; return [0, 1, 2].every(i => L.langs.ar.items[ids[i]]?.r) && !!L.langs.he.items[hid]?.r; }, [W.ids, he.id]),
+    'device A, used again, has the three words and the migrated learner');
   ok(!E.length, 'no page errors ' + JSON.stringify(E.slice(0, 3)));
   await browser.close(); srv.close?.();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED'); process.exit(fails ? 1 : 0);

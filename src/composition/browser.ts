@@ -39,7 +39,8 @@ import { Container, token, type Registration } from './container.ts';
 import { lazyContentChecks, type LazyContentChecks } from '../features/content/application/lazy.ts';
 import type { ChecksPiece } from './contracts.ts';
 import { COMMUNITY_BRIDGE, COMMUNITY_REGISTRATIONS } from './community.ts';
-import { languagesBridge } from './languages.ts';
+import { LANG_RUNTIME, LANG_RUNTIME_KEY, languageProgress, languagesBridge } from './languages.ts';
+import type { NoemaLang } from './langcore-api.ts';
 import { COMMUNITY_APP_BRIDGE, COMMUNITY_SCREENS, type Screens } from './community-app.ts';
 import { buildJobRegistry } from './jobs.ts';
 import { browserLearning, learningBridge } from './learning.ts';
@@ -74,6 +75,8 @@ export const APP_REGISTRATIONS: readonly Registration[] = [
   // the learning log (event sourcing, src/features/study): the account's LearningLog over the app's IndexedDB, and the
   // seams it fills: the read models' feed, the sync's event log and old progress, the Roadmap events
   browserLearning,
+  // the language courses' progress on that log (ADR 053): NoemaCore.languages.progress, the runtime's hook
+  languageProgress,
   // the community features (src/features/{search,vault,social,reports}): their Supabase adapters and use cases
   ...COMMUNITY_REGISTRATIONS,
   // the study read models (src/features/study) and the search index's store (src/features/catalog)
@@ -218,6 +221,8 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   // 👁 the file viewer (src/features/viewer): build/viewer.js, on build/ui.js's Lit, loaded the first time a file is opened or read
   c.register(VIEWER_PIECE, () => pieceLoader<ViewerPiece>(script, 'viewer', VIEWER_PIECE_KEY));
   c.register(LEARNER_PIECE, () => pieceLoader<LearnerPiece>(script, 'learner', LEARNER_PIECE_KEY));
+  // the language courses' runtime (src/features/languages/domain): build/langcore.js, loaded the first time a course opens
+  c.register(LANG_RUNTIME, () => pieceLoader<NoemaLang>(script, 'langcore', LANG_RUNTIME_KEY));
   c.register(CONTRACTS, r => {
     const load = r.get(CHECKS_PIECE);
     return lazyContracts(() =>
