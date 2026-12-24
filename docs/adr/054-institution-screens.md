@@ -156,3 +156,10 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
   packs in words; a grade's outcomes already used in the class are ticked, not typed again; a shared Roadmap is attached
   by pasting its share link (the code in it is taken).
 - A learner excused from an assignment reads "Excused" on the hand-ins and the board, and is not counted as missing.
+- The teacher's assignments are one table of every class (filter by class, `?class=`), each row with its phase, due time
+  and hand-in progress (a bar and "handed in / of those it is for", excused learners not counted), read per published
+  assignment from `assign.list_submissions` six at a time until `assign.list_for_class` gives the counts; on a phone each
+  row becomes a card with its labels. New goes to the class filtered, else asks which class.
+- One assignment shows Publish on top and its parts as tabs (Details · Rubric · Rules · Hand-ins, `noema-tabs`): Rules
+  holds the late policy, groups and peer review (on a draft, peer review says it comes after publishing), and Hand-ins
+  counts them and opens the list and grading.
