@@ -505,7 +505,7 @@ def lang_builder_files():
     for f in sorted(glob.glob(os.path.join(src, '**', '*'), recursive=True)):
         if os.path.isfile(f) and '__pycache__' not in f: out.append((f, os.path.relpath(f, src).replace(os.sep, '/')))
     for t in LANG_SKILL_TOOLS: out.append((os.path.join(ROOT, 'tools', t), 'scripts/' + t))
-    # the checks of validate_lang.py, langlib.py, lang_script.py and lang_course.py are TypeScript (src/features/languages/domain),
+    # the checks of validate_lang.py, langlib.py, lang_script.py, lang_course.py and lang_facade.py are TypeScript (src/features/languages/domain),
     # run in node through noema_core.py and the bridge build/noema-tools.cjs (the pack builder's zip carries both already)
     out += [(os.path.join(ROOT, 'tools', 'noema_core.py'), 'scripts/noema_core.py'), (os.path.join(BUILD, 'noema-tools.cjs'), 'scripts/noema-tools.cjs')]
     out += [(os.path.join(ROOT, 'tools', 'lang_sources', 'mkbrief.py'), 'scripts/mkbrief.py'), (os.path.join(ENGINE, 'langcore.js'), 'scripts/langcore.js'),
