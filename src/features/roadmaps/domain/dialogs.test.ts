@@ -21,6 +21,7 @@ import {
   filesOfStep,
   formatPageRange,
   hiddenPath,
+  keyMissing,
   likeness,
   miniEdge,
   miniLayout,
@@ -107,6 +108,19 @@ test('a new Roadmap: its language, its AI, its checks and its blank options', ()
   assert.equal(
     checkNewRoadmap({ ...d, goal: 'Quantum', provider: 'claudeapp' }, () => false),
     null,
+  );
+  assert.equal(
+    keyMissing('claudeapp', () => false),
+    false,
+    'the Claude app needs no key',
+  );
+  assert.equal(
+    keyMissing('gemini', p => p === 'gemini'),
+    false,
+  );
+  assert.equal(
+    keyMissing('claude', p => p === 'gemini'),
+    true,
   );
   assert.deepEqual(blankOptions({ ...d, goal: 'Quantum' }), {
     goal: 'Quantum',

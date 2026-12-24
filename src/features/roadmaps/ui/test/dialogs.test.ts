@@ -38,15 +38,46 @@ function setup() {
   return { d, api };
 }
 
-test('a new Roadmap: the six parts in the overlay, the goal checked, then built and its planning shown', async () => {
+test('a new Roadmap: one short card, the AI behind its chip, More options folded, the goal checked, then built and its planning shown', async () => {
   const { d, api } = setup();
   api.create('me');
   await flush();
   assert.ok($('.noema-overlay .noema-ovbox.cg-box noema-roadmap-new'));
-  assert.equal(document.querySelectorAll('.cg-steps > li.cg-step').length, 6);
+  assert.equal(document.querySelectorAll('.cg-steps, .cg-step').length, 0, 'no numbered steps');
+  for (const sel of ['textarea[name=goal]', 'select[name=language]', 'input[name=learner]']) $(sel); // throws when one is missing
+  const chip = $('.cm-aichip', HTMLButtonElement);
+  assert.match(chip.textContent, /Claude app ▾/);
+  assert.equal(chip.getAttribute('aria-expanded'), 'false');
+  assert.ok($('.cm-nr-ai').hidden, 'the AI picker is closed');
   assert.equal($('select.cm-provider', HTMLSelectElement).value, 'claudeapp');
   $('.cm-appinfo'); // throws when it is not there
   $('noema-roadmap-keys .cm-keys');
+  const more = $('details.cm-nr-more', HTMLDetailsElement);
+  assert.equal(more.open, false, 'More options is folded');
+  for (const n of ['depth', 'apps', 'scope', 'constraints', 'prefetch', 'budget']) assert.ok(more.querySelector(`[name=${n}]`), n);
+  assert.ok(more.querySelector('.cm-attachfirst') && more.querySelector('.cg-budget'));
+  $('select[name=depth] option[value=deep][selected]'); // today's defaults, as the options' selected attributes
+  $('select[name=prefetch] option[value="3"][selected]');
+  assert.equal($('input[name=budget]', HTMLInputElement).value, '8');
+  chip.click();
+  await flush();
+  assert.ok(!$('.cm-nr-ai').hidden && chip.getAttribute('aria-expanded') === 'true', 'the chip opens the picker');
+  const sel = $('select.cm-provider', HTMLSelectElement);
+  sel.value = 'gemini';
+  sel.dispatchEvent(new Event('change', { bubbles: true }));
+  await flush();
+  assert.match($('.cm-aichip').textContent, /Gemini/, 'the chip names the AI chosen');
+  click('.cm-aichip');
+  await flush();
+  assert.ok($('.cm-nr-ai').hidden, 'the chip closes it again');
+  $('textarea[name=goal]', HTMLTextAreaElement).value = 'Quantum mechanics';
+  click('.cg-go');
+  await flush();
+  assert.match($('.cg-kstat.bad').textContent, /👆/);
+  assert.ok(!$('.cm-nr-ai').hidden, 'Build without the key opens the picker where the key goes');
+  sel.value = 'claudeapp';
+  sel.dispatchEvent(new Event('change', { bubbles: true }));
+  $('textarea[name=goal]', HTMLTextAreaElement).value = '';
   click('.cg-go');
   await flush();
   assert.match($('.cg-kstat.bad').textContent, /👆/);
@@ -56,12 +87,30 @@ test('a new Roadmap: the six parts in the overlay, the goal checked, then built 
   await flush();
   assert.ok(!document.querySelector('noema-roadmap-new'), 'the form closed');
   assert.equal(d.dialogs.saved[0]?.attachFirst, true);
+  assert.ok(d.dialogs.saved.every(c => c.provider === 'claudeapp'));
   assert.ok($('noema-roadmap-progress .cm-stages'));
   assert.ok(d.calls.includes('build new1'), 'planned here at once');
   await flush();
   assert.match($('.cg-status').textContent, /✅/);
   click('noema-roadmap-progress .row .btn.primary');
   assert.ok(d.calls.includes('openMap new1'));
+});
+
+test('a new Roadmap: the AI picker opens by itself when the AI chosen in the settings has no key here', async () => {
+  const { d, api } = setup();
+  d.dialogs.settings = { curProvider: 'claude', curBudget: 5 };
+  api.create('me');
+  await flush();
+  assert.match($('.cm-aichip').textContent, /Claude API key/);
+  assert.ok(!$('.cm-nr-ai').hidden, 'open: the key is missing');
+  assert.equal($('input[name=budget]', HTMLInputElement).value, '5');
+  cleanup();
+  const s2 = setup();
+  s2.d.dialogs.settings = { curProvider: 'claude' };
+  s2.d.dialogs.keys.add('claude');
+  s2.api.create('me');
+  await flush();
+  assert.ok($('.cm-nr-ai').hidden, 'closed: the key is here');
 });
 
 test('attach a subject to a step: search, pick, the warning, attach', async () => {

@@ -8,6 +8,8 @@ export interface DialogsFake extends DialogsPort {
   subjectList: SubjectChoice[];
   answer: boolean;
   keys: Set<string>;
+  /** the learner's settings (prefs) */
+  settings: Record<string, unknown>;
   parsed: ParsedMap | null;
   saved: Roadmap[];
 }
@@ -18,6 +20,7 @@ export function fakeDialogs(get: () => Roadmap, calls: string[], notes: string[]
     subjectList: [],
     answer: true,
     keys: new Set(),
+    settings: {},
     parsed: null,
     saved: [],
     overlay(build, o) {
@@ -140,7 +143,7 @@ export function fakeDialogs(get: () => Roadmap, calls: string[], notes: string[]
       return Promise.resolve();
     },
     pick: (_a, p) => (f.keys.has(p) || (p === 'auto' && f.keys.size) ? 'claude' : null),
-    prefs: () => ({}),
+    prefs: () => f.settings,
     claudeKey: { looksValid: k => k.startsWith('sk-ant-'), check: () => Promise.resolve(), set: () => calls.push('key set') },
     push: () => calls.push('push'),
     subjects: () => Promise.resolve(f.subjectList),
