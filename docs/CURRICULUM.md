@@ -19,6 +19,11 @@ mastery and unlocking, the chapter plans of two copies, translations, levels and
 `src/features/bridges/domain`. The older screens and the connector reach it as `NoemaCore.roadmaps` / `NoemaCore.bridges`
 (the phase bridge; the connector imports it directly); `engine/curriculum.js`, `curjobs.js`, `curshare.js`, `curimport.js`
 and `sourceplan.js` keep the agents' prompts and checks and the app's side, and call the domain for the rest.
+The Roadmap builder that was `engine/curriculum.js` (the four agents, the step generator, the map editor) is typed code
+now: `src/features/roadmaps/application` (`curriculum.ts`, `generation.ts`, `editing.ts`, with the domain's
+`curriculum.ts` and `editing.ts`) over its ports (`curriculum-ports.ts`), which `src/adapters/roadmaps-legacy` meets over
+the older scripts. The page has it as `NoemaCore.roadmaps.curriculum` (alias `window.NoemaCurriculum`, the same API); the
+connector hands it to its engine files under that name (`src/connector/engine/index.ts`).
 
 ## 1. Building a curriculum (four agents)
 

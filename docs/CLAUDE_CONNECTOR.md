@@ -179,6 +179,8 @@ others prepared or are preparing are skipped, and asked for by name they are ref
 for everybody at once; members get signed links to the owner's material files and never get map / plan tasks.
 The connector runs the app's own code for this (`engine/llm.js`, `curriculum.js`, `curjobs.js`, `curshare.js`, `curimport.js`, `sourceplan.js`, listed in
 `src/connector/engine/sources.ts`), so tasks, checks and results are identical to the in-app agents.
+The Roadmap builder of that list (once `engine/curriculum.js`) is typed code the connector imports now
+(`src/features/roadmaps/application`), handed to the other files as `NoemaCurriculum`.
 In noema-lite: ❓ Help → Set up Claude → **C** (⭐ recommended for curricula — usually the cheapest), and the
 “💬 Claude app” choice when creating or importing a curriculum.
 

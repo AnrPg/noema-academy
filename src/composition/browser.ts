@@ -45,7 +45,7 @@ import { buildJobRegistry } from './jobs.ts';
 import { browserLearning, learningBridge } from './learning.ts';
 import { LEARNER_PIECE, LEARNER_PIECE_KEY, learnerLoopBridge } from './learner-door.ts';
 import type { LearnerPiece } from './learner-loop.ts';
-import { ROADMAP_EVENTS, roadmapsSurface } from './roadmaps.ts';
+import { legacyCurriculum, ROADMAP_EVENTS, roadmapsSurface } from './roadmaps.ts';
 import { bridgesBridge } from './bridges.ts';
 import { mtBridge } from './translation.ts';
 import { VIEWER_PIECE, VIEWER_PIECE_KEY, viewerBridge } from './viewer-door.ts';
@@ -105,9 +105,16 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   ...STUDY_BRIDGE,
   // the sync loop, the settings, the lease ("in use on another device"): engine/cloud.js, engine/loader.js, the account page
   syncBridge,
-  // the Roadmaps domain (graph, tasks, claims, inbox, levels, restructuring) and its services: curriculum.js, curjobs.js,
-  // curshare.js, curimport.js, sourceplan.js, curmap.js
-  { name: 'roadmaps', build: r => roadmapsSurface(r.get(ROADMAP_EVENTS)) },
+  // the Roadmaps domain (graph, tasks, claims, inbox, levels, restructuring) and its services: the Roadmap builder
+  // (NoemaCore.roadmaps.curriculum, window.NoemaCurriculum), curjobs.js, curshare.js, curimport.js, sourceplan.js, curmap.js
+  {
+    name: 'roadmaps',
+    build: r =>
+      roadmapsSurface(
+        r.get(ROADMAP_EVENTS),
+        legacyCurriculum(() => globalThis, r.get(CLOCK)),
+      ),
+  },
   // 文A language help (src/features/bridges): the lookup and the service; its screens are NoemaShell.bridge (build/ui.js)
   bridgesBridge,
   // 🌐 the machine translation of shared texts (src/features/translation); its screens are NoemaShell.mt (build/ui.js)
@@ -310,6 +317,19 @@ export function createAppContainer(
   return c.freeze();
 }
 
+/** The older globals the engine scripts still call, as names of the bridge (the same objects, the same API): each goes
+    when grep finds no caller left. */
+export const GLOBAL_ALIASES: readonly (readonly [global: string, path: readonly string[]])[] = [
+  ['NoemaCurriculum', ['roadmaps', 'curriculum']], // the Roadmap builder, .Gen and .Edit (src/features/roadmaps/application)
+];
+function publishAliases(page: object, core: NoemaCoreBridge): void {
+  for (const [name, path] of GLOBAL_ALIASES) {
+    let v: unknown = core;
+    for (const k of path) v = v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : undefined;
+    if (v !== undefined) Object.defineProperty(page, name, { value: v, writable: true, enumerable: false, configurable: true });
+  }
+}
+
 /** Starts the root once per page and publishes window.NoemaCore (read-only; a second app.js leaves the first). */
 export function start(page: PageLike & object = globalThis as PageLike & object): NoemaCoreBridge {
   const existing = (page as { NoemaCore?: NoemaCoreBridge }).NoemaCore;
@@ -318,5 +338,6 @@ export function start(page: PageLike & object = globalThis as PageLike & object)
   const container = createAppContainer(page, workerUrlNextTo(script), [], script);
   const core = buildBridge(container, BRIDGE_EXTENSIONS);
   Object.defineProperty(page, 'NoemaCore', { value: core, writable: false, enumerable: false, configurable: false });
+  publishAliases(page, core);
   return core;
 }

@@ -19,7 +19,7 @@ export interface SubjectMeta {
   readonly meta?: { readonly chapters?: readonly { id?: string; num?: number; sections?: number | readonly unknown[] }[] };
   readonly counts?: { readonly exercises?: number };
 }
-/** a Roadmap (engine/curriculum.js) */
+/** a Roadmap (src/features/roadmaps, window.NoemaCurriculum) */
 export interface Roadmap {
   readonly id: string;
   readonly title?: string;

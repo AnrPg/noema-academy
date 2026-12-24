@@ -1,5 +1,5 @@
 /* Curricula (Roadmaps) as the connector sees them (docs/CURRICULUM.md §7–§10): the app's own code decides the tasks, the
-   checks and how an answer changes a curriculum (engine/curriculum.js, curjobs.js, curshare.js); the connector writes only
+   checks and how an answer changes a curriculum (src/features/roadmaps, engine/curjobs.js, curshare.js); the connector writes only
    inbox entries (a:curin:…) the app applies, the claims of runs (a:curclaim:…) and — with a compare-and-swap — a Roadmap's
    translations. Claims: a step handed out is claimed atomically (inserted if free, taken over only when it ran out: 4 h,
    72 h while its upload waits — CJ.leaseOf); 👥 in a shared curriculum it is also reserved among the participants. */
