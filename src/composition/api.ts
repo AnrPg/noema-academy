@@ -40,6 +40,10 @@ import { handlePolicyOperations } from '../features/planning/application/policy/
 import { handlePredictionOperations } from '../features/planning/application/policy/predictions.ts';
 import { handleToolTaskOperations } from '../features/tool-tasks/application/check.ts';
 import { handleTrainingOperations } from '../features/teacher-dev/application/training.ts';
+import { handleCodeRunOperations } from '../features/code-runner/application/ops.ts';
+import { runnerHttp } from '../adapters/runner-http/runner-http.ts';
+import { MIN_SECRET_CHARS } from '../adapters/runner-http/signature.ts';
+import type { CodeRunner } from '../ports/code-runner.ts';
 import { teachingEngines } from '../engines/teaching/index.ts';
 import { createToolRegistry } from './tool-tasks.ts';
 import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
@@ -126,6 +130,17 @@ export interface ApiEnv {
   /** the public bucket of published packs (https://<project>.supabase.co/storage/v1/object/public/noema-public): the server
       grades a published tool task with its pack's checks (docs/adr/057); unset: with the device's list, marked so */
   readonly NOEMA_PACKS_URL?: string;
+  /** the server runner inside the cluster (http://noema-runner:8790): code.run_server runs there (docs/adr/072); unset:
+      code.run_server answers runner.unavailable */
+  readonly NOEMA_RUNNER_URL?: string;
+  /** the key the API signs its calls to the runner with (the runner's NOEMA_RUNNER_SECRET; at least 32 characters) */
+  readonly NOEMA_RUNNER_SECRET?: string;
+}
+
+/** the server runner from the environment, or none (both settings, and a secret long enough) */
+export function codeRunnerFrom(env: Pick<ApiEnv, 'NOEMA_RUNNER_URL' | 'NOEMA_RUNNER_SECRET'>, now: () => number): CodeRunner | null {
+  if (!env.NOEMA_RUNNER_URL || !env.NOEMA_RUNNER_SECRET || env.NOEMA_RUNNER_SECRET.length < MIN_SECRET_CHARS) return null;
+  return runnerHttp({ url: env.NOEMA_RUNNER_URL, secret: env.NOEMA_RUNNER_SECRET, now });
 }
 
 /** The file store from the environment, or none. */
@@ -182,6 +197,8 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   // teacher development: a person's own rehearsals, runs, diagnoses and suggestions (docs/adr/062, 063)
   'tdev:read',
   'tdev:write',
+  // the server runner: a person's own programs in the languages the browser cannot run (docs/adr/072)
+  'code:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -228,6 +245,8 @@ export interface ApiParts {
   readonly toolFetch?: ToolFetch;
   /** the published tool tasks (default: from NOEMA_PACKS_URL, or none) */
   readonly toolTasks?: ToolTaskSource;
+  /** the server runner (default: from NOEMA_RUNNER_URL and NOEMA_RUNNER_SECRET, or none) */
+  readonly codeRunner?: CodeRunner | null;
 }
 
 export interface Api {
@@ -294,6 +313,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   let bus = parts.bus;
   /** the server checks tool tasks but cannot read published packs: every check of a course from Explore is refused (U5) */
   let packsUnread = false;
+  /** no server runner configured: code.run_server answers runner.unavailable */
+  let runnerUnset = false;
   if (!bus) {
     // tenants and memberships (I1-TEN): row-level security in Postgres, the same rules in memory
     const tenancy =
@@ -408,6 +429,17 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
             }
           : {}),
     });
+    // the server runner (docs/adr/072): a learner's program in a language the browser cannot run, through the runner
+    // service (signed HTTP); 30 runs in 10 minutes and two at a time per person, beside the global rate
+    runnerUnset = parts.codeRunner === undefined && !codeRunnerFrom(env, now);
+    handleCodeRunOperations(own, {
+      runner: parts.codeRunner !== undefined ? parts.codeRunner : codeRunnerFrom(env, now),
+      transact: tenancy,
+      now,
+      newId,
+      limiter: memoryRateLimiter({ name: 'code_runs', limit: 30, windowSec: 600 }, now),
+      concurrent: 2,
+    });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));
@@ -444,6 +476,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   // said once at start (review U5): without NOEMA_PACKS_URL, a check of a published course's tool task is refused
   // (input.constraint, rule tool.published, reason no-source); only a learner's own local pack can be checked
   if (packsUnread) tracer.log('warn', 'noema.api.tool_tasks', { 'error.type': 'packs_url_unset' });
+  if (runnerUnset) tracer.log('info', 'noema.api.code_runner', { 'error.type': 'runner_url_unset' });
   const limit = Number(env.NOEMA_RATE_LIMIT ?? '600');
   const limiter =
     parts.limiter ?? memoryRateLimiter({ name: 'person', limit: Number.isFinite(limit) && limit > 0 ? limit : 600, windowSec: 60 }, now);

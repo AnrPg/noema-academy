@@ -133,3 +133,95 @@ jobs:
             echo "push failed (attempt $i), retrying in $((i * 10))s"; sleep $((i * 10))
           done
           exit 1
+
+  # The noema-run-<lang> images of the server runner (cloud/runner/README.md, docs/adr/072): built when something under
+  # cloud/runner/images/ (or their test) changed in this push, on every v* tag and on a manual run. Each is tested under
+  # gVisor (tools/runner_images_test.sh) before it is pushed. Tags: main-<UTC timestamp> and <VERSION>-main on main;
+  # release-<UTC timestamp> and <VERSION> on a v* tag. VERSION (cloud/runner/images/VERSION) is the image contract's
+  # version, the runner's RUNNER_IMAGE_TAG (src/contracts/code-runner.ts).
+  runner-changes:
+    name: runner images · changed?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.changes.outputs.build }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Changes under cloud/runner/images/
+        id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" != push ] || [ "${GITHUB_REF_TYPE}" = tag ] || [ -z "${BEFORE}" ] || [ "${BEFORE}" = 0000000000000000000000000000000000000000 ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # the commit before the push may be gone (a force push): then build
+          if ! git fetch --no-tags --depth=1 origin "${BEFORE}"; then echo "build=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git diff --name-only "${BEFORE}" "${GITHUB_SHA}" -- cloud/runner/images tools/runner_images_test.sh | grep -q .; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  runner:
+    name: noema-run-${{ matrix.lang }}
+    needs: [verify, runner-changes]
+    if: needs.runner-changes.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [go, rust, java, c-cpp, ruby, php, bash, r]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tag
+        id: tag
+        run: |
+          ts=$(date -u +%Y%m%d%H%M%S)
+          version=$(tr -d ' \n' < cloud/runner/images/VERSION)
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/noema-run-${{ matrix.lang }}"
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then tags="${image}:release-${ts} ${image}:${version}"; else tags="${image}:main-${ts} ${image}:${version}-main"; fi
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
+          { echo "list<<EOF"; for t in ${tags}; do echo "$t"; done; echo "noema-run-${{ matrix.lang }}:ci"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: cloud/runner/images
+          file: cloud/runner/images/${{ matrix.lang }}/Dockerfile
+          load: true
+          tags: ${{ steps.tag.outputs.list }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=run-${{ matrix.lang }}
+          cache-to: type=gha,mode=max,scope=run-${{ matrix.lang }}
+      # the cluster runs these images under gVisor: so does the test (runsc as a Docker runtime)
+      - name: gVisor
+        run: |
+          arch=$(uname -m)
+          url="https://storage.googleapis.com/gvisor/releases/release/latest/${arch}"
+          curl -fsSLO "${url}/runsc" -O "${url}/runsc.sha512"
+          sha512sum -c runsc.sha512
+          sudo install -m 0755 runsc /usr/local/bin/runsc
+          sudo /usr/local/bin/runsc install
+          sudo systemctl reload docker || sudo systemctl restart docker
+          docker info --format '{{json .Runtimes}}'
+      - name: Test (hello, stdin, compile error, runtime error, args) under gVisor
+        run: NOEMA_RUN_NO_BUILD=1 NOEMA_RUN_TAG=ci tools/runner_images_test.sh ${{ matrix.lang }}
+      # ghcr.io now and then answers "unknown blob" mid-push: try again
+      - name: Push
+        run: |
+          for t in ${{ steps.tag.outputs.tags }}; do
+            ok=
+            for i in 1 2 3 4 5; do
+              docker push "$t" && { ok=1; break; }
+              echo "push of $t failed (attempt $i), retrying in $((i * 10))s"; sleep $((i * 10))
+            done
+            [ -n "$ok" ] || exit 1
+          done

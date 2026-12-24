@@ -1,0 +1,19 @@
+# the run pods (labels app.kubernetes.io/part-of=noema-runner and noema.run/id, set by the runner): no ingress and no
+# egress at all, not even DNS. Logs, exec and attach go through the kubelet, not the pod network.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: noema-runner-runs
+  labels:
+    app.kubernetes.io/name: noema-runner
+    app.kubernetes.io/component: runs
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: noema-runner
+    matchExpressions:
+      - key: noema.run/id
+        operator: Exists
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []

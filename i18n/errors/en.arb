@@ -584,6 +584,11 @@
   "@err.img.url_scheme": {
     "description": "Picture service (/api/img, /api/file): why a web picture or document could not be fetched; shown in the “Create with Claude” log and the import log. Lower-case on purpose (it follows “Could not download the picture: ”). Claude gave an address that is not a web address."
   },
+  "err.runner.unavailable": "Programs in {language} run on our code server, which cannot be reached right now. Try again in a moment.",
+  "@err.runner.unavailable": {
+    "description": "Coding activities and the code workshop: the learner pressed Run for a language that runs on our server (Go, Rust, Java, C/C++ …), and the server runner is not set up or does not answer. {language} is the language's technical name (go, rust, java …), as written.",
+    "placeholders": { "language": { "type": "String", "example": "go" } }
+  },
   "err.ui.selftest.step.signIn": "Signed in, token refresh",
   "@err.ui.selftest.step.signIn": {
     "description": "Self-check of the cloud connection (Me › Cloud): the name of one check in the list. Short."

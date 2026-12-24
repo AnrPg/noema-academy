@@ -1,0 +1,6 @@
+# the runner's egress to the Kubernetes API on a Cilium cluster: Cilium gives the API server the reserved identity
+# kube-apiserver, which a plain NetworkPolicy (ipBlock) does not select; this CiliumNetworkPolicy does.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - ciliumnetworkpolicy.yaml

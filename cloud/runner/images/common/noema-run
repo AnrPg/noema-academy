@@ -1,0 +1,295 @@
+#!/bin/sh
+# noema-run: the entry of every noema-run-<lang> image (cloud/runner/README.md, docs/adr/072). POSIX sh only (dash, busybox
+# ash): no bash, no jq.
+#
+#   /in (read-only)  the job's files, plus three optional control files that are not copied:
+#                      .entry  the main file, a relative path (default per language, below)
+#                      .stdin  the program's standard input (default /dev/null)
+#                      .args   the program's arguments: a JSON array of strings, e.g. ["-n","3"]
+#   /work            the copy the program sees and runs in (its current directory)
+#   /tmp             compiler output and temporary files (must allow exec: the binaries run from here)
+#
+# stdout and stderr of the compiler and of the program pass through untouched. The LAST thing written to stderr is a
+# newline and then exactly one line
+#   NOEMA-RESULT {"phase":"compile"|"run","exitCode":N,"compileMs":N,"runMs":N}
+# so the program's own stderr is everything before the last "\nNOEMA-RESULT " (strip that newline too). A failed compile
+# ends there (phase "compile", the compiler's exit code); a job this entry refuses (bad .args, bad or missing main file)
+# ends in phase "compile" with exit code 125 and one "noema-run: ..." line. The process's own exit code is exitCode.
+#
+# Environment (set by the image, or by the runner for a pod):
+#   NOEMA_LANG                 go | rust | java | c-cpp | ruby | php | bash | r (the image sets it); the last four have no
+#                              compile step (compileMs 0, a syntax error is the run's own error)
+#   NOEMA_IN, NOEMA_WORK       default /in, /work
+#   NOEMA_BUILD_DIR            default $TMPDIR/noema-build (TMPDIR default /tmp)
+#   NOEMA_COMPILE_TIMEOUT_S    optional: kill the compiler after N s (exit code 137)
+#   NOEMA_RUN_TIMEOUT_S        optional: kill the program after N s (exit code 137)
+#   NOEMA_JAVA_OPTS            JVM options for the run (default below)
+set -u
+umask 022
+
+IN=${NOEMA_IN:-/in}
+WORK=${NOEMA_WORK:-/work}
+TMPDIR=${TMPDIR:-/tmp}
+BUILD=${NOEMA_BUILD_DIR:-$TMPDIR/noema-build}
+LANG_ID=${NOEMA_LANG:-}
+export TMPDIR
+
+compile_ms=0
+run_ms=0
+
+# milliseconds since some fixed point: GNU date has %N; busybox date does not, then /proc/uptime (10 ms steps)
+now_ms() {
+  t=$(date +%s%N 2>/dev/null)
+  case $t in
+    ''|*[!0-9]*) ;;
+    *) if [ ${#t} -ge 16 ]; then echo $((t / 1000000)); return; fi ;;
+  esac
+  read -r up _ </proc/uptime
+  s=${up%%.*}
+  f=${up#*.}
+  [ "$f" = "$up" ] && f=0
+  f=$(printf '%s' "$f" | cut -c1-2)
+  while [ ${#f} -lt 2 ]; do f=${f}0; done
+  f=${f#0}
+  echo $((s * 1000 + ${f:-0} * 10))
+}
+
+result() {
+  printf '\nNOEMA-RESULT {"phase":"%s","exitCode":%d,"compileMs":%d,"runMs":%d}\n' "$1" "$2" "$compile_ms" "$run_ms" >&2
+  exit "$2"
+}
+
+refuse() {
+  printf 'noema-run: %s\n' "$1" >&2
+  result compile 125
+}
+
+# run "$@" with the optional timeout of $1 (seconds); prints nothing itself, returns the command's status
+with_timeout() {
+  limit=$1
+  shift
+  case $limit in
+    ''|0) "$@" ;;
+    *[!0-9]*) "$@" ;;
+    *) timeout -s KILL "$limit" "$@" ;;
+  esac
+}
+
+# quote a file list for an @argfile of gcc/g++/javac: one "quoted" name per line, \ and " escaped
+argfile_quote() {
+  sed -e 's/[\\"]/\\&/g' -e 's/.*/"&"/'
+}
+
+# ---- the job's files ------------------------------------------------------------------------------------------------
+[ -n "$LANG_ID" ] || refuse 'NOEMA_LANG is not set (the image sets it)'
+[ -d "$IN" ] || refuse "no $IN directory"
+mkdir -p "$WORK" "$BUILD" 2>/dev/null || refuse "cannot create $WORK or $BUILD"
+[ -w "$WORK" ] || refuse "$WORK is not writable"
+[ -w "$BUILD" ] || refuse "$BUILD is not writable"
+
+# copy /in to /work: dereference links (a Kubernetes ConfigMap volume is links into ..data), skip the control files and
+# the ConfigMap's own "..data" / "..<timestamp>" entries
+for p in "$IN"/* "$IN"/.[!.]* "$IN"/..?*; do
+  [ -e "$p" ] || continue
+  n=${p##*/}
+  case $n in
+    .stdin|.args|.entry|..*) continue ;;
+  esac
+  cp -RL "$p" "$WORK/" || refuse "cannot copy $n to $WORK"
+done
+
+# ---- the main file --------------------------------------------------------------------------------------------------
+entry=
+if [ -f "$IN/.entry" ]; then
+  entry=$(head -n 1 "$IN/.entry" | tr -d '\r')
+  case $entry in
+    '') refuse '.entry is empty' ;;
+    /*|../*|*/../*|*/..|..) refuse '.entry must be a relative path inside the job' ;;
+    *[!A-Za-z0-9._/+-]*) refuse '.entry may use only letters, digits and . _ / + -' ;;
+  esac
+  [ -f "$WORK/$entry" ] || refuse ".entry names $entry, which is not among the job's files"
+fi
+
+case $LANG_ID in
+  go) : "${entry:=main.go}" ;;
+  rust) : "${entry:=main.rs}" ;;
+  java) : "${entry:=Main.java}" ;;
+  ruby) : "${entry:=main.rb}" ;;
+  php) : "${entry:=main.php}" ;;
+  bash) : "${entry:=main.sh}" ;;
+  r) : "${entry:=main.R}" ;;
+  c-cpp)
+    if [ -z "$entry" ]; then
+      if [ -f "$WORK/main.cpp" ]; then entry=main.cpp; else entry=main.c; fi
+    fi
+    ;;
+  *) refuse "unknown NOEMA_LANG $LANG_ID" ;;
+esac
+[ -f "$WORK/$entry" ] || refuse "the main file $entry is missing"
+case $entry in
+  */*) entry_dir=${entry%/*} ;;
+  *) entry_dir=. ;;
+esac
+entry_base=${entry##*/}
+
+# ---- stdin and args -------------------------------------------------------------------------------------------------
+stdin_file=/dev/null
+[ -f "$IN/.stdin" ] && stdin_file=$IN/.stdin
+
+set --
+if [ -f "$IN/.args" ]; then
+  size=$(wc -c <"$IN/.args" | tr -d ' ')
+  [ "$size" -le 65536 ] || refuse '.args is larger than 64 KB'
+  # a NUL byte cannot be an argument, and awk would read it differently in each implementation
+  [ "$(tr -d '\000' <"$IN/.args" | wc -c | tr -d ' ')" = "$size" ] || refuse '.args contains a NUL byte'
+  # JSON array of strings -> shell words in single quotes; anything else is refused. Bytes (LC_ALL=C): UTF-8 passes as is.
+  LC_ALL=C awk '
+    function bad(msg) { printf "%s", msg > "/dev/stderr"; failed = 1; exit 1 }
+    function ws() { while (i <= L && index(" \t\r\n", substr(s, i, 1)) > 0) i++ }
+    function hexval(h,   k, d, v) {
+      v = 0
+      for (k = 1; k <= 4; k++) {
+        d = index("0123456789abcdef", tolower(substr(h, k, 1)))
+        if (d == 0) bad("bad \\u escape in .args")
+        v = v * 16 + d - 1
+      }
+      return v
+    }
+    { s = (NR == 1) ? $0 : s "\n" $0 }
+    END {
+      if (failed) exit 1
+      for (k = 1; k < 32; k++) ctl = ctl sprintf("%c", k)
+      L = length(s); i = 1; n = 0; out = ""
+      ws()
+      if (i > L) { exit 0 }
+      if (substr(s, i, 1) != "[") bad(".args must be a JSON array of strings")
+      i++; ws()
+      if (substr(s, i, 1) == "]") { i++ }
+      else {
+        for (;;) {
+          ws()
+          if (substr(s, i, 1) != "\"") bad("every element of .args must be a string")
+          i++; v = ""
+          for (;;) {
+            if (i > L) bad("an unterminated string in .args")
+            c = substr(s, i, 1)
+            if (c == "\"") { i++; break }
+            if (c == "\\") {
+              e = substr(s, i + 1, 1); i += 2
+              if (e == "\"") v = v "\""
+              else if (e == "\\") v = v "\\"
+              else if (e == "/") v = v "/"
+              else if (e == "b") v = v sprintf("%c", 8)
+              else if (e == "f") v = v sprintf("%c", 12)
+              else if (e == "n") v = v sprintf("%c", 10)
+              else if (e == "r") v = v sprintf("%c", 13)
+              else if (e == "t") v = v sprintf("%c", 9)
+              else if (e == "u") {
+                code = hexval(substr(s, i, 4)); i += 4
+                if (code < 1 || code > 127) bad("\\u escapes in .args may stand only for ASCII 1-127; write other characters as UTF-8")
+                if (code == 39) v = v "'\''\\'\'''\''"; else v = v sprintf("%c", code)
+              }
+              else bad("a bad escape in .args")
+              continue
+            }
+            if (index(ctl, c) > 0) bad("a raw control character in a string of .args")
+            if (c == "'\''") v = v "'\''\\'\'''\''"; else v = v c
+            i++
+          }
+          n++
+          if (n > 4096) bad(".args has more than 4096 arguments")
+          out = out (n > 1 ? " " : "") "'\''" v "'\''"
+          ws()
+          c = substr(s, i, 1)
+          if (c == ",") { i++; continue }
+          if (c == "]") { i++; break }
+          bad(".args: expected , or ] after a string")
+        }
+      }
+      ws()
+      if (i <= L) bad(".args: characters after the array")
+      printf "%s", out
+    }' "$IN/.args" >"$BUILD/args.sh" 2>"$BUILD/args.err" || refuse "$(cat "$BUILD/args.err" 2>/dev/null)"
+  words=$(cat "$BUILD/args.sh")
+  eval "set -- $words"
+fi
+
+# ---- compile --------------------------------------------------------------------------------------------------------
+bin=$BUILD/prog
+compile_status=0
+t0=$(now_ms)
+cd "$WORK" || refuse "cannot enter $WORK"
+case $LANG_ID in
+  go)
+    # a module is needed to build a directory; a job without go.mod gets a minimal one (std only: GOPROXY=off)
+    [ -f "$WORK/go.mod" ] || printf 'module main\n\ngo %s\n' "$(go env GOVERSION | sed -e 's/^go//' -e 's/^\([0-9]*\.[0-9]*\).*/\1/')" >"$WORK/go.mod"
+    with_timeout "${NOEMA_COMPILE_TIMEOUT_S:-}" go build -o "$bin" "./$entry_dir" </dev/null
+    compile_status=$?
+    ;;
+  rust)
+    # std only: no Cargo, no crates
+    with_timeout "${NOEMA_COMPILE_TIMEOUT_S:-}" rustc -O --edition 2024 --crate-name main -o "$bin" "$entry" </dev/null
+    compile_status=$?
+    ;;
+  java)
+    find . -name '*.java' -type f | sort | argfile_quote >"$BUILD/sources"
+    mkdir -p "$BUILD/classes"
+    # javac itself, started as "java -m" so that the image's AOT cache (NOEMA_JAVAC_AOT) applies: same options as its
+    # training run in java/Dockerfile
+    aot=
+    [ -n "${NOEMA_JAVAC_AOT:-}" ] && [ -r "$NOEMA_JAVAC_AOT" ] && aot=-XX:AOTCache=$NOEMA_JAVAC_AOT
+    # shellcheck disable=SC2086 # $aot is empty or one option
+    with_timeout "${NOEMA_COMPILE_TIMEOUT_S:-}" java $aot -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:-UsePerfData \
+      -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -d "$BUILD/classes" "@$BUILD/sources" </dev/null
+    compile_status=$?
+    pkg=$(sed -n 's/^[[:space:]]*package[[:space:]]\{1,\}\([A-Za-z0-9_.]\{1,\}\)[[:space:]]*;.*/\1/p' "$entry" | head -n 1)
+    cls=${entry_base%.java}
+    [ -n "$pkg" ] && cls=$pkg.$cls
+    ;;
+  c-cpp)
+    case $entry_base in
+      *.c)
+        find "$entry_dir" -maxdepth 1 -name '*.c' -type f | sort | argfile_quote >"$BUILD/sources"
+        with_timeout "${NOEMA_COMPILE_TIMEOUT_S:-}" gcc -O2 -o "$bin" "@$BUILD/sources" -lm </dev/null
+        compile_status=$?
+        ;;
+      *.cpp|*.cc|*.cxx)
+        find "$entry_dir" -maxdepth 1 \( -name '*.cpp' -o -name '*.cc' -o -name '*.cxx' \) -type f | sort | argfile_quote >"$BUILD/sources"
+        with_timeout "${NOEMA_COMPILE_TIMEOUT_S:-}" g++ -O2 -std=c++20 -o "$bin" "@$BUILD/sources" -lm </dev/null
+        compile_status=$?
+        ;;
+      *) refuse "the main file $entry is neither .c nor .cpp/.cc/.cxx" ;;
+    esac
+    ;;
+  *) ;;
+esac
+t1=$(now_ms)
+compile_ms=$((t1 - t0))
+case $LANG_ID in ruby|php|bash|r) compile_ms=0 ;; esac
+[ "$compile_status" -eq 0 ] || result compile "$compile_status"
+
+# ---- run ------------------------------------------------------------------------------------------------------------
+t0=$(now_ms)
+case $LANG_ID in
+  java)
+    # shellcheck disable=SC2086 # NOEMA_JAVA_OPTS is a list of options
+    with_timeout "${NOEMA_RUN_TIMEOUT_S:-}" java ${NOEMA_JAVA_OPTS:--XX:+UseSerialGC -XX:-UsePerfData -XX:MaxRAMPercentage=60 -Xss8m} \
+      -cp "$BUILD/classes" "$cls" "$@" <"$stdin_file"
+    run_status=$?
+    ;;
+  ruby|php|bash)
+    with_timeout "${NOEMA_RUN_TIMEOUT_S:-}" "$LANG_ID" "$entry" "$@" <"$stdin_file"
+    run_status=$?
+    ;;
+  r)
+    with_timeout "${NOEMA_RUN_TIMEOUT_S:-}" Rscript --no-save --no-restore "$entry" "$@" <"$stdin_file"
+    run_status=$?
+    ;;
+  *)
+    with_timeout "${NOEMA_RUN_TIMEOUT_S:-}" "$bin" "$@" <"$stdin_file"
+    run_status=$?
+    ;;
+esac
+t1=$(now_ms)
+run_ms=$((t1 - t0))
+result run "$run_status"
