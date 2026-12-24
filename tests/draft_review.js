@@ -58,7 +58,19 @@ const ok = (cond, what) => {
   const pedagogy = memoryPedagogyTx(memoryPedagogyCatalog(), outbox);
   const reader = catalogReader();
   handlePedagogyOperations(bus, { transact: pedagogy, now: clock, newId }, reader);
-  handlePlanDraftOperations(bus, handleLessonPlanOperations(bus, { transact: store.transact, catalog: pedagogy, reader, now: clock, newId }));
+  // S1-01: the catalogue is never read inside a tenancy unit of work (each would hold a connection of the pool while
+  // waiting for another, and a few calls at a time would starve it)
+  let inside = 0;
+  let nested = 0;
+  const tracked = (person, work) => {
+    inside++;
+    return store.transact(person, work).finally(() => inside--);
+  };
+  const outside = uow => work => {
+    if (inside > 0) nested++;
+    return uow(work);
+  };
+  handlePlanDraftOperations(bus, handleLessonPlanOperations(bus, { transact: tracked, catalog: outside(pedagogy), reader, now: clock, newId }));
 
   let k = 0;
   const as = (id, kind) => ({ principal: { id, kind, scopes: PERSON_SCOPES }, correlationId: `corr-${id}-${++k}` });
@@ -187,6 +199,7 @@ const ok = (cond, what) => {
   const own = await call('plan.create_lesson_plan', { tenantId, classId, title: 'Mine', minutes: 10 }, 't');
   ok(code(await call('plan.get_draft', { tenantId, planId: own.value.data.id }, 't')) === 'state.not_found', 'a person’s own plan is no AI draft');
 
+  ok(nested === 0, `no catalogue unit of work opens inside a tenancy one (S1-01): ${nested}`);
   console.log(`draft_review: ${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })().catch(e => {

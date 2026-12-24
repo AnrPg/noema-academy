@@ -46,7 +46,23 @@ const ok = (cond, what) => {
   handleTenancyOperations(bus, deps);
   handleAuditOperations(bus, deps);
   handlePedagogyOperations(bus, { transact: memoryPedagogyTx(catalog, outbox), now: clock, newId });
-  handlePolicyOperations(bus, { ...deps, catalog: memoryPedagogyTx(catalog, outbox) });
+  // S1-01: the catalogue is never read inside a tenancy unit of work (each would hold a connection of the pool while
+  // waiting for another, and a few calls at a time would starve it)
+  let inside = 0;
+  let nested = 0;
+  const tracked = (person, work) => {
+    inside++;
+    return store.transact(person, work).finally(() => inside--);
+  };
+  const cat = memoryPedagogyTx(catalog, outbox);
+  handlePolicyOperations(bus, {
+    ...deps,
+    transact: tracked,
+    catalog: work => {
+      if (inside > 0) nested++;
+      return cat(work);
+    },
+  });
   const SC = [
     'org:read',
     'org:write',
@@ -321,6 +337,7 @@ const ok = (cond, what) => {
     'switched on: the bindings and policies are kept',
   );
 
+  ok(nested === 0, `no catalogue unit of work opens inside a tenancy one (S1-01): ${nested}`);
   console.log(fails ? `❌ pedagogy_policy: ${fails} failed, ${passes} passed` : `✅ pedagogy_policy: all ${passes} passed`);
   process.exit(fails ? 1 : 0);
 })().catch(e => {

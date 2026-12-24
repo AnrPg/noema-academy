@@ -97,6 +97,8 @@ export interface ApiEnv {
   readonly NOEMA_RATE_LIMIT?: string;
   /** postgres://… the server's database (schema inst, cloud/sql/institutions); none: jobs live in memory */
   readonly NOEMA_DATABASE_URL?: string;
+  /** how many connections the API keeps to it at most (default 5) */
+  readonly NOEMA_DATABASE_POOL_MAX?: string;
   /** the Web Push (VAPID) public key, base64url; unset: comm.get_push_key answers that push is not available */
   readonly NOEMA_VAPID_PUBLIC_KEY?: string;
   /** Supabase Storage as the server reaches it (inside the cluster); unset: no parts can be sent with a submission */
@@ -245,7 +247,14 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   const newId = parts.newId ?? ((): string => crypto.randomUUID());
   const registry = parts.registry ?? defaultRegistry();
   const version = env.NOEMA_API_VERSION ?? '0.0.0';
-  const db = !parts.jobs && env.NOEMA_DATABASE_URL ? pgClient(env.NOEMA_DATABASE_URL, { application: 'noema-api' }) : null;
+  const poolMax = Number(env.NOEMA_DATABASE_POOL_MAX);
+  const db =
+    !parts.jobs && env.NOEMA_DATABASE_URL
+      ? pgClient(env.NOEMA_DATABASE_URL, {
+          application: 'noema-api',
+          ...(Number.isInteger(poolMax) && poolMax > 0 ? { max: poolMax } : {}),
+        })
+      : null;
   const jobs = parts.jobs ?? (db ? pgJobStore(db) : memoryJobStore());
   const outbox = parts.outbox ?? (db ? pgOutbox(db) : memoryOutbox(now));
   // ready: not draining, and the database and its queue answer (S1-24; the answer is kept 5 s, so probes cost little)
@@ -353,7 +362,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // virtual learners and private training suggestions (docs/adr/062, 063)
     handleTrainingOperations(own, { transact: tenancy, now, newId, engines: teachingEngines() });
     // pedagogy at run time with the teacher, and a teacher's private predictions (docs/adr/064)
-    handlePolicyOperations(own, { transact: tenancy, catalog: pedagogy, now, newId });
+    handlePolicyOperations(own, { transact: tenancy, catalog: pedagogy, reader: catalog, now, newId });
     handlePredictionOperations(own, { transact: tenancy, now, newId });
     // a tool task checked in the learner's own account (docs/adr/057): the tools' own hosts only (a learner's workspace or stack
     // must be of the vendor's domains and resolve to a public address: pinnedFetch), no redirect, the key for that call only;

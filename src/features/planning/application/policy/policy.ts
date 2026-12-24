@@ -1,7 +1,8 @@
 /**
  * Pedagogy at run time on the operation bus (plan LX-PED, docs/adr/027, docs/adr/064): pedagogy.list_bindings,
  * pedagogy.get_coverage, pedagogy.save_binding, pedagogy.publish_policy, pedagogy.preview_plan and
- * pedagogy.explain_decision, in the caller's tenancy unit of work; the catalogue is read in its own (docs/adr/055).
+ * pedagogy.explain_decision, in the caller's tenancy unit of work; the catalogue is read in its own, before that one opens
+ * (docs/adr/055; never a catalogue transaction inside a tenancy one: phase-3 review S1-01).
  *
  *  · A tenant runs on the catalogue's bindings with the priorities of «noema self-study» (LX-PED0) until its managers save
  *    their own; publishing freezes the draft as name@version, checked against a release of the catalogue, never changed.
@@ -27,7 +28,8 @@ import type { PedagogyUnitOfWork } from '../../../../ports/pedagogy.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../../ports/tenancy.ts';
 import { audited } from '../../../identity/application/access.ts';
 import type { CallContext, OperationBus } from '../../../platform/application/operation-bus.ts';
-import { indexRelease, type CatalogIndex } from '../../../pedagogy/domain/catalog.ts';
+import { catalogReader, type CatalogReader } from '../../../pedagogy/application/catalog.ts';
+import type { CatalogIndex } from '../../../pedagogy/domain/catalog.ts';
 import { mayChangePolicy, mayPreview, mayReadPolicy, type PolicyRefusal } from '../../domain/policy/access.ts';
 import {
   bindingProblem,
@@ -46,6 +48,8 @@ export interface PolicyDeps {
   readonly transact: TenancyUnitOfWork;
   /** the pedagogy catalogue's store (read only here) */
   readonly catalog: PedagogyUnitOfWork;
+  /** the releases indexed once (shared with the catalogue's and the plans' operations; default: this feature's own) */
+  readonly reader?: CatalogReader;
   readonly now: () => number;
   readonly newId: () => string;
 }
@@ -80,24 +84,39 @@ interface Which {
   readonly release?: string;
 }
 type PlanCall = Which & PlanInput & { readonly plan?: string };
+/** the releases a read needs, read before its unit of work: the one named (or the newest) and a published policy's own */
+interface ReadCatalogue {
+  readonly named: CatalogIndex | NoemaError;
+  readonly own?: CatalogIndex | NoemaError;
+}
 
 export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
-  const indexes = new Map<string, CatalogIndex>();
-  /** a release of the catalogue, indexed once (the newest unless one is named) */
-  const release = (version: string | undefined): Promise<CatalogIndex | NoemaError> =>
+  const reader = d.reader ?? catalogReader();
+  /*
+   * A release of the catalogue (the newest unless one is named), read before a call's unit of work opens and never inside
+   * it: a catalogue transaction inside a tenancy one holds a second connection of the pool, and a few such calls at a
+   * time take every connection and wait for ever (phase-3 review S1-01).
+   */
+  const releases = (versions: readonly (string | undefined)[]): Promise<(CatalogIndex | NoemaError)[]> =>
     d.catalog(async tx => {
-      const list = await tx.catalog.releases();
-      const info = version === undefined ? list[list.length - 1] : list.find(r => r.version === version);
-      if (!info)
-        return notFound('pedagogy_release', version === undefined ? 'no pedagogy catalogue is imported yet' : `no release ${version}`);
-      const had = indexes.get(info.version);
-      if (had && had.hash === info.hash) return had;
-      const body = await tx.catalog.release(info.version);
-      if (!body) return notFound('pedagogy_release', `no release ${info.version}`);
-      const i = indexRelease(body, info.hash);
-      indexes.set(info.version, i);
-      return i;
+      const out: (CatalogIndex | NoemaError)[] = [];
+      for (const v of versions) out.push(await reader.open(tx, v));
+      return out;
     });
+  const release = async (version: string | undefined): Promise<CatalogIndex | NoemaError> =>
+    (await releases([version]))[0] ?? notFound('pedagogy_release', 'no pedagogy catalogue is imported yet');
+  /** what a read needs of the catalogue: the release named (or the newest), and a published policy's own release */
+  const forReading = async (ctx: CallContext, w: Which): Promise<ReadCatalogue> => {
+    const own =
+      w.release === undefined && w.policy !== undefined && w.policy !== SELF_STUDY_POLICY_ID
+        ? await d.transact(ctx.principal.id, async tx => (await tx.policy.policies(w.tenantId)).find(x => x.id === w.policy)?.release)
+        : undefined;
+    const [named, kept] = await releases(own !== undefined ? [w.release, own] : [w.release]);
+    return {
+      named: named ?? notFound('pedagogy_release', 'no pedagogy catalogue is imported yet'),
+      ...(own !== undefined && kept ? { own: kept } : {}),
+    };
+  };
 
   const denied = (tx: TenancyTx, ctx: CallContext, now: number, tenantId: string, action: string, target: string | null, reason: string) =>
     tx.audit.append({ tenantId, action, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null }, now);
@@ -137,24 +156,27 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
   };
 
   /** read: the gate, the release (a published policy's own unless one is named), the bindings */
-  const reading = async (tx: TenancyTx, ctx: CallContext, action: string, w: Which, may: typeof mayReadPolicy) => {
+  const reading = async (tx: TenancyTx, ctx: CallContext, action: string, w: Which, may: typeof mayReadPolicy, cat: ReadCatalogue) => {
     const no = await gate(tx, ctx, d.now(), action, w.tenantId, may);
     if (no) return no;
-    let i = await release(w.release);
+    let i = cat.named;
     if (i instanceof NoemaError) return i;
     const b = await bindingsOf(tx, i, w);
     if (b instanceof NoemaError) return b;
     if (w.release === undefined && b.release !== undefined && b.release !== i.release.version) {
-      const own = await release(b.release);
+      // the policy's own release, read before this unit of work (a policy never changes: it is the one read then)
+      const own = cat.own;
       if (own instanceof NoemaError) return own;
+      if (own?.release.version !== b.release) return notFound('pedagogy_release', `no release ${b.release}`);
       i = own;
     }
     return { i, ...b };
   };
 
-  bus.handle('pedagogy.list_bindings', async (input: Which, ctx) =>
-    d.transact(ctx.principal.id, async tx => {
-      const r = await reading(tx, ctx, 'pedagogy.list_bindings', input, mayReadPolicy);
+  bus.handle('pedagogy.list_bindings', async (input: Which, ctx) => {
+    const cat = await forReading(ctx, input);
+    return d.transact(ctx.principal.id, async tx => {
+      const r = await reading(tx, ctx, 'pedagogy.list_bindings', input, mayReadPolicy, cat);
       if (r instanceof NoemaError) return err(r);
       const published = await tx.policy.policies(input.tenantId);
       return ok({
@@ -166,12 +188,13 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
           published: published.map(policyBrief),
         },
       });
-    }),
-  );
+    });
+  });
 
-  bus.handle('pedagogy.get_coverage', async (input: Which & { axis?: string }, ctx) =>
-    d.transact(ctx.principal.id, async tx => {
-      const r = await reading(tx, ctx, 'pedagogy.get_coverage', input, mayReadPolicy);
+  bus.handle('pedagogy.get_coverage', async (input: Which & { axis?: string }, ctx) => {
+    const cat = await forReading(ctx, input);
+    return d.transact(ctx.principal.id, async tx => {
+      const r = await reading(tx, ctx, 'pedagogy.get_coverage', input, mayReadPolicy, cat);
       if (r instanceof NoemaError) return err(r);
       const c = lookupOf(r.i);
       const byTerm = new Map<string, PedagogyBinding>(r.bindings.map(b => [b.term, b]));
@@ -192,8 +215,8 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
         };
       });
       return ok({ data: { policy: r.id, release: r.i.release.version, counts, complete: (counts['pending'] ?? 0) === 0, terms } });
-    }),
-  );
+    });
+  });
 
   bus.handle(
     'pedagogy.save_binding',
@@ -322,8 +345,8 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
   });
 
   /** run the selector for a plan */
-  const decide = async (tx: TenancyTx, ctx: CallContext, action: string, input: PlanCall, may: typeof mayReadPolicy) => {
-    const r = await reading(tx, ctx, action, input, may);
+  const decide = async (tx: TenancyTx, ctx: CallContext, action: string, input: PlanCall, may: typeof mayReadPolicy, cat: ReadCatalogue) => {
+    const r = await reading(tx, ctx, action, input, may, cat);
     if (r instanceof NoemaError) return r;
     const c = lookupOf(r.i);
     const plan: PlanInput = {
@@ -336,9 +359,10 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
     return { policy: r.id, release: r.i.release.version, decision, kept: keepsTeacherChoices(plan, decision, c) };
   };
 
-  bus.handle('pedagogy.preview_plan', async (input: PlanCall, ctx) =>
-    d.transact(ctx.principal.id, async tx => {
-      const r = await decide(tx, ctx, 'pedagogy.preview_plan', input, mayPreview);
+  bus.handle('pedagogy.preview_plan', async (input: PlanCall, ctx) => {
+    const cat = await forReading(ctx, input);
+    return d.transact(ctx.principal.id, async tx => {
+      const r = await decide(tx, ctx, 'pedagogy.preview_plan', input, mayPreview, cat);
       if (r instanceof NoemaError) return err(r);
       return ok({
         data: {
@@ -349,13 +373,14 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
           teacherChoicesKept: r.kept,
         },
       });
-    }),
-  );
+    });
+  });
 
   bus.handle('pedagogy.explain_decision', async (input: PlanCall & { term?: string; rule?: string }, ctx) => {
     if ((input.term === undefined) === (input.rule === undefined)) return err(rule('about', 'ask about one term or one rule'));
+    const cat = await forReading(ctx, input);
     return d.transact(ctx.principal.id, async tx => {
-      const r = await decide(tx, ctx, 'pedagogy.explain_decision', input, mayReadPolicy);
+      const r = await decide(tx, ctx, 'pedagogy.explain_decision', input, mayReadPolicy, cat);
       if (r instanceof NoemaError) return err(r);
       const about = input.term !== undefined ? { term: input.term } : { rule: input.rule ?? '' };
       return ok({ data: { policy: r.policy, release: r.release, ...explain(r.decision, about) } });

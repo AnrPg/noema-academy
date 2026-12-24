@@ -59,6 +59,12 @@ import {
 import { suggestFromInsight } from '../domain/lesson/suggest.ts';
 import { applyTemplate, setAxis, templateOf, templatesOf } from '../domain/lesson/templates.ts';
 
+/** the releases of the catalogue a call on one plan reads: the plan's own and the newest (or why they are not there) */
+interface PlanCatalogue {
+  readonly at: CatalogIndex | NoemaError;
+  readonly latest: CatalogIndex | NoemaError;
+}
+
 export interface LessonPlanDeps {
   readonly transact: TenancyUnitOfWork;
   /** the pedagogy catalogue's unit of work (docs/adr/055) */
@@ -242,8 +248,33 @@ export interface PlanKit {
 
 export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps): PlanKit {
   const reader = d.reader ?? catalogReader();
-  const release = (version?: string): Promise<CatalogIndex | NoemaError> => d.catalog(tx => reader.open(tx, version));
+  /*
+   * The catalogue is read before a call's unit of work opens, never inside it: a catalogue transaction inside a tenancy
+   * one holds a second connection of the pool while the first waits, and a few such calls at a time take every
+   * connection and wait for ever (phase-3 review S1-01). One catalogue transaction reads every release a call needs.
+   */
+  const releases = (versions: readonly (string | undefined)[]): Promise<(CatalogIndex | NoemaError)[]> =>
+    d.catalog(async tx => {
+      const out: (CatalogIndex | NoemaError)[] = [];
+      for (const v of versions) out.push(await reader.open(tx, v));
+      return out;
+    });
+  const release = async (version?: string): Promise<CatalogIndex | NoemaError> =>
+    (await releases([version]))[0] ?? notFound('pedagogy_release');
   const newest = (): Promise<CatalogIndex | NoemaError> => release(undefined);
+  /** a plan's release and the newest, read before the plan's unit of work (a plan keeps its release for good) */
+  const forPlan = async (ctx: CallContext, tenantId: string, planId: string): Promise<PlanCatalogue> => {
+    const version = await d.transact(ctx.principal.id, async tx => {
+      const p = await tx.plans.plan(planId);
+      return p?.tenantId === tenantId ? p.release : undefined;
+    });
+    const [at, latest] = await releases([version, undefined]);
+    const none = notFound('pedagogy_release');
+    return { at: version === undefined ? none : (at ?? none), latest: latest ?? none };
+  };
+  /** the plan's own release from what was read before: the plan names it (a plan read later that names another: stale) */
+  const atRelease = (cat: PlanCatalogue, p: LessonPlan): CatalogIndex | NoemaError =>
+    cat.at instanceof NoemaError || cat.at.release.version === p.release ? cat.at : stale(p.id, p.revision);
 
   const event = (
     ctx: CallContext,
@@ -352,9 +383,10 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     const missing = ids.filter(id => !found.some(o => o.id === id));
     return missing.length ? rule('outcome_unknown', `no outcome ${missing.join(', ')}`, { outcomes: missing }) : null;
   };
-  const checkOf = async (tx: TenancyTx, p: LessonPlan): Promise<Finding[] | NoemaError> => {
-    const [i, latest] = await Promise.all([release(p.release), newest()]);
+  const checkOf = async (tx: TenancyTx, p: LessonPlan, cat: PlanCatalogue): Promise<Finding[] | NoemaError> => {
+    const i = atRelease(cat, p);
     if (i instanceof NoemaError) return i;
+    const latest = cat.latest;
     if (latest instanceof NoemaError) return latest;
     const outcomes = await tx.plans.outcomesById(p.tenantId, [...new Set([...p.outcomes, ...p.phases.flatMap(ph => ph.outcomes)])]);
     const template = p.pedagogy.template !== null ? templateOf(i.release, p.pedagogy.template) : undefined;
@@ -625,7 +657,8 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     const phases = phasesOf(input.phases ?? []);
     const dup = twiceNamed(phases);
     if (dup !== null) return err(rule('dimension_twice', `an item names ${dup} once`, { dimension: dup }));
-    const i = await release(input.release);
+    const [named, latest] = await releases([input.release, ...(how.check ? [undefined] : [])]);
+    const i = named ?? notFound('pedagogy_release');
     if (i instanceof NoemaError) return err(i);
     const pedagogy = how.pedagogy ? how.pedagogy(i) : { terms: {}, template: null, variants: [] };
     if (pedagogy instanceof NoemaError) return err(pedagogy);
@@ -677,7 +710,7 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       const e = event(ctx, how.event, p.id, p.tenantId, { planId: p.id, ...(p.classId !== null ? { classId: p.classId } : {}) });
       await tx.outbox.append([e]);
       const made = (await tx.plans.plan(p.id)) ?? p;
-      const findings = how.check ? await checkOf(tx, made) : [];
+      const findings = how.check ? await checkOf(tx, made, { at: i, latest: latest ?? notFound('pedagogy_release') }) : [];
       if (findings instanceof NoemaError) return err(findings);
       return ok({ plan: made, findings, events: [e.id] });
     });
@@ -767,11 +800,12 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     async (input: { tenantId: string; planId: string; revision: number; axis: AxisId; terms: readonly string[] }, ctx) => {
       const now = d.now();
       const terms = [...new Set(input.terms)];
+      const cat = await forPlan(ctx, input.tenantId, input.planId);
       return d.transact(ctx.principal.id, async tx => {
         const run = await editable(tx, ctx, now, 'plan.set_pedagogy', input);
         if ('error' in run) return err(run.error);
         const p = run.plan;
-        const i = await release(p.release);
+        const i = atRelease(cat, p);
         if (i instanceof NoemaError) return err(i);
         const template = p.pedagogy.template !== null ? templateOf(i.release, p.pedagogy.template) : undefined;
         const no = pedagogyProblems(i.release, template, p.pedagogy, input.axis, terms)[0];
@@ -793,11 +827,12 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
 
   bus.handle('plan.apply_template', async (input: { tenantId: string; planId: string; revision: number; templateId: string }, ctx) => {
     const now = d.now();
+    const cat = await forPlan(ctx, input.tenantId, input.planId);
     return d.transact(ctx.principal.id, async tx => {
       const run = await editable(tx, ctx, now, 'plan.apply_template', input);
       if ('error' in run) return err(run.error);
       const p = run.plan;
-      const i = await release(p.release);
+      const i = atRelease(cat, p);
       if (i instanceof NoemaError) return err(i);
       const t = templateOf(i.release, input.templateId);
       if (!t) return err(notFound('template', input.templateId));
@@ -824,12 +859,13 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       const reason = input.reason.trim();
       if (!reason) return err(rule('reason', 'a variant says why'));
       const terms = [...new Set(input.terms)];
+      const cat = await forPlan(ctx, input.tenantId, input.planId);
       return d.transact(ctx.principal.id, async tx => {
         const run = await editable(tx, ctx, now, 'plan.declare_variant', input);
         if ('error' in run) return err(run.error);
         const p = run.plan;
         if (p.pedagogy.template === null) return err(rule('no_template', 'a variant departs from a template: the plan follows none'));
-        const i = await release(p.release);
+        const i = atRelease(cat, p);
         if (i instanceof NoemaError) return err(i);
         const template = templateOf(i.release, p.pedagogy.template);
         if (!template?.rules.some(r => r.axis === input.axis))
@@ -888,20 +924,22 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     },
   );
 
-  bus.handle('plan.check_lesson_plan', async (input: { tenantId: string; planId: string }, ctx) =>
-    d.transact(ctx.principal.id, async tx => {
+  bus.handle('plan.check_lesson_plan', async (input: { tenantId: string; planId: string }, ctx) => {
+    const cat = await forPlan(ctx, input.tenantId, input.planId);
+    return d.transact(ctx.principal.id, async tx => {
       const g = await gate(tx, ctx, d.now(), 'plan.check_lesson_plan', input.tenantId, mayReadPlans, input.planId);
       if ('error' in g) return err(g.error);
       const p = await tx.plans.plan(input.planId);
       if (p?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
-      const findings = await checkOf(tx, p);
+      const findings = await checkOf(tx, p, cat);
       if (findings instanceof NoemaError) return err(findings);
       return ok({ data: { findings, publishable: p.status === 'draft' && !hasErrors(findings), revision: p.revision } });
-    }),
-  );
+    });
+  });
 
   bus.handle('plan.publish_lesson_plan', async (input: { tenantId: string; planId: string; revision: number }, ctx) => {
     const now = d.now();
+    const cat = await forPlan(ctx, input.tenantId, input.planId);
     return d.transact(ctx.principal.id, async tx => {
       // published again: the same event's id as the first time; it is written only once
       const e = event(
@@ -927,7 +965,7 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       const run = await editable(tx, ctx, now, 'plan.publish_lesson_plan', input);
       if ('error' in run) return err(run.error);
       const p = run.plan;
-      const findings = await checkOf(tx, p);
+      const findings = await checkOf(tx, p, cat);
       if (findings instanceof NoemaError) return err(findings);
       if (hasErrors(findings)) {
         const codes = [...new Set(findings.filter(f => f.severity === 'error').map(f => f.code))];
@@ -991,19 +1029,21 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
 
   return {
     make: makePlan,
-    forReview: (ctx, action, tenantId, planId) =>
-      d.transact(ctx.principal.id, async tx => {
+    forReview: async (ctx, action, tenantId, planId) => {
+      const cat = await forPlan(ctx, tenantId, planId);
+      return d.transact(ctx.principal.id, async tx => {
         const g = await gate(tx, ctx, d.now(), action, tenantId, mayReadPlans, planId);
         if ('error' in g) return err(g.error);
         const p = await tx.plans.plan(planId);
         if (p?.tenantId !== tenantId || !mayEditPlan(ctx.principal.id, g.m, p, await teaches(tx, tenantId, p.classId)))
           return err(notFound('lesson_plan', planId));
-        const findings = await checkOf(tx, p);
+        const findings = await checkOf(tx, p, cat);
         if (findings instanceof NoemaError) return err(findings);
         const pending =
           p.aiRef !== null ? (await tx.oversight.pending(tenantId)).filter(i => i.kind === 'review' && i.resultRef === p.aiRef) : [];
         return ok({ plan: p, findings, pending });
-      }),
+      });
+    },
     pedagogyError,
   };
 }
