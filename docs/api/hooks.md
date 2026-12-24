@@ -476,6 +476,8 @@ Input:
           "RefundRecorded",
           "RehearsalCompleted",
           "RehearsalStarted",
+          "RelationAdded",
+          "RelationRemoved",
           "RemediationStarted",
           "ReportPreviewed",
           "ReportRefreshed",
@@ -534,7 +536,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 206
+      "maxItems": 208
     },
     "description": {
       "type": "string",

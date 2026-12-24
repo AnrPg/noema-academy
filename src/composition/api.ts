@@ -12,6 +12,7 @@ import { handleJobOperations } from '../features/platform/application/jobs.ts';
 import { handleTenancyOperations } from '../features/org/application/tenancy.ts';
 import { handleOrgSettingsOperations } from '../features/org/application/settings.ts';
 import { handleAccessOperations } from '../features/identity/application/access.ts';
+import { handleMemberOperations } from '../features/identity/application/members.ts';
 import { handleAuditOperations, handleOversightOperations, oversightGuard } from '../features/compliance/application/audit.ts';
 import { handleDpaOperations } from '../features/compliance/application/dpa.ts';
 import { handleRetentionOperations } from '../features/compliance/application/retention.ts';
@@ -234,6 +235,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleOrgSettingsOperations(own, { transact: tenancy, now, newId });
     // roles, service principals and grants (I1-AUTHZ), in the same units of work
     handleAccessOperations(own, { transact: tenancy, now, newId });
+    // members, their roles, relations and names (S1-04, S3-02)
+    handleMemberOperations(own, { transact: tenancy, now, newId });
     // the audit log (X1-AUD)
     handleAuditOperations(own, { transact: tenancy, now });
     // the oversight queue for the screens (UI-2)

@@ -4,7 +4,7 @@ Generated from the operation registry. Do not edit.
 
 ## `enrol.accept_invitation`
 
-Join with an invitation’s code: the membership (when there is none) and the enrolment, in one go. The same invitation accepted again enrols once. A learner under the age of consent says so, and a guardian is asked next.
+Join with an invitation’s code: the membership (when there is none) and the enrolment, in one go. The same invitation accepted again enrols once. A learner under the age of consent says so, and a guardian is asked next. displayName is the name the person is shown by in the tenant (their own; iam.set_display_name changes it).
 
 | | |
 |---|---|
@@ -32,6 +32,12 @@ Input:
     },
     "underAge": {
       "type": "boolean"
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "\\S"
     }
   },
   "required": [

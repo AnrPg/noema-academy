@@ -121,6 +121,7 @@
 "audit_chain": 2,
 "consent_withdraw": 2,
 "erasure_saga": 2,
+"erasure_columns": 1,
 "invite_accept": 2,
 "classspace": 2,
 "share_contract": 2,

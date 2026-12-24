@@ -12,7 +12,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [enrol](enrol.md) | 6 |
 | [grade](grade.md) | 6 |
 | [hooks](hooks.md) | 4 |
-| [Identity and access](iam.md) | 10 |
+| [Identity and access](iam.md) | 19 |
 | [Jobs](jobs.md) | 3 |
 | [Learning](learn.md) | 27 |
 | [Content library](library.md) | 2 |

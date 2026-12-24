@@ -220,6 +220,15 @@ export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Objec
   'iam.create_service_principal': 'service_principal.manage',
   'iam.disable_service_principal': 'service_principal.manage',
   'iam.issue_grant': 'grant.issue',
+  // the people directory (S1-04): any member lists and names (the store answers only whom they may see); a manager
+  // changes roles, memberships and relations
+  'iam.list_members': 'tenant.read',
+  'iam.get_people': 'tenant.read',
+  'iam.list_relations': 'tenant.read',
+  'iam.set_member_role': 'member.manage',
+  'iam.remove_member': 'member.manage',
+  'iam.add_relation': 'relation.manage',
+  'iam.remove_relation': 'relation.manage',
   'audit.search': 'audit.read',
   'audit.verify_chain': 'audit.read',
   // the oversight queue: any member lists (managers all, anyone else their own); a manager decides
@@ -249,6 +258,9 @@ export const SELF_OPERATIONS: readonly string[] = Object.freeze([
   'iam.list_my_memberships',
   'iam.switch_membership',
   'iam.list_roles',
+  // the caller's own name in a tenant, and why the caller may or may not do something (S1-04)
+  'iam.set_display_name',
+  'iam.explain_access',
   'iam.record_consent',
   'iam.withdraw_consent',
   'iam.get_consents',

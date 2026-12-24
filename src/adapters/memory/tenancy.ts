@@ -80,6 +80,8 @@ interface Tables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
+  /** key: tenant|person — a member's own display name in the tenant (inst.memberships.display_name) */
+  names: Map<string, string>;
   active: Map<string, string>;
   relations: RelationTuple[];
   principals: Map<string, ServicePrincipal>;
@@ -144,6 +146,7 @@ const key = (tenant: string, person: string): string => `${tenant}|${person}`;
 const copy = (t: Tables): Tables => ({
   tenants: new Map(t.tenants),
   members: new Map(t.members),
+  names: new Map(t.names),
   active: new Map(t.active),
   relations: [...t.relations],
   principals: new Map(t.principals),
@@ -309,6 +312,40 @@ function accessFor(db: { t: Tables }, person: string): AccessStore {
   };
 }
 
+/** The classes of a tenant the person teaches (as inst.person_in_class with p_teacher, 028_iam.sql). */
+function taughtClasses(db: { t: Tables }, person: string, tenant: string): string[] {
+  const f = factsFor(db, person);
+  return [...db.t.spaces.values()].filter(c => c.tenantId === tenant && f.inClass(tenant, c.id, true)).map(c => c.id);
+}
+/** The members of a class: its creator and everyone enrolled in it now. */
+function classPeople(db: { t: Tables }, classId: string, teachersOnly = false): string[] {
+  const c = db.t.spaces.get(classId);
+  const enrolled = db.t.enrolments
+    .filter(e => e.classId === classId && e.until === null && (!teachersOnly || e.role === 'teacher'))
+    .map(e => e.personId);
+  return c ? [c.createdBy, ...enrolled] : enrolled;
+}
+/** Whom the person may see in a tenant (inst.visible_people, 028_iam.sql); empty for anyone not an active member. */
+export function visiblePeople(db: { t: Tables }, person: string, tenant: string): Set<string> {
+  const me = db.t.members.get(key(tenant, person));
+  if (!me || me.status !== 'active') return new Set();
+  if (me.roles.some(r => r === 'owner' || r === 'admin' || r === 'staff'))
+    return new Set([...db.t.members.values()].filter(m => m.tenantId === tenant).map(m => m.personId));
+  const out = new Set<string>([person]);
+  const rels = db.t.relations.filter(r => r.tenantId === tenant);
+  for (const r of rels) {
+    if (r.subjectId === person) out.add(r.objectId);
+    if (r.objectId === person) out.add(r.subjectId);
+  }
+  for (const c of taughtClasses(db, person, tenant)) for (const p of classPeople(db, c)) out.add(p);
+  const wards = rels.filter(r => r.subjectId === person && r.relation === 'guardian_of').map(r => r.objectId);
+  for (const who of [person, ...wards])
+    for (const e of db.t.enrolments)
+      if (e.tenantId === tenant && e.personId === who && e.until === null && e.classId)
+        for (const p of classPeople(db, e.classId, true)) out.add(p);
+  return out;
+}
+
 function storeFor(db: { t: Tables }, person: string): TenancyStore {
   const mine = (tenant: string): Membership | null => {
     const m = db.t.members.get(key(tenant, person));
@@ -362,6 +399,58 @@ function storeFor(db: { t: Tables }, person: string): TenancyStore {
       if (!mine(tenantId)) return Promise.reject(new Error(`no active membership in ${tenantId}`));
       db.t.active.set(person, tenantId);
       return Promise.resolve();
+    },
+    members(tenantId, o) {
+      const me = mine(tenantId);
+      if (!me) return Promise.resolve([]);
+      const wide = me.roles.some(r => r === 'owner' || r === 'admin' || r === 'staff');
+      const taught = new Set(taughtClasses(db, person, tenantId).flatMap(c => classPeople(db, c)));
+      const may = (who: string): boolean => wide || who === person || taught.has(who);
+      const after = o.after;
+      const list = [...db.t.members.values()]
+        .filter(m => m.tenantId === tenantId && may(m.personId) && (!o.role || m.roles.includes(o.role)))
+        .filter(m => !after || m.createdAt > after.at || (m.createdAt === after.at && m.personId > after.personId))
+        .sort((a, b) => a.createdAt - b.createdAt || (a.personId < b.personId ? -1 : a.personId > b.personId ? 1 : 0))
+        .slice(0, o.limit)
+        .map(m => ({ ...m, displayName: db.t.names.get(key(tenantId, m.personId)) ?? null }));
+      return Promise.resolve(list);
+    },
+    people(tenantId, ids) {
+      const seen = visiblePeople(db, person, tenantId);
+      const out: { personId: string; displayName: string }[] = [];
+      for (const id of new Set(ids)) {
+        const name = db.t.names.get(key(tenantId, id));
+        if (seen.has(id) && name) out.push({ personId: id, displayName: name });
+      }
+      return Promise.resolve(out);
+    },
+    setDisplayName(tenantId, name, now) {
+      const m = db.t.members.get(key(tenantId, person));
+      if (!m) return Promise.resolve(false);
+      if (name === null) db.t.names.delete(key(tenantId, person));
+      else db.t.names.set(key(tenantId, person), name);
+      db.t.members.set(key(tenantId, person), { ...m, updatedAt: now });
+      return Promise.resolve(true);
+    },
+    setRoles(tenantId, who, roles, now) {
+      const me = mine(tenantId);
+      const m = db.t.members.get(key(tenantId, who));
+      if (!m || !holds(me, MANAGERS)) return Promise.resolve(false);
+      // as the trigger inst.membership_guard: the role owner moves only by an owner's hand
+      if ((m.roles.includes('owner') || roles.includes('owner')) && !me?.roles.includes('owner'))
+        return refused('a change of the role owner by someone who is not an owner');
+      db.t.members.set(key(tenantId, who), { ...m, roles: [...roles], updatedAt: now });
+      return Promise.resolve(true);
+    },
+    endMembership(tenantId, who, now) {
+      const me = mine(tenantId);
+      const m = db.t.members.get(key(tenantId, who));
+      if (!m || !holds(me, MANAGERS)) return Promise.resolve(false);
+      if (m.roles.includes('owner') && !me?.roles.includes('owner'))
+        return refused('the end of an owner’s membership by someone who is not an owner');
+      db.t.members.set(key(tenantId, who), { ...m, status: 'ended', updatedAt: now });
+      db.t.relations = db.t.relations.filter(r => !(r.tenantId === tenantId && (r.subjectId === who || r.objectId === who)));
+      return Promise.resolve(true);
     },
   };
 }
@@ -630,7 +719,26 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         [db.t.relations, erased['relations']] = count(db.t.relations, x => x.tenantId === t && (x.subjectId === who || x.objectId === who));
         erased['person_state'] = db.t.active.get(who) === t ? 1 : 0;
         if (erased['person_state']) db.t.active.delete(who);
+        // who founded the tenant or set its retention periods stays, anonymised (S1-11)
+        let founded = 0;
+        const tn = db.t.tenants.get(t);
+        if (tn && tn.createdBy === who) {
+          db.t.tenants.set(t, { ...tn, createdBy: anon });
+          founded = 1;
+        }
+        let setPeriods = 0;
+        db.t.retention = db.t.retention.map(p => (p.tenantId === t && p.setBy === who ? (setPeriods++, { ...p, setBy: anon }) : p));
+        Object.assign(anonymised, { tenants_created_by: founded, retention_policies_set_by: setPeriods });
         erased['memberships'] = db.t.members.delete(key(t, who)) ? 1 : 0;
+        db.t.names.delete(key(t, who));
+        // what belongs to the person and to no tenant goes with their last membership anywhere (as 006_retention.sql)
+        if (![...db.t.members.values()].some(m => m.personId === who)) {
+          // (counted only when there was something: most people have neither)
+          if (db.t.notifyPrefs.delete(who)) erased['notify_prefs'] = 1;
+          const devices = db.t.pushSubs.length;
+          db.t.pushSubs = db.t.pushSubs.filter(p => p.personId !== who);
+          if (devices > db.t.pushSubs.length) erased['push_subscriptions'] = devices - db.t.pushSubs.length;
+        }
         // what the person did as a manager stays, under an id linked to nobody; a service they answered for stops
         let created = 0;
         db.t.relations = db.t.relations.map(x => {
@@ -687,6 +795,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           x => x.tenantId === t && (x.subjectId === who || x.guardianId === who || x.requestedBy === who),
         );
         retained.push('consents: kept anonymised as proof that consent was given and withdrawn (GDPR art. 7(1))');
+        if (db.t.dpas.some(d => d.tenantId === t && d.signedBy === who))
+          retained.push(
+            "dpa_signatures: the DPA the person signed for the tenant is kept with their name and role, as the contract's evidence (GDPR art. 28(9), 6(1)(b), 17(3)(e))",
+          );
       } else if (context === 'oversight') {
         let a = 0;
         let d = 0;
@@ -768,6 +880,9 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           g.tenantId === t && g.members.includes(who) ? (left++, { ...g, members: g.members.filter(x => x !== who) }) : g,
         );
         anonymised['assignment_groups_members'] = left;
+        let formed = 0;
+        db.t.groups = db.t.groups.map(g => (g.tenantId === t && g.formedBy === who ? (formed++, { ...g, formedBy: anon }) : g));
+        anonymised['assignment_groups_formed_by'] = formed;
         let kept = 0;
         for (const [k, s] of db.t.submissions) {
           if (s.tenantId !== t || s.groupId === null || !s.members?.includes(who)) continue;
@@ -800,6 +915,11 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
               },
         );
         anonymised['peer_reviews_reviewer_id'] = wrote;
+        let reviewsAssigned = 0;
+        db.t.peerReviews = db.t.peerReviews.map(r =>
+          r.tenantId === t && r.assignedBy === who ? (reviewsAssigned++, { ...r, assignedBy: anon }) : r,
+        );
+        anonymised['peer_reviews_assigned_by'] = reviewsAssigned;
         // the class picture: the person leaves the groups of planned reteaching lessons; who planned one stays, anonymised
         let grouped = 0;
         let planned = 0;
@@ -848,7 +968,16 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           let entries = 0;
           db.t.tutorLedger = db.t.tutorLedger.map(e =>
             moneyKept.has(e.clientId)
-              ? (entries++, { ...e, learnerId: swap(e.learnerId), tutorId: swap(e.tutorId), recordedBy: swap(e.recordedBy) })
+              ? (entries++,
+                {
+                  ...e,
+                  learnerId: swap(e.learnerId),
+                  tutorId: swap(e.tutorId),
+                  recordedBy: swap(e.recordedBy),
+                  // the free text goes; a provider's reference stays only as the vendor's opaque id (S2-12)
+                  description: '',
+                  providerRef: e.providerRef !== null && /^[A-Za-z0-9_.:-]{1,200}$/.test(e.providerRef) ? e.providerRef : null,
+                })
               : e,
           );
           let packs = 0;
@@ -861,7 +990,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           }
           Object.assign(anonymised, { tutor_ledger: entries, tutor_packages: packs, tutor_clients: moneyKept.size });
           retained.push(
-            "tutor_ledger: an erased client's charges, payments, refunds and packages are moneyKept, anonymised, as tax law requires (retention category tutor_ledger)",
+            "tutor_ledger: an erased client's charges, payments, refunds and packages are kept, anonymised, as tax law requires (retention category tutor_ledger)",
           );
         }
         const dropped = new Set([...clientsOf].filter(id => !moneyKept.has(id)));
@@ -1872,6 +2001,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
   const empty: Tables = {
     tenants: new Map(),
     members: new Map(),
+    names: new Map(),
     active: new Map(),
     relations: [],
     principals: new Map(),

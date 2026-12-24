@@ -22,7 +22,7 @@ import type { ClassInsightStore } from './insight.ts';
 import type { ItemStatsStore } from './quality.ts';
 import type { OrgStore } from './org.ts';
 import type { EnrolmentStore } from './enrolment.ts';
-import type { Membership, Tenant } from '../contracts/tenancy.ts';
+import type { Membership, Role, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
 import type { AuditStore, OversightStore } from './audit.ts';
 import type { ServerOutbox } from './dispatch.ts';
@@ -49,6 +49,38 @@ export interface TenancyStore {
   activeTenant(): Promise<string | null>;
   /** Choose the active tenant (the caller checked the membership). */
   setActiveTenant(tenantId: string, now: number): Promise<void>;
+
+  /* ── the people directory (phase-2 review S1-04, S3-02) ───────────────────────────────────────────────────────── */
+  /**
+   * The members the person may list, oldest first (then by id), after a cursor: everyone for an active owner, admin or
+   * staff member; the members of the classes they teach for a teacher (the classes' creators included); otherwise only
+   * themselves. Every status; with `role`, only memberships that carry it.
+   */
+  members(
+    tenantId: string,
+    options: { readonly role?: Role; readonly after?: { readonly at: number; readonly personId: string }; readonly limit: number },
+  ): Promise<readonly MemberEntry[]>;
+  /**
+   * The display names of these people that the person may already see in the tenant (an active member only): themselves;
+   * everyone for an owner, admin or staff member; the people they stand in a relation to (either way); the members of
+   * the classes they teach; the teachers of the classes they or their wards are in. Anyone else, and anyone without a
+   * name, is left out.
+   */
+  people(tenantId: string, personIds: readonly string[]): Promise<readonly { readonly personId: string; readonly displayName: string }[]>;
+  /** The person's own display name in the tenant (null: none); false when they have no membership there. */
+  setDisplayName(tenantId: string, displayName: string | null, now: number): Promise<boolean>;
+  /**
+   * Replace a member's roles (a manager of the tenant; the caller checked the owner rules). Giving or taking the role
+   * owner is refused unless the person is an owner themselves. false: no such membership the person may change.
+   */
+  setRoles(tenantId: string, personId: string, roles: readonly Role[], now: number): Promise<boolean>;
+  /** End a membership (a manager; the owner rule as in setRoles); the tenant's relations that name the person go too. */
+  endMembership(tenantId: string, personId: string, now: number): Promise<boolean>;
+}
+
+/** A membership as the people directory shows it: with the member's own display name. */
+export interface MemberEntry extends Membership {
+  readonly displayName: string | null;
 }
 
 export interface TenancyTx {
