@@ -1,5 +1,5 @@
 /**
- * Web port: one GET to a public address on the web (docs/adr/062). What the picture finder (src/features/images) reads of the
+ * Web port: one GET to a public address on the web (docs/adr/067). What the picture finder (src/features/images) reads of the
  * web — search pages, the collections' APIs, a picture and the page it is on — goes through it, so the code that decides what
  * to ask and how to read the answer is tested with a scripted web. The adapter (src/adapters/web/fetch-web.ts) is the
  * platform's fetch; it never decides which addresses may be asked (the caller checks them first).

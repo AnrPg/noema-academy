@@ -1,4 +1,4 @@
-# ADR 066 · The open subject's engine names from TypeScript, and the account pages as a lazy piece
+# ADR 071 · The open subject's engine names from TypeScript, and the account pages as a lazy piece
 
 * **Status:** accepted (2026-12-24); phase P4 of the redesign's finish (the port of the rest of the old engine).
 * **See:** ADR 002 (hexagonal), 003 (served over http), 004 (Result and NoemaError); docs/TECH_DEBT.md TD-12, TD-13.

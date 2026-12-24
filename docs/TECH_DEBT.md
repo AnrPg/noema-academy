@@ -194,8 +194,8 @@ the engine's modals):
   `NoemaCore.mt` / `NoemaShell.mt`; the three old files are deleted.
 - **The Roadmaps' services ✅ (P3, 2026-12):** the logic of `engine/curjobs.js`, `curshare.js`, `curimport.js` and `sourceplan.js` is typed `src/features/roadmaps` code (domain + application with unit tests, the older globals behind `src/ports/roadmap-world.ts`) — `NoemaCore.roadmaps.jobs` / `.share` / `.import` / `.sourcePlan` (the window names kept); the four files are deleted.
 - **TD-13 A/B ✅ closed for the library and the community (2026-12-24):** `engine/app/library.js`, `engine/app/community.js` and `engine/app/study.js` are replaced by `src/features/library`, `src/features/community` and `src/features/study` (domain + application with unit tests, Lit in light DOM with the same classes) wired by `src/composition/{library,community,study}-area.ts`; the three old files are deleted.
-  **P4 (2026-12-23, ADR 060):** `engine/i18n.js`, `engine/convos.js`, `engine/wordlink.js` and the generated `engine/authoring.js` are replaced by `src/features/i18n` (`window.NoemaI18n` from `build/app.js`), `src/features/tutor` (`NoemaCore.conversations`, `window.NoemaConvos`), `src/features/bridges` (`domain/words.ts`, `ui/words.ts`) and the lazy piece `build/authoring.js` (`NoemaCore.authoring`).
-- **P4 (2026-12-23, ADR 063):** `engine/cloud.js`, `engine/srcfiles.js` and `engine/packgen.js` (no screens of their own) are
+  **P4 (2026-12-23, ADR 065):** `engine/i18n.js`, `engine/convos.js`, `engine/wordlink.js` and the generated `engine/authoring.js` are replaced by `src/features/i18n` (`window.NoemaI18n` from `build/app.js`), `src/features/tutor` (`NoemaCore.conversations`, `window.NoemaConvos`), `src/features/bridges` (`domain/words.ts`, `ui/words.ts`) and the lazy piece `build/authoring.js` (`NoemaCore.authoring`).
+- **P4 (2026-12-23, ADR 068):** `engine/cloud.js`, `engine/srcfiles.js` and `engine/packgen.js` (no screens of their own) are
   deleted, replaced by `src/features/cloud`, `src/features/sync` (the key/value and conversation channels),
   `src/features/source-files` and `src/features/packgen` (the lazy piece `build/packgen.js`); the old names
   `NoemaCloud` and `NoemaSrcFiles` stay as `NoemaCore.cloud` and `.sourceFiles` until no caller (`NoemaPackGen` had none left).
@@ -205,15 +205,15 @@ the engine's modals):
   `src/composition/subject-page.ts` (build/study.js); engine.js reads their names through `ENGINE_SCOPE` until no caller is left.
 - **P4 (2026-12-24):** `engine/src/70_account.js` (the account pages) is replaced by `src/features/account` (use cases with
 ports and tests, Lit pages in light DOM, the lazy piece `build/account.js`), and `engine/src/40_views.js` by
-`src/composition/subject-engine.ts` with `src/features/study/domain/open-subject.ts` (ADR 066); both old files are deleted.
+`src/composition/subject-engine.ts` with `src/features/study/domain/open-subject.ts` (ADR 071); both old files are deleted.
 Each keeps its features and the CSS classes the suites read; the old code is deleted. Postponed to save the owner's
 weekly usage; start only when the owner says so (suggested split: three helpers along the three items).
-- **P4 (2026-12-23):** `engine/claude.js`, `engine/llm.js` and `engine/react.js` are deleted, replaced by `src/features/ai` (keys, JSON answers, the reply language: `NoemaCore.ai`, also `window.NoemaLLM` / `NoemaClaude` for the older scripts), `src/features/pack-builder` (the lazy piece `build/pack-builder.js`, the Claude agent `src/adapters/claude/agent.ts`) and the reactions in `src/features/shell` (Lit, `window.NoemaReact`; ADR 061).
-- **P4 (2026-12-23):** `engine/art.js` and `engine/imglib.js` are typed `src` code now — `src/ui/art` (the lazy piece `build/art.js`, `window.NoemaArt` kept) and `src/features/images` behind the Web port (the lazy piece `build/images.js`, `window.NoemaImgLib` kept); ADR 062.
+- **P4 (2026-12-23):** `engine/claude.js`, `engine/llm.js` and `engine/react.js` are deleted, replaced by `src/features/ai` (keys, JSON answers, the reply language: `NoemaCore.ai`, also `window.NoemaLLM` / `NoemaClaude` for the older scripts), `src/features/pack-builder` (the lazy piece `build/pack-builder.js`, the Claude agent `src/adapters/claude/agent.ts`) and the reactions in `src/features/shell` (Lit, `window.NoemaReact`; ADR 066).
+- **P4 (2026-12-23):** `engine/art.js` and `engine/imglib.js` are typed `src` code now — `src/ui/art` (the lazy piece `build/art.js`, `window.NoemaArt` kept) and `src/features/images` behind the Web port (the lazy piece `build/images.js`, `window.NoemaImgLib` kept); ADR 067.
 - **P4 (2026-12-24):** `engine/src/43_xapi.js` (the xAPI / cmi5 export) is replaced by `src/adapters/xapi` (ADR 021) with the use case
 `src/features/study/application/learning-record.ts`, `NoemaCore.xapi` and the lazy piece `build/xapi.js`, which the subject menus of `src/composition/study-area.ts` and
 `library-area.ts` call (no window.NoemaXAPI).
-- **P4 (2026-12-24):** the activity host `engine/src/32_activities.js` (with `32_activities.css`, `35_visual.css`, `38_media.css`) is replaced by `src/features/activities` (domain, application with ports, Lit `noema-activity` / `noema-sim-exercise`; ADR 065); its sheets moved beside their components.
+- **P4 (2026-12-24):** the activity host `engine/src/32_activities.js` (with `32_activities.css`, `35_visual.css`, `38_media.css`) is replaced by `src/features/activities` (domain, application with ports, Lit `noema-activity` / `noema-sim-exercise`; ADR 070); its sheets moved beside their components.
 
 ### TD-14 · Point-in-time recovery for the database — ⏸ postponed by the owner (2026-12-22)
 Phase 2's plan (decision Δ7) proposed continuous backups of the self-hosted Supabase Postgres (pgBackRest or WAL-G:

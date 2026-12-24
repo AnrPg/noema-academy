@@ -1,5 +1,5 @@
 /**
- * What a picture search finds (docs/adr/062): the hit of each source, read from its answer (pure), and the sources
+ * What a picture search finds (docs/adr/067): the hit of each source, read from its answer (pure), and the sources
  * interleaved — the best of each first, the same picture once.
  */
 import { strip, unesc } from './pictures.ts';

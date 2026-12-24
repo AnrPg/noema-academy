@@ -1,4 +1,4 @@
-# ADR 062 · The characters' pictures and the picture finder in TypeScript (engine/art.js, engine/imglib.js retired)
+# ADR 067 · The characters' pictures and the picture finder in TypeScript (engine/art.js, engine/imglib.js retired)
 
 * **Status:** accepted (2026-12-23); phase 4 of the redesign (P4, "art" part).
 * **See:** ADR 002 (ports and adapters), ADR 004 (Result and NoemaError), docs/ARCHITECTURE.md §6.1 (lazy pieces), docs/VISUAL.md §6

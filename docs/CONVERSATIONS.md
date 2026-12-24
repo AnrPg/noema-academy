@@ -99,7 +99,7 @@ video) is sent as a short note instead. Without an AI key only text files can be
 | Backup files & cloud snapshots | `conversations: [ …records… ]` in `noema-academy-backup` v2 | on backup |
 | SQLite database | tables `conversations` + `messages` (`tools/db_sync.py`) | on sync |
 
-The code (ADR 060): the record's rules (`normalize`, `mergeNodes`, the Markdown, the folder's index) are `src/features/tutor/domain/record.ts`; the store is `src/features/tutor/application/conversation-store.ts`, as `NoemaCore.conversations` and `window.NoemaConvos` (the deleted `engine/convos.js` had the same API).
+The code (ADR 065): the record's rules (`normalize`, `mergeNodes`, the Markdown, the folder's index) are `src/features/tutor/domain/record.ts`; the store is `src/features/tutor/application/conversation-store.ts`, as `NoemaCore.conversations` and `window.NoemaConvos` (the deleted `engine/convos.js` had the same API).
 
 Recovery: any one of these places is enough to restore every conversation with its title, context,
 timestamps and order. Restoring a backup re-inserts the records unchanged (ids are stable, so

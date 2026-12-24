@@ -16,7 +16,7 @@ can overwrite what another one did.
 | the "in use" card, the start | the UI root (src/composition/ui-root.ts) and the areas (engine/app/*.js) |
 | the open subject takes in what changed under it | `engine/src/10_core.js` (`noema:remote`) |
 
-Since P4 (ADR 063) the key/value channel is typed code: `src/features/sync/application/kv-channel.ts` (the rows, compare-and-swap,
+Since P4 (ADR 068) the key/value channel is typed code: `src/features/sync/application/kv-channel.ts` (the rows, compare-and-swap,
 the merged copies, the entry tables' outbox), `conversations-channel.ts`, the pure rules in `src/features/sync/domain/kv-merge.ts`,
 `kv-keys.ts` and `entry-tables.ts`, and the page's object `NoemaCloud` (`src/composition/cloud.ts`), which registers both channels,
 keeps the meta keys of the device store in the same form and sends `noema:remote` and `noema:pulled` as before. A pull reads the

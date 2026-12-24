@@ -1,5 +1,5 @@
 /**
- * One picture search over many keyless sources (docs/VISUAL.md §6, docs/adr/062): web-wide (Bing Images, DuckDuckGo Images)
+ * One picture search over many keyless sources (docs/VISUAL.md §6, docs/adr/067): web-wide (Bing Images, DuckDuckGo Images)
  * and open collections (Wikimedia Commons, Openverse, NASA, iNaturalist, Wellcome Collection, Art Institute of Chicago).
  * The sources run side by side; one failing does not stop the others (its error is listed).
  */

@@ -132,7 +132,7 @@ mastered-by-test step can be undone. A step **opens** when all its prerequisites
   diagram kit (flow, cycle, hub, layers, tree, compare — SVG + clickable regions) and picture exercises
   on them. Each chapter is checked by `checkPack` (strict; `src/features/content`, `NoemaCore.content`) plus quantity rules (≥ 4 exercises per section; `checkPack` strict; ≥ 3 picture exercises when the chapter has a diagram; ≥ 25 % pitfall/debug/exam; flashcards, pitfalls…) and
   repaired by Gemini when needed. Progress is saved per chapter (resumes after a reload).
-  The contract's texts now reach the generator through `NoemaCore.authoring.spec()` (the lazy piece `build/authoring.js`, bundled from `tools/CONTENT_SPEC.md` and `docs/VISUAL.md`; ADR 060): `engine/authoring.js` no longer exists.
+  The contract's texts now reach the generator through `NoemaCore.authoring.spec()` (the lazy piece `build/authoring.js`, bundled from `tools/CONTENT_SPEC.md` and `docs/VISUAL.md`; ADR 065): `engine/authoring.js` no longer exists.
 * Two devices never build the same step (a lock in the synced key `a:curgen:<id>`, renewed every minute).
 
 ## 5. Storage (everywhere, like subjects)

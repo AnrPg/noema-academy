@@ -1,5 +1,5 @@
 /**
- * Fetching one picture on a server (the connector's noema_image_fetch; docs/adr/062): safe — plain http(s) only, no private
+ * Fetching one picture on a server (the connector's noema_image_fetch; docs/adr/067): safe — plain http(s) only, no private
  * or local address, every redirect checked again —, Wikimedia file pages and any other page resolved to their picture.
  */
 import { NoemaError } from '../../../kernel/errors.ts';

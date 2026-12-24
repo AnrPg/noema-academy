@@ -1,4 +1,4 @@
-# ADR 061 · The learner's own AI and the pack builder behind ports (engine/llm.js, engine/claude.js, engine/react.js)
+# ADR 066 · The learner's own AI and the pack builder behind ports (engine/llm.js, engine/claude.js, engine/react.js)
 
 * **Status:** accepted (2026-12-23); phase P4 of "finish the redesign" (TD-13).
 * **See:** ADR 002 (hexagonal), ADR 004 (Result and error reporting), ADR 006 (anti-corruption layers for Claude and

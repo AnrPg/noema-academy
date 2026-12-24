@@ -1,8 +1,8 @@
 /**
  * The open subject as the TypeScript code reaches it — THE one module that reads it from the page. The subject's page is
- * TypeScript (src/composition/subject-page.ts, ADR 064: its course and indexes, settings and their save, the toolkit — toast,
+ * TypeScript (src/composition/subject-page.ts, ADR 069: its course and indexes, settings and their save, the toolkit — toast,
  * modal, ⓘ tips, the setup guides…), opened by engine/engine.js through NoemaCore.studyUi.openSubject() and held by that bridge;
- * the activity core is src/composition/activities.ts (ADR 065), on the page as ACT. Every other module asks this one:
+ * the activity core is src/composition/activities.ts (ADR 070), on the page as ACT. Every other module asks this one:
  * `engineScope()` (the subject engine, the account pages), `engineSettings()` (the frame's Me pages), `openSubject()` (the
  * cloud's save before the page is left), `activitiesScope()` (the activities' view of it) and `studyAreaScope()` (the study
  * area of the frame, src/composition/study-area.ts).

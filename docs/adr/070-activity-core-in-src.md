@@ -1,4 +1,4 @@
-# ADR 065 · The activity core in src: a feature with ports, the page's names kept through the bridge, its sheets at their old place
+# ADR 070 · The activity core in src: a feature with ports, the page's names kept through the bridge, its sheets at their old place
 
 * **Status:** accepted (2026-12-24); phase P4 of the redesign (port of the rest of the old engine).
 * **See:** ADR 001 (interactive activities: the core, the protocol, the runtimes as ports and adapters), 002, 003, 004 (errors),
@@ -26,7 +26,7 @@ plugins. The rest of the older engine still calls the core by its page names (`A
   `NoemaCore.engines`, the content checks, the learning log and the study domain's grade; the study bridge
   (`src/composition/study-ui.ts`) installs it once the piece is in, before a subject's engine starts. A core lives as long as its
   pack. The page names above stay as getters on the page (the phase bridge) until no caller is left.
-- **One interface to the older engine's scope**: `EngineScope` (since ADR 066 in `src/composition/engine-scope.ts`, the one module that reads the engine's scope: the learner's settings and
+- **One interface to the older engine's scope**: `EngineScope` (since ADR 071 in `src/composition/engine-scope.ts`, the one module that reads the engine's scope: the learner's settings and
   their save, a pack picture, the engine's indexes of exercises), filled from the engine's top-level names until the port of the
   engine's core backs it. Nothing else of the engine's scope is read.
 - **The protocol for hosts without the app**: `NoemaCore.activityProtocol` of `build/harness.js` (the skill's

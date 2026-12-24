@@ -1,4 +1,4 @@
-# ADR 064 · The open subject's page in TypeScript, reached by the older engine through one declared scope
+# ADR 069 · The open subject's page in TypeScript, reached by the older engine through one declared scope
 
 * **Status:** accepted (2026-12-24); P4 of the redesign's finish (the rest of the old engine).
 * **See:** ADR 002 (hexagonal architecture), 003 (the app over http(s) only), 004 (Result and error reporting);
@@ -22,7 +22,7 @@ by other helpers, so the names must keep working, with the same behaviour, until
   engine.js, one call `NoemaCore.studyUi.openSubject(hooks)` and one `const { …ENGINE_SCOPE } = …` declaration from that
   list, and at its end the boot (`ENGINE_BOOT`). The hooks are closures over what the rest of engine/src still provides
   (`route`, `FULL_COURSE`, `STUDY`, `accountSettings`, `putAccountSettings`, `openAccountMenu`), read when called.
-  Since ADR 066 the call takes no hooks (`openSubject()` builds them from the subject engine of `src/features/subject`) and
+  Since ADR 071 the call takes no hooks (`openSubject()` builds them from the subject engine of `src/features/subject`) and
   the boot is one call, `NoemaCore.studyUi.start()`.
 - TypeScript code never reads those names as globals: a composition module asks `NoemaCore.studyUi.subject()` (the
   `SubjectScope`, null while no subject is open) and hands its feature a port.

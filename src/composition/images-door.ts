@@ -2,7 +2,7 @@
  * The picture finder in the browser app, for the pack builder (src/features/pack-builder, made by src/composition/browser.ts: "Create with Claude" resolves Wikimedia links and, without the
  * site's /api/imgsearch, searches the open collections itself). The link helpers are here, in build/app.js; the search and
  * the fetcher are the lazy piece build/images.js (src/composition/images-piece.ts), loaded at the first search
- * (docs/adr/062).
+ * (docs/adr/067).
  *
  *   pageImageLibrary(script) — resolvePictureUrl · isWikimediaFile · previewUrl · searchImages (async) · fetchPicture (async, a Result)
  */

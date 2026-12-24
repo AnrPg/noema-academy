@@ -1,5 +1,5 @@
 /**
- * Pictures from the web, the pure part (docs/VISUAL.md §6, docs/adr/062): which address is the picture file, the main picture
+ * Pictures from the web, the pure part (docs/VISUAL.md §6, docs/adr/067): which address is the picture file, the main picture
  * of a page, a picture's size from its first bytes, the addresses never fetched, a smaller rendering to look at.
  *
  *   resolvePictureUrl(url)  Wikimedia file pages (commons / any wikipedia, any language, “#/media/File:…”, small

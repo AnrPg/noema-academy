@@ -1,4 +1,4 @@
-# ADR 060 · The interface language, the conversations, word linking and the content contract in typed `src`
+# ADR 065 · The interface language, the conversations, word linking and the content contract in typed `src`
 
 * **Status:** accepted (2026-12-23); phase P4 of "finish the redesign" (the owner's decision: no old JS left, no shims).
 * **See:** ADR 002 (hexagonal), ADR 003 (the bundles), ADR 004 (Result and NoemaError), docs/i18n.md, docs/CONVERSATIONS.md,
