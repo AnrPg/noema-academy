@@ -5010,6 +5010,118 @@ Example (teacher): How close I was this month
 {"tenantId":"tn_abc123","classId":"cl_abc123"}
 ```
 
+## `plan.list_frameworks`
+
+The frameworks of learning outcomes the tenant imported (name, version, how many outcomes), the newest import first. Any member reads them.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/plan/list-frameworks` |
+| MCP | `noema_plan_list_frameworks` |
+| Scopes | `plan:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "frameworks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^fw_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "outcomes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "importedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "importedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "name",
+          "version",
+          "hash",
+          "outcomes",
+          "importedBy",
+          "importedAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "frameworks"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): The tenant’s frameworks
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `plan.list_lesson_plans`
 
 The lesson plans the caller may read in the tenant, the newest change first; optionally one class’s, drafts or published only.

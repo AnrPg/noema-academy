@@ -126,6 +126,10 @@ export function planningContract(name: string, make: TenancyFactory): void {
         (await run('t', tx => tx.plans.outcomes(TN, { frameworkId: fw.id, limit: 10 }))).map(o => o.code),
         ['P.1', 'P.2'],
       );
+      const later = framework('fw_chem2024', 'o', { name: 'Chemistry', importedAt: T0 + 30 });
+      await run('o', tx => tx.plans.addFramework(later, []));
+      assert.deepEqual(await run('l', tx => tx.plans.frameworks(TN)), [later, fw], 'every member reads them, newest first');
+      assert.deepEqual(await run('x', tx => tx.plans.frameworks(TN)), [], 'not outside the tenant');
     });
 
     test('outcomes are mapped to items and aligned to other outcomes, once; the maps are read both ways', async () => {

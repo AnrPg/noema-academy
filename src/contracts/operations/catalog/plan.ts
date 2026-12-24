@@ -314,6 +314,20 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     mcp: true,
   }),
   query({
+    name: 'plan.list_frameworks',
+    context: 'C5',
+    summary:
+      'The frameworks of learning outcomes the tenant imported (name, version, how many outcomes), the newest import first. Any member reads them.',
+    audiences: ['teacher', 'admin', 'learner', 'agent'],
+    input: obj({ tenantId: TENANT_ID }, ['tenantId']),
+    output: obj({ frameworks: arr(framework) }, ['frameworks']),
+    errors: ['state.not_found'],
+    nextActions: ['plan.get_outcome_coverage', 'plan.list_outcomes'],
+    examples: example('The tenant’s frameworks', { tenantId: 'tn_abc123' }),
+    runs: 'server',
+    mcp: true,
+  }),
+  query({
     name: 'plan.get_outcome_coverage',
     context: 'C5',
     summary:
