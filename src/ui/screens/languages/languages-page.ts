@@ -21,6 +21,8 @@ const tone = (n: number): Readonly<Record<string, string>> => ({ '--bgc': `var(-
 
 /** The courses as rows (flags, title, words met, due today, the next lesson, a bar), with ⋮ when `menus` is on. */
 export class NoemaLangCourses extends NoemaScreen {
+  /** a language's name in the interface language (the app's formatter) */
+  readonly #lang = (code: string): string => this.i18n.format.language(code);
   static override properties = {
     port: { attribute: false },
     rows: { attribute: false },
@@ -48,8 +50,8 @@ export class NoemaLangCourses extends NoemaScreen {
     const P = this.port;
     if (!P) return html``;
     const loc = P.locale();
-    const title = courseTitleIn(m.title, m.languages, loc);
-    const names = (m.studied.length ? m.studied : m.languages).map(c => langNames(c, loc).ui).join(' · ');
+    const title = courseTitleIn(m.title, m.languages, this.#lang);
+    const names = (m.studied.length ? m.studied : m.languages).map(c => langNames(c, loc, this.#lang).ui).join(' · ');
     const named = m.studied.length === m.languages.length && m.languages.every(c => m.title.includes(langNames(c, 'en').ui));
     const sub = [named ? null : names, m.started ? this.t('sh.langWords', { n: m.words }) : null, m.account ? this.t('sh.langOwn') : null]
       .filter(Boolean)
@@ -115,6 +117,8 @@ export class NoemaLangCourses extends NoemaScreen {
 }
 
 export class NoemaLanguagesPage extends NoemaScreen {
+  /** a language's name in the interface language (the app's formatter) */
+  readonly #lang = (code: string): string => this.i18n.format.language(code);
   static override properties = { port: { attribute: false } };
   declare port: LanguagesPort | null;
 
@@ -180,13 +184,13 @@ export class NoemaLanguagesPage extends NoemaScreen {
       rest = all.filter(m => !m.studies);
     return html`<div class="ns-list ns-studylist" aria-label=${this.t('loader.study.yours')}>
         ${chosen.map((o, i) => {
-          const n = langNames(o.code, loc),
+          const n = langNames(o.code, loc, this.#lang),
             titles =
               all.length < 2
                 ? []
                 : all
                     .filter(m => o.courses.includes(m.courseId) && m.studied.includes(o.code))
-                    .map(m => courseTitleIn(m.title, m.languages, loc));
+                    .map(m => courseTitleIn(m.title, m.languages, this.#lang));
           return html`<button
             class="ns-item ns-studylang"
             data-lang=${o.code}

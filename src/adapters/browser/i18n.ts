@@ -24,6 +24,7 @@ export interface NoemaI18nRuntime {
     relative(v: number, unit: Intl.RelativeTimeFormatUnit): string;
     list(items: string[], o?: Intl.ListFormatOptions): string;
     compare(a: string, b: string): number;
+    langName?(code: string): string;
     plural(n: number): Intl.LDMLPluralRule;
   };
 }
@@ -53,6 +54,7 @@ export function noemaI18n(
     relative: (v, u) => rt()?.fmt.relative(v, u) ?? fallback.format.relative(v, u),
     list: (items, o) => rt()?.fmt.list([...items], o) ?? fallback.format.list(items, o),
     compare: (a, b) => rt()?.fmt.compare(a, b) ?? fallback.format.compare(a, b),
+    language: code => rt()?.fmt.langName?.(code) ?? fallback.format.language(code),
   };
   return {
     t: (key, params) => rt()?.t(key, params) ?? fallback.t(key, params),
