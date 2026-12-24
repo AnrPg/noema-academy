@@ -74,7 +74,9 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
 ## Wiring (phase P1, wave 3)
 
 - **The hook.** The runtime (`src/features/languages/domain/lang-learner.ts`) has a `ProgressHook` installed by
-  `setProgressHook`; `review`, `introduce`, `recordCheck`, `recordStep`, `practiceFunction`, `reviewGlyph`, `introduceGlyph`
+  `setProgressHook` (2026-12-24, review P1-R1-08: a module-level singleton, a phase bridge — the composition roots hand it
+  over only through `noemaLang({ hook })`, src/composition/langcore-api.ts, with the texts and the clock; passing it as a
+  parameter is TECH_DEBT TD-12's last item); `review`, `introduce`, `recordCheck`, `recordStep`, `practiceFunction`, `reviewGlyph`, `introduceGlyph`
   hand it each change (a word or letter met only once, a step only the first time, an answer without a separate
   `introduce`). For an answer the hook returns the track to keep; `null` (or no hook: Node, the connector, the parity harness)
   leaves SM-2 to schedule in L alone, so `sm2` stays the default and the parity harness is unchanged.

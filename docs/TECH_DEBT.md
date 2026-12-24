@@ -161,6 +161,12 @@ runtime (`window.NoemaLangUI.rt`, engine/lang/99zz_rt.js), the Lit views by addr
 **2026-12-24 (P1):** the rules are TypeScript — `engine/langcore.js` is deleted; the runtime is `src/features/languages/domain`
 (the app's lazy piece `build/langcore.js` through `NoemaCore.languages.runtime()`, Node's `build/langcore-node.cjs`, the
 connector's own copy), held to the old file's recorded outputs by `tools/lang_golden.mjs`.
+**Left from P1 (review P1-R1-08, 2026-12-24):** the domain keeps three module-level singletons that the composition roots
+set — the progress hook (`lang-learner.ts setProgressHook`), the words (`lang-text.ts setLangTexts`) and the clock
+(`lang-claude.ts setLangClock`). They are handed over in one place, `noemaLang({ clock, texts, hook })`
+(`src/composition/langcore-api.ts`), but stay hidden global state: one runtime per realm, tests reset the hook. To close:
+pass them through the runtime (a `ProgressHook`, the texts and the clock as parameters of the functions that use them, or a
+runtime object made by the factory) once P2's screens no longer call the module's functions directly.
 
 ### TD-13 · The last old-JS screens into Lit — ⏸ postponed by the owner (2026-11-08)
 Phase 3 ported to Lit the shell, the study area, the tutor, the community screens, #/author, the language screens and

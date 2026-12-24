@@ -13,10 +13,11 @@ import { memoryEventStore } from '../adapters/memory/event-store.ts';
 import { memoryStorage } from '../adapters/memory/storage.ts';
 import { LanguageProgress, progressHook } from '../features/languages/application/progress.ts';
 import * as N from '../features/languages/domain/lang-api.ts';
-import { setProgressHook, type Grade } from '../features/languages/domain/lang-learner.ts';
+import { setProgressHook, type Grade, type ProgressHook } from '../features/languages/domain/lang-learner.ts';
 import type { Course, Learner } from '../features/languages/domain/lang-types.ts';
 import { LearningLog } from '../features/study/application/learning-log.ts';
 import { deviceClock } from '../features/sync/application/device.ts';
+import { noemaLang } from './langcore-api.ts';
 import { pageProgressHook } from './langcore-progress.ts';
 import { progressBoth } from './languages.ts';
 
@@ -384,3 +385,24 @@ const GOLDEN_HOOK: unknown[] = [
   ['p', { reps: 4, lapses: 1, streak: 2, ease: 1.695, ivl: 5, due: 111, last: 106, s: 4.7704, d: 8.3523 }, 'known_p'],
   ['p', { reps: 5, lapses: 1, streak: 3, ease: 1.699, ivl: 13, due: 128, last: 115, s: 12.7485, d: 8.3392 }, 'known_p'],
 ];
+
+test('noemaLang({ hook }) is where a root hands the hook over; another root of the realm does not take it away (P1-R1-08)', () => {
+  const seen: string[] = [];
+  const hook: ProgressHook = {
+    introduce: (_L, ref) => void seen.push(ref.key),
+    review: () => null,
+    check: () => {},
+    step: () => {},
+    practise: () => {},
+  };
+  try {
+    const R = noemaLang({ hook });
+    noemaLang(); // e.g. the connector next to a page
+    const L = R.newLearner(C),
+      id = Object.keys(C.lang['de']?.lex ?? {})[0] ?? '';
+    R.introduce(C, L, 'de', id, 3);
+    assert.deepEqual(seen, [id]);
+  } finally {
+    setProgressHook(null);
+  }
+});
