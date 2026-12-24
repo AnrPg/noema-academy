@@ -68,5 +68,14 @@
   "inst.people.lost": "Не удалось загрузить некоторые имена.",
   "inst.people.more": "Показаны первые {n, number}. Остальных найди поиском по имени.",
   "inst.people.search": "Поиск по имени",
-  "inst.state.notFoundTitle": "Страница не найдена"
+  "inst.state.notFoundTitle": "Страница не найдена",
+  "inst.nav.more": "Ещё",
+  "inst.tenant.switch": "Сменить организацию",
+  "inst.tip": "Подробнее",
+  "inst.home.sections": "Все разделы",
+  "inst.home.tile.next": "Следующий урок",
+  "inst.home.tile.toGrade": "{n, plural, one {на проверку} few {на проверку} many {на проверку} other {на проверку}}",
+  "inst.home.tile.due": "{n, plural, one {сделать} few {сделать} many {сделать} other {сделать}}",
+  "inst.home.tile.late": "{n, plural, one {с опозданием} few {с опозданием} many {с опозданием} other {с опозданием}}",
+  "inst.home.tile.approve": "{n, plural, one {на одобрение} few {на одобрение} many {на одобрение} other {на одобрение}}"
 }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://noema-lite.netlify.app/schemas/noema.circuit.v1.schema.json",
-  "title": "noema-lite circuit netlist (noema.circuit/v1)",
+  "$id": "https://noema-academy.com/schemas/noema.circuit.v1.schema.json",
+  "title": "noema-academy circuit netlist (noema.circuit/v1)",
   "description": "The netlist run by the circuit engine circuit-mna@1 (src/engines/circuit/circuit.ts). Human-readable spec: docs/INTERACTIVE_CIRCUIT.md. The engine's own check() also tests what a schema cannot: unknown nodes, duplicate ids, voltage-source loops ('vloop'), nodes without a DC path to ground ('floating', a warning) and the limits (60 nodes, 200 elements). Version 2 of the physics (the default): AC analysis, transmission lines, op-amp bandwidth and slew, device capacitances, breakdown, a voltage-controlled switch, pickup on floating nodes (§9).",
   "type": "object",
   "required": ["nodes", "elements"],

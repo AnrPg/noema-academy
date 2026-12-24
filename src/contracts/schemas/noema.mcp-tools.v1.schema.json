@@ -1,16 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://noema-lite.netlify.app/schemas/noema.mcp-tools.v1.schema.json",
-  "title": "noema-lite connector tools: the input of every MCP tool (noema.mcp-tools/v1)",
+  "$id": "https://noema-academy.com/schemas/noema.mcp-tools.v1.schema.json",
+  "title": "noema-academy connector tools: the input of every MCP tool (noema.mcp-tools/v1)",
   "description": "One $defs entry per tool of the Claude connector (its name): the JSON Schema of the tool's arguments, as the connector lists it in tools/list (inputSchema), with the tool's description: the same as cloud/mcp/server.mjs TOOLS (src/contracts/contracts.test.ts checks they agree).",
   "$defs": {
     "noema_whoami": {
-      "description": "Which noema-lite account is connected, and its private subject packs.",
+      "description": "Which noema-academy account is connected, and its private subject packs.",
       "type": "object",
       "properties": {}
     },
     "noema_authoring_guide": {
-      "description": "The noema-lite content contract. READ IT before creating or changing a subject pack: workflow, chapter/section/exercise schema, visual exercises & pictures (sources, web, function graphs), interactive activities (every new one an educational minigame driven by the engine library: in the theory and as graded sim exercises), the glossary with its acronym appendix and the ontology map (rule pack.glossary, Q11: cards researched online beyond the sources, an ontology that classifies the field in the style of its reference ontologies), quantities, pack format. Without arguments it returns the index of the contract (every section with its id and size); then fetch only the section the current step needs (section), or a whole part under 120k characters (part). Part \"engines\" is the full list of engines, each in its chapter's own words (rule pack.engines). Part \"rules\" is the content rules of every pack (docs/CONNECTOR_RULES.md), the same text noema_pipeline gives with detect and resume.",
+      "description": "The noema-academy content contract. READ IT before creating or changing a subject pack: workflow, chapter/section/exercise schema, visual exercises & pictures (sources, web, function graphs), interactive activities (every new one an educational minigame driven by the engine library: in the theory and as graded sim exercises), the glossary with its acronym appendix and the ontology map (rule pack.glossary, Q11: cards researched online beyond the sources, an ontology that classifies the field in the style of its reference ontologies), quantities, pack format. Without arguments it returns the index of the contract (every section with its id and size); then fetch only the section the current step needs (section), or a whole part under 120k characters (part). Part \"engines\" is the full list of engines, each in its chapter's own words (rule pack.engines). Part \"rules\" is the content rules of every pack (docs/CONNECTOR_RULES.md), the same text noema_pipeline gives with detect and resume.",
       "type": "object",
       "properties": {
         "part": {
@@ -60,7 +60,7 @@
       "required": ["subject_id"]
     },
     "noema_start_source_upload": {
-      "description": "Upload ONE original source file (PDF, slides, document… or one part of a split PDF) so the learner can open it inside noema-lite (👁 preview, at the cited page). Normally not needed: noema_finish_upload gives the commands for every source file the pack contains. Use it to add or replace a single file; returns a signed URL + curl command.",
+      "description": "Upload ONE original source file (PDF, slides, document… or one part of a split PDF) so the learner can open it inside noema-academy (👁 preview, at the cited page). Normally not needed: noema_finish_upload gives the commands for every source file the pack contains. Use it to add or replace a single file; returns a signed URL + curl command.",
       "type": "object",
       "properties": {
         "subject_id": {
@@ -96,7 +96,7 @@
       "required": ["subject_id"]
     },
     "noema_sources_indexed": {
-      "description": "List the study sources already indexed on the noema-lite server (books, notes, slides — shared by every account, plus the learner's private ones): title, authors, language, pages, chunks, status, whether search is hybrid or lexical only, id and sha256. Call it FIRST whenever the learner attaches or names a source, or asks what the app already \"knows\": an indexed file needs no extraction or indexing again (compare the sha256), and a book on the topic may already be there to search (noema_source_search) or read (noema_source_read).",
+      "description": "List the study sources already indexed on the noema-academy server (books, notes, slides — shared by every account, plus the learner's private ones): title, authors, language, pages, chunks, status, whether search is hybrid or lexical only, id and sha256. Call it FIRST whenever the learner attaches or names a source, or asks what the app already \"knows\": an indexed file needs no extraction or indexing again (compare the sha256), and a book on the topic may already be there to search (noema_source_search) or read (noema_source_read).",
       "type": "object",
       "properties": {
         "query": {
@@ -114,7 +114,7 @@
       }
     },
     "noema_source_index": {
-      "description": "Index ONE study source (a book, notes, slides — a file the learner attached) on the noema-lite server, once and for good, so it can be searched (noema_source_search) and read chunk by chunk (noema_source_read). REQUIRED before building or enriching lessons when the attached sources together have more than 20 pages (noema_finish_upload refuses otherwise). First check noema_sources_indexed: the file may be indexed already. Call it with the file's sha256 (+ title, filename, pages, language the first time) and follow each answer: (1) it gives the command that extracts the text in your sandbox (scripts/source_pages.py) and uploads pages.json; (2) it returns the EXTRACTION REPORT — scanned pages, tables, figures, what may be lost — which you MUST tell the learner before going on, then call again with acknowledged: true; (3) it chunks and embeds; call again while it says \"call again\" until it is ✅ ready. Indexed sources are kept and shared with every account (visibility \"private\" keeps one to yours).",
+      "description": "Index ONE study source (a book, notes, slides — a file the learner attached) on the noema-academy server, once and for good, so it can be searched (noema_source_search) and read chunk by chunk (noema_source_read). REQUIRED before building or enriching lessons when the attached sources together have more than 20 pages (noema_finish_upload refuses otherwise). First check noema_sources_indexed: the file may be indexed already. Call it with the file's sha256 (+ title, filename, pages, language the first time) and follow each answer: (1) it gives the command that extracts the text in your sandbox (scripts/source_pages.py) and uploads pages.json; (2) it returns the EXTRACTION REPORT — scanned pages, tables, figures, what may be lost — which you MUST tell the learner before going on, then call again with acknowledged: true; (3) it chunks and embeds; call again while it says \"call again\" until it is ✅ ready. Indexed sources are kept and shared with every account (visibility \"private\" keeps one to yours).",
       "type": "object",
       "properties": {
         "sha256": {
@@ -1133,7 +1133,7 @@
       "required": ["exercises"]
     },
     "noema_learning": {
-      "description": "The learner’s own learning model, from the log their noema-lite app synced: what the app observed and concluded, read-only. view: progress (each learnable’s state, open mistakes by kind, retention, this week against last), hypotheses (why errors happen: the open ones), hypothesis (one explained, observation and next step first; id), metacog (calibration, stage, study methods, timeline), trace (one exercise’s evidence; subject + item), model (every layer). Use it as a mirror: talk the learner through it, never grade from it or give exercise solutions.",
+      "description": "The learner’s own learning model, from the log their noema-academy app synced: what the app observed and concluded, read-only. view: progress (each learnable’s state, open mistakes by kind, retention, this week against last), hypotheses (why errors happen: the open ones), hypothesis (one explained, observation and next step first; id), metacog (calibration, stage, study methods, timeline), trace (one exercise’s evidence; subject + item), model (every layer). Use it as a mirror: talk the learner through it, never grade from it or give exercise solutions.",
       "type": "object",
       "properties": {
         "view": {
@@ -1179,7 +1179,7 @@
       "required": ["query"]
     },
     "noema_image_fetch": {
-      "description": "Get one picture from the web — an image url, OR a page: Wikimedia / Wikipedia file pages (any language, “#/media/File:…”) and any other page are resolved to their picture. Shows you the picture and returns its file url, size (W×H pixels for regions) and a ready media.json entry (\"fetch\": \"app\": the noema-lite app downloads and embeds it). Use it when your sandbox cannot download the picture itself (no network to that site) — or simply to look at a candidate.",
+      "description": "Get one picture from the web — an image url, OR a page: Wikimedia / Wikipedia file pages (any language, “#/media/File:…”) and any other page are resolved to their picture. Shows you the picture and returns its file url, size (W×H pixels for regions) and a ready media.json entry (\"fetch\": \"app\": the noema-academy app downloads and embeds it). Use it when your sandbox cannot download the picture itself (no network to that site) — or simply to look at a candidate.",
       "type": "object",
       "properties": {
         "url": {
@@ -1197,12 +1197,12 @@
       "required": ["url"]
     },
     "noema_curricula": {
-      "description": "The learner's noema-lite curricula (maps of steps, each step becomes a subject) and what is waiting for you in each: building the map, planning the chapters of steps, preparing queued steps as subjects.",
+      "description": "The learner's noema-academy curricula (maps of steps, each step becomes a subject) and what is waiting for you in each: building the map, planning the chapters of steps, preparing queued steps as subjects.",
       "type": "object",
       "properties": {}
     },
     "noema_create_roadmap": {
-      "description": "Make a new Roadmap (a curriculum: a map of steps, each step becomes a subject) in the learner's noema-lite account from the material the learner gave you — the From-your-sources way (skill §0b): use it when the material is several topics that build on each other, or more than one subject can hold; for ONE coherent topic build one subject pack instead. New material for a Roadmap that exists (the next lectures of the same course) is a new PART of that Roadmap: noema_extend_roadmap, never a second Roadmap. Read every file first, then send the steps (each with its prerequisites and the files and pages it is made from).",
+      "description": "Make a new Roadmap (a curriculum: a map of steps, each step becomes a subject) in the learner's noema-academy account from the material the learner gave you — the From-your-sources way (skill §0b): use it when the material is several topics that build on each other, or more than one subject can hold; for ONE coherent topic build one subject pack instead. New material for a Roadmap that exists (the next lectures of the same course) is a new PART of that Roadmap: noema_extend_roadmap, never a second Roadmap. Read every file first, then send the steps (each with its prerequisites and the files and pages it is made from).",
       "type": "object",
       "required": ["plan_json"],
       "properties": {
@@ -1400,7 +1400,7 @@
       }
     },
     "noema_lang_submit": {
-      "description": "Submit your answer to a task from noema_lang_task. It is checked exactly as noema-lite checks it (forms against the paradigm cells, the facade of every word, sentences, the parallel order, the D19 contrast notes …); problems come back as a list — fix all of them and submit again. Accepted answers reach the learner's app by themselves.",
+      "description": "Submit your answer to a task from noema_lang_task. It is checked exactly as noema-academy checks it (forms against the paradigm cells, the facade of every word, sentences, the parallel order, the D19 contrast notes …); problems come back as a list — fix all of them and submit again. Accepted answers reach the learner's app by themselves.",
       "type": "object",
       "properties": {
         "course_id": {
@@ -1417,7 +1417,7 @@
       "required": ["course_id", "task_id", "result_json"]
     },
     "noema_language_package_guide": {
-      "description": "Add a whole new language to one of the learner's noema-lite language courses from ONE request (e.g. \"add Persian to my polyglot course\"): returns the complete instructions — the skill noema-language-builder specialised for this course and language (D19 first: the language is taught through each learner's native language — neutral texts that name no language outside the course, and on every grammar page a contrast note for each supported native (en el ru fr ar de hi zh ja it es sq pt tr) and the five type notes, every note structured (R2); R3: the FIRST step maps the word's parameters per part of speech, before any word): the playbook's steps in order (typology, phenomena and the word-parameter map WORD_PARAMETERS.md, the facade, the foundations, the fields, the core, links, audit; each step as a sub-agent with its audit turn), the batches with the node ids of THIS course, the toolkit and course file links, the checks, a progress file to resume, and the upload (noema_lang_package_start → curl → noema_lang_package_finish). Hours of work in a sandbox that runs long tasks; it cannot be done in a plain chat.",
+      "description": "Add a whole new language to one of the learner's noema-academy language courses from ONE request (e.g. \"add Persian to my polyglot course\"): returns the complete instructions — the skill noema-language-builder specialised for this course and language (D19 first: the language is taught through each learner's native language — neutral texts that name no language outside the course, and on every grammar page a contrast note for each supported native (en el ru fr ar de hi zh ja it es sq pt tr) and the five type notes, every note structured (R2); R3: the FIRST step maps the word's parameters per part of speech, before any word): the playbook's steps in order (typology, phenomena and the word-parameter map WORD_PARAMETERS.md, the facade, the foundations, the fields, the core, links, audit; each step as a sub-agent with its audit turn), the batches with the node ids of THIS course, the toolkit and course file links, the checks, a progress file to resume, and the upload (noema_lang_package_start → curl → noema_lang_package_finish). Hours of work in a sandbox that runs long tasks; it cannot be done in a plain chat.",
       "type": "object",
       "properties": {
         "course_id": {
@@ -1447,7 +1447,7 @@
       "required": ["course_id", "language"]
     },
     "noema_lang_package_finish": {
-      "description": "Step 2: checks the uploaded language package exactly as noema-lite does (every form against its paradigm cells, the facade of every word, sentences, grammar pages, the catalogue of phenomena, the parallel order — and that it fills the course's nodes without adding any) and, when it passes, records it in the learner's account: the app adds the language to the course on every device. Otherwise it lists every problem — fix them, package again, upload again.",
+      "description": "Step 2: checks the uploaded language package exactly as noema-academy does (every form against its paradigm cells, the facade of every word, sentences, grammar pages, the catalogue of phenomena, the parallel order — and that it fills the course's nodes without adding any) and, when it passes, records it in the learner's account: the app adds the language to the course on every device. Otherwise it lists every problem — fix them, package again, upload again.",
       "type": "object",
       "properties": {
         "course_id": {
@@ -1461,7 +1461,7 @@
       "required": ["course_id", "language"]
     },
     "noema_vault_fields_queue": {
-      "description": "The field graph of the noema-lite vault (docs/VAULT.md §Fields: fields of study, each under one or more parents — a DAG, e.g. Medical physics under Physics AND Medicine; top: the ten ISCED-F broad fields b_ed … b_sv; Wikidata ids Q…; fields people proposed u_…). For admins of the app (the person in noema_admins): what waits — fields people PROPOSED (their name in one language, the parents they chose, how many files use them and some titles) and accepted fields still MISSING a name in some UI locale. Then decide with noema_vault_fields_save: accept (with names in every locale and the right parents), merge into an existing field, or reject; and fill the missing names.",
+      "description": "The field graph of the noema-academy vault (docs/VAULT.md §Fields: fields of study, each under one or more parents — a DAG, e.g. Medical physics under Physics AND Medicine; top: the ten ISCED-F broad fields b_ed … b_sv; Wikidata ids Q…; fields people proposed u_…). For admins of the app (the person in noema_admins): what waits — fields people PROPOSED (their name in one language, the parents they chose, how many files use them and some titles) and accepted fields still MISSING a name in some UI locale. Then decide with noema_vault_fields_save: accept (with names in every locale and the right parents), merge into an existing field, or reject; and fill the missing names.",
       "type": "object",
       "properties": {
         "limit": {
@@ -1498,7 +1498,7 @@
       "required": ["items_json"]
     },
     "noema_reports": {
-      "description": "The problem reports people sent from the noema-lite app (the ⚑ button: a screenshot + the exact place). For the app's admins (noema_admins) only. Lists them newest first: id, kind (content, translation, display, broken, idea, other), status, the item id that locates the problem uniquely (ex:<exercise id> · card:<key> · blk:<section>/<block> · trap:<chapter>/<id> · drill:<id> · sec:<id> · ui:<i18n key> · lang:<course>/…), subject, address, the learner's words. Then read one with noema_report.",
+      "description": "The problem reports people sent from the noema-academy app (the ⚑ button: a screenshot + the exact place). For the app's admins (noema_admins) only. Lists them newest first: id, kind (content, translation, display, broken, idea, other), status, the item id that locates the problem uniquely (ex:<exercise id> · card:<key> · blk:<section>/<block> · trap:<chapter>/<id> · drill:<id> · sec:<id> · ui:<i18n key> · lang:<course>/…), subject, address, the learner's words. Then read one with noema_report.",
       "type": "object",
       "properties": {
         "status": {
@@ -1517,7 +1517,7 @@
       }
     },
     "noema_report": {
-      "description": "One problem report (admins only), ready to fix: the brief — what the learner wrote, the unique place (subject + pack version, chapter, section, block, exercise or card and the field inside it, its text as shown and in the pack's own language when a translation was shown, the interface text's i18n key, the language course node, the element pointed at with its data-* chain, the learner's answer, recent console errors, the app build), the repository files where it is written (AnrPg/noema-lite) and how to fix it — plus the full locator JSON and the screenshot as an image. Fix it in the repository, then mark it with noema_report_update.",
+      "description": "One problem report (admins only), ready to fix: the brief — what the learner wrote, the unique place (subject + pack version, chapter, section, block, exercise or card and the field inside it, its text as shown and in the pack's own language when a translation was shown, the interface text's i18n key, the language course node, the element pointed at with its data-* chain, the learner's answer, recent console errors, the app build), the repository files where it is written (AnrPg/noema-academy) and how to fix it — plus the full locator JSON and the screenshot as an image. Fix it in the repository, then mark it with noema_report_update.",
       "type": "object",
       "properties": {
         "id": {
@@ -1651,7 +1651,7 @@
       "required": ["id"]
     },
     "noema_curriculum_submit": {
-      "description": "Submit your answer to a map / chapter-plan task from noema_curriculum_task — or several plan answers at once (answers_json). Each is checked exactly as noema-lite checks its own agents; problems come back as a list — fix all of them and submit again. Accepted answers reach the learner's app by themselves. The receipt names every step whose chapter plan is stored (read back after writing) and any that is not.",
+      "description": "Submit your answer to a map / chapter-plan task from noema_curriculum_task — or several plan answers at once (answers_json). Each is checked exactly as noema-academy checks its own agents; problems come back as a list — fix all of them and submit again. Accepted answers reach the learner's app by themselves. The receipt names every step whose chapter plan is stored (read back after writing) and any that is not.",
       "type": "object",
       "properties": {
         "curriculum_id": {

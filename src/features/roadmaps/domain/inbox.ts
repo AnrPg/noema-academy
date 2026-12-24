@@ -1,4 +1,4 @@
-/* noema-lite — the inbox (docs/CURRICULUM.md §7): the connector never writes a Roadmap record (the app may be changing it).
+/* noema-academy — the inbox (docs/CURRICULUM.md §7): the connector never writes a Roadmap record (the app may be changing it).
    Each thing Claude does is a KV row a:curin:<cid>:<seq> (contract noema.curriculum.v1#inboxEntry); the app checks it again,
    applies it, syncs the Roadmap and only then deletes the row, and the connector works on the Roadmap "as it will be" (the
    record + its inbox, in key order: `merged`). Kinds this build knows (KINDS): an agent's answer ({ task, data }), a prepared

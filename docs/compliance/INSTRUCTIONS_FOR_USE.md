@@ -9,7 +9,7 @@ high-risk code is named here.
 
 ## 1. Provider
 
-The provider of Noema Academy (the owner of noema-lite); particulars and contact on the institution's signed copy of the [DPA](DPA.md).
+The provider of Noema Academy (the owner of noema-academy); particulars and contact on the institution's signed copy of the [DPA](DPA.md).
 
 ## 2. Intended purpose
 

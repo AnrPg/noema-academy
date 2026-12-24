@@ -2,6 +2,9 @@
  * #/inst/tutor/client/:clientId — a client's page for their tutor (docs/adr/042–044): the lessons to come (book, move,
  * cancel), the tutor's own notes, the balance with the lessons left in packages (the ledger one step further), the
  * progress reports (a new one is previewed before it is sent) and the lessons as a calendar file.
+ * The owner's design "summary strip and tabs": the next lesson, the balance and the lessons left on top; Lessons, Money,
+ * Notes and Reports as tabs (?tab= opens one); the ledger, a new report and the calendar file under the page's ⋮. The
+ * Money tab's Payment received and Charge open the ledger's form of that kind (?new=).
  * #/inst/tutor/lessons/:clientId — the same page for the client's learner or guardian (TutorLessons): their lessons (book a
  * free slot of the tutor, cancel), their balance and the reports sent to them; never the notes (the server keeps them).
  */
@@ -9,7 +12,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { InstLoad, personName } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { BookingScreen } from './inst-bookings.ts';
-import { DATE, download, field, ico, iso, tutorError, values, WHEN } from './inst-kit.ts';
+import { DATE, download, field, ico, iso, lessonsLeft, money, soon, tutorError, values, WHEN } from './inst-kit.ts';
 
 const DAY = 86_400_000;
 
@@ -38,7 +41,15 @@ async function load(ctx: InstContext) {
 }
 
 export class TutorClient extends BookingScreen {
+  static override properties = { ...BookingScreen.properties, tab: { state: true } };
+  /** the tab shown: lessons, money, notes (the tutor's) or reports; ?tab= opens one */
+  declare tab: string;
   #data = new InstLoad(this, load);
+
+  constructor() {
+    super();
+    this.tab = '';
+  }
 
   protected changed(): Promise<void> {
     return this.#data.reload();
@@ -89,97 +100,154 @@ export class TutorClient extends BookingScreen {
     const client = d.client;
     const now = Date.now();
     const coming = d.bookings.filter(b => Date.parse(b.endsAt) > now - DAY);
+    const next = d.bookings
+      .filter(b => b.status === 'confirmed' && Date.parse(b.startsAt) > now)
+      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
     const reports = d.tutor ? d.reports : d.reports.filter(r => r.status === 'sent');
     const params = { clientId: client.id };
+    const balances = d.balance?.balances ?? [];
+    const packages = (d.balance?.packages ?? []).filter(p => p.left > 0 && (!p.expiresAt || Date.parse(p.expiresAt) > now));
+    const left = lessonsLeft(packages);
     // the learner's or guardian's side is named by its tutor (their own label of the client is the tutor's word: S3-02)
     const heading = d.tutor
       ? client.name
       : c.people.name(client.tutorId)
         ? this.t('inst.tutor.lessons.with', { tutor: personName(c, this.t.bind(this), client.tutorId) })
         : this.t('inst.tutor.mine.title');
+    const tabs = [
+      { id: 'lessons', label: this.t('inst.tutor.client.lessons') },
+      { id: 'money', label: this.t('inst.tutor.client.money') },
+      ...(d.tutor ? [{ id: 'notes', label: this.t('inst.tutor.notes.title') }] : []),
+      { id: 'reports', label: this.t('inst.tutor.client.reports') },
+    ];
     return html`<div class="ia-head">
-        <h1>${heading}</h1>
-        <span class="ia-pill">${this.t('inst.tutor.payer.' + client.payer)}</span>
-      </div>
-      <div class="ia-actions">
-        ${
-          d.tutor
-            ? html`<a class="ia-btn" href=${c.href('tutor.ledger', params)}>${ico('list', this.t('inst.tutor.ledger.title'))}</a>
-                <a class="ia-btn" href=${c.href('tutor.report', params)}>${ico('report', this.t('inst.tutor.report.new'))}</a>`
-            : nothing
-        }
-        <button class="ia-btn" @click=${() => void this.#ics(client.name, d.tutor)}>${ico('download', this.t('inst.tutor.ics.go'))}</button>
-        <noema-tip topic=${this.t('inst.tutor.ics.go')}>${this.t('inst.tutor.ics.tip')}</noema-tip>
+        <div class="ia-row">
+          <h1>${heading}</h1>
+          <span class="ia-pill">${this.t('inst.tutor.payer.' + client.payer)}</span>
+        </div>
+        <noema-menu
+          label=${this.t('inst.tutor.more')}
+          @noema-select=${(e: CustomEvent<{ value: string }>) => {
+            if (e.detail.value === 'ics') void this.#ics(client.name, d.tutor);
+          }}
+        >
+          ${
+            d.tutor
+              ? html`<noema-menu-item value="ledger" icon="list" href=${c.href('tutor.ledger', params)}
+                    >${this.t('inst.tutor.ledger.title')}</noema-menu-item
+                  >
+                  <noema-menu-item value="report" icon="report" href=${c.href('tutor.report', params)}
+                    >${this.t('inst.tutor.report.new')}</noema-menu-item
+                  >`
+              : nothing
+          }
+          <noema-menu-item value="ics" icon="download" sub=${this.t('inst.tutor.ics.tip')}>${this.t('inst.tutor.ics.go')}</noema-menu-item>
+        </noema-menu>
       </div>
       ${this.said('ics')}
-
-      <section aria-labelledby="tt-lessons">
-        <h2 id="tt-lessons">${this.t('inst.tutor.client.lessons')}</h2>
+      <div class="tt-tiles">
+        ${this.tile(this.t('inst.tutor.client.next'), next ? soon(this.i18n, next.startsAt) : this.t('inst.tutor.client.noNext'))}
+        ${balances.map(x =>
+          this.tile(
+            this.t(x.owed < 0 ? 'inst.tutor.balance.credit' : 'inst.tutor.balance.owed'),
+            money(this.i18n, Math.abs(x.owed), x.currency),
+          ),
+        )}
+        ${left ? this.tile(this.t('inst.tutor.package.left'), this.t('inst.tutor.package.count', { n: left.left, of: left.of })) : nothing}
+      </div>
+      <noema-tabs
+        .tabs=${tabs}
+        selected=${this.tab || c.query['tab'] || 'lessons'}
+        label=${heading}
+        @noema-change=${(e: CustomEvent<{ id: string }>) => {
+          this.tab = e.detail.id;
+        }}
+      >
+        <section slot="lessons" class="tt-pane" aria-label=${this.t('inst.tutor.client.lessons')}>
+          ${
+            coming.length
+              ? html`<ul class="ia-list">
+                  ${coming.map(b => this.bookingItem(b, undefined, d.tutor))}
+                </ul>`
+              : html`<p class="ia-muted">${this.t('inst.tutor.client.noLessons')}</p>`
+          }
+          ${d.tutor ? this.#bookAny(client.id) : this.#bookSlot(client.id, d.slots)}
+        </section>
+        <section slot="money" class="tt-pane" aria-label=${this.t('inst.tutor.client.money')}>
+          ${
+            balances.length || packages.length
+              ? this.money(balances, packages, true)
+              : html`<p class="ia-muted">${this.t('inst.tutor.balance.none')}</p>`
+          }
+          ${
+            d.tutor
+              ? html`<div class="ia-actions">
+                  <a class="ia-btn" href=${c.href('tutor.ledger', params, { new: 'payment' })}
+                    >${ico('plus', this.t('inst.tutor.payment.title'))}</a
+                  >
+                  <a class="ia-btn" href=${c.href('tutor.ledger', params, { new: 'charge' })}
+                    >${ico('plus', this.t('inst.tutor.charge.title'))}</a
+                  >
+                  <a class="ia-btn" href=${c.href('tutor.ledger', params)}>${ico('list', this.t('inst.tutor.ledger.title'))}</a>
+                </div>`
+              : nothing
+          }
+        </section>
         ${
-          coming.length
-            ? html`<ul class="ia-list">
-                ${coming.map(b => this.bookingItem(b, undefined, d.tutor))}
-              </ul>`
-            : html`<p class="ia-muted">${this.t('inst.tutor.client.noLessons')}</p>`
+          d.tutor
+            ? html`<section slot="notes" class="tt-pane" aria-label=${this.t('inst.tutor.notes.title')}>
+                <p class="ia-muted">${this.t('inst.tutor.notes.private')}</p>
+                ${
+                  d.notes.length
+                    ? html`<ul class="ia-list">
+                        ${d.notes.map(
+                          n =>
+                            html`<li class="ia-card">
+                              <span class="ia-muted">${this.i18n.format.date(n.writtenAt, DATE)}</span>${n.text}
+                            </li>`,
+                        )}
+                      </ul>`
+                    : nothing
+                }
+                <form @submit=${(e: Event) => void this.#note(e)}>
+                  ${field(this.t('inst.tutor.notes.add'), html`<textarea name="text" required maxlength="4000"></textarea>`)}
+                  ${this.said('note')} ${this.submit('note', this.t('inst.tutor.notes.save'))}
+                </form>
+              </section>`
+            : nothing
         }
-        ${d.tutor ? this.#bookAny(client.id) : this.#bookSlot(client.id, d.slots)}
-      </section>
+        <section slot="reports" class="tt-pane" aria-label=${this.t('inst.tutor.client.reports')}>
+          ${
+            reports.length
+              ? html`<ul class="ia-list">
+                  ${reports.map(
+                    r =>
+                      html`<li>
+                        <a class="ia-item" href=${c.href(this.reportScreen, { ...params, reportId: r.id })}
+                          ><span class="tt-split"
+                            ><span>${this.i18n.format.date(r.from, DATE)} – ${this.i18n.format.date(r.to, DATE)}</span
+                            ><span class="ia-pill">${this.t('inst.tutor.report.' + r.status)}</span></span
+                          ></a
+                        >
+                      </li>`,
+                  )}
+                </ul>`
+              : html`<p class="ia-muted">${this.t('inst.tutor.report.none')}</p>`
+          }
+          ${
+            d.tutor
+              ? html`<a class="ia-btn tt-start" href=${c.href('tutor.report', params)}
+                  >${ico('report', this.t('inst.tutor.report.new'))}</a
+                >`
+              : nothing
+          }
+        </section>
+      </noema-tabs>`;
+  }
 
-      ${
-        d.tutor
-          ? html`<section aria-labelledby="tt-notes">
-              <h2 id="tt-notes">${this.t('inst.tutor.notes.title')}</h2>
-              <p class="ia-muted">${this.t('inst.tutor.notes.private')}</p>
-              ${
-                d.notes.length
-                  ? html`<ul class="ia-list">
-                      ${d.notes.map(
-                        n =>
-                          html`<li class="ia-card"><span class="ia-muted">${this.i18n.format.date(n.writtenAt, DATE)}</span>${n.text}</li>`,
-                      )}
-                    </ul>`
-                  : nothing
-              }
-              <form @submit=${(e: Event) => void this.#note(e)}>
-                ${field(this.t('inst.tutor.notes.add'), html`<textarea name="text" required maxlength="4000"></textarea>`)}
-                ${this.said('note')} ${this.submit('note', this.t('inst.tutor.notes.save'))}
-              </form>
-            </section>`
-          : nothing
-      }
-
-      <section aria-labelledby="tt-balance">
-        <h2 id="tt-balance">${this.t('inst.tutor.balance.title')}</h2>
-        ${
-          d.balance && (d.balance.balances.length || d.balance.packages.length)
-            ? this.money(
-                d.balance.balances,
-                d.balance.packages.filter(p => p.left > 0 && (!p.expiresAt || Date.parse(p.expiresAt) > Date.now())),
-              )
-            : html`<p class="ia-muted">${this.t('inst.tutor.balance.none')}</p>`
-        }
-      </section>
-
-      <section aria-labelledby="tt-reports">
-        <h2 id="tt-reports">${this.t('inst.tutor.report.list')}</h2>
-        ${
-          reports.length
-            ? html`<ul class="ia-list">
-                ${reports.map(
-                  r =>
-                    html`<li>
-                      <a class="ia-item" href=${c.href(this.reportScreen, { ...params, reportId: r.id })}
-                        ><span class="tt-split"
-                          ><span>${this.i18n.format.date(r.from, DATE)} – ${this.i18n.format.date(r.to, DATE)}</span
-                          ><span class="ia-pill">${this.t('inst.tutor.report.' + r.status)}</span></span
-                        ></a
-                      >
-                    </li>`,
-                )}
-              </ul>`
-            : html`<p class="ia-muted">${this.t('inst.tutor.report.none')}</p>`
-        }
-      </section>`;
+  /** a figure of the summary strip: the value large, its label under it */
+  tile(label: string, value: string): TemplateResult {
+    return html`<div class="tt-tile"><b>${value}</b><span class="ia-muted">${label}</span></div>`;
   }
 
   /** the tutor books any time (and length) */

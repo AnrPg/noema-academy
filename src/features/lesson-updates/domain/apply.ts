@@ -1,4 +1,4 @@
-/* noema-lite — applying a lesson update (docs/LESSON_UPDATES.md §3): the ops of the update and of the options picked, on
+/* noema-academy — applying a lesson update (docs/LESSON_UPDATES.md §3): the ops of the update and of the options picked, on
    copies of the chapter and of its translations, the same way in every language. Pure.
 
    Places are those of the lesson AS IT IS: "before block 3 of ch02-s04" means the block that is block 3 now, however many

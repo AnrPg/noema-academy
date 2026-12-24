@@ -1,4 +1,4 @@
-/* noema-lite — a restructuring proposal approved by the learner (or declined): docs/CURRICULUM.md §11.3.
+/* noema-academy — a restructuring proposal approved by the learner (or declined): docs/CURRICULUM.md §11.3.
    Everything is read and checked first (the plan against the Roadmap as it is now, every pack it cuts or joins, the counts of
    chapters, sections, exercises, cards, translated chapters and bridge parts before = after); only then is anything written —
    the new packs first, then the changed ones, then the packs joined into others are removed. The caller saves the Roadmap

@@ -19,7 +19,7 @@ export const tool: Tool = {
     const all = await langRecords(ctx);
     if (!all.length)
       return text(
-        'No language course made through Claude yet. In noema-lite: 🌍 Languages → ✨ New language course, and choose “Claude app”.',
+        'No language course made through Claude yet. In noema-academy: 🌍 Languages → ✨ New language course, and choose “Claude app”.',
       );
     const states = await Promise.all(
       all.map(async r => {

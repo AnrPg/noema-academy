@@ -4,7 +4,7 @@
  * charge (a lesson, a late cancelling or something else), a payment received (the manual provider: cash, transfer,
  * card…), a refund of a payment, a package of lessons. Nothing is changed later: a mistake is put right by a new entry.
  * Amounts are typed in the interface language's way (1.234,50 in German) with the currency's own decimals (S3-25);
- * the currency starts as the tenant's (org.get_settings), else the last entry's.
+ * the currency starts as the tenant's (org.get_settings), else the last entry's. ?new=<kind> opens the form on that kind.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { IconName } from '../../../ui/kit/icons.ts';
@@ -138,6 +138,16 @@ export class TutorLedger extends TutorScreen {
   /** what is typed in each amount field (for its echo) */
   #typed = new Map<string, string>();
 
+  /** ?new=<kind> (the client page's Payment received, Charge): the new entry's form opens on that kind, once */
+  #asked = false;
+
+  override willUpdate(): void {
+    const k = this.ctx?.query['new'];
+    if (this.#asked || !this.ctx) return;
+    this.#asked = true;
+    if (k && (KINDS as readonly string[]).includes(k)) this.kind = k as Kind;
+  }
+
   override render(): TemplateResult {
     const c = this.ctx;
     if (!c) return html``;
@@ -182,7 +192,7 @@ export class TutorLedger extends TutorScreen {
             : html`<p class="ia-muted">${this.t('inst.tutor.ledger.empty')}</p>`
         }
       </section>
-      <details class="tt-new">
+      <details class="tt-new" ?open=${!!c.query['new']}>
         <summary>${ico('plus', this.t('inst.tutor.ledger.new'))}</summary>
         <div class="tt-fields">
           ${field(

@@ -1,6 +1,6 @@
 # Preamble of every brief for a language-course task (copy it to the top of the brief)
 
-You work on the language courses of noema-lite. **`docs/LANGUAGE_RULES.md` is binding for you** — read it before anything
+You work on the language courses of noema-academy. **`docs/LANGUAGE_RULES.md` is binding for you** — read it before anything
 else, then the sections of `docs/LANGUAGES.md` your task touches. In short:
 
 - **D19 FIRST — taught through the learner's native language** (`docs/language-packs.md`). Every learner reads the

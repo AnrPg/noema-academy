@@ -1,4 +1,4 @@
-/* noema-lite · language courses (docs/LANGUAGES.md §8) — built into engine/langui.css */
+/* noema-academy · language courses (docs/LANGUAGES.md §8) — built into engine/langui.css */
 body.lx main.lx-main{max-width:1000px}
 .lx-title{max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lx-flag{font-size:1.15em;line-height:1}

@@ -1,4 +1,4 @@
-/* noema-lite — format migrations: each one upgrades one format from one version to the next, never drops a thing, and is
+/* noema-academy — format migrations: each one upgrades one format from one version to the next, never drops a thing, and is
    idempotent (a file already at the new version is left exactly as it is). tools/migrate/run.mjs runs them over every
    file of the repository (and phase 2 runs them over stored data when it is read); src/contracts/migrations.test.ts
    proves the counts of chapters, sections, exercises, cards, sources, translations and words are the same before and

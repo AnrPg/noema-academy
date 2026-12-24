@@ -83,4 +83,18 @@ async function openInst(ctx, url, { fake, person, hash = '#/inst', lang = 'en', 
   return page;
 }
 
-module.exports = { instFake, routeInst, bootApp, signInAs, openInst, wait };
+/** the tenants the title's switcher offers (its ⋮ menu) → [{ name, current }]; [] with one tenant */
+async function tenantOptions(page) {
+  return page.$$eval('noema-inst-area .ia-tenant-pick .ia-tenant-opt', os => os.map(o => ({ name: o.textContent.trim(), current: o.getAttribute('aria-current') === 'true' })));
+}
+
+/** chooses a tenant by its name in the title's switcher (opens the ⋮ menu, presses the name) */
+async function pickTenant(page, name) {
+  await page.waitForSelector('noema-inst-area .ia-tenant-pick > button', { timeout: 20000 });
+  await page.click('noema-inst-area .ia-tenant-pick > button');
+  const opts = await page.$$('noema-inst-area .ia-tenant-pick .ia-tenant-opt');
+  for (const o of opts) if ((await o.textContent()).trim() === name) { await o.click(); return true; }
+  return false;
+}
+
+module.exports = { instFake, routeInst, bootApp, signInAs, openInst, wait, tenantOptions, pickTenant };

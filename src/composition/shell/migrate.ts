@@ -6,11 +6,11 @@
  */
 import { P, jsonOf, type AccountKv, type DeviceKv } from './kv.ts';
 
-/** the app's names before it was renamed noema-lite (learning-quest) */
+/** the app's earlier names: learning-quest, then noema-lite (renamed Noema Academy, ADR 059) */
 export const OLD_FORMATS = Object.freeze({
   kvPrefix: 'lq1:',
   idbName: 'learning-quest',
-  backupFormats: Object.freeze(['learning-quest-backup']),
+  backupFormats: Object.freeze(['learning-quest-backup', 'noema-lite-backup']),
   packFormats: Object.freeze(['lq-pack']),
 });
 

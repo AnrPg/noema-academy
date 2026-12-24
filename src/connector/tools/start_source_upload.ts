@@ -6,7 +6,7 @@ export const tool: Tool = {
   definition: {
     name: 'noema_start_source_upload',
     description:
-      'Upload ONE original source file (PDF, slides, document… or one part of a split PDF) so the learner can open it inside noema-lite (👁 preview, at the cited page). Normally not needed: noema_finish_upload gives the commands for every source file the pack contains. Use it to add or replace a single file; returns a signed URL + curl command.',
+      'Upload ONE original source file (PDF, slides, document… or one part of a split PDF) so the learner can open it inside noema-academy (👁 preview, at the cited page). Normally not needed: noema_finish_upload gives the commands for every source file the pack contains. Use it to add or replace a single file; returns a signed URL + curl command.',
     inputSchema: {
       type: 'object',
       properties: {

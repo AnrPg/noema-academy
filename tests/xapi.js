@@ -57,7 +57,7 @@ const chapters = [
   { id: 'ch02', title: 'Transients', exercises: [{ id: 'ch02-e002', type: 'cloze', q: 'tau = [[RC]]' }, { id: 'ch02-e004', type: 'sim', q: 'Charge the capacitor.' }] },
 ];
 const input = { pack: { id: 'demo-circuits', title: 'Demo circuits', language: 'en' }, chapters, attempts: att, answers: res };
-const opts = { actor: { name: 'Ann', account: { homePage: 'https://noema-lite.netlify.app', name: 'acc-7f3a' } }, activityBase: 'https://noema-lite.netlify.app/xapi/demo-circuits/', registrationSeed: 'acc-7f3a|demo-circuits', locale: 'en' };
+const opts = { actor: { name: 'Ann', account: { homePage: 'https://noema-academy.com', name: 'acc-7f3a' } }, activityBase: 'https://noema-academy.com/xapi/demo-circuits/', registrationSeed: 'acc-7f3a|demo-circuits', locale: 'en' };
 
 // 1. the plain xAPI profile
 const S = X.statements(input, opts);
@@ -154,7 +154,7 @@ ok(R && R.every(x => x.root && x.course && x.auok), 'cmi5.xml is well-formed XML
 ok(R && R[0].title === 'Demo circuits & <friends>', 'text is escaped in the XML and reads back exactly');
 ok(R && R[0].blocks === 0 && R[0].aus === 2 && R[1].blocks === 2 && R[1].aus === 6, 'per chapter: AUs at the top; per activity: a block per chapter with its AUs');
 ok(R && R[1].mastery.join() === '0.8' && R[0].mastery.join() === '', 'masteryScore only when asked');
-ok(R && R[0].urls[0] === 'https://noema-lite.netlify.app/?subject=demo-circuits#/ch/ch01', 'an AU launches the app at its chapter');
+ok(R && R[0].urls[0] === 'https://noema-academy.com/?subject=demo-circuits#/ch/ch01', 'an AU launches the app at its chapter');
 const S5 = X.statements(input, { ...opts, profile: 'cmi5' });
 ok(S5.filter(s => s.verb.display['en-US'] === 'passed').every(s => P1.aus.some(a => a.id === s.object.id)), 'the AU ids of the statements are the AUs of cmi5.xml');
 fs.rmSync(tmp, { recursive: true, force: true });

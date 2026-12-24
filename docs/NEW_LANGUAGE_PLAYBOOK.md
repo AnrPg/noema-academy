@@ -60,7 +60,7 @@ agglutinating / isolating / polysynthetic) and `<course>` (e.g. `polyglot-semiti
 ## One prompt: the skill and the connector
 
 The same prompts, run by Claude itself from ONE sentence of the learner — *"add Persian to my polyglot course"* — in an
-environment with a sandbox and sub-agents (Claude Code, or the Claude app / Cowork with code execution and the noema-lite
+environment with a sandbox and sub-agents (Claude Code, or the Claude app / Cowork with code execution and the noema-academy
 connector). docs/LANGUAGES.md §10.2 is the contract.
 
 * **The skill** `skill/noema-language-builder/SKILL.md` (`noema-language-builder.zip`; also `LANGUAGE_BUILDER.md` in the

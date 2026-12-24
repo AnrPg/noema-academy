@@ -1,6 +1,6 @@
 /**
  * The pedagogy catalogue (plan PD1-CAT, context C17, docs/adr/055): the vocabulary every lesson plan, policy and item of
- * noema-lite names its pedagogy with. Shared by the operations' schemas, the PedagogyCatalogStore port and its adapters,
+ * noema-academy names its pedagogy with. Shared by the operations' schemas, the PedagogyCatalogStore port and its adapters,
  * the domain (src/features/pedagogy/domain/catalog.ts) and the importer (tools/pedagogy_import).
  *
  *  · 20 axes in four families (the fifth family, instances, holds no terms: items, materials and homework point to terms).
@@ -16,7 +16,7 @@
  * has a graph of relations between terms, and nothing here is a person's.
  */
 
-/** The interface languages of noema-lite; English is always there, the others when the source or a person wrote them. */
+/** The interface languages of noema-academy; English is always there, the others when the source or a person wrote them. */
 export const PEDAGOGY_LANGS = ['en', 'el', 'ru', 'de', 'fr'] as const;
 export type PedagogyLang = (typeof PEDAGOGY_LANGS)[number];
 export interface Localized {

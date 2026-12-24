@@ -200,7 +200,7 @@ test('rename, delete elsewhere, wrap up without threads, the export', async () =
   s.rename(cv, '  **Motion quiz**  ');
   assert.equal(cv.title, 'Motion quiz');
   assert.equal(cv.titleSource, 'user');
-  const file = await s.exportOne(cv, { tutorName: 'Ada', tutorAvatar: '🦉', source: 'noema-lite' });
+  const file = await s.exportOne(cv, { tutorName: 'Ada', tutorAvatar: '🦉', source: 'noema-academy' });
   assert.match(file?.name ?? '', /_quiz_motion-quiz\.md$/);
   s.changedElsewhere(cv.id, null);
   assert.equal(s.current(), null);

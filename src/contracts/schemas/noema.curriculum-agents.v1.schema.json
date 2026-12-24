@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://noema-lite.netlify.app/schemas/noema.curriculum-agents.v1.schema.json",
-  "title": "noema-lite Roadmap agents: the answers of agents 1, 1b, 2 and 3 (schemaVersion 1)",
+  "$id": "https://noema-academy.com/schemas/noema.curriculum-agents.v1.schema.json",
+  "title": "noema-academy Roadmap agents: the answers of agents 1, 1b, 2 and 3 (schemaVersion 1)",
   "description": "The JSON Schema of each agent's answer (docs/CURRICULUM.md §1): the DAG creator (dag), the prerequisite auditor (audit), the goal expander (expand) and the chapter planner (plan). The same schema is the tool input of the in-app agents, the task Claude gets through noema_curriculum_task and the first check of noema_curriculum_submit; the agents' semantic rules (refs, acyclic, coverage) are engine/curriculum.js validateDag / validateAudit / validateExpand / validatePlans.",
   "$defs": {
     "dag": {

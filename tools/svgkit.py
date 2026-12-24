@@ -6,7 +6,7 @@
     d.box('web', 40, 70, 150, 60, 'Web app', sub='UI, notebooks', color='violet', note='…')
     d.cyl('s3', 520, 300, 160, 110, 'Cloud storage', color='teal')
     d.arrow('web', 's3', label='writes', dashed=True)
-    item = d.save(media_dir, 'platform', alt='…', credit='Drawn by noema-lite', license='own', src='part1')
+    item = d.save(media_dir, 'platform', alt='…', credit='Drawn by noema-academy', license='own', src='part1')
 
 Every shape that gets an id becomes a region with the exact geometry of the drawing, so
 clickable / covered areas always line up. Text uses system fonts (pictures are shown as <img>).
@@ -151,7 +151,7 @@ class Diagram:
                 '<path d="M0,0 L10,5 L0,10 z" fill="#495057"/></marker></defs>'
                 f'<rect width="{self.w}" height="{self.h}" fill="#ffffff"/>' + ''.join(self.parts) + '</svg>')
 
-    def save(self, media_dir, mid, alt, credit='Drawn by noema-lite (original diagram)', license='own', src=None, caption=None, keep=None,
+    def save(self, media_dir, mid, alt, credit='Drawn by noema-academy (original diagram)', license='own', src=None, caption=None, keep=None,
              layout=None, layout_why=None, derived_from=None, derived_why=None):
         """Write <mid>.svg and return its media.json item (with regions). keep=[ids] limits the stored regions.
         layout (Q5d, docs/VISUAL.md §5 rule 9): 'meaningful' with layout_why (what the position, order, connection or shape of
@@ -375,7 +375,7 @@ class Anim(Diagram):
         s = super().svg()
         return s.replace('</defs>', '</defs><style>' + ''.join(self.css) + '</style>', 1) if self.css else s
 
-    def save(self, media_dir, mid, title, alt, credit='Drawn by noema-lite (original animation)', license='own', caption=None, display='frame', **more):
+    def save(self, media_dir, mid, title, alt, credit='Drawn by noema-academy (original animation)', license='own', caption=None, display='frame', **more):
         """Write <mid>.svg and return its media/multimedia.json item (kind animation)."""
         os.makedirs(media_dir, exist_ok=True)
         with open(os.path.join(media_dir, mid + '.svg'), 'w', encoding='utf-8') as f: f.write(self.svg())
@@ -385,7 +385,7 @@ class Anim(Diagram):
         return item
 
 
-def frames(media_dir, mid, pictures, title, alt, credit='Drawn by noema-lite (original animation)', license='own', ms=2500, caption=None, display='frame', **more):
+def frames(media_dir, mid, pictures, title, alt, credit='Drawn by noema-academy (original animation)', license='own', ms=2500, caption=None, display='frame', **more):
     """An animation of frames: pictures = [(Diagram, 'what this step shows'), …] (2–40) → media/<mid>/frame-N.svg and its
     media/multimedia.json item. The app steps through them (◀ ▶, play, speed) and shows each frame's caption."""
     if not 2 <= len(pictures) <= 40: raise ValueError('an animation of frames has 2–40 frames')

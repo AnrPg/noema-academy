@@ -1,6 +1,6 @@
 # 🧭 Curricula — from a goal to a map of steps
 
-The way to study in noema-lite is a **curriculum**: a goal → a directed acyclic graph (DAG) of steps (prerequisites → the
+The way to study in noema-academy is a **curriculum**: a goal → a directed acyclic graph (DAG) of steps (prerequisites → the
 goal → applications; a step opens when its prerequisites are mastered). Each step is taught by a **subject pack** —
 generated on demand for that step and then kept for good, or **📦 a subject you already have**, attached to the step (§9).
 Subjects that teach no step wait on the **📚 Shelf** (§9): they stay studyable, but the subject picker leads with 🧭 Curricula.
@@ -72,7 +72,7 @@ left → right. Each step shows its state: **✅ mastered · open (green open pa
 * ⚙️: prepare-ahead count, Claude limit per step, which AI, pause background preparation, export, delete.
 
 ## 2b. Changing the map, and reviewing a step before it is prepared
-* **📝 Review first.** The first time you open a step, noema-lite shows its plan — name, what it teaches,
+* **📝 Review first.** The first time you open a step, noema-academy shows its plan — name, what it teaches,
   learning goals and chapters (with their teaching goals and coverage) — and you can change anything: rename,
   reorder (▲▼), remove (✕), add chapters, or **✨ re-plan with AI** with your own wish. Only when you press
   **✅ Looks good — prepare it** is the material generated. Steps waiting for you show **📝** on the map and
@@ -116,9 +116,9 @@ mastered-by-test step can be undone. A step **opens** when all its prerequisites
 
 ## 4. Preparing the steps (each step = a subject)
 
-* **Ahead of time**: while the app is open, noema-lite keeps the next *N* open **reviewed** steps (default 3) of
+* **Ahead of time**: while the app is open, noema-academy keeps the next *N* open **reviewed** steps (default 3) of
   every curriculum prepared, one at a time per device. Opening a step that is not ready moves it to the
-  front of the queue. Browsers cannot work while closed, so preparation pauses when no noema-lite tab is
+  front of the queue. Browsers cannot work while closed, so preparation pauses when no noema-academy tab is
   open and continues next time.
 * **With Claude (API key)**: the step is built by the **noema-pack-builder skill** in Claude's
   code-execution sandbox (`engine/claude.js`, job kind `node`): the brief carries the chapter plan and
@@ -127,7 +127,7 @@ mastered-by-test step can be undone. A step **opens** when all its prerequisites
   validates with `make_pack.py`. A spending limit per step pauses and asks.
 * **With Gemini (free key)**: `engine/packgen.js` builds the subject in the browser: a research brief with
   **Google Search** grounding (its sources are listed in the subject), the subject identity, then one
-  call per planned chapter in noema-lite's own format (contract from `tools/CONTENT_SPEC.md` +
+  call per planned chapter in noema-academy's own format (contract from `tools/CONTENT_SPEC.md` +
   `docs/VISUAL.md`, shipped as `engine/authoring.js`), with 0–2 diagrams per chapter (only where they teach) drawn by the JS
   diagram kit (flow, cycle, hub, layers, tree, compare — SVG + clickable regions) and picture exercises
   on them. Each chapter is checked by `checkPack` (strict; `src/features/content`, `NoemaCore.content`) plus quantity rules (≥ 4 exercises per section; `checkPack` strict; ≥ 3 picture exercises when the chapter has a diagram; ≥ 25 % pitfall/debug/exam; flashcards, pitfalls…) and
@@ -168,7 +168,7 @@ dropped. The preview draws the map (branches and joins visible) and counts steps
 | tree / outline | `├── └── │`, bullets, `1.` / `1.2`, indentation, `#` headings | a single top line (or a title line above a list) is the **title**; a parent topic comes before its sub-topics; siblings follow each other when **numbered** or by default (“in the order written”), or are independent with **`(any order)`** on the parent (per level; `(in order)` the other way; the default is in “How to read it”); the step after a level waits for all of it (a join); extra links `Topic (after: A, 2.1)` / `Topic ← A` (by title, number or id) |
 | arrows | `Algebra → Calculus → Probability` · `A, B → C` (join) · `A → B, C` (branch) | one chain per line (`→ -> => ⇒`); lines without an arrow are single steps; `# heading` = title |
 | Mermaid | `flowchart LR` · `A[Algebra] --> B(Calculus) & C` · `-- text -->` · `==>` · `subgraph` | `A --> B` = A first (⇄ reverses); a link to a subgraph goes to its first / from its last steps; 📎 also inside labels |
-| JSON | noema-lite's export (keeps chapters), `dag_creator`, `{nodes:[{id,title,prerequisites\|after,chapters,files,folder}], edges}`, nested `children` (+ `order: "any"`) | prerequisites by id or title |
+| JSON | noema-academy's export (keeps chapters), `dag_creator`, `{nodes:[{id,title,prerequisites\|after,chapters,files,folder}], edges}`, nested `children` (+ `order: "any"`) | prerequisites by id or title |
 
 `Topic — what it covers` gives a summary. Prerequisite / application words (*Prerequisites, Βασικές…, Applications,
 Εφαρμογές*) set the part (and everything under them). ALL-CAPS titles get normal capitals unless *keep capitals* is ticked.
@@ -215,7 +215,7 @@ agent answer: titles only from the map, none missing, refs valid, acyclic; file 
 
 Choose **💬 Claude app — with your Claude plan** when creating or importing a curriculum (preselected for cloud accounts,
 marked *recommended, usually cheaper*), or switch a curriculum in ⚙️, or send single steps with **💬 In my Claude app
-instead**. Nothing then runs in noema-lite: the learner's own Claude (Claude app / claude.ai, Free · Pro · Max) does the
+instead**. Nothing then runs in noema-academy: the learner's own Claude (Claude app / claude.ai, Free · Pro · Max) does the
 work through the connector, and the results arrive by themselves. Why: a curriculum has many steps and each is a full
 subject — a few dollars each with an API key, nothing extra with the plan; the saving grows with the curriculum (the plan's
 usage limits may spread a big one over days).

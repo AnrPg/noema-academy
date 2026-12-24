@@ -166,5 +166,22 @@
   "inst.assign.media.exif": "Οι φωτογραφίες μπορεί να δείχνουν πού τραβήχτηκαν.",
   "inst.assign.media.exifTip": "Ένα αρχείο φωτογραφίας μπορεί να περιέχει τον τόπο και τον χρόνο λήψης (δεδομένα EXIF). Κλείσε την τοποθεσία για την κάμερα ή στείλε στιγμιότυπο οθόνης, αν δεν θέλεις να τα μοιραστείς.",
   "inst.assign.excused": "Απαλλαγή",
-  "inst.assign.media.text": "Φωτογραφίες, ηχογραφήσεις και βίντεό σου σε εργασίες και μαθήματα κρατιούνται και τα βλέπουν οι καθηγητές σου."
+  "inst.assign.media.text": "Φωτογραφίες, ηχογραφήσεις και βίντεό σου σε εργασίες και μαθήματα κρατιούνται και τα βλέπουν οι καθηγητές σου.",
+  "inst.assign.classes.newShort": "Νέα",
+  "inst.assign.classes.pickClass": "Σε ποια τάξη;",
+  "inst.assign.classes.all": "Όλες οι τάξεις",
+  "inst.assign.classes.colTitle": "Εργασία",
+  "inst.assign.classes.colPhase": "Φάση",
+  "inst.assign.classes.colDue": "Προθεσμία",
+  "inst.assign.classes.colHanded": "Παραδόσεις",
+  "inst.assign.classes.handedTip": "Όσοι μαθητές παρέδωσαν, από όσους αφορά. Όποιος έχει απαλλαγεί δεν μετράει.",
+  "inst.assign.classes.handed": "{n} / {all}",
+  "inst.assign.classes.noHanded": "Δεν υπάρχουν παραδόσεις για μέτρημα",
+  "inst.assign.classes.emptyAll": "Δεν υπάρχουν ακόμη εργασίες.",
+  "inst.assign.item.tabs": "Μέρη της εργασίας",
+  "inst.assign.item.tabDetails": "Στοιχεία",
+  "inst.assign.item.tabRules": "Κανόνες",
+  "inst.assign.item.workLater": "Οι παραδόσεις ανοίγουν μετά τη δημοσίευση.",
+  "inst.assign.item.openWork": "Άνοιξε τις παραδόσεις",
+  "inst.assign.peer.later": "Μπορείς να ζητήσεις αξιολόγηση από συμμαθητές μόλις δημοσιευτεί."
 }

@@ -1,4 +1,4 @@
-/* noema-lite picture & document fetcher — GET /api/img?url=<image url>   GET /api/file?url=<document url>
+/* noema-academy picture & document fetcher — GET /api/img?url=<image url>   GET /api/file?url=<document url>
    GET /api/imgsearch?q=…&n=12&sources=bing,commons — one picture search over the whole web and open collections
    (engine/imglib.js, prepended by tools/build.py; JSON { results, errors }).
    /api/img also takes a PAGE: Wikimedia / Wikipedia file pages are turned into the picture file, and any other web page
@@ -131,8 +131,8 @@ export default async function handler(req) {
     let r;
     try {
       const wiki = /(^|\.)wiki[mp]edia\.org$/.test(target.hostname);   // Wikimedia asks for a descriptive user agent; other hosts get a browser's
-      r = await fetch(target, { redirect: 'manual', signal: AbortSignal.timeout(10000), headers: { 'user-agent': wiki || !IMG() ? (IMG()?.UA || 'noema-lite-picture-fetcher/1.0 (personal study app)') : IMG().BROWSER_UA, accept: fileMode ? '*/*' : 'image/avif,image/webp,image/*,text/html;q=0.8,*/*;q=0.5' } });
-      if (r.status === 429 && hop < 5) { await new Promise(res => setTimeout(res, 1200)); r = await fetch(target, { redirect: 'manual', signal: AbortSignal.timeout(10000), headers: { 'user-agent': IMG()?.UA || 'noema-lite' } }); }
+      r = await fetch(target, { redirect: 'manual', signal: AbortSignal.timeout(10000), headers: { 'user-agent': wiki || !IMG() ? (IMG()?.UA || 'noema-academy-picture-fetcher/1.0 (personal study app)') : IMG().BROWSER_UA, accept: fileMode ? '*/*' : 'image/avif,image/webp,image/*,text/html;q=0.8,*/*;q=0.5' } });
+      if (r.status === 429 && hop < 5) { await new Promise(res => setTimeout(res, 1200)); r = await fetch(target, { redirect: 'manual', signal: AbortSignal.timeout(10000), headers: { 'user-agent': IMG()?.UA || 'noema-academy' } }); }
     } catch (e) { return fail(req, 502, e.name === 'TimeoutError' ? 'img.timeout' : 'img.unreachable', { detail: e.message }, 'could not reach the picture: ' + e.message); }
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { target = new URL(r.headers.get('location'), target); continue; }
     if (!r.ok) return fail(req, 502, 'img.upstream', { status: r.status }, `the picture host answered ${r.status}`);

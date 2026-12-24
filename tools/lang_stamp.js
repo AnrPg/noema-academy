@@ -1,4 +1,4 @@
-/* noema-lite · the keys a language course's runtime needs besides its texts, computed from the master (docs/language-packs.md §3, D19).
+/* noema-academy · the keys a language course's runtime needs besides its texts, computed from the master (docs/language-packs.md §3, D19).
    Usage (tools/build.py): node tools/lang_stamp.js < course-data.json > stamps.json
    In: the course data as tools/build.py assembles it (readCourse shape). Out: {sentence id: {mk, time?, date?}} — the meaning key of every
    bank sentence (parallel sentences) and the time / date it names (clock, date exercises), so that a locale facade that translates the

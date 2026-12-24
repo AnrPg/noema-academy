@@ -5,7 +5,7 @@
  * `(Request) => Response` with `export const config = { path: [...] }`. This server answers a function's paths with it and
  * every other path with the file under dist/site (/policy and /terms as their .html; a folder as its index.html).
  *
- * NOEMA_SITE_URL (the address it is served at, e.g. https://noema-staging.anr.4kq.net) replaces the build's `siteUrl` in
+ * NOEMA_SITE_URL (the address it is served at, e.g. https://staging.noema-academy.com) replaces the build's `siteUrl` in
  * /config.js and in the connector (src/composition/connector.ts), so one image serves staging and production.
  * NOEMA_API_URL (noema-api's address) and NOEMA_INSTITUTIONS (on | off: the institutions area, docs/adr/054) are added to
  * /config.js as `apiUrl` and `institutions`.

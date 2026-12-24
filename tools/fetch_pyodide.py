@@ -41,7 +41,7 @@ def download(url, cache=None, want=None):
         if os.path.exists(p):
             b = open(p, 'rb').read()
             if sha256(b) == want: return b
-    req = urllib.request.Request(url, headers={'User-Agent': 'noema-lite fetch_pyodide'})
+    req = urllib.request.Request(url, headers={'User-Agent': 'noema-academy fetch_pyodide'})
     with urllib.request.urlopen(req, timeout=120) as r:
         b = r.read()
     if cache and want and sha256(b) == want:

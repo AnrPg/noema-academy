@@ -8,7 +8,7 @@ import { isPack, type Pack, type PackCounts, type Rest } from './model.ts';
 
 /** A pack in today's format, or the formats of the app's earlier names (renamed in place). */
 export function importable(p: unknown, oldFormats: readonly string[]): Result<Pack> {
-  if (p && typeof p === 'object' && oldFormats.includes(String((p as Rest)['format']))) (p as { format: string }).format = 'noema-pack'; // a pack of the app's name before noema-lite
+  if (p && typeof p === 'object' && oldFormats.includes(String((p as Rest)['format']))) (p as { format: string }).format = 'noema-pack'; // a pack of the app's name before noema-academy
   if (!isPack(p) || p.format !== 'noema-pack')
     return err(new NoemaError('input.invalid', 'not a noema-pack', { params: { rule: 'pack.format' } }));
   return ok(p);

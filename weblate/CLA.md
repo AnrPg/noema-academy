@@ -1,4 +1,4 @@
-# Translator Contribution Agreement — noema-lite
+# Translator Contribution Agreement — noema-academy
 
 > **DRAFT — must be reviewed by a lawyer before use.**
 > This text was drafted by an AI assistant as a starting point. It is not legal advice and has not been checked
@@ -21,14 +21,14 @@
 > 8. Contributions that started as machine or AI drafts (Claude's drafts, translation memory, machine translation)
 >    which the contributor edits or approves: is the wording of §1 and §4 right for them?
 
-**Between** [OWNER LEGAL NAME], [ADDRESS], [VAT / TAX ID if any] ("the Owner"), owner of the noema-lite application
+**Between** [OWNER LEGAL NAME], [ADDRESS], [VAT / TAX ID if any] ("the Owner"), owner of the noema-academy application
 and its content, **and** the person who accepts this agreement in the Owner's Weblate translation platform
 ("you").
 
 ## 1. What this covers
 
 "Contribution" means every translation, suggestion, correction, review or approval, glossary entry, comment or other
-text you submit through the Owner's translation platform (Weblate) or otherwise send to the Owner for noema-lite —
+text you submit through the Owner's translation platform (Weblate) or otherwise send to the Owner for noema-academy —
 including your edits to drafts that were proposed to you by machine translation, translation memory or an AI system.
 
 ## 2. Licence you grant
@@ -37,11 +37,11 @@ You grant the Owner and its successors a **worldwide, perpetual, irrevocable, no
 paid-up licence**, with the right to grant sublicences, to use, reproduce, adapt, translate, modify, combine with
 other material, publish, distribute, make available to the public, sell and otherwise exploit your Contributions, in
 any form and medium now known or later developed, **for any purpose, including commercial purposes** — in particular
-in the noema-lite application, its websites, its paid and free offerings, its marketing material and in products or
+in the noema-academy application, its websites, its paid and free offerings, its marketing material and in products or
 services derived from it.
 
 You keep the copyright you have in your Contributions and remain free to use your own Contributions elsewhere, except
-that you may not present them as an official translation of noema-lite.
+that you may not present them as an official translation of noema-academy.
 
 ## 3. Credit and integrity
 
@@ -74,7 +74,7 @@ Apart from §4, you provide your Contributions "as is", without any warranty.
 To run the translation platform the Owner processes your account data (user name, name, e-mail address), your
 Contributions and their history (who changed what and when) and your acceptance of this agreement. The Owner keeps
 them as long as the Contributions are used and as the law requires, and may include your name or user name and
-e-mail address in the source-code history of noema-lite, which may be shared with the Owner's service providers
+e-mail address in the source-code history of noema-academy, which may be shared with the Owner's service providers
 (for example the code-hosting service). Details and your rights: [LINK TO PRIVACY NOTICE].
 
 ## 8. Changes and ending
@@ -91,4 +91,4 @@ mandatory rules that protect you as a consumer.
 ---
 
 *Version [x.y], [date]. By choosing "I agree" in Weblate you accept this agreement for all your Contributions to
-the noema-lite projects.*
+the noema-academy projects.*

@@ -1,6 +1,6 @@
 # Records of processing activities (GDPR art. 30)
 
-Status: **living document** (docs/adr/050). Kept by the provider of Noema Academy (the owner of noema-lite): part A as a
+Status: **living document** (docs/adr/050). Kept by the provider of Noema Academy (the owner of noema-academy): part A as a
 controller (art. 30(1)), for the people who use the app on their own; part B as a processor (art. 30(2)), for every
 institution (tenant) that signed the [DPA](DPA.md). The [risk map](RISK_MAP.md) names, for each task of phase 2, the
 records its processing belongs to; `tests/compliance_file.py` checks that each such record exists here, and that every

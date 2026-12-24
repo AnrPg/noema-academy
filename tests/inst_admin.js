@@ -4,9 +4,13 @@
          (WCAG 2.2 AA); the main actions once each: settings saved, an invitation made, the audit chain checked, the waiting
          call approved;
      2 · a learner at 320 px: only "My data" of the admin area in the nav; a consent given; axe; no sideways scroll;
-     3 · the same at desktop width (the owner's setup and audit);
+     3 · the same at desktop width (every admin screen);
+     the owner's chosen designs (phase 2 screens, B): settings as read-only rows with one row's Edit, consent as two tabs
+     with a learner table (a card per learner at 320 px) and a learner's consents opened from it, retention as one table
+     with one Save and the erasure folded with a typed word, the audit log by day with outcome chips and the check as a
+     pill, oversight as review cards;
      4 · every admin nav label and every screen's heading in en, el, ru, de, fr: translated (no key, not the English).
-   Usage: node tests/inst_admin.js [prepared-repo-dir]   SHOTS=<dir>: screenshots for a look */
+   Usage: node tests/inst_admin.js [prepared-repo-dir]   SHOTS=<dir>: screenshots for a look (device scale 2) */
 const path = require('path'), fs = require('fs');
 const { pathToFileURL } = require('url');
 const { chromium } = require(process.env.PW || 'playwright');
@@ -30,6 +34,7 @@ async function axe(page, what) {
   ok(!bad.length, `${what}: axe finds no serious or critical violation`);
 }
 const noSideways = page => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+const DSF = SHOTS ? 2 : 1;
 const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true }); } };
 const go = async (page, hash, sel) => {
   await page.evaluate(h => { location.hash = h; }, hash);
@@ -38,12 +43,12 @@ const go = async (page, hash, sel) => {
 
 const SCREENS = [
   ['admin', 'noema-inst-admin-setup .ia-step'],
-  ['admin/settings', 'noema-inst-admin-settings form'],
+  ['admin/settings', 'noema-inst-admin-settings .as-rows li'],
   ['admin/members', 'noema-inst-admin-members details'],
-  ['admin/consent', 'noema-inst-admin-consent .ia-card form, noema-inst-admin-consent .ia-card p'],
+  ['admin/consent', 'noema-inst-admin-consent noema-tabs .ad-fold p'],
   ['admin/data', 'noema-inst-admin-data #ar-audit_log'],
   ['admin/audit', 'noema-inst-admin-audit .ia-item'],
-  ['admin/oversight', 'noema-inst-admin-oversight .ia-item'],
+  ['admin/oversight', 'noema-inst-admin-oversight .ov-card'],
   ['admin/me', 'noema-inst-admin-me .ia-card'],
 ];
 
@@ -57,7 +62,7 @@ const SCREENS = [
 
   console.log('— 1 · the owner, 320 px');
   {
-    const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: DSF });
     const page = await openInst(ctx, url, { fake, person: owner, hash: '#/inst/admin' });
     for (const [p, sel] of SCREENS) {
       ok(await go(page, '#/inst/' + p, sel), `#/inst/${p} opens`);
@@ -65,12 +70,36 @@ const SCREENS = [
       await axe(page, `#/inst/${p}, 320 px`);
       await shot(page, 'admin-' + p.replace(/\//g, '-') + '-320');
     }
-    // settings saved
-    await go(page, '#/inst/admin/settings', 'noema-inst-admin-settings form');
-    await page.fill('#as-min', '50');
-    await page.click('noema-inst-admin-settings button[type=submit]');
+    // settings: one row opened, saved alone
+    await go(page, '#/inst/admin/settings', 'noema-inst-admin-settings .as-rows li');
+    ok(!(await page.$('noema-inst-admin-settings .as-rows form')), 'the settings are read-only rows');
+    await page.click('#as-edit-lessonMinutes');
+    ok(await page.evaluate(() => document.activeElement && document.activeElement.id === 'as-lessonMinutes'), 'Edit puts the focus in that setting');
+    await page.fill('#as-lessonMinutes', '50');
+    ok(await noSideways(page), 'an open setting fits at 320 px');
+    await axe(page, 'an open setting, 320 px');
+    await shot(page, 'settings-edit-320');
+    await page.click('noema-inst-admin-settings .as-rows button[type=submit]');
     await wait(800);
-    ok((await fake.client(owner).orgGetSettings({ tenantId: demo.school.id })).lessonMinutes === 50, 'the settings are saved');
+    ok((await fake.client(owner).orgGetSettings({ tenantId: demo.school.id })).lessonMinutes === 50, 'the setting is saved');
+    ok(await page.evaluate(() => document.activeElement && document.activeElement.id === 'as-edit-lessonMinutes'), 'after Save the focus is back on its Edit');
+    // consent: the learners' table, a card per learner at 320 px; a learner's consents opened from it
+    await go(page, '#/inst/admin/consent', 'noema-inst-admin-consent noema-tabs');
+    await page.click('noema-inst-admin-consent noema-tabs [role=tab][data-id=learners]');
+    ok(await page.waitForSelector('noema-inst-admin-consent .ad-table tbody tr .ad-link', { state: 'visible', timeout: 10000 }).then(() => true, () => false), 'the Learners tab shows the table');
+    ok(await page.$eval('noema-inst-admin-consent .ad-table thead', t => getComputedStyle(t).display === 'none'), 'at 320 px each learner is a card (no table head)');
+    ok(await noSideways(page), 'the learners’ table fits at 320 px');
+    await page.click('noema-inst-admin-consent .ad-table tbody tr .ad-link');
+    ok(await page.waitForSelector('#ac-detail', { timeout: 10000 }).then(() => true, () => false), 'a learner’s consents open below the table');
+    ok(await page.evaluate(() => document.activeElement && document.activeElement.id === 'ac-detail'), 'the focus moves to them');
+    await axe(page, 'the learners’ table and a learner, 320 px');
+    await shot(page, 'consent-learners-320');
+    // data: the erasure folded, opened
+    await go(page, '#/inst/admin/data', 'noema-inst-admin-data #ar-audit_log');
+    await page.click('noema-inst-admin-data details.ia-card > summary');
+    ok(await noSideways(page), 'the retention table and the erasure fit at 320 px');
+    await axe(page, 'the retention table and the erasure, 320 px');
+    await shot(page, 'data-erase-320');
     // an invitation made
     await go(page, '#/inst/admin/members', 'noema-inst-admin-members form');
     // the invitation is one of the folded parts under the list (R2-S3-04): opened first
@@ -80,11 +109,22 @@ const SCREENS = [
     ok(await noSideways(page), 'the invitation’s link wraps (no sideways scroll)');
     // the audit chain checked
     await go(page, '#/inst/admin/audit', 'noema-inst-admin-audit .ia-item');
+    ok(await page.$('noema-inst-admin-audit h2.ad-day'), 'the audit log is grouped by day');
     await page.click('noema-inst-admin-audit .ia-head button');
-    ok(await page.waitForSelector('noema-inst-admin-audit p.ia-done', { timeout: 10000 }).then(() => true, () => false), 'the audit chain is intact');
+    ok(await page.waitForSelector('noema-inst-admin-audit .ia-head .ia-pill.ia-ok', { timeout: 10000 }).then(() => true, () => false), 'the audit chain is intact (a pill beside the heading)');
+    await page.click('noema-inst-admin-audit .ad-chips button:nth-child(2)');
+    ok(await page.waitForSelector('noema-inst-admin-audit .ad-chips button:nth-child(2)[aria-pressed=true]', { timeout: 10000 }).then(() => true, () => false), 'an outcome chip filters');
+    await page.click('noema-inst-admin-audit .ad-chips button:nth-child(1)');
+    await page.waitForSelector('noema-inst-admin-audit .ia-item', { timeout: 10000 }).catch(() => null);
+    ok(await noSideways(page), 'the audit log fits at 320 px');
+    await axe(page, 'the audit log after the check, 320 px');
+    await shot(page, 'audit-checked-320');
     // the waiting call approved
-    await go(page, '#/inst/admin/oversight', 'noema-inst-admin-oversight .ia-item');
-    await page.click('noema-inst-admin-oversight .ia-item .ia-main');
+    await go(page, '#/inst/admin/oversight', 'noema-inst-admin-oversight .ov-card');
+    await page.click('noema-inst-admin-oversight .ov-card details > summary');
+    await axe(page, 'a review card opened, 320 px');
+    await shot(page, 'oversight-open-320');
+    await page.click('noema-inst-admin-oversight .ov-card .ia-main');
     ok(await page.waitForSelector('noema-inst-admin-oversight .ia-empty', { timeout: 10000 }).then(() => true, () => false), 'the waiting call is approved and the queue is empty');
     await axe(page, 'the empty oversight queue');
     await ctx.close();
@@ -92,7 +132,7 @@ const SCREENS = [
 
   console.log('— 2 · a learner, 320 px');
   {
-    const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: DSF });
     const page = await openInst(ctx, url, { fake, person: learner, hash: '#/inst/admin/me' });
     await page.waitForSelector('noema-inst-area nav a', { timeout: 20000 }).catch(() => null);
     const hrefs = await page.$$eval('noema-inst-area nav a', as => as.map(a => a.getAttribute('href')));
@@ -109,19 +149,28 @@ const SCREENS = [
 
   console.log('— 3 · desktop');
   {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: DSF });
     const page = await openInst(ctx, url, { fake, person: owner, hash: '#/inst/admin' });
-    for (const [p, sel] of [SCREENS[0], SCREENS[3], SCREENS[5]]) {
+    // a second call waits (the first was approved in part 1)
+    await seed.seedAdmin(fake, demo, 'ov_demo000002');
+    for (const [p, sel] of SCREENS) {
       ok(await go(page, '#/inst/' + p, sel), `#/inst/${p} opens`);
       await axe(page, `#/inst/${p}, desktop`);
+      await shot(page, 'admin-' + p.replace(/\//g, '-') + '-1280');
     }
+    await go(page, '#/inst/admin/consent', 'noema-inst-admin-consent noema-tabs');
+    await page.click('noema-inst-admin-consent noema-tabs [role=tab][data-id=learners]');
+    await page.waitForSelector('noema-inst-admin-consent .ad-table tbody tr .ad-link', { state: 'visible', timeout: 10000 }).catch(() => null);
+    ok(await page.$eval('noema-inst-admin-consent .ad-table thead', t => getComputedStyle(t).display !== 'none'), 'at desktop width the learners are a table');
+    await axe(page, 'the learners’ table, desktop');
+    await shot(page, 'consent-learners-1280');
     await ctx.close();
   }
 
   console.log('— 4 · five languages');
   const english = {};
   for (const lang of ['en', 'el', 'ru', 'de', 'fr']) {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: DSF });
     const page = await openInst(ctx, url, { fake, person: owner, hash: '#/inst/admin', lang });
     await page.waitForSelector('noema-inst-area nav a', { timeout: 20000 }).catch(() => null);
     // the area's screens: the second row of the nav (the first holds one entry per area: phase-2 review S3-03)

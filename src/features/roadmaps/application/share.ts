@@ -1,4 +1,4 @@
-/* noema-lite — 👥 shared curricula (docs/CURRICULUM.md §8): the rules of a step through any Supabase caller (the core the
+/* noema-academy — 👥 shared curricula (docs/CURRICULUM.md §8): the rules of a step through any Supabase caller (the core the
    connector runs too) and the app's side — share, join, take the owner's changes, reserve, publish and get prepared steps.
    The rules of the map are the domain's (domain/share.ts). Published as NoemaCore.roadmaps.share (window.NoemaCurShare keeps
    the older callers' API: errors are thrown, with readable text). */

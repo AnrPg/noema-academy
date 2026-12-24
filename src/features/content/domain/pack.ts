@@ -1,4 +1,4 @@
-/* noema-lite — the check of a whole pack. Its shape is its contract (noema.pack.v3; strict: every chapter's too,
+/* noema-academy — the check of a whole pack. Its shape is its contract (noema.pack.v3; strict: every chapter's too,
    noema.chapter.v1#chapter, and every exercise's); then what a schema cannot say: unique ids, sections and pictures that
    exist, the quantity rules (balance.ts) or the quality rules (quality.ts), the languages (translation.ts), the activities. */
 import { checkBalance } from './balance.ts';

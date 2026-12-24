@@ -1,4 +1,4 @@
-/* noema-lite — the agents that build a Roadmap (docs/CURRICULUM.md §1): their prompts, the JSON Schemas of their answers and
+/* noema-academy — the agents that build a Roadmap (docs/CURRICULUM.md §1): their prompts, the JSON Schemas of their answers and
    the checks of an answer, plus the brief a step's pack is built from and the prompt of a step's placement test. One copy,
    pure: the app's in-browser builder (src/features/roadmaps/application/curriculum.ts), the tasks for the learner's Claude
    app (application/jobs.ts, the connector) and the checks of what comes back all use these.
@@ -285,7 +285,7 @@ export function materialText(c: Pick<Roadmap, 'nodes'>, ids: readonly string[]):
 - Read ALL the files of each step completely (only the pages that belong to it) before planning that step.
 - Together, the step's chapters must cover EVERYTHING in those pages — every topic and sub-topic, definition, mechanism, process, example, figure, table, worked problem and detail — in the files' own order. Skip nothing, and do not reduce details to a vague heading.
 - "requiredCoverage" lists the concrete items of the chapter's pages (named concepts, processes, examples, figures…), not generic phrases.
-- Every chapter has "material" = the file name and the exact pages it teaches (e.g. "lehninger-ch5.pdf pp. 12–30"; several files: "a.pdf pp. 3–9; notes.md"). Together the chapters must cover every page of the step's files — noema-lite checks this and returns the pages no chapter covers.
+- Every chapter has "material" = the file name and the exact pages it teaches (e.g. "lehninger-ch5.pdf pp. 12–30"; several files: "a.pdf pp. 3–9; notes.md"). Together the chapters must cover every page of the step's files — noema-academy checks this and returns the pages no chapter covers.
 - Add a chapter on something the files do not treat only when the step clearly needs it (then "material": "—").\n${parts.join('\n\n')}`
     : '';
 }

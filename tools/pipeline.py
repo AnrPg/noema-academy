@@ -536,7 +536,7 @@ def main(a):
                           " prompt to paste in the new chat (the run id in it): give it whole, never without that prompt.")
                 return 0
             if ho.get("mode") == "subagents" and x.get("role") and x.get("role") != "orchestrator":
-                print(f"role: hand this step to the subagent noema-lite:{x['role']} ({MODEL_NAME.get(x.get('tier'), 'any model')}) — the plugin pins its model")
+                print(f"role: hand this step to the subagent noema-academy:{x['role']} ({MODEL_NAME.get(x.get('tier'), 'any model')}) — the plugin pins its model")
             card = sid in rules_cards()
             print(f"next: {sid} — {x['title']} ({s})\n{x['what']}\ndoc: {x.get('doc', '')} — read the doc of this step (its first file in full) rather than every reference"
                   + (f"\nrules card: python3 scripts/pipeline.py card {sid} — every must / never rule of this step, quoted; go through it before the check" if card else "")

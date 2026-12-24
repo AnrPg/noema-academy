@@ -11,7 +11,7 @@ Phase 2 built the institutions on the server: tenants and memberships, classes, 
 gradebook, the pending-work board, dashboards, the class picture, content quality, organisation settings — each an
 operation of the registry served by noema-api (`GET /v1/<area>/<verb>?input=…` for a query, `POST` for a command, signed
 with the Supabase session). The owner decided (Δ9) that **all** their screens come in UI-2, behind the setting
-`institutions.enabled`, served with the app from the owner's cluster (staging API `https://api.noema-staging.anr.4kq.net`).
+`institutions.enabled`, served with the app from the owner's cluster (staging API `https://api-staging.noema-academy.com`).
 Five areas of screens are to be written in parallel, so the area itself, the way it calls the server and the way a screen
 joins it must be fixed first, with as little shared code to edit as possible. The start path has no room: `build/app.js`
 is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
@@ -156,3 +156,87 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
   packs in words; a grade's outcomes already used in the class are ticked, not typed again; a shared Roadmap is attached
   by pasting its share link (the code in it is taken).
 - A learner excused from an assignment reads "Excused" on the hand-ins and the board, and is not counted as missing.
+
+### The owner's chosen layouts (phase 2 screens, 2026-12-24)
+
+- The frame (choice C, "Four tabs at the bottom"): the title row names the tenant, leads to the overview and holds the
+  switcher, a ⋮ menu of the person's tenants with the one chosen marked. On a phone (under 760 px, where the app has its
+  own tab bar) the sections are a bar of four slots fixed at the foot of the screen, above the app's tab bar and down with
+  it when it hides; with more than four sections the first three in the nav's order keep their slot and the rest go under
+  More, which is marked when the screen open is one of them and shows the sum of their badges. On a desktop (760 px and
+  wider, where the app has its side rail) every section is one tab in a row under the title, and there is no More. An
+  area's own entries stay a row of pills under the title. The page of the area enters with a fade only, so the fixed bar
+  does not move with it.
+- The overview (choice B, "What waits, as tiles"): the tenant's name with its kind and the person's roles, then one tile
+  per thing that waits (the next private lesson, hand-ins to grade, work to do, late work, the nav's badges such as unread
+  notifications, and the assistant's actions to approve for the people who decide them), each opening its list; a tile of
+  nothing is left out, and every section the person sees is folded below ("All sections"). A badge may name the words of
+  its tile (`InstNavBadge.tile`).
+- The notifications inbox (choice B, "Grouped by day, compact"): the notifications in one compact list per day (Today,
+  Yesterday, then the date), a dot for an unread one, the time and what it is about on one line, what became of its
+  e-mail or push in an ⓘ; opening one marks it read, a ✓ marks it read without opening it, and Mark all read, Unread
+  only and Settings are under the ⋮.
+- The kit has an ⓘ (`instTip`: a detail shown below its words on a press) and a ⋮ menu (`instMenu`: Escape, a choice or
+  leaving it closes it and gives the focus back to its button) for every area.
+
+### The owner's chosen designs: tutoring
+
+- Your clients is a list of cards: each client's money owed (or "in credit"), next lesson and lessons left in their
+  packages. The next lessons come from one `tutor.list_bookings` read of the coming 61 days; the balances from
+  `tutor.get_balance` per client, six at a time, each card drawn as its balance arrives, until the server lists the
+  clients with their balance. "Add a client" opens the form above the list; the calendar and the weekly hours are under
+  the page's ⋮.
+- A client's page has a summary strip (next lesson, owed or credit per currency, lessons left; a tile out of nothing is
+  left out) and the tabs Lessons, Money, Notes (the tutor's only) and Reports, `?tab=` opening one; the ledger, a new
+  report and the calendar file are under the page's ⋮. The Money tab's Payment received and Charge open the ledger's
+  form of that kind (`?new=`).
+- The calendar is a week grid of seven columns when the page is at least 700 px wide (a container query), and a row of
+  days with one day below on a narrower page; a lesson pressed in the grid shows under it with Move and Cancel, a free
+  time pressed opens the booking form with its time; Book a lesson, the weekly hours and the calendar file are under the
+  page's ⋮.
+
+#### The class screens as the owner chose them (phase 2 screen choices)
+
+- A class's page shows Stream, Material and People as tabs (the kit's `noema-tabs`; People only to its teachers and the
+  tenant's managers); "Write to the class…" unfolds the writing box and "Attach a Roadmap" the attach form only when
+  pressed, and Invite people and Class picture sit under the title's ⋮ menu (`noema-menu`).
+- Opening the invitations of a class shows a learner invitation ready to share: the newest open one this device made for
+  the class, else one made at once (up to 30 people, for 14 days), at most once per visit; "Change" unfolds who joins, how
+  many and for how long and makes another, and the open invitations fold below with Copy link and Withdraw.
+- What I share is one card per sharing agreement with what the class sees; its switch starts sharing only after the terms
+  are shown (Agree and share, Decline or Not now) and stops it only after "Stop sharing?"; Details opens the agreement's
+  own page, which keeps its terms, what the class has seen and the latest shared activities.
+- The class picture is one table of exercises (each exercise once: the insight's knows, stuck and reteach rows and the
+  misconception map's items), where it gets stuck first: the share right as a bar with its range where the server gives
+  one (a dash otherwise, never a share computed on the device), the wrong options with the most given first, and Plan a
+  lesson where the class gets stuck or a group still gives one wrong option; on a phone each row is a card. Who may need
+  help, the courses, the misconceptions, the kinds of mistake and the planned lessons fold below, and the filter unfolds
+  from the title's row.
+
+- The teacher's assignments are one table of every class (filter by class, `?class=`), each row with its phase, due time
+  and hand-in progress (a bar and "handed in / of those it is for", excused learners not counted), read per published
+  assignment from `assign.list_submissions` six at a time until `assign.list_for_class` gives the counts; on a phone each
+  row becomes a card with its labels. New goes to the class filtered, else asks which class.
+- One assignment shows Publish on top and its parts as tabs (Details · Rubric · Rules · Hand-ins, `noema-tabs`): Rules
+  holds the late policy, groups and peer review (on a draft, peer review says it comes after publishing), and Hand-ins
+  counts them and opens the list and grading.
+
+### The owner's chosen designs: admin (phase 2 screens)
+
+- Settings are read-only rows, each with its value in words; Edit opens that row alone, whose Save sends only that
+  setting at the revision read (a newer revision reads again). Defaults never saved are kept with one press, which
+  marks the setup's first step done.
+- Consent & DPA has two tabs, Agreement and Learners. The learners are a table with a mark per purpose (given, waits for
+  a guardian, withdrawn, none), a card per learner on a phone; their consents are read 50 learners at a time (one
+  `iam.get_consents` each, six at once) until the server lists them in one call. A learner's name opens their consents
+  and the request to a guardian below the table.
+- Retention is one table (what · days · usual, the bounds in an ⓘ) with one Save; the erasure of a member is folded on its
+  own and confirmed by typing a word in the interface language, with the receipt's lookup beside it.
+- The audit log is a timeline by local day, in the order the server pages it; each entry reads time · who · what → about
+  what, with its codes in an ⓘ. The outcome is a row of chips; person and operation are in a fold. The integrity check's
+  result is a pill beside the heading, its details in an ⓘ and said once to a screen reader. A person's name and an
+  action are laid side by side, not joined into a sentence, because a past tense in Greek and Russian agrees with a
+  gender the app does not know.
+- Oversight shows a review card per item: what will happen in words (`inst.admin.oversight.op.<operation>`, else "an
+  assistant's action"), for whom it was asked and when, what an approval changes (folded), and Approve / Reject; the
+  operation's code is in an ⓘ.

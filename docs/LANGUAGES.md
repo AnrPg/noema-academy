@@ -1,7 +1,7 @@
 # 🌍 Languages — learning foreign languages from scratch to mastery (several in parallel)
 
 > **Status: design accepted 2026-10-07 — this file is the contract; its binding short form for every agent is `docs/LANGUAGE_RULES.md`.** Claude follows it when building the
-> language part of noema-lite. A change to the plan is first made **here** (and noted in §14 Changelog),
+> language part of noema-academy. A change to the plan is first made **here** (and noted in §14 Changelog),
 > then in the code. Every phase ends with the full test suite green, the files in the Mac repo and a commit.
 >
 > **First rule (D19, `docs/language-packs.md`) — every language is taught through the learner's native language.** A learner
@@ -66,7 +66,7 @@
 
 ## 0. Development (merged into `main` on 2026-10-10)
 
-The language part was developed on its own branch `languages` (worktree `~/Documents/MyApps/noema-lite-lang`) from
+The language part was developed on its own branch `languages` (worktree `~/Documents/MyApps/noema-academy-lang`) from
 2026-10-07 and merged into `main` on 2026-10-10 with its whole history (a merge commit); the branch was then deleted.
 Work now continues on `main` (or on short-lived branches merged back), under the same rules:
 

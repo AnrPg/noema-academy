@@ -1,4 +1,4 @@
-/* noema-lite · language courses — the UI (docs/LANGUAGES.md §8). Built by tools/build.py into engine/langui.js.
+/* noema-academy · language courses — the UI (docs/LANGUAGES.md §8). Built by tools/build.py into engine/langui.js.
    It runs instead of the subject engine when a language course is open; the runtime logic lives in engine/langcore.js. */
 const N = window.NoemaLang;
 const UI = { acc: null, id: null, C: null, L: null, lang: null, view: 'home', arg: null, prefs: {}, day: 0 };

@@ -1,8 +1,8 @@
 /**
  * ✨ Create with Claude and ❓ Set up Claude (docs/CLAUDE_CONNECTOR.md), in Lit (light DOM: engine/src/30_shell.css styles
  * the .cg-* classes). Three ways:
- *   A. here in noema-lite with the learner's Claude API key (engine/claude.js) — the learner never leaves the app
- *   B. in the Claude app or website with the learner's Claude plan + the noema-lite connector (+ the optional skill)
+ *   A. here in noema-academy with the learner's Claude API key (engine/claude.js) — the learner never leaves the app
+ *   B. in the Claude app or website with the learner's Claude plan + the noema-academy connector (+ the optional skill)
  *   C. whole Roadmaps with the Claude plan: the learner's Claude app runs the Roadmap's agents and prepares the steps
  *
  *   new NoemaClaudeGuide(port, { acc, close, finish, way, preset })   the guide in an overlay's box (way: start on one way)
@@ -26,7 +26,7 @@ import { KeyForm, copyButton, ext, plain, rich, step, sub, tip, type ClaudeGuide
 
 /** a message the learner pastes into Claude (stays English, docs/i18n.md §5.2) */
 const CLAUDE_PROMPT =
-  'Create a noema-lite subject pack from the files I attached.\nSubject title: …\nLanguage of the material: …\nMy goal: exam / understanding / project\nUse the noema-pack-builder skill if you have it; otherwise use the noema-lite connector (noema_get_toolkit + noema_authoring_guide). Include every file I attached in the package — if you split a PDF, its parts, each as its own source — and save it to my noema-lite account with its source files.';
+  'Create a noema-academy subject pack from the files I attached.\nSubject title: …\nLanguage of the material: …\nMy goal: exam / understanding / project\nUse the noema-pack-builder skill if you have it; otherwise use the noema-academy connector (noema_get_toolkit + noema_authoring_guide). Include every file I attached in the package — if you split a PDF, its parts, each as its own source — and save it to my noema-academy account with its source files.';
 /** each language in its own name */
 const ENDONYMS: readonly (readonly [string, string])[] = [
   ['en', 'English'],
@@ -58,7 +58,7 @@ export const brandHead = (title: string, sub: string | null = null): TemplateRes
 
 /* ---------------- the steps of ways B and C ---------------- */
 
-/** Ways B and C, steps 1–4: a Claude account, code execution, the noema-lite connector, the optional skill. */
+/** Ways B and C, steps 1–4: a Claude account, code execution, the noema-academy connector, the optional skill. */
 function connectSteps(port: ClaudeGuidePort): TemplateResult[] {
   const i18n = port.i18n,
     t = (k: string): string => i18n.t(k),

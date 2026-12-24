@@ -100,7 +100,7 @@ function snapshot() {
   ok(uses >= 15 && badUse === 0, `every term's item dimensions are valid (${uses} uses)`);
   ok(!release.dimensions.some(d => /difficult/.test(d.id)), 'no difficulty dimension: the engine measures it');
   ok(release.terms.every(t => !('relations' in t) && !('scope' in t) && !('subcategory' in t) && !('idea' in t)), 'no graph of relations and none of the source’s term fields');
-  ok(release.templates.every(t => Array.isArray(t.rules) && !('mergedIds' in t) && !('levels' in t)), 'templates in noema-lite’s shape');
+  ok(release.templates.every(t => Array.isArray(t.rules) && !('mergedIds' in t) && !('levels' in t)), 'templates in noema-academy’s shape');
   ok(release.bindings.length >= 5 && release.bindings.every(b => byId.has(b.term) && byId.get(b.term).axis !== 'myth'), 'bindings name catalogue terms, never a myth');
   const bloomRules = SELF_STUDY_POLICY.bindings.find(b => b.term === 'retrieval').rules;
   ok(release.bindings.some(b => b.rules.join() === bloomRules.join()), 'a binding carries the run-time policy’s rules');
@@ -117,7 +117,7 @@ function snapshot() {
   ok(JSON.stringify(aclRelease(shuffled, opts).idmap) === JSON.stringify(a1.idmap), 'ids do not depend on the source’s order');
   ok(releaseProblems(a1.release).length === 0, 'the mapped snapshot is sound: ' + releaseProblems(a1.release).slice(0, 3).join('; '));
   const ids = a1.release.terms.map(t => t.id);
-  ok(ids.includes('revised-bloom-taxonomy') && !ids.includes('bloom-taxonomy'), 'the source’s ids become noema-lite’s (bloom-taxonomy → revised-bloom-taxonomy)');
+  ok(ids.includes('revised-bloom-taxonomy') && !ids.includes('bloom-taxonomy'), 'the source’s ids become noema-academy’s (bloom-taxonomy → revised-bloom-taxonomy)');
   ok(a1.release.terms.find(t => t.id === 'revised-bloom-taxonomy').subAxis === OBJECTIVE_TAXONOMY, 'revised Bloom moves into the objective-taxonomy sub-axis');
   ok(ids.includes('debate') && ids.includes('debate-activity-type'), 'two terms of one name get distinct ids');
   ok(!ids.some(i => i.includes('old-method')) && a1.notes.some(n => n.includes('lost-axis')), 'a term on an unknown axis is left out, with a note');

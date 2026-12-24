@@ -1,4 +1,4 @@
-/* noema-lite — 👁 the file viewer: the text inside a file's bytes. Pure (TextDecoder and atob are the language's). */
+/* noema-academy — 👁 the file viewer: the text inside a file's bytes. Pure (TextDecoder and atob are the language's). */
 
 /** The text of bytes: a byte-order mark, else UTF-8, else Windows Greek (many Greek letters) or Western. */
 export function decode(bytes: Uint8Array): string {

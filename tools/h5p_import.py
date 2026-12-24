@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Import simple H5P content into noema-lite's own exercise types (docs/activities-dev/h5p_import.md, docs/adr/001 D12).
+"""Import simple H5P content into noema-academy's own exercise types (docs/activities-dev/h5p_import.md, docs/adr/001 D12).
 
 Usage: h5p_import.py ITEM.h5p [ITEM2.h5p …] --out DIR [--chapter ch07] [--title "…"] [--src SOURCE_ID]
                      [--summary-order] [--report report.json]
@@ -243,7 +243,7 @@ def h5p_blanks(pkg, p):
         t, _ = _with_blanks(x, put)
         if t: lines.append(t)
     if not answers: raise Unsupported('no *blank* in the text')
-    if (p.get('behaviour') or {}).get('caseSensitive'): pkg.notes.append('the H5P item is case-sensitive; noema-lite compares blanks case-insensitively')
+    if (p.get('behaviour') or {}).get('caseSensitive'): pkg.notes.append('the H5P item is case-sensitive; noema-academy compares blanks case-insensitively')
     explain = 'The answers: ' + '; '.join(answers) + '.'
     if any(tips): explain += '\n' + '\n'.join(f'Tip {i + 1}: {t}' for i, t in enumerate(tips) if t)
     q = text(p.get('text')) or 'Fill in the blanks.'

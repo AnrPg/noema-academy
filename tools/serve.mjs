@@ -1,4 +1,4 @@
-/* noema-lite — a small static http server that serves a folder the way the website does (npm run dev, the browser tests).
+/* noema-academy — a small static http server that serves a folder the way the website does (npm run dev, the browser tests).
 
    serve(dir, { port, live }) → { url, close(), reload() }
      dir     the repo (npm run dev: index.html, engine/, library/, build/ …) or a built site (dist/site)

@@ -1,19 +1,19 @@
 ---
 name: noema-sources
-description: Use the noema-lite index of study sources (RAG) — list the books and notes already indexed, index a new source once on the server, then read it completely or search it with a server-checked coverage ledger. Use whenever the learner attaches or names study material (PDFs, books, notes, slides) for noema-lite lessons, subjects, Roadmaps or lesson updates — MANDATORY when the attached sources together have more than 20 pages — or asks which sources noema-lite already has.
+description: Use the noema-academy index of study sources (RAG) — list the books and notes already indexed, index a new source once on the server, then read it completely or search it with a server-checked coverage ledger. Use whenever the learner attaches or names study material (PDFs, books, notes, slides) for noema-academy lessons, subjects, Roadmaps or lesson updates — MANDATORY when the attached sources together have more than 20 pages — or asks which sources noema-academy already has.
 ---
 
 # noema-sources — the index of study sources
 
-A long source read straight into your context gets read unevenly: parts are skipped and nobody notices. noema-lite keeps a
+A long source read straight into your context gets read unevenly: parts are skipped and nobody notices. noema-academy keeps a
 **server-side index** of study sources instead: each file is extracted once in your sandbox, then chunked, embedded and stored
 by the server, and stays there for every later session, subject and Roadmap — and, by default, for every account (a shared
 library). You then read it **chunk by chunk** or **search** it, and the server logs what you received; a **ledger** says what
 you did with every chunk, and `noema_finish_upload` refuses a pack whose new sources pass 20 pages without a closed ledger.
 
-The tools are the noema-lite connector's (`noema_sources_indexed`, `noema_source_index`, `noema_source_job`,
+The tools are the noema-academy connector's (`noema_sources_indexed`, `noema_source_index`, `noema_source_job`,
 `noema_source_read`, `noema_source_search`, `noema_source_ledger`). The extraction script is `scripts/source_pages.py`
-(also at https://noema-lite.netlify.app/downloads/source_pages.py). Design: docs/RAG.md, docs/adr/007–009 in the repository.
+(also at https://noema-academy.com/downloads/source_pages.py). Design: docs/RAG.md, docs/adr/007–009 in the repository.
 
 **The sources are not the limit of what is taught.** The glossary cards, the acronym appendix and the ontology map of a pack
 (and the tutor's map of the domain) are researched online for every term, independently of the sources and the lesson, so

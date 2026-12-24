@@ -37,7 +37,7 @@ import { nameOf } from './supabase.ts';
 import { warningReport, bulletList } from './issues.ts';
 
 export const summary = (p: Pack, r: PackCheckResult): string =>
-  `✅ “${p.subject.title}” (${p.subject.id}) is in the noema-lite account: ${r.counts.chapters ?? 0} chapters, ${r.counts.sections ?? 0} sections, ${r.counts.exercises ?? 0} exercises (${r.counts.visual ?? 0} visual), ${r.counts.media ?? 0} pictures.` +
+  `✅ “${p.subject.title}” (${p.subject.id}) is in the noema-academy account: ${r.counts.chapters ?? 0} chapters, ${r.counts.sections ?? 0} sections, ${r.counts.exercises ?? 0} exercises (${r.counts.visual ?? 0} visual), ${r.counts.media ?? 0} pictures.` +
   `\nThe learner's app gets it the next time it opens (or after tapping ☁️ → Sync now).` +
   warningReport(r.warnings);
 

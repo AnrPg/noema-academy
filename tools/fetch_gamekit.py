@@ -28,9 +28,9 @@ PKGS = {   # npm tarballs, pinned by their sha256
     'cannon-es': ('0.20.0', '8bb8590fb142095d506d5a5fe13b0331430d05363eff8b6e33fac83c9dd14a84'),
     'jolt-physics': ('1.1.2', '83a16ad7cee7ff29f9ffc41bc1b036716a3025a738fbdb3fafe364cb05517d19'),
 }
-NOTICE = """Game kits for noema-lite's html-app@1 minigames (docs/INTERACTIVE_GAMEKIT.md) — vendored by tools/fetch_gamekit.py.
+NOTICE = """Game kits for noema-academy's html-app@1 minigames (docs/INTERACTIVE_GAMEKIT.md) — vendored by tools/fetch_gamekit.py.
 
-kit-game.js       noema-lite's own game kit (tools/gamekit/game.js), the app's licence.
+kit-game.js       noema-academy's own game kit (tools/gamekit/game.js), the app's licence.
 kit-physics2d.js  planck.js {planck} — Copyright (c) Ali Shakiba, Erin Catto (Box2D); MIT licence, see LICENSE-planck.
 kit-three.js      three.js {three} — Copyright (c) 2010-2026 three.js authors; MIT licence, see LICENSE-three.
 kit-physics3d.js  cannon-es {cannon-es} — Copyright (c) 2015 cannon.js Authors, 2020 pmndrs; MIT licence, see LICENSE-cannon-es.

@@ -1,4 +1,4 @@
-/* noema-lite — the "prepare" spec of each tool of the catalogue (docs/adr/057, docs/TOOL_TASKS.md §4): what a tool task may ask
+/* noema-academy — the "prepare" spec of each tool of the catalogue (docs/adr/057, docs/TOOL_TASKS.md §4): what a tool task may ask
    the tool to create before the learner starts. Pure, so that the content checks refuse a bad spec in a pack and the adapter
    reads the same spec the same way. */
 import { TOOL_CATALOG } from './tool-task.ts';

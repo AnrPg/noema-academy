@@ -7,17 +7,17 @@
 ## Context
 
 Phase 3 lets a teacher name the pedagogy of a lesson, and the run-time policy (ADR 027) needs terms to bind rules to.
-noema-lite has no vocabulary for that. Little Kenling (the sibling repository `lil_greekling`) has a reviewed one: 20 axes
+noema-academy has no vocabulary for that. Little Kenling (the sibling repository `lil_greekling`) has a reviewed one: 20 axes
 in four families of terms (its ADRs 0017, 0019, 0020), about 590 terms in Greek, English and Russian, 64 teaching
 templates, a subject tree and learning pages. Its shapes (relations between terms, merged legacy ids, rule maps keyed
-by axis, Greek-only ideas) are its own and must not become noema-lite's. The owner decided (locked):
+by axis, Greek-only ideas) are its own and must not become noema-academy's. The owner decided (locked):
 
 - exactly **20 axes**, no 21st; the objective taxonomies (revised Bloom, SOLO, Webb's DOK, Fink, Marzano) are a
   **sub-axis `objective-taxonomy` inside the planning-model axis**; axis texts may be copied word for word;
 - **no fixed item facets**: each term declares the `itemDimensions` it needs from every item (values, required, a
   coverage rule), so the chosen terms produce the item schema; difficulty is measured by the engine, never declared;
 - terms to add: cognitive conflict (with the predict–observe–explain technique), Robinson's task complexity, 4C/ID, DeFT;
-- **no knowledge graph and no strategy loadouts**; noema-lite's own names everywhere, the source only behind the ACL;
+- **no knowledge graph and no strategy loadouts**; noema-academy's own names everywhere, the source only behind the ACL;
 - releases are versioned and **immutable**; importing the same release is idempotent (same content hash: no change, no
   event); a new release emits `PedagogyCatalogReleased`; corrections are proposals (`CorrectionProposed`) a person
   approves, never applied silently.
@@ -37,10 +37,10 @@ by axis, Greek-only ideas) are its own and must not become noema-lite's. The own
   Checking items against the schema is PD2's (`plan.check_dimensions`).
 - **ACL and importer** (`tools/pedagogy_import`): `read_source.mts` is the only code that knows where Little Kenling keeps
   things (its TypeScript catalogue bundled with esbuild and evaluated; its learning units' summaries; its map's axis
-  units). `acl.mts` maps that snapshot to a release: noema-lite's ids (a slug of the English name; kept for good in
+  units). `acl.mts` maps that snapshot to a release: noema-academy's ids (a slug of the English name; kept for good in
   `idmap.json`, so a renamed source term keeps its id), fields from scopes, rule lists from rule maps; relations, merged
   ids, levels and notes are left out; term summaries are the units' English summaries (the release must fit the API's
-  1 MB body; Greek and Russian names and the axes' summaries in three languages come along). noema-lite's own part is
+  1 MB body; Greek and Russian names and the axes' summaries in three languages come along). noema-academy's own part is
   data in `noema.json`: the sub-axis, the four objective taxonomies Little Kenling lacks, the added terms, 18 dimensions,
   which terms need which dimensions, and which catalogue term each policy term binds (rules read from
   `src/features/agents/domain/policy.ts`). `corrections.json` holds approved corrections, applied after the ACL.
@@ -69,7 +69,7 @@ by axis, Greek-only ideas) are its own and must not become noema-lite's. The own
   (PD2), which read the catalogue only where the tenant has them on.
 - A proposal names its author (a person id) and their text; it is not shown to others by these operations. Erasure of
   a person's proposals joins the erasure saga when the review screen comes (it is listed as open in docs/PEDAGOGY.md).
-- Little Kenling's later changes reach noema-lite only through a new import and a new version; the gate
+- Little Kenling's later changes reach noema-academy only through a new import and a new version; the gate
   (`tests/pedagogy_import.js`) re-imports from a checkout when one is there and reports when the source moved on.
 - Five policy terms (wellbeing, hyper-correction, mastery learning, gradual introduction, quality) and two questionnaire
   answers have no catalogue term yet; they stay bound in the policy only, listed by the importer's notes.
@@ -79,7 +79,7 @@ by axis, Greek-only ideas) are its own and must not become noema-lite's. The own
 - **Ship the release in the image and read it from disk.** Rejected: proposals need storage anyway, and an import
   announced at each start would break "announced once".
 - **Keep Little Kenling's ids.** Rejected by the owner's rule (its ids never pass the importer); `idmap.json` keeps
-  noema-lite's ids stable instead.
+  noema-academy's ids stable instead.
 - **Fixed item facets (a Bloom level on every item).** Rejected by the owner: the chosen terms decide what items carry.
 - **Import the relations between terms.** Rejected: no knowledge graph.
 - The operation registry that build/learner.js carries grew with the five pedagogy operations; its budget moved from

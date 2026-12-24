@@ -1,4 +1,4 @@
-/* noema-lite — restructuring a Roadmap by level (noema_restructure_levels, docs/CURRICULUM.md §11.3).
+/* noema-academy — restructuring a Roadmap by level (noema_restructure_levels, docs/CURRICULUM.md §11.3).
 
    Claude proposes a PLAN: a new ladder, which steps and chapters change level, which steps (with their packs) are split or
    merged, which links between steps change. The plan goes to the inbox and is kept on the Roadmap as a pending proposal; it

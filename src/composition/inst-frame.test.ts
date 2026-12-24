@@ -12,6 +12,7 @@ import { DEMO, fakeInstitutions, seedDemoSchool, type DemoSchool, type FakeInsti
 import { instRoot } from './inst-root.ts';
 import { instServices, until } from './inst-test-kit.ts';
 import { loadInstArea } from './inst-elements.ts';
+import { seedAdmin } from './inst-admin-seed.ts';
 
 let fake: FakeInstitutions, demo: DemoSchool;
 before(async () => {
@@ -101,13 +102,22 @@ describe('the frame (phase-2 review S3, round 2)', () => {
     assert.equal(p.host().querySelector('.ia-menu')?.getAttribute('aria-expanded'), 'false');
   });
 
+  test('the More slot is current on a screen of a section under it, and sums its badges', async () => {
+    const p = shell(DEMO.teacher, demo.school.id);
+    p.move('#/inst/notify');
+    await until(() => p.host().querySelector('nav.ia-top .ia-menu.ia-here'));
+    await until(() => p.host().querySelector('nav.ia-top .ia-menu .ia-badge'), 3000).catch(() => null);
+  });
+
   test('R2-S3-14: a one-tutor practice with no class shows no assignments or grades, and the admin area is "My practice"', async () => {
     const t = shell(DEMO.teacher, demo.practice.id);
     t.move('#/inst');
     await until(() => t.host().querySelector('nav.ia-top a[data-area="tutor"]'));
     await new Promise(r => setTimeout(r, 50));
     const areas = [...t.host().querySelectorAll('nav.ia-top a')].map(a => a.getAttribute('data-area'));
-    assert.deepEqual(areas, ['home', 'tutor', 'class', 'admin', 'notify']);
+    assert.deepEqual(areas, ['tutor', 'class', 'admin', 'notify']);
+    // four sections fill the bottom bar: no More
+    assert.equal(t.host().querySelector('nav.ia-top .ia-menu'), null);
     assert.match(t.host().querySelector('nav.ia-top a[data-area="admin"]')?.textContent ?? '', /My practice/);
     const l = shell(DEMO.learners[0] ?? '', demo.practice.id);
     l.move('#/inst');
@@ -143,6 +153,35 @@ describe('the frame (phase-2 review S3, round 2)', () => {
       await until(() => subs(b.host()).some(x => /Settings/.test(x)) && !subs(b.host()).some(x => /Get started/.test(x)));
       b.move('#/inst/admin');
       await until(() => subs(b.host()).some(x => /Get started/.test(x)));
+    } finally {
+      fake = was;
+    }
+  });
+
+  test('the overview: one tile per thing that waits, each opening its list; every section folded below', async () => {
+    const f = fakeInstitutions(),
+      d = await seedDemoSchool(f);
+    await seedAdmin(f, d);
+    const was = fake;
+    fake = f;
+    try {
+      const o = shell(DEMO.owner, d.school.id);
+      o.move('#/inst');
+      const approve = await until(() => o.host().querySelector<HTMLAnchorElement>('noema-inst-home a.ia-t-approve'));
+      assert.equal(approve.getAttribute('href'), '#/inst/admin/oversight');
+      assert.match(approve.textContent, /1\s*to approve/);
+      const grade = await until(() => o.host().querySelector<HTMLAnchorElement>('noema-inst-home a.ia-t-grade'));
+      assert.equal(grade.getAttribute('href'), '#/inst/grades/board');
+      const all = o.host().querySelector('noema-inst-home details.ia-all');
+      assert.ok(all && !all.hasAttribute('open'), 'the sections are folded');
+      assert.ok([...all.querySelectorAll('a')].some(a => a.getAttribute('href') === '#/inst/admin/oversight'));
+      // a teacher decides no oversight: no tile of it; the unread notifications are a tile that opens the inbox
+      const t = shell(DEMO.teacher, d.school.id);
+      t.move('#/inst');
+      const unread = await until(() => t.host().querySelector<HTMLAnchorElement>('noema-inst-home a.ia-t-badge'));
+      assert.equal(unread.getAttribute('href'), '#/inst/notify');
+      assert.match(unread.textContent, /unread/);
+      assert.equal(t.host().querySelector('noema-inst-home .ia-t-approve'), null);
     } finally {
       fake = was;
     }

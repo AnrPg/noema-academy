@@ -283,7 +283,7 @@ export interface ExportInfo {
   readonly tutorName: string;
   readonly tutorAvatar: string;
   readonly profile: string;
-  /** "noema-lite (noema-lite)" or the other app that wrote it */
+  /** "noema-academy (noema-academy)" or the other app that wrote it */
   readonly source: string;
   modeName(mode: string | null): string;
 }
@@ -323,11 +323,11 @@ export const visibleText = (t: unknown): string =>
     .replace(/<noema-state>[\s\S]*?<\/noema-state>/g, '')
     .trim();
 
-/** The names other apps' records carry (meta.app); null for noema-lite's own. */
+/** The names other apps' records carry (meta.app); null for noema-academy's own. */
 const APP_NAME: Readonly<Record<string, string>> = { meletee: 'Meletee' }; // i18n-ignore (an app's name)
 export function otherApp(cv: { readonly meta?: Readonly<Record<string, unknown>> | undefined }): string | null {
   const a = cv.meta?.['app'];
-  return typeof a === 'string' && a && a !== 'noema-lite' ? (APP_NAME[a] ?? a) : null;
+  return typeof a === 'string' && a && a !== 'noema-academy' ? (APP_NAME[a] ?? a) : null;
 }
 const OWN_MODES = new Set(['socratic', 'explain', 'quiz', 'interview', 'debug']);
 const camel = (s: string): string => s.replace(/-([a-z])/g, (_m, c: string) => c.toUpperCase());

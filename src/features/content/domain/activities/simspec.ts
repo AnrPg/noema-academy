@@ -1,4 +1,4 @@
-/* noema-lite — the checks of a sim-spec@1 spec (docs/INTERACTIVE.md §12): its controls, derived values, outputs, readouts and
+/* noema-academy — the checks of a sim-spec@1 spec (docs/INTERACTIVE.md §12): its controls, derived values, outputs, readouts and
    plots; every expression through the expression language; the model of its engine (circuit-mna@1, the P6 engines, the engine
    library) with the engine's own checks; the fault-finding bench; several engines in one spec (parts, §12.8). The engines come
    from the CheckEnv (env.ts): createSimSpec(env) gives the checks bound to them. Every message names the field it is about. */

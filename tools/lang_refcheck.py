@@ -46,7 +46,7 @@ def fetch(lang, word, offline=False):
     out = []
     for attempt in range(3):
         try:
-            r = urllib.request.urlopen(urllib.request.Request(kaikki_url(lang, word), headers={'User-Agent': 'noema-lite/1.0 (personal study app; refcheck)'}), timeout=40)
+            r = urllib.request.urlopen(urllib.request.Request(kaikki_url(lang, word), headers={'User-Agent': 'noema-academy/1.0 (personal study app; refcheck)'}), timeout=40)
             out = [json.loads(l) for l in r.read().decode('utf-8').splitlines() if l.strip()]
             break
         except urllib.error.HTTPError as e:
