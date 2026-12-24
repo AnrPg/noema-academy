@@ -62,3 +62,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [056](056-code-workshop.md) | The code workshop (#/playground): projects on the device, a Python step-through and a SQL view | accepted |
 | [057](057-tool-tasks.md) | Tool tasks (tool-task@1) and the Tool port: the learner's work in the real software, checked by exact assertions | proposed |
 | [058](058-language-course-device-ports.md) | The language courses' speech, reading help and in-lesson Claude as ports and services | accepted |
+| [063](063-pedagogy-policy-runtime.md) | Pedagogy policies at run time with the teacher: bindings per tenant, coverage per term, seven priority levels, reason codes; teacher predictions | accepted |

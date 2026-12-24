@@ -1,0 +1,107 @@
+{
+  "@@locale": "en",
+  "inst.pedagogy.level.law": "The law, safety and privacy",
+  "@inst.pedagogy.level.law": {
+    "description": "Priority level 1 of the selector (highest)."
+  },
+  "inst.pedagogy.level.accommodation": "The learner’s accommodations and accessibility",
+  "@inst.pedagogy.level.accommodation": {
+    "description": "Priority level 2."
+  },
+  "inst.pedagogy.level.locked": "Locked by the teacher or the programme",
+  "@inst.pedagogy.level.locked": {
+    "description": "Priority level 3."
+  },
+  "inst.pedagogy.level.assessment": "The assessment’s rules",
+  "@inst.pedagogy.level.assessment": {
+    "description": "Priority level 4."
+  },
+  "inst.pedagogy.level.restricted": "Within the range the teacher allows",
+  "@inst.pedagogy.level.restricted": {
+    "description": "Priority level 5."
+  },
+  "inst.pedagogy.level.policy": "The pedagogy policy",
+  "@inst.pedagogy.level.policy": {
+    "description": "Priority level 6: the policy with the learner model."
+  },
+  "inst.pedagogy.level.learner_preference": "The learner’s preference",
+  "@inst.pedagogy.level.learner_preference": {
+    "description": "Priority level 7 (lowest)."
+  },
+  "inst.pedagogy.reason.myth": "A myth of education: never used",
+  "@inst.pedagogy.reason.myth": {
+    "description": "Reason code of a rejection: the term is a myth (e.g. learning styles)."
+  },
+  "inst.pedagogy.reason.unknown_term": "Not in the pedagogy catalogue",
+  "@inst.pedagogy.reason.unknown_term": {
+    "description": "Reason code: the term is unknown."
+  },
+  "inst.pedagogy.reason.wrong_axis": "Belongs to another axis",
+  "@inst.pedagogy.reason.wrong_axis": {
+    "description": "Reason code: the term was chosen on the wrong axis."
+  },
+  "inst.pedagogy.reason.law": "Forbidden by law, safety or privacy",
+  "@inst.pedagogy.reason.law": {
+    "description": "Reason code: a rule of the law forbids the move."
+  },
+  "inst.pedagogy.reason.accommodation": "Left out for the learner’s accommodations",
+  "@inst.pedagogy.reason.accommodation": {
+    "description": "Reason code: the learner’s accommodation forbids the move."
+  },
+  "inst.pedagogy.reason.assessment": "Left out by the assessment’s rules",
+  "@inst.pedagogy.reason.assessment": {
+    "description": "Reason code: the assessment forbids the move."
+  },
+  "inst.pedagogy.reason.teacher_locked": "The teacher locked this choice",
+  "@inst.pedagogy.reason.teacher_locked": {
+    "description": "Reason code: a teacher’s locked choice wins."
+  },
+  "inst.pedagogy.reason.teacher_choice": "The teacher already chose",
+  "@inst.pedagogy.reason.teacher_choice": {
+    "description": "Reason code: the teacher’s pick wins."
+  },
+  "inst.pedagogy.reason.outside_restricted": "Outside the range the teacher allows",
+  "@inst.pedagogy.reason.outside_restricted": {
+    "description": "Reason code: the term is not among the teacher’s allowed ones."
+  },
+  "inst.pedagogy.reason.lower_priority": "A stronger move excludes it",
+  "@inst.pedagogy.reason.lower_priority": {
+    "description": "Reason code: two moves exclude each other; the one with higher priority stays."
+  },
+  "inst.pedagogy.standing.executable": "Changes what the app does",
+  "@inst.pedagogy.standing.executable": {
+    "description": "Coverage of a term: it has executable rules."
+  },
+  "inst.pedagogy.standing.constraint": "Limits what the app does",
+  "@inst.pedagogy.standing.constraint": {
+    "description": "Coverage of a term: it acts as a constraint."
+  },
+  "inst.pedagogy.standing.rationale": "Explains only",
+  "@inst.pedagogy.standing.rationale": {
+    "description": "Coverage of a term: rationale only, no behaviour."
+  },
+  "inst.pedagogy.standing.counterexample": "Shows what a thing is not",
+  "@inst.pedagogy.standing.counterexample": {
+    "description": "Coverage of a term: a counterexample."
+  },
+  "inst.pedagogy.standing.pending": "Pending",
+  "@inst.pedagogy.standing.pending": {
+    "description": "Coverage of a term: planned, with a reason shown next to it."
+  },
+  "inst.pedagogy.standing.label": "A design label only",
+  "@inst.pedagogy.standing.label": {
+    "description": "A term with no binding: it names the design, the app does nothing with it."
+  },
+  "inst.pedagogy.standing.myth": "A myth: never used",
+  "@inst.pedagogy.standing.myth": {
+    "description": "A myth of the catalogue."
+  },
+  "inst.pedagogy.prediction.waiting": "Waits until at least 5 learners have answered",
+  "@inst.pedagogy.prediction.waiting": {
+    "description": "A teacher’s prediction not compared yet."
+  },
+  "inst.pedagogy.prediction.private": "Only you see your predictions. They are never a grade.",
+  "@inst.pedagogy.prediction.private": {
+    "description": "Note under a teacher’s predictions."
+  }
+}

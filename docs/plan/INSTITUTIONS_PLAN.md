@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 358 λειτουργίες API/MCP, 212 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 359 λειτουργίες API/MCP, 212 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1310,9 +1310,9 @@ flowchart TB
 
 - Φάση 3, πακέτο LX, ροή εργασίας `planning`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `PD2-PLAN`, `LX-PED0`.
-- Contexts: C17, C5, C16. ADR: 027. Μοτίβα: Policy, Strategy, Abstract Factory.
+- Contexts: C17, C5, C16. ADR: 027, 063. Μοτίβα: Policy, Strategy, Abstract Factory.
 - Αρχεία: `src/engines/learning/pedagogy`, `src/features/planning`.
-- Λειτουργίες (7): `pedagogy.explain_decision`, `pedagogy.get_coverage`, `pedagogy.list_bindings`, `pedagogy.preview_plan`, `pedagogy.publish_policy`, `pedagogy.save_binding`, `plan.record_class_prediction`.
+- Λειτουργίες (8): `pedagogy.explain_decision`, `pedagogy.get_coverage`, `pedagogy.list_bindings`, `pedagogy.preview_plan`, `pedagogy.publish_policy`, `pedagogy.save_binding`, `plan.list_class_predictions`, `plan.record_class_prediction`.
 - Γεγονότα (3): `ClassPredictionRecorded`, `PedagogyBindingSaved`, `PedagogyPolicyPublished`.
 - Παραδοτέα: PedagogyBinding και κάλυψη ανά όρο; PedagogyPolicy με 7 επίπεδα προτεραιότητας; Μύθοι απορρίπτονται; Προβλέψεις εκπαιδευτικού.
 - Αποδοχή: Ο αυτόματος επιλογέας δεν αλλάζει σιωπηρά επιλογή εκπαιδευτικού· κάθε απόρριψη έχει κωδικό λόγου.

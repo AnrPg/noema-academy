@@ -142,6 +142,8 @@
 "gradebook_calc": 2,
 "pending_board": 3,
 "class_insight": 2,
+"pedagogy_policy": 2,
+"teacher_prediction": 2,
 "inst_shell": 240,
 "inst_tutor": 60,
 "inst_class": 120,

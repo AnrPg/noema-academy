@@ -177,3 +177,11 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Tasks:** F1-DSP, P0-WRK.
 - **Subjects and data:** ids in events, inbox entries and jobs.
 - **Retention:** until dispatched or finished, then with their context.
+
+### P16 · Pedagogy policy and teacher predictions
+
+- **Tasks:** LX-PED.
+- **Subjects and data:** staff who save a binding or publish a policy (their id); teachers' predictions for a class
+  (subject or exercise, basis points, from when), compared with the class's shared answers each time, never stored.
+- **Retention:** a policy is kept while its tenant exists; after an erasure its author stays anonymised. A teacher's
+  predictions go with the teacher's erasure and are part of their export.

@@ -163,6 +163,11 @@ feature servers' fixes of the review's second round: the board's window on rows,
 statement-level answer marks, the recount that judges voided exercises afresh, and the one-time backfills recorded in
 `inst.schema_backfills`) runs after `031_platform_r2.sql` and before `090_policies.sql`, and so after every file up to
 `031`.
+`035_pedagogy_runtime.sql` (a tenant's pedagogy bindings and published policies, and teachers' predictions for a
+class) runs after `032_features_r2.sql` and before `090_policies.sql`; `pedagogy.list_bindings`, `pedagogy.get_coverage`,
+`pedagogy.preview_plan` and `pedagogy.explain_decision` need the scope `pedagogy:read`, `pedagogy.save_binding` and
+`pedagogy.publish_policy` the scope `pedagogy:write` (and the tenant's owner or an admin), `plan.record_class_prediction`
+the scope `plan:write` and `plan.list_class_predictions` the scope `plan:read` (docs/adr/063).
 
 ## noema-worker
 

@@ -21,6 +21,7 @@ import type { PendingWorkStore } from './pending.ts';
 import type { ClassInsightStore } from './insight.ts';
 import type { ItemStatsStore } from './quality.ts';
 import type { OrgStore } from './org.ts';
+import type { PedagogyPolicyStore, PredictionStore } from './pedagogy-runtime.ts';
 import type { EnrolmentStore } from './enrolment.ts';
 import type { Membership, Role, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
@@ -141,6 +142,9 @@ export interface TenancyTx {
   readonly quality: ItemStatsStore;
   /** a single-level organisation's settings (O1-ORG) */
   readonly org: OrgStore;
+  /** a tenant's pedagogy bindings and policies; a teacher's predictions (LX-PED) */
+  readonly policy: PedagogyPolicyStore;
+  readonly predictions: PredictionStore;
   readonly outbox: ServerOutbox;
 }
 

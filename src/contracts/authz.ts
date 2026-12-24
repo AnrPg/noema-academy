@@ -438,6 +438,27 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       all: [{ self: 'made_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
     },
   },
+  // pedagogy at run time (LX-PED, docs/adr/063): every member reads the tenant's draft bindings and published policies;
+  // its owner and admins save and publish, in their own name; a published policy is never changed
+  {
+    table: 'pedagogy_bindings',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [manager('tenant_id'), { self: 'saved_by' }] },
+    update: manager('tenant_id'),
+    updateCheck: { all: [manager('tenant_id'), { self: 'saved_by' }] },
+  },
+  {
+    table: 'pedagogy_policies',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [manager('tenant_id'), { self: 'published_by' }] },
+  },
+  // a teacher's predictions for a class (Ξ24): theirs alone (not a manager's, not a co-teacher's); a teacher of the class
+  // records one in their own name; never changed
+  {
+    table: 'class_predictions',
+    select: { self: 'made_by' },
+    insert: { all: [{ self: 'made_by' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] },
+  },
   {
     // notification choices (TH1-NOT): a person's own
     table: 'notify_prefs',

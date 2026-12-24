@@ -35705,6 +35705,588 @@
         }
       }
     },
+    "/v1/pedagogy/explain-decision": {
+      "get": {
+        "operationId": "pedagogy.explain_decision",
+        "summary": "Why the selector applied or rejected one term or one move of a plan: the entries that name it, with their level, the term that led to it and every reason code. The same input as pedagogy.preview_plan, and the term or rule asked about.",
+        "tags": [
+          "pedagogy"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C16",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "pedagogy:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "policy": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$",
+                      "maxLength": 120
+                    },
+                    "release": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+                    },
+                    "plan": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                    },
+                    "choices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "axis": {
+                            "enum": [
+                              "learning-theory",
+                              "subject-theory",
+                              "principle",
+                              "learner-factor",
+                              "myth",
+                              "approach",
+                              "planning-model",
+                              "reference-framework",
+                              "syllabus-type",
+                              "lesson-framework",
+                              "delivery-mode",
+                              "teacher-role",
+                              "instructional-strategy",
+                              "technique",
+                              "assessment-type",
+                              "activity-type",
+                              "interaction-pattern",
+                              "learner-strategy",
+                              "engagement-element",
+                              "material-type"
+                            ]
+                          },
+                          "mode": {
+                            "enum": [
+                              "locked",
+                              "restricted",
+                              "open"
+                            ]
+                          },
+                          "terms": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                              "maxLength": 80
+                            },
+                            "maxItems": 100
+                          },
+                          "chosen": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                              "maxLength": 80
+                            },
+                            "maxItems": 100
+                          }
+                        },
+                        "required": [
+                          "axis",
+                          "mode",
+                          "terms"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 20
+                    },
+                    "constraints": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "level": {
+                            "enum": [
+                              "law",
+                              "accommodation",
+                              "assessment"
+                            ]
+                          },
+                          "forbid": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                            },
+                            "minItems": 1,
+                            "maxItems": 50
+                          }
+                        },
+                        "required": [
+                          "level",
+                          "forbid"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 20
+                    },
+                    "suggestions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "term": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                            "maxLength": 80
+                          },
+                          "source": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                          }
+                        },
+                        "required": [
+                          "term"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 50
+                    },
+                    "preferences": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "term": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                            "maxLength": 80
+                          },
+                          "source": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                          }
+                        },
+                        "required": [
+                          "term"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 20
+                    },
+                    "term": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                      "maxLength": 80
+                    },
+                    "rule": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                    }
+                  },
+                  "required": [
+                    "tenantId",
+                    "choices"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "policy": {
+                          "type": "string",
+                          "pattern": "^(draft|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
+                          "maxLength": 120
+                        },
+                        "release": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+                        },
+                        "about": {
+                          "type": "object",
+                          "properties": {
+                            "term": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                              "maxLength": 80
+                            },
+                            "rule": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "decision": {
+                          "enum": [
+                            "applied",
+                            "rejected",
+                            "absent"
+                          ]
+                        },
+                        "terms": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "axis": {
+                                "enum": [
+                                  "learning-theory",
+                                  "subject-theory",
+                                  "principle",
+                                  "learner-factor",
+                                  "myth",
+                                  "approach",
+                                  "planning-model",
+                                  "reference-framework",
+                                  "syllabus-type",
+                                  "lesson-framework",
+                                  "delivery-mode",
+                                  "teacher-role",
+                                  "instructional-strategy",
+                                  "technique",
+                                  "assessment-type",
+                                  "activity-type",
+                                  "interaction-pattern",
+                                  "learner-strategy",
+                                  "engagement-element",
+                                  "material-type"
+                                ]
+                              },
+                              "term": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                "maxLength": 80
+                              },
+                              "level": {
+                                "enum": [
+                                  "law",
+                                  "accommodation",
+                                  "locked",
+                                  "assessment",
+                                  "restricted",
+                                  "policy",
+                                  "learner_preference"
+                                ]
+                              },
+                              "by": {
+                                "enum": [
+                                  "teacher",
+                                  "selector"
+                                ]
+                              },
+                              "source": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                              }
+                            },
+                            "required": [
+                              "axis",
+                              "term",
+                              "level",
+                              "by"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "moves": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rule": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                              },
+                              "term": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                "maxLength": 80
+                              },
+                              "level": {
+                                "enum": [
+                                  "law",
+                                  "accommodation",
+                                  "locked",
+                                  "assessment",
+                                  "restricted",
+                                  "policy",
+                                  "learner_preference"
+                                ]
+                              },
+                              "priority": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 999
+                              },
+                              "coverage": {
+                                "enum": [
+                                  "executable",
+                                  "constraint",
+                                  "rationale",
+                                  "counterexample",
+                                  "pending"
+                                ]
+                              },
+                              "alsoFrom": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                  "maxLength": 80
+                                }
+                              }
+                            },
+                            "required": [
+                              "rule",
+                              "term",
+                              "level",
+                              "priority",
+                              "coverage"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "rejected": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "what": {
+                                "enum": [
+                                  "term",
+                                  "move",
+                                  "constraint"
+                                ]
+                              },
+                              "term": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                "maxLength": 80
+                              },
+                              "rule": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                              },
+                              "axis": {
+                                "enum": [
+                                  "learning-theory",
+                                  "subject-theory",
+                                  "principle",
+                                  "learner-factor",
+                                  "myth",
+                                  "approach",
+                                  "planning-model",
+                                  "reference-framework",
+                                  "syllabus-type",
+                                  "lesson-framework",
+                                  "delivery-mode",
+                                  "teacher-role",
+                                  "instructional-strategy",
+                                  "technique",
+                                  "assessment-type",
+                                  "activity-type",
+                                  "interaction-pattern",
+                                  "learner-strategy",
+                                  "engagement-element",
+                                  "material-type"
+                                ]
+                              },
+                              "from": {
+                                "enum": [
+                                  "law",
+                                  "accommodation",
+                                  "locked",
+                                  "assessment",
+                                  "restricted",
+                                  "policy",
+                                  "learner_preference"
+                                ]
+                              },
+                              "by": {
+                                "enum": [
+                                  "law",
+                                  "accommodation",
+                                  "locked",
+                                  "assessment",
+                                  "restricted",
+                                  "policy",
+                                  "learner_preference"
+                                ]
+                              },
+                              "code": {
+                                "enum": [
+                                  "myth",
+                                  "unknown_term",
+                                  "wrong_axis",
+                                  "law",
+                                  "accommodation",
+                                  "assessment",
+                                  "teacher_locked",
+                                  "teacher_choice",
+                                  "outside_restricted",
+                                  "lower_priority"
+                                ]
+                              },
+                              "teacher": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "what",
+                              "from",
+                              "code",
+                              "teacher"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "policy",
+                        "release",
+                        "about",
+                        "decision",
+                        "terms",
+                        "moves",
+                        "rejected"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/pedagogy/get-axis": {
       "get": {
         "operationId": "pedagogy.get_axis",
@@ -36164,6 +36746,326 @@
                       "required": [
                         "release",
                         "axis",
+                        "terms"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pedagogy/get-coverage": {
+      "get": {
+        "operationId": "pedagogy.get_coverage",
+        "summary": "Coverage per term: which terms change what the app does (executable, constraint), which only explain (rationale) or show what a thing is not (counterexample), which are pending (with the reason), which are only a design label (no binding) and which are myths (never). Counts for the whole catalogue; the bound terms, or every term of one axis.",
+        "tags": [
+          "pedagogy"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C17",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "pedagogy:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "policy": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$",
+                      "maxLength": 120
+                    },
+                    "release": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+                    },
+                    "axis": {
+                      "enum": [
+                        "learning-theory",
+                        "subject-theory",
+                        "principle",
+                        "learner-factor",
+                        "myth",
+                        "approach",
+                        "planning-model",
+                        "reference-framework",
+                        "syllabus-type",
+                        "lesson-framework",
+                        "delivery-mode",
+                        "teacher-role",
+                        "instructional-strategy",
+                        "technique",
+                        "assessment-type",
+                        "activity-type",
+                        "interaction-pattern",
+                        "learner-strategy",
+                        "engagement-element",
+                        "material-type"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "policy": {
+                          "type": "string",
+                          "pattern": "^(draft|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
+                          "maxLength": 120
+                        },
+                        "release": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+                        },
+                        "counts": {
+                          "type": "object",
+                          "properties": {
+                            "executable": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "constraint": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "rationale": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "counterexample": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "pending": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "label": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "myth": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "executable",
+                            "constraint",
+                            "rationale",
+                            "counterexample",
+                            "pending",
+                            "label",
+                            "myth"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "complete": {
+                          "type": "boolean"
+                        },
+                        "terms": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "term": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                "maxLength": 80
+                              },
+                              "axis": {
+                                "enum": [
+                                  "learning-theory",
+                                  "subject-theory",
+                                  "principle",
+                                  "learner-factor",
+                                  "myth",
+                                  "approach",
+                                  "planning-model",
+                                  "reference-framework",
+                                  "syllabus-type",
+                                  "lesson-framework",
+                                  "delivery-mode",
+                                  "teacher-role",
+                                  "instructional-strategy",
+                                  "technique",
+                                  "assessment-type",
+                                  "activity-type",
+                                  "interaction-pattern",
+                                  "learner-strategy",
+                                  "engagement-element",
+                                  "material-type"
+                                ]
+                              },
+                              "standing": {
+                                "enum": [
+                                  "executable",
+                                  "constraint",
+                                  "rationale",
+                                  "counterexample",
+                                  "pending",
+                                  "label",
+                                  "myth"
+                                ]
+                              },
+                              "rules": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                                }
+                              },
+                              "priority": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 999
+                              },
+                              "pendingReason": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              }
+                            },
+                            "required": [
+                              "term",
+                              "axis",
+                              "standing"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "policy",
+                        "release",
+                        "counts",
+                        "complete",
                         "terms"
                       ],
                       "additionalProperties": false
@@ -38031,6 +38933,317 @@
         }
       }
     },
+    "/v1/pedagogy/list-bindings": {
+      "get": {
+        "operationId": "pedagogy.list_bindings",
+        "summary": "The bindings a tenant runs on: what each term of the pedagogy catalogue makes the app do (rule codes), its priority (lower first) and coverage. Without policy, the tenant’s draft: the defaults of «noema self-study» with the tenant’s own bindings over them (origin); with policy, a published one. Also lists the tenant’s published policies.",
+        "tags": [
+          "pedagogy"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C17",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "pedagogy:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "policy": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$",
+                      "maxLength": 120
+                    },
+                    "release": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "policy": {
+                          "type": "string",
+                          "pattern": "^(draft|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
+                          "maxLength": 120
+                        },
+                        "base": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$",
+                          "maxLength": 120
+                        },
+                        "release": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+                        },
+                        "bindings": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "term": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                "maxLength": 80
+                              },
+                              "rules": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                                },
+                                "maxItems": 20
+                              },
+                              "priority": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 999
+                              },
+                              "coverage": {
+                                "enum": [
+                                  "executable",
+                                  "constraint",
+                                  "rationale",
+                                  "counterexample",
+                                  "pending"
+                                ]
+                              },
+                              "pendingReason": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              },
+                              "origin": {
+                                "enum": [
+                                  "default",
+                                  "tenant"
+                                ]
+                              },
+                              "revision": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "savedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              }
+                            },
+                            "required": [
+                              "term",
+                              "rules",
+                              "priority",
+                              "coverage"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 500
+                        },
+                        "published": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$",
+                                "maxLength": 120
+                              },
+                              "release": {
+                                "type": "string",
+                                "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+                              },
+                              "coverage": {
+                                "type": "object",
+                                "properties": {
+                                  "executable": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "constraint": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "rationale": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "counterexample": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "pending": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "executable",
+                                  "constraint",
+                                  "rationale",
+                                  "counterexample",
+                                  "pending"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "complete": {
+                                "type": "boolean"
+                              },
+                              "publishedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "release",
+                              "coverage",
+                              "complete",
+                              "publishedAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "policy",
+                        "base",
+                        "release",
+                        "bindings",
+                        "published"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/pedagogy/list-my-corrections": {
       "get": {
         "operationId": "pedagogy.list_my_corrections",
@@ -38264,6 +39477,590 @@
           },
           "403": {
             "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pedagogy/preview-plan": {
+      "get": {
+        "operationId": "pedagogy.preview_plan",
+        "summary": "What the automatic selector makes of a plan’s pedagogy: the terms per axis (the teacher’s, kept as they are, and those the policy or the learner fill in where the teacher left room), the moves (rule codes) with the term and level that led to each, and every rejection with its reason code. Seven levels, the first wins: law, accommodation, locked, assessment, restricted, policy, learner_preference. It never changes a teacher’s choice silently.",
+        "tags": [
+          "pedagogy"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C16",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "pedagogy:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "policy": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$",
+                      "maxLength": 120
+                    },
+                    "release": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+                    },
+                    "plan": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                    },
+                    "choices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "axis": {
+                            "enum": [
+                              "learning-theory",
+                              "subject-theory",
+                              "principle",
+                              "learner-factor",
+                              "myth",
+                              "approach",
+                              "planning-model",
+                              "reference-framework",
+                              "syllabus-type",
+                              "lesson-framework",
+                              "delivery-mode",
+                              "teacher-role",
+                              "instructional-strategy",
+                              "technique",
+                              "assessment-type",
+                              "activity-type",
+                              "interaction-pattern",
+                              "learner-strategy",
+                              "engagement-element",
+                              "material-type"
+                            ]
+                          },
+                          "mode": {
+                            "enum": [
+                              "locked",
+                              "restricted",
+                              "open"
+                            ]
+                          },
+                          "terms": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                              "maxLength": 80
+                            },
+                            "maxItems": 100
+                          },
+                          "chosen": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                              "maxLength": 80
+                            },
+                            "maxItems": 100
+                          }
+                        },
+                        "required": [
+                          "axis",
+                          "mode",
+                          "terms"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 20
+                    },
+                    "constraints": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "level": {
+                            "enum": [
+                              "law",
+                              "accommodation",
+                              "assessment"
+                            ]
+                          },
+                          "forbid": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                            },
+                            "minItems": 1,
+                            "maxItems": 50
+                          }
+                        },
+                        "required": [
+                          "level",
+                          "forbid"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 20
+                    },
+                    "suggestions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "term": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                            "maxLength": 80
+                          },
+                          "source": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                          }
+                        },
+                        "required": [
+                          "term"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 50
+                    },
+                    "preferences": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "term": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                            "maxLength": 80
+                          },
+                          "source": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                          }
+                        },
+                        "required": [
+                          "term"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 20
+                    }
+                  },
+                  "required": [
+                    "tenantId",
+                    "choices"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "policy": {
+                          "type": "string",
+                          "pattern": "^(draft|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
+                          "maxLength": 120
+                        },
+                        "release": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+                        },
+                        "plan": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                        },
+                        "terms": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "axis": {
+                                "enum": [
+                                  "learning-theory",
+                                  "subject-theory",
+                                  "principle",
+                                  "learner-factor",
+                                  "myth",
+                                  "approach",
+                                  "planning-model",
+                                  "reference-framework",
+                                  "syllabus-type",
+                                  "lesson-framework",
+                                  "delivery-mode",
+                                  "teacher-role",
+                                  "instructional-strategy",
+                                  "technique",
+                                  "assessment-type",
+                                  "activity-type",
+                                  "interaction-pattern",
+                                  "learner-strategy",
+                                  "engagement-element",
+                                  "material-type"
+                                ]
+                              },
+                              "term": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                "maxLength": 80
+                              },
+                              "level": {
+                                "enum": [
+                                  "law",
+                                  "accommodation",
+                                  "locked",
+                                  "assessment",
+                                  "restricted",
+                                  "policy",
+                                  "learner_preference"
+                                ]
+                              },
+                              "by": {
+                                "enum": [
+                                  "teacher",
+                                  "selector"
+                                ]
+                              },
+                              "source": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                              }
+                            },
+                            "required": [
+                              "axis",
+                              "term",
+                              "level",
+                              "by"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "moves": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rule": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                              },
+                              "term": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                "maxLength": 80
+                              },
+                              "level": {
+                                "enum": [
+                                  "law",
+                                  "accommodation",
+                                  "locked",
+                                  "assessment",
+                                  "restricted",
+                                  "policy",
+                                  "learner_preference"
+                                ]
+                              },
+                              "priority": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 999
+                              },
+                              "coverage": {
+                                "enum": [
+                                  "executable",
+                                  "constraint",
+                                  "rationale",
+                                  "counterexample",
+                                  "pending"
+                                ]
+                              },
+                              "alsoFrom": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                  "maxLength": 80
+                                }
+                              }
+                            },
+                            "required": [
+                              "rule",
+                              "term",
+                              "level",
+                              "priority",
+                              "coverage"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "rejected": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "what": {
+                                "enum": [
+                                  "term",
+                                  "move",
+                                  "constraint"
+                                ]
+                              },
+                              "term": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                "maxLength": 80
+                              },
+                              "rule": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                              },
+                              "axis": {
+                                "enum": [
+                                  "learning-theory",
+                                  "subject-theory",
+                                  "principle",
+                                  "learner-factor",
+                                  "myth",
+                                  "approach",
+                                  "planning-model",
+                                  "reference-framework",
+                                  "syllabus-type",
+                                  "lesson-framework",
+                                  "delivery-mode",
+                                  "teacher-role",
+                                  "instructional-strategy",
+                                  "technique",
+                                  "assessment-type",
+                                  "activity-type",
+                                  "interaction-pattern",
+                                  "learner-strategy",
+                                  "engagement-element",
+                                  "material-type"
+                                ]
+                              },
+                              "from": {
+                                "enum": [
+                                  "law",
+                                  "accommodation",
+                                  "locked",
+                                  "assessment",
+                                  "restricted",
+                                  "policy",
+                                  "learner_preference"
+                                ]
+                              },
+                              "by": {
+                                "enum": [
+                                  "law",
+                                  "accommodation",
+                                  "locked",
+                                  "assessment",
+                                  "restricted",
+                                  "policy",
+                                  "learner_preference"
+                                ]
+                              },
+                              "code": {
+                                "enum": [
+                                  "myth",
+                                  "unknown_term",
+                                  "wrong_axis",
+                                  "law",
+                                  "accommodation",
+                                  "assessment",
+                                  "teacher_locked",
+                                  "teacher_choice",
+                                  "outside_restricted",
+                                  "lower_priority"
+                                ]
+                              },
+                              "teacher": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "what",
+                              "from",
+                              "code",
+                              "teacher"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "labels": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                            "maxLength": 80
+                          }
+                        },
+                        "undecided": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "learning-theory",
+                              "subject-theory",
+                              "principle",
+                              "learner-factor",
+                              "myth",
+                              "approach",
+                              "planning-model",
+                              "reference-framework",
+                              "syllabus-type",
+                              "lesson-framework",
+                              "delivery-mode",
+                              "teacher-role",
+                              "instructional-strategy",
+                              "technique",
+                              "assessment-type",
+                              "activity-type",
+                              "interaction-pattern",
+                              "learner-strategy",
+                              "engagement-element",
+                              "material-type"
+                            ]
+                          }
+                        },
+                        "teacherChoicesKept": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "policy",
+                        "release",
+                        "terms",
+                        "moves",
+                        "rejected",
+                        "labels",
+                        "undecided",
+                        "teacherChoicesKept"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -38528,6 +40325,536 @@
           },
           "404": {
             "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pedagogy/publish-policy": {
+      "post": {
+        "operationId": "pedagogy.publish_policy",
+        "summary": "Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). The setting pedagogy.policy_version then names it.",
+        "tags": [
+          "pedagogy"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C17",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "PedagogyPolicyPublished"
+        ],
+        "x-noema-risk": {
+          "aiActHighRisk": false,
+          "humanOversight": "approve"
+        },
+        "security": [
+          {
+            "oauth2": [
+              "pedagogy:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "version": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+                  },
+                  "release": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "name",
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$",
+                          "maxLength": 120
+                        },
+                        "release": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+                        },
+                        "coverage": {
+                          "type": "object",
+                          "properties": {
+                            "executable": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "constraint": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "rationale": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "counterexample": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "pending": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "executable",
+                            "constraint",
+                            "rationale",
+                            "counterexample",
+                            "pending"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "complete": {
+                          "type": "boolean"
+                        },
+                        "publishedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "release",
+                        "coverage",
+                        "complete",
+                        "publishedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pedagogy/save-binding": {
+      "post": {
+        "operationId": "pedagogy.save_binding",
+        "summary": "Save one binding in the tenant’s draft: a term of the catalogue, the rule codes it makes the app follow, its priority and coverage (a pending one says why). By the tenant’s owner or admins. A myth is never bound (input.constraint, rule myth); the law’s rules never run (rule law); an unknown term is refused (rule unknown_term).",
+        "tags": [
+          "pedagogy"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C17",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "PedagogyBindingSaved"
+        ],
+        "x-noema-risk": {
+          "aiActHighRisk": false,
+          "humanOversight": "approve"
+        },
+        "security": [
+          {
+            "oauth2": [
+              "pedagogy:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "term": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  },
+                  "rules": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                    },
+                    "maxItems": 20
+                  },
+                  "priority": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 999
+                  },
+                  "coverage": {
+                    "enum": [
+                      "executable",
+                      "constraint",
+                      "rationale",
+                      "counterexample",
+                      "pending"
+                    ]
+                  },
+                  "pendingReason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "release": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "term",
+                  "rules",
+                  "priority",
+                  "coverage",
+                  "expectedRevision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "term": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                          "maxLength": 80
+                        },
+                        "rules": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                          },
+                          "maxItems": 20
+                        },
+                        "priority": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 999
+                        },
+                        "coverage": {
+                          "enum": [
+                            "executable",
+                            "constraint",
+                            "rationale",
+                            "counterexample",
+                            "pending"
+                          ]
+                        },
+                        "pendingReason": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        },
+                        "origin": {
+                          "enum": [
+                            "default",
+                            "tenant"
+                          ]
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "savedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        }
+                      },
+                      "required": [
+                        "term",
+                        "rules",
+                        "priority",
+                        "coverage"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "state.stale_revision",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -39062,6 +41389,556 @@
                         "learners",
                         "madeBy",
                         "madeAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/plan/list-class-predictions": {
+      "get": {
+        "operationId": "plan.list_class_predictions",
+        "summary": "A teacher’s own predictions, newest first, each compared with what the class’s shared answers since its lesson show (waiting while fewer than 5 learners answered), and their calibration: mean gap and bias. Only the teacher who predicted reads them.",
+        "tags": [
+          "plan"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C5",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "plan:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "classId": {
+                      "type": "string",
+                      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "prediction": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^pr_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "tenantId": {
+                                    "type": "string",
+                                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "classId": {
+                                    "type": "string",
+                                    "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "lessonRef": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                                  },
+                                  "subject": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                                  },
+                                  "item": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                                  },
+                                  "predictedBp": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 10000
+                                  },
+                                  "from": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                  },
+                                  "recordedAt": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "tenantId",
+                                  "classId",
+                                  "subject",
+                                  "predictedBp",
+                                  "from",
+                                  "recordedAt"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "outcome": {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "enum": [
+                                      "waiting",
+                                      "compared"
+                                    ]
+                                  },
+                                  "learners": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "actualBp": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 10000
+                                  },
+                                  "range": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 10000
+                                    },
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  },
+                                  "gapBp": {
+                                    "type": "integer",
+                                    "minimum": -10000,
+                                    "maximum": 10000
+                                  },
+                                  "close": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "status",
+                                  "learners"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "prediction",
+                              "outcome"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "calibration": {
+                          "type": "object",
+                          "properties": {
+                            "compared": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "meanGapBp": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "biasBp": {
+                              "type": "integer",
+                              "minimum": -10000,
+                              "maximum": 10000
+                            },
+                            "close": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "compared",
+                            "meanGapBp",
+                            "biasBp",
+                            "close"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/plan/record-class-prediction": {
+      "post": {
+        "operationId": "plan.record_class_prediction",
+        "summary": "Before a lesson, a teacher of the class predicts how many of the class will get a subject or an exercise (basis points). After it, plan.list_class_predictions compares the prediction with the class’s shared answers. Private: only that teacher reads it, never a manager; never a grade.",
+        "tags": [
+          "plan"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C5",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "ClassPredictionRecorded"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "plan:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "classId": {
+                    "type": "string",
+                    "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "lessonRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                  },
+                  "subject": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                  },
+                  "item": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                  },
+                  "predictedBp": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "from": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "classId",
+                  "subject",
+                  "predictedBp"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^pr_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "classId": {
+                          "type": "string",
+                          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "lessonRef": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                        },
+                        "subject": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                        },
+                        "item": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                        },
+                        "predictedBp": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000
+                        },
+                        "from": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "recordedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tenantId",
+                        "classId",
+                        "subject",
+                        "predictedBp",
+                        "from",
+                        "recordedAt"
                       ],
                       "additionalProperties": false
                     },
@@ -48257,6 +51134,7 @@
               "pedagogy:import": "pedagogy:import",
               "pedagogy:read": "pedagogy:read",
               "pedagogy:write": "pedagogy:write",
+              "plan:read": "plan:read",
               "plan:write": "plan:write",
               "platform:read": "platform:read",
               "platform:write": "platform:write",

@@ -33,6 +33,8 @@ import { handleInsightOperations } from '../features/analytics/application/insig
 import { handleQualityOperations } from '../features/content/application/quality.ts';
 import { handleDashboardOperations } from '../features/analytics/application/dashboard.ts';
 import { handlePedagogyOperations } from '../features/pedagogy/application/catalog.ts';
+import { handlePolicyOperations } from '../features/planning/application/policy/policy.ts';
+import { handlePredictionOperations } from '../features/planning/application/policy/predictions.ts';
 import { handleToolTaskOperations } from '../features/tool-tasks/application/check.ts';
 import { createToolRegistry } from './tool-tasks.ts';
 import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
@@ -156,6 +158,8 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'grade:read',
   'grade:write',
   'report:read',
+  // lesson planning: a teacher's own predictions (docs/adr/063), reteaching lessons
+  'plan:read',
   'plan:write',
   'library:read',
   // the pedagogy catalogue: read it and propose corrections (importing a release is pedagogy:import, a service's only)
@@ -335,6 +339,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // the pedagogy catalogue: releases and proposed corrections, platform-wide (docs/adr/055)
     const pedagogy = parts.pedagogy ?? (!parts.outbox && db ? pgPedagogyTx(db) : memoryPedagogyTx(memoryPedagogyCatalog(), outbox));
     handlePedagogyOperations(own, { transact: pedagogy, now, newId });
+    // pedagogy at run time with the teacher, and a teacher's private predictions (docs/adr/063)
+    handlePolicyOperations(own, { transact: tenancy, catalog: pedagogy, now, newId });
+    handlePredictionOperations(own, { transact: tenancy, now, newId });
     // a tool task checked in the learner's own account (docs/adr/057): the tools' own hosts only (a learner's workspace or stack
     // must be of the vendor's domains and resolve to a public address: pinnedFetch), no redirect, the key for that call only;
     // the checks of a published task come from its public pack where the deployment can read packs (NOEMA_PACKS_URL)

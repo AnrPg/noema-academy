@@ -20,3 +20,6 @@ teacher choose another pedagogy, the choices must be data.
 ## Consequences
 
 - The policy has a version (`pedagogy.policy_version`); every decision record names it.
+- Phase 3 (plan LX-PED, 2026-12-24) carries this out in docs/adr/063: a tenant's bindings over the defaults with a
+  coverage per term, published policies, the seven priority levels (law › accommodation › locked › assessment ›
+  restricted › policy › learner preference) and a reason code on every rejection; myths are never bound or chosen.

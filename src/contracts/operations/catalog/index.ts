@@ -20,6 +20,7 @@ import { LIBRARY_OPERATIONS } from './library.ts';
 import { IAM_OPERATIONS } from './iam.ts';
 import { ORG_OPERATIONS } from './org.ts';
 import { PEDAGOGY_OPERATIONS } from './pedagogy.ts';
+import { PEDAGOGY_RUNTIME_OPERATIONS } from './pedagogy-runtime.ts';
 import { TOOL_OPERATIONS } from './tools.ts';
 
 export const OPERATIONS: readonly OperationDescriptor[] = [
@@ -44,5 +45,6 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...INSIGHT_OPERATIONS,
   ...LIBRARY_OPERATIONS,
   ...PEDAGOGY_OPERATIONS,
+  ...PEDAGOGY_RUNTIME_OPERATIONS,
   ...TOOL_OPERATIONS,
 ];
