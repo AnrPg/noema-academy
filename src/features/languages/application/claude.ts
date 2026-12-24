@@ -228,7 +228,8 @@ export function claudeService(d: ClaudeDeps): ClaudeService {
     if (!inbox.signedIn(acc)) return 0;
     const N = d.core(),
       IN = N.LANGJOBS.IN;
-    let n = 0;
+    let n = 0,
+      refused = 0;
     try {
       const rows = (await inbox.rows(IN))
         .filter(r => !only || r.key.startsWith(IN + only + ':'))
@@ -269,6 +270,7 @@ export function claudeService(d: ClaudeDeps): ClaudeService {
             task.error = errs.slice(0, 5).join('; ');
             task.errorInfo = null;
             store.putRecord(rec);
+            refused++;
           } else {
             await store.apply(rec, ctx, task, e.data);
             n++;
@@ -278,7 +280,8 @@ export function claudeService(d: ClaudeDeps): ClaudeService {
           d.report('langjobs.merge', x); // kept in the inbox: tried again at the next poll
         }
       }
-      if (n)
+      // a record changed (merged, or a task marked refused: P1-R1-16) reaches the cloud before its answers leave the inbox
+      if (n || refused)
         await inbox.push(acc).catch((x: unknown) => {
           d.report('langjobs.push', x);
         }); // the records reach the cloud before their answers leave the inbox
