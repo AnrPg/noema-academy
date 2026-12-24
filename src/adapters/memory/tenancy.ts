@@ -66,7 +66,7 @@ import type { LedgerEntry, LessonPackage } from '../../contracts/payments.ts';
 import type { Availability, Booking, Client, ClientNote, ProgressReport } from '../../contracts/tutoring.ts';
 import type { FileGarbage } from '../../ports/submissions.ts';
 import type { LessonReminders } from '../../ports/tutoring.ts';
-import { SHARE_CONTRACT_ID_PATTERN, type ShareContract, type SharedEvent } from '../../contracts/share.ts';
+import { onceEach, SHARE_CONTRACT_ID_PATTERN, type ShareContract, type SharedEvent } from '../../contracts/share.ts';
 import type { ShareStore, ShareTotals } from '../../ports/share.ts';
 import {
   channelsFor,
@@ -2135,14 +2135,19 @@ function shareFor(db: { t: Tables }, person: string): ShareStore {
         if (!rowAllowed(pe.insert, eventRow(e), f)) return refused('this shared event');
       }
       let kept = 0;
-      for (const e of events) {
+      for (const e of onceEach(events)) {
         const i = db.t.sharedEvents.findIndex(x => x.contractId === e.contractId && x.eventId === e.eventId);
         const had = db.t.sharedEvents[i];
         if (!had) {
           db.t.sharedEvents.push(e);
           kept++;
-        } else if (had.detail === 'aggregate' && e.detail === 'aggregate' && JSON.stringify(had.data) !== JSON.stringify(e.data)) {
-          // a daily total: the newer total of its day
+        } else if (
+          had.detail === 'aggregate' &&
+          e.detail === 'aggregate' &&
+          e.hlc >= had.hlc &&
+          JSON.stringify(had.data) !== JSON.stringify(e.data)
+        ) {
+          // a daily total: the newer total of its day; an older one sent late changes nothing (S2-18)
           db.t.sharedEvents[i] = { ...had, data: e.data, hlc: e.hlc, receivedAt: e.receivedAt };
           kept++;
         }
@@ -2166,6 +2171,20 @@ function shareFor(db: { t: Tables }, person: string): ShareStore {
         by.set(e.type, { type: e.type, count: (t?.count ?? 0) + 1, lastAt: Math.max(t?.lastAt ?? 0, e.receivedAt) });
       }
       return Promise.resolve([...by.values()].sort((a, b) => (a.type < b.type ? -1 : 1)));
+    },
+    totalsOf(contractIds) {
+      const wanted = new Set(contractIds);
+      const by = new Map<string, Map<string, ShareTotals>>();
+      for (const e of db.t.sharedEvents) {
+        if (!wanted.has(e.contractId) || !rowAllowed(pe.select, eventRow(e), f)) continue;
+        const of = by.get(e.contractId) ?? new Map<string, ShareTotals>();
+        const t = of.get(e.type);
+        of.set(e.type, { type: e.type, count: (t?.count ?? 0) + 1, lastAt: Math.max(t?.lastAt ?? 0, e.receivedAt) });
+        by.set(e.contractId, of);
+      }
+      return Promise.resolve(
+        new Map([...by].map(([id, of]) => [id, [...of.values()].sort((a, b) => (a.type < b.type ? -1 : 1))] as const)),
+      );
     },
     writable(tenantId) {
       return Promise.resolve(

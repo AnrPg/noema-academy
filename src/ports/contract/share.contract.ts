@@ -213,9 +213,35 @@ export function shareContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('l', tx => tx.share.receive([row(2)])), 0);
       assert.equal(await run('l', tx => tx.share.receive([row(3)])), 1);
       assert.deepEqual((await run('t', tx => tx.share.events('sc_tshare2', null, 10)))[0]?.data, { count: 3, correct: 0 });
+      // S2-18: an older total delivered late (the device's outbox out of order) never replaces the newer one
+      assert.equal(await run('l', tx => tx.share.receive([row(2)])), 0);
+      assert.deepEqual((await run('t', tx => tx.share.events('sc_tshare2', null, 10)))[0]?.data, { count: 3, correct: 0 });
+      // the same row twice in one batch: the newer stamp stands, kept once
+      assert.equal(await run('l', tx => tx.share.receive([row(6), row(5)])), 1);
+      const six = (await run('t', tx => tx.share.events('sc_tshare2', null, 10)))[0];
+      assert.deepEqual(six?.data, { count: 6, correct: 0 });
+      assert.equal(six.hlc, hlc(6));
       assert.equal(await run('l', tx => tx.share.receive([shared(raw, 'ev_a', hlc(1))])), 1);
       assert.equal(await run('l', tx => tx.share.receive([{ ...shared(raw, 'ev_a', hlc(1)), data: { correct: false } }])), 0);
       assert.deepEqual((await run('t', tx => tx.share.events('sc_tshare1', null, 10)))[0]?.data, { correct: true });
+      // a raw event twice in one batch is kept once, as first sent
+      const twice = shared(raw, 'ev_twice', hlc(4));
+      assert.equal(await run('l', tx => tx.share.receive([twice, { ...twice, data: { correct: false } }, shared(raw, 'ev_b', hlc(5))])), 2);
+      assert.deepEqual(
+        (await run('t', tx => tx.share.events('sc_tshare1', null, 10))).map(e => [e.eventId, e.data]),
+        [
+          ['ev_a', { correct: true }],
+          ['ev_twice', { correct: true }],
+          ['ev_b', { correct: true }],
+        ],
+      );
+      // the totals of several contracts in one read (S2-16): only those the reader may see
+      const many = await run('t', tx => tx.share.totalsOf(['sc_tshare1', 'sc_tshare2', 'sc_nosuch1']));
+      assert.deepEqual([...many.keys()].sort(), ['sc_tshare1', 'sc_tshare2']);
+      assert.deepEqual(many.get('sc_tshare1'), [{ type: 'answer.given', count: 3, lastAt: T0 + 5 }]);
+      assert.deepEqual(many.get('sc_tshare2'), await run('t', tx => tx.share.totals('sc_tshare2')));
+      assert.equal((await run('m', tx => tx.share.totalsOf(['sc_tshare1', 'sc_tshare2']))).size, 0);
+      assert.equal((await run('l', tx => tx.share.totalsOf([]))).size, 0);
       // S1-20: a contract moves only forward; an ended one takes no more events
       assert.equal(await run('t', tx => tx.share.setStatus('sc_tshare1', 'accepted', 'ended', T0 + 6)), true);
       await assert.rejects(run('l', tx => tx.share.setStatus('sc_tshare1', 'ended', 'accepted', T0 + 7)));

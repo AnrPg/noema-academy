@@ -243,7 +243,7 @@ Example (teacher): Invite a class of learners
 
 ## `enrol.export_my_learning`
 
-Take your learning with you: your enrolments, share contracts and the events they let through in a tenant, as one JSON document (GDPR art. 20).
+Take your learning with you: your enrolments, share contracts and the events they let through in a tenant, as JSON (GDPR art. 20), in pages: each page holds the enrolments, the contracts and up to “limit” events (default 500); ask again with “next” as the cursor until no “next” comes, and join the pages’ events.
 
 | | |
 |---|---|
@@ -266,6 +266,16 @@ Input:
     "tenantId": {
       "type": "string",
       "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "cursor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000
     }
   },
   "required": [
@@ -546,6 +556,11 @@ Output:
         ],
         "additionalProperties": false
       }
+    },
+    "next": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
     }
   },
   "required": [
@@ -563,6 +578,12 @@ Example (learner): Export my learning
 
 ```json
 {"tenantId":"tn_abc123"}
+```
+
+Example (learner): The next page
+
+```json
+{"tenantId":"tn_abc123","cursor":"sc_abc123|001766400000000-00000-dev1|ev_abc123"}
 ```
 
 ## `enrol.get_invitation`

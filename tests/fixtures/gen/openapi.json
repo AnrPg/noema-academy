@@ -17808,7 +17808,7 @@
     "/v1/enrol/export-my-learning": {
       "post": {
         "operationId": "enrol.export_my_learning",
-        "summary": "Take your learning with you: your enrolments, share contracts and the events they let through in a tenant, as one JSON document (GDPR art. 20).",
+        "summary": "Take your learning with you: your enrolments, share contracts and the events they let through in a tenant, as JSON (GDPR art. 20), in pages: each page holds the enrolments, the contracts and up to “limit” events (default 500); ask again with “next” as the cursor until no “next” comes, and join the pages’ events.",
         "tags": [
           "enrol"
         ],
@@ -17845,6 +17845,16 @@
                   "tenantId": {
                     "type": "string",
                     "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "cursor": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 600
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2000
                   }
                 },
                 "required": [
@@ -18139,6 +18149,11 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "next": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 600
                         }
                       },
                       "required": [
