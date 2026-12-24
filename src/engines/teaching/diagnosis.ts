@@ -149,6 +149,8 @@ export const diagnosisEngine: SimulationEngine = {
       asked: items.map(i => ({ ...itemView(i, locale), answer: answerOf(st.hidden, i) })),
       probesLeft: Math.max(0, st.s.maxProbes - items.length),
       reconstruction: st.held.map(i => itemView(i, locale)),
+      // the failure subtypes the library's options are tagged with, every misconception's together (none told apart)
+      failures: [...new Set(library?.misconceptions.flatMap(x => x.failures) ?? [])].sort(),
       judgements: st.judgements.map(j => ({ ...itemView(j.item, locale), a: j.a, b: j.b })),
     };
   },

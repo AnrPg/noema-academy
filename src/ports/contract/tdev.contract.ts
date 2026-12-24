@@ -35,6 +35,7 @@ const rehearsal = (id: string, by: string): Rehearsal => ({
   tenantId: TN,
   personId: by,
   title: 'Falling bodies',
+  planId: null,
   terms: ['predict-observe-explain'],
   scenarios: ['heavy-falls-faster'],
   seed: 42,
@@ -70,6 +71,18 @@ export function trainingContract(name: string, make: TenancyFactory): void {
       await run('o', tx => tx.tdev.setSwitch({ tenantId: TN, enabled: true, setBy: 'o', setAt: T0 + 3 }));
       assert.equal((await run('l', tx => tx.tdev.switchOf(TN)))?.enabled, true);
       assert.equal(await run('x', tx => tx.tdev.switchOf(TN)), null, 'an outsider reads nothing');
+    });
+
+    test('a rehearsal keeps the lesson plan it rehearses', async () => {
+      const run = await school(make);
+      await run('t', tx => tx.tdev.addRehearsal({ ...rehearsal('rh_tdev005', 't'), planId: 'lp_plan0001' }));
+      await run('t', tx => tx.tdev.addRehearsal({ ...rehearsal('rh_tdev006', 't'), createdAt: T0 + 1 }));
+      assert.equal((await run('t', tx => tx.tdev.rehearsal('rh_tdev005')))?.planId, 'lp_plan0001');
+      assert.equal((await run('t', tx => tx.tdev.rehearsal('rh_tdev006')))?.planId, null);
+      assert.deepEqual(
+        (await run('t', tx => tx.tdev.rehearsals(TN, 10))).map(r => r.planId),
+        [null, 'lp_plan0001'],
+      );
     });
 
     test('a rehearsal is its teacher’s alone', async () => {

@@ -56,6 +56,20 @@ can point the teacher to training, but nobody else may learn from it what a teac
 - **AI Act**: the virtual learners are rules over a library, not AI; nothing here reaches a learner; no emotion is
   inferred; the suggestions inform the teacher only and decide nothing about anyone.
 
+### The screens (UI-3, the owner's phase 3 choices, 2026-12-24)
+
+- A diagnosis is the learner's sheet: the bank's questions in one fixed order, "See the answer" asks one as a probe while
+  probes are left, then the diagnosis in three parts (the idea behind the errors; how the error arises — the answers on
+  the questions kept back and, optionally, the kind of failure; which questions tell two ideas apart) and Submit; the
+  result shows the four criteria as bars and what each answer told apart. The view of `diagnosis@1` names the failure
+  subtypes the whole library is tagged with (`failures`, never only the hidden misconception's), each with its words
+  (`inst.tdev.failure.<subtype>`).
+- The profile is four bars, one per criterion, with a short line and an ⓘ (what it measures, what raises it, the last
+  three and the latest); the weakest is named.
+- Suggestions are cards: the pattern seen, one training to try (Start runs its first scenario) and Not now. **Not now is
+  the device's**: the suggestion's code and a date two weeks on, kept in this browser under the person and the tenant
+  (`noema-inst:tdev-later:<person>:<tenant>`); nothing about it is sent, and the server still never stores a suggestion.
+
 ## Consequences
 
 - A new diagnosis is data: a library in the chapter shape and the scenario's numbers (kept back, judgements, probes).

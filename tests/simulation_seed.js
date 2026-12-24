@@ -190,6 +190,55 @@ const ok = (cond, what) => {
     `progress: runs and terms practised (${got.progress.completed})`,
   );
   ok(got.scenarios.length === SCENARIOS.length, 'with the scenarios there are');
+  ok(got.progress.rehearsals === 1 && Array.isArray(got.unfinished), 'progress counts the rehearsals; the runs not yet over are listed');
+  ok(
+    got.unfinished.some(x => x.simulationId === sA.value.data.id && x.step === 0) &&
+      got.unfinished.every(x => x.engine && x.title && x.updatedAt),
+    'a run not yet over can be continued',
+  );
+
+  // 3b · rehearsing a lesson plan (docs/adr/062 §The screens): its title and its pedagogy's terms come from the plan
+  const plan = {
+    id: 'lp_rehearse01',
+    tenantId,
+    classId: null,
+    reteachId: null,
+    title: 'Falling bodies, Thursday',
+    subject: null,
+    release: '1.0.0',
+    minutes: 45,
+    outcomes: [],
+    phases: [{ title: 'Engage', minutes: 5, text: 'A ball and a sheet', outcomes: [], items: [] }],
+    pedagogy: { terms: { technique: ['predict-observe-explain', 'wait-time'] }, template: null, variants: [] },
+    status: 'draft',
+    aiRef: null,
+    madeBy: 't',
+    madeAt: now,
+    updatedAt: now,
+    revision: 1,
+    publishedBy: null,
+    publishedAt: null,
+  };
+  await store.transact('t', tx => tx.plans.createPlan(plan));
+  const fromPlan = await call('tdev.start_rehearsal', { tenantId, planId: plan.id }, 't');
+  ok(
+    code(fromPlan) === 'ok' &&
+      fromPlan.value.data.planId === plan.id &&
+      fromPlan.value.data.title === plan.title &&
+      fromPlan.value.data.terms.join() === 'predict-observe-explain,wait-time',
+    'a rehearsal of a lesson plan takes its title and terms',
+  );
+  ok(
+    fromPlan.value.data.scenarios.some(x => x.scenarioId === 'heavy-falls-faster'),
+    'and the scenarios that practise them',
+  );
+  ok(
+    code(await call('tdev.start_rehearsal', { tenantId, planId: plan.id }, 'u')) === 'state.not_found',
+    'a plan another teacher may not read is not rehearsed',
+  );
+  ok(why(await call('tdev.start_rehearsal', { tenantId }, 't')) === 'title', 'a rehearsal names a plan or a title');
+  const named = await call('tdev.start_rehearsal', { tenantId, planId: plan.id, title: 'My own words', terms: ['wait-time'] }, 't');
+  ok(named.value.data.title === 'My own words' && named.value.data.terms.join() === 'wait-time', 'a title and terms given replace the plan’s');
 
   // 4 · the teacher's own
   for (const [p, what] of [
@@ -230,7 +279,7 @@ const ok = (cond, what) => {
   const events = outbox.rows().map(r => r.event);
   const tdevEvents = events.filter(e => /^noema\.tdev\./.test(e.type));
   ok(tdevEvents.length > 0, `tdev events in the outbox (${tdevEvents.length})`);
-  const KEYS = new Set(['tenantId', 'simulationId', 'scenarioId', 'scenarioVersion', 'rehearsalId', 'scenarios', 'step', 'same']);
+  const KEYS = new Set(['tenantId', 'simulationId', 'scenarioId', 'scenarioVersion', 'rehearsalId', 'planId', 'scenarios', 'step', 'same']);
   ok(
     tdevEvents.every(e => Object.keys(e.data).every(k => KEYS.has(k))),
     'events carry ids (and a step number) only: no moves, no scores, no texts',
