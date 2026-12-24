@@ -1,6 +1,9 @@
 # coturn 4.19.2 (BSD-3-Clause), pinned by digest; non-root, read-only root, every capability dropped but NET_BIND_SERVICE:
 # the image's turnserver binary carries it as a file capability, and without it in the bounding set exec fails with
 # "Operation not permitted" (it binds no port below 1024: a 443 for TURN over TLS is the Service's port, mapped to 5349). The relay ports 49152-49407 serve the desktops only.
+# The static auth secret (review R17): never an argument or a variable of coturn's (/proc/<pid>/cmdline and environ are
+# readable on the node). The init container runs render.sh (configmap.yaml), which reads the Secret noema-turn as a file and
+# writes coturn's whole configuration into a memory emptyDir, mode 0600, owned by the pod's user; coturn reads it with -c.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -27,15 +30,29 @@ spec:
         runAsNonRoot: true
         runAsUser: 65534
         runAsGroup: 65534
+        # the Secret's file is the group's to read (defaultMode 0440 below), not the world's
+        fsGroup: 65534
         seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: config
+          image: coturn/coturn:4.19.2@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f
+          command: ["sh", "/etc/coturn/noema/render.sh"]
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 100m, memory: 32Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: conf, mountPath: /etc/coturn/noema, readOnly: true }
+            - { name: secret, mountPath: /etc/coturn/secret, readOnly: true }
+            - { name: run, mountPath: /run/coturn }
       containers:
         - name: coturn
           image: coturn/coturn:4.19.2@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f
-          # the secret as an argument ($(VAR) is expanded by Kubernetes): coturn takes it from no file or variable
-          args: ["-c", "/etc/coturn/turnserver.conf", "--static-auth-secret=$(TURN_SECRET)"]
-          env:
-            - name: TURN_SECRET
-              valueFrom: { secretKeyRef: { name: noema-turn, key: static-auth-secret } }
+          # the settings and the secret, as the init container wrote them (no secret on the command line)
+          args: ["-c", "/run/coturn/turnserver.conf"]
           ports:
             - { name: turn-udp, containerPort: 3478, protocol: UDP }
             - { name: turn-tcp, containerPort: 3478, protocol: TCP }
@@ -51,12 +68,17 @@ spec:
             tcpSocket: { port: 3478 }
             periodSeconds: 10
           volumeMounts:
-            - { name: conf, mountPath: /etc/coturn/turnserver.conf, subPath: turnserver.conf, readOnly: true }
+            - { name: run, mountPath: /run/coturn, readOnly: true }
             - { name: tls, mountPath: /etc/coturn/tls, readOnly: true }
             - { name: tmp, mountPath: /var/tmp }
       volumes:
         - name: conf
           configMap: { name: noema-turn }
+        - name: secret
+          secret: { secretName: noema-turn, defaultMode: 0440, items: [{ key: static-auth-secret, path: static-auth-secret }] }
+        # coturn's rendered configuration with the secret: memory only, gone with the pod
+        - name: run
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
         - name: tls
           secret: { secretName: noema-turn-tls, optional: true }
         - name: tmp

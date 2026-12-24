@@ -584,9 +584,9 @@
   "@err.img.url_scheme": {
     "description": "Picture service (/api/img, /api/file): why a web picture or document could not be fetched; shown in the “Create with Claude” log and the import log. Lower-case on purpose (it follows “Could not download the picture: ”). Claude gave an address that is not a web address."
   },
-  "err.runner.unavailable": "Programs in {language} run on our code server, which cannot be reached right now. Try again in a moment.",
+  "err.runner.unavailable": "{language, select, workspace {Workspaces run on our code server, which cannot be reached right now. Try again in a moment.} other {Programs in {language} run on our code server, which cannot be reached right now. Try again in a moment.}}",
   "@err.runner.unavailable": {
-    "description": "Coding activities and the code workshop: the learner pressed Run for a language that runs on our server (Go, Rust, Java, C/C++ …), and the server runner is not set up or does not answer. {language} is the language's technical name (go, rust, java …), as written.",
+    "description": "Coding activities, the code workshop and tool tasks: the server runner is not set up or does not answer. {language} is the language's technical name (go, rust, java …), as written, when the learner pressed Run for a language that runs on our server (Go, Rust, Java, C/C++ …); it is 'workspace' for a terminal or a desktop task (a workspace on our server; review R20), which has words of its own. Keep the select's words 'workspace' and 'other' as they are.",
     "placeholders": { "language": { "type": "String", "example": "go" } }
   },
   "err.workspace.closed": "This workspace has closed and its files are gone. Start a new one.",

@@ -9,6 +9,9 @@
      protocol is also checked directly against the API), `echo hi` typed and read back, no network from the workspace, the
      probe (history), DELETE;
    • afterwards no pod and no ConfigMap of the runner's label is left;
+   • a desktop (review R3): POST /v1/workspaces with the desktop image and both streams, the pod labelled
+     noema.run/net=stream (the TURN component's NetworkPolicy), admitted under Pod Security restricted, and KasmVNC's RFB
+     greeting through the runner's stream route (GET /v1/workspaces/<id>/stream/kasmvnc, a pods/exec tunnel); DELETE;
    • with NOEMA_K3D_RUNTIME_CLASS (gvisor) the workspace pod carries that runtimeClassName and the programs see gVisor's
      kernel.
    Settings (the environment): KUBECONFIG, NOEMA_K3D_NS, NOEMA_RUNNER_SECRET, KUBECTL (default kubectl),
@@ -157,7 +160,7 @@ int main(void) {
   if (SECRET.length < 32) { console.error('runner_k3d.js: NOEMA_RUNNER_SECRET (the cluster Secret noema-runner) is needed'); process.exit(2); }
   const imp = p => import(path.join(ROOT, p));
   const { runnerHttp, RUN_PATH } = await imp('src/adapters/runner-http/runner-http.ts');
-  const { workspacesHttp, runnerTerminal } = await imp('src/adapters/runner-http/workspaces-http.ts');
+  const { workspacesHttp, runnerTerminal, runnerStream } = await imp('src/adapters/runner-http/workspaces-http.ts');
   const { ownerKey } = await imp('src/contracts/workspaces.ts');
   const { WsConn } = await imp('src/adapters/websocket/websocket.ts');
   const { connectionFromKubeconfig, kubeUpgrade } = await imp('src/adapters/sandboxes/kube-config.ts');
@@ -269,6 +272,33 @@ int main(void) {
     const gone = await ws.state(id, owner);
     ok(!gone.ok && gone.error.code === 'workspace.closed', 'its state afterwards: workspace.closed');
     ok(await until(() => leftovers().length === 0, 30_000), 'no workspace pod or ConfigMap is left: ' + show(leftovers()));
+
+    // a desktop (review R3): the image of desktop@1 under the namespace's Pod Security (restricted), labelled for the TURN
+    // component's NetworkPolicy, and KasmVNC's RFB greeting through the runner's stream route (pods/exec tunnel)
+    console.log('a desktop on Kubernetes');
+    t = Date.now();
+    const dk = await ws.open({ owner, activity: 'k3d-desktop', image: 'desktop', streams: ['selkies', 'kasmvnc'] });
+    ok(dk.ok && dk.value.kind === 'desktop', `POST /v1/workspaces, a desktop (${Date.now() - t} ms): ` + show(dk.ok ? dk.value : dk.error.message));
+    if (!dk.ok) throw new Error('no desktop');
+    const dpod = JSON.parse(kubectl('get', 'pod', `noema-ws-${dk.value.id}`, '-o', 'json').stdout || '{}');
+    ok(dpod.metadata?.labels?.['noema.run/net'] === 'stream' && (dpod.spec?.runtimeClassName ?? '') === RUNTIME_CLASS,
+      `the desktop pod: on the stream network (the TURN component's policy selects it), labels ${show(dpod.metadata?.labels)}`);
+    ok(JSON.stringify(dk.value.streams) === '["selkies","kasmvnc"]', 'both streams offered: ' + show(dk.value.streams));
+    let rfb = '';
+    await until(async () => {
+      const st = await runnerStream({ url, secret: SECRET, now: Date.now })(dk.value.id, owner, 'kasmvnc', ['binary']);
+      if (!st.ok) return false;
+      const c = new WsConn(st.socket, { role: 'client', maxBytes: 16 << 20, head: st.head });
+      let got = Buffer.alloc(0);
+      c.onMessage(m => { if (m.kind === 'binary') got = Buffer.concat([got, m.bytes]); });
+      await until(() => got.length >= 12, 5_000);
+      rfb = got.subarray(0, 12).toString('latin1');
+      c.close(1000, '');
+      return rfb === 'RFB 003.008\n';
+    }, 90_000);
+    ok(rfb === 'RFB 003.008\n', `KasmVNC's RFB greeting through the runner's stream route: ${show(rfb)}`);
+    ok((await ws.close(dk.value.id, owner)).ok, 'DELETE the desktop');
+    ok(await until(() => leftovers().length === 0, 60_000), 'no desktop pod or ConfigMap is left: ' + show(leftovers()));
   } finally {
     pf.kill();
   }

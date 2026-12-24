@@ -1,5 +1,6 @@
-# the runner: the noema-api image started as `noema runner` (docker/entrypoint.sh). One replica is enough (a run is a
-# pod of its own; the sweeper is safe to run twice).
+# the runner: the noema-api image started as `noema runner` (docker/entrypoint.sh). Exactly one replica (a run is a
+# pod of its own): the workspaces' sessions live in its memory, and at start it removes every workspace it does not hold
+# (what the runner before it left, review R2). So Recreate: two runners never share the label during a rollout.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -11,6 +12,8 @@ metadata:
 spec:
   replicas: 1
   revisionHistoryLimit: 3
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: noema-runner
@@ -22,6 +25,8 @@ spec:
         app.kubernetes.io/component: runner
     spec:
       serviceAccountName: noema-runner
+      # SIGTERM: the runner removes every workspace (at most 20 s), then the runs under way finish
+      terminationGracePeriodSeconds: 45
       # the runner talks to the Kubernetes API with this account's token
       automountServiceAccountToken: true
       enableServiceLinks: false
@@ -50,6 +55,11 @@ spec:
             # the cluster's gVisor RuntimeClass (the cluster admin names it); empty = none (k3d only)
             - name: NOEMA_RUNNER_RUNTIME_CLASS
               value: gvisor
+            # the tag of the run, workspace and desktop images (review R16): set it in the gitops repo to the release's own,
+            # <VERSION>-<git tag> (1-v2.3.0, pushed once by .github/workflows/image.yml), so a node never keeps a stale
+            # image of the moving tag "1" (IfNotPresent); "1" here is the image contract's version (RUNNER_IMAGE_TAG)
+            - name: NOEMA_RUNNER_IMAGE_TAG
+              value: "1"
             # the run pods pull ghcr.io/anrpg/noema-run-<lang> with the same pull secret as this pod
             - name: NOEMA_RUNNER_IMAGE_PULL_SECRET
               value: noema-pull-secret
@@ -69,13 +79,15 @@ spec:
             privileged: false
             capabilities:
               drop: [ALL]
+          # sized for the streams (review R12): every KasmVNC stream's frames go through this process (browser ⇄ API ⇄
+          # runner ⇄ API server), up to 20 desktops; flow control keeps each to a socket's buffer (R1). Measure and adjust
           resources:
             requests:
-              cpu: 50m
-              memory: 128Mi
-            limits:
-              cpu: 500m
+              cpu: 250m
               memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
           readinessProbe:
             httpGet:
               path: /healthz

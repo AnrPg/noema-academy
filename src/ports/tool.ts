@@ -118,6 +118,13 @@ export interface PublishedToolTask {
   readonly packSha256: string;
   /** the pack's own version (its "version"), when it has one: the device compares it with its copy's (review U6) */
   readonly packVersion?: string;
+  /** a workspace task (terminal@1, desktop@1): the image, starting files and folder its pack names. code.open_workspace opens
+      these, never what the device sends, for a task of a published pack (docs/adr/072 "Review 1: who may open a workspace") */
+  readonly workspace?: {
+    readonly image: string;
+    readonly files?: Readonly<Record<string, string>>;
+    readonly cwd?: string;
+  };
 }
 
 /** where the server finds a published tool task (docs/adr/057 "Assertions from the published pack"): the public pack of a

@@ -3,7 +3,7 @@
  * (desktop@1) and Settings › Advanced need from the app.
  *
  *   · StreamGateway — our API: open a desktop workspace (→ its id and the kinds of stream it offers), a one-time ticket and
- *     address for one kind, the ICE servers of WebRTC, close. Adapters: the device's (src/composition/stream-gateway.ts, over
+ *     address for one kind, the ICE servers of WebRTC, close. Adapters: the device's (src/adapters/device/stream-gateway.ts, over
  *     the operations' HTTP transport) and the tests' (src/adapters/memory/stream-gateway.ts).
  *   · StreamClient — one kind of stream drawn into a box: Selkies (WebRTC, src/adapters/stream/selkies.ts) and KasmVNC (RFB
  *     over a WebSocket with noVNC, src/adapters/stream/kasmvnc.ts in build/vnc.js). A client says when it is connected, when
@@ -39,8 +39,9 @@ export interface StreamTicket {
 export interface StreamGateway {
   open(input: OpenDesktop): AsyncResult<OpenedDesktop>;
   ticket(workspaceId: string, purpose: StreamKind): AsyncResult<StreamTicket>;
-  /** WebRTC's STUN and TURN servers (the TURN credentials are short-lived) */
-  ice(): AsyncResult<StreamIce>;
+  /** WebRTC's STUN and TURN servers (the TURN credentials are short-lived: the screen asks again before expiresAt) for a
+      desktop that offers selkies; no id: the desktop of the last selkies ticket or test (the server refuses any other, R8) */
+  ice(workspaceId?: string): AsyncResult<StreamIce>;
   close(workspaceId: string): AsyncResult<void>;
   /** Test my connection: a short test stream of the kind, without a task (the server opens a small test desktop) */
   test?(purpose: StreamKind): AsyncResult<StreamTicket>;
@@ -60,6 +61,8 @@ export interface StreamStats {
 export interface StreamIce {
   readonly iceServers: readonly RTCIceServer[];
   readonly iceTransportPolicy?: RTCIceTransportPolicy;
+  /** the TURN credentials are good until then (the server's epoch ms); left out: they do not expire */
+  readonly expiresAt?: number;
 }
 
 export interface StreamConnectOptions {
@@ -82,6 +85,10 @@ export interface StreamSession {
   /** the stream ended (failed before it connected, closed by the server, or lost) */
   onEnd(l: (why: StreamEnd) => void): void;
   stats(): Promise<StreamStats>;
+  /** WebRTC only (review R4): fresh TURN credentials for the live connection — setConfiguration, then an ICE restart over
+      the stream's signalling. true when the desktop answered the restart; false when it could not be done in place (the
+      caller then opens a fresh stream with them and swaps it in). A kind without ICE leaves it out. */
+  updateIce?(ice: StreamIce): Promise<boolean>;
   setViewOnly(on: boolean): void;
   focus(): void;
   close(): void;

@@ -14,7 +14,12 @@
  *                                              handshake there (the sub-protocols the caller offered, KasmVNC's Origin),
  *                                              answers the caller's with the protocol chosen inside, then joins the two byte
  *                                              for byte (frames pass unchanged: the caller's masked, the streamer's not)
- * The owner is a sha256 of the person's id (the API's), so the runner never holds who the learner is.
+ * The owner is a keyed hash of the person's id (the API's), so the runner never holds who the learner is.
+ * Flow control (review R1): the joined stream pauses the side that writes when the other side's buffer is full, and resumes
+ * it when that drains; a terminal's shell waits for a browser that is behind (the manager). So a learner whose browser does
+ * not read costs the runner a socket's buffer, not memory without bound.
+ * Bodies (review R27): the signature header's form and time are checked before a body is read, a body larger than the route
+ * takes is refused unread (its Content-Length) or cut off (the socket is destroyed), never read to its end.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
@@ -32,7 +37,7 @@ import {
   type WsMessage,
 } from '../adapters/websocket/websocket.ts';
 import { STREAM_ENDPOINTS, isStreamKind } from '../contracts/desktops.ts';
-import { SIGNATURE_HEADER, verifyRequest, type ReplayCache } from '../adapters/runner-http/signature.ts';
+import { SIGNATURE_HEADER, signatureLooksFresh, verifyRequest, type ReplayCache } from '../adapters/runner-http/signature.ts';
 
 export const WORKSPACES_PATH = '/v1/workspaces';
 /** a workspace create body is the task's files (≤ 256 KB) and a little more */
@@ -71,25 +76,21 @@ export function workspaceRoutes(o: {
       o.seen,
     );
   };
-  const read = (req: IncomingMessage): Promise<Buffer | null> =>
-    new Promise((resolve, reject) => {
-      const chunks: Buffer[] = [];
-      let size = 0;
-      req.on('data', (c: Buffer) => {
-        size += c.length;
-        if (size <= MAX_WORKSPACE_BODY) chunks.push(c);
-      });
-      req.on('end', () => {
-        resolve(size > MAX_WORKSPACE_BODY ? null : Buffer.concat(chunks));
-      });
-      req.on('error', reject);
-    });
+  const read = (req: IncomingMessage): Promise<Buffer | null> => readBounded(req, MAX_WORKSPACE_BODY);
   const ownerOf = (url: URL): string => url.searchParams.get('owner') ?? '';
 
   async function answer(req: IncomingMessage, res: ServerResponse, m: RegExpExecArray, url: URL): Promise<void> {
+    // not the API's (no signature of a fresh time): refused before its body is read
+    const h = req.headers[SIGNATURE_HEADER];
+    const early = signatureLooksFresh(Array.isArray(h) ? h[0] : h, o.now());
+    if (!early.ok) {
+      o.log('warn', 'noema.runner.refused', { why: String(early.error.params['why'] ?? '') });
+      refuseUnread(req, res, early.error);
+      return;
+    }
     const body = await read(req);
     if (!body) {
-      problem(res, new NoemaError('input.invalid', 'body too large', { params: { path: '/' }, status: 413 }));
+      refuseUnread(req, res, new NoemaError('input.invalid', 'body too large', { params: { path: '/' }, status: 413 }));
       return;
     }
     const s = signed(req, body);
@@ -130,7 +131,11 @@ export function workspaceRoutes(o: {
         ...(typeof input.capMs === 'number' && Number.isInteger(input.capMs) && input.capMs > 0 ? { capMs: input.capMs } : {}),
       });
       if (!r.ok) {
-        o.log(r.error.code === 'sandbox.failed' ? 'error' : 'info', 'noema.runner.workspace_failed', { 'error.code': r.error.code });
+        // the backend's own words stay here, in the log: the API and the learner get a fixed text (review R14)
+        o.log(r.error.code === 'sandbox.failed' ? 'error' : 'info', 'noema.runner.workspace_failed', {
+          'error.code': r.error.code,
+          message: r.error.message.slice(0, 300),
+        });
         problem(res, r.error);
         return;
       }
@@ -207,11 +212,19 @@ export function workspaceRoutes(o: {
       o.log('info', 'noema.runner.stream', { kind });
       if (inside.head.length) socket.write(inside.head);
       if (head.length) tunnel.write(head);
+      // each side is paused while the other cannot take more (the browser behind: the streamer waits; the streamer behind:
+      // the browser's bytes wait in the kernel's buffers)
       tunnel.onData(b => {
-        if (!socket.destroyed) socket.write(b);
+        if (!socket.destroyed && !socket.write(b)) tunnel.pause();
+      });
+      socket.on('drain', () => {
+        tunnel.resume();
       });
       socket.on('data', (c: Buffer) => {
-        tunnel.write(c);
+        if (!tunnel.write(c)) socket.pause();
+      });
+      tunnel.onDrain(() => {
+        socket.resume();
       });
       let closed = false;
       const done = (): void => {
@@ -302,8 +315,9 @@ export function workspaceRoutes(o: {
           id,
           owner,
           {
-            sendBytes: b => {
-              conn.sendBinary(b);
+            sendBytes: b => conn.sendBinary(b),
+            onDrain: l => {
+              conn.onDrain(l);
             },
             sendMessage: msg => {
               conn.sendText(JSON.stringify(msg));
@@ -329,4 +343,53 @@ export function workspaceRoutes(o: {
         });
     },
   };
+}
+
+/** a body of at most `max` bytes, or null: one that says it is larger is not read at all, one that grows past it stops
+    being read (the caller answers and the socket is destroyed) */
+export function readBounded(req: IncomingMessage, max: number): Promise<Buffer | null> {
+  return new Promise((resolve, reject) => {
+    const said = Number(req.headers['content-length'] ?? '0');
+    if (Number.isFinite(said) && said > max) {
+      resolve(null);
+      return;
+    }
+    const chunks: Buffer[] = [];
+    let size = 0;
+    let done = false;
+    req.on('data', (c: Buffer) => {
+      if (done) return;
+      size += c.length;
+      if (size > max) {
+        done = true;
+        req.pause();
+        resolve(null);
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      if (done) return;
+      done = true;
+      resolve(Buffer.concat(chunks, size));
+    });
+    req.on('error', e => {
+      if (done) return;
+      done = true;
+      reject(e);
+    });
+  });
+}
+
+/** the refusal of a request whose body is not read (to its end): the answer, then the connection is closed */
+export function refuseUnread(req: IncomingMessage, res: ServerResponse, e: NoemaError): void {
+  const p = toProblem(e);
+  res.writeHead(p.status, { 'content-type': 'application/problem+json', 'cache-control': 'no-store', connection: 'close' });
+  res.end(JSON.stringify(p), () => {
+    req.socket.destroy();
+  });
+  // a peer that does not read the answer either is not waited for
+  setTimeout(() => {
+    req.socket.destroy();
+  }, 5000).unref();
 }

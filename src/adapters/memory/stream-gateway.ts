@@ -18,6 +18,8 @@ export function memoryStreamGateway(
   o: {
     readonly streams?: readonly StreamKind[];
     readonly ice?: readonly RTCIceServer[];
+    /** the ICE servers' credentials expire then (epoch ms) */
+    readonly iceExpiresAt?: number;
     /** the kinds whose ticket is refused (the code of the error) */
     readonly refuse?: Partial<Record<StreamKind, string>>;
     /** offer test() (Test my connection) */
@@ -43,9 +45,9 @@ export function memoryStreamGateway(
       if (code) return Promise.resolve(err(new NoemaError(code as 'runner.unavailable', 'refused')));
       return Promise.resolve(ok({ url: `wss://stream.test/${purpose}/${workspaceId}`, ticket: `t-${String(calls.length)}` }));
     },
-    ice() {
-      calls.push({ op: 'ice', input: {} });
-      return Promise.resolve(ok({ iceServers: o.ice ?? [] }));
+    ice(workspaceId?: string) {
+      calls.push({ op: 'ice', input: workspaceId ? { workspaceId } : {} });
+      return Promise.resolve(ok({ iceServers: o.ice ?? [], ...(o.iceExpiresAt !== undefined ? { expiresAt: o.iceExpiresAt } : {}) }));
     },
     close(workspaceId) {
       calls.push({ op: 'close', input: { workspaceId } });

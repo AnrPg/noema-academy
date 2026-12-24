@@ -2,7 +2,7 @@
 # Build the noema-run-<lang> images (cloud/runner/images) and run each under gVisor the way the runner does: no network,
 # read-only root filesystem, user 65532, no capabilities, the job read-only at /in, tmpfs /work and /tmp.
 #
-#   tools/runner_images_test.sh                 # all images: go rust java c-cpp ruby php bash r workspace
+#   tools/runner_images_test.sh                 # all images: go rust java c-cpp ruby php bash r workspace desktop
 #   tools/runner_images_test.sh go java         # some
 #   NOEMA_RUN_RUNTIME=runc tools/runner_images_test.sh    # without gVisor (a machine without runsc)
 #   NOEMA_RUN_NO_BUILD=1 tools/runner_images_test.sh      # test images that are already built
@@ -13,6 +13,10 @@
 # The workspace image (a terminal workspace, not noema-run) is started as the runner starts a workspace (its keep-alive
 # entry; tmpfs /home/learner owned by 65532) and checked with docker exec: bash, git (init, commit, log), a non-root home
 # that is writable, a read-only root, no curl or wget, no network.
+# The desktop image (a streamed program, phase 4c; its build context is its own folder) is started as the runner starts a
+# desktop (its main process noema-desktop, NetworkMode none with the loopback, 2 CPUs, 2 GB, /dev/shm 256 MB) and checked
+# with docker exec: the ready file within 60 s, KasmVNC's RFB greeting through its WebSocket on 127.0.0.1:6901 (the runner's
+# tunnel goes there), Selkies' signalling port 8080 answering, user 65532, a read-only root, no network (review R3).
 # Behind a TLS-intercepting proxy (HTTPS_PROXY set and NOEMA_BUILD_CA a CA bundle, default /root/.ccr/ca-bundle.crt
 # when it exists) the builds that download packages get --network host, the proxy and the CA as a build secret.
 set -euo pipefail
@@ -21,7 +25,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CTX=$ROOT/cloud/runner/images
 TAG=${NOEMA_RUN_TAG:-dev}
 RUNTIME=${NOEMA_RUN_RUNTIME:-runsc}
-IMAGES=${*:-go rust java c-cpp ruby php bash r workspace}
+IMAGES=${*:-go rust java c-cpp ruby php bash r workspace desktop}
 WORKDIR=$(mktemp -d /tmp/noema-run-test.XXXXXX)
 trap 'rm -rf "$WORKDIR"' EXIT
 
@@ -50,7 +54,9 @@ if [ -z "${NOEMA_RUN_NO_BUILD:-}" ]; then
   for img in $IMAGES; do
     echo "== build noema-run-$img:$TAG"
     t0=$(ms)
-    docker build -q "${build_args[@]}" -t "noema-run-$img:$TAG" -f "$CTX/$img/Dockerfile" "$CTX" >/dev/null
+    # the desktop's context is its own folder (its files: noema-desktop, openbox-rc.xml); the others share images/
+    ctx=$CTX; [ "$img" = desktop ] && ctx=$CTX/desktop
+    docker build -q "${build_args[@]}" -t "noema-run-$img:$TAG" -f "$CTX/$img/Dockerfile" "$ctx" >/dev/null
     BUILD_MS[$img]=$(($(ms) - t0))
     echo "   ${BUILD_MS[$img]} ms"
   done
@@ -210,9 +216,9 @@ ws_check() {
   out=$(docker exec -u 65532:65532 -w /home/learner -e HOME=/home/learner "$WS_ID" /bin/bash -c "$cmd" 2>&1) || true
   wall=$(($(ms) - t0))
   if [ "$out" = "$want" ]; then
-    PASS=$((PASS + 1)); ROWS+=("$(printf '%-7s %-10s PASS  wallMs=%s' workspace "$label" "$wall")")
+    PASS=$((PASS + 1)); ROWS+=("$(printf '%-7s %-10s PASS  wallMs=%s' "${WS_KIND:-workspace}" "$label" "$wall")")
   else
-    FAIL=$((FAIL + 1)); ROWS+=("$(printf '%-7s %-10s FAIL  got %s' workspace "$label" "$(printf '%s' "$out" | head -c 300 | tr '\n' '|')")")
+    FAIL=$((FAIL + 1)); ROWS+=("$(printf '%-7s %-10s FAIL  got %s' "${WS_KIND:-workspace}" "$label" "$(printf '%s' "$out" | head -c 300 | tr '\n' '|')")")
   fi
 }
 # shellcheck disable=SC2016 # the commands run in the workspace's bash, not here
@@ -237,8 +243,45 @@ ws_cases() {
   docker rm -f "$WS_ID" >/dev/null
 }
 
+# ---- the desktop image ------------------------------------------------------------------------------------------------
+# shellcheck disable=SC2016 # the commands run in the desktop's bash, not here
+desktop_cases() {
+  local t0 ready=
+  WS_KIND=desktop
+  t0=$(ms)
+  # as the runner's docker adapter starts a desktop (src/adapters/sandboxes/docker-workspaces.ts): its own main process,
+  # NetworkMode none (not NetworkDisabled: the streamers listen on the loopback), the limits of WORKSPACE_IMAGES.desktop
+  WS_ID=$(docker run -d ${RUNTIME:+--runtime=$RUNTIME} --network none --read-only \
+    --tmpfs /home/learner:rw,exec,nosuid,nodev,size=512m,uid=65532,gid=65532,mode=0755 --tmpfs /tmp:rw,exec,nosuid,nodev,size=512m,mode=1777 \
+    --shm-size 256m --user 65532:65532 --cap-drop ALL --security-opt no-new-privileges --memory 2g --cpus 2 --pids-limit 256 \
+    -e HOME=/home/learner -e LANG=C.UTF-8 -v /in "noema-run-desktop:$TAG")
+  for _ in $(seq 1 600); do
+    if docker exec "$WS_ID" test -f /tmp/noema-desktop/ready 2>/dev/null; then ready=1; break; fi
+    [ "$(docker inspect -f '{{.State.Running}}' "$WS_ID")" = true ] || break
+    sleep 0.1
+  done
+  if [ -n "$ready" ]; then
+    PASS=$((PASS + 1)); ROWS+=("$(printf '%-7s %-10s PASS  ready in %s ms' desktop ready $(($(ms) - t0)))")
+  else
+    FAIL=$((FAIL + 1)); ROWS+=("$(printf '%-7s %-10s FAIL  not ready after %s ms' desktop ready $(($(ms) - t0)))")
+    docker logs "$WS_ID" 2>&1 | tail -n 20
+    docker exec "$WS_ID" sh -c 'tail -n 20 /tmp/noema-desktop/*.log' 2>/dev/null || true
+  fi
+  # KasmVNC's WebSocket as the runner's tunnel reaches it: an upgrade with an Origin and the sub-protocol binary, then the
+  # first binary frame, which carries the RFB greeting
+  ws_check rfb 'exec 3<>/dev/tcp/127.0.0.1/6901 && printf "GET /websockify HTTP/1.1\r\nHost: 127.0.0.1:6901\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: binary\r\nOrigin: http://127.0.0.1\r\n\r\n" >&3 && timeout 3 cat <&3 | head -c 512 | tr -d "\000" | grep -aoE "101 Switching Protocols|RFB 003\.00[0-9]" | sort -u | tr "\n" " "' \
+    '101 Switching Protocols RFB 003.008 '
+  ws_check selkies '(: </dev/tcp/127.0.0.1/8080) 2>/dev/null && echo listening' listening
+  ws_check user 'echo "$(id -u):$(id -g) $HOME"' '65532:65532 /home/learner'
+  ws_check root-ro '{ touch /etc/x 2>/dev/null && echo ROOT-WRITABLE || echo root-ro; }' root-ro
+  ws_check no-net '(exec 3<>/dev/tcp/1.1.1.1/443) 2>/dev/null && echo NET || echo no-net' no-net
+  docker rm -f -v "$WS_ID" >/dev/null
+  WS_KIND=workspace
+}
+
 for img in $IMAGES; do
   if [ "$img" = workspace ]; then ws_cases; continue; fi
+  if [ "$img" = desktop ]; then desktop_cases; continue; fi
   case $img in
     c-cpp) langs="c cpp" ;;
     *) langs=$img ;;

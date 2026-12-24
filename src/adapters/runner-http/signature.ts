@@ -59,6 +59,17 @@ export function replayCache(max = 100_000): ReplayCache {
 
 const refused = (why: string): NoemaError => new NoemaError('runner.signature', `runner: ${why}`, { params: { why }, status: 401 });
 
+const SIGNATURE_RE = /^t=(\d{1,12}),v1=([0-9a-f]{64})$/;
+
+/** what can be checked before the body is read (review R27): a header of the right form with a time within the window. A
+    request that fails this is refused without reading its body; one that passes is still verified whole (verifyRequest) */
+export function signatureLooksFresh(header: string | null | undefined, nowMs: number): Result<void> {
+  const m = SIGNATURE_RE.exec(header?.trim() ?? '');
+  if (!m) return err(refused('no signature'));
+  if (Math.abs(nowMs - Number(m[1] ?? '0') * 1000) > SIGNATURE_WINDOW_MS) return err(refused('stale'));
+  return OK_VOID;
+}
+
 /** the request is the API's: a well-formed, fresh, matching signature never seen before */
 export function verifyRequest(
   secret: string,
@@ -67,7 +78,7 @@ export function verifyRequest(
   nowMs: number,
   cache: ReplayCache,
 ): Result<void> {
-  const m = /^t=(\d{1,12}),v1=([0-9a-f]{64})$/.exec(header?.trim() ?? '');
+  const m = SIGNATURE_RE.exec(header?.trim() ?? '');
   if (!m) return err(refused('no signature'));
   const t = m[1] ?? '';
   const given = m[2] ?? '';

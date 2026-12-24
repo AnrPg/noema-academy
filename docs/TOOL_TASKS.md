@@ -454,6 +454,9 @@ cost); it needs the network and a signed-in learner.
   `NOEMA_TEST_WORKSPACE_IMAGE`), `src/composition/workspace-manager.test.ts`, `src/composition/workspace-terminal.test.ts`,
   `tests/runner_workspace.js` (Docker and gVisor for real) and `tests/terminal_tasks.js` (the screen at 320 px and on
   desktop, with a fake WebSocket).
+- **The closing time on the browser's clock** (review R25): the terminal's `state` message also carries `idleInMs` and
+  `closesInMs`, the runner's time from now, and the screen counts "Closes in n min" from them, so a laptop whose clock is
+  off still shows the right minutes; "No typing for n min" counts from `WORKSPACE_LIM.idleMs`.
 
 ## 20. Streamed programs (`desktop@1`)
 
@@ -479,7 +482,19 @@ server runner and streamed to the browser (docs/adr/072 "The screens"). Like `te
 - **The screen** (`src/runtimes/tool-task/desktop.ts`, owner's pick 4 B): the picture fills the screen under the folded step;
   a floating pill shows the state, the delay in ms with signal bars, and on hover the kind, Full screen and ⋮ (Reconnect,
   Restart workspace…, Stream settings). A lost stream reconnects by itself after 3 s. On a phone the stream is view only.
+  Since review R21 a phone is a touch screen (no hover, a coarse pointer) narrower than 700 px: a wider touch screen (a
+  tablet) starts view only too, and ⋮ › **Use anyway** lets its keyboard and taps through (and **Back to view only**); a
+  computer's window is interactive at any width.
+- **Fresh TURN credentials** (review R4): `code.stream_ice` also answers `expiresAt`. Before it, the screen asks again for its
+  desktop and restarts ICE in place over the stream's signalling (`StreamSession.updateIce`: `setConfiguration`, then the
+  browser's offer with `iceRestart`); a desktop that does not answer within 5 s keeps the connection as it was, and the screen
+  opens a fresh Selkies stream out of sight and swaps it in at its first picture. The picture does not stop for it.
+- **The device's adapters** (review R22) are in `src/adapters/device/`: `stream-gateway.ts` (the operations above),
+  `terminal-gateway.ts` and `code-server.ts`. Their contracts: `src/ports/contract/stream.contract.ts` (memory and device),
+  `workspace-runner.contract.ts` and `turn.contract.ts`.
 - **The check** runs the runner's probe in the learner's workspace (scope: its id), as for `terminal@1`.
 - **Tests:** `src/composition/stream-policy.test.ts` (the auto policy's timing on a manual clock, a forced kind, Test my
   connection, the setting) and `tests/stream_frame.js` (the screen and Settings › Advanced in a browser: a refused Selkies
-  and the fallback to a tiny RFB server, Selkies over WebRTC with a peer page, 320 px view only).
+  and the fallback to a tiny RFB server, Selkies over WebRTC with a peer page, 320 px view only). Since the first review of
+  phase 4 also `src/adapters/stream/selkies.test.ts` (the ICE restart) and `tests/stream_frame.js` D2 (a tablet, a narrow
+  window with a mouse) and G (the credentials renewed in place, or by a fresh stream).

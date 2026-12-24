@@ -391,6 +391,7 @@ The owner picked the screens (questions 1 and 2 of the mockups): code@1 and the 
 that have an image (`SERVER_LANGUAGES_READY` in `src/contracts/code-runner.ts`: Go, Rust, Java, C, C++, Ruby, PHP, R, Bash) to
 `code.run_server`, through the device's operations client (`src/composition/code-server.ts`: the site's `apiUrl` and the
 signed-in learner's token). C#, Kotlin and `python-ml` follow when their images are built.
+Since the first review of phase 4 (R22) that client is a device adapter, `src/adapters/device/code-server.ts`.
 
 **Choosing a language (1 A).** The workshop's language list has two groups, "In your browser" (Python, JavaScript, TypeScript,
 SQL) and "☁ On our server". A server language keeps the cloud mark beside the list once picked, with an ⓘ that gives its

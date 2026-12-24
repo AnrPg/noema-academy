@@ -13,7 +13,7 @@
    The workspace stays on the server when the screen closes (Back to the lesson): coming back within 15 min finds it as it
    was. Every word comes through the host's t() (engine.act.tool.term.*). */
 import type { NoemaError } from '../../kernel/errors.ts';
-import type { TerminalServerMessage, WorkspaceEnd } from '../../contracts/workspaces.ts';
+import { WORKSPACE_LIM, type TerminalServerMessage, type WorkspaceEnd } from '../../contracts/workspaces.ts';
 import type { Assertion } from '../../contracts/tool-task.ts';
 import type { OpenedWorkspace, TerminalGateway, TerminalSocket } from '../../ports/terminal.ts';
 import type { TerminalScreen, TerminalView } from '../types.ts';
@@ -124,6 +124,11 @@ export function mountTerminalTask(fs: HTMLElement, d: TerminalTaskDeps): { close
 
   /* ---------- the chip, the banner and the overlay of the session's state ---------- */
   const minutesLeft = (at: number): number => Math.max(1, Math.ceil((at - d.now()) / 60_000));
+  /** minutes without typing so far, out of the runner's WORKSPACE_LIM.idleMs (review R25: not a fixed 15) */
+  const idleWords = (at: number): string => {
+    const left = minutesLeft(at);
+    return t('engine.act.tool.term.idleBanner', { idle: Math.max(0, Math.round(WORKSPACE_LIM.idleMs / 60_000) - left), left });
+  };
   const drawState = (): void => {
     const p = phase;
     const words =
@@ -158,15 +163,7 @@ export function mountTerminalTask(fs: HTMLElement, d: TerminalTaskDeps): { close
         socket?.send({ t: 'stay' });
         view?.focus();
       });
-      banner.replaceChildren(
-        icon(doc, 'clock'),
-        h(
-          'span',
-          { class: 'grow' },
-          t('engine.act.tool.term.idleBanner', { idle: 15 - minutesLeft(p.idleAt), left: minutesLeft(p.idleAt) }),
-        ),
-        stay,
-      );
+      banner.replaceChildren(icon(doc, 'clock'), h('span', { class: 'grow' }, idleWords(p.idleAt)), stay);
       banner.hidden = false;
     } else banner.hidden = true;
     // the overlay over the terminal: starting, lost, elsewhere, closed, failed
@@ -236,7 +233,7 @@ export function mountTerminalTask(fs: HTMLElement, d: TerminalTaskDeps): { close
     if (shown && !checkView && (was === 'on' || was === 'idle') !== (p.k === 'on' || p.k === 'idle')) drawStep();
     if (!announce || was === p.k) return;
     if (p.k === 'on') d.say(t('engine.act.tool.term.connected'));
-    else if (p.k === 'idle') d.say(t('engine.act.tool.term.idleBanner', { idle: 15 - minutesLeft(p.idleAt), left: minutesLeft(p.idleAt) }));
+    else if (p.k === 'idle') d.say(idleWords(p.idleAt));
     else if (p.k === 'lost') d.say(t('engine.act.tool.term.lostTitle'));
     else if (p.k === 'closed') d.say(t('engine.act.tool.term.closedTitle'));
     else if (p.k === 'failed') d.say(p.words);
@@ -265,7 +262,9 @@ export function mountTerminalTask(fs: HTMLElement, d: TerminalTaskDeps): { close
     s.onMessage((m: TerminalServerMessage) => {
       if (socket !== s) return;
       if (m.t === 'closed') lastWhy = m.why;
-      else if (m.status === 'idle') setPhase({ k: 'idle', idleAt: m.idleAt });
+      // the idle close on this browser's clock: the runner's time from now (its idleAt is another clock's; an older runner
+      // sends only that)
+      else if (m.status === 'idle') setPhase({ k: 'idle', idleAt: typeof m.idleInMs === 'number' ? d.now() + m.idleInMs : m.idleAt });
       else setPhase({ k: 'on' });
     });
     s.onClose(code => {

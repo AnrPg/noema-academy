@@ -1,6 +1,6 @@
 /* code@1 and the code workshop, server languages (docs/INTERACTIVE_CODE.md "The server runner: the screens", docs/adr/072): a runner
    of the port (types.ts) that sends the program to our server through the operation code.run_server (the device's operations
-   client, src/composition/code-server.ts) and reads its RunResult. Which languages go there is one table, RUN_LANGUAGES in
+   client, src/adapters/device/code-server.ts) and reads its RunResult. Which languages go there is one table, RUN_LANGUAGES in
    src/contracts/code-runner.ts (where: 'server'), of which the screens offer the ones whose image is built
    (SERVER_LANGUAGES_READY).
      · Run: one call with the files, the entry and the Input box.

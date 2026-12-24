@@ -1,3 +1,4 @@
+# the runner's defaults at their worst (kustomization.yaml: 8 runs of python-ml, 20 desktops, the runner and coturn)
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -6,9 +7,9 @@ spec:
   hard:
     pods: "40"
     configmaps: "80"
-    requests.cpu: "12"
-    requests.memory: 16Gi
-    limits.cpu: "24"
-    limits.memory: 24Gi
-    requests.ephemeral-storage: 8Gi
-    limits.ephemeral-storage: 16Gi
+    requests.cpu: "58"
+    requests.memory: 58Gi
+    limits.cpu: "60"
+    limits.memory: 60Gi
+    requests.ephemeral-storage: 24Gi
+    limits.ephemeral-storage: 24Gi

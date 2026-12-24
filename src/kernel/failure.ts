@@ -200,21 +200,42 @@ export const PROBLEM_TYPE_BASE = 'urn:noema:problem:';
 export const UNEXPECTED_DETAIL = 'An unexpected error on the server. Quote the correlation id when you report it.';
 
 /**
+ * The codes whose message may carry a backend's own words (the Docker Engine's or the Kubernetes API's answer, with
+ * namespaces, quotas, image names; a socket error with a cluster address: docs/adr/072, review R14): their caller reads a
+ * fixed text instead, and only the params named here (the runner's log keeps the rest).
+ */
+export const BACKEND_DETAILS: Readonly<Partial<Record<ErrorCode, { readonly detail: string; readonly params: readonly string[] }>>> =
+  Object.freeze({
+    'sandbox.failed': {
+      detail: 'Our code server could not prepare or run the sandbox. Try again in a moment.',
+      params: ['step'],
+    },
+    'runner.unavailable': {
+      // the text is the catalog's (err.runner.unavailable), so it is the message as the code's raisers write it
+      detail: '',
+      params: ['language'],
+    },
+  });
+
+/**
  * A NoemaError as problem details (the HTTP API's error body). An internal failure (failure class internal.*) answers a
- * generic detail: its message may name tables, constraints or other internals, which only the server's log keeps.
+ * generic detail: its message may name tables, constraints or other internals, which only the server's log keeps. A code of
+ * BACKEND_DETAILS answers its fixed text and only its named params.
  */
 export function toProblem(e: NoemaError, extra: { readonly correlationId?: string; readonly instance?: string } = {}): ProblemDetails {
   const info = failureOf(e.code);
   const after = e.params['retryAfterMs'];
   const internal = info.failureClass.startsWith('internal.');
+  const backend = BACKEND_DETAILS[e.code];
+  const params = backend ? Object.fromEntries(Object.entries(e.params).filter(([k]) => backend.params.includes(k))) : e.params;
   return Object.freeze({
     type: PROBLEM_TYPE_BASE + e.code,
     title: e.code,
     status: e.status ?? info.status,
-    detail: internal ? UNEXPECTED_DETAIL : e.message,
+    detail: internal ? UNEXPECTED_DETAIL : backend ? backend.detail || e.message : e.message,
     ...(extra.instance ? { instance: extra.instance } : {}),
     code: e.code,
-    params: e.params,
+    params,
     failureClass: info.failureClass,
     retryable: e.retryable || info.retryClass === 'transient',
     ...(typeof after === 'number' ? { retryAfterMs: after } : {}),

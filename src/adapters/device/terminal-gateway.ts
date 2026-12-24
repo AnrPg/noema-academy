@@ -4,10 +4,10 @@
  * https → wss) with the one-time ticket the open answered. Binary frames are the shell's bytes both ways; text frames are the
  * small JSON messages (resize, stay; state, closed). Used by build/tools.js (src/composition/tools-piece.ts).
  */
-import { NoemaError } from '../kernel/errors.ts';
-import { err, ok, OK_VOID } from '../kernel/result.ts';
-import type { TerminalServerMessage } from '../contracts/workspaces.ts';
-import type { OpenedWorkspace, TerminalGateway, TerminalSocket } from '../ports/terminal.ts';
+import { NoemaError } from '../../kernel/errors.ts';
+import { err, ok, OK_VOID } from '../../kernel/result.ts';
+import type { TerminalServerMessage } from '../../contracts/workspaces.ts';
+import type { OpenedWorkspace, TerminalGateway, TerminalSocket } from '../../ports/terminal.ts';
 
 /** what of the operations' transport this needs */
 export interface OpsCall {
@@ -35,15 +35,28 @@ export function terminalUrl(apiUrl: string, path: string, size: { readonly cols:
 const isServerMessage = (v: unknown): v is TerminalServerMessage =>
   !!v && typeof v === 'object' && ((v as { t?: unknown }).t === 'state' || (v as { t?: unknown }).t === 'closed');
 
+/** the published pack of the open course, or null (a local pack): code.open_workspace names it, so the server opens the task
+    as its published pack says (review R7) */
+export type PublishedPack = () => { readonly publisher: string; readonly subject: string } | null;
+const PUBLISHER_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const SUBJECT_RE = /^[a-z0-9][a-z0-9-]{1,60}$/;
+/** the pack's fields of code.open_workspace's input, when the open course is a well-formed published one */
+export const packOf = (published: PublishedPack | undefined): { publisher?: string; subject?: string } => {
+  const p = published?.() ?? null;
+  return p && PUBLISHER_RE.test(p.publisher) && SUBJECT_RE.test(p.subject) ? { publisher: p.publisher, subject: p.subject } : {};
+};
+
 export function deviceTerminals(o: {
   readonly api: () => OpsCall | null;
   readonly apiUrl: () => string | null;
   readonly socket?: MakeSocket;
+  readonly published?: PublishedPack;
 }): TerminalGateway {
   const make: MakeSocket = o.socket ?? (url => new WebSocket(url));
   const noApi = (): NoemaError =>
-    new NoemaError('runner.unavailable', 'Workspaces run on our code server, which cannot be reached from here.', {
-      params: { language: 'bash' },
+    // a workspace's words (err.runner.unavailable with language 'workspace'), not a language's (review R20)
+    new NoemaError('runner.unavailable', 'Workspaces run on our code server, which cannot be reached right now. Try again in a moment.', {
+      params: { language: 'workspace' },
     });
   return {
     async open(input) {
@@ -53,6 +66,7 @@ export function deviceTerminals(o: {
         return ok(
           await api.call<OpenedWorkspace>('code.open_workspace', {
             activityId: input.activityId,
+            ...packOf(o.published),
             image: input.image,
             files: Object.entries(input.files).map(([path, text]) => ({ path, text })),
             ...(input.cwd ? { cwd: input.cwd } : {}),

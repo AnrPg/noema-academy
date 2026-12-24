@@ -7,8 +7,11 @@
  * twice against their 30 runs in 10 minutes. No API address (the one-file app, a page without a cloud): the call fails as no
  * connection would, and the screens say the language needs one.
  */
-import { httpOpsTransport, type HttpOpsTransport } from '../adapters/http-ops/transport.ts';
-import type { ServerCall } from '../runtimes/code/types.ts';
+import { httpOpsTransport, type HttpOpsTransport } from '../http-ops/transport.ts';
+
+/** the shape of code@1's ServerCall (src/runtimes/code/types.ts; an adapter does not import a runtime): the input → the answer,
+    or a throw */
+type ServerCall = (input: Readonly<Record<string, unknown>>) => Promise<unknown>;
 
 interface PageWindow {
   NOEMA_CONFIG?: { apiUrl?: unknown };

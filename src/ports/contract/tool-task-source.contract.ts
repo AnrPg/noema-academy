@@ -35,6 +35,17 @@ const PACK = {
         strings: {},
         sha256: '0'.repeat(64),
       },
+      {
+        id: 'git-first-commit',
+        runtime: 'tool-task@1',
+        tool: 'terminal@1',
+        environments: ['workspace'],
+        goal: 'goal',
+        steps: [{ id: 'commit', text: 's1', hints: [], checks: ['clean'] }],
+        checks: [{ id: 'clean', path: 'git.repos[path=notes].clean', op: 'equals', value: true }],
+        workspace: { image: 'workspace', files: { 'notes/a.md': '# a\n' }, cwd: 'notes' },
+        strings: {},
+      },
     ],
   },
 };
@@ -53,6 +64,16 @@ export function toolTaskSourceContract(name: string, make: (packs: Readonly<Reco
       assert.deepEqual(r.value.queries, [{ id: 'n', sql: 'SELECT count(*) AS n FROM main.default.orders' }]);
       assert.match(r.value.packSha256, /^[0-9a-f]{64}$/);
       assert.equal(r.value.packVersion, '1.4.0', 'the pack’s own version, which the device compares with its copy’s (U6)');
+    });
+    test('a workspace task: the image, files and folder its pack names (review R7: the server opens these)', async () => {
+      const s = make({ [`${PUBLISHER}/data-eng`]: PACK });
+      const r = await s.find({ publisher: PUBLISHER, subject: 'data-eng', activityId: 'git-first-commit' });
+      assert.ok(r.ok && r.value);
+      assert.equal(r.value.tool, 'terminal@1');
+      assert.deepEqual(r.value.workspace, { image: 'workspace', files: { 'notes/a.md': '# a\n' }, cwd: 'notes' });
+      const other = await s.find({ publisher: PUBLISHER, subject: 'data-eng', activityId: 'orders-table' });
+      assert.ok(other.ok && other.value);
+      assert.equal(other.value.workspace, undefined, 'a task of another tool names no workspace');
     });
     test('an older pack whose activities are a plain list is read too', async () => {
       const s = make({ [`${PUBLISHER}/old`]: { id: 'old', activities: PACK.activities.items } });

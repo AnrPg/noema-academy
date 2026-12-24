@@ -7,6 +7,7 @@
    the first time), connect, then wait for the first picture under a timer. Timers come from the caller (a fake clock in the
    tests). Nothing here touches the page beyond the box the client draws in. */
 import { STREAM_LIM, streamOrder, withTicket, type StreamKind, type StreamMode } from '../../contracts/streams.ts';
+import { DESKTOP_LIM } from '../../contracts/desktops.ts';
 import type { StreamClient, StreamGateway, StreamIce, StreamSession, StreamStats, StreamTicket } from '../../ports/stream.ts';
 import type { AsyncResult } from '../../kernel/result.ts';
 
@@ -20,7 +21,7 @@ export interface PolicyTimers {
 export type AttemptFail = 'ticket' | 'client' | 'failed' | 'timeout' | 'cancelled';
 
 export type Attempt =
-  | { readonly ok: true; readonly session: StreamSession; readonly ms: number }
+  | { readonly ok: true; readonly session: StreamSession; readonly ms: number; readonly ice?: StreamIce }
   | { readonly ok: false; readonly why: AttemptFail; readonly code?: string };
 
 export interface AttemptDeps {
@@ -31,6 +32,24 @@ export interface AttemptDeps {
   readonly box: HTMLElement;
   readonly viewOnly: boolean;
   readonly label: string;
+  /** Selkies' ICE servers when the caller has them already (a renewal); else the attempt asks code.stream_ice */
+  readonly ice?: StreamIce;
+}
+
+/** the soonest a renewal of the TURN credentials comes after they were given */
+export const ICE_RENEW_MIN_MS = 3_000;
+/** a renewal comes this long before the credentials expire, at most (and a fifth of their life at least) */
+export const ICE_RENEW_LEAD_MS = 2 * 60_000;
+
+/** how long from now to renew TURN credentials that expire at expiresAt (the server's epoch ms), review R4. The server mints
+    them to outlive the desktop (its closesAt and DESKTOP_LIM.iceMarginMs), so this is the safety net of a stream that outlives
+    them (a deployment that mints shorter ones, an API that is older). The browser's clock may not be the server's: the life is
+    counted at most DESKTOP_LIM.iceMaxMs (the longest the server mints; the bundle and the API share the constant), and a life
+    that looks negative is taken as that. */
+export function iceRenewInMs(expiresAt: number, now: number, maxMs: number = DESKTOP_LIM.iceMaxMs): number {
+  const seen = expiresAt - now;
+  const life = seen > 0 ? Math.min(seen, maxMs) : maxMs;
+  return Math.max(ICE_RENEW_MIN_MS, life - Math.max(Math.min(ICE_RENEW_LEAD_MS, life / 2), life / 5));
 }
 
 /** a cancellable run */
@@ -79,10 +98,13 @@ export function attempt(
       }
       let ice: StreamIce = { iceServers: [] };
       if (kind === 'selkies') {
-        const r = await d.gateway.ice();
-        if (over()) return;
-        // no ICE servers: host candidates only (a network without NAT, the tests)
-        if (r.ok) ice = r.value;
+        if (d.ice) ice = d.ice;
+        else {
+          const r = await d.gateway.ice();
+          if (over()) return;
+          // no ICE servers: host candidates only (a network without NAT, the tests)
+          if (r.ok) ice = r.value;
+        }
       }
       let client: StreamClient;
       try {
@@ -106,7 +128,7 @@ export function attempt(
       session = s;
       s.onConnected(() => onConnected?.());
       s.onFirstFrame(() => {
-        finish({ ok: true, session: s, ms: d.now() - t0 });
+        finish({ ok: true, session: s, ms: d.now() - t0, ...(kind === 'selkies' ? { ice } : {}) });
       });
       s.onEnd(() => {
         finish({ ok: false, why: 'failed' });
@@ -122,7 +144,14 @@ export type PolicyEvent =
   { readonly k: 'trying'; readonly kind: StreamKind; readonly fallback: boolean } | { readonly k: 'connected'; readonly kind: StreamKind };
 
 export type Outcome =
-  | { readonly ok: true; readonly session: StreamSession; readonly kind: StreamKind; readonly fellBack: boolean }
+  | {
+      readonly ok: true;
+      readonly session: StreamSession;
+      readonly kind: StreamKind;
+      readonly fellBack: boolean;
+      /** Selkies: the ICE servers it connected with (their expiresAt says when to renew them) */
+      readonly ice?: StreamIce;
+    }
   | {
       readonly ok: false;
       /** none: the setting's kind is not offered; else the last attempt's */
@@ -172,7 +201,7 @@ export function connectStream(d: ConnectDeps): Run<Outcome> {
           a.session.close();
           return { ok: false, why: 'cancelled', tried };
         }
-        return { ok: true, session: a.session, kind, fellBack: i > 0 };
+        return { ok: true, session: a.session, kind, fellBack: i > 0, ...(a.ice ? { ice: a.ice } : {}) };
       }
       fail = a.code ? { why: a.why, code: a.code } : { why: a.why };
       if (a.why === 'cancelled') break;

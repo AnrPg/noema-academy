@@ -2,7 +2,9 @@
  * The runner's use case (docs/adr/072): a job → one sandbox → a RunResult, over the Sandboxes port.
  *
  *   1. the job is checked again (checkJob: the runner trusts no caller);
- *   2. a run slot: at most `maxRuns` at once, then a small queue of `queue` waiting; past that runner.busy (retryable);
+ *   2. a run slot: at most `maxRuns` at once, then a small queue of `queue` waiting, each at most `queueWaitMs` (30 s: the
+ *      API gives up on a run after its own time, and a job run later would hold a slot for nobody: review R28); past either
+ *      runner.busy (retryable);
  *   3. start → wait until compile + run + START_GRACE_MS (the adapter kills it then: timedOut) → logs, each stream cut at
  *      limits.outputKb;
  *   4. the sandbox is ALWAYS removed (also after a failed start or a failed wait); a removal that fails is reported and
@@ -30,6 +32,11 @@ export interface CodeRunnerDeps {
   readonly maxRuns?: number;
   /** jobs waiting for a slot (default 2 × maxRuns) */
   readonly queue?: number;
+  /** how long a job waits for a slot before it is answered runner.busy (default QUEUE_WAIT_MS) */
+  readonly queueWaitMs?: number;
+  /** a timer (the composition's setTimeout): `fn` after `ms`, or never once the answer is called. Without one a job waits
+      for its slot without a limit */
+  readonly after?: (ms: number, fn: () => void) => () => void;
   /** a failure the run survives (a removal that failed: the sweeper retries it) */
   readonly report?: (what: string, e: NoemaError) => void;
 }
@@ -44,8 +51,11 @@ export interface ServerCodeRunner extends CodeRunner {
 /** how long past its deadline a sandbox stays before the sweeper removes it */
 export const SWEEP_AFTER_MS = 60_000;
 
-/** a counting gate without timers: take() resolves when a slot is free, or false at once when the queue is full */
-function gate(max: number, queueMax: number) {
+/** the longest a job waits in the queue */
+export const QUEUE_WAIT_MS = 30_000;
+
+/** a counting gate: take() resolves when a slot is free, or false at once when the queue is full, or false after waitMs */
+function gate(max: number, queueMax: number, waitMs: number, after?: (ms: number, fn: () => void) => () => void) {
   let running = 0;
   const waiting: (() => void)[] = [];
   return {
@@ -56,10 +66,19 @@ function gate(max: number, queueMax: number) {
       }
       if (waiting.length >= queueMax) return Promise.resolve(false);
       return new Promise(resolve => {
-        waiting.push(() => {
+        const go = (): void => {
+          cancel();
           running++;
           resolve(true);
-        });
+        };
+        const cancel = after
+          ? after(waitMs, () => {
+              const at = waiting.indexOf(go);
+              if (at >= 0) waiting.splice(at, 1);
+              resolve(false);
+            })
+          : (): void => undefined;
+        waiting.push(go);
       });
     },
     give(): void {
@@ -105,7 +124,7 @@ export function resultOf(c: CheckedJob, exit: SandboxExit, logs: SandboxLogs, st
 
 export function createCodeRunner(d: CodeRunnerDeps): ServerCodeRunner {
   const max = Math.max(1, d.maxRuns ?? 8);
-  const slots = gate(max, Math.max(0, d.queue ?? 2 * max));
+  const slots = gate(max, Math.max(0, d.queue ?? 2 * max), Math.max(1, d.queueWaitMs ?? QUEUE_WAIT_MS), d.after);
   const report = d.report ?? ((): void => undefined);
 
   async function remove(id: string): Promise<void> {
@@ -138,10 +157,14 @@ export function createCodeRunner(d: CodeRunnerDeps): ServerCodeRunner {
       if (!checked.ok) return checked;
       if (!(await slots.take()))
         return err(
-          new NoemaError('runner.busy', 'every run slot of the runner is taken: try again in a moment', {
-            retryable: true,
-            params: { retryAfterMs: 2000 },
-          }),
+          new NoemaError(
+            'runner.busy',
+            'every run slot of the runner is taken (or stayed taken while this one waited): try again in a moment',
+            {
+              retryable: true,
+              params: { retryAfterMs: 2000 },
+            },
+          ),
         );
       try {
         return await runChecked(checked.value);

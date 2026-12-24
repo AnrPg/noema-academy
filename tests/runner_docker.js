@@ -108,7 +108,7 @@ ENTRYPOINT ["/usr/local/bin/noema-run"]
   const SECRET = 'runner-docker-test-only-'.padEnd(48, 'q');
   const logs = [];
   const running = startRunner(
-    { PORT: '0', NOEMA_RUNNER_SECRET: SECRET, NOEMA_RUNNER_BACKEND: 'docker', NOEMA_RUNNER_DOCKER_RUNTIME: runtime, NOEMA_RUNNER_IMAGES: `bash=${IMAGE}` },
+    { PORT: '0', NOEMA_RUNNER_SECRET: SECRET, NOEMA_RUNNER_INSTANCE: `test-${process.pid}`, NOEMA_RUNNER_BACKEND: 'docker', NOEMA_RUNNER_DOCKER_RUNTIME: runtime, NOEMA_RUNNER_IMAGES: `bash=${IMAGE}` },
     { log: (level, event, attrs) => logs.push({ level, event, ...attrs }) },
   );
   const url = `http://127.0.0.1:${await running.port}`;

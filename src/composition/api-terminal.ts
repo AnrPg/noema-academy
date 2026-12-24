@@ -4,8 +4,11 @@
  * the address carries the one-time ticket of code.open_workspace (30 s, bound to the person and the workspace). Then:
  *
  *   1. the Origin must be one of NOEMA_API_ORIGINS when that is set (a page of another site cannot use a ticket it stole);
- *   2. the ticket is taken (once; workspace.ticket 401 otherwise) and the person may hold two terminals at once (429);
- *   3. the runner's terminal is opened first, signed (a closed workspace: 410 workspace.closed, before any 101);
+ *   2. the ticket is checked (workspace.ticket 401 otherwise), the person may hold two terminals at once (429, and the ticket
+ *      stays good), then the ticket is taken (once);
+ *   3. the runner's terminal is opened first, signed (a closed workspace: 410 workspace.closed, before any 101), within 15 s
+ *      (runnerTerminal: a runner that does not answer is 502 runner.unavailable); a browser that goes meanwhile frees its
+ *      place at once;
  *   4. the browser gets its 101, and the two sockets are joined byte for byte: neither side negotiates an extension, the
  *      browser's frames are masked as a client's must be and the runner's are not, so frames pass through unchanged and the
  *      runner checks them (frame sizes, control messages).
@@ -51,17 +54,26 @@ export function terminalProxy(d: TerminalProxyDeps): (req: IncomingMessage, sock
         refuseUpgrade(socket, 503, 'Workspaces run on our code server, which cannot be reached right now.', 'runner.unavailable');
         return;
       }
-      const taken = d.tickets.take(url.searchParams.get('ticket') ?? '');
-      if (!taken.ok) {
-        log('noema.api.terminal_refused', { why: String(taken.error.params['why'] ?? '') });
-        refuseUpgrade(socket, 401, taken.error.message, 'workspace.ticket');
+      // the ticket is checked, the person's count, and only then the ticket is taken: a 429 leaves it good (review R18)
+      const ticket = url.searchParams.get('ticket') ?? '';
+      const checked = d.tickets.check(ticket);
+      if (!checked.ok) {
+        log('noema.api.terminal_refused', { why: String(checked.error.params['why'] ?? '') });
+        refuseUpgrade(socket, 401, checked.error.message, 'workspace.ticket');
         return;
       }
-      const { owner, workspace } = taken.value;
-      if ((open.get(owner) ?? 0) >= most) {
+      if ((open.get(checked.value.owner) ?? 0) >= most) {
         refuseUpgrade(socket, 429, 'two terminals are open already', 'rate.limited');
         return;
       }
+      const taken = d.tickets.take(ticket);
+      if (!taken.ok) {
+        log('noema.api.terminal_refused', { why: String(taken.error.params['why'] ?? '') });
+        if (taken.error.code === 'rate.limited') refuseUpgrade(socket, 429, taken.error.message, 'rate.limited');
+        else refuseUpgrade(socket, 401, taken.error.message, 'workspace.ticket');
+        return;
+      }
+      const { owner, workspace } = taken.value;
       const num = (k: string, lo: number, hi: number, dflt: number): number => {
         const v = Number(url.searchParams.get(k));
         return Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : dflt;
@@ -79,6 +91,19 @@ export function terminalProxy(d: TerminalProxyDeps): (req: IncomingMessage, sock
         if (n > 0) open.set(owner, n);
         else open.delete(owner);
       };
+      // a browser that goes while the runner is asked frees its place at once (review R5). The socket of an upgrade is
+      // half-open and not read: it is read now (a browser sends nothing before its 101; what comes is kept for the runner)
+      const early: Buffer[] = [];
+      const keep = (c: Buffer): void => {
+        early.push(c);
+      };
+      const gone = (): void => {
+        release();
+        socket.destroy();
+      };
+      socket.on('data', keep);
+      socket.once('end', gone);
+      socket.once('close', release);
       const r = await d.connect(workspace, owner, size).catch((e: unknown) => ({
         ok: false as const,
         status: 0,
@@ -102,7 +127,10 @@ export function terminalProxy(d: TerminalProxyDeps): (req: IncomingMessage, sock
         runner.destroy();
         return;
       }
+      socket.off('data', keep);
+      socket.off('end', gone);
       if (head.length) runner.write(head);
+      for (const c of early) runner.write(c);
       if (r.head.length) socket.write(r.head);
       socket.pipe(runner);
       runner.pipe(socket);

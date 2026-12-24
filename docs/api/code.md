@@ -72,7 +72,7 @@ Open the learner’s terminal workspace for a tool task (or get the open one bac
 | MCP | — |
 | Scopes | `code:write` |
 | Emits | `WorkspaceOpened` |
-| Errors | `auth.forbidden`, `input.invalid`, `rate.limited`, `runner.busy`, `runner.unavailable`, `sandbox.failed`, `workspace.closed` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `rate.limited`, `runner.busy`, `runner.unavailable`, `sandbox.failed`, `workspace.closed` |
 | Runs | server |
 
 Input:
@@ -84,6 +84,16 @@ Input:
     "activityId": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{1,60}$"
+    },
+    "publisher": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "the published pack the task comes from (its publisher), with subject"
+    },
+    "subject": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,60}$",
+      "description": "the published pack’s id, with publisher"
     },
     "kind": {
       "enum": [
@@ -500,7 +510,7 @@ Example (learner): No runner in this deployment
 
 ## `code.stream_ice`
 
-The ICE servers of a desktop’s WebRTC stream (Selkies): our TURN server with credentials good for 10 minutes.
+The ICE servers of a desktop’s WebRTC stream (Selkies): our TURN server with credentials good while the desktop is open.
 
 | | |
 |---|---|
@@ -511,7 +521,7 @@ The ICE servers of a desktop’s WebRTC stream (Selkies): our TURN server with c
 | MCP | — |
 | Scopes | `code:write` |
 | Emits | `TurnCredentialsIssued` |
-| Errors | `auth.forbidden`, `input.invalid`, `rate.limited` |
+| Errors | `auth.forbidden`, `input.invalid`, `rate.limited`, `runner.unavailable`, `workspace.closed` |
 | Runs | server |
 
 Input:
@@ -519,7 +529,16 @@ Input:
 ```json
 {
   "type": "object",
-  "properties": {},
+  "properties": {
+    "workspaceId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{20}$",
+      "description": "the desktop the stream is of"
+    }
+  },
+  "required": [
+    "workspaceId"
+  ],
   "additionalProperties": false
 }
 ```
@@ -579,7 +598,7 @@ Output:
 Example (learner): TURN over UDP and over TLS on 443
 
 ```json
-{}
+{"workspaceId":"d3j9x0q2m8w1v7c5b4n6"}
 ```
 
 ## `code.stream_test`
@@ -595,7 +614,7 @@ Test my connection: a stream of a small test desktop of the learner’s own, and
 | MCP | — |
 | Scopes | `code:write` |
 | Emits | `WorkspaceOpened`, `StreamTicketIssued` |
-| Errors | `auth.forbidden`, `input.invalid`, `rate.limited`, `runner.busy`, `runner.unavailable`, `sandbox.failed` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `rate.limited`, `runner.busy`, `runner.unavailable`, `sandbox.failed` |
 | Runs | server |
 
 Input:

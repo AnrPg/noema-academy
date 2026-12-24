@@ -9,8 +9,12 @@
          None, ServerInit with the screen's size) and a first framebuffer update: pixels come;
        – Selkies: its signalling WebSocket the same way: HELLO, then the desktop's SDP offer, whose candidates are on the
          one UDP port 59000;
-   • code.stream_ice's TURN REST credentials against the real coturn: an allocation relays to a peer in the desktops'
-     range; a wrong password and a peer outside (8.8.8.8) are refused;
+   • coturn started as the TURN component starts it (review R17): its init script (configmap.yaml render.sh) writes the
+     settings and the secret, read from a file, into coturn's configuration (mode 0600); no secret on its command line;
+   • code.stream_ice's TURN REST credentials against the real coturn: only for the person's own desktop that offers
+     selkies (R8), the same username on every call, good until the desktop closes (R4); an allocation relays to a peer in
+     the desktops' range; a wrong password, expired credentials (R4: coturn checks the time), a peer outside (8.8.8.8) or
+     on the loopback, a TCP relay (no-tcp-relay) and more allocations than user-quota (R8) are refused;
    • the desktop reaches nothing outside (no DNS, no TCP to the internet);
    • every container is removed at the end, and the network.
    Skipped, with a message, when no Docker daemon answers. Run: node tests/runner_desktop.js */
@@ -60,15 +64,39 @@ const NET = 'noema-desktop-test', SUBNET = '172.31.251', TURN_IP = `${SUBNET}.2`
   sh('docker', ['network', 'rm', NET]);
   ok(sh('docker', ['network', 'create', '--internal', '--subnet', `${SUBNET}.0/24`, NET]).status === 0, `the internal network ${NET}`);
   const TURN_SECRET = 'runner-desktop-test-only-turn-'.padEnd(48, 't');
-  const conf = require('fs').readFileSync(path.join(ROOT, 'cloud/runner/k8s/components/turn/configmap.yaml'), 'utf8')
-    .split('turnserver.conf: |\n')[1].split('\n').map(l => l.slice(4)).join('\n')
-    .replace(/^allowed-peer-ip=.*$/m, `allowed-peer-ip=${SUBNET}.0-${SUBNET}.255`);
-  const confFile = path.join(require('os').tmpdir(), `noema-turnserver-${process.pid}.conf`);
-  require('fs').writeFileSync(confFile, conf);
+  // a key of the component's ConfigMap: the block under "  <key>: |", each line indented by four spaces
+  const cm = require('fs').readFileSync(path.join(ROOT, 'cloud/runner/k8s/components/turn/configmap.yaml'), 'utf8');
+  const block = key => {
+    const out = [];
+    for (const l of cm.split(`\n  ${key}: |\n`)[1].split('\n')) { if (!l.startsWith('    ')) break; out.push(l.slice(4)); }
+    return out.join('\n') + '\n';
+  };
+  const conf = block('turnserver.conf').replace(/^allowed-peer-ip=.*$/m, `allowed-peer-ip=${SUBNET}.0-${SUBNET}.255`);
+  // the pod's volumes: the ConfigMap (settings, render.sh), the Secret's file, and the emptyDir coturn reads from
+  const fs = require('fs');
+  const turnDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'noema-turn-'));
+  const confFile = turnDir;
+  fs.mkdirSync(path.join(turnDir, 'noema')); fs.mkdirSync(path.join(turnDir, 'secret'));
+  fs.writeFileSync(path.join(turnDir, 'noema/turnserver.conf'), conf, { mode: 0o444 });
+  fs.writeFileSync(path.join(turnDir, 'noema/render.sh'), block('render.sh'), { mode: 0o444 });
+  fs.writeFileSync(path.join(turnDir, 'secret/static-auth-secret'), TURN_SECRET, { mode: 0o444 });
+  const RUN_VOL = 'noema-test-turn-run';
+  sh('docker', ['volume', 'rm', '-f', RUN_VOL]);
+  sh('docker', ['volume', 'create', RUN_VOL]);
+  // an emptyDir is writable by the pod's user: so is the volume
+  sh('docker', ['run', '--rm', '--user', '0', '--entrypoint', 'chown', '-v', `${RUN_VOL}:/run/coturn`, COTURN, '65534:65534', '/run/coturn']);
+  const init = sh('docker', ['run', '--rm', '--read-only', '--user', '65534:65534', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
+    '-v', `${turnDir}/noema:/etc/coturn/noema:ro`, '-v', `${turnDir}/secret:/etc/coturn/secret:ro`, '-v', `${RUN_VOL}:/run/coturn`,
+    '--entrypoint', 'sh', COTURN, '/etc/coturn/noema/render.sh']);
+  ok(init.status === 0, 'the init container’s render.sh wrote coturn’s configuration' + (init.status === 0 ? '' : ': ' + init.stderr.slice(-300)));
   const turn = sh('docker', ['run', '-d', '--name', 'noema-test-turn', '--network', NET, '--ip', TURN_IP, '--read-only', '--tmpfs', '/var/tmp',
     '--user', '65534:65534', '--cap-drop', 'ALL', '--cap-add', 'NET_BIND_SERVICE', '--security-opt', 'no-new-privileges',
-    '-v', `${confFile}:/etc/coturn/turnserver.conf:ro`, COTURN, '-c', '/etc/coturn/turnserver.conf', `--static-auth-secret=${TURN_SECRET}`]);
-  ok(turn.status === 0, 'coturn (the component’s turnserver.conf) on the network' + (turn.status === 0 ? '' : ': ' + turn.stderr.slice(-300)));
+    '-v', `${RUN_VOL}:/run/coturn:ro`, COTURN, '-c', '/run/coturn/turnserver.conf']);
+  ok(turn.status === 0, 'coturn (the component’s settings, as its Deployment starts it) on the network' + (turn.status === 0 ? '' : ': ' + turn.stderr.slice(-300)));
+  await sleep(500);
+  const cmdline = sh('docker', ['exec', 'noema-test-turn', 'sh', '-c', 'tr "\\000" " " </proc/1/cmdline; echo; stat -c "%a %U" /run/coturn/turnserver.conf']).stdout;
+  ok(/turnserver -c \/run\/coturn\/turnserver.conf/.test(cmdline) && !cmdline.includes(TURN_SECRET) && /^600 nobody$/m.test(cmdline),
+    `R17: no secret on coturn’s command line; its configuration is 0600 and its own: ${JSON.stringify(cmdline.trim())}`);
   sh('docker', ['run', '-d', '--name', 'noema-test-peer', '--network', NET, '--ip', PEER_IP, '--entrypoint', 'turnutils_peer', COTURN, '-L', PEER_IP, '-p', '59000']);
 
   console.log('the Workspaces contract on Docker with the desktop image');
@@ -96,7 +124,7 @@ const NET = 'noema-desktop-test', SUBNET = '172.31.251', TURN_IP = `${SUBNET}.2`
 
   const SECRET = 'runner-desktop-test-only-'.padEnd(48, 'q');
   const running = startRunner(
-    { PORT: '0', NOEMA_RUNNER_SECRET: SECRET, NOEMA_RUNNER_BACKEND: 'docker', NOEMA_RUNNER_DOCKER_RUNTIME: runtime,
+    { PORT: '0', NOEMA_RUNNER_SECRET: SECRET, NOEMA_RUNNER_INSTANCE: `test-${process.pid}`, NOEMA_RUNNER_BACKEND: 'docker', NOEMA_RUNNER_DOCKER_RUNTIME: runtime,
       NOEMA_RUNNER_IMAGES: `ws-desktop=${IMAGE}`, NOEMA_RUNNER_DOCKER_DESKTOP_NETWORK: NET },
     { log: () => undefined },
   );
@@ -108,6 +136,8 @@ const NET = 'noema-desktop-test', SUBNET = '172.31.251', TURN_IP = `${SUBNET}.2`
     runner: workspacesHttp({ url, secret: SECRET, now: Date.now }), tickets,
     transact: memoryTenancy(memoryOutbox(Date.now)).transact, now: Date.now, newId: () => `ev${++n}`,
     turn: turnRest({ secret: TURN_SECRET, urls: [`turn:${TURN_IP}:3478?transport=udp`] }),
+    // a local task's desktop (review R7: by default only a published task's)
+    desktops: 'all',
   });
   const upgrade = streamProxy({ tickets, connect: runnerStream({ url, secret: SECRET, now: Date.now }), origins: [] });
   const api = http.createServer((q, s) => s.writeHead(404).end());
@@ -183,20 +213,42 @@ const NET = 'noema-desktop-test', SUBNET = '172.31.251', TURN_IP = `${SUBNET}.2`
       `its candidates are on ${ip}:59000: ${cands.slice(0, 2).join(' | ').slice(0, 300)}`);
     sig.conn.close(1000, '');
 
-    // the TURN credentials of code.stream_ice against the real coturn
-    const ice = await bus.call('code.stream_ice', {}, me);
-    ok(ice.ok && ice.value.data.iceTransportPolicy === 'relay', 'code.stream_ice');
+    // the TURN credentials of code.stream_ice against the real coturn: for this desktop only (R8), until it closes (R4)
+    const ice = await bus.call('code.stream_ice', { workspaceId: ws }, me);
+    ok(ice.ok && ice.value.data.iceTransportPolicy === 'relay', 'code.stream_ice for the desktop');
     const s = ice.value.data.iceServers[0];
-    const uclient = (user, pass, peer, port) => sh('docker', ['run', '--rm', '--network', NET, '--entrypoint', 'turnutils_uclient', COTURN,
-      '-u', user, '-w', pass, '-e', peer, '-r', String(port), '-n', '5', '-m', '1', '-l', '100', TURN_IP], { timeout: 60_000 });
+    ok(ice.value.data.expiresAt >= opened.value.data.workspace.closesAt, `R4: good until the desktop closes (${new Date(ice.value.data.expiresAt).toISOString()})`);
+    const again = await bus.call('code.stream_ice', { workspaceId: ws }, me);
+    ok(again.ok && again.value.data.iceServers[0].username === s.username, 'R8: the same username on every call for this desktop');
+    const notMine = await bus.call('code.stream_ice', { workspaceId: ws }, { principal: { id: 'learner-two', kind: 'learner', scopes: ['code:write'] } });
+    ok(!notMine.ok && notMine.error.code === 'workspace.closed', 'R8: no credentials for another person’s desktop');
+    const uclient = (user, pass, peer, port, more = []) => sh('docker', ['run', '--rm', '--network', NET, '--entrypoint', 'turnutils_uclient', COTURN,
+      '-u', user, '-w', pass, '-e', peer, '-r', String(port), '-n', '5', '-m', '1', '-l', '100', ...more, TURN_IP], { timeout: 60_000 });
     const relayed = r => /start_mclient: tot_send_msgs=[1-9]\d*, tot_recv_msgs=[1-9]/.test(r.stdout + r.stderr) && /Total lost packets 0 \(/.test(r.stdout + r.stderr);
     const good = uclient(s.username, s.credential, PEER_IP, 59000);
     ok(relayed(good), 'coturn takes the credentials: messages relayed to a peer in the desktops’ range and back, none lost' +
       (relayed(good) ? '' : ': ' + (good.stdout + good.stderr).slice(-600)));
     const bad = uclient(s.username, 'wrong-password', PEER_IP, 59000);
     ok(/Cannot complete Allocation/.test(bad.stdout + bad.stderr), 'a wrong password: no allocation');
-    const out = uclient(s.username, s.credential, '8.8.8.8', 53);
+    // each refusal below with a username of its own (coturn keeps an allocation until its lifetime ends)
+    const { turnRest: rest } = await imp('src/adapters/turn/rest.ts');
+    const cred = (label, until = Date.now() + 3_600_000) => rest({ secret: TURN_SECRET, urls: [`turn:${TURN_IP}:3478?transport=udp`] }).mint(label, until).iceServers[0];
+    const old = cred('expired', Date.now() - 5_000);
+    const expired = uclient(old.username, old.credential, PEER_IP, 59000);
+    ok(/Cannot complete Allocation/.test(expired.stdout + expired.stderr), 'R4: credentials past their time are refused (coturn checks the username’s time)');
+    const o8 = cred('outside');
+    const out = uclient(o8.username, o8.credential, '8.8.8.8', 53);
     ok(/error 403/.test(out.stdout + out.stderr), 'a peer outside the desktops’ range (8.8.8.8): 403, the TURN server is no way out');
+    const lo = cred('loopback');
+    const loop = uclient(lo.username, lo.credential, '127.0.0.1', 59000);
+    ok(/error 403/.test(loop.stdout + loop.stderr), 'R9: a peer on the TURN server’s loopback: 403');
+    const tc = cred('tcp');
+    const tcp = uclient(tc.username, tc.credential, PEER_IP, 59000, ['-T']);
+    ok(/error 442/.test(tcp.stdout + tcp.stderr), 'R8: a TCP relay is refused (no-tcp-relay: 442)');
+    const qu = cred('quota');
+    const many = uclient(qu.username, qu.credential, PEER_IP, 59000, ['-m', '8']);
+    ok(/error 486/.test(many.stdout + many.stderr), 'R8: more allocations than user-quota for one username: 486' +
+      (/error 486/.test(many.stdout + many.stderr) ? '' : ': ' + (many.stdout + many.stderr).slice(-1500)));
 
     // the desktop reaches nothing outside
     const net = sh('docker', ['exec', box, 'bash', '-c', 'getent hosts example.com && echo dns; (exec 3<>/dev/tcp/1.1.1.1/443) 2>/dev/null && echo tcp; echo done']);
@@ -210,9 +262,10 @@ const NET = 'noema-desktop-test', SUBNET = '172.31.251', TURN_IP = `${SUBNET}.2`
     sh('docker', ['rm', '-f', 'noema-test-turn', 'noema-test-peer']);
   }
   await sleep(800);
-  const left = sh('docker', ['ps', '-aq', '--filter', 'label=noema.run/kind=workspace']).stdout.trim();
+  const left = sh('docker', ['ps', '-aq', '--filter', 'label=noema.run/kind=workspace', '--filter', `label=noema.run/runner=test-${process.pid}`]).stdout.trim();
   ok(left === '', 'every workspace container removed' + (left ? ': ' + left : ''));
   ok(sh('docker', ['network', 'rm', NET]).status === 0, 'the network removed');
-  require('fs').rmSync(confFile, { force: true });
+  require('fs').rmSync(confFile, { force: true, recursive: true });
+  sh('docker', ['volume', 'rm', '-f', 'noema-test-turn-run']);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

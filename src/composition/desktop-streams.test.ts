@@ -12,7 +12,7 @@ import { createServer, request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { defaultRegistry } from '../contracts/operations/index.ts';
 import { ownerKey } from '../contracts/workspaces.ts';
-import { DESKTOP_MAIN, DESKTOP_READY, STREAM_ENDPOINTS, STREAM_TEST_ACTIVITY, turnUrls } from '../contracts/desktops.ts';
+import { DESKTOP_LIM, DESKTOP_MAIN, DESKTOP_READY, STREAM_ENDPOINTS, STREAM_TEST_ACTIVITY, turnUrls } from '../contracts/desktops.ts';
 import { memoryOutbox } from '../adapters/memory/dispatch.ts';
 import { memoryTenancy } from '../adapters/memory/tenancy.ts';
 import { memoryRateLimiter } from '../adapters/memory/rate-limiter.ts';
@@ -88,6 +88,7 @@ function fakeStreamer(port: number, seen: { requests: string[] }): (b: Uint8Arra
 }
 
 async function setup(o: { turn?: boolean; streamNetwork?: boolean } = {}) {
+  // these tests open local packs' desktops: the deployment allows them (review R7: by default a published task only)
   let n = 0;
   const seen = { requests: [] as string[] };
   const memory = memoryWorkspaces({ tunnel: port => fakeStreamer(port, seen) });
@@ -116,6 +117,7 @@ async function setup(o: { turn?: boolean; streamNetwork?: boolean } = {}) {
     openLimiter: memoryRateLimiter({ name: 'workspace_opens', limit: 10, windowSec: 600 }, Date.now),
     ticketLimiter: memoryRateLimiter({ name: 'workspace_tickets', limit: 30, windowSec: 60 }, Date.now),
     turn: o.turn === false ? null : turnRest({ secret: TURN_SECRET, urls: ['turn:turn.example.org:3478?transport=udp'] }),
+    desktops: 'all',
   });
   const upgrade = streamProxy({ tickets, connect: runnerStream({ url: runnerUrl, secret: SECRET, now: Date.now }), origins: [] });
   const apiSrv = createServer((_req, res) => {
@@ -229,21 +231,24 @@ test('no TURN server, or no stream network: kasmvnc only; a selkies ticket is re
       assert.equal(made.env?.['NOEMA_STREAMERS'], 'kasmvnc');
       const sel = await t.bus.call('code.stream_ticket', { workspaceId: data.workspaceId, purpose: 'selkies' }, me);
       assert.ok(!sel.ok && sel.error.code === 'input.invalid');
-      const ice = await t.bus.call('code.stream_ice', {}, me);
-      assert.ok(ice.ok);
-      if (o.turn === false) assert.deepEqual((ice.value.data as { iceServers: unknown[] }).iceServers, []);
+      const ice = await t.bus.call('code.stream_ice', { workspaceId: data.workspaceId }, me);
+      if (ice.ok) assert.deepEqual((ice.value.data as { iceServers: unknown[] }).iceServers, [], 'no TURN server: no ICE servers');
+      else assert.equal(ice.error.code, 'input.invalid', 'a desktop without selkies gets no TURN credentials');
+      assert.equal(ice.ok, o.turn === false);
     } finally {
       await t.close();
     }
   }
 });
 
-test('code.stream_ice: TURN REST credentials, 10 minutes, relay only, labelled with no person id', async () => {
+test('code.stream_ice: TURN REST credentials until the desktop closes, relay only, labelled with no person id', async () => {
   const t = await setup();
   try {
-    const before = Date.now();
-    const r = await t.bus.call('code.stream_ice', {}, me);
-    assert.ok(r.ok);
+    const opened = await t.bus.call('code.open_workspace', { activityId: 'blender-first-cube', kind: 'desktop' }, me);
+    assert.ok(opened.ok);
+    const ws = opened.value.data as { workspaceId: string; workspace: { closesAt: number } };
+    const r = await t.bus.call('code.stream_ice', { workspaceId: ws.workspaceId }, me);
+    assert.ok(r.ok, r.ok ? '' : r.error.message);
     const v = r.value.data as {
       iceServers: { urls: string[]; username: string; credential: string }[];
       iceTransportPolicy: string;
@@ -254,7 +259,7 @@ test('code.stream_ice: TURN REST credentials, 10 minutes, relay only, labelled w
     assert.ok(s);
     assert.deepEqual(s.urls, ['turn:turn.example.org:3478?transport=udp']);
     const [exp, label] = s.username.split(':');
-    assert.ok(Math.abs(Number(exp) * 1000 - (before + 600_000)) < 2000, s.username);
+    assert.equal(Number(exp), Math.floor((ws.workspace.closesAt + 600_000) / 1000), s.username);
     assert.equal(label, 'b' + ownerKey('maria').slice(0, 16));
     assert.ok(!s.username.includes('maria'));
     assert.equal(s.credential, turnCredential(TURN_SECRET, s.username));
@@ -271,7 +276,7 @@ test('the TURN REST scheme: base64 HMAC-SHA1 of the username (RFC 2202 vector); 
     Buffer.from('effcdf6ae5eb2fa2d27416d5f184df9c259a7c79', 'hex').toString('base64'),
   );
   const t = turnRest({ secret: TURN_SECRET, urls: ['stun:turn.example.org:3478', 'turns:turn.example.org:443?transport=tcp'] });
-  const ice = t.mint('b0123', 1_798_100_000_000, 600_000);
+  const ice = t.mint('b0123', 1_798_100_600_000);
   assert.deepEqual(ice.iceServers[0], { urls: ['stun:turn.example.org:3478'] });
   assert.equal(ice.iceServers[1]?.username, '1798100600:b0123');
   assert.equal(ice.expiresAt, 1_798_100_600_000);
@@ -309,7 +314,7 @@ test('the stream proxy: a terminal’s ticket opens no stream; an unknown kind i
   }
 });
 
-test('Test my connection: a test desktop of its own, beside the learner’s workspace, closing after 10 minutes', async () => {
+test('Test my connection: a test desktop of its own, lighter, beside the learner’s workspace, closing after 3 minutes', async () => {
   const t = await setup();
   try {
     const mine = await t.bus.call('code.open_workspace', { activityId: 'blender-first-cube', kind: 'desktop' }, me);
@@ -322,7 +327,14 @@ test('Test my connection: a test desktop of its own, beside the learner’s work
     assert.notEqual(v.workspaceId, id);
     assert.ok(t.memory.alive().includes(id), 'the learner’s desktop stays');
     const testSpec = t.memory.made.find(s => s.id === v.workspaceId);
-    assert.ok(testSpec && testSpec.deadlineAt - before <= 600_000 + 2000 && testSpec.deadlineAt - before > 590_000);
+    assert.ok(
+      testSpec && testSpec.deadlineAt - before <= DESKTOP_LIM.testMs + 2000 && testSpec.deadlineAt - before > DESKTOP_LIM.testMs - 10_000,
+    );
+    assert.deepEqual(
+      { cpus: testSpec.limits.cpus, memoryMb: testSpec.limits.memoryMb },
+      { cpus: DESKTOP_LIM.testCpus, memoryMb: DESKTOP_LIM.testMemoryMb },
+      'lighter than a task’s desktop',
+    );
     const c = await t.connect(v.path, ['binary']);
     assert.ok('conn' in c && c.got);
     const got = c.got;

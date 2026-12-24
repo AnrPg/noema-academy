@@ -1,6 +1,8 @@
 # ADR 072 · The server runner: languages the browser cannot run, one sealed container per run
 
-* **Status:** proposed (2026-12-24); phase 4a of the plan "teach software tools inside the app" (PR 4).
+* **Status:** accepted (2026-12-24): phases 4a, 4b and 4c are built on it and merged (#236, #239, #241), with the decisions
+  after the first review of phase 4 below; proposed 2026-12-24 as phase 4a of the plan "teach software tools inside the app"
+  (PR 4).
 * **See:** ADR 052 (code@1), 056 (the code workshop), 057 (tool tasks: the API calls a provider for the learner), 004 and 012
   (NoemaError and the failure classes); docs/INTERACTIVE_CODE.md "The server runner"; cloud/runner/ (the images and the
   Kubernetes manifests).
@@ -94,7 +96,7 @@ The owner picked them from the mockups (question 1 A, question 2 B); they follow
   limit, output cut at 64 KB, too many runs, offline, not signed in, runner not reachable). The operation answers once, so
   the phases are shown after the answer, not live.
 - **Routing in the browser:** code@1 and the workshop call `code.run_server` through the device's operations client
-  (`src/composition/code-server.ts`) for the languages that have an image (`SERVER_LANGUAGES_READY`); code@1's grader runs
+  (`src/adapters/device/code-server.ts`) for the languages that have an image (`SERVER_LANGUAGES_READY`); code@1's grader runs
   output and exit-code tests there, one run per distinct input (at most five). The validator asks such an item to be
   online-only (`requiresNetwork: true`).
 - Details: docs/INTERACTIVE_CODE.md "The server runner: the screens", docs/UI_MAP.md "Code workshop".
@@ -150,7 +152,7 @@ browser; a tool task (`terminal@1`, docs/TOOL_TASKS.md §19) is checked by readi
   are gone. Start a new one."); internal `workspace.ticket` (401).
 - **The browser:** `src/runtimes/tool-task/terminal.ts` (the screen, docs/UI_MAP.md "Tool tasks"), xterm.js 6 with its fit
   addon (MIT) in the lazy piece `build/terminal.js` (`src/composition/terminal-piece.ts`), the gateway
-  `src/composition/terminal-gateway.ts` over the ops client and a WebSocket to the API.
+  `src/adapters/device/terminal-gateway.ts` over the ops client and a WebSocket to the API.
 - **Limits of this step:** the sessions are in the runner's memory, so one runner replica (a restart closes them); a ticket is
   one-time per API replica; on Kubernetes the home is an emptyDir owned through `fsGroup`, so git may call a repository in
   the home itself "dubious"; the learner owns the machine, so they can write a history or a state the probe reads as theirs
@@ -220,6 +222,172 @@ kind `desktop` and streams its picture to the browser.
 - **Limits of this step:** the WebRTC media end to end (a browser's DTLS/SRTP through the TURN server to UDP 59000) is not
   tested by a program yet, only its parts (the offer's candidates, the relay); one runner replica as in 4b; the image is
   917 MB on disk (226 MB compressed), mostly KasmVNC's and Selkies' libraries; there is no `blender` image yet.
+
+## The runner's resources and lifecycle (added 2026-12-24, after the first review of phase 4)
+
+The runner is one process holding every learner's terminals and streams; the first review (R1, R2, R5, R6, R11, R12, R18,
+R19, R26–R29) found it could be filled, left behind or held. Decided:
+
+- **Flow control on every hop (R1).** `ByteStream` (the port's tunnel and terminal) gets `write → boolean`, `onDrain`,
+  `pause` and `resume`; the Docker adapter maps them onto the hijacked exec socket, the Kubernetes adapter onto the exec
+  WebSocket's socket, memory queues. `WsConn` answers `sendText`/`sendBinary` with the socket's write, and has
+  `bufferedAmount`, `onDrain`, `pause`, `resume`. A stream joined on the runner pauses the side that writes while the other
+  side's buffer is full; a terminal's shell is paused while its browser is behind (the TTY's own flow control, as over ssh)
+  and resumed on drain, on a new browser, or when the browser goes (then its output goes to the 64 KB scrollback only). No
+  output is dropped. The API's proxy already pipes with backpressure.
+- **One runner per backend, and nothing left behind (R2).** The workspaces' sweeper runs at start and every 15 s and
+  removes every workspace of the label that is not one of this runner's sessions, whatever its deadline (a session is known
+  from before its sandbox is made). So two runners must never share a backend and instance: the Deployment has
+  `strategy: Recreate`; each workspace is labelled `noema.run/runner=<NOEMA_RUNNER_INSTANCE>` (default `main`) and a runner
+  lists only its own instance's (and unlabelled ones, made before the label), so test runs that share a Docker daemon each
+  take an instance of their own (`tests/runner_*.js`: `test-<pid>`).
+  SIGTERM awaits the removal of every workspace (at most 20 s, `terminationGracePeriodSeconds` 45) before the server closes.
+  The runs' sweeper keeps its rule (60 s past the deadline).
+- **Every call to the runner has a time (R5, R29).** `upgradeVia` destroys an upgrade that gets no answer within its time
+  (30 s by default, 15 s for a terminal, 45 s for a stream; also the request's own idle `timeout`) and answers 504; the API's
+  proxies free the person's count when the browser goes while they wait. Opening a workspace waits 150 s on the API, above
+  the runner's worst case (a pod polled 90 s, then its ready check 30 s); the other calls 30 s.
+- **Opens of one owner are serial (R6):** a second open waits for the first, then reuses or replaces it; a session closed
+  while it started has its sandbox removed once create returns.
+- **The test desktop is light (R11):** 1 CPU, 1 GB, closes 20 s after its last stream went away and after 3 minutes at the
+  latest; the runner counts tests apart from `max` (at most a quarter of it); `code.stream_test` has its own bucket of new
+  workspaces (the learner's 10 in 10 minutes stay for tasks).
+- **Frames (R12):** masking a 32-bit word at a time, a frame's chunks joined once, the Kubernetes channel byte written into
+  the frame (one copy of the bytes). Measured here: masking 100 frames of 686 KB 220 → 37 ms; reading them in 16 KB chunks
+  306 → 52 ms. The runner's pod gets 2 CPUs and 1 GiB (requests 250m, 256 Mi): measure under load and adjust. A direct
+  pod-network path for KasmVNC (the API server off the media path) is left for later.
+- **A refusal costs nothing (R18):** the proxies check the ticket (`Tickets.check`), then the person's count, then take it;
+  `code.run_server` checks two-at-a-time before the rate; a terminal ticket counts against the ticket rate when it is issued.
+- **Tickets taken (R19)** are forgotten in order up to the first live one; past 100 000 live ones a ticket is refused
+  (`rate.limited`, retryable), never one forgotten.
+- **`NOEMA_RUNNER_URL` is an origin (R26):** a path, query or credentials are refused when the adapters are made.
+- **Unsigned bodies are not read (R27):** the signature header's form and time are checked before the body; a body said or
+  found to be over its route's limit is refused and the connection closed; a request has 30 s to arrive (`requestTimeout`,
+  which does not bound the answer).
+- **The run queue has a wait limit (R28):** 30 s, then `runner.busy`; the job never runs later for nobody.
+- **Tests:** `src/composition/runner-hardening.test.ts` (one or more per finding), `workspace-manager.test.ts`,
+  `desktop-streams.test.ts`; the Workspaces contract adds pause and resume.
+
+## Who may open what, TURN, the namespace and the supply chain (added 2026-12-24, after the first review of phase 4)
+
+The first review of phase 4 (R3, R7–R10, R13, R15–R17) found the API trusting the device's activity and image, TURN
+credentials that a person could mint without a desktop and that expired under a live stream, a relay that reaches every
+pod, a Role that reaches the API's pods, and a CI that never built the desktop.
+
+- **Who may open what (R7).** `code.open_workspace` takes the published pack of the task (`publisher`, `subject`, as
+  `learn.check_tool_task` does). The API then reads the task from that pack (`ToolTaskSource`, `NOEMA_PACKS_URL`): it must be
+  a `terminal@1` or `desktop@1` task whose `workspace.image` is of the right kind, and the image, files and folder of the
+  **published** task are opened, never the device's. A task that is not there is `input.constraint` (rule
+  `workspace.published`, `reason` no-task, no-source or unreadable). A local pack's task (the learner's own course) cannot be
+  checked by the server, and a device holds no key the server could trust beyond the person's own token, so a "signed
+  activity reference from the device" would only restate the person's claim. Such a task opens a terminal workspace (1 CPU,
+  bounded by one workspace per person and the opening rate), and a desktop only where the deployment allows it:
+  `NOEMA_RUNNER_DESKTOPS` = `published` (the default: a desktop only for a published task), `all` (a local task's too) or
+  `off` (none, Test my connection included; rule `workspace.desktops`). Desktops, the test's included, have a rate of their
+  own: 6 an hour per person (`workspace_desktop:<person>`). The device names the open course's published pack
+  (`src/adapters/device/terminal-gateway.ts` `packOf`, from `tools-piece.ts` `published()`). Not done here: a per-tenant cap
+  (the runner knows no tenant; its `NOEMA_RUNNER_MAX_WORKSPACES` is the global one), and a smaller image for the test
+  desktop.
+- **TURN credentials per desktop (R8, R4).** `code.stream_ice` takes `workspaceId` and mints only for the person's own open
+  desktop that offers selkies (else `workspace.closed` or `input.invalid`). The credentials are good until that desktop's
+  `closesAt` and 10 minutes more (`DESKTOP_LIM.iceMarginMs`, never more than `iceMaxMs`, 2 h 10 min, from now): coturn
+  checks the username's time on every Refresh and CreatePermission, so credentials of 10 minutes stopped a stream after
+  about 10 minutes (proved with coturn: credentials past their time are refused). The username is then the same on every
+  call for that desktop, so coturn's `user-quota` counts per person and desktop, not per call. `TurnCredentials.mint(user,
+  until)` takes the fixed time. The device asks with the desktop of its last selkies ticket or test.
+- **coturn's limits (R8, R9).** `user-quota=6` (a peer connection takes one allocation per TURN URL, three, and a reconnect
+  may overlap), `total-quota=120` (20 desktops × 6), `max-bps=625000` (5 Mbit/s each way per session), `bps-capacity`
+  25 MB/s, `max-allocate-lifetime=600`, `no-tcp-relay` (the desktop is UDP 59000 only). **What coturn supports for peers:**
+  `allowed-peer-ip` and `denied-peer-ip` are server-wide (also per realm in its database, but a browser's WebRTC stack
+  sends no ORIGIN, so a realm cannot be chosen per desktop); there is no peer list per username, and no hook that could
+  bind a username to one desktop's address. So a person's credentials can address any pod in `allowed-peer-ip`; the
+  NetworkPolicies narrow that to UDP 59000 of stream desktops (Selkies' ICE drops a packet without its session's
+  credentials). **Accepted risk:** a learner who holds a shell in their own desktop (xterm) and the TURN credentials can
+  relay UDP between the desktop and their own machine: the "no internet" seal of a desktop then holds only up to their own
+  machine, at most 5 Mbit/s, while the desktop is open, within the quota. The narrowest peer range is the runner
+  namespace's own IP pool (Cilium multi-pool IPAM): then `allowed-peer-ip` covers desktops and runs only, not the TURN
+  pod or any other pod. Stronger options were weighed and left: Selkies and the program as different users with a uid
+  egress rule (the image's main process runs as 65532 without privilege, so it cannot switch users; an in-pod rule needs
+  NET_ADMIN, which Pod Security restricted forbids), or one TURN server per desktop (a pod and a public port each).
+- **The runner's own namespace (R10).** `cloud/runner/k8s/components/own-namespace`: a Namespace (the gitops repo's
+  `namespace:` names it, e.g. `tenant-m4-runs`) with Pod Security `restricted` enforced, and the runner's NetworkPolicy
+  opened to the API's pods of the API's namespace (`tenant-m4`, a patch). The runner's Role then reaches only its own
+  pods; a pod asking for privilege, a host path or root is refused at admission whatever the runner sends.
+  `tools/runner_k3d.sh` labels its namespace the same way: the runner, coturn with its init container, the runs, a
+  terminal workspace and a desktop all pass `restricted` on k3d. The cluster example adds the component.
+- **The quota (R13).** `components/quota` holds the arithmetic of the runner's defaults at their worst (8 python-ml runs, 20
+  desktops: about 58 CPUs and 58 Gi). A 403 "exceeded quota" of the Kubernetes API is `runner.busy` (retryable,
+  `params.reason` quota, without the API's text: `src/adapters/sandboxes/kube-quota.ts`), not `sandbox.failed`.
+- **The owner key (R15)** is an HMAC of the person's id under a key derived from `NOEMA_RUNNER_SECRET` (label
+  "noema-workspace-owner"; `ownerKeyer` in `src/contracts/workspaces.ts`), the same in `code.*` and `learn.check_tool_task`.
+  Someone with a list of person ids can no longer link the runner's or coturn's logs (the TURN label is a prefix of the key)
+  to people. Keys changed once at deploy (live workspaces are lost at a deploy anyway); `ownerKey` without a key is for
+  tests only.
+- **The supply chain (R16).** Every third-party action in `.github/workflows/` is pinned by commit (the tag in a comment).
+  gVisor's archive is checked against a sha512 pinned in the workflows and `tools/runner_k3d.sh` (`GVISOR_SHA512_X86_64`,
+  `_AARCH64`), not against the `.sha512` beside it; `tools/runner_gvisor_pin.sh <date>` checks the archive's runsc, shim and
+  `gvisor-bin/` against the runsc `.deb` of gVisor's apt repository, whose `InRelease` must carry a good signature of key
+  6F1DF85E3A71C24918E727D56FC6D554E32BD943, and prints the hashes (done for 20261223, both architectures). A `v*` tag also
+  pushes every runner image as `<VERSION>-<git tag>`, which gitops sets as `NOEMA_RUNNER_IMAGE_TAG`, so nodes never keep a
+  stale `:1`. The desktop's Debian packages are not pinned by version (the base image is, by digest).
+- **coturn's secret (R17)** is never an argument or a variable: an init container (`render.sh` in the component's
+  ConfigMap) reads the Secret as a file and writes coturn's whole configuration into a memory emptyDir, mode 0600, and
+  coturn reads it with `-c`. Proved on Docker (`tests/runner_desktop.js`: coturn's command line is
+  `turnserver -c /run/coturn/turnserver.conf`) and on k3d.
+- **CI builds the desktop (R3).** `.github/workflows/image.yml` builds, tests under gVisor and pushes `noema-run-desktop`
+  (its build context is its own folder); `tools/runner_images_test.sh desktop` starts it as the runner does and checks the
+  ready file, KasmVNC's RFB greeting on its WebSocket, Selkies' port, user 65532, a read-only root and no network.
+  `tools/runner_k3d.sh` imports it with coturn and adds the TURN component to the k3d overlay: a desktop opens, is labelled
+  for the stream network and greets through the runner's stream route.
+
+## The browser's side, the words and the adapters (added 2026-12-24, after the first review of phase 4)
+
+The first review (R4, R14, R20–R25) also found a stream that would stop when its TURN credentials expire, a backend's words
+reaching the learner, wrong words for workspaces, "a phone" decided by width alone, device adapters in the composition root
+and a clock mixed with another. Decided:
+
+- **Fresh TURN credentials before they expire, in the browser (R4).** The API now mints credentials that outlive the
+  desktop (above, R8); the browser keeps a stream alive whatever their life: `code.stream_ice`'s `expiresAt` travels with
+  the stream (`StreamIce.expiresAt`, the policy's outcome), and before it (two minutes, or a fifth of their life, ahead:
+  `iceRenewInMs` in `src/runtimes/tool-task/stream-policy.ts`, counting the life at most `DESKTOP_LIM.iceMaxMs` so a browser
+  clock behind the server's is never late) the desktop screen asks `code.stream_ice` again for its desktop. The fresh
+  servers go to the live peer connection (`RTCPeerConnection.setConfiguration`, so any later gathering uses them) and an
+  ICE restart is offered over the stream's own signalling: the browser's offer `<peer> {"sdp": offer}` with `iceRestart`,
+  which the desktop answers (or answers with an offer of its own). Selkies 2.3.1's signalling is documented only with the
+  desktop as the offerer, so a desktop that does not answer within 5 s (or says `ERROR`) leaves the connection as it was
+  (rolled back, never ended), and the screen opens a fresh Selkies stream with the fresh credentials out of sight over the
+  picture (`.tt-renew`, inert, opacity 0), swaps it in at its first frame and closes the old one; later renewals on that
+  page go straight to the fresh stream. The picture never shows "Connection lost" for a renewal. `StreamSession.updateIce`
+  is the port's (WebRTC only). Tests: `src/adapters/stream/selkies.test.ts` (in place, no answer, ERROR, the desktop's own
+  offer), `src/composition/stream-policy.test.ts`, `tests/stream_frame.js` G (a real WebRTC pair in Chromium, credentials
+  of 6 s: renewed in place; a desktop that ignores the restart: a fresh stream swapped in, then the next renewal directly).
+  Not tested: a real Selkies 2.3.1 answering a browser's restart offer (so the fallback is what a real desktop will most
+  likely see), and a browser's media through coturn over a renewal.
+- **A backend's words stay in the runner's log (R14).** `toProblem` answers `sandbox.failed` with a fixed detail ("Our
+  code server could not prepare or run the sandbox. Try again in a moment.") and only `params.step`; `runner.unavailable`
+  keeps its message (always the catalog's words) and only `params.language`, never `params.detail` (a socket error with a
+  cluster address). `BACKEND_DETAILS` in `src/kernel/failure.ts`; the runner's `run_failed` and `workspace_failed` log lines
+  carry the backend's message (300 characters).
+- **A workspace's words (R20).** `err.runner.unavailable` is an ICU select on `language`: `workspace` says "Workspaces run
+  on our code server, which cannot be reached right now. Try again in a moment.", any other value is a language as before.
+  Every workspace's raiser (the operations, the HTTP adapter, the probe tool, the device's gateways) sends
+  `language: 'workspace'` instead of `bash` or `desktop`; a select on `language` (not a new parameter) keeps every older
+  raiser's text whole. German has both texts of the runner now.
+- **A phone is a narrow touch screen (R21).** The desktop screen decides on `(hover: none) and (pointer: coarse)`: a touch
+  screen narrower than 700 px is a phone (view only, as the owner picked); a wider one (a tablet) starts view only and the
+  pill's ⋮ offers **Use anyway** (and back) for a tablet with a keyboard; a computer's window is interactive at any width.
+- **Device adapters out of the composition root (R22).** `src/adapters/device/` holds the device's StreamGateway, its
+  TerminalGateway and its `code.run_server` (`stream-gateway.ts`, `terminal-gateway.ts`, `code-server.ts`); the build's
+  shared-module table names the new path. `src/composition/tool-tasks-device.ts` stays: it wires adapters to ports (the tool
+  registry, the gateway and the links), which is the composition root's job. New contracts: `StreamGateway`
+  (`src/ports/contract/stream.contract.ts`: memory and device over a fake operations client), `WorkspaceRunner`
+  (`workspace-runner.contract.ts`: the HTTP adapter against the runner's service with memory workspaces, and a new memory
+  runner `src/adapters/memory/workspace-runner.ts`) and `TurnCredentials` (`turn.contract.ts`, with RFC 2202's vector).
+- **The idle bar on the browser's clock (R25).** The terminal's `state` message carries `idleInMs` and `closesInMs`, the
+  runner's time from now; the screen counts from them (an older runner's `idleAt` is the fallback), and "No typing for N
+  min" counts from `WORKSPACE_LIM.idleMs`, not a fixed 15.
+- **Names (R23).** Selkies 2 is named as itself (no longer "selkies-gstreamer") in `src/contracts/streams.ts` and the
+  client.
 
 ## Consequences
 

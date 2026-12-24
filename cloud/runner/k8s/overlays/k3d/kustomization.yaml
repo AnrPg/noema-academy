@@ -6,10 +6,37 @@ resources:
   - ../../base
 components:
   - ../../components/kube-api-ipblock
+  # desktops' TURN server (tools/runner_k3d.sh makes the Secret noema-turn, imports coturn and checks its init container
+  # and the desktop's stream label; review R3, R17)
+  - ../../components/turn
 images:
   - name: ghcr.io/anrpg/noema-api
     newTag: k3d
+  # imported by tag (the cluster pulls nothing): the same image the component pins by digest
+  - name: coturn/coturn
+    newTag: 4.19.2
+    digest: ""
 patches:
+  # no load balancer in k3d (k3s' servicelb would pull an image): the TURN Service is the cluster's only
+  - target:
+      kind: Service
+      name: noema-turn
+    patch: |-
+      - op: replace
+        path: /spec/type
+        value: ClusterIP
+      - op: remove
+        path: /spec/externalTrafficPolicy
+  - target:
+      kind: Deployment
+      name: noema-turn
+    patch: |-
+      - op: add
+        path: /spec/template/spec/initContainers/0/imagePullPolicy
+        value: Never
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
   - target:
       kind: Deployment
       name: noema-runner

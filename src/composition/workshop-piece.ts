@@ -21,7 +21,7 @@ import { createPythonRunner } from '../runtimes/code/python.ts';
 import { createSandboxRunner, type SandboxRunner } from '../runtimes/code/sandbox.ts';
 import { createServerRunner } from '../runtimes/code/server.ts';
 import type { CodeRunner } from '../runtimes/code/types.ts';
-import { deviceOnline, deviceRunServer } from './code-server.ts';
+import { deviceOnline, deviceRunServer } from '../adapters/device/code-server.ts';
 import { mountSqlView } from '../runtimes/code/sqlview.ts';
 import { createPyService } from '../runtimes/py-module/runner.ts';
 import {
@@ -101,7 +101,7 @@ function pageRunners(): WorkshopRunners {
   };
   return {
     sandbox: sb,
-    // the languages our server runs: code.run_server through our API (src/composition/code-server.ts), one runner a page load
+    // the languages our server runs: code.run_server through our API (src/adapters/device/code-server.ts), one runner a page load
     server: () => (server ??= createServerRunner({ call: deviceRunServer, online: deviceOnline, now: () => Date.now() })),
     pyAvailable: () => service().available(),
     async pyMissing(packages) {

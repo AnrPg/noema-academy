@@ -143,7 +143,7 @@ export interface ServerRun {
   readonly compile?: { readonly message: string; readonly file?: string; readonly line?: number; readonly col?: number };
 }
 
-/** code.run_server through the device's operations client (src/composition/code-server.ts): the input → the RunResult, or a
+/** code.run_server through the device's operations client (src/adapters/device/code-server.ts): the input → the RunResult, or a
     throw (a NoemaError-like { code, params }: offline is dependency.unavailable, then runner.unavailable, rate.limited …) */
 export type ServerCall = (input: Readonly<Record<string, unknown>>) => Promise<unknown>;
 

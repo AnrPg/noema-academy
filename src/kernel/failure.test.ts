@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { NoemaError } from './errors.ts';
-import { ALL_ERROR_CODES, UNEXPECTED_DETAIL, failureOf, failureRule, fromProblem, toProblem } from './failure.ts';
+import { ALL_ERROR_CODES, BACKEND_DETAILS, UNEXPECTED_DETAIL, failureOf, failureRule, fromProblem, toProblem } from './failure.ts';
 
 const STATUSES = new Set([202, 400, 401, 402, 403, 404, 409, 410, 412, 413, 422, 429, 499, 500, 501, 502, 503, 504, 507]);
 
@@ -41,8 +41,12 @@ test('problem details (RFC 9457) go out and come back as the same NoemaError', (
     assert.equal(p.correlationId, 'c-1');
     const back = fromProblem(JSON.parse(JSON.stringify(p)) as typeof p);
     assert.equal(back.code, code);
-    assert.equal(back.message, failureOf(code).failureClass.startsWith('internal.') ? UNEXPECTED_DETAIL : e.message);
-    assert.deepEqual(back.params, e.params);
+    const backend = BACKEND_DETAILS[code];
+    assert.equal(
+      back.message,
+      failureOf(code).failureClass.startsWith('internal.') ? UNEXPECTED_DETAIL : backend?.detail ? backend.detail : e.message,
+    );
+    assert.deepEqual(back.params, backend ? {} : e.params);
     assert.equal(back.retryable, p.retryable);
   }
   const limited = toProblem(new NoemaError('rate.limited', 'slow down', { params: { retryAfterMs: 2000 } }));
@@ -59,4 +63,29 @@ test('an internal error never shows its message to the caller; the type is a URN
   assert.equal(JSON.stringify(p).includes('submissions_pkey'), false);
   assert.equal(p.type, 'urn:noema:problem:internal.unexpected');
   assert.equal(toProblem(new NoemaError('input.constraint', 'too long', { params: { rule: 'max' } })).detail, 'too long');
+});
+
+test('a backend’s own words never reach the caller: sandbox.failed and runner.unavailable (review R14)', () => {
+  const k8s = new NoemaError(
+    'sandbox.failed',
+    'kubernetes pod: pods "noema-run-1" is forbidden: exceeded quota: runs, namespace tenant-m4',
+    {
+      params: { step: 'create', status: 403, reason: 'ErrImagePull', image: 'ghcr.io/x/noema-run-go:1' },
+    },
+  );
+  const p = toProblem(k8s, { correlationId: 'c-1' });
+  assert.equal(p.detail, BACKEND_DETAILS['sandbox.failed']?.detail);
+  assert.deepEqual(p.params, { step: 'create' });
+  assert.equal(/tenant-m4|quota|ghcr|ErrImagePull/.test(JSON.stringify(p)), false);
+  const down = new NoemaError(
+    'runner.unavailable',
+    'Programs in go run on our code server, which cannot be reached right now. Try again in a moment.',
+    {
+      params: { language: 'go', detail: 'connect ECONNREFUSED 10.43.7.9:8080' },
+    },
+  );
+  const q = toProblem(down);
+  assert.equal(q.detail, down.message);
+  assert.deepEqual(q.params, { language: 'go' });
+  assert.equal(JSON.stringify(q).includes('10.43'), false);
 });

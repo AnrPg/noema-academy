@@ -7,3 +7,5 @@ resources:
   - ../../base
 components:
   - ../../components/kube-api-cilium
+  # the runner in a namespace of its own, Pod Security restricted (review R10): the gitops repo's namespace names it
+  - ../../components/own-namespace

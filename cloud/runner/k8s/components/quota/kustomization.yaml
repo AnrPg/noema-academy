@@ -1,7 +1,19 @@
-# A suggestion for the namespace, not part of the base: a ResourceQuota and a LimitRange apply to the WHOLE namespace
-# (the API, the web and the worker too), so the cluster admin sizes them with everything else that runs there.
-# The numbers: about 16 runs at once at the default limits (1 CPU, 256 MB; Java 512 MB, python-heavy 2 GB) on top of
-# the services.
+# A suggestion, not part of the base: a ResourceQuota and a LimitRange apply to the WHOLE namespace. In the runner's own
+# namespace (components/own-namespace, review R10) they bound the runner, its runs, workspaces and desktops and the TURN
+# server only; in a namespace shared with the API, the web and the worker, add theirs.
+#
+# The arithmetic (review R13): every sandbox has requests = limits. At the runner's defaults the worst case is
+#   runs        NOEMA_RUNNER_MAX_RUNS 8 at once (the queue makes no pod) × the largest language, python-ml: 2 CPU, 2 Gi,
+#               ephemeral 2 × /work (64 Mi) = 128 Mi; most languages take 1 CPU and 256–512 Mi;
+#   workspaces  NOEMA_RUNNER_MAX_WORKSPACES 20 at once (Test my connection's desktops included) × a desktop: 2 CPU, 2 Gi
+#               (its /dev/shm is memory inside that limit), ephemeral 2 × its home (512 Mi) = 1 Gi; a terminal workspace
+#               takes 1 CPU, 512 Mi, 512 Mi;
+#   services    the runner (requests 50m, 128 Mi; limits 500m, 256 Mi) and coturn (100m, 64 Mi; 1 CPU, 256 Mi);
+#   so          requests.cpu 8×2 + 20×2 + 0.15 ≈ 57, requests.memory 16 + 40 Gi + 192 Mi ≈ 57 Gi, ephemeral 1 + 20 Gi = 21 Gi,
+#               pods 8 + 20 + 2 + 2 (a rollout's new pods) = 32, ConfigMaps one per sandbox + 2 = 30.
+# A quota below that refuses pods while the runner still has free slots: the learner then gets runner.busy (retryable,
+# the Kubernetes adapters map a 403 "exceeded quota" to it), never a bare failure. To use less, lower
+# NOEMA_RUNNER_MAX_WORKSPACES and NOEMA_RUNNER_MAX_RUNS first and these numbers with them (each desktop: 2 CPU, 2 Gi, 1 Gi).
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 resources:

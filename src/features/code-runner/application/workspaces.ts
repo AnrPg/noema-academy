@@ -14,11 +14,19 @@
  *            signalling) on the sandbox's loopback; what the browser sends on it, and a stream that is open, keep the desktop
  *            open as typing keeps a terminal (closed 15 min after the last stream went away, 2 h at most)
  *   sweep    closes a workspace 15 min after the last typing ("idle", said 2 min before: "Closes in 2 min") and 2 h
- *            after it opened ("cap"); removes what a dead runner left (60 s past its cap)
+ *            after it opened ("cap"); removes at once every workspace of the backend that is not one of these sessions:
+ *            what a runner that stopped left (its sessions were in its memory; one runner per backend, docs/adr/072). The
+ *            composition runs it at start too
+ * Opens of one owner run one after the other (review R6): a second open waits for the first, then reuses or replaces it, so
+ * two quick opens never leave a sandbox nobody holds; a session closed while it started has its sandbox removed once
+ * create returns.
+ * Flow control (review R1): a browser that falls behind pauses the shell's or the streamer's stream until its socket
+ * drains, so the runner holds at most a socket's buffer for it, whatever the program prints.
  * A desktop's image (kind desktop) runs its own main process (DESKTOP_MAIN) and is ready when DESKTOP_READY exists; it serves
  * kasmvnc always and selkies only when the API can serve it (a TURN server) and the backend can put it on the stream network.
  * The test desktop of Test my connection (activity STREAM_TEST_ACTIVITY) neither replaces the learner's workspace nor is
- * replaced by it, and closes after DESKTOP_LIM.testMs.
+ * replaced by it; it is lighter (DESKTOP_LIM.testCpus, testMemoryMb), closes DESKTOP_LIM.testGraceMs after its last stream
+ * went away and after DESKTOP_LIM.testMs at the latest.
  * Every refusal for a workspace that is not the owner's is workspace.closed, the same as one that is gone: nobody learns
  * that another learner's workspace exists.
  */
@@ -63,7 +71,9 @@ export interface WorkspaceManagerDeps {
 
 /** the browser's end of a terminal, as the runner's WebSocket gives it */
 export interface TerminalClient {
-  sendBytes(b: Uint8Array): void;
+  /** false: the browser is behind (its socket's buffer is full); onDrain's listener runs when it has caught up */
+  sendBytes(b: Uint8Array): boolean;
+  onDrain(l: () => void): void;
   sendMessage(m: TerminalServerMessage): void;
   close(code: number, reason: string): void;
 }
@@ -107,7 +117,13 @@ interface Session {
   told: 'on' | 'idle' | null;
   term: TerminalStream | null;
   attaching: Promise<Result<TerminalStream>> | null;
-  scroll: Uint8Array;
+  /** what the shell printed lately, in chunks (at most SCROLLBACK_BYTES and the last chunk): joined only for a reconnect */
+  scroll: Uint8Array[];
+  scrollLen: number;
+  /** the shell's stream is paused: the browser is behind */
+  paused: boolean;
+  /** the test desktop has had a stream (it closes DESKTOP_LIM.testGraceMs after the last one went away) */
+  streamed: boolean;
   client: TerminalClient | null;
   size: { cols: number; rows: number };
   ready: Promise<Result<void>>;
@@ -142,6 +158,7 @@ const closedError = (id: string): NoemaError =>
 
 export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManager {
   const max = Math.max(1, d.max ?? 20);
+  const maxTests = Math.max(1, Math.ceil(max / 4));
   const idleMs = d.idleMs ?? WORKSPACE_LIM.idleMs;
   const maxMs = d.maxMs ?? WORKSPACE_LIM.maxMs;
   const warnMs = Math.min(WORKSPACE_LIM.warnMs, Math.floor(idleMs / 2));
@@ -173,7 +190,37 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
     if (!s.client || (st.status !== 'on' && st.status !== 'idle')) return;
     if (s.told === st.status) return;
     s.told = st.status;
-    s.client.sendMessage({ t: 'state', status: st.status, idleAt: st.idleAt, closesAt: st.closesAt });
+    // relative times too: the browser's clock is not the runner's (review R25)
+    const now = d.now();
+    s.client.sendMessage({
+      t: 'state',
+      status: st.status,
+      idleAt: st.idleAt,
+      closesAt: st.closesAt,
+      idleInMs: Math.max(0, st.idleAt - now),
+      closesInMs: Math.max(0, st.closesAt - now),
+    });
+  };
+  const keep = (s: Session, b: Uint8Array): void => {
+    s.scroll.push(b);
+    s.scrollLen += b.length;
+    while (s.scroll.length > 1 && s.scrollLen - (s.scroll[0]?.length ?? 0) >= SCROLLBACK_BYTES)
+      s.scrollLen -= s.scroll.shift()?.length ?? 0;
+  };
+  const scrollback = (s: Session): Uint8Array => {
+    const all = new Uint8Array(s.scrollLen);
+    let at = 0;
+    for (const c of s.scroll) {
+      all.set(c, at);
+      at += c.length;
+    }
+    return all.length > SCROLLBACK_BYTES ? all.subarray(all.length - SCROLLBACK_BYTES) : all;
+  };
+  /** the shell may print again (the browser caught up, went away or was replaced) */
+  const unpause = (s: Session): void => {
+    if (!s.paused) return;
+    s.paused = false;
+    s.term?.resume();
   };
   const touch = (s: Session): void => {
     s.lastActiveAt = d.now();
@@ -205,16 +252,20 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
       if (!a.ok) return a;
       const t = a.value;
       s.term = t;
+      s.paused = false;
       t.onData(b => {
-        const joined = new Uint8Array(s.scroll.length + b.length);
-        joined.set(s.scroll);
-        joined.set(b, s.scroll.length);
-        s.scroll = joined.length > SCROLLBACK_BYTES ? joined.slice(joined.length - SCROLLBACK_BYTES) : joined;
-        s.client?.sendBytes(b);
+        keep(s, b);
+        const c = s.client;
+        // the browser is behind: the shell waits (its TTY's flow control) until the browser's socket drains
+        if (c && !c.sendBytes(b) && !s.paused && s.term === t) {
+          s.paused = true;
+          t.pause();
+        }
       });
       t.onEnd(() => {
         if (s.term !== t) return;
         s.term = null;
+        s.paused = false;
         // the learner typed exit (or the shell died): a new one at once while someone is connected
         if (s.client && s.status === 'on') void shell(s);
       });
@@ -223,111 +274,138 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
     return s.attaching;
   }
 
-  return {
-    async open(input) {
-      if (!OWNER_RE.test(input.owner))
-        return err(new NoemaError('input.invalid', 'owner is a sha256 in hex', { params: { path: '/owner' } }));
-      if (!ACTIVITY_RE.test(input.activity))
-        return err(new NoemaError('input.invalid', 'activity is an activity id', { params: { path: '/activity' } }));
-      const image = Object.prototype.hasOwnProperty.call(WORKSPACE_IMAGES, input.image) ? WORKSPACE_IMAGES[input.image] : undefined;
-      if (!image)
-        return err(
-          new NoemaError('input.invalid', `no workspace image ${input.image} (${Object.keys(WORKSPACE_IMAGES).join(', ')})`, {
-            params: { path: '/image' },
-          }),
-        );
-      const why = workspaceFilesProblem(input.files ?? {}, input.cwd);
-      if (why) return err(new NoemaError('input.invalid', why, { params: { path: '/files' } }));
-      const test = input.activity === STREAM_TEST_ACTIVITY;
-      if (test && image.kind !== 'desktop')
-        return err(new NoemaError('input.invalid', 'the connection test opens a desktop', { params: { path: '/image' } }));
-      // one per learner: the same task gets its workspace back, another task replaces it (the connection test is apart)
-      for (const s of [...sessions.values()]) {
-        if (s.owner !== input.owner || s.status === 'closed') continue;
-        if ((s.activity === STREAM_TEST_ACTIVITY) !== test) continue;
-        if (s.activity === input.activity && s.image === image.id && s.closesAt > d.now()) {
-          const r = await s.ready;
-          if (!r.ok) return r;
-          return ok(stateOf(s));
-        }
-        await end(s, 'replaced');
-      }
-      if (sessions.size >= max)
-        return err(
-          new NoemaError('runner.busy', 'every workspace of the runner is taken: try again in a few minutes', {
-            retryable: true,
-            params: { retryAfterMs: 30_000 },
-          }),
-        );
-      const now = d.now();
-      const id = d.newId();
-      const cwd = input.cwd ?? '';
-      const desktop = image.kind === 'desktop';
-      // selkies needs the API's TURN server and the backend's stream network; kasmvnc goes over the WebSocket alone
-      const streams: StreamKind[] = desktop
-        ? [...(input.streams?.includes('selkies') && d.streamNetwork ? (['selkies'] as const) : []), 'kasmvnc']
-        : [];
-      const cap = Math.min(maxMs, test ? DESKTOP_LIM.testMs : maxMs, input.capMs && input.capMs > 0 ? input.capMs : maxMs);
-      let settle: (r: Result<void>) => void = () => undefined;
-      const s: Session = {
-        id,
-        owner: input.owner,
-        activity: input.activity,
-        image: image.id,
-        kind: image.kind,
-        streams,
-        cwd,
-        startedAt: now,
-        closesAt: now + cap,
-        lastActiveAt: now,
-        status: 'starting',
-        told: null,
-        term: null,
-        attaching: null,
-        scroll: new Uint8Array(0),
-        client: null,
-        size: { cols: 80, rows: 24 },
-        ready: new Promise(r => {
-          settle = r;
+  /** opens of one owner one after the other (review R6): a second open waits for the first instead of racing it */
+  const queues = new Map<string, Promise<unknown>>();
+  function serial<T>(owner: string, fn: () => Promise<T>): Promise<T> {
+    const run = (queues.get(owner) ?? Promise.resolve()).then(fn, fn);
+    const tail = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    queues.set(owner, tail);
+    void tail.then(() => {
+      if (queues.get(owner) === tail) queues.delete(owner);
+    });
+    return run;
+  }
+
+  async function openNow(input: OpenInput): AsyncResult<WorkspaceState> {
+    if (!OWNER_RE.test(input.owner))
+      return err(new NoemaError('input.invalid', 'owner is a sha256 in hex', { params: { path: '/owner' } }));
+    if (!ACTIVITY_RE.test(input.activity))
+      return err(new NoemaError('input.invalid', 'activity is an activity id', { params: { path: '/activity' } }));
+    const image = Object.prototype.hasOwnProperty.call(WORKSPACE_IMAGES, input.image) ? WORKSPACE_IMAGES[input.image] : undefined;
+    if (!image)
+      return err(
+        new NoemaError('input.invalid', `no workspace image ${input.image} (${Object.keys(WORKSPACE_IMAGES).join(', ')})`, {
+          params: { path: '/image' },
         }),
-        tunnels: new Set(),
-      };
-      sessions.set(id, s);
-      const spec: WorkspaceSpec = {
-        id,
-        image: d.imageOf(image),
-        files: { ...(input.files ?? {}), '.noema/bashrc': WORKSPACE_BASHRC },
-        env: desktop ? { NOEMA_CWD: cwd, NOEMA_STREAMERS: [...streams].reverse().join(' ') } : { NOEMA_CWD: cwd },
-        limits: { cpus: image.cpus, memoryMb: image.memoryMb, pids: image.pids, homeMb: image.homeMb },
-        deadlineAt: s.closesAt,
-        ...(desktop
-          ? {
-              command: DESKTOP_MAIN,
-              readyPath: DESKTOP_READY,
-              network: streams.includes('selkies') ? ('stream' as const) : ('none' as const),
-              shmMb: 256,
-            }
-          : {}),
-      };
-      const made = await d.workspaces.create(spec).catch((e: unknown) => err(NoemaError.from(e, 'sandbox.failed')));
-      if (!made.ok) {
-        sessions.delete(id);
-        s.status = 'closed';
-        settle(made);
-        const r = await d.workspaces.remove(id).catch((e: unknown) => err(NoemaError.from(e, 'sandbox.failed')));
-        if (!r.ok) report('remove', r.error);
-        return made;
+      );
+    const why = workspaceFilesProblem(input.files ?? {}, input.cwd);
+    if (why) return err(new NoemaError('input.invalid', why, { params: { path: '/files' } }));
+    const test = input.activity === STREAM_TEST_ACTIVITY;
+    if (test && image.kind !== 'desktop')
+      return err(new NoemaError('input.invalid', 'the connection test opens a desktop', { params: { path: '/image' } }));
+    // one per learner: the same task gets its workspace back, another task replaces it (the connection test is apart)
+    for (const s of [...sessions.values()]) {
+      if (s.owner !== input.owner || s.status === 'closed') continue;
+      if ((s.activity === STREAM_TEST_ACTIVITY) !== test) continue;
+      if (s.activity === input.activity && s.image === image.id && s.closesAt > d.now()) {
+        const r = await s.ready;
+        if (!r.ok) return r;
+        return ok(stateOf(s));
       }
-      if (s.status === 'closed') {
-        // closed while it started
-        settle(err(closedError(id)));
-        return err(closedError(id));
-      }
-      s.status = 'on';
-      s.lastActiveAt = d.now();
-      settle(OK_VOID);
-      return ok(stateOf(s));
-    },
+      await end(s, 'replaced');
+    }
+    // the test desktops are counted apart, at most a quarter of `max` of them (they are lighter and close within minutes)
+    const taken = [...sessions.values()].filter(s => (s.activity === STREAM_TEST_ACTIVITY) === test).length;
+    if (taken >= (test ? maxTests : max))
+      return err(
+        new NoemaError('runner.busy', 'every workspace of the runner is taken: try again in a few minutes', {
+          retryable: true,
+          params: { retryAfterMs: 30_000 },
+        }),
+      );
+    const now = d.now();
+    const id = d.newId();
+    const cwd = input.cwd ?? '';
+    const desktop = image.kind === 'desktop';
+    // selkies needs the API's TURN server and the backend's stream network; kasmvnc goes over the WebSocket alone
+    const streams: StreamKind[] = desktop
+      ? [...(input.streams?.includes('selkies') && d.streamNetwork ? (['selkies'] as const) : []), 'kasmvnc']
+      : [];
+    const cap = Math.min(maxMs, test ? DESKTOP_LIM.testMs : maxMs, input.capMs && input.capMs > 0 ? input.capMs : maxMs);
+    const limits = test
+      ? { cpus: DESKTOP_LIM.testCpus, memoryMb: DESKTOP_LIM.testMemoryMb, pids: image.pids, homeMb: DESKTOP_LIM.testHomeMb }
+      : { cpus: image.cpus, memoryMb: image.memoryMb, pids: image.pids, homeMb: image.homeMb };
+    let settle: (r: Result<void>) => void = () => undefined;
+    const s: Session = {
+      id,
+      owner: input.owner,
+      activity: input.activity,
+      image: image.id,
+      kind: image.kind,
+      streams,
+      cwd,
+      startedAt: now,
+      closesAt: now + cap,
+      lastActiveAt: now,
+      status: 'starting',
+      told: null,
+      term: null,
+      attaching: null,
+      scroll: [],
+      scrollLen: 0,
+      paused: false,
+      streamed: false,
+      client: null,
+      size: { cols: 80, rows: 24 },
+      ready: new Promise(r => {
+        settle = r;
+      }),
+      tunnels: new Set(),
+    };
+    sessions.set(id, s);
+    const spec: WorkspaceSpec = {
+      id,
+      image: d.imageOf(image),
+      files: { ...(input.files ?? {}), '.noema/bashrc': WORKSPACE_BASHRC },
+      env: desktop ? { NOEMA_CWD: cwd, NOEMA_STREAMERS: [...streams].reverse().join(' ') } : { NOEMA_CWD: cwd },
+      limits,
+      deadlineAt: s.closesAt,
+      ...(desktop
+        ? {
+            command: DESKTOP_MAIN,
+            readyPath: DESKTOP_READY,
+            network: streams.includes('selkies') ? ('stream' as const) : ('none' as const),
+            shmMb: 256,
+          }
+        : {}),
+    };
+    const made = await d.workspaces.create(spec).catch((e: unknown) => err(NoemaError.from(e, 'sandbox.failed')));
+    if (!made.ok) {
+      sessions.delete(id);
+      s.status = 'closed';
+      settle(made);
+      const r = await d.workspaces.remove(id).catch((e: unknown) => err(NoemaError.from(e, 'sandbox.failed')));
+      if (!r.ok) report('remove', r.error);
+      return made;
+    }
+    if (s.status === 'closed') {
+      // closed while it started (replaced, closed, the runner stopping): end() removed it before it existed, so it goes now
+      settle(err(closedError(id)));
+      const r = await d.workspaces.remove(id).catch((e: unknown) => err(NoemaError.from(e, 'sandbox.failed')));
+      if (!r.ok) report('remove', r.error);
+      return err(closedError(id));
+    }
+    s.status = 'on';
+    s.lastActiveAt = d.now();
+    settle(OK_VOID);
+    return ok(stateOf(s));
+  }
+
+  return {
+    open: input => serial(input.owner, () => openNow(input)),
 
     state(id, owner) {
       const s = mine(id, owner);
@@ -372,6 +450,7 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
       }
       const inner = t.value;
       s.tunnels.add(inner);
+      s.streamed = true;
       s.lastActiveAt = d.now();
       let touched = d.now();
       inner.onEnd(() => {
@@ -386,13 +465,22 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
             touched = now;
             s.lastActiveAt = now;
           }
-          inner.write(b);
+          return inner.write(b);
         },
         onData: l => {
           inner.onData(l);
         },
         onEnd: l => {
           inner.onEnd(l);
+        },
+        onDrain: l => {
+          inner.onDrain(l);
+        },
+        pause: () => {
+          inner.pause();
+        },
+        resume: () => {
+          inner.resume();
         },
         close: () => {
           inner.close();
@@ -410,6 +498,11 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
       if (s.client && s.client !== client) s.client.close(4001, 'replaced');
       s.client = client;
       s.told = null;
+      // the shell waited for the browser that is gone: it prints again (to this one)
+      unpause(s);
+      client.onDrain(() => {
+        if (s.client === client) unpause(s);
+      });
       const had = !!s.term;
       const t = await shell(s);
       if (!t.ok) {
@@ -419,7 +512,7 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
       }
       if (had) {
         // the same shell after a reconnect: what it printed lately, then its size again
-        if (s.scroll.length) client.sendBytes(s.scroll);
+        if (s.scrollLen) client.sendBytes(scrollback(s));
         t.value.resize(s.size.cols, s.size.rows);
       }
       tell(s);
@@ -442,7 +535,10 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
           }
         },
         gone() {
-          if (s.client === client) s.client = null;
+          if (s.client !== client) return;
+          s.client = null;
+          // nobody to wait for: what the shell prints goes to the scrollback only
+          unpause(s);
         },
       };
       return ok(sink);
@@ -460,16 +556,24 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
         }
         // a desktop with a stream open is in use (its input may go over WebRTC, which the runner does not see)
         if (s.tunnels.size) s.lastActiveAt = now;
+        // the test of the connection is over once its streams have gone (review R11)
+        else if (s.activity === STREAM_TEST_ACTIVITY && s.streamed && now >= s.lastActiveAt + DESKTOP_LIM.testGraceMs) {
+          await end(s, 'closed');
+          n++;
+          continue;
+        }
         if (now >= s.lastActiveAt + idleMs) {
           await end(s, 'idle');
           n++;
         } else tell(s);
       }
-      // what a runner that died left behind (its sessions were in its memory)
+      // what a runner that stopped left behind (review R2): its sessions were in its memory, nobody can reach those
+      // workspaces any more and they would count against no limit, so they go at once, whatever their deadline (one
+      // runner per backend: docs/adr/072; a session of this runner is in `sessions` from before its sandbox is made)
       const all = await d.workspaces.list();
       if (!all.ok) return all;
       for (const w of all.value)
-        if (!sessions.has(w.id) && w.deadlineAt + 60_000 < now) {
+        if (!sessions.has(w.id)) {
           const r = await d.workspaces.remove(w.id);
           if (!r.ok) report('remove', r.error);
           n++;

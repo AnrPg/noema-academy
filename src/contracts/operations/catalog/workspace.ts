@@ -62,7 +62,7 @@ export const WORKSPACE_OPERATIONS: readonly OperationDescriptor[] = [
     context: 'C13',
     summary: 'Open the learner’s terminal workspace for a tool task (or get the open one back) and a one-time ticket for its terminal.',
     description:
-      'One workspace per learner: the same activity gets its workspace back, another activity closes the first. It is a small Linux machine on the server runner under gVisor with no network, its home holding the task’s files; it closes after 15 minutes without typing and after 2 hours at most. The answer carries a ticket for the terminal’s WebSocket (path): bound to the person and the workspace, good for 30 seconds, taken once; open again to reconnect. With workspaceId, only that workspace is reconnected: one that has closed answers workspace.closed. At most 10 new workspaces in 10 minutes and 30 tickets a minute per person. No runner configured or none answering: runner.unavailable.',
+      'One workspace per learner: the same activity gets its workspace back, another activity closes the first. A task of a published pack names it (publisher, subject): the server reads the task from the published pack and opens the image, files and folder the pack names, not those sent; a task that is not there, or not a workspace task, is refused (input.constraint, rule workspace.published). A local pack’s task cannot be checked: it may open a terminal workspace, and a desktop only where the deployment allows it (NOEMA_RUNNER_DESKTOPS=all; by default a desktop needs a published task). It is a small Linux machine on the server runner under gVisor with no network, its home holding the task’s files; it closes after 15 minutes without typing and after 2 hours at most. The answer carries a ticket for the terminal’s WebSocket (path): bound to the person and the workspace, good for 30 seconds, taken once; open again to reconnect. With workspaceId, only that workspace is reconnected: one that has closed answers workspace.closed. At most 10 new workspaces in 10 minutes and 30 tickets a minute per person. No runner configured or none answering: runner.unavailable.',
     audiences: ['learner'],
     scope: 'code:write',
     runs: 'server',
@@ -70,6 +70,11 @@ export const WORKSPACE_OPERATIONS: readonly OperationDescriptor[] = [
     input: obj(
       {
         activityId: str({ pattern: '^[a-z0-9][a-z0-9-]{1,60}$' }),
+        publisher: str({
+          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+          description: 'the published pack the task comes from (its publisher), with subject',
+        }),
+        subject: str({ pattern: '^[a-z0-9][a-z0-9-]{1,60}$', description: 'the published pack’s id, with publisher' }),
         kind: oneOf(['terminal', 'desktop'], {
           description: 'when given, the image must be of this kind (desktop: default image desktop)',
         }),
@@ -109,7 +114,15 @@ export const WORKSPACE_OPERATIONS: readonly OperationDescriptor[] = [
       },
       ['workspace', 'workspaceId', 'reused'],
     ),
-    errors: ['input.invalid', 'rate.limited', 'runner.unavailable', 'runner.busy', 'sandbox.failed', 'workspace.closed'],
+    errors: [
+      'input.invalid',
+      'input.constraint',
+      'rate.limited',
+      'runner.unavailable',
+      'runner.busy',
+      'sandbox.failed',
+      'workspace.closed',
+    ],
     emits: ['WorkspaceOpened'],
     idempotent: false,
     timeoutMs: 120_000,
@@ -214,14 +227,14 @@ export const WORKSPACE_OPERATIONS: readonly OperationDescriptor[] = [
   command({
     name: 'code.stream_ice',
     context: 'C13',
-    summary: 'The ICE servers of a desktop’s WebRTC stream (Selkies): our TURN server with credentials good for 10 minutes.',
+    summary: 'The ICE servers of a desktop’s WebRTC stream (Selkies): our TURN server with credentials good while the desktop is open.',
     description:
-      'TURN credentials of the TURN REST scheme (username "<expiry>:<label>", password an HMAC of the TURN server’s secret), labelled with no person’s id, good for 10 minutes; ask again for a new connection. iceTransportPolicy is relay: the browser reaches the desktop only through the TURN server. Without a TURN server the list is empty (and no desktop offers selkies). Counts against the 30 tickets a minute.',
+      'For the person’s own open desktop that offers selkies (workspaceId; else workspace.closed or input.invalid). TURN credentials of the TURN REST scheme (username "<expiry>:<label>", password an HMAC of the TURN server’s secret), labelled with no person’s id, good until the desktop closes and 10 minutes more, so that the TURN server keeps relaying while the stream lasts; the same desktop gets the same username every time. iceTransportPolicy is relay: the browser reaches the desktop only through the TURN server. Without a TURN server the list is empty (and no desktop offers selkies). Counts against the 30 tickets a minute.',
     audiences: ['learner'],
     scope: 'code:write',
     runs: 'server',
     mcp: false,
-    input: obj({}),
+    input: obj({ workspaceId: str({ pattern: WORKSPACE_ID_RE.source, description: 'the desktop the stream is of' }) }, ['workspaceId']),
     output: obj(
       {
         iceServers: arr(iceServer),
@@ -230,7 +243,7 @@ export const WORKSPACE_OPERATIONS: readonly OperationDescriptor[] = [
       },
       ['iceServers', 'iceTransportPolicy', 'expiresAt'],
     ),
-    errors: ['rate.limited'],
+    errors: ['input.invalid', 'rate.limited', 'runner.unavailable', 'workspace.closed'],
     emits: ['TurnCredentialsIssued'],
     idempotent: false,
     timeoutMs: 10_000,
@@ -238,17 +251,17 @@ export const WORKSPACE_OPERATIONS: readonly OperationDescriptor[] = [
       {
         title: 'TURN over UDP and over TLS on 443',
         audience: 'learner',
-        input: {},
+        input: { workspaceId: desktopSample.id },
         output: {
           iceServers: [
             {
               urls: ['turn:turn.example.org:3478?transport=udp', 'turns:turn.example.org:443?transport=tcp'],
-              username: '1798100600:b0123456789abcdef',
+              username: '1798107800:b0123456789abcdef',
               credential: 'c2FtcGxlLW9ubHk=',
             },
           ],
           iceTransportPolicy: 'relay',
-          expiresAt: 1798100600000,
+          expiresAt: 1798107800000,
         },
       },
     ],
@@ -272,7 +285,7 @@ export const WORKSPACE_OPERATIONS: readonly OperationDescriptor[] = [
       'workspaceId',
       'streams',
     ]),
-    errors: ['input.invalid', 'rate.limited', 'runner.unavailable', 'runner.busy', 'sandbox.failed'],
+    errors: ['input.invalid', 'input.constraint', 'rate.limited', 'runner.unavailable', 'runner.busy', 'sandbox.failed'],
     emits: ['WorkspaceOpened', 'StreamTicketIssued'],
     idempotent: false,
     timeoutMs: 120_000,

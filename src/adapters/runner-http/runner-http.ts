@@ -2,7 +2,8 @@
  * The CodeRunner port over HTTP (docs/adr/072): the API's way to the runner service (noema runner) inside the cluster.
  * POST <NOEMA_RUNNER_URL>/v1/run with the job as JSON, signed (Noema-Runner-Signature, signature.ts). The runner answers
  * { result } or RFC 9457 problem details, turned back into the NoemaError they carry. A runner that does not answer (no
- * connection, no answer in time, a 5xx without problem details) is runner.unavailable, retryable.
+ * connection, no answer in time, a 5xx without problem details) is runner.unavailable, retryable. NOEMA_RUNNER_URL is an
+ * origin only (runnerOrigin).
  */
 import { NoemaError } from '../../kernel/errors.ts';
 import { fromProblem } from '../../kernel/failure.ts';
@@ -23,8 +24,37 @@ export interface RunnerHttpOptions {
 
 export const RUN_PATH = '/v1/run';
 
+/**
+ * NOEMA_RUNNER_URL is the runner's origin, http(s)://host[:port], with no path, query or credentials (review R26): the
+ * signature is over the path the runner sees, and the runner's routes have no prefix, so a URL with a path could never work
+ * (its REST calls would miss every route). Refused when the adapter is made, so a deployment says so at start.
+ * → the origin without a trailing slash
+ */
+export function runnerOrigin(url: string): string {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    throw new NoemaError('input.invalid', 'NOEMA_RUNNER_URL is not a URL', { params: { path: 'NOEMA_RUNNER_URL' } });
+  }
+  if (
+    (u.protocol !== 'http:' && u.protocol !== 'https:') ||
+    u.pathname.replace(/\/+$/, '') !== '' ||
+    u.search ||
+    u.hash ||
+    u.username ||
+    u.password
+  )
+    throw new NoemaError(
+      'input.invalid',
+      'NOEMA_RUNNER_URL must be the runner’s origin (http://host:port), with no path, query or credentials',
+      { params: { path: 'NOEMA_RUNNER_URL' } },
+    );
+  return u.origin;
+}
+
 export function runnerHttp(o: RunnerHttpOptions): CodeRunner {
-  const base = o.url.replace(/\/+$/, '');
+  const base = runnerOrigin(o.url);
   const f = o.fetch ?? ((u: string, init: RequestInit) => fetch(u, init));
   const timeout = o.timeoutMs ?? RUN_LIMITS_MAX.compileMs + RUN_LIMITS_MAX.wallMs + 60_000;
   const unavailable = (job: RunJob, why: string, cause?: unknown): NoemaError =>

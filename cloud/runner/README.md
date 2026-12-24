@@ -198,3 +198,56 @@ open. Selkies' WebRTC media needs the TURN server of `k8s/components/turn/`:
 
 With Docker (local), `NOEMA_RUNNER_DOCKER_DESKTOP_NETWORK` names an internal network (`docker network create --internal …`)
 that the TURN server is on too; desktops on it can reach each other's UDP 6901 and 59000, so use it for development only.
+
+## After the first review of phase 4 (added 2026-12-24)
+
+docs/adr/072 "Who may open what, TURN, the namespace and the supply chain" records the decisions; here is what they ask
+of whoever deploys.
+
+- **Which desktops the API opens** (review R7): `NOEMA_RUNNER_DESKTOPS` on the API is `published` (the default: a
+  `desktop@1` task of a published pack only, its image, files and folder read from the pack, never from the device),
+  `all` (a person's own local tasks too, for development) or `off` (no desktops, and no Test my connection either). A
+  person opens at most 6 desktops an hour. A terminal or desktop task of a published pack is opened as the pack names it:
+  the device sends the pack's publisher and subject, and the API reads the task from the published packs.
+- **TURN credentials** (review R4, R8): `stream_ice` names the desktop (`workspaceId`); the API mints a credential only
+  for an open Selkies desktop of the person who asks, with one username per desktop, good until the desktop closes plus
+  10 minutes (at most 2 h 10 min). This replaces the 10 minutes of "Streamed programs" above.
+- **The TURN server's limits** (review R9): `configmap.yaml` sets `user-quota`, `total-quota`, `max-bps`,
+  `bps-capacity`, `no-tcp-relay` and `max-allocate-lifetime` (the arithmetic is in its comment). coturn's
+  `allowed-peer-ip` and `denied-peer-ip` are server-wide, with no list per user: it cannot bind a username to one
+  desktop's address. The narrowest peer range is therefore the desktops' own: where the CNI gives a namespace its own IP
+  pool (Calico's IPPool with a namespace selector, Cilium's multi-pool IPAM), give the runner's namespace one and set
+  `allowed-peer-ip` to it; otherwise the cluster's pod CIDR, which the NetworkPolicies narrow to UDP 59000 of the
+  stream-labelled pods. The accepted rest: a person with a live credential can send UDP to another desktop's port 59000,
+  which Selkies answers only for its own WebRTC session. For metrics, coturn's `prometheus` option can be added to the
+  ConfigMap with a NetworkPolicy for the scraper.
+- **The TURN secret** (review R17): the Secret `noema-turn` is mounted as a file; the init container runs `render.sh`
+  (from the ConfigMap), which refuses a secret shorter than 32 characters or with characters other than letters, digits,
+  `+`, `/`, `=`, `_`, `.` and `-`, and writes coturn's configuration with the secret into a memory volume, mode 0600. coturn's
+  command line is `turnserver -c /run/coturn/turnserver.conf`: the secret is in no process list and no environment.
+- **Its own namespace** (review R10): add `../../components/own-namespace` to the overlay (the cluster example does) and
+  give the overlay its `namespace:` (the gitops repository's name, e.g. `tenant-m4-runs`). The Namespace carries Pod
+  Security Admission "restricted" (enforce, warn, audit): the cluster must run the PodSecurity admission plugin (every
+  Kubernetes since 1.25 does) and no policy engine that exempts the namespace. Patch the component's `tenant-m4` to the
+  API's namespace; the API then sets `NOEMA_RUNNER_URL=http://noema-runner.<runner namespace>.svc:8080` and its egress
+  policy allows that port. User namespaces (`hostUsers: false`) are not set: gVisor already gives every sandbox a kernel
+  of its own, and not every cluster has the feature.
+- **The quota** (review R13): `components/quota` is sized for the defaults (8 runs, 20 workspaces or desktops, the runner
+  and coturn); its kustomization's comment shows the sum. A quota exceeded is `runner.busy` (retryable) for the learner.
+  Lower `NOEMA_RUNNER_MAX_WORKSPACES` and `NOEMA_RUNNER_MAX_RUNS` before the quota.
+- **Owner keys** (review R15): with `NOEMA_RUNNER_SECRET` set (at least its minimum length) the API keys workspace owners
+  with an HMAC under a key derived from it; workspaces opened before an upgrade belong to nobody afterwards and close at
+  their time limit.
+- **The supply chain** (review R16): every action in `.github/workflows/` is pinned by its commit SHA, the version in a
+  comment; update a pin and its comment together. gVisor is pinned by release
+  date and the SHA-512 of `runsc` and `containerd-shim-runsc-v1` per architecture in `image.yml`, `runner-k3d.yml` and
+  `tools/runner_k3d.sh`; `tools/runner_gvisor_pin.sh <release>` checks a new release's archives against the `.deb` of
+  gVisor's signed apt repository (its key's fingerprint is pinned in the script) and prints the hashes to paste. A `v*`
+  tag pushes each image as `<VERSION>-<tag>` too, which is never pushed again: the gitops repository pins that tag (or
+  the digest) and sets `NOEMA_RUNNER_IMAGE_TAG` on the runner to it. The images' apt and apk packages follow their base
+  image's release and are not pinned one by one.
+- **The desktop in CI** (review R3): `image.yml` builds, tests (`tools/runner_images_test.sh desktop`: the ready file, the
+  RFB greeting through KasmVNC's WebSocket, Selkies' port, the user, the read-only root, no network) and pushes
+  `images/desktop/` with the other images; `tools/runner_k3d.sh` and `tests/runner_k3d.js` open a desktop on k3d with
+  the TURN component under Pod Security "restricted"; `tests/runner_desktop.js` checks the TURN limits against a real
+  coturn (another person's username refused, an expired one refused, the loopback and TCP relays refused, the quota).

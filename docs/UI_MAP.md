@@ -389,6 +389,7 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 | Full screen | The picture alone, with **Exit full screen** |
 | Overlays | Starting the workspace; Trying a compatible stream…; Connection lost (it reconnects by itself, or **Reconnect now**); closed, and why, with **Start a new workspace**; could not connect with **Try again** and **Stream settings** |
 | Phone (under 700 px) | View only: a banner "View only on a phone…" and a **View only** chip on the picture; no input reaches the program |
+| Tablet (a touch screen from 700 px; review R21) | View only at first: a banner "View only on a touch screen…" and the chip; ⋮ › **Use anyway** lets the keyboard and taps through, ⋮ › **Back to view only** stops them. A phone is a touch screen (no hover, a coarse pointer) under 700 px; a computer's window of any width is not view only |
 | Check | **Check my work** in the footer: each condition ✓/✗, **Back to the program** |
 
 `tests/stream_frame.js` checks it at 320 px and on desktop, and Settings › Advanced.

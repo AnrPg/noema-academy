@@ -13,7 +13,7 @@ import * as codeSandbox from '../runtimes/code/sandbox.ts';
 import * as codeSqlPlan from '../runtimes/code/sqlplan.ts';
 import * as codeServer from '../runtimes/code/server.ts';
 import * as codeServerLine from '../runtimes/code/server-line.ts';
-import * as deviceCodeServer from '../composition/code-server.ts';
+import * as deviceCodeServer from '../adapters/device/code-server.ts';
 import * as runContracts from '../contracts/code-runner.ts';
 import * as pyRunner from '../runtimes/py-module/runner.ts';
 import { lazyToolTask, toolsLoader, toolsUrlNextTo } from './tools-door.ts';
@@ -24,7 +24,7 @@ import { lazyToolTask, toolsLoader, toolsUrlNextTo } from './tools-door.ts';
 const loadTools = toolsLoader(
   toolsUrlNextTo(((globalThis as { document?: Document }).document?.currentScript as HTMLScriptElement | null | undefined)?.src),
 );
-/** code@1 gets the device's code.run_server for its server languages (src/composition/code-server.ts; docs/INTERACTIVE_CODE.md
+/** code@1 gets the device's code.run_server for its server languages (src/adapters/device/code-server.ts; docs/INTERACTIVE_CODE.md
     "The server runner: the screens"): the host the core made, with runServer and the device's connection added */
 const withRunServer = (p: RuntimePlugin): RuntimePlugin =>
   Object.freeze({
@@ -52,7 +52,7 @@ export const RUNTIMES_SHARED = {
   'src/runtimes/code/sqlplan.ts': codeSqlPlan,
   'src/runtimes/code/server.ts': codeServer,
   'src/runtimes/code/server-line.ts': codeServerLine,
-  'src/composition/code-server.ts': deviceCodeServer,
+  'src/adapters/device/code-server.ts': deviceCodeServer,
   'src/contracts/code-runner.ts': runContracts,
   'src/runtimes/py-module/runner.ts': pyRunner,
 };

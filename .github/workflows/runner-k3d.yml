@@ -31,20 +31,26 @@ jobs:
       matrix:
         runtime: [runc, gvisor]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       # the runner's TypeScript runs as it is (type stripping) in tests/runner_k3d.js; no npm package is needed on the host
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with: { node-version: '22' }
       # tools/runner_images_test.sh tests the run images under gVisor before they go into the cluster (the same dated
       # release as image.yml; tools/runner_k3d.sh takes it again for the node with NOEMA_K3D_GVISOR=1)
       - name: gVisor
+        # GVISOR_SHA512_*: pinned here, not read from the server the archive comes from (review R16); its runsc was checked
+        # against the runsc of gVisor's apt repository, whose InRelease is signed by key 6F1DF85E3A71C24918E727D56FC6D554E32BD943
+        # (tools/runner_gvisor_pin.sh does both when GVISOR_RELEASE moves, and prints these lines)
         env:
           GVISOR_RELEASE: '20261223'
+          GVISOR_SHA512_X86_64: 43e83acfca44dbabf59ba62c65aff363e1cea217b224b9a6994d9f608d736ad86f256e3091b2d3ae62ff79771d20793030554587e4295fc53b00429ade794b94
+          GVISOR_SHA512_AARCH64: 61475bae831ca4b7296965fb228d5efad5ac0eca235ba9b9cc43fb127330e4d18731c324f15d400b89c522e7ba1ad929a1199dabc142d98c808e60254a8141b8
         run: |
           arch=$(uname -m)
+          case "$arch" in x86_64) want=$GVISOR_SHA512_X86_64 ;; aarch64) want=$GVISOR_SHA512_AARCH64 ;; *) echo "no pinned gVisor for $arch"; exit 1 ;; esac
           url="https://storage.googleapis.com/gvisor/releases/release/${GVISOR_RELEASE}/${arch}"
-          curl -fsSLO "${url}/gvisor.tar.bz2" -O "${url}/gvisor.tar.bz2.sha512"
-          sha512sum -c gvisor.tar.bz2.sha512
+          curl -fsSLO "${url}/gvisor.tar.bz2"
+          echo "${want}  gvisor.tar.bz2" | sha512sum -c
           tar xjf gvisor.tar.bz2 runsc
           sudo install -m 0755 runsc /usr/local/bin/runsc
           sudo /usr/local/bin/runsc install

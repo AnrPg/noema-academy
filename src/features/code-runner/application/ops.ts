@@ -1,7 +1,8 @@
 /**
  * code.run_server on the API (docs/adr/072): a learner's program in a language the browser cannot run, run by the server
  * runner. The API never talks to Docker or Kubernetes: it checks the job (checkJob, the same check the runner makes), keeps
- * each person to their rate (30 runs in 10 minutes, `limiter`) and two runs at a time, and calls the runner through the
+ * each person to two runs at a time and to their rate (30 runs in 10 minutes, `limiter`; checked in that order, so a run
+ * refused for the first does not count against the second), and calls the runner through the
  * CodeRunner port (src/adapters/runner-http/, signed). No runner configured (NOEMA_RUNNER_URL unset) or none answering:
  * runner.unavailable, which the learner reads in their language.
  * One event, CodeRanOnServer (the language, how it ended and how long it took: never the code or its output).
@@ -68,16 +69,7 @@ export function handleCodeRunOperations(bus: OperationBus, d: CodeRunOpsDeps): v
           },
         ),
       );
-    if (d.limiter) {
-      const r = await d.limiter.take(`code_run:${person}`);
-      if (!r.allowed)
-        return err(
-          new NoemaError('rate.limited', `too many runs: try again in ${String(r.resetSec)} s`, {
-            retryable: true,
-            params: { retryAfterMs: r.resetSec * 1000 },
-          }),
-        );
-    }
+    // the cheap check first: a run refused for two at a time does not use up one of the 30 (review R18)
     if ((running.get(person) ?? 0) >= most)
       return err(
         new NoemaError('rate.limited', 'runs of yours are still running: wait for them', {
@@ -85,14 +77,28 @@ export function handleCodeRunOperations(bus: OperationBus, d: CodeRunOpsDeps): v
           params: { retryAfterMs: 3000 },
         }),
       );
+    // the place is held while the rate is asked (an await), so two calls at once cannot both pass the check above
     running.set(person, (running.get(person) ?? 0) + 1);
-    let answer;
-    try {
-      answer = await d.runner.run(job);
-    } finally {
+    const free = (): void => {
       const n = (running.get(person) ?? 1) - 1;
       if (n > 0) running.set(person, n);
       else running.delete(person);
+    };
+    let answer;
+    try {
+      if (d.limiter) {
+        const r = await d.limiter.take(`code_run:${person}`);
+        if (!r.allowed)
+          return err(
+            new NoemaError('rate.limited', `too many runs: try again in ${String(r.resetSec)} s`, {
+              retryable: true,
+              params: { retryAfterMs: r.resetSec * 1000 },
+            }),
+          );
+      }
+      answer = await d.runner.run(job);
+    } finally {
+      free();
     }
     if (!answer.ok) return answer;
     const r = answer.value;

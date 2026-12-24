@@ -111,7 +111,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/library/philo.md` | 41,174 | 10,293 | when the agent reads it (skill references/, connector guide) | 469 | 124 |  |
 | `docs/library/rhetoric.md` | 40,029 | 10,007 | when the agent reads it (skill references/, connector guide) | 284 | 104 |  |
 | `docs/library/simkit.md` | 39,487 | 9,871 | when the agent reads it (skill references/, connector guide) | 341 | 130 |  |
-| `docs/INTERACTIVE_CODE.md` | 38,368 | 9,592 | when the agent reads it (skill references/, connector guide) | 276 | 173 |  |
+| `docs/INTERACTIVE_CODE.md` | 38,479 | 9,619 | when the agent reads it (skill references/, connector guide) | 277 | 174 |  |
 | `docs/library/craft.md` | 35,373 | 8,843 | when the agent reads it (skill references/, connector guide) | 349 | 99 |  |
 | `docs/library/anatomy.md` | 34,088 | 8,522 | when the agent reads it (skill references/, connector guide) | 443 | 123 |  |
 | `docs/INTERACTIVE_ENGINES.md` | 33,914 | 8,478 | when the agent reads it (skill references/, connector guide) | 258 | 95 |  |
@@ -155,10 +155,10 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `tools/lang_sources/AGENT_BRIEF.md` | 6,492 | 1,623 | when the agent reads it (skill references/, connector guide) | 40 | 29 |  |
 | `src/connector/prompts.ts` | 9,623 | 2,405 | when the learner picks the prompt | 46 | 35 |  |
 | `docs/ARCHITECTURE.md` | 81,019 | 20,254 | not shipped to agents (repository docs) | 476 | 215 |  |
-| `docs/i18n.md` | 62,879 | 15,719 | not shipped to agents (repository docs) | 438 | 260 |  |
-| `docs/UI_MAP.md` | 46,612 | 11,653 | not shipped to agents (repository docs) | 357 | 148 |  |
+| `docs/i18n.md` | 63,200 | 15,800 | not shipped to agents (repository docs) | 440 | 261 |  |
+| `docs/UI_MAP.md` | 46,952 | 11,738 | not shipped to agents (repository docs) | 359 | 150 |  |
 | `docs/ANSWER_LEAKS.md` | 46,040 | 11,510 | not shipped to agents (repository docs) | 236 | 138 |  |
-| `docs/TOOL_TASKS.md` | 40,916 | 10,229 | not shipped to agents (repository docs) | 300 | 162 |  |
+| `docs/TOOL_TASKS.md` | 42,566 | 10,641 | not shipped to agents (repository docs) | 308 | 167 |  |
 | `docs/CLAUDE_CONNECTOR.md` | 32,763 | 8,190 | not shipped to agents (repository docs) | 183 | 94 |  |
 | `docs/TECH_DEBT.md` | 27,289 | 6,822 | not shipped to agents (repository docs) | 158 | 103 |  |
 | `docs/API_SERVER.md` | 25,913 | 6,478 | not shipped to agents (repository docs) | 152 | 88 |  |
