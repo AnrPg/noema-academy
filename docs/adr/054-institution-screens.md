@@ -178,3 +178,19 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
   only and Settings are under the ⋮.
 - The kit has an ⓘ (`instTip`: a detail shown below its words on a press) and a ⋮ menu (`instMenu`: Escape, a choice or
   leaving it closes it and gives the focus back to its button) for every area.
+
+### The owner's chosen designs: tutoring
+
+- Your clients is a list of cards: each client's money owed (or "in credit"), next lesson and lessons left in their
+  packages. The next lessons come from one `tutor.list_bookings` read of the coming 61 days; the balances from
+  `tutor.get_balance` per client, six at a time, each card drawn as its balance arrives, until the server lists the
+  clients with their balance. "Add a client" opens the form above the list; the calendar and the weekly hours are under
+  the page's ⋮.
+- A client's page has a summary strip (next lesson, owed or credit per currency, lessons left; a tile out of nothing is
+  left out) and the tabs Lessons, Money, Notes (the tutor's only) and Reports, `?tab=` opening one; the ledger, a new
+  report and the calendar file are under the page's ⋮. The Money tab's Payment received and Charge open the ledger's
+  form of that kind (`?new=`).
+- The calendar is a week grid of seven columns when the page is at least 700 px wide (a container query), and a row of
+  days with one day below on a narrower page; a lesson pressed in the grid shows under it with Move and Cancel, a free
+  time pressed opens the booking form with its time; Book a lesson, the weekly hours and the calendar file are under the
+  page's ⋮.
