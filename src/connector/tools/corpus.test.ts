@@ -25,7 +25,7 @@ import type { Tool, ToolContext } from '../tool.ts';
 import { TOOLS } from './index.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const ENGINE_FILES = ['llm', 'curjobs', 'curshare', 'imglib', 'langcore', 'curimport', 'sourceplan'];
+const ENGINE_FILES = ['llm', 'imglib', 'langcore'];
 let engine: EngineApi | null = null;
 const theEngine = (): EngineApi =>
   (engine ??= engineFrom(

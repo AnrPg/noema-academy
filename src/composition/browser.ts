@@ -45,7 +45,7 @@ import { buildJobRegistry } from './jobs.ts';
 import { browserLearning, learningBridge } from './learning.ts';
 import { LEARNER_PIECE, LEARNER_PIECE_KEY, learnerLoopBridge } from './learner-door.ts';
 import type { LearnerPiece } from './learner-loop.ts';
-import { legacyCurriculum, ROADMAP_EVENTS, roadmapsSurface } from './roadmaps.ts';
+import { registerRoadmapServices, ROADMAP_CURRICULUM, ROADMAP_EVENTS, ROADMAP_SERVICES, roadmapsSurface } from './roadmaps.ts';
 import { bridgesBridge } from './bridges.ts';
 import { mtBridge } from './translation.ts';
 import { VIEWER_PIECE, VIEWER_PIECE_KEY, viewerBridge } from './viewer-door.ts';
@@ -105,15 +105,11 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   ...STUDY_BRIDGE,
   // the sync loop, the settings, the lease ("in use on another device"): engine/cloud.js, engine/loader.js, the account page
   syncBridge,
-  // the Roadmaps domain (graph, tasks, claims, inbox, levels, restructuring) and its services: the Roadmap builder
-  // (NoemaCore.roadmaps.curriculum, window.NoemaCurriculum), curjobs.js, curshare.js, curimport.js, sourceplan.js, curmap.js
+  // the Roadmaps domain (graph, tasks, claims, inbox, levels, restructuring), the Roadmap builder (NoemaCore.roadmaps.curriculum,
+  // window.NoemaCurriculum) and its services (jobs, sharing, import, From your sources): curmap.js, src/composition/roadmaps-ui.ts
   {
     name: 'roadmaps',
-    build: r =>
-      roadmapsSurface(
-        r.get(ROADMAP_EVENTS),
-        legacyCurriculum(() => globalThis, r.get(CLOCK)),
-      ),
+    build: r => roadmapsSurface(r.get(ROADMAP_EVENTS), r.get(ROADMAP_CURRICULUM), r.get(ROADMAP_SERVICES)),
   },
   // 文A language help (src/features/bridges): the lookup and the service; its screens are NoemaShell.bridge (build/ui.js)
   bridgesBridge,
@@ -201,6 +197,7 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   c.register(STORAGE, () => browserStorage());
   c.register(CLOCK, () => systemClock());
   c.register(I18N, () => noemaI18n());
+  registerRoadmapServices(c, page);
   // the engine library (src/engines): the expression language, the catalogue and the manifests at once; every engine's code,
   // its Worker bundle and the schema kernel in build/engines.js, loaded the first time one is needed (src/engines/lazy.ts)
   c.register(ENGINES, () => createLazyEngines(enginesLoader(script)));
@@ -321,6 +318,10 @@ export function createAppContainer(
     when grep finds no caller left. */
 export const GLOBAL_ALIASES: readonly (readonly [global: string, path: readonly string[]])[] = [
   ['NoemaCurriculum', ['roadmaps', 'curriculum']], // the Roadmap builder, .Gen and .Edit (src/features/roadmaps/application)
+  ['NoemaCurJobs', ['roadmaps', 'jobs']], // the Roadmaps' services (src/features/roadmaps/application/roadmap-services.ts)
+  ['NoemaCurShare', ['roadmaps', 'share']],
+  ['NoemaCurImport', ['roadmaps', 'import']],
+  ['NoemaSourcePlan', ['roadmaps', 'sourcePlan']],
 ];
 function publishAliases(page: object, core: NoemaCoreBridge): void {
   for (const [name, path] of GLOBAL_ALIASES) {

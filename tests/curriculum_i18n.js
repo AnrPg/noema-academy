@@ -11,7 +11,6 @@ function boot(ui) {
   if (ui) w.NoemaI18n = { locale: ui, chain: t => [...new Set([t, t.split('-')[0], 'en'])], t: k => k, err: e => String(e?.message || e) };
   require('./roadmaps_core')(w);   // NoemaCore.roadmaps (build/roadmaps-node.cjs) and the I18n port's chain
   vm.createContext(w);
-  for (const f of ['engine/curjobs.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), w, { filename: f });
   return w;
 }
 const rec = () => ({ id: 'cabc123', format: 'noema.curriculum/v1', title: 'Transcription', goal: 'Transcription', language: 'en', edges: [{ from: 'a', to: 'b' }],

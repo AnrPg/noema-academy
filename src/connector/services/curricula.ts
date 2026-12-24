@@ -223,7 +223,7 @@ export async function attachToStep(
         .map(id => `${id} (“${c.nodes[id]?.title}”)`)
         .join(', ')}`,
     };
-  const no = CUR.Edit?.cannotAssign?.(c, n);
+  const no = CUR.Edit.cannotAssign(c, n);
   if (no) return { error: no };
   if (n.pack?.assigned && n.pack.id === sid) return { line: `📦 It already teaches the step “${n.title}” of “${c.title || c.goal}”.` };
   const chs = p.chapters ?? [];

@@ -1,4 +1,4 @@
-/* 📚 From your sources (engine/sourceplan.js, docs/FROM_SOURCES.md) — one way from a pile of material to a Roadmap or to one
+/* 📚 From your sources (src/features/roadmaps: domain/source-plan.ts, application/source-plan.ts; docs/FROM_SOURCES.md) — one way from a pile of material to a Roadmap or to one
    subject. Without a browser: the estimate (small → one subject, big → a Roadmap, a long PDF split by its outline or its pages),
    the checks of an AI answer (files that are not the learner's, files left out, pages outside a file, cycles), the pasted
    answer of the Claude app, the Roadmap as an import (files on their steps with their pages), the subject's brief.
@@ -27,7 +27,6 @@ const FX = (p => (p.translations.fr = { chapters: JSON.parse(fs.readFileSync(pat
 function unit() {
   console.log('— the plan, without a browser');
   const ctx = { window: {}, console }; ctx.globalThis = ctx; require('./roadmaps_core')(ctx); vm.createContext(ctx);
-  for (const f of ['engine/curimport.js', 'engine/sourceplan.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
   const P = ctx.window.NoemaSourcePlan;
   const doc = (p, pages, outline = []) => ({ path: p, name: p.split('/').pop(), size: pages * 40000, kind: 'pdf', paged: true, pages, outline, excerpt: '', file: { name: p.split('/').pop(), hint: p, size: pages * 40000 } });
   // small: two short PDFs → one subject
@@ -68,7 +67,6 @@ function unit() {
   ok(/confirmed this chapter plan for the subject “Molecular biology”/.test(brief) && /2\. Expression\n {3}From the material: notes\/2 Transcription\.pdf pp\. 1–30; notes\/10 Translation\.pdf/.test(brief), 'the subject: the chapter plan with each chapter’s pages is Claude’s brief');
   ok(/attach \(1 Replication\.pdf, 2 Transcription\.pdf, 10 Translation\.pdf\)/.test(P.courseMessage(plan, small)), 'the Claude app message names the files to attach');
   // 🔗 links between steps already on the map (noema_link_roadmap_steps): prepared steps may get a new prerequisite
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'engine/curjobs.js'), 'utf8'), ctx);
   const J = ctx.window.NoemaCurJobs;
   const mk = () => ({ id: 'cx', title: 'Patterns', stage: 'done', paths: { minimal: [], deep: ['queues', 'principles', 'resilience', 'vendors'] },
     nodes: { queues: { id: 'queues', title: 'Messaging fundamentals' }, principles: { id: 'principles', title: 'Architecture principles' },
@@ -240,8 +238,8 @@ c.save()`, path.join(TF, 'dna-replication.pdf')]);
     await p.screenshot({ path: SHOTS + '/src2_app.png', fullPage: true });
 
     console.log('— the connector: the learner’s Claude makes the Roadmap (noema_create_roadmap)');
-    const MCP = ['engine/llm.js', 'engine/curjobs.js', 'engine/curshare.js', 'engine/imglib.js', 'engine/langcore.js', 'engine/curimport.js', 'engine/sourceplan.js'];   // in tools/build.py CONNECTOR_ENGINE (the contracts, the engines and the content checks are ES modules the connector imports)
-    ok(MCP.every(f => fs.readFileSync(path.join(ROOT, 'src/connector/engine/sources.ts'), 'utf8').includes(`'${f}'`)), 'the connector bundles the From-your-sources code');
+    const MCP = ['features/roadmaps/application/source-plan.ts', 'features/roadmaps/application/import.ts', 'features/roadmaps/application/jobs.ts'];   // the connector imports the typed services (src/connector/engine/index.ts); engine/curriculum.js reads them by name
+    ok(MCP.every(f => fs.readFileSync(path.join(ROOT, 'src/connector/engine/index.ts'), 'utf8').includes(`/${f}'`)), 'the connector bundles the From-your-sources code');
     const handler = await connectorHandler(ROOT, { config: { siteUrl: BASE, supabaseUrl: BASE, supabaseKey: 'sb_publishable_test', library: [] }, docs: { workflow: 'SKILL', content: 'C', visual: 'V' } });
     const T = (await (await fetch(BASE + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: 'k', 'content-type': 'application/json' }, body: JSON.stringify({ email: 'iro@example.com', password: 'secret123' }) })).json()).access_token;
     let rpc = 0; const tool = async (name, args = {}) => { const r = await handler(new Request(BASE + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + T }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rpc, method: 'tools/call', params: { name, arguments: args } }) })); const j = await r.json(); return { text: j.result.content.map(x => x.text || '').join('\n'), err: !!j.result.isError }; };

@@ -377,7 +377,7 @@ export function createEditing(C: CurriculumCore, inner: CurriculumInternals, dep
       deps.files.remove(acc, C.curStore(c.id), fileId).catch((e: unknown) => {
         reporter.report('roadmaps.edit.dropFile', e, 'warning');
       });
-    const files = c.files as Record<string, unknown> | undefined;
+    const files = c.files;
     if (files) {
       Reflect.deleteProperty(files, fileId);
       C.save(acc, c);

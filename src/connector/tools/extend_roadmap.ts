@@ -92,7 +92,7 @@ export const tool: Tool = {
         );
     }
     const r = E.sourcePlan.extendFromClaude(c, d, { independent, prepare });
-    if (r.errors)
+    if ('errors' in r)
       return fail(
         `Your new part has ${r.errors.length} problem(s) — fix ALL of them and call noema_extend_roadmap again with the complete corrected object (noema_roadmap_map lists the steps on the map and their ids):${bulletList(r.errors)}`,
       );

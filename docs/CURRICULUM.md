@@ -24,6 +24,11 @@ now: `src/features/roadmaps/application` (`curriculum.ts`, `generation.ts`, `edi
 `curriculum.ts` and `editing.ts`) over its ports (`curriculum-ports.ts`), which `src/adapters/roadmaps-legacy` meets over
 the older scripts. The page has it as `NoemaCore.roadmaps.curriculum` (alias `window.NoemaCurriculum`, the same API); the
 connector hands it to its engine files under that name (`src/connector/engine/index.ts`).
+**Moved (P3, TD-13).** The Claude app's tasks and inbox, sharing, importing a map and From your sources are typed code now:
+`src/features/roadmaps/domain` (`jobs.ts`, `share.ts`, `import.ts`, `source-plan.ts`) and `src/features/roadmaps/application`
+(the services over `src/ports/roadmap-world.ts`), published as `NoemaCore.roadmaps.jobs`, `.share`, `.import` and
+`.sourcePlan` (the older names `NoemaCurJobs`, `NoemaCurShare`, `NoemaCurImport`, `NoemaSourcePlan` kept); the connector
+imports them. Where this document names `engine/curjobs.js`, `curshare.js`, `curimport.js` or `sourceplan.js`, read those.
 
 ## 1. Building a curriculum (four agents)
 
