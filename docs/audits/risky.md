@@ -18,11 +18,11 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | 12 | `noema-pack-builder/SKILL:5befe54f` | `skill/noema-pack-builder/SKILL.md:103` | 1,328 | — | Never invent levels the material lacks. … |
 | 13 | `protocol:e3b543b3` | `src/connector/protocol.ts:9` | 5,231 | — | ONE Roadmap over a large corpus of indexed sources (several books, papers, … |
 | 14 | `INTERACTIVE_LIBRARY:0758ccb1` | `docs/INTERACTIVE_LIBRARY.md:172` | 1,212 | — | Pure, bounded, never throws. … |
-| 15 | `CURRICULUM:00e27b83` | `docs/CURRICULUM.md:232` | 1,402 | — | Inbox rows are never mirrored into the device's KV. … |
+| 15 | `CURRICULUM:00e27b83` | `docs/CURRICULUM.md:233` | 1,402 | — | Inbox rows are never mirrored into the device's KV. … |
 | 16 | `CONTENT_SPEC:a63879fb` | `tools/CONTENT_SPEC.md:364` | 1,442 | — | Kind `acronym` only when its letters stand for words. … |
 | 17 | `prompts:051d9445` | `src/connector/prompts.ts:23` | 4,323 | — | The upload is never a prerequisite: if the network blocks it, go … |
 | 18 | `briefs/field:a7138c40` | `tools/lang_sources/briefs/field.txt:10` | 2,146 | D15 | Check D15 first (an existing lexeme may already carry the concept as … |
-| 19 | `CURRICULUM:e0cde47b` | `docs/CURRICULUM.md:244` | 1,258 | — | Claim rows are never mirrored into the device's KV. … |
+| 19 | `CURRICULUM:e0cde47b` | `docs/CURRICULUM.md:245` | 1,258 | — | Claim rows are never mirrored into the device's KV. … |
 | 20 | `blind_solve:45b895e4` | `skill/noema-pack-builder/references/steps/blind_solve.md:4` | 1,839 | — | A sub-agent that solves blind gets `build/blind/` and `build/visual/` only. … |
 | 21 | `LANGUAGE_RULES:320bcfdd` | `docs/LANGUAGE_RULES.md:143` | 1,640 | — | Never list the reading (`translit`, `pinyin`): it is under the word. … |
 | 22 | `briefs/core:05a9169d` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | WRITE ONLY THESE FILES of your language: A. lang/{CODE}/lexicon/<lesson>.json for each lesson: … |

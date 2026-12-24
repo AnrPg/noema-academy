@@ -18,13 +18,8 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Content library](library.md) | 2 |
 | [Operation registry](ops.md) | 2 |
 | [Organisations](org.md) | 6 |
-<<<<<<< HEAD
-| [pedagogy](pedagogy.md) | 13 |
-| [plan](plan.md) | 22 |
-=======
 | [pedagogy](pedagogy.md) | 14 |
-| [plan](plan.md) | 21 |
->>>>>>> wt/uicat
+| [plan](plan.md) | 22 |
 | [Platform](platform.md) | 5 |
 | [report](report.md) | 5 |
 | [tdev](tdev.md) | 11 |
