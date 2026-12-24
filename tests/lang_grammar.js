@@ -273,7 +273,7 @@ ok(!ws.errors.length && ws.warnings.some(w => /generator 5 \(agree\): makes no e
   await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the progress is in the learning log too (ADR 053)   // a new learner again
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/'); await page.waitForSelector('.lx-hero');
   // a learner who passed the first foundation lessons in every language
-  await page.evaluate(() => { const N = NoemaLang, { C, L } = NoemaLangUI.UI; for (const c of C.languages) for (const nid of C.order.filter(n => C.nodes[n].kind === 'lesson' && C.lang[c].applies[n]).slice(0, 9)) { for (const id of C.lang[c].byNode[nid] || []) N.review(C, L, c, id, 'r', true, 0); N.recordCheck(C, L, c, nid, 1, 0); } NoemaLangUI.save(true); });
+  await page.evaluate(() => { const N = NoemaLang, { C, L } = NoemaLangUI.UI; for (const c of C.languages) for (const nid of C.order.filter(n => C.nodes[n].kind === 'lesson' && C.lang[c].applies[n]).slice(0, 9)) { for (const id of C.lang[c].byNode[nid] || []) N.review(C, L, c, id, 'r', true, 0); N.recordCheck(C, L, c, nid, 1, 0); } NoemaLangUI.save(true); return NoemaCore.learning.flush(); });   // stored before the reload (the learning log writes in the background)
   await page.reload(); await page.waitForSelector('.lx-hero'); await wait(300);
   const home = await page.evaluate(() => ({ langs: [...document.querySelectorAll('.lx-laneh')].map(e => e.dataset.lang), rows: document.querySelectorAll('.lx-laneh .lx-lanerow').length, txt: document.querySelector('.lx-glane')?.innerText || '' }));
   ok(home.langs.join() === 'ar,he,zh,de' && home.rows >= 4 && /🟢|🟡/.test(home.txt) && /○ new/.test(home.txt), `home: the 📐 lane per language (${home.langs.join(' ')}) with state and light, ${home.rows} points to practise`);
@@ -285,7 +285,7 @@ ok(!ws.errors.length && ws.warnings.some(w => /generator 5 \(agree\): makes no e
   const fpage = await page.evaluate(() => ({ feas: document.querySelector('.lx-gram .lx-feas')?.dataset.feas, txt: document.querySelector('.lx-gram .lx-feas')?.innerText || '' }));
   ok(fpage.feas === 'ready' && /▶ Practise/.test(fpage.txt) && /Exercises: /.test(fpage.txt), `function page: the light (${fpage.txt.split('\n')[0]}) with ▶ practise and its exercises`);
   const lid = await page.evaluate(() => { const { C } = NoemaLangUI.UI; return C.order.find(n => C.nodes[n].kind === 'lesson' && C.nodes[n].step === 4); });
-  await page.evaluate(l => { const U = NoemaLangUI.UI; for (const id of U.C.lang.de.byNode[l] || []) { NoemaLang.review(U.C, U.L, 'de', id, 'r', true, 0); NoemaLang.review(U.C, U.L, 'de', id, 'p', true, 0); } NoemaLang.recordStep(U.C, U.L, 'de', l, 'tr', 0); NoemaLangUI.save(true); }, lid);   // D22: the theory cards open once the words are done
+  await page.evaluate(l => { const U = NoemaLangUI.UI; for (const id of U.C.lang.de.byNode[l] || []) { NoemaLang.review(U.C, U.L, 'de', id, 'r', true, 0); NoemaLang.review(U.C, U.L, 'de', id, 'p', true, 0); } NoemaLang.recordStep(U.C, U.L, 'de', l, 'tr', 0); NoemaLangUI.save(true); return NoemaCore.learning.flush(); }, lid);   // D22: the theory cards open once the words are done
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/lesson/' + lid); await wait(400);
   ok(await page.locator('.lx-gram .lx-feas').count() >= 1, `lesson page (${lid}): a light on its grammar cards`);
   // practise one function from its page: answer everything right → recorded, state moves on

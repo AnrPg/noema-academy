@@ -18,6 +18,7 @@ import type { Course, Learner } from '../features/languages/domain/lang-types.ts
 import { LearningLog } from '../features/study/application/learning-log.ts';
 import { deviceClock } from '../features/sync/application/device.ts';
 import { pageProgressHook } from './langcore-progress.ts';
+import { progressBoth } from './languages.ts';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const MINI = join(ROOT, 'tests', 'fixtures', 'lang-mini');
@@ -186,4 +187,38 @@ test('without a hook, or with the progress closed, the runtime schedules by SM-2
   } finally {
     setProgressHook(null);
   }
+});
+
+test('NoemaCore.languages.progress: called, a course’s progress; its members, the progress on the log (none made before use)', () => {
+  let made = 0;
+  const svc = { progress: (acc: string, m: { courseId: string }) => ({ acc, id: m.courseId }) } as unknown as Parameters<
+    typeof progressBoth
+  >[0];
+  const surface = Object.freeze({
+    isOpen: (acc: string) => acc === ACC,
+    get hook() {
+      made++;
+      return null;
+    },
+  }) as unknown as Parameters<typeof progressBoth>[1];
+  const both = progressBoth(svc, surface);
+  assert.equal(made, 0, 'the hook is made on first use, not when the bridge is built');
+  assert.deepEqual(both(ACC, { courseId: 'poly' } as never), { acc: ACC, id: 'poly' });
+  assert.equal(both.isOpen(ACC), true);
+  assert.equal(both.hook, null);
+  assert.equal(made, 1);
+});
+
+test('saveSettings keeps a copy: the runtime changing its settings object in place is still a change', async () => {
+  const A = device('dA');
+  value(await A.log.open(ACC));
+  value(await A.progress.open(ACC));
+  const settings: Record<string, unknown> = { languages: ['de'] },
+    prefs: Record<string, unknown> = {};
+  assert.equal(value(A.progress.saveSettings(C.id, settings, prefs)), 2);
+  settings['speaker'] = 'el';
+  prefs['lang'] = 'de';
+  assert.equal(value(A.progress.saveSettings(C.id, settings, prefs)), 2);
+  assert.deepEqual(A.progress.records(C.id)['settings'], { languages: ['de'], speaker: 'el' });
+  assert.equal(value(A.progress.saveSettings(C.id, settings, prefs)), 0);
 });

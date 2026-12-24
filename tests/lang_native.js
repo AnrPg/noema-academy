@@ -83,9 +83,9 @@ function preparedReal() {
   const setNative = n => page.evaluate(n => { const k = 'noema1:anr:a:settings'; const s = JSON.parse(NoemaCore.storage.kv.get(k) || '{}'); if (n) s.native = n; else delete s.native; NoemaCore.storage.kv.set(k, JSON.stringify(s)); }, n);
   const uniq = a => [...new Set(a)];
   const notesFor = (sec = 'yours', root = '.lx-gram') => page.locator(`${root} [data-cmp="${sec}"] [data-for]`).evaluateAll(els => els.map(e => e.dataset.for)).then(uniq);
-  const setCourse = s => page.evaluate(s => { const U = NoemaLangUI.UI; Object.assign(U.L.settings, s); NoemaLangUI.save(true); }, s);
+  const setCourse = s => page.evaluate(s => { const U = NoemaLangUI.UI; Object.assign(U.L.settings, s); NoemaLangUI.save(true); return NoemaCore.learning.flush(); }, s);
   const ex = () => page.evaluate(() => document.documentElement.lang + '|' + NoemaLangUI.UI.C.explainLang);
-  await page.goto(url); await page.evaluate(() => localStorage.clear());
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
 
   console.log('— no native language yet');
   await open();

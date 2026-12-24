@@ -55,7 +55,8 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   `introduce`). For an answer the hook returns the track to keep; `null` (or no hook: Node, the connector, the parity harness)
   leaves SM-2 to schedule in L alone, so `sm2` stays the default and the parity harness is unchanged.
 - **In the page.** `src/composition/languages.ts` registers `LanguageProgress` (token `languages.progress`) and exposes
-  `NoemaCore.languages.progress` (open, isOpen, records — a copy —, saveSettings, migrate, onChange, live, hook).
+  `NoemaCore.languages.progress` (open, isOpen, records — a copy —, saveSettings, migrate, onChange, live, hook); called as
+  `progress(acc, course)` it stays the courses service's progress of a course (the Languages tab, Today).
   `progressHook(progress, live)` (application/progress.ts) records only for the learner the page keeps:
   `engine/lang/00_base.js` says which (`live(L => L === UI.L)`), so a copy made for a what-if (the script lane's questions
   "as if the letters were met") records nothing. The page's runtime build installs a hook that looks
@@ -70,4 +71,6 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   KV path stays: the records read and written as before, `noema:remote` folding the stored copies.
 - **Courses service.** `src/features/languages/application/courses.ts` reads a course's progress, settings and prefs from
   the log while it is open on the account, and `setCourseLang` writes the prefs there.
-
+- **Durability.** An event is in the page's fold at once and stored in IndexedDB in the background (the learning log's
+  queue, as for every subject): a script that records many and reloads at once awaits `NoemaCore.learning.flush()` first
+  (the browser suites do). Suites that start "a new learner" clear the account's log as well as localStorage.

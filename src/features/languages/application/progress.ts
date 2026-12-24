@@ -221,7 +221,9 @@ export class LanguageProgress {
       ['prefs', prefs],
     ] as const) {
       if (value === undefined || same(now[key], value)) continue;
-      const r = this.#record({ type: 'setting.changed', subject: courseSubject(course), data: { key, value } });
+      // a copy: the runtime keeps changing its own object (L.settings, UI.prefs) in place
+      const copy = JSON.parse(JSON.stringify(value)) as unknown;
+      const r = this.#record({ type: 'setting.changed', subject: courseSubject(course), data: { key, value: copy } });
       if (!r.ok) return r;
       n++;
     }

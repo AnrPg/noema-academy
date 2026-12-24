@@ -8,7 +8,8 @@
  *   · studiesAny(acc, course) · progress(acc, course) · last(acc) · setLast(acc, id) · courseFor(acc, code)
  *   · setCourseLang(acc, courseId, code) · today(acc, { lead, current })
  *
- * NoemaCore.languages.progress — the courses' progress on the learning log, scheduled by FSRS-6 (ADR 053,
+ * NoemaCore.languages.progress — called (acc, course), a course's progress as above; its members, the courses' progress on
+ * the learning log, scheduled by FSRS-6 (ADR 053,
  * src/features/languages/application/progress.ts), opened right after the log (src/composition/shell/learning.ts):
  *
  *   open(acc) → Promise<{ migrated, unknown }> (the old s:lang: records moved into the log, once) · isOpen(acc) · account()
@@ -119,7 +120,17 @@ export function progressSurface(r: Resolver, g: { addEventListener?: typeof addE
   });
 }
 
+/** NoemaCore.languages.progress is both: called, a course's progress for the Languages tab and Today
+    (CoursesService.progress(acc, course)); its members, the progress on the learning log (progressSurface). */
+export function progressBoth(svc: CoursesService, surface: ReturnType<typeof progressSurface>) {
+  const call: CoursesService['progress'] = (acc, course) => svc.progress(acc, course);
+  return Object.freeze(Object.defineProperties(call, Object.getOwnPropertyDescriptors(surface)) as typeof call & typeof surface);
+}
+
 export const languagesBridge: BridgeExtension = {
   name: 'languages',
-  build: r => Object.freeze({ ...pageCourses(r), progress: progressSurface(r) }),
+  build: r => {
+    const svc = pageCourses(r);
+    return Object.freeze({ ...svc, progress: progressBoth(svc, progressSurface(r)) });
+  },
 };

@@ -70,7 +70,7 @@ async function answer(page, right) {
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, body: '' }));
   const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message));
   let url = await appUrl(ROOT);
-  await page.goto(url); await page.evaluate(() => localStorage.clear());
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
   await page.goto(url + '?account=anr&subject=' + SUBJ); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(1200);
   ok(await page.evaluate(() => !!window.NoemaLangUI && !window.COURSE), 'the language course opens with its own UI (the subject engine is not loaded)');
   ok(await page.locator('.lx-flagchip').count() === 4, 'four language chips in the top bar');
@@ -84,7 +84,7 @@ async function answer(page, right) {
 
   // ---------- the vocabulary lane (a copy of the course without its lessons) ----------
   const ROOT2 = strippedCopy(ROOT); url = await appUrl(ROOT2);
-  await page.goto(url); await page.evaluate(() => localStorage.clear());
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
   await page.goto(url + '?account=anr&subject=' + SUBJ); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(1200);
   ok(await page.locator('.lx-node').count() === 5, 'the vocabulary map: 5 vegetable nodes'); if (E.length) console.log(E);
   const home = await page.locator('.lx-go').innerText();

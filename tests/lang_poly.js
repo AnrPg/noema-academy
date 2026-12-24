@@ -177,7 +177,7 @@ const tokC = (c, t) => (t.l ? [t.l] : (t.parts || []).map(p => p.l).filter(Boole
     await page.goto(url + '?account=anr&subject=lang:' + COURSE + hash);
     await page.waitForFunction(() => window.NoemaLangUI && document.querySelector('.lx-main .lx-view'), null, { timeout: 20000 }); await wait(400);
   };
-  await page.goto(url); await page.evaluate(() => localStorage.clear());
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
   await open();
   // a learner who has met the words of the first foundation lessons in every language (passed), ten days ago
   await page.evaluate(() => {
