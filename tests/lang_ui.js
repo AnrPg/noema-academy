@@ -158,6 +158,7 @@ async function answer(page, right) {
   // ---------- pictures (core/media) ----------
   const nPics = await page.evaluate(() => Object.keys(NoemaLangUI.UI.C.data.media || {}).length);
   await page.click('.lx-seg button:has-text("all")'); await wait(300);
+  for (const img of await page.locator('img.lx-pic').all()) await img.scrollIntoViewIfNeeded().catch(() => { });   // the pictures are loading="lazy": each loads once it is near the screen
   await page.waitForFunction(n => [...document.querySelectorAll('img.lx-pic')].filter(i => i.complete && i.naturalWidth > 0).length >= n, nPics, { timeout: 8000 }).catch(() => { });   // the pictures load over the network (slower on CI)
   const shown = await page.evaluate(() => [...document.querySelectorAll('img.lx-pic')].filter(i => i.complete && i.naturalWidth > 0).length);
   ok(nPics >= 5 && shown === nPics, `the concepts with a picture show it on the field map (${shown} of ${nPics}); the others keep their emoji`);
