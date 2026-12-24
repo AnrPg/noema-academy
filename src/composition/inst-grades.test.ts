@@ -262,6 +262,7 @@ describe('the screens', () => {
     );
     await until(() => l.querySelector('.gr-final'));
     assert.equal(l.querySelector('a[href*="replaces"]'), null, 'a guardian corrects nothing');
+    assert.match(l.querySelector('h1')?.textContent ?? '', /Maths B/, 'R2-S3-08: the ward’s class by its title, never "a class"');
     document.body.replaceChildren();
     const b = await mountInstScreen('grades.board', await fake.context(DEMO.teacher, demo.school.id));
     const cls = await until(() => b.querySelector(`.gr-teaching[data-class="${demo.classId}"]`));

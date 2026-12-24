@@ -46,8 +46,11 @@ const numberParts = (locale: string): Intl.NumberFormatPart[] => {
 
 /**
  * a typed amount → minor units; NaN when it is no amount. Written the locale's way ("1.234,50" in German, "1,234.50" in
- * English: its group separators are dropped), or with one "." or "," as the decimal mark ("25,5"); never more decimals
- * than the currency has (a JPY amount with cents, or a KWD one with four, is refused rather than rounded: S3-25).
+ * English), or with one "." or "," as the decimal mark ("25,5"); never more decimals than the currency has (a JPY amount
+ * with cents, or a KWD one with four, is refused rather than rounded: S3-25). With both marks, the last one is the
+ * decimal mark. A lone mark is the locale's decimal mark when it is one; the locale's group sign followed by exactly
+ * three digits groups ("1,234" in English is one thousand two hundred thirty-four, even in KWD: R2-S3-09); any other
+ * lone mark is a decimal mark when the currency has that many decimals, else a group of three.
  */
 export const toMinor = (v: string, currency: string, locale = 'en'): number => {
   let group = ',',
@@ -56,12 +59,30 @@ export const toMinor = (v: string, currency: string, locale = 'en'): number => {
     if (p.type === 'group') group = p.value;
     if (p.type === 'decimal') decimal = p.value;
   }
-  let x = v.trim().replace(/[\s\u00a0\u202f']/g, '');
-  if (x.includes(decimal) && decimal !== group) x = x.split(group).join('').replace(decimal, '.');
-  else if ((x.match(/[.,]/g) ?? []).length === 1) x = x.replace(',', '.');
-  else x = x.split(group).join('');
-  if (!/^\d+(\.\d+)?$/.test(x)) return NaN;
   const n = digits(currency);
+  let x = v.trim().replace(/[\s\u00a0\u202f']/g, '');
+  const marks = x.match(/[.,]/g) ?? [];
+  const kinds = new Set(marks);
+  const asDecimal = (mark: string): string => {
+    const at = x.lastIndexOf(mark);
+    return x.slice(0, at).replace(/[.,]/g, '') + '.' + x.slice(at + 1);
+  };
+  if (kinds.size === 2) {
+    const last = x.at(Math.max(x.lastIndexOf('.'), x.lastIndexOf(','))) ?? '.';
+    if (x.split(last).length > 2) return NaN; // two decimal marks
+    x = asDecimal(last);
+  } else if (marks.length > 1) {
+    if (!/^\d{1,3}([.,]\d{3})+$/.test(x)) return NaN;
+    x = x.replace(/[.,]/g, ''); // one mark many times: groups of three ("1,234,567")
+  } else if (marks.length === 1) {
+    const [mark] = marks as [string];
+    const after = x.length - x.indexOf(mark) - 1;
+    // the locale's decimal mark; the locale's group sign before three digits; another mark: three digits group unless
+    // the currency has three decimals
+    const grouping = mark === decimal && mark !== group ? false : mark === group ? after === 3 : after === 3 && n < 3;
+    x = grouping ? x.replace(mark, '') : asDecimal(mark);
+  }
+  if (!/^\d+(\.\d+)?$/.test(x)) return NaN;
   if ((x.split('.')[1] ?? '').length > n) return NaN;
   return Math.round(Number(x) * 10 ** n);
 };

@@ -371,5 +371,12 @@
   "inst.admin.audit.target.record": "einen Eintrag",
   "inst.admin.audit.copy": "Referenz kopieren",
   "inst.admin.audit.copied": "Referenz kopiert.",
-  "inst.admin.audit.checking": "Wird geprüft…"
+  "inst.admin.audit.checking": "Wird geprüft…",
+  "inst.admin.members.manage": "Verwalten",
+  "inst.admin.members.manageOf": "{name} verwalten",
+  "inst.admin.members.byRole": "Rolle",
+  "inst.admin.members.anyRole": "Alle Rollen",
+  "inst.admin.members.find": "Suchen",
+  "inst.admin.members.none": "Niemand passt.",
+  "inst.admin.members.more": "Mehr zeigen"
 }

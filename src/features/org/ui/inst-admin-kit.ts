@@ -156,4 +156,38 @@ export const ADMIN_CSS = css`
     align-items: center;
     cursor: pointer;
   }
+  .ia-admin details > summary h2 {
+    font-size: 1.05rem;
+  }
+  .ia-admin .am-part[open] {
+    gap: 10px;
+  }
+  .ia-admin .am-filter input[type='search'] {
+    flex: 1 1 10em;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid var(--ia-line);
+    border-radius: 10px;
+    background: var(--ia-paper);
+    color: var(--ia-ink);
+    font: inherit;
+  }
+  .ia-admin .am-filter select,
+  .ia-admin .am-manage select {
+    min-height: 44px;
+    max-width: 100%;
+  }
+  .ia-admin .am-row {
+    padding-block: 8px;
+  }
+  .ia-admin .am-manage > summary {
+    min-height: 32px;
+    color: var(--ia-ink2);
+    font-size: 0.9rem;
+  }
+  .ia-admin .am-manage[open] {
+    display: grid;
+    gap: 8px;
+  }
 `;

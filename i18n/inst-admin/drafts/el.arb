@@ -371,5 +371,12 @@
   "inst.admin.audit.target.record": "μια εγγραφή",
   "inst.admin.audit.copy": "Αντιγραφή αναφοράς",
   "inst.admin.audit.copied": "Η αναφορά αντιγράφηκε.",
-  "inst.admin.audit.checking": "Έλεγχος…"
+  "inst.admin.audit.checking": "Έλεγχος…",
+  "inst.admin.members.manage": "Διαχείριση",
+  "inst.admin.members.manageOf": "Διαχείριση: {name}",
+  "inst.admin.members.byRole": "Ρόλος",
+  "inst.admin.members.anyRole": "Όλοι οι ρόλοι",
+  "inst.admin.members.find": "Εύρεση",
+  "inst.admin.members.none": "Κανείς δεν ταιριάζει.",
+  "inst.admin.members.more": "Περισσότερα"
 }

@@ -371,5 +371,12 @@
   "inst.admin.audit.target.record": "запись",
   "inst.admin.audit.copy": "Скопировать ссылку",
   "inst.admin.audit.copied": "Ссылка скопирована.",
-  "inst.admin.audit.checking": "Проверка…"
+  "inst.admin.audit.checking": "Проверка…",
+  "inst.admin.members.manage": "Управлять",
+  "inst.admin.members.manageOf": "Управлять: {name}",
+  "inst.admin.members.byRole": "Роль",
+  "inst.admin.members.anyRole": "Все роли",
+  "inst.admin.members.find": "Найти",
+  "inst.admin.members.none": "Никого не найдено.",
+  "inst.admin.members.more": "Показать ещё"
 }

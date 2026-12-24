@@ -155,8 +155,20 @@ describe('the screens', () => {
     const yes = await until(() => [...(row(gone)?.querySelectorAll('button') ?? [])].find(b => /Yes, remove/.test(b.textContent)));
     yes.click();
     await until(() => !row(gone));
-    // a link added, then removed
-    const lf = (el.querySelector('#am-kind') as HTMLElement).closest('form') as HTMLFormElement;
+    // R2-S3-04: one compact row each, its commands in "Manage"; the search finds by name
+    assert.ok(row(DEMO.teacher)?.querySelector('details.am-manage'));
+    const search = el.querySelector<HTMLFormElement>('form.am-filter') as HTMLFormElement;
+    (search.querySelector('input[name="q"]') as HTMLInputElement).value = 'chloe';
+    submit(search);
+    await until(() => !row(DEMO.teacher) && row(DEMO.learners[2] ?? ''));
+    (search.querySelector('input[name="q"]') as HTMLInputElement).value = '';
+    submit(search);
+    await until(() => row(DEMO.teacher));
+    // a link added, then removed (its part opens first, and reads the members then)
+    const part = el.querySelector<HTMLDetailsElement>('details.am-part') as HTMLDetailsElement;
+    part.open = true;
+    part.dispatchEvent(new Event('toggle'));
+    const lf = (await until(() => el.querySelector('#am-kind'))).closest('form') as HTMLFormElement;
     set(el, '#am-from', DEMO.teacher);
     set(el, '#am-kind', 'teacher_of');
     set(el, '#am-to', DEMO.learners[2] ?? '');

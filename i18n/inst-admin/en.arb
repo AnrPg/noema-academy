@@ -1487,5 +1487,33 @@
   "inst.admin.audit.checking": "Checking…",
   "@inst.admin.audit.checking": {
     "description": "The integrity check button while the check runs (it may take a while)."
+  },
+  "inst.admin.members.manage": "Manage",
+  "@inst.admin.members.manage": {
+    "description": "Disclosure under a member's name that holds the role change, why they can be seen, and removal."
+  },
+  "inst.admin.members.manageOf": "Manage {name}",
+  "@inst.admin.members.manageOf": {
+    "description": "Screen-reader label of the Manage disclosure of one member."
+  },
+  "inst.admin.members.byRole": "Role",
+  "@inst.admin.members.byRole": {
+    "description": "Label of the role filter of the people list."
+  },
+  "inst.admin.members.anyRole": "Every role",
+  "@inst.admin.members.anyRole": {
+    "description": "Option of the role filter that shows everyone."
+  },
+  "inst.admin.members.find": "Find",
+  "@inst.admin.members.find": {
+    "description": "Button that applies the people list's name search and role filter."
+  },
+  "inst.admin.members.none": "Nobody matches.",
+  "@inst.admin.members.none": {
+    "description": "The people list when nobody matches the search or the role."
+  },
+  "inst.admin.members.more": "Show more",
+  "@inst.admin.members.more": {
+    "description": "Button under the people list that reads the next page."
   }
 }

@@ -40,12 +40,17 @@ export async function bookAndTitles(ctx: InstContext, learnerId?: string) {
  */
 
 export async function classTitles(ctx: InstContext): Promise<ReadonlyMap<string, string>> {
-  try {
-    const out = await ctx.ops.classListSpaces({ tenantId: ctx.tenant.id });
-    return new Map(out.spaces.map(s => [s.id, s.title]));
-  } catch {
-    return new Map();
-  }
+  const listed = await ctx.ops.classListSpaces({ tenantId: ctx.tenant.id }).then(
+    out => out.spaces.map(x => [x.id, x.title] as const),
+    () => [] as const,
+  );
+  if (!ctx.can('guardian')) return new Map(listed);
+  // a guardian lists no classes: the dashboard names their wards' classes (and the person's own) — R2-S3-08
+  const named = await ctx.ops.reportGetDashboard({ tenantId: ctx.tenant.id }).then(
+    d => [...d.own, ...d.teaching, ...d.wards.flatMap(w => w.classes)].flatMap(k => (k.title ? [[k.classId, k.title] as const] : [])),
+    () => [] as const,
+  );
+  return new Map([...named, ...listed]);
 }
 
 /** a link that looks like a button: a line icon and its words */
