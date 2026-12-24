@@ -1,5 +1,5 @@
 /* =====================================================================================
-   noema-lite — canonical store for every LLM interaction ("conversations")
+   noema-academy — canonical store for every LLM interaction ("conversations")
    Schema: noema.conversation/v1  (see docs/CONVERSATIONS.md)
 
    One record = one thread with the AI: tutor chats (all modes) AND one-shot AI tasks
@@ -100,8 +100,8 @@
   const MODE_NAME = named({ socratic: 'socratic', explain: 'explain', quiz: 'quiz', interview: 'interview', debug: 'debug',
     hint: 'hint', feynman: 'feynman', 'teach-back': 'teachBack', 'why-chain': 'whyChain', examples: 'examples', mnemonic: 'mnemonic', 'method-lab': 'methodLab', plan: 'plan' }, 'loader.convo.mode.');   // the last ones come from Meletee
   const APP_NAME = { meletee: 'Meletee' };   // i18n-ignore (an app’s name)
-  /** The other app that wrote this record (meta.app), as a name to show; null for noema-lite's own records. */
-  const fromApp = rec => { const a = rec?.meta?.app; return a && a !== 'noema-lite' ? (APP_NAME[a] || String(a)) : null; };
+  /** The other app that wrote this record (meta.app), as a name to show; null for noema-academy's own records. */
+  const fromApp = rec => { const a = rec?.meta?.app; return a && a !== 'noema-academy' ? (APP_NAME[a] || String(a)) : null; };
   const fmt = s => { const d = new Date(s), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
   function demote(text, minLevel) { let fence = false; return text.split('\n').map(l => { if (/^\s*(```|~~~)/.test(l)) fence = !fence; if (fence) return l; return l.replace(/^(#{1,6})\s+/, (m, hs) => '#'.repeat(Math.min(6, hs.length + minLevel - 1)) + ' '); }).join('\n'); }
   function toMarkdown(rec, { level = 1, tutorName = CT('loader.convo.tutor'), tutorAvatar = '🦉', appName = 'Noema Academy' } = {}) {

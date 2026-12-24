@@ -51,6 +51,11 @@ tasks here in the same way before it closes.
 | G1-DASH | no AI system | yes | medium | P9 |
 | UI-2 | no AI system | no | medium | — |
 | PD1-CAT | no AI system | yes | low | C5 |
+| PD2-PLAN | no AI system | yes | low | P16 |
+| PD2-AI | not high-risk | yes | low | P16 |
+| TD0-BASE | no AI system | yes | medium | P17 |
+| LX-TDX | no AI system | yes | medium | P17 |
+| LX-PED | not high-risk | yes | low | P18 |
 
 ## Tasks
 
@@ -201,6 +206,20 @@ tasks here in the same way before it closes.
 - **Oversight:** the teacher decides what the class does; a learner sees and may disagree with what is said about them;
   counter-evidence and a re-estimate correct a state. Sections Ξ22 and Ξ23 of the technical file.
 
+### LX-PED
+
+- **AI Act:** not high-risk. Pedagogy at run time (ADR 064, Ξ21, Ξ24): the automatic selector is a fixed order of seven
+  priority levels over the teacher's own choices, the tenant's bindings and the learner's stated preferences; it
+  evaluates nobody and changes no teacher's choice (every rejection has a reason code and is shown). It infers no
+  emotion: the law's rules (emotion, biometrics, mood from camera or voice, proctoring, public ranking) are refused at
+  binding and dropped at run time. A teacher's prediction is the teacher's own reflection, compared with counts of the
+  class's shared answers (at least 5 learners), never a grade.
+- **Personal data:** yes. Who saved a binding or published a policy (staff); a teacher's predictions for a class and
+  the comparison with the class's shared answers, worked out each time and never stored.
+- **Risk:** low. A prediction read by others could judge a teacher; only that teacher reads it (row-level security).
+- **Oversight:** the teacher decides the plan's pedagogy; the tenant's owner or admins decide its policy
+  (`pedagogy.save_binding` and `pedagogy.publish_policy` are `approve`).
+
 ### LX-QUAL
 
 - **AI Act:** no AI system. Content quality from mistakes (Ξ27, ADR 048): the worker counts shared answers into
@@ -257,6 +276,25 @@ tasks here in the same way before it closes.
   disagreement must be reachable there (GATE.md).
 - **Oversight:** the owner reviews the screens against this map.
 
+### PD2-AI
+
+- **AI Act:** not high-risk. Claude's draft of a lesson plan (`plan.draft_with_ai`, `review`, ADR 061) is text a person
+  publishes; it evaluates nobody and steers no learner by itself. Its structure is checked by fixed rules.
+- **Personal data:** yes, minimal. The draft names the teacher whose agent made it and the call it came from.
+- **Risk:** low.
+- **Oversight:** the draft waits in the oversight queue; the class's learners read nothing of it; only a person
+  publishes it, after its check passes, which approves it and settles the queue's item.
+
+### PD2-PLAN
+
+- **AI Act:** no AI system. Lesson plans, learning outcomes and the dimension check (ADR 060): fixed rules over the
+  catalogue release; the suggestions from the class picture are fixed rules over its counts and are never applied. The
+  class picture they read is LX-CLASS's (high-risk); the teacher chooses what to use. What an agent writes into a plan is
+  marked (`aiRef`) and only a person publishes it (PD2-AI).
+- **Personal data:** yes, minimal. Who made, changed and published a plan or an outcome; plans name items, not learners.
+- **Risk:** low.
+- **Oversight:** a person publishes every plan, after its check passes; an agent's or a service's publish is refused.
+
 ### PD1-CAT
 
 - **AI Act:** no AI system. The pedagogy catalogue (ADR 055): axes, terms, templates and the dimensions each term asks of
@@ -264,3 +302,24 @@ tasks here in the same way before it closes.
 - **Personal data:** yes, minimal. A proposed correction keeps who proposed it and their words, until it is decided.
 - **Risk:** low.
 - **Oversight:** a person approves every correction; nothing is applied by itself.
+
+### TD0-BASE
+
+- **AI Act:** no AI system. Rehearsals and short teaching simulations (ADR 062): engines fold a run from a scenario, a
+  seed and the teacher's moves by fixed rules; nothing is learnt from data and nothing reaches a learner.
+- **Personal data:** yes. A teacher's rehearsals and runs (their moves and scores) are data about how they teach.
+- **Risk:** medium. Practice watched by a manager would become an appraisal; the runs are the teacher's alone: row-level
+  security without a manager rule, no operation that names another person, events with ids only, practice not audited.
+- **Oversight:** the teacher reads and replays every run and its debrief; a manager switches the feature off per tenant
+  (`tdev.enabled`), which keeps the data; erasure deletes it.
+
+### LX-TDX
+
+- **AI Act:** no AI system. Virtual learners hold a misconception of a fixed library and answer by its rules; the four
+  criteria of diagnostic competence are a fixed rubric (ADR 063). The training suggestions are counts of the class
+  picture's patterns mapped to scenarios; no emotion is inferred and nothing reaches a learner.
+- **Personal data:** yes. The diagnostic profile and the suggestions are about the teacher; the suggestions read the
+  class picture of the teacher's own classes, k-anonymous (no cell under five learners), and name no learner.
+- **Risk:** medium. A teacher's weak criteria would harm them in the hands of a head teacher; suggestions are worked out
+  when asked and never stored, reach no third person, and neither the audit log nor any event carries them.
+- **Oversight:** the teacher decides what to practise; a suggestion decides nothing about anyone.

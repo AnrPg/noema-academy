@@ -131,6 +131,8 @@ export const NO_TENANT: InstTenant = Object.freeze({ id: '', name: '', kind: nul
 export interface InstNavBadge {
   count(ctx: InstContext): Promise<number>;
   readonly label: string;
+  /** the words under its number on the overview's tile (an i18n key with {n}; absent: the entry's label) */
+  readonly tile?: string;
 }
 
 /** a screen dispatches this (bubbling) after a change that moves a nav badge, so the area reads the badges again */

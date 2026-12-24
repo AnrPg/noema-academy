@@ -1,4 +1,4 @@
-/* noema-lite — the words of a contract error (English diagnostics, like every check message: read by the AI that repairs
+/* noema-academy — the words of a contract error (English diagnostics, like every check message: read by the AI that repairs
    its file, by Claude through the connector, and by people as the technical detail after a translated sentence).
 
    ajv reports where the data fails (instancePath) and which keyword failed. A schema can name the message of a failure

@@ -1,4 +1,4 @@
-/* noema-lite — 📥 import a curriculum map you already have (docs/CURRICULUM.md §6b): the reading of a map is the domain
+/* noema-academy — 📥 import a curriculum map you already have (docs/CURRICULUM.md §6b): the reading of a map is the domain
    (domain/import.ts); here the AI's reading (✨ Let the AI read it), a .zip of material, and the record it becomes. Published
    as NoemaCore.roadmaps.import (window.NoemaCurImport keeps the older callers' API: errors are thrown, with readable text). */
 import {
@@ -30,7 +30,7 @@ import type { Roadmap, Step } from '../domain/model.ts';
 import { textsOr, without, type Translate } from '../domain/texts.ts';
 import type { MaterialItem } from './curriculum-api.ts';
 import { NoemaError } from '../../../kernel/errors.ts';
-import { failure, refusal, type ServiceDeps } from './services.ts';
+import { failure, must, refusal, type ServiceDeps } from './services.ts';
 
 export interface RecordOptions {
   title?: string;
@@ -82,34 +82,36 @@ export function createImport(deps: ServiceDeps) {
     const L = W.llm();
     if (!L.pick(acc, provider)) throw refuse('dependency.unavailable', 'roadmap.import.needKey');
     onLog('✨ ' + rt('roadmap.import.aiReading'));
-    const { data } = await L.json<ImportAnswer>({
-      acc,
-      provider: L.pick(acc, provider),
-      signal,
-      name: 'submit_imported_map',
-      schema: S_IMPORT,
-      maxTokens: 16000,
-      system: IMPORT_SYSTEM,
-      prompt: importPrompt(text),
-      validate: d => checkImportAnswer(text, d),
-      onRepair: e => {
-        onLog('   ↻ ' + rt('roadmap.fixing', { n: e.length }));
-      },
-    });
+    const { data } = must(
+      await L.json<ImportAnswer>({
+        acc,
+        provider: L.pick(acc, provider),
+        signal,
+        name: 'submit_imported_map',
+        schema: S_IMPORT,
+        maxTokens: 16000,
+        system: IMPORT_SYSTEM,
+        prompt: importPrompt(text),
+        validate: d => checkImportAnswer(text, d),
+        onRepair: e => {
+          onLog('   ↻ ' + rt('roadmap.fixing', { n: e.length }));
+        },
+      }),
+    );
     return unwrap(answerToMap(data, rt));
   }
   /** A .zip of material (a folder per step, or files named after the steps) → its files, each with its path as a hint. */
   async function unzipMaterial(file: Blob): Promise<(Blob & { name: string })[]> {
     const V = W.viewer();
     if (!V) throw failure('dependency.unavailable', 'the file viewer is not available'); // i18n-ignore (never here in the app: the viewer is part of it)
-    const entries = await V.readZip(await file.arrayBuffer()),
+    const entries = must(await V.readZip(await file.arrayBuffer())),
       out: (Blob & { name: string })[] = [];
     const page = W.page();
     for (const e of entries) {
       if (e.dir || /(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db)/.test(e.name) || /(^|\/)\./.test(e.name)) continue;
       const base = e.name.split('/').pop() ?? e.name,
         ext = /\.([a-z0-9]+)$/i.exec(base)?.[1]?.toLowerCase() ?? '';
-      out.push(page.file(await e.blob(), base, MIME[ext] ?? '', e.name));
+      out.push(page.file(must(await e.blob()), base, MIME[ext] ?? '', e.name));
     }
     return out;
   }

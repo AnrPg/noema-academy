@@ -10,7 +10,7 @@
  * as a backup (the application never deletes them).
  */
 import { contentId, makeEvent, type EventDraft } from '../../study/domain/events/index.ts';
-import { courseSubject, isObj } from './progress.ts';
+import { courseSubject, isObj, settingChanges } from './progress.ts';
 
 /** A record's key after `s:lang:<course>:` → what it is. */
 export type RecordKind =
@@ -36,6 +36,9 @@ export function splitKey(rest: string): { course: string; record: string } | nul
 export interface MigrationPlan {
   /** The events to record, each with its content id (origin migration). */
   readonly drafts: EventDraft[];
+  /** What each draft carries (same index): the record's item (setting:<key> for settings and prefs), its value, and whether it
+      is recorded as the learner's own (newer than their last change on the log). */
+  readonly carries: Array<{ readonly item: string; readonly value: unknown; readonly own: boolean }>;
   /** Records that are not progress of the course (kept only in the KV). */
   readonly unknown: string[];
   /** Records that could not be made into an event (their text stays in the KV). */
@@ -44,14 +47,26 @@ export interface MigrationPlan {
 
 const PROBE = { id: 'probe-00000000', hlc: '000000000000000-00000-probe', day: '2000-01-01', device: 'probe', account: 'probe' };
 
-/** A course's stored records ([key after `s:lang:<course>:`, parsed value]) → the events that carry them. */
-export function languageMigration(account: string, course: string, records: ReadonlyArray<readonly [string, unknown]>): MigrationPlan {
-  const plan: MigrationPlan = { drafts: [], unknown: [], skipped: [] };
+/** A course's stored records ([key after `s:lang:<course>:`, parsed value]) → the events that carry them. A settings or
+    prefs record is an import (origin migration), which the fold keeps under what the log holds (P1-R1-06). When
+    `newer(key)` — it was written after the learner last set them on the log (the caller knows the rows' times) — it is
+    also the learner's own: the fields in which it differs from `current(key)` (what the log holds now) are recorded as
+    the learner's changes (origin app, one per field as the app records them, P1-R2-02), so they win, and the import
+    beside them lets a later run know the record (P1-R2-03). */
+export function languageMigration(
+  account: string,
+  course: string,
+  records: ReadonlyArray<readonly [string, unknown]>,
+  o: { readonly newer?: (key: 'settings' | 'prefs') => boolean; readonly current?: (key: 'settings' | 'prefs') => unknown } = {},
+): MigrationPlan {
+  const plan: MigrationPlan = { drafts: [], carries: [], unknown: [], skipped: [] };
   const subject = courseSubject(course);
-  const add = (d: EventDraft, where: string): void => {
+  const add = (d: EventDraft, where: string, item: string, value: unknown): void => {
     // checked here, one by one: a record the contract refuses stays in the KV, the others still move
-    if (makeEvent(d, PROBE).ok) plan.drafts.push(d);
-    else plan.skipped.push(where);
+    if (makeEvent(d, PROBE).ok) {
+      plan.drafts.push(d);
+      plan.carries.push({ item, value, own: d.origin !== 'migration' });
+    } else plan.skipped.push(where);
   };
   for (const [k, value] of records) {
     const r = recordKind(k);
@@ -62,7 +77,12 @@ export function languageMigration(account: string, course: string, records: Read
     if (r.kind === 'setting') {
       if (value === undefined || value === null) continue;
       const id = contentId('lmig', [account, course, 'setting', r.key, value]);
-      add({ type: 'setting.changed', subject, data: { key: r.key, value }, id, origin: 'migration' }, k);
+      add({ type: 'setting.changed', subject, data: { key: r.key, value }, id, origin: 'migration' }, k, 'setting:' + r.key, value);
+      if (o.newer?.(r.key))
+        for (const data of settingChanges(r.key, o.current?.(r.key), value)) {
+          const own = contentId('lmig', [account, course, 'setting', r.key, value, 'own', data.key]);
+          add({ type: 'setting.changed', subject, data, id: own, origin: 'app' }, k, 'setting:' + r.key, value);
+        }
       continue;
     }
     if (!isObj(value)) {
@@ -72,7 +92,8 @@ export function languageMigration(account: string, course: string, records: Read
     const key = r.kind === 'script' ? 'script' : r.key;
     const data = { lang: r.lang, record: r.kind, key, value };
     const id = contentId('lmig', [account, course, r.lang, r.kind, key, value]);
-    add({ type: 'lang.imported', subject, item: `${r.lang}:${r.kind}:${key}`, data, id, origin: 'migration' }, k);
+    const item = `${r.lang}:${r.kind}:${key}`;
+    add({ type: 'lang.imported', subject, item, data, id, origin: 'migration' }, k, item, value);
   }
   return plan;
 }

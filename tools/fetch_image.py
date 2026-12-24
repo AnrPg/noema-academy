@@ -21,7 +21,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 output on Windows / macOS / Linux 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from noema_lib import license_open
 
-UA = 'noema-lite/1.0 (https://noema-lite.netlify.app; personal study app; picture finder)'
+UA = 'noema-academy/1.0 (https://noema-academy.com; personal study app; picture finder)'
 BROWSER_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
 IMG_EXT = re.compile(r'\.(png|jpe?g|gif|webp|svg|tiff?|bmp|avif)$', re.I)
 WIKI = re.compile(r'(^|\.)(wikipedia|wikimedia|wikibooks|wikiversity|wikivoyage|wiktionary)\.org$', re.I)
@@ -129,7 +129,7 @@ def main(a):
         raw = meta.pop('raw', None) or get(meta['file'])
     except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
         host = urllib.parse.urlparse(url).hostname
-        print(f'❌ Could not download {url} ({e}).\n   Your sandbox may have no network access to {host}. With the noema-lite connector: call noema_image_fetch with this url —'
+        print(f'❌ Could not download {url} ({e}).\n   Your sandbox may have no network access to {host}. With the noema-academy connector: call noema_image_fetch with this url —'
               f' it shows you the picture and gives a ready media.json entry ("fetch": "app": the app downloads it). Otherwise take another candidate.')
         sys.exit(2)
     meta['license'] = meta.get('license') or 'All rights reserved (personal study use)'

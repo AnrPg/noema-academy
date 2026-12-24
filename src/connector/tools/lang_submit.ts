@@ -9,7 +9,7 @@ export const tool: Tool = {
   definition: {
     name: 'noema_lang_submit',
     description:
-      "Submit your answer to a task from noema_lang_task. It is checked exactly as noema-lite checks it (forms against the paradigm cells, the facade of every word, sentences, the parallel order, the D19 contrast notes …); problems come back as a list — fix all of them and submit again. Accepted answers reach the learner's app by themselves.",
+      "Submit your answer to a task from noema_lang_task. It is checked exactly as noema-academy checks it (forms against the paradigm cells, the facade of every word, sentences, the parallel order, the D19 contrast notes …); problems come back as a list — fix all of them and submit again. Accepted answers reach the learner's app by themselves.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -71,7 +71,7 @@ export const tool: Tool = {
       ]);
       const w = NL.langWork(after.rec);
       return (
-        `✅ Accepted (${t.id}). It reaches the learner's app by itself (merged into the course when noema-lite is open).\n` +
+        `✅ Accepted (${t.id}). It reaches the learner's app by itself (merged into the course when noema-academy is open).\n` +
         (w.queued.length
           ? `${w.queued.length} task(s) still queued — call noema_lang_task with course_id "${st.rec.id}" if the learner asked for more.`
           : 'Nothing else is queued in this course 🎉.')

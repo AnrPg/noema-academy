@@ -39,7 +39,7 @@ Icons on the subject chips: 🔒 only yours · 🤝 shared with you · 🌍 take
 
 ## 3. Send a subject to one person
 1. **🔗** → *Share with a person* → their e-mail (the one **they sign in with**) → optional message → **📨 Send**.
-2. They get the banner and 🔔 the next time they open noema-lite (or within 2 minutes if it is open).
+2. They get the banner and 🔔 the next time they open noema-academy (or within 2 minutes if it is open).
 3. The dialog lists what you sent: ⏳ waiting · ✅ accepted · ✖ rejected. **Withdraw** cancels a waiting share.
 
 ## 4. Receiving

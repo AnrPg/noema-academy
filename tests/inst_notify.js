@@ -51,6 +51,25 @@ const badge = page => page.evaluate(() => document.querySelector('noema-inst-are
     await page.click('noema-inst-notify-inbox .nt-read');
     const b1 = await page.waitForFunction(() => document.querySelector('noema-inst-area nav a[data-screen="notify.inbox"] .ia-badge')?.textContent?.trim() === '5', null, { timeout: 10000 }).then(() => true, () => false);
     ok(b1, 'marking one read: the badge says 5');
+    // the owner's choice B: grouped by day, compact; the delivery in an ⓘ; Mark all read, Unread only and Settings under the ⋮
+    const days = await page.$$eval('noema-inst-notify-inbox .nt-day .nt-dayname', hs => hs.map(h => h.textContent.trim()));
+    ok(days.length >= 1 && days.every(Boolean), `the notifications are grouped by day (${days.join(', ')})`);
+    const tip = await page.$('noema-inst-notify-inbox .nt-item .ia-tip');
+    if (tip) {
+      await tip.click();
+      const shown = await page.evaluate(() => { const b = document.querySelector('noema-inst-notify-inbox .nt-item .ia-tip'); return b?.getAttribute('aria-expanded') === 'true' && !b.nextElementSibling?.hidden && !!b.nextElementSibling?.textContent.trim(); });
+      ok(shown, 'the ⓘ shows what became of the e-mail or push');
+    }
+    await page.click('noema-inst-notify-inbox .ia-menu-w > button');
+    const menu = await page.$$eval('noema-inst-notify-inbox .ia-menu-list:not([hidden]) li', ls => ls.map(l => l.textContent.trim()));
+    ok(menu.length === 3, `the ⋮ holds three actions (${menu.join(', ')})`);
+    ok(await noSideways(page), 'nothing scrolls sideways with the ⋮ open');
+    await page.keyboard.press('Escape');
+    ok(await page.evaluate(() => document.activeElement?.matches('noema-inst-notify-inbox .ia-menu-w > button') && !!document.querySelector('noema-inst-notify-inbox .ia-menu-list[hidden]')), 'Escape closes the ⋮ and gives the focus back');
+    await page.click('noema-inst-notify-inbox .ia-menu-w > button');
+    await page.click('noema-inst-notify-inbox .nt-all');
+    const none = await page.waitForFunction(() => !document.querySelector('noema-inst-notify-inbox .nt-unread'), null, { timeout: 10000 }).then(() => true, () => false);
+    ok(none, 'Mark all read from the ⋮: nothing is unread');
     await go(page, '#/inst/notify/settings');
     await page.waitForSelector('noema-inst-notify-settings .nt-kinds input', { timeout: 20000 }).catch(() => null);
     await page.waitForSelector('noema-inst-notify-settings .nt-push-state', { timeout: 10000 }).catch(() => null);

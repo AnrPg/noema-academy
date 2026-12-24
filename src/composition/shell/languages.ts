@@ -623,7 +623,7 @@ export function registerLanguages(shell: Host, N0: unknown): void {
       UIg?.prod?.closeLangTutor?.();
       document.querySelector('.lx-pop')?.remove();
       if ((UIg?.FR as { on?: boolean } | undefined)?.on)
-        document.title = typeof CFG['appName'] === 'string' ? CFG['appName'] : 'noema-lite';
+        document.title = typeof CFG['appName'] === 'string' ? CFG['appName'] : 'noema-academy';
     }
     const k = hs.replace(/^#\/?/, '').split('/')[0] ?? '',
       s = N.subject as { id?: string; kind?: string } | null;

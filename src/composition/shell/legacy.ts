@@ -19,23 +19,6 @@ export interface SubjectMeta {
   readonly meta?: { readonly chapters?: readonly { id?: string; num?: number; sections?: number | readonly unknown[] }[] };
   readonly counts?: { readonly exercises?: number };
 }
-/** a Roadmap (src/features/roadmaps, window.NoemaCurriculum) */
-export interface Roadmap {
-  readonly id: string;
-  readonly title?: string;
-  readonly goal?: string;
-  readonly status?: string;
-  readonly nodes?: Readonly<Record<string, { readonly title?: string }>>;
-}
-export interface Curriculum {
-  get(acc: string | null, id: string): Roadmap | null;
-  list(acc: string | null): Roadmap[];
-  shownTitle(c: Roadmap): string;
-  shownNode(c: Roadmap, id: string): { title?: string } | null;
-  nextUp?(acc: string | null, c: Roadmap): string[];
-  summary(acc: string | null, c: Roadmap): { mastered: number; pct: number };
-  stepsOf?(acc: string | null, subj: string): unknown[];
-}
 /** the open subject's engine (engine/src/40_views.js attachEngine) */
 export interface EngineApi {
   route(): void;
@@ -160,7 +143,6 @@ export interface LegacyWindow {
   DEFAULT_GEMINI_KEY?: string;
   NoemaI18n?: I18nRuntime;
   NoemaArt?: ArtApi;
-  NoemaCurriculum?: Curriculum;
   NoemaCloud?: Cloud;
   NoemaConvos?: Convos;
   NoemaReact?: { big(k: string, text?: string): unknown; dayStart(acc: string): void };

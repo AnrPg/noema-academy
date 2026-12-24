@@ -7,7 +7,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 ARG COMMIT_REF=
 # the addresses the image is served at: the plugin downloads are built for each (src/composition/web-node.ts picks one)
-ARG NOEMA_SITE_URLS=https://noema-staging.anr.4kq.net,https://noema.anr.4kq.net
+ARG NOEMA_SITE_URLS=https://staging.noema-academy.com,https://noema-academy.com
 ENV COMMIT_REF=${COMMIT_REF} NOEMA_SITE_URLS=${NOEMA_SITE_URLS}
 COPY . .
 RUN python3 tools/build.py site \

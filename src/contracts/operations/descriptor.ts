@@ -1,5 +1,5 @@
 /**
- * The OperationDescriptor (docs/adr/011, the architecture §8.1): every capability of noema-lite declared ONCE, as data.
+ * The OperationDescriptor (docs/adr/011, the architecture §8.1): every capability of noema-academy declared ONCE, as data.
  * The app's screens, the connector (MCP), the HTTP API (phase 2), jobs and the learning agents call the same operations;
  * the generators (tools/gen/) turn the registry into OpenAPI 3.2, MCP tool definitions, a TypeScript SDK and docs/api/.
  *

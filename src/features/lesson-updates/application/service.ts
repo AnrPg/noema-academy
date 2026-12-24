@@ -1,4 +1,4 @@
-/* noema-lite — 💬→📖 lesson updates in the app (docs/LESSON_UPDATES.md): the use cases over one port.
+/* noema-academy — 💬→📖 lesson updates in the app (docs/LESSON_UPDATES.md): the use cases over one port.
 
      send      the learner sends a chat for a lesson: the request (synced row a:lessonreq:<id>), and for a cloud account the
                chat and its attachments as files of the account, so Claude reads them through the connector
@@ -218,7 +218,7 @@ export function createLessonUpdates(p: LessonPorts) {
       if (!req) return err(fail('not_found'));
       if (withConnector)
         return ok(
-          `Please improve my noema-lite lesson “${req.chapter.title}” (${req.subject.title}) from my chat with the tutor “${req.conversation.title}”: call noema_lesson_update_task with request_id "${req.id}" and follow it.`,
+          `Please improve my noema-academy lesson “${req.chapter.title}” (${req.subject.title}) from my chat with the tutor “${req.conversation.title}”: call noema_lesson_update_task with request_id "${req.id}" and follow it.`,
         );
       const b = await p.lesson(req.subject.id);
       if (!b || !chapterOf(b.pack, req.chapter.id)) return err(fail('no_chapter'));

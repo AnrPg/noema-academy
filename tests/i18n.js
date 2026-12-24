@@ -13,7 +13,7 @@ const ok = (c, m) => {
 
 cp.execFileSync('node', [path.join(ROOT, 'tools/i18n/build.js')], { stdio: 'ignore' });
 /** A fresh window with the runtime, the given config, device languages and stored account settings. */
-function boot({ config = {}, languages = ['en-US'], settings = null, host = 'noema-lite.netlify.app', cats = [] } = {}) {
+function boot({ config = {}, languages = ['en-US'], settings = null, host = 'noema-academy.com', cats = [] } = {}) {
   const store = {};
   if (settings) {
     store['noema1:current'] = JSON.stringify({ acc: 'a1' });
@@ -64,7 +64,7 @@ w = boot({ languages: ['de-AT'], config: { locales: { de: 'on' } } });
 ok(w.NoemaI18n.locale === 'de', 'de-AT → de once de is on');
 w = boot({ languages: ['es-MX'], config: { locales: { 'es-ES': 'preview' } } });
 ok(w.NoemaI18n.locale === 'en', "a 'preview' locale is not used on the live site");
-w = boot({ languages: ['es-MX'], config: { locales: { 'es-ES': 'preview' } }, host: 'deploy-preview-12--noema-lite.netlify.app' });
+w = boot({ languages: ['es-MX'], config: { locales: { 'es-ES': 'preview' } }, host: 'deploy-preview-12--noema-academy.com' });
 ok(w.NoemaI18n.locale === 'es-ES', 'es-MX → es-ES on a deploy preview');
 w = boot({ config: { locales: { 'zh-Hant': 'on', 'zh-Hans': 'on', 'pt-PT': 'on', 'ar-EG': 'on' } } });
 const I0 = w.NoemaI18n;

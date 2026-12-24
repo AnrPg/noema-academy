@@ -1,4 +1,4 @@
-/* noema-lite — what the Roadmap builder, the step generator and the map editor (curriculum.ts, generation.ts, editing.ts)
+/* noema-academy — what the Roadmap builder, the step generator and the map editor (curriculum.ts, generation.ts, editing.ts)
    need from the world: the account's key-value store, the learner's words, the AI (one JSON answer at a time), the Claude
    skill jobs, the learner's stored files, the file viewer, the subject library, the cloud, the in-browser pack generator,
    the sharing of a Roadmap, the page's visibility and the clock. Narrow on purpose: src/adapters/roadmaps-legacy implements

@@ -53,7 +53,7 @@ def deps_of(z, lib_dirs):
 
 def write(name, z, main, content, title, extra=()):
     libs = deps_of(z, [main, *extra])
-    h5p = {'title': title, 'language': 'en', 'mainLibrary': main[0], 'embedTypes': ['iframe'], 'license': 'CC0 1.0', 'authors': [{'name': 'noema-lite tests', 'role': 'Author'}],
+    h5p = {'title': title, 'language': 'en', 'mainLibrary': main[0], 'embedTypes': ['iframe'], 'license': 'CC0 1.0', 'authors': [{'name': 'noema-academy tests', 'role': 'Author'}],
            'defaultLanguage': 'en', 'preloadedDependencies': [{'machineName': lj['machineName'], 'majorVersion': str(lj['majorVersion']), 'minorVersion': str(lj['minorVersion'])} for _, lj in reversed(libs)]}
     files = {'h5p.json': json.dumps(h5p, indent=1).encode(), 'content/content.json': json.dumps(content, ensure_ascii=False, indent=1).encode()}
     for top, _ in libs:

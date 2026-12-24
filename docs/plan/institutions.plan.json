@@ -1,7 +1,7 @@
 {
  "$comment": "Παράγεται και ελέγχεται: python3 tests/plan_institutions.py (γράφος, κάλυψη, φάσεις) και python3 tools/plan_render.py (docs/plan/INSTITUTIONS_PLAN.md). Αλλάζει μόνο με PR.",
  "version": 1,
- "kind": "noema-lite.plan/v1",
+ "kind": "noema-academy.plan/v1",
  "name": "institutions",
  "status": "approved",
  "created": "2026-12-20",
@@ -543,7 +543,7 @@
    "events": [],
    "acceptance": "Κάθε απόφαση του εγγράφου αρχιτεκτονικής έχει ADR· οι ανοιχτές Α1–Α4 γράφονται ως Proposed μέχρι να απαντηθούν.",
    "gate_fixture": "tests/adr_index.py: κάθε ADR στο ευρετήριο, μοναδικός αριθμός, κατάσταση έγκυρη",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -586,7 +586,7 @@
    "events": [],
    "acceptance": "Κάθε descriptor περνά JSON Schema validation και κάθε command δηλώνει ≥1 γεγονός.",
    "gate_fixture": "tests/ops_registry.js: έγκυροι descriptors, μοναδικά ονόματα, command ⇒ events.length ≥ 1, query ⇒ events κενό",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -625,7 +625,7 @@
    "events": [],
    "acceptance": "Κάθε κωδικός NoemaError έχει failureClass, retryClass, HTTP status και ενέργεια πελάτη.",
    "gate_fixture": "tests/error_catalog.js: πλήρης χαρτογράφηση, Problem Details round-trip",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -667,7 +667,7 @@
    "events": [],
    "acceptance": "Κάθε γεγονός της συσκευής περνά το schema του και γράφεται στην ίδια συναλλαγή με την αλλαγή.",
    "gate_fixture": "tests/event_envelope.js: schemas, φάκελος, διακοπή μετά το commit στο IndexedDB",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -714,7 +714,7 @@
    ],
    "acceptance": "Η ενεργή τιμή και η προέλευσή της βγαίνουν σωστά για κάθε συνδυασμό επιπέδων και κλειδωμάτων.",
    "gate_fixture": "tests/settings_resolver.js: πίνακας 40 περιπτώσεων, κλείδωμα από ανώτερο επίπεδο, εύρος",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -755,7 +755,7 @@
    "events": [],
    "acceptance": "Τα παραγόμενα αρχεία είναι ντετερμινιστικά (ίδια είσοδος ⇒ ίδια bytes) και περνούν τους validators.",
    "gate_fixture": "tests/gen_golden.js: golden files για 10 λειτουργίες· openapi lint· MCP tools/list ταξινομημένο",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -801,7 +801,7 @@
    ],
    "acceptance": "Plugin χωρίς δικαίωμα δεν φτάνει σε δεδομένα άλλου context.",
    "gate_fixture": "tests/plugin_sandbox.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -842,7 +842,7 @@
    "events": [],
    "acceptance": "Κάθε απόφαση πράκτορα έχει εγγραφή που την εξηγεί και την αναπαράγει.",
    "gate_fixture": "tests/decision_records.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -931,7 +931,7 @@
    "events": [],
    "acceptance": "Κάθε πακέτο με λειτουργία υψηλού κινδύνου έχει ενότητα στον φάκελο πριν κλείσει.",
    "gate_fixture": "tests/compliance_file.py: κάθε code υψηλού κινδύνου έχει ενότητα",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -977,7 +977,7 @@
    ],
    "acceptance": "Κανένα στρώμα δεν εισάγει ανώτερο (dependency-cruiser).",
    "gate_fixture": "src/features/study/domain/learner/learner.test.ts: κανένα στρώμα δεν εισάγει ανώτερο (έλεγχος imports), rebuild = ίδιο αποτέλεσμα, snapshotIsCurrent ανά εκδόσεις",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -1077,7 +1077,7 @@
    "events": [],
    "acceptance": "Κατάκτηση μόνο από ανεξάρτητα τεκμήρια· τρεις ενέργειες σε ένα περιστατικό μετρούν ως ένα.",
    "gate_fixture": "src/features/study/domain/learner/learner.test.ts: νύξη ⇒ υποστηριζόμενο, τρεις ενέργειες σε ένα περιστατικό μετρούν ως ένα, ⚑ ακυρώνει τεκμήριο",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -1134,7 +1134,7 @@
    ],
    "acceptance": "Κάθε απόφαση έχει εγγραφή με λόγους και μπορεί να αναιρεθεί από τον άνθρωπο.",
    "gate_fixture": "src/features/agents/domain/agents.test.ts: πρόταση εκτός ορίων (δύναμη, manifest, πολιτική) απορρίπτεται, observe_only καταγράφει χωρίς να εφαρμόζει, override καταγράφεται χωρίς να ξαναγράφεται η απόφαση, ίδια γεγονότα ⇒ ίδιες αποφάσεις byte προς byte + src/composition/agents-ops.test.ts (agents.* μέσω του bus)",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -1193,7 +1193,7 @@
    ],
    "acceptance": "Τα fixtures κενού, παρανόησης, ολισθήματος, παρεμβολής δίνουν τη σωστή κατάσταση και παρέμβαση· καμία δοκιμή όταν η παρέμβαση είναι κοινή.",
    "gate_fixture": "src/features/study/domain/learner/diagnosis.test.ts: παρανόηση, κενό, ολίσθημα, παρεμβολή, καμία δοκιμή όταν η παρέμβαση είναι κοινή, κλείσιμο και υποτροπή, αναζήτηση προαπαιτουμένου μέσω needs, ίδια γεγονότα ⇒ ίδιες υποθέσεις + src/composition/agents-ops.test.ts",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -1254,7 +1254,7 @@
    ],
    "acceptance": "Οι μετρήσεις βγαίνουν σωστές σε fixture· οι πύλες ανοίγουν και κλείνουν με τα κριτήρια.",
    "gate_fixture": "src/features/study/domain/learner/diagnosis.test.ts: βαθμονόμηση (Brier, ECE, bias, resolution), στάδια και πύλες, τρόποι μελέτης, JOL, χρονολόγιο + src/composition/agents-ops.test.ts + tests/learn_how_to_learn.js (το πακέτο «Μαθαίνω πώς μαθαίνω»: 12 μικρομαθήματα, κεφάλαιο k = μάθημα k, Q0 στα αγγλικά, μεταφράσεις el, ru, de, fr)",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -1296,7 +1296,7 @@
    "events": [],
    "acceptance": "Κάθε υποτύπος έχει ≥1 κάρτα· καμία κάρτα δεν δίνει τη λύση της άσκησης που απέτυχε.",
    "gate_fixture": "src/features/study/domain/learner/diagnosis.test.ts: κάθε υποτύπος έχει κάρτα με υλικό του πακέτου, η άσκηση που απέτυχε δεν χρησιμοποιείται ποτέ, τεχνικές αντιπαραβολής (ελάχιστα ζεύγη, ανακάτεμα, POE, refutation)",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -1337,7 +1337,7 @@
    "events": [],
    "acceptance": "Ένας πράκτορας περνά σε soft_block μόνο με μετρημένη βελτίωση στο fixture.",
    "gate_fixture": "src/features/agents/domain/agents.test.ts: μέτρα μετά την απόφαση, σύγκριση με τη σκιά (observe_only), προώθηση μόνο με μετρημένο όφελος σε αρκετές περιπτώσεις",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -1388,7 +1388,7 @@
    ],
    "acceptance": "Λάθος με υψηλή βεβαιότητα δίνει αναλυτική εξήγηση· επιτυχία μετά από H4 ακολουθείται από ανεξάρτητη άσκηση.",
    "gate_fixture": "src/features/study/domain/learner/diagnosis.test.ts: λάθος με υψηλή βεβαιότητα ⇒ αναλυτική εξήγηση, επιτυχία μετά από H4 ⇒ ανεξάρτητη άσκηση, νύξεις μετά από χρόνο σκέψης, αυτοεξήγηση D06/D07 + src/composition/agents-ops.test.ts",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -1435,7 +1435,7 @@
    "events": [],
    "acceptance": "Τα εργαλεία δίνουν μόνο ό,τι επιτρέπει το grant· η έξοδος του LLM περνά schema.",
    "gate_fixture": "src/connector/tools/learning.test.ts (noema_learning: σελίδες, όψεις, χωρίς λύσεις ή πιθανότητες· βαθμοί του tutor ως tutor.exercise_graded)",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -1475,7 +1475,7 @@
    "events": [],
    "acceptance": "Η συνεδρία αυτομελέτης ακολουθεί τα bindings και εξηγεί ποιος όρος οδήγησε σε κάθε κίνηση.",
    "gate_fixture": "src/features/agents/domain/agents.test.ts: κάθε ενέργεια δικαιολογείται από binding της πολιτικής noema-self-study@1.0.0, οι απαντήσεις του tutor ως όροι, κάθε βήμα της συνεδρίας λέει ποιος όρος το οδήγησε",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -1521,7 +1521,7 @@
    "events": [],
    "acceptance": "«Χρειάζεται δοκιμή» όπου λείπει κάλυψη· καμία υπόθεση δεν φεύγει χωρίς share contract.",
    "gate_fixture": "src/composition/agents-ops.test.ts (learn.get_progress) + src/composition/learner-loop.test.ts + src/ui/test/learning.test.ts (καρτέλες Προόδου)",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -1576,7 +1576,7 @@
    ],
    "acceptance": "Ίδια γεγονότα και έκδοση πολιτικής δίνουν ίδια συνεδρία· κάθε πρόταση έχει λόγο.",
    "gate_fixture": "src/features/agents/domain/agents.test.ts (σχέδιο συνεδρίας, επιστροφή μετά από απουσία, τέλος συνεδρίας) + src/composition/agents-ops.test.ts (get_next_activity, choose_alternative, explain_decision) + src/composition/learner-loop.test.ts (στη συσκευή)",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -1626,7 +1626,7 @@
    ],
    "acceptance": "Η 4η παρέμβαση σε συνεδρία αναβάλλεται· κανένα κείμενο ενοχής.",
    "gate_fixture": "src/features/agents/domain/agents.test.ts: η 4η παρέμβαση αναβάλλεται, ήσυχη λειτουργία και ώρες ησυχίας αναβάλλουν + src/composition/agents-texts.test.ts: κανένα κείμενο ενοχής, βιασύνης ή φόβου απώλειας + src/composition/agents-ops.test.ts: πάγωμα σερί",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -1671,7 +1671,7 @@
    "events": [],
    "acceptance": "Πολιτική που βελτιώνει την έκβαση αλλά αυξάνει την εγκατάλειψη δεν προωθείται.",
    "gate_fixture": "src/features/agents/domain/agents.test.ts: πολιτική που βελτιώνει την έκβαση αλλά αυξάνει την εγκατάλειψη δεν προωθείται, 5 ερωτήματα αποτελεσματικότητας ανατροφοδότησης, σύγκριση παρεμβάσεων με διάστημα 95 %",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -1714,7 +1714,7 @@
    "events": [],
    "acceptance": "axe + 320px + i18n (en, el, ru, de, fr).",
    "gate_fixture": "src/ui/test/learning.test.ts (Today: επόμενο βήμα, «γιατί αυτό», εναλλακτικές, πρόβλεψη· Πρόοδος: καρτέλες, στάδια) + src/composition/learner-loop.test.ts + src/features/study/ui/test/helps.test.ts (γύρος: νύξεις ένα επίπεδο τη φορά, «τι έγινε;»· γυμναστήριο λαθών ανά μοτίβο) + src/composition/learner-door.test.ts + src/composition/shell/learner-ui.test.ts (το μικρομάθημα ανοίγει το κεφάλαιό του)",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "done"
   },
@@ -1755,7 +1755,7 @@
    "events": [],
    "acceptance": "Ένα αίτημα φαίνεται από τον browser μέχρι το worker με ένα trace.",
    "gate_fixture": "src/composition/api.test.ts (telemetry_pii): απαγορευμένα πεδία δεν φτάνουν στον exporter· src/adapters/otel/otel.test.ts",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -1803,7 +1803,7 @@
    "events": [],
    "acceptance": "Γεγονός χωρίς συνδρομητή δεν μπαίνει σε ουρά· με συνδρομητή φτάνει μία φορά λογικά.",
    "gate_fixture": "src/composition/noema-worker.test.ts (dispatch): 0 μηνύματα χωρίς συνδρομητή, 1 με έναν, retry με backoff, dead-letter",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -1851,7 +1851,7 @@
    "events": [],
    "acceptance": "Η ίδια λειτουργία δίνει ίδιο αποτέλεσμα από HTTP και MCP.",
    "gate_fixture": "src/composition/api.test.ts (api_parity): ≥ 10 λειτουργίες, HTTP ≡ MCP",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -1905,7 +1905,7 @@
    ],
    "acceptance": "Κανένα query δεν βλέπει γραμμή άλλου tenant.",
    "gate_fixture": "tests/rls_isolation.py: κάθε πίνακας, κάθε ρόλος, διασταυρωμένα tenants",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -1952,7 +1952,7 @@
    ],
    "acceptance": "Υπογραφή επαληθεύεται· replay ξαναστέλνει ίδιο id.",
    "gate_fixture": "tests/webhooks.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2003,7 +2003,7 @@
    ],
    "acceptance": "Job που κόβεται στη μέση συνεχίζει από το checkpoint.",
    "gate_fixture": "src/composition/noema-worker.test.ts (jobs_resume)",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2053,7 +2053,7 @@
    ],
    "acceptance": "Κάθε λειτουργία ελέγχεται από authorize() και η RLS παράγεται από τους ίδιους κανόνες.",
    "gate_fixture": "tests/authz_matrix.js: ρόλος × λειτουργία × σχέση",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2094,7 +2094,7 @@
    ],
    "acceptance": "Ιδιαίτερος με 5 μαθητές στήνεται σε <5 λεπτά.",
    "gate_fixture": "tests/org_small.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2133,7 +2133,7 @@
    "events": [],
    "acceptance": "Deploy σε staging namespace και rollback με ένα βήμα.",
    "gate_fixture": "Staging smoke test στο CI",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -2182,7 +2182,7 @@
    ],
    "acceptance": "Αλλοίωση μιας εγγραφής εντοπίζεται από τον έλεγχο αλυσίδας.",
    "gate_fixture": "tests/audit_chain.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2232,7 +2232,7 @@
    ],
    "acceptance": "Η ίδια πρόσκληση δεν δημιουργεί διπλή εγγραφή.",
    "gate_fixture": "tests/invite_accept.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2286,7 +2286,7 @@
    ],
    "acceptance": "Απόσυρση συναίνεσης σταματά την επεξεργασία στο επόμενο γεγονός.",
    "gate_fixture": "tests/consent_withdraw.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2334,7 +2334,7 @@
    ],
    "acceptance": "Η διαγραφή φτάνει σε κάθε context και αφήνει μόνο ανωνυμοποιημένα συγκεντρωτικά.",
    "gate_fixture": "tests/erasure_saga.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2381,7 +2381,7 @@
    ],
    "acceptance": "Μαθητής βλέπει μόνο τις τάξεις του.",
    "gate_fixture": "tests/classspace.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2432,7 +2432,7 @@
    ],
    "acceptance": "Κανένα γεγονός εκτός contract δεν φτάνει στον server.",
    "gate_fixture": "tests/share_contract.js: 20 γεγονότα, μόνο τα επιτρεπτά φεύγουν",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2477,7 +2477,7 @@
    ],
    "acceptance": "Ήσυχες ώρες τηρούνται ανά ζώνη ώρας.",
    "gate_fixture": "tests/notifications_quiet.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2565,7 +2565,7 @@
    ],
    "acceptance": "Υποβολή offline συγχρονίζεται μία φορά και κρατά τη σωστή ώρα.",
    "gate_fixture": "tests/submission_offline.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2627,7 +2627,7 @@
    ],
    "acceptance": "Κελί με λιγότερους από 5 μαθητές δεν φαίνεται· αντίθετο τεκμήριο αλλάζει την υπόθεση με DecisionRecord.",
    "gate_fixture": "tests/class_insight.js + tests/counter_evidence.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2670,7 +2670,7 @@
    "events": [],
    "acceptance": "Απόσπασμα που διαλέγουν οι καλύτεροι σημαίνεται και τα τεκμήρια επανυπολογίζονται.",
    "gate_fixture": "tests/distractor_stats.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2745,7 +2745,7 @@
    ],
    "acceptance": "Διπλή κράτηση της ίδιας ώρας απορρίπτεται.",
    "gate_fixture": "tests/booking_conflict.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2784,7 +2784,7 @@
    "events": [],
    "acceptance": "Ο πίνακας ενημερώνεται σε <5 s από την υποβολή.",
    "gate_fixture": "tests/pending_board.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2842,7 +2842,7 @@
    ],
    "acceptance": "Ο τελικός βαθμός ξαναϋπολογίζεται ίδιος από τα entries.",
    "gate_fixture": "tests/gradebook_calc.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2883,7 +2883,7 @@
    "events": [],
    "acceptance": "Κάθε αριθμός έχει «από πού βγαίνει».",
    "gate_fixture": "tests/dashboards.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2933,7 +2933,7 @@
    "events": [],
    "acceptance": "Κάθε οθόνη περνά axe και τον έλεγχο 320px.",
    "gate_fixture": "tests/a11y.js + tests/i18n.js + e2e φάσης 2",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -2983,9 +2983,9 @@
    ],
    "acceptance": "Εισαγωγή του ίδιου release είναι ταυτοδύναμη.",
    "gate_fixture": "tests/pedagogy_import.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PD2-PLAN",
@@ -3048,9 +3048,9 @@
    ],
    "acceptance": "Ένα σχέδιο με όρο που απαιτεί διάσταση χωρίς κάλυψη δείχνει σαφές μήνυμα.",
    "gate_fixture": "tests/dimension_check.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "TD0-BASE",
@@ -3089,10 +3089,12 @@
     "tdev.get_rehearsal",
     "tdev.get_simulation_view",
     "tdev.replay",
+    "tdev.set_enabled",
     "tdev.start_rehearsal",
     "tdev.start_simulation"
    ],
    "events": [
+    "RehearsalCompleted",
     "RehearsalStarted",
     "SimulationActionTaken",
     "SimulationCompleted",
@@ -3101,9 +3103,9 @@
    ],
    "acceptance": "Ένα σενάριο ξαναπαίζεται ντετερμινιστικά με seed.",
    "gate_fixture": "tests/simulation_seed.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "PD2-AI",
@@ -3145,9 +3147,9 @@
    ],
    "acceptance": "Τίποτα από AI δεν φτάνει στον μαθητή χωρίς έγκριση.",
    "gate_fixture": "tests/draft_review.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "LX-PED",
@@ -3169,7 +3171,8 @@
     "C16"
    ],
    "adrs": [
-    "027"
+    "027",
+    "064"
    ],
    "patterns": [
     "Policy",
@@ -3195,6 +3198,7 @@
     "pedagogy.preview_plan",
     "pedagogy.publish_policy",
     "pedagogy.save_binding",
+    "plan.list_class_predictions",
     "plan.record_class_prediction"
    ],
    "events": [
@@ -3204,9 +3208,9 @@
    ],
    "acceptance": "Ο αυτόματος επιλογέας δεν αλλάζει σιωπηρά επιλογή εκπαιδευτικού· κάθε απόρριψη έχει κωδικό λόγου.",
    "gate_fixture": "tests/pedagogy_policy.js + tests/teacher_prediction.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "LX-TDX",
@@ -3255,9 +3259,9 @@
    ],
    "acceptance": "Δύο διαφορετικές καλές δοκιμές παίρνουν πλήρη πίστωση· καμία πρόταση δεν φτάνει σε τρίτο.",
    "gate_fixture": "tests/diagnostic_competence.js + tests/training_suggestions.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "UI-3",
@@ -3297,7 +3301,7 @@
    "events": [],
    "acceptance": "axe + 320px + i18n.",
    "gate_fixture": "tests/a11y.js + e2e φάσης 3",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -3387,7 +3391,7 @@
    ],
    "acceptance": "Ρόλος σε μονάδα κληρονομείται στις υπομονάδες και όχι προς τα πάνω.",
    "gate_fixture": "tests/org_tree.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -3457,7 +3461,7 @@
    ],
    "acceptance": "Μη έγκυρη μετάβαση απορρίπτεται με λόγο.",
    "gate_fixture": "tests/enrolment_states.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -3513,7 +3517,7 @@
    ],
    "acceptance": "Αντιγραφή μαθήματος δεν μεταφέρει δεδομένα μαθητών.",
    "gate_fixture": "tests/course_copy.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -3580,7 +3584,7 @@
    ],
    "acceptance": "Η εισαγωγή είναι ταυτοδύναμη με ExternalIdMap.",
    "gate_fixture": "tests/roster_import.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -3637,7 +3641,7 @@
    ],
    "acceptance": "Περιεχόμενο εμφανίζεται ακριβώς στην ώρα του tenant.",
    "gate_fixture": "tests/release_schedule.js (ζώνες ώρας, LocalDay)",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -3707,7 +3711,7 @@
    ],
    "acceptance": "Live με 30 συσκευές κρατά κοινή κατάσταση.",
    "gate_fixture": "tests/live_session.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -3759,7 +3763,7 @@
    ],
    "acceptance": "Μήνυμα σε ανήλικο ακολουθεί τους κανόνες γονέα και ιδρύματος.",
    "gate_fixture": "tests/messaging_rules.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -3801,7 +3805,7 @@
    ],
    "acceptance": "Το feed περνά validator iCalendar.",
    "gate_fixture": "tests/ics.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -3849,7 +3853,7 @@
    ],
    "acceptance": "Φόρτος πάνω από όριο δίνει προειδοποίηση πριν τη δημοσίευση.",
    "gate_fixture": "tests/workload.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -3923,7 +3927,7 @@
    ],
    "acceptance": "Δύο μαθητές με διαφορετική παραλλαγή παίρνουν ισοδύναμο blueprint.",
    "gate_fixture": "tests/variants_blueprint.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -3977,7 +3981,7 @@
    ],
    "acceptance": "Κράτηση ώρας γραφείου σέβεται το ημερολόγιο.",
    "gate_fixture": "tests/office_hours.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4018,7 +4022,7 @@
    "events": [],
    "acceptance": "Η διάγνωση ανοίγει μόνο μετά το ScoreFinalised.",
    "gate_fixture": "tests/post_final_diagnosis.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4084,7 +4088,7 @@
    ],
    "acceptance": "Ο διορθωτής δεν βλέπει ταυτότητα πριν το κλείδωμα· κάθε πρόωρη αποκάλυψη καταγράφεται.",
    "gate_fixture": "tests/blind_marking.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4154,7 +4158,7 @@
    ],
    "acceptance": "Η κανονικοποίηση αναιρείται και οι ωμοί βαθμοί δεν αλλάζουν ποτέ.",
    "gate_fixture": "tests/normalisation.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4216,7 +4220,7 @@
    ],
    "acceptance": "Η ανώνυμη αξιολόγηση δεν εμφανίζεται κάτω από 5 απαντήσεις.",
    "gate_fixture": "tests/anon_eval.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4258,7 +4262,7 @@
    "events": [],
    "acceptance": "Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται.",
    "gate_fixture": "tests/programme_learning.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4311,7 +4315,7 @@
    ],
    "acceptance": "Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο.",
    "gate_fixture": "tests/wellbeing_route.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4358,7 +4362,7 @@
    "events": [],
    "acceptance": "axe + 320px + i18n.",
    "gate_fixture": "tests/a11y.js + e2e φάσης 4",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4408,7 +4412,7 @@
    ],
    "acceptance": "Περνά το 1EdTech certification suite.",
    "gate_fixture": "tests/lti_conformance.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4457,7 +4461,7 @@
    ],
    "acceptance": "Εγγραφή εκτός παραθύρου απορρίπτεται με λόγο.",
    "gate_fixture": "tests/enrol_window.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4513,7 +4517,7 @@
    ],
    "acceptance": "Το ίδιο δέντρο δίνει ίδιο αποτέλεσμα σε κάθε έκδοση κανόνα.",
    "gate_fixture": "tests/graduation_rules.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4573,7 +4577,7 @@
    ],
    "acceptance": "Το credential επαληθεύεται από εξωτερικό verifier.",
    "gate_fixture": "tests/vc_verify.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4616,7 +4620,7 @@
    ],
    "acceptance": "Η εξαγωγή αναπαράγεται ίδια.",
    "gate_fixture": "tests/qa_export.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4657,7 +4661,7 @@
    "events": [],
    "acceptance": "axe + 320px + i18n.",
    "gate_fixture": "tests/a11y.js + e2e φάσης 5",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4716,7 +4720,7 @@
    ],
    "acceptance": "Ο σύμβουλος προτείνει, δεν βαθμολογεί τον καθηγητή.",
    "gate_fixture": "tests/advisor_proposals.js",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4755,7 +4759,7 @@
    "events": [],
    "acceptance": "axe + 320px + i18n.",
    "gate_fixture": "tests/a11y.js + e2e φάσης 6",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   },
@@ -4797,7 +4801,7 @@
    "events": [],
    "acceptance": "Κανένα ίδρυμα δεν ενεργοποιείται πριν κλείσει η πύλη· οι επόμενες φάσεις ενημερώνουν τον φάκελο για ό,τι προσθέτουν.",
    "gate_fixture": "tests/compliance_file.py: κάθε λειτουργία της φάσης 2 έχει ενότητα και DPIA",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"
   },
@@ -4837,7 +4841,7 @@
    "events": [],
    "acceptance": "Ο φάκελος καλύπτει κάθε λειτουργία υψηλού κινδύνου πριν τις 2/12/2027.",
    "gate_fixture": "tests/compliance_file.py",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
   }

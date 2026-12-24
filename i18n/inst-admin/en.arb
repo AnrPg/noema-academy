@@ -1515,5 +1515,249 @@
   "inst.admin.members.more": "Show more",
   "@inst.admin.members.more": {
     "description": "Button under the people list that reads the next page."
+  },
+  "inst.admin.settings.edit": "Edit",
+  "@inst.admin.settings.edit": {
+    "description": "Button on a setting's row that opens that setting alone for a change."
+  },
+  "inst.admin.settings.cancel": "Cancel",
+  "@inst.admin.settings.cancel": {
+    "description": "Button that closes a setting's row without saving."
+  },
+  "inst.admin.settings.minutes": "{n, plural, one {# minute} other {# minutes}}",
+  "@inst.admin.settings.minutes": {
+    "description": "The lesson length shown on its row, in minutes."
+  },
+  "inst.admin.settings.hoursBefore": "{n, plural, one {# hour before} other {# hours before}}",
+  "@inst.admin.settings.hoursBefore": {
+    "description": "The free cancellation shown on its row: up to this many hours before a lesson."
+  },
+  "inst.admin.settings.noSubjects": "None yet",
+  "@inst.admin.settings.noSubjects": {
+    "description": "The subjects' row when there are none."
+  },
+  "inst.admin.settings.keep": "Keep these",
+  "@inst.admin.settings.keep": {
+    "description": "Button that saves the country's defaults as they are (the first step of the setup)."
+  },
+  "inst.admin.consent.tab.dpa": "Agreement",
+  "@inst.admin.consent.tab.dpa": {
+    "description": "Tab of the consent screen: the data processing agreement."
+  },
+  "inst.admin.consent.tab.learners": "Learners",
+  "@inst.admin.consent.tab.learners": {
+    "description": "Tab of the consent screen: every learner's consents in a table."
+  },
+  "inst.admin.dpa.signedPill": "Signed · version {version} · {when}",
+  "@inst.admin.dpa.signedPill": {
+    "description": "Short mark of the signed agreement: its version and the day; the signer is in the ⓘ beside it."
+  },
+  "inst.admin.dpa.needed": "Needed",
+  "@inst.admin.dpa.needed": {
+    "description": "Mark beside an agreement that is not signed yet."
+  },
+  "inst.admin.dpa.readIt": "Read it",
+  "@inst.admin.dpa.readIt": {
+    "description": "Fold that shows the text of the signed agreement."
+  },
+  "inst.admin.consent.mark.given": "Given",
+  "@inst.admin.consent.mark.given": {
+    "description": "A learner's consent for a purpose in the table: given."
+  },
+  "inst.admin.consent.mark.waits": "Waits",
+  "@inst.admin.consent.mark.waits": {
+    "description": "A learner's consent for a purpose in the table: a guardian was asked and has not answered."
+  },
+  "inst.admin.consent.mark.withdrawn": "Withdrawn",
+  "@inst.admin.consent.mark.withdrawn": {
+    "description": "A learner's consent for a purpose in the table: withdrawn."
+  },
+  "inst.admin.consent.mark.none": "Not given",
+  "@inst.admin.consent.mark.none": {
+    "description": "A learner's consent for a purpose in the table: not given (read by a screen reader; a dash on screen)."
+  },
+  "inst.admin.consent.minor": "Minor",
+  "@inst.admin.consent.minor": {
+    "description": "Short mark beside a learner under the age of consent in the table."
+  },
+  "inst.admin.consent.unread": "Their consents could not be read.",
+  "@inst.admin.consent.unread": {
+    "description": "A row of the consent table whose consents could not be read."
+  },
+  "inst.admin.consent.waitingAll": "{n, plural, one {# learner waits for a guardian} other {# learners wait for a guardian}}",
+  "@inst.admin.consent.waitingAll": {
+    "description": "Under the consent table: how many learners wait for a guardian's answer."
+  },
+  "inst.admin.consent.more": "Show more",
+  "@inst.admin.consent.more": {
+    "description": "Button under the consent table that reads the next learners."
+  },
+  "inst.admin.consent.noLearners": "No learners yet.",
+  "@inst.admin.consent.noLearners": {
+    "description": "The consent table when the institution has no learners."
+  },
+  "inst.admin.consent.of": "Consents of {name}",
+  "@inst.admin.consent.of": {
+    "description": "Heading of one learner's consents, opened from the table."
+  },
+  "inst.admin.consent.close": "Close",
+  "@inst.admin.consent.close": {
+    "description": "Button that closes one learner's consents."
+  },
+  "inst.admin.retention.what": "What",
+  "@inst.admin.retention.what": {
+    "description": "Column of the retention table: what is kept."
+  },
+  "inst.admin.retention.days": "Days",
+  "@inst.admin.retention.days": {
+    "description": "Column of the retention table: how many days it is kept."
+  },
+  "inst.admin.retention.usual": "Usual",
+  "@inst.admin.retention.usual": {
+    "description": "Column of the retention table: the usual number of days."
+  },
+  "inst.admin.erase.word": "ERASE",
+  "@inst.admin.erase.word": {
+    "description": "The word a manager types to confirm an erasure (in capitals, one word)."
+  },
+  "inst.admin.erase.typeWord": "Type {word} to confirm",
+  "@inst.admin.erase.typeWord": {
+    "description": "Label of the field where the word that confirms an erasure is typed."
+  },
+  "inst.admin.audit.today": "Today",
+  "@inst.admin.audit.today": {
+    "description": "Heading of the audit log's entries of today."
+  },
+  "inst.admin.audit.yesterday": "Yesterday",
+  "@inst.admin.audit.yesterday": {
+    "description": "Heading of the audit log's entries of yesterday."
+  },
+  "inst.admin.audit.who.agent": "An AI agent",
+  "@inst.admin.audit.who.agent": {
+    "description": "Who did an action in the audit log: an AI agent."
+  },
+  "inst.admin.audit.who.service": "The service",
+  "@inst.admin.audit.who.service": {
+    "description": "Who did an action in the audit log: the service itself."
+  },
+  "inst.admin.audit.who.person": "A person",
+  "@inst.admin.audit.who.person": {
+    "description": "Who did an action in the audit log: a person (their name is shown instead when known)."
+  },
+  "inst.admin.audit.intactPill": "Intact",
+  "@inst.admin.audit.intactPill": {
+    "description": "Mark beside the audit log's heading after the check: the log is intact (details in the ⓘ)."
+  },
+  "inst.admin.audit.brokenPill": "Broken",
+  "@inst.admin.audit.brokenPill": {
+    "description": "Mark beside the audit log's heading after the check: the log was changed."
+  },
+  "inst.admin.audit.all": "All",
+  "@inst.admin.audit.all": {
+    "description": "Chip of the audit log that shows every entry."
+  },
+  "inst.admin.audit.moreFilters": "Person and operation",
+  "@inst.admin.audit.moreFilters": {
+    "description": "Fold of the audit log with the person and operation filters."
+  },
+  "inst.admin.oversight.heading": "{n, plural, =0 {Nothing to approve} one {To approve (#)} other {To approve (#)}}",
+  "@inst.admin.oversight.heading": {
+    "description": "Heading of the oversight screen with how many items wait for a decision."
+  },
+  "inst.admin.oversight.by": "Asked by {name}’s assistant · {when}",
+  "@inst.admin.oversight.by": {
+    "description": "Under an oversight item: for whom an assistant asked, and when."
+  },
+  "inst.admin.oversight.changes": "What changes",
+  "@inst.admin.oversight.changes": {
+    "description": "Fold of an oversight item that says what changes once it is approved."
+  },
+  "inst.admin.oversight.changes.approve": "Nothing has happened yet: it runs only once you approve it. If you reject it, it does not run.",
+  "@inst.admin.oversight.changes.approve": {
+    "description": "What an approval does for an item that waits to run."
+  },
+  "inst.admin.oversight.changes.review": "It has run; its result stays hidden from learners until you approve it.",
+  "@inst.admin.oversight.changes.review": {
+    "description": "What an approval does for an item whose result waits to be checked."
+  },
+  "inst.admin.oversight.op.agents.plan_session": "Plan a study session",
+  "@inst.admin.oversight.op.agents.plan_session": {
+    "description": "What an assistant asks, in words: plan a learner's study session."
+  },
+  "inst.admin.oversight.op.assign.draft_from_lesson": "Draft an assignment from a lesson",
+  "@inst.admin.oversight.op.assign.draft_from_lesson": {
+    "description": "What an assistant asks, in words: draft an assignment from a lesson."
+  },
+  "inst.admin.oversight.op.iam.add_relation": "Link two people",
+  "@inst.admin.oversight.op.iam.add_relation": {
+    "description": "What an assistant asks, in words: link two people (teacher of, guardian of)."
+  },
+  "inst.admin.oversight.op.iam.remove_member": "Remove a member",
+  "@inst.admin.oversight.op.iam.remove_member": {
+    "description": "What an assistant asks, in words: remove a member."
+  },
+  "inst.admin.oversight.op.iam.remove_relation": "Remove the link between two people",
+  "@inst.admin.oversight.op.iam.remove_relation": {
+    "description": "What an assistant asks, in words: remove the link between two people."
+  },
+  "inst.admin.oversight.op.iam.set_member_role": "Change a member’s role",
+  "@inst.admin.oversight.op.iam.set_member_role": {
+    "description": "What an assistant asks, in words: change a member's role."
+  },
+  "inst.admin.oversight.op.library.tag_distractor": "Tag a wrong answer with its mistake",
+  "@inst.admin.oversight.op.library.tag_distractor": {
+    "description": "What an assistant asks, in words: tag a wrong answer with the mistake it reveals."
+  },
+  "inst.admin.oversight.op.other": "An assistant’s action",
+  "@inst.admin.oversight.op.other": {
+    "description": "What an assistant asks, when the action has no words of its own (its code is in the ⓘ)."
+  },
+  "inst.admin.retention.name.audit_log": "Audit log",
+  "@inst.admin.retention.name.audit_log": {
+    "description": "What a retention period applies to, in the retention table (the days are in their own column)."
+  },
+  "inst.admin.retention.name.oversight_items": "Oversight decisions",
+  "@inst.admin.retention.name.oversight_items": {
+    "description": "What a retention period applies to, in the retention table (the days are in their own column)."
+  },
+  "inst.admin.retention.name.withdrawn_consents": "Withdrawn consents",
+  "@inst.admin.retention.name.withdrawn_consents": {
+    "description": "What a retention period applies to, in the retention table (the days are in their own column)."
+  },
+  "inst.admin.retention.name.guardian_requests": "Guardian requests",
+  "@inst.admin.retention.name.guardian_requests": {
+    "description": "What a retention period applies to, in the retention table (the days are in their own column)."
+  },
+  "inst.admin.retention.name.erasure_receipts": "Erasure receipts",
+  "@inst.admin.retention.name.erasure_receipts": {
+    "description": "What a retention period applies to, in the retention table (the days are in their own column)."
+  },
+  "inst.admin.retention.name.shared_learning": "Shared learning activity",
+  "@inst.admin.retention.name.shared_learning": {
+    "description": "What a retention period applies to, in the retention table (the days are in their own column)."
+  },
+  "inst.admin.retention.name.notifications": "Notifications",
+  "@inst.admin.retention.name.notifications": {
+    "description": "What a retention period applies to, in the retention table (the days are in their own column)."
+  },
+  "inst.admin.retention.name.webhook_deliveries": "Webhook deliveries",
+  "@inst.admin.retention.name.webhook_deliveries": {
+    "description": "What a retention period applies to, in the retention table (the days are in their own column)."
+  },
+  "inst.admin.retention.name.submissions": "Submissions",
+  "@inst.admin.retention.name.submissions": {
+    "description": "What a retention period applies to, in the retention table (the days are in their own column)."
+  },
+  "inst.admin.retention.name.grades": "Grades",
+  "@inst.admin.retention.name.grades": {
+    "description": "What a retention period applies to, in the retention table (the days are in their own column)."
+  },
+  "inst.admin.retention.name.class_posts": "Class posts",
+  "@inst.admin.retention.name.class_posts": {
+    "description": "What a retention period applies to, in the retention table (the days are in their own column)."
+  },
+  "inst.admin.retention.name.tutor_ledger": "Tutoring ledger",
+  "@inst.admin.retention.name.tutor_ledger": {
+    "description": "What a retention period applies to, in the retention table (the days are in their own column)."
   }
 }

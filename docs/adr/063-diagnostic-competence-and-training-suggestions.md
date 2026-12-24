@@ -1,0 +1,72 @@
+# ADR 063 · Diagnostic competence: virtual learners with a hidden misconception, four criteria, and private suggestions
+
+* **Status:** accepted (2026-12-24); phase 3 of docs/plan/INSTITUTIONS_PLAN.md, plan LX-TDX (context C18).
+* **See:** ADR 062 (rehearsals and simulations), 026 (the misconception library and the error ontology), 028 (the
+  learning loops), 047 (the class picture, k-anonymous)
+
+## Context
+
+A teacher's diagnostic competence — finding the idea behind a learner's errors — can be practised on virtual learners.
+It must be graded fairly: there are many good questions, and grading by "the expected probe" would punish a teacher
+who asked a different good one. The class picture (ADR 047) already shows where a teacher's classes get stuck; that
+can point the teacher to training, but nobody else may learn from it what a teacher needs to practise.
+
+## Decision
+
+- **The engine `diagnosis@1`** (`src/engines/teaching/diagnosis.ts`, a `simulation` plugin, ADR 062): a scenario holds a
+  misconception library in the chapter shape of ADR 026 (misconceptions with concept, wrong and right ideas, rivals and
+  remediation; multiple-choice exercises whose wrong options are tagged with a misconception and a failure subtype of
+  the error ontology). The feature compiles what each misconception predicts (`compileLibrary`, via
+  `misconceptionLibrary`). The seed picks the hidden misconception, the exercises kept back for the reconstruction, the
+  order of the bank and the judgements. The teacher asks up to four probes from the bank (never a kept-back one, each
+  once) and sees the learner's answers; then submits with `tdev.submit_diagnosis`: a hypothesis (a misconception of
+  the library, or `none`), the predicted answers on the kept-back exercises with optionally the failure subtype, and a
+  yes or no for each judgement ("does this exercise tell these two hypotheses apart?").
+- **Four criteria**, each 0 … 10 000, graded by a rubric of what the probes discriminate:
+  - *accuracy*: the hypothesis is the hidden misconception;
+  - *probing*: the share of the rival hypotheses (the other misconceptions and the right model) that some asked probe
+    tells apart from the hidden one, less 2 500 for each probe that tells no two hypotheses apart. Any probe that
+    discriminates earns the credit, so two different good probes both earn full credit (`tests/diagnostic_competence.js`);
+  - *reconstruction of the error*: three quarters for the kept-back answers predicted right, one quarter for a failure
+    subtype the hidden misconception's options are tagged with (without tags, the predictions alone);
+  - *assessment of assessment*: the share of judgements right; the judgements mix pairs an exercise tells apart and
+    pairs it does not.
+  The debrief names the hidden misconception, its wrong and right ideas, its remediation and what each probe told
+  apart. A diagnosis ends only by submission (`tdev.complete_episode` refuses it, `use_submit_diagnosis`); a failure
+  subtype outside the error ontology is refused (`failure`). Event `DiagnosisSubmitted`, ids only.
+- **Scenario libraries are checked**: `checkErrorTags` must find no error and no warning (every pair of rivals has an
+  exercise that tells them apart), and every two hypotheses must be told apart by the bank whatever exercises are kept
+  back. Two libraries: decimals (longer-is-larger, shorter-is-larger) and fractions (bigger-denominator-bigger,
+  add-across), from the research named in each misconception's `source`.
+- **The diagnostic profile** (`tdev.get_diagnostic_profile`): over the teacher's completed diagnoses, per criterion the
+  mean, the mean of the last three and the latest, and the weakest criterion. The teacher's own only.
+- **Training suggestions** (`tdev.get_training_suggestions`): worked out when asked and **never stored**. For each class
+  the caller teaches (the classroom's standings), the class picture of ADR 047 is built as it is for them (cells under
+  five learners held back, voided exercises left out), and only its counts are kept: items where the class gets stuck,
+  with a common wrong answer, to teach again, learners who need help. Patterns become suggestion codes —
+  `misconceptions_in_class` (a recurring wrong answer: practise diagnosis), `stuck_items` (two or more stuck items:
+  practise retrieval and feedback), `learners_need_help` (wait time, open questions) — with how many classes and cells,
+  the scenarios that practise them (those not yet done first) and the catalogue terms; the profile adds
+  `diagnostic_<criterion>` for a criterion whose mean is under 7 000; a teacher who has not trained gets `first_steps`.
+  A suggestion names no learner, no exercise, no subject and no class.
+- **No third person**: no operation takes another person (`personId` is refused by the schema); the head teacher and the
+  admins get their own suggestions only (from the classes they themselves teach); reading suggestions is not audited and
+  no event carries one, so neither the audit log nor its export carries anything of them; the person's data export
+  carries their runs, never a suggestion (`tests/training_suggestions.js`).
+- **AI Act**: the virtual learners are rules over a library, not AI; nothing here reaches a learner; no emotion is
+  inferred; the suggestions inform the teacher only and decide nothing about anyone.
+
+## Consequences
+
+- A new diagnosis is data: a library in the chapter shape and the scenario's numbers (kept back, judgements, probes).
+- The suggestions follow the class picture: a change of its thresholds changes them, and they never show more than it.
+- The rubric is fixed per engine version; a change of the rubric is a new engine version (`diagnosis@2`).
+
+## Alternatives considered
+
+- **Grade probing by a list of expected probes.** Rejected: it fails the acceptance rule that two different good probes
+  both get full credit.
+- **Store suggestions to show a history.** Rejected: a stored suggestion is a record about a teacher's weaknesses that
+  others could reach; working them out when asked keeps them the teacher's alone.
+- **Let a head teacher see aggregated suggestions of their staff.** Rejected by the plan: no suggestion reaches a third
+  person, aggregated or not.

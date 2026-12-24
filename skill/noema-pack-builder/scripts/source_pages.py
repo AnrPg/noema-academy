@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The text of one source, page by page, for the noema-lite index of sources (docs/RAG.md §3: noema_source_index).
+"""The text of one source, page by page, for the noema-academy index of sources (docs/RAG.md §3: noema_source_index).
 
   python3 source_pages.py FILE [--out pages.json] [--ocr] [--lang ell+eng]
 

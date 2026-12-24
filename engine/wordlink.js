@@ -1,5 +1,5 @@
 /* =====================================================================================
-   noema-lite — word linking: the one place that finds a dictionary's words in a page's text (docs/BRIDGE.md §4).
+   noema-academy — word linking: the one place that finds a dictionary's words in a page's text (docs/BRIDGE.md §4).
    A dictionary is a list of entries { k, forms: [...], case? } (forms may be several words: "data skew"); the text is
    cut into words (letters, marks and digits; ' and - inside a word belong to it), every word is compared folded
    (NoemaCore.search.fold, src/features/search/domain/fold.ts: accents, case, final sigma … do not matter; Arabic clitics too: readings()), the longest

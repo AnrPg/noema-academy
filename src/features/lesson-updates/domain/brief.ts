@@ -1,4 +1,4 @@
-/* noema-lite — what Claude gets (docs/LESSON_UPDATES.md §2): the chat as a source (the conversation's active path, with
+/* noema-academy — what Claude gets (docs/LESSON_UPDATES.md §2): the chat as a source (the conversation's active path, with
    its attachments listed), the chapters as they are, and the task with the format of the answer. One text for both ways: the
    connector's noema_lesson_update_task and the message the learner copies into a Claude chat. English (Claude's working
    language); the learner's words (summary, questions, options) are asked for in the learner's language. Pure. */
@@ -164,7 +164,7 @@ export function briefFor(o: {
             : `(A part in one of them may only add new sections, blocks at the end of a section and new exercises or cards: you do not see their text.)`,
         ];
   return [
-    `# Improve the lessons from a chat with the tutor (noema-lite)`,
+    `# Improve the lessons from a chat with the tutor (noema-academy)`,
     ``,
     `The learner studied “${req.chapter.title}” (${req.chapter.id}) of the subject “${req.subject.title}” (${req.subject.id}) and talked about it with the tutor. Use that conversation as a SOURCE: find what is worth adding — a clearer explanation of what they struggled with, a better example or analogy, a misconception they hit (as a pitfall, a "think first" reveal, or an exercise that catches it), facts or details the lessons lack, good questions as exercises — and write it as an ADDITIVE update. Do not repeat what the lessons already say; do not copy the chat: rewrite it as lesson content of the same quality as the rest.`,
     `Put each piece where it belongs: usually in “${req.chapter.title}”, but what the chat says about a topic another chapter of the subject teaches goes into THAT chapter (one part per chapter, in "parts"), so that it comes when the learner reaches that topic. A piece that needs what a later chapter teaches goes into that later chapter (after the section that teaches it), never dropped.`,

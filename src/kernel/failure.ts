@@ -87,6 +87,7 @@ const RULES: readonly Rule[] = [
   ['compute.cancelled', f('state.cancelled', 'permanent', 499, 'stop')],
   [/^compute\./, f('dependency.unavailable', 'unknown', 500, 'report')],
   ['ui.unavailable', f('dependency.unavailable', 'transient', 503, 'retry_same_key')],
+  ['languages.unavailable', f('dependency.unavailable', 'transient', 503, 'retry_same_key')],
   ['ai.unsupported', f('dependency.contract_mismatch', 'permanent', 422, 'read_rule')],
   ['hlc.drift', f('input.constraint.violation', 'permanent', 422, 'stop')],
   [/^hlc\./, f('input.schema.invalid', 'permanent', 400, 'fix_input')],

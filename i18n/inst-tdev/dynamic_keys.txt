@@ -1,0 +1,3 @@
+inst.tdev.criterion.*    # inst.tdev.criterion.<criterion>: the four criteria of diagnostic competence (src/contracts/tdev.ts DIAGNOSTIC_CRITERIA; screens wait for UI-3)
+inst.tdev.engine.*       # inst.tdev.engine.<engine id>: the kinds of simulation (src/engines/teaching)
+inst.tdev.suggestion.*   # inst.tdev.suggestion.<code>: the training suggestions (src/features/teacher-dev/domain/suggestions.ts SUGGESTION_CODES)

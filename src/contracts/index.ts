@@ -1,4 +1,4 @@
-/* noema-lite — the data contracts: one JSON Schema per format (src/contracts/schemas), the types and compiled validators
+/* noema-academy — the data contracts: one JSON Schema per format (src/contracts/schemas), the types and compiled validators
    generated from them (npm run contracts → src/contracts/generated, src/contracts/validate.ts), and the migrations that
    belong to the formats (src/contracts/migrations). What a schema cannot say (the content rules, the level rules) is in
    src/features/content/domain. tools/CONTENT_SPEC.md "Data contracts".

@@ -15,6 +15,7 @@
 "circuit2": 67,
 "claude_api": 23,
 "code_debug": 10,
+"tool_tasks": 20,
 "connector": 15,
 "curriculum": 54,
 "curriculum_app": 95,
@@ -142,6 +143,8 @@
 "gradebook_calc": 2,
 "pending_board": 3,
 "class_insight": 2,
+"pedagogy_policy": 2,
+"teacher_prediction": 2,
 "inst_shell": 240,
 "inst_tutor": 60,
 "inst_class": 120,
@@ -152,6 +155,8 @@
 "distractor_stats": 2,
 "dashboards": 2,
 "pedagogy_import": 3,
+"dimension_check": 2,
+"draft_review": 2,
 "subject_switch": 7,
 "thermal": 1,
 "thinking_types": 13,
@@ -167,5 +172,8 @@
 "workshop": 45,
 "workshop_shared": 8,
 "xapi": 1,
-"code_sqlview": 8
+"code_sqlview": 8,
+"simulation_seed": 1,
+"diagnostic_competence": 1,
+"training_suggestions": 1
 }

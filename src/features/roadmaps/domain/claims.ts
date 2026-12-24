@@ -1,4 +1,4 @@
-/* noema-lite — claims: a step handed to one run of the learner's Claude (docs/CURRICULUM.md §7). KV a:curclaim:<cid>:<nid>
+/* noema-academy — claims: a step handed to one run of the learner's Claude (docs/CURRICULUM.md §7). KV a:curclaim:<cid>:<nid>
    (contract noema.curriculum.v1#claim) is a lease: other runs skip the step until it is saved, or until the lease runs out
    (LEASE, a run that died); a step whose pack is built and only its upload waits is WAITING (WAIT), so a long run never
    builds it twice. */

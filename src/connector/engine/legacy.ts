@@ -1,4 +1,4 @@
-/* The thin ESM wrapper around the app's script files the connector runs (engine/llm.js, imglib.js, langcore.js…):
+/* The thin ESM wrapper around the app's script files the connector runs (engine/llm.js, imglib.js: src/connector/engine/sources.ts):
    one copy of that code, shared with the app, without its globals leaking into the connector's runtime.
    Each file is a classic script that publishes its module on `window` (or `root`, `globalThis`) and reads the modules of
    the files before it by name (NoemaCurriculum, NoemaExpr…). Here every file runs inside ONE scope object of its own:

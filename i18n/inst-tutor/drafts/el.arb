@@ -3,7 +3,7 @@
   "inst.tutor.nav": "Ιδιαίτερα",
   "inst.tutor.navSub": "Οι πελάτες σου, τα μαθήματα, τα χρήματα και οι αναφορές",
   "inst.tutor.clients.title": "Οι πελάτες σου",
-  "inst.tutor.clients.empty": "Δεν έχεις πελάτες ακόμη. Πρόσθεσε τον πρώτο παρακάτω.",
+  "inst.tutor.clients.empty": "Δεν έχεις πελάτες ακόμη. Πρόσθεσε τον πρώτο με «Προσθήκη πελάτη».",
   "inst.tutor.clients.add": "Προσθήκη πελάτη",
   "inst.tutor.clients.addGo": "Προσθήκη",
   "inst.tutor.clients.added": "Ο πελάτης προστέθηκε",
@@ -191,5 +191,17 @@
   "inst.tutor.ledger.new": "Νέα εγγραφή",
   "inst.tutor.ledger.kind": "Είδος",
   "inst.tutor.ledger.echo": "= {amount}",
-  "inst.tutor.lessons.with": "Μαθήματα με {tutor}"
+  "inst.tutor.lessons.with": "Μαθήματα με {tutor}",
+  "inst.tutor.more": "Περισσότερες ενέργειες",
+  "inst.tutor.clients.next": "Επόμενο: {date}",
+  "inst.tutor.clients.noNext": "Κανένα κλεισμένο μάθημα",
+  "inst.tutor.clients.left": "Απομένουν {n} από {of} μαθήματα",
+  "inst.tutor.clients.owes": "Οφείλει {amount}",
+  "inst.tutor.client.next": "Επόμενο μάθημα",
+  "inst.tutor.client.noNext": "Κανένα",
+  "inst.tutor.client.money": "Χρήματα",
+  "inst.tutor.client.reports": "Αναφορές",
+  "inst.tutor.calendar.days": "Ημέρες της εβδομάδας",
+  "inst.tutor.calendar.freeAt": "{time} ελεύθερο",
+  "inst.tutor.calendar.close": "Κλείσιμο"
 }

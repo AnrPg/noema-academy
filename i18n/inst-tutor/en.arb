@@ -12,7 +12,7 @@
   "@inst.tutor.clients.title": {
     "description": "Title of the list of a tutor's clients."
   },
-  "inst.tutor.clients.empty": "No clients yet. Add the first one below.",
+  "inst.tutor.clients.empty": "No clients yet. Add the first one with Add a client.",
   "@inst.tutor.clients.empty": {
     "description": "The list of clients when there is none yet."
   },
@@ -767,5 +767,53 @@
   "inst.tutor.lessons.with": "Lessons with {tutor}",
   "@inst.tutor.lessons.with": {
     "description": "Heading of a learner's (or guardian's) page of their private lessons with one tutor; {tutor} is the tutor's name."
+  },
+  "inst.tutor.more": "More actions",
+  "@inst.tutor.more": {
+    "description": "Label of the ⋮ menu of a tutor's page (calendar, weekly hours, ledger, calendar file)."
+  },
+  "inst.tutor.clients.next": "Next: {date}",
+  "@inst.tutor.clients.next": {
+    "description": "A client card: when the next lesson is ({date}: e.g. 'tomorrow 17:00')."
+  },
+  "inst.tutor.clients.noNext": "No lesson booked",
+  "@inst.tutor.clients.noNext": {
+    "description": "A client card when no lesson is booked."
+  },
+  "inst.tutor.clients.left": "{n} of {of} lessons left",
+  "@inst.tutor.clients.left": {
+    "description": "A client card: lessons left in their packages."
+  },
+  "inst.tutor.clients.owes": "Owes {amount}",
+  "@inst.tutor.clients.owes": {
+    "description": "A client card's pill: the money the client owes ({amount} with its currency)."
+  },
+  "inst.tutor.client.next": "Next lesson",
+  "@inst.tutor.client.next": {
+    "description": "Label of the summary tile with the client's next lesson."
+  },
+  "inst.tutor.client.noNext": "None booked",
+  "@inst.tutor.client.noNext": {
+    "description": "The next-lesson tile when no lesson is booked."
+  },
+  "inst.tutor.client.money": "Money",
+  "@inst.tutor.client.money": {
+    "description": "Tab of a client's page: balance, packages, payment and charge."
+  },
+  "inst.tutor.client.reports": "Reports",
+  "@inst.tutor.client.reports": {
+    "description": "Tab of a client's page: the progress reports."
+  },
+  "inst.tutor.calendar.days": "Days of the week",
+  "@inst.tutor.calendar.days": {
+    "description": "Name of the calendar's days (the grid, and the row of days on a phone)."
+  },
+  "inst.tutor.calendar.freeAt": "{time} free",
+  "@inst.tutor.calendar.freeAt": {
+    "description": "A free time in the calendar ({time}: e.g. 16:00); pressing it opens the booking form."
+  },
+  "inst.tutor.calendar.close": "Close",
+  "@inst.tutor.calendar.close": {
+    "description": "Icon button that closes the booking form of the calendar."
   }
 }

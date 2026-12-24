@@ -1,0 +1,1088 @@
+/* tool-task@1 (src/runtimes/tool-task: runtime.ts, link.ts, result.ts, settings.ts; the owner's picks of the mockups 2026-12-24):
+   the card in the lesson, the task in full screen with its rail, the linking helper, the course's choice, the result, and Settings ›
+   Linked tools. Pale, line icons, the app's tokens (engine/tokens.css); fits 320 px with nothing scrolling sideways. */
+.tt-card,
+.tt-fs,
+.tt-set {
+  --tt-r: 12px;
+  color: var(--ink);
+  min-width: 0;
+}
+.tt-i {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -3px;
+}
+.tt-sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.tt-card .grow,
+.tt-fs .grow,
+.tt-set .grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.tt-card .mono,
+.tt-fs .mono,
+.tt-set .mono {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+
+/* buttons, chips, the tooltip */
+.tt-btn {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 4px 12px;
+  min-height: 36px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: inherit;
+  text-decoration: none;
+  max-width: 100%;
+  text-align: center;
+  transition:
+    background var(--motion-fast, 0.15s),
+    border-color var(--motion-fast, 0.15s);
+}
+.tt-btn:hover {
+  border-color: color-mix(in srgb, var(--c) 35%, var(--line));
+}
+.tt-btn:focus-visible,
+.tt-lnk:focus-visible,
+.tt-infob:focus-visible,
+.tt-rail button:focus-visible,
+.tt-seg button:focus-visible,
+.tt-row:focus-visible,
+.tt-score:focus-visible,
+.tt-attempts:focus-visible,
+.tt-chip[tabindex]:focus-visible,
+.tt-mi:focus-visible,
+.tt-fold > summary:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 1px;
+}
+.tt-btn.pri {
+  background: var(--c-fill, var(--c));
+  border-color: var(--c-fill, var(--c));
+  color: var(--c-on, #fff);
+  font-weight: 600;
+}
+.tt-btn.pri:hover {
+  background: var(--c-ink);
+}
+.tt-btn.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink2);
+}
+.tt-btn.ghost:hover {
+  background: var(--bg2);
+}
+.tt-btn.sm {
+  min-height: 32px;
+  padding: 2px 9px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.tt-btn.ico {
+  padding: 4px 8px;
+}
+.tt-btn.danger {
+  color: var(--bad);
+}
+.tt-btn[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+.tt-lnk {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--c-ink);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--c) 35%, transparent);
+  text-underline-offset: 2px;
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+}
+.tt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.2;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg2);
+  color: var(--ink2);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tt-chip .tt-i {
+  width: 13px;
+  height: 13px;
+  vertical-align: 0;
+}
+.tt-chip.ok {
+  background: var(--ok-bg);
+  color: color-mix(in srgb, var(--ok) 75%, var(--ink));
+  border-color: transparent;
+}
+.tt-chip.warn {
+  background: var(--warn-bg);
+  color: color-mix(in srgb, var(--warn) 55%, var(--ink));
+  border-color: transparent;
+}
+.tt-chip.c {
+  background: var(--c-bg);
+  color: var(--c-ink);
+  border-color: transparent;
+}
+.tt-infob {
+  color: var(--ink3);
+  cursor: help;
+  display: inline-flex;
+  border: 0;
+  background: none;
+  padding: 0;
+  vertical-align: -2px;
+  min-width: 20px;
+  min-height: 20px;
+  align-items: center;
+  justify-content: center;
+}
+.tt-infob .tt-i {
+  width: 14px;
+  height: 14px;
+}
+.tt-tip {
+  position: fixed;
+  z-index: calc(var(--z-overlay, 300) + 5);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12px;
+  line-height: 1.45;
+  padding: 6px 9px;
+  border-radius: 8px;
+  pointer-events: none;
+  opacity: 0.96;
+  overflow-wrap: anywhere;
+}
+.tt-tip[hidden] {
+  display: none;
+}
+.tt-spin {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  animation: tt-sp 0.8s linear infinite;
+  display: inline-block;
+  flex: none;
+}
+@keyframes tt-sp {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.tt-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.tt-ctx {
+  font-size: 12.5px;
+  color: var(--ink3);
+  margin: 0;
+}
+.tt-note {
+  font-size: 12.5px;
+  color: var(--ink3);
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 0;
+}
+.tt-note .tt-i {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+.tt-err {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bad);
+}
+.tt-err:empty {
+  display: none;
+}
+.tt-tile {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--c-bg);
+  color: var(--c-ink);
+}
+.tt-tile .tt-i {
+  width: 18px;
+  height: 18px;
+}
+.tt-tile.aws {
+  background: #fff3e4;
+  color: #a8620e;
+}
+.tt-tile.dbx {
+  background: #fde9e6;
+  color: #b2443a;
+}
+.tt-tile.fab {
+  background: #e4f3ef;
+  color: #1f7a63;
+}
+.tt-tile.fdy {
+  background: #e9ecf3;
+  color: #3f4b66;
+}
+:root[data-theme='dark'] .tt-tile.aws {
+  background: #3a2a14;
+  color: #f3b971;
+}
+:root[data-theme='dark'] .tt-tile.dbx {
+  background: #3a1d1a;
+  color: #f2a299;
+}
+:root[data-theme='dark'] .tt-tile.fab {
+  background: #173a31;
+  color: #8fd8c3;
+}
+:root[data-theme='dark'] .tt-tile.fdy {
+  background: #262c3a;
+  color: #b5c0da;
+}
+.tt-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.tt-dot .tt-i {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.2;
+}
+.tt-dot.ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.tt-dot.bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+/* the card in the lesson */
+.tt-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+.tt-head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-width: 0;
+}
+.tt-head h4,
+.tt-head h2 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.tt-sub {
+  font-size: 12px;
+  color: var(--ink3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  margin-top: 2px;
+}
+.tt-goal {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.tt-lastline {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--ink2);
+}
+
+/* the task in full screen: top bar, rail, one step, the foot */
+html.tt-open {
+  overflow: hidden;
+}
+.tt-fs {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay, 300);
+  background: var(--bg);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  font: 14px/1.5 var(--font);
+  overflow: hidden;
+}
+.tt-fs.norail {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.tt-fs-top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+  min-width: 0;
+}
+.tt-fs-top .t {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 14px;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tt-fs-top .tt-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+/* a phone: the place chip in the top bar is its icon alone (its words stay its name and its tooltip) */
+@media (max-width: 419px) {
+  .tt-fs-top .tt-chip[data-tip] .tx {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .tt-fs-top .tt-chip[data-tip] {
+    padding-inline: 6px;
+  }
+}
+.tt-rail {
+  display: flex;
+  gap: 4px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  min-width: 0;
+  scrollbar-width: thin;
+}
+.tt-rail button {
+  flex: 1 0 44px;
+  min-width: 44px;
+  max-width: 120px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 2px;
+  color: var(--ink3);
+  font: inherit;
+  font-size: 11px;
+  border-radius: 8px;
+}
+.tt-rail .rn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  font-size: 12px;
+}
+.tt-rail .rn .tt-i {
+  width: 14px;
+  height: 14px;
+}
+.tt-rail .rl {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tt-rail button.on {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+.tt-rail button.on .rn {
+  border-color: var(--c);
+  background: var(--c-bg);
+}
+.tt-rail button.done .rn {
+  background: var(--ok-bg);
+  border-color: transparent;
+  color: var(--ok);
+}
+.tt-rail button.watch .rn {
+  border-style: dashed;
+}
+.tt-main {
+  padding: 14px 12px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  outline: none;
+}
+.tt-main h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.tt-main > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.tt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tt-goalnote {
+  color: var(--ink3);
+  font-size: 13px;
+}
+.tt-foot {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+}
+@media (min-width: 700px) {
+  .tt-fs {
+    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .tt-fs.norail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tt-fs-top,
+  .tt-foot {
+    grid-column: 1 / -1;
+  }
+  .tt-rail {
+    flex-direction: column;
+    border-bottom: 0;
+    border-right: 1px solid var(--line);
+    padding: 12px 8px;
+    gap: 2px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .tt-rail button {
+    flex: none;
+    max-width: none;
+    grid-template-columns: 26px minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    font-size: 13px;
+    text-align: start;
+  }
+  .tt-rail button.on {
+    background: var(--c-bg);
+  }
+  .tt-main {
+    padding: 22px 28px;
+  }
+  .tt-main > * {
+    max-width: 640px;
+  }
+}
+.tt-menuwrap {
+  position: relative;
+  flex: none;
+}
+.tt-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 2;
+  min-width: 220px;
+  max-width: calc(100vw - 20px);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 4px;
+  display: grid;
+}
+.tt-menu[hidden] {
+  display: none;
+}
+.tt-mi {
+  border: 0;
+  background: none;
+  text-align: start;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: inherit;
+  color: var(--ink);
+  min-height: 40px;
+}
+.tt-mi:hover {
+  background: var(--bg2);
+}
+[dir='rtl'] .tt-menu {
+  right: auto;
+  left: 0;
+}
+
+/* hints, the cost note, a watched step */
+.tt-hints {
+  display: grid;
+  gap: 6px;
+}
+.tt-hint {
+  font-size: 13px;
+  background: var(--info-bg);
+  border-radius: 10px;
+  padding: 6px 10px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  outline: none;
+}
+.tt-hint .tt-i {
+  color: var(--info);
+  margin-top: 2px;
+}
+.tt-cost,
+.tt-watch,
+.tt-confirm {
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--line));
+  background: color-mix(in srgb, var(--warn-bg) 70%, var(--card));
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.tt-cost p,
+.tt-watch p,
+.tt-confirm p,
+.tt-watch ul {
+  margin: 0;
+}
+.tt-watch {
+  border-color: var(--line);
+  background: var(--bg2);
+}
+.tt-watch ul {
+  padding-inline-start: 18px;
+}
+.tt-cost .hd,
+.tt-watch .hd,
+.tt-confirm .hd {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.tt-confirm {
+  background: var(--bad-bg);
+  border-color: transparent;
+}
+
+/* the result (pick 4 A) */
+.tt-live {
+  outline: none;
+  display: grid;
+  gap: 8px;
+}
+.tt-res {
+  display: grid;
+  gap: 8px;
+}
+.tt-verdict {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.tt-conds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.tt-conds li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px 4px;
+  align-items: start;
+}
+.tt-conds li + li {
+  border-top: 1px solid var(--line);
+}
+.tt-conds .l {
+  font-size: 13.5px;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.tt-conds .o {
+  font-size: 12px;
+  color: var(--ink3);
+  display: block;
+  overflow-wrap: anywhere;
+}
+.tt-conds .o .mono {
+  color: var(--ink2);
+}
+.tt-conds li.bad .o .mono:not(.want) {
+  color: color-mix(in srgb, var(--bad) 80%, var(--ink));
+}
+.tt-score {
+  font-size: 12.5px;
+  color: var(--ink2);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  border-radius: 6px;
+}
+.tt-bar {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--bg2);
+  overflow: hidden;
+  flex: 1 1 80px;
+  min-width: 60px;
+}
+.tt-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+  border-radius: 99px;
+  transition: width 0.6s var(--ease);
+}
+.tt-attempts {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--ink3);
+  flex-wrap: wrap;
+  border-radius: 6px;
+  width: max-content;
+  max-width: 100%;
+}
+.tt-attempts i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bad);
+  opacity: 0.6;
+  display: inline-block;
+}
+.tt-attempts i.ok {
+  background: var(--ok);
+  opacity: 1;
+}
+
+/* the course's choice (pick 3 B) */
+.tt-pick {
+  display: grid;
+  gap: 8px;
+}
+@media (min-width: 700px) {
+  .tt-pick {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.tt-pc {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  padding: 12px;
+  display: grid;
+  gap: 6px;
+  cursor: pointer;
+  min-width: 0;
+  position: relative;
+}
+.tt-pc:focus-within {
+  outline: 2px solid var(--c);
+  outline-offset: 1px;
+}
+.tt-pc.on {
+  border-color: var(--c);
+  box-shadow: 0 0 0 3px var(--c-bg);
+}
+.tt-pc .h {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+.tt-pc ul {
+  margin: 0;
+  padding-inline-start: 18px;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.tt-pc .radio {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink3);
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.tt-pc.on .radio {
+  border-color: var(--c);
+}
+.tt-pc.on .radio::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.tt-fold {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 13px;
+}
+.tt-fold > summary {
+  cursor: pointer;
+  padding: 7px 10px;
+  color: var(--ink2);
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.tt-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.tt-fold[open] > summary .chev {
+  transform: rotate(90deg);
+}
+.tt-fold ul {
+  margin: 0;
+  padding: 0 10px 10px 28px;
+  color: var(--ink2);
+  display: grid;
+  gap: 4px;
+}
+
+/* linking (pick 2 C): the helper inside a task, the form, Settings › Linked tools */
+.tt-linkhelp {
+  display: grid;
+  gap: 10px;
+}
+.tt-blocked {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--bg2);
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 13.5px;
+}
+.tt-blocked > .tt-i {
+  margin-top: 3px;
+  color: var(--ink2);
+}
+.tt-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg2);
+  padding: 2px;
+  gap: 2px;
+  max-width: 100%;
+  justify-self: start;
+}
+.tt-seg button {
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  padding: 4px 10px;
+  min-height: 32px;
+  cursor: pointer;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 13px;
+}
+.tt-seg button.on {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  font-weight: 600;
+}
+.tt-how {
+  margin: 0;
+  padding-inline-start: 20px;
+  font-size: 13px;
+  color: var(--ink2);
+  display: grid;
+  gap: 4px;
+}
+.tt-form,
+.tt-fields {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.tt-fields[hidden],
+.tt-field[hidden] {
+  display: none;
+}
+.tt-field {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.tt-field label {
+  font-size: 12px;
+  color: var(--ink2);
+  font-weight: 600;
+}
+.tt-in {
+  display: flex;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  align-items: center;
+}
+.tt-in:focus-within {
+  border-color: var(--c);
+  outline: 2px solid color-mix(in srgb, var(--c) 30%, transparent);
+}
+.tt-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 7px 10px;
+  font: 13px var(--mono);
+  color: var(--ink);
+  outline: none;
+  min-height: 34px;
+}
+.tt-in .tt-btn {
+  border: 0;
+  min-height: 32px;
+}
+.tt-lock {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  color: var(--ink2);
+  background: var(--bg2);
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+.tt-lock > .tt-i {
+  color: var(--ok);
+  margin-top: 1px;
+}
+.tt-set {
+  display: grid;
+  gap: 12px;
+  max-width: 680px;
+}
+.tt-tl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.tt-tl li + li {
+  border-top: 1px solid var(--line);
+}
+.tt-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  color: var(--ink);
+  text-decoration: none;
+  min-width: 0;
+  border-radius: 12px;
+}
+.tt-row:hover {
+  background: var(--bg2);
+}
+.tt-row .nm {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+}
+.tt-row .nm small {
+  color: var(--ink3);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.tt-row > .tt-i {
+  color: var(--ink3);
+}
+[dir='rtl'] .tt-row > .tt-i:last-child {
+  transform: scaleX(-1);
+}
+.tt-setbody {
+  display: grid;
+  gap: 14px;
+}
+.tt-dl {
+  margin: 0;
+  font-size: 13px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+}
+.tt-dl dt {
+  color: var(--ink3);
+}
+.tt-dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.tt-okline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.tt-block {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.tt-block h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.tt-placerow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.tt-select {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 13px;
+  min-height: 32px;
+  max-width: 100%;
+}
+.ns-toolsrow {
+  text-decoration: none;
+  color: inherit;
+  margin-bottom: 10px;
+}
+@media (max-width: 420px) {
+  .tt-dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tt-dl dd {
+    margin-bottom: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tt-spin {
+    animation-duration: 2s;
+  }
+  .tt-bar > i {
+    transition: none;
+  }
+}
+.tt-set h2[tabindex='-1']:focus,
+.tt-fs h3[tabindex='-1']:focus,
+.tt-live:focus {
+  outline: none;
+}

@@ -7,7 +7,7 @@ import { err, ok } from '../../kernel/result.ts';
 import { NoemaError } from '../../kernel/errors.ts';
 import { evaluate } from '../../contracts/tool-task.ts';
 import type { ToolGateway } from '../../ports/tool.ts';
-import { createTaskSession, readTask } from './session.ts';
+import { createTaskSession, gradedChecks, readTask, watchedSteps } from './session.ts';
 
 const ITEM = {
   id: 's3-versioning',
@@ -80,7 +80,8 @@ test('a session: prepare, hints, checks closing steps one by one, the notice bef
   state.buckets.push({ name: 'logs', versioning: null });
   const c1 = await s.check();
   assert.ok(c1.ok);
-  assert.deepEqual(s.state().closed, ['make', 'real']);
+  assert.deepEqual(s.state().closed, ['make'], 'the step that needs a real account is only watched on LocalStack: never closed there');
+  assert.deepEqual(s.state().watched, ['real']);
   assert.equal(s.state().step, 1);
   assert.equal(s.notice(), null, 'step 2 runs in LocalStack');
   state.buckets[0] = { name: 'logs', versioning: 'Enabled' };
@@ -91,6 +92,7 @@ test('a session: prepare, hints, checks closing steps one by one, the notice bef
   // a saved state starts where the learner was
   const again = createTaskSession(task, g, JSON.parse(JSON.stringify(s.save())));
   assert.deepEqual(again.state().closed, s.state().closed);
+  assert.deepEqual(again.state().attempts, [false, false, true], 'each attempt kept');
   assert.equal(again.state().hints.make, 2);
   const r = await s.reset();
   assert.ok(r.ok && s.state().receipt === null && s.state().closed.length === 0);
@@ -150,4 +152,49 @@ test('readTask: a Databricks task’s fixed queries travel with its check', () =
   assert.ok(t);
   assert.deepEqual(t.queries, [{ id: 'n', sql: 'SELECT count(*) AS n FROM main.default.orders', rows: 1 }]);
   assert.deepEqual(t.environments, ['free-account']);
+});
+
+test('on LocalStack the steps that need a real account are watched: out of the score, no hints; in the account they count', async () => {
+  const item = {
+    ...ITEM,
+    steps: [
+      { id: 'make', text: 's1', hints: ['h1'], checks: ['bucket'] },
+      { id: 'real', text: 's3', hints: ['h4'], checks: ['versioned'], needs: 'real', expected: 'e3' },
+    ],
+  };
+  const task = readTask(item);
+  assert.ok(task);
+  assert.equal(task.steps[1]?.expected, 'e3');
+  assert.deepEqual(watchedSteps(task, 'localstack'), ['real']);
+  assert.deepEqual(watchedSteps(task, 'real'), []);
+  assert.deepEqual(
+    gradedChecks(task, 'localstack').map(c => c.id),
+    ['bucket'],
+  );
+  const seen: string[][] = [];
+  const { g, state } = gateway();
+  const s = createTaskSession(task, {
+    ...g,
+    check: req => {
+      seen.push(req.assertions.map(a => a.id));
+      return g.check(req);
+    },
+  });
+  assert.equal(s.hint(1), null, 'no hint for a watched step');
+  state.buckets.push({ name: 'logs', versioning: null });
+  const c = await s.check();
+  assert.ok(c.ok && c.value.passed && c.value.score === 1, 'the watched step leaves the score');
+  assert.deepEqual(seen.at(-1), ['bucket']);
+  assert.equal(s.state().step, 2, 'nothing left to do here');
+  assert.ok(s.choose('real'));
+  assert.deepEqual(s.state().watched, []);
+  assert.equal(s.hint(1), 'h4');
+});
+
+test('a task whose every step is watched here has nothing to check', async () => {
+  const task = readTask({ ...ITEM, steps: [ITEM.steps[2]] });
+  assert.ok(task);
+  const s = createTaskSession(task, gateway().g);
+  const c = await s.check();
+  assert.ok(!c.ok && c.error.code === 'input.constraint');
 });

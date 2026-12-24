@@ -44,7 +44,7 @@ export interface EngineTable {
 const C = NoemaLibCore;
 const isObj = (v: unknown): v is Rec => v !== null && typeof v === 'object' && !Array.isArray(v);
 const D = '#/$defs/';
-const SIM_BASE = 'https://noema-lite.netlify.app/schemas/noema.sim-spec.';
+const SIM_BASE = 'https://noema-academy.com/schemas/noema.sim-spec.';
 const ref = (n: string, title?: string) => (title ? { title, $ref: D + n } : { $ref: D + n });
 const T = (k: string) => 'lib.' + k;
 

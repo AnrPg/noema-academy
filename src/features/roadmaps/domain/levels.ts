@@ -1,4 +1,4 @@
-/* noema-lite — a Roadmap's levels (docs/CURRICULUM.md §11): the ladder, where each step sits on it, the learner's way up.
+/* noema-academy — a Roadmap's levels (docs/CURRICULUM.md §11): the ladder, where each step sits on it, the learner's way up.
 
    • Ladders ready from the start (presets): school grade, semester, year of study, difficulty (introductory · intermediate ·
      advanced) — and custom ones (any names). Their rules are the contracts' (src/contracts/rules/levels.ts roadmapLevels).

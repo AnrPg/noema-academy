@@ -30,6 +30,6 @@
   "text": "Four equal blocks stacked on a table, each one slid out past the edge: the top block sticks out half a block past the one under it, that one a quarter of a block past the next, then a sixth, then an eighth past the table. Together the top block hangs more than one whole block length beyond the edge. The stack stands because at every level the centre of mass of all the blocks above lies over the block beneath them."
  },
  "origin": "own",
- "credit": "noema-lite reference minigame (game kit: NoemaGame + three.js + Jolt Physics, cannon-es fallback)",
+ "credit": "noema-academy reference minigame (game kit: NoemaGame + three.js + Jolt Physics, cannon-es fallback)",
  "license": "own"
 }

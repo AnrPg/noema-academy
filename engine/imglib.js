@@ -1,4 +1,4 @@
-/* noema-lite — finding and fetching pictures from the web (docs/VISUAL.md §6). One file, used everywhere:
+/* noema-academy — finding and fetching pictures from the web (docs/VISUAL.md §6). One file, used everywhere:
      • the browser app (engine/claude.js: Claude's picture tools in "Create with Claude"),
      • the picture proxy /api/img + the image search /api/imgsearch (cloud/img/proxy.mjs),
      • the Claude connector (src/connector/tools/image_search.ts, image_fetch.ts).
@@ -16,7 +16,7 @@
   'use strict';
   /* i18n-ignore-start — the texts of this file go to Claude (the connector, Create with Claude) and into packs as data (licence
      notes); errors carry a code (img.*) that the app translates where it shows them (docs/i18n.md §5.2, NoemaI18n.err) */
-  const UA = 'noema-lite/1.0 (https://noema-lite.netlify.app; personal study app; picture finder)';
+  const UA = 'noema-academy/1.0 (https://noema-academy.com; personal study app; picture finder)';
   const BROWSER_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
   /* i18n-ignore-end */
   const IMG_EXT = /\.(png|jpe?g|gif|webp|svg|tiff?|bmp|avif)$/i;

@@ -1,0 +1,17 @@
+{
+  "@@locale": "el",
+  "inst.tdev.criterion.accuracy": "Ακρίβεια",
+  "inst.tdev.criterion.probing": "Διερεύνηση",
+  "inst.tdev.criterion.reconstruction": "Ανασύνθεση του λάθους",
+  "inst.tdev.criterion.assessment": "Κρίση των ερωτήσεων",
+  "inst.tdev.engine.dialogue@1": "Στιγμές στην τάξη",
+  "inst.tdev.engine.diagnosis@1": "Διάγνωση μαθητή",
+  "inst.tdev.suggestion.misconceptions_in_class": "{classes, plural, one {Μια λάθος απάντηση επανέρχεται σε μία από τις τάξεις σας: εξασκηθείτε να βρίσκετε την ιδέα πίσω της} other {Μια λάθος απάντηση επανέρχεται σε # από τις τάξεις σας: εξασκηθείτε να βρίσκετε την ιδέα πίσω της}}",
+  "inst.tdev.suggestion.stuck_items": "{classes, plural, one {Μία από τις τάξεις σας κολλάει σε αρκετές ασκήσεις: εξασκηθείτε στην ανάκληση και την ανατροφοδότηση} other {# από τις τάξεις σας κολλάνε σε αρκετές ασκήσεις: εξασκηθείτε στην ανάκληση και την ανατροφοδότηση}}",
+  "inst.tdev.suggestion.learners_need_help": "{classes, plural, one {Κάποιοι μαθητές σε μία από τις τάξεις σας χρειάζονται βοήθεια: εξασκηθείτε στον χρόνο αναμονής και τις ανοιχτές ερωτήσεις} other {Κάποιοι μαθητές σε # από τις τάξεις σας χρειάζονται βοήθεια: εξασκηθείτε στον χρόνο αναμονής και τις ανοιχτές ερωτήσεις}}",
+  "inst.tdev.suggestion.diagnostic_accuracy": "Οι διαγνώσεις σας συχνά χάνουν την κρυφή ιδέα: εξασκηθείτε σε μία ακόμη",
+  "inst.tdev.suggestion.diagnostic_probing": "Κάντε ερωτήσεις που ξεχωρίζουν τις ιδέες: εξασκηθείτε σε μία ακόμη διάγνωση",
+  "inst.tdev.suggestion.diagnostic_reconstruction": "Προβλέψτε τι θα απαντούσε ο μαθητής στη συνέχεια: εξασκηθείτε σε μία ακόμη διάγνωση",
+  "inst.tdev.suggestion.diagnostic_assessment": "Κρίνετε ποιες ερωτήσεις ξεχωρίζουν δύο ιδέες: εξασκηθείτε σε μία ακόμη διάγνωση",
+  "inst.tdev.suggestion.first_steps": "Ξεκινήστε με δύο σύντομες προσομοιώσεις: μια στιγμή στην τάξη και μια διάγνωση"
+}

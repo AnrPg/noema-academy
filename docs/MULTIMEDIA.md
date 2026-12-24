@@ -37,7 +37,7 @@ docs/INTERACTIVE_EMBED.md), not a video.
     "title": "The lagging strand, step by step", "alt": "An animation of Okazaki fragments joined on the lagging strand",
     "credit": "A channel (YouTube)", "license": "YouTube Standard License", "origin": "web", "retrieved": "2026-12-16",
     "display": "frame", "caption": "Watch the gaps close", "i18n": { "el": { "title": "…", "alt": "…" } } },
-  { "id": "ch02-fork", "kind": "animation", "file": "ch02-fork.svg", "title": "…", "alt": "…", "credit": "Drawn by noema-lite (original animation)", "license": "own", "loop": true },
+  { "id": "ch02-fork", "kind": "animation", "file": "ch02-fork.svg", "title": "…", "alt": "…", "credit": "Drawn by noema-academy (original animation)", "license": "own", "loop": true },
   { "id": "ch05-steps", "kind": "animation", "frames": [ { "file": "ch05-steps/frame-1.svg", "caption": "First …", "ms": 2500 }, … ], … }
 ] }
 ```

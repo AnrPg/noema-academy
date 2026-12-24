@@ -1,6 +1,6 @@
 # Content rules of the connector
 
-The rules every content flow follows when an agent builds or changes a pack through the noema-lite connector. They were the long part of the server instructions (`src/connector/protocol.ts`); the instructions now point here. `noema_pipeline` gives this text with its answer to `detect` and `resume` (not for the language-course flows), `noema_curriculum_task` with a step to build, and `noema_authoring_guide` part "rules" at any time.
+The rules every content flow follows when an agent builds or changes a pack through the noema-academy connector. They were the long part of the server instructions (`src/connector/protocol.ts`); the instructions now point here. `noema_pipeline` gives this text with its answer to `detect` and `resume` (not for the language-course flows), `noema_curriculum_task` with a step to build, and `noema_authoring_guide` part "rules" at any time.
 
 ## Gradual introduction (Q0)
 

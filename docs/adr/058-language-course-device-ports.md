@@ -34,7 +34,9 @@ prompts, checks and merges inline, and the reading help (transliteration, vowel 
   (full · fading · none) and the switches, which return the settings' change for the caller to store.
 - **The runtime is injected**: the services read the course runtime (`window.NoemaLang`, `core: () => …`, typed from
   `domain/lang-api.ts`) at each call, so the start bundle does not carry the domain and the page's one runtime (and its
-  speech caps) is used, whichever build provides it.
+  speech caps) is used, whichever build provides it. (2026-12-24, review P1-R1-08: the runtime itself still holds its clock, words and
+  progress hook as module state, given in one place by `noemaLang({ clock, texts, hook })`; one runtime per realm — TECH_DEBT
+  TD-12.)
 - **Exposed** as `NoemaCore.languages.speech`, `.translit`, `.claude` (`src/composition/languages.ts`). The old views call
   them now (`98_speech.js`, `95_claude.js`, `85_prod.js`, `45_grammar.js`); P2's screens use them through their ports.
 

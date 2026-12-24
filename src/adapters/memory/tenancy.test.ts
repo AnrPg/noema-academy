@@ -17,10 +17,13 @@ import { feedbackContract } from '../../ports/contract/feedback.contract.ts';
 import { peerContract } from '../../ports/contract/peer.contract.ts';
 import { tutoringContract } from '../../ports/contract/tutoring.contract.ts';
 import { orgContract } from '../../ports/contract/org.contract.ts';
+import { pedagogyRuntimeContract } from '../../ports/contract/pedagogy-runtime.contract.ts';
 import { ledgerContract } from '../../ports/contract/ledger.contract.ts';
 import { gradebookContract } from '../../ports/contract/gradebook.contract.ts';
 import { pendingContract } from '../../ports/contract/pending.contract.ts';
 import { insightContract } from '../../ports/contract/insight.contract.ts';
+import { planningContract } from '../../ports/contract/planning.contract.ts';
+import { trainingContract } from '../../ports/contract/tdev.contract.ts';
 import { qualityContract } from '../../ports/contract/quality.contract.ts';
 import { tutorReportsContract } from '../../ports/contract/tutor-reports.contract.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
@@ -96,10 +99,13 @@ feedbackContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact)
 peerContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 tutoringContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 orgContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+pedagogyRuntimeContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 ledgerContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 gradebookContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 pendingContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 insightContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+planningContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+trainingContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 tutorReportsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 qualityContract('memory', () => {
   const t = memoryTenancy(memoryOutbox(() => T0));

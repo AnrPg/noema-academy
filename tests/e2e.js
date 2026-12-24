@@ -1,4 +1,4 @@
-/* End-to-end tests for noema-lite (Playwright + Chromium).
+/* End-to-end tests for noema-academy (Playwright + Chromium).
    Usage: node tests/e2e.js <prepared-repo-dir>
    The repo dir must contain a build with the demo-physics fixture (see tests/run_e2e.sh). */
 const { chromium } = require(process.env.PW || 'playwright');
@@ -175,7 +175,7 @@ async function mockGemini(ctx) {
   ok(backupOk === 'ok', backupOk + ' — backup of ANR restored into Maria (+ restore point created, API key excluded)');
   ok(await page.evaluate(async () => { const b = await Noema.backup.collect('anr', { includeSecrets: true }); const k = JSON.parse(b.data['a:settings']).apiKey; const prev = NoemaCore.storage.kv.get('noema-device:geminiKey:maria'); await Noema.backup.apply(b, 'maria', 'merge'); const got = NoemaCore.storage.kv.get('noema-device:geminiKey:maria'), kept = NoemaCore.storage.kv.get('noema1:maria:a:settings'); prev ? NoemaCore.storage.kv.set('noema-device:geminiKey:maria', prev) : NoemaCore.storage.kv.delete('noema-device:geminiKey:maria'); return !!k && k === NoemaCore.storage.kv.get('noema-device:geminiKey:anr') && got === k && !kept.includes(k); }), 'a backup with secrets carries this device’s Gemini key, and restoring it puts the key on the device');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(async () => Noema.backup.download(await Noema.backup.collect('anr')))]);
-  ok(/^noema-lite-backup_anr_\d{4}-\d\d-\d\d_\d{4}\.json$/.test(dl.suggestedFilename()), 'backup download: ' + dl.suggestedFilename());
+  ok(/^noema-academy-backup_anr_\d{4}-\d\d-\d\d_\d{4}\.json$/.test(dl.suggestedFilename()), 'backup download: ' + dl.suggestedFilename());
   const legacyOk = await page.evaluate(() => { try { const b = Noema.backup.validate({ xp: 5, res: { a: { ok: 1 } }, settings: { theme: 'dark' } }); return !!b.data['s:databricks:state']; } catch (e) { return false; } });
   ok(legacyOk, 'old single-file “Export progress” files are accepted for restore');
   // import a pack file
@@ -193,7 +193,7 @@ async function mockGemini(ctx) {
 
   /* ======================= B. CLOUD (http + mocked Supabase) ======================= */
   console.log('B. cloud mode (mock Supabase)');
-  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-lite', supabaseUrl: 'http://localhost:54329', supabaseKey: 'sb_publishable_test', autoBackupMinutes: 5, askSubjectOnStart: true, onboarding: false, shell: false };`;
+  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-academy', supabaseUrl: 'http://localhost:54329', supabaseKey: 'sb_publishable_test', autoBackupMinutes: 5, askSubjectOnStart: true, onboarding: false, shell: false };`;
   const srv = await start({ port: 54329, staticDir: path.join(ROOT, 'dist', 'site'), configOverride: cfg });
   const devA = await browser.newContext({ viewport: { width: 1280, height: 900 } }); await mockGemini(devA); const pA = await devA.newPage(); const EA = []; errs(pA, EA);
   await pA.goto('http://localhost:54329/'); await wait(900);
@@ -227,7 +227,7 @@ async function mockGemini(ctx) {
     const names = async (dir) => { const out = []; for await (const [n, hnd] of dir.entries()) out.push(hnd.kind === 'directory' ? { [n]: await names(hnd) } : n); return out; };
     return JSON.stringify(await names(d));
   });
-  ok(/backups/.test(fsLayout) && /noema-lite-backup_u_.*_latest\.json/.test(fsLayout) && /conversations/.test(fsLayout) && /cv_[0-9a-z]+\.json/.test(fsLayout) && /cv_[0-9a-z]+\.md/.test(fsLayout) && /index\.json/.test(fsLayout), 'folder backup: backups/ + conversations/<subject>/<YYYY-MM>/<id>.json|.md + index.json');
+  ok(/backups/.test(fsLayout) && /noema-academy-backup_u_.*_latest\.json/.test(fsLayout) && /conversations/.test(fsLayout) && /cv_[0-9a-z]+\.json/.test(fsLayout) && /cv_[0-9a-z]+\.md/.test(fsLayout) && /index\.json/.test(fsLayout), 'folder backup: backups/ + conversations/<subject>/<YYYY-MM>/<id>.json|.md + index.json');
   console.log('     ' + fsLayout.slice(0, 220));
   const kvA = srv.state.kv[Object.keys(srv.state.users)[0]] || {};
   ok(!kvA['s:databricks:state'] && !kvA['a:stats'] && !kvA['a:settings'], 'progress and settings are no longer key/value rows (docs/SYNC.md: the learning log, the settings registers)');

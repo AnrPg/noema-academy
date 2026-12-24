@@ -148,7 +148,7 @@ const KINDS: Readonly<Record<string, string>> = {
 
 /** The text Claude in Cowork gets for a course of the shared library (no account course is made). */
 export function coworkBrief(o: NewCourseOptions): string {
-  return `Create a new language course for the shared library of noema-lite: “${o.title}” — languages ${o.languages.join(', ')}, explanations in ${o.explainLang}, depth ${Object.entries(
+  return `Create a new language course for the shared library of noema-academy: “${o.title}” — languages ${o.languages.join(', ')}, explanations in ${o.explainLang}, depth ${Object.entries(
     o.depth,
   )
     .map(([k, v]) => `${k} ${v}`)

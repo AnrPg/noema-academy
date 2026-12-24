@@ -1,4 +1,4 @@
-# noema-lite — content specification (any subject)
+# noema-academy — content specification (any subject)
 
 This is the contract between the **study engine** (subject-agnostic) and a **subject pack**.
 Claude follows it when ingesting new sources; `tools/validate.py` enforces it; `tools/build.py` packs it.
@@ -644,7 +644,7 @@ the section id and exercise ids that cover it. Use it to self-audit before finis
 
 ### The data contracts (the shape of every file)
 Every format has ONE JSON Schema in `src/contracts/schemas/` (draft 2020-12, a stable versioned id
-`https://noema-lite.netlify.app/schemas/noema.<name>.v<N>.schema.json`; a change that old files would fail is a new `vN`
+`https://noema-academy.com/schemas/noema.<name>.v<N>.schema.json`; a change that old files would fail is a new `vN`
 with a migration). The app (`NoemaCore.content`), the connector, `tools/validate.py` and the skill check the SHAPE of a
 file with the same compiled validators and the same words; their own code checks only what a schema cannot say (ids
 that match and exist, an answer that is one of its own options, a region inside its picture, the quality rules).

@@ -1,4 +1,4 @@
-/* noema-lite — Q5d, pictures that constrain the answer (user rule 2026-12-20; tools/CONTENT_SPEC.md Q5d, docs/VISUAL.md §5
+/* noema-academy — Q5d, pictures that constrain the answer (user rule 2026-12-20; tools/CONTENT_SPEC.md Q5d, docs/VISUAL.md §5
    rule 9). A picture exercise exists only if what stays visible once its mask is on shows what is asked and leaves one answer,
    found from the picture and what was taught: never the arbitrary place of a box in a grid, never numbered steps whose flow
    cannot be seen. The checks read the chapter with the pack's pictures (media.json items):

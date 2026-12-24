@@ -1,4 +1,4 @@
-/* noema-lite — editing a Roadmap's map by hand (docs/CURRICULUM.md §4, §9): a step's texts, role and links, a new step, a
+/* noema-academy — editing a Roadmap's map by hand (docs/CURRICULUM.md §4, §9): a step's texts, role and links, a new step, a
    removed one (its prerequisites bridged to its dependents), which links keep the graph acyclic, what a subject attached to
    a step brings, the pages of a learner's file that belong to a step, and the placement test drawn from a step's own pack.
    Pure: a refusal is a code the application words in the learner's language; every time is an argument. */

@@ -73,3 +73,103 @@ export const absoluteLink = (loc: { readonly origin: string; readonly pathname: 
 
 /** A code as people type it: letters and digits only, upper case (the server takes it the same way). */
 export const cleanCode = (s: string): string => s.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+
+/** a wrong option of an exercise as the picture's table shows it (the server's counts, its `label` when it gives one) */
+export interface PicWrong {
+  readonly choice: string;
+  readonly learners: number;
+  readonly label?: unknown;
+  readonly misconception?: string;
+  readonly failure?: string;
+}
+
+/** one exercise of the class picture's table (docs/adr/047): only the server's numbers, none computed here */
+export interface PicRow {
+  readonly subject: string;
+  readonly item: string;
+  readonly title?: unknown;
+  /** 'stuck' (at most 60 % right), 'knows' (at least 80 %), '' (the server names no share) */
+  readonly band: 'stuck' | 'knows' | '';
+  readonly learners: number;
+  readonly right?: number;
+  readonly range?: readonly number[];
+  /** the answers counted on the misconception map, when it lists the exercise */
+  readonly answers?: number;
+  /** the wrong options, the most given first (the map's, else the insight's most common one) */
+  readonly wrong: readonly PicWrong[];
+  /** the group still giving one wrong option (what to teach again) */
+  readonly again?: { readonly choice: string; readonly learners: readonly string[] };
+}
+
+interface Place {
+  readonly subject: string;
+  readonly item: string;
+  readonly title?: unknown;
+}
+
+/**
+ * The class picture as one table of exercises: every exercise the insight (knows, stuck, reteach) or the misconception
+ * map names, once; where it gets stuck first (lowest share first), then those with no share, then what the class knows.
+ */
+export function pictureRows(
+  insight: {
+    readonly knows: {
+      readonly items: readonly (Place & { readonly learners: number; readonly right: number; readonly range: readonly number[] })[];
+    };
+    readonly stuck: readonly (Place & {
+      readonly learners: number;
+      readonly right: number;
+      readonly range: readonly number[];
+      readonly commonWrong?: { readonly choice: string; readonly learners: number };
+    })[];
+    readonly reteach: readonly (Place & { readonly choice: string; readonly learners: readonly string[] })[];
+  },
+  map: {
+    readonly items: readonly (Place & { readonly learners: number; readonly answers: number; readonly wrong: readonly PicWrong[] })[];
+  },
+): PicRow[] {
+  const rows = new Map<string, PicRow>();
+  const key = (p: Place): string => `${p.subject}\u0000${p.item}`;
+  const put = (p: Place, patch: Partial<PicRow>): void => {
+    const was = rows.get(key(p));
+    const title = was?.title ?? p.title;
+    rows.set(key(p), {
+      subject: p.subject,
+      item: p.item,
+      band: '',
+      learners: 0,
+      wrong: [],
+      ...was,
+      ...patch,
+      ...(title === undefined ? {} : { title }),
+    });
+  };
+  for (const s of insight.stuck)
+    put(s, {
+      band: 'stuck',
+      learners: s.learners,
+      right: s.right,
+      range: s.range,
+      ...(s.commonWrong ? { wrong: [{ choice: s.commonWrong.choice, learners: s.commonWrong.learners }] } : {}),
+    });
+  for (const s of insight.knows.items) put(s, { band: 'knows', learners: s.learners, right: s.right, range: s.range });
+  for (const m of map.items) {
+    const was = rows.get(key(m));
+    put(m, {
+      answers: m.answers,
+      learners: was?.learners || m.learners,
+      ...(m.wrong.length ? { wrong: [...m.wrong].sort((a, b) => b.learners - a.learners) } : {}),
+    });
+  }
+  for (const r of insight.reteach) {
+    const was = rows.get(key(r));
+    if (!was?.again || was.again.learners.length < r.learners.length) put(r, { again: { choice: r.choice, learners: r.learners } });
+  }
+  const rank = (r: PicRow): number => (r.band === 'stuck' ? 0 : r.band === 'knows' ? 2 : 1);
+  return [...rows.values()].sort(
+    (a, b) =>
+      rank(a) - rank(b) ||
+      (a.band === 'stuck' ? (a.right ?? 0) - (b.right ?? 0) : a.band === 'knows' ? (b.right ?? 0) - (a.right ?? 0) : 0) ||
+      (a.subject + a.item < b.subject + b.item ? -1 : a.subject + a.item > b.subject + b.item ? 1 : 0),
+  );
+}

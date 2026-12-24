@@ -24,6 +24,7 @@ export const NOTIFY_SCREENS: readonly InstScreenDef[] = [
       badge: {
         count: ctx => ctx.ops.commGetNotifications({ unreadOnly: true, limit: 1 }).then(r => r.unread),
         label: 'inst.notify.badge',
+        tile: 'inst.notify.tile',
       },
     },
   },

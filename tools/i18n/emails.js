@@ -65,7 +65,7 @@ function body(t, m, loc) {
     `  <p style="margin: 0 0 16px; font-size: 13px; color: #52606d;">${M('email.common.linkFallback')}<br><a href="{{ ${t.link} }}" style="color: #4f46e5; word-break: break-all;">{{ ${t.link} }}</a></p>`);
   if (t.code) lines.push(`  <p style="margin: 0 0 24px; font-size: 28px; font-weight: 700; letter-spacing: 4px; font-family: ui-monospace, Menlo, Consolas, monospace;" dir="ltr">{{ ${t.code} }}</p>`);
   lines.push(`  <p style="margin: 24px 0 0; font-size: 13px; color: #7b8794;">${M('email.common.ignore')}</p>`,
-    `  <p style="margin: 8px 0 0; font-size: 13px; color: #7b8794;">noema-lite</p>`, '</div>');
+    `  <p style="margin: 8px 0 0; font-size: 13px; color: #7b8794;">Noema Academy</p>`, '</div>');
   return lines.join('\n');
 }
 /** Branches: {{ if eq $l "el" }}…{{ else if … }}…{{ else }}English{{ end }} — a template with English only has no condition. */

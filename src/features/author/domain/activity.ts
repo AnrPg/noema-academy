@@ -6,8 +6,8 @@
 import type { AuthorDoc, FieldPath, WordTables } from '../../../ports/authoring.ts';
 import { clone, isObj, type Obj } from './schema.ts';
 
-export const SIM_ID = 'https://noema-lite.netlify.app/schemas/noema.sim-spec.v1.schema.json';
-export const REG_ID = 'https://noema-lite.netlify.app/schemas/noema.activities.v1.schema.json';
+export const SIM_ID = 'https://noema-academy.com/schemas/noema.sim-spec.v1.schema.json';
+export const REG_ID = 'https://noema-academy.com/schemas/noema.activities.v1.schema.json';
 /** a key of the word tables, and a locale tag */
 export const KEY_RE = /^[a-z][a-zA-Z0-9_.-]{0,63}$/;
 export const LOC_RE = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-(?:[A-Z]{2}|\d{3}))?$/;

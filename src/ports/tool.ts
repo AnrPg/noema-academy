@@ -121,3 +121,61 @@ export interface ToolGateway {
   check(req: ToolCheckRequest): AsyncResult<ToolCheckReport>;
   reset(tool: string, environment: ToolEnvironment, receipt: PrepareReceipt): AsyncResult<ResetReport>;
 }
+
+/** one tool's link on this device as screens show it: never its secret (docs/TOOL_TASKS.md §16) */
+export interface ToolLinkInfo {
+  readonly tool: string;
+  readonly kind: ToolCredential['kind'];
+  /** the key as it may be shown: an access key's id, or a token's first and last characters ("dapi…3f9a") */
+  readonly label: string;
+  /** the learner's own host (a Databricks workspace, a Foundry stack) */
+  readonly host?: string;
+  /** where inside the tool to look (a Foundry folder) */
+  readonly scope?: string;
+  /** a Microsoft Entra app's tenant (Fabric) */
+  readonly tenant?: string;
+  readonly linkedAt: number;
+  /** when the token stops working, when it says so itself (a JWT's exp) */
+  readonly expiresAt?: number;
+  readonly lastUsedAt?: number;
+  /** the tasks it checked (activity ids, the last 50) */
+  readonly usedBy: readonly string[];
+}
+
+/** what the learner gives to link a tool */
+export interface ToolLinkInput {
+  readonly credential: ToolCredential;
+  readonly host?: string;
+  readonly scope?: string;
+}
+
+/** where a learner does one tool's tasks in a course: the free emulator, or their own account (asked once per subject) */
+export type ToolPlace = 'emulator' | 'account';
+
+/** the learner's linked tools on this device and their choices (RuntimeHost.toolLinks; Settings › Data and sync › Linked tools).
+    The secrets stay in DeviceSecrets (src/ports/device-secrets.ts), encrypted; they leave the device only in the header of a
+    check through our API. */
+export interface ToolLinks {
+  list(): Promise<readonly ToolLinkInfo[]>;
+  /** is there a link for this tool now (from what was read last; list() reads again) */
+  has(tool: string): boolean;
+  /** tests the input against the tool (one read-only observation through our API) and keeps it only when the tool answers */
+  link(tool: string, input: ToolLinkInput): AsyncResult<ToolLinkInfo>;
+  /** tests the kept link again */
+  test(tool: string): AsyncResult<ToolLinkInfo>;
+  /** forgets the link and wipes its secret from this device */
+  unlink(tool: string): Promise<void>;
+  /** LocalStack's endpoint on this device (default http://localhost:4566) */
+  localstack(): string;
+  /** a new endpoint: false when it is not an http(s) origin */
+  setLocalstack(url: string): Promise<boolean>;
+  /** the course's choice for a tool, or null when the learner has not chosen */
+  place(subject: string, tool: string): ToolPlace | null;
+  setPlace(subject: string, tool: string, place: ToolPlace | null): void;
+  /** every course's choices: subject → tool → place */
+  places(): Readonly<Record<string, Readonly<Record<string, ToolPlace>>>>;
+  /** opens Settings › Linked tools (one tool's page), where the app has it */
+  manage?(tool?: string): void;
+  /** can a check through our API run here at all (the deployment's API address)? */
+  remote(): boolean;
+}

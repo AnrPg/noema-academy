@@ -5,8 +5,8 @@
  *   · Knowledge (#/learn: the library, the saved searches below) and a Roadmap's map (#/map/<id>/<step>) as pages of the
  *     frame; on the classic screens (config.shell false) the same screens as full-screen overlays.
  *   · What a screen asks of another one (a new Roadmap, editing a step, opening a subject …) is answered with the dialogs of
- *     NoemaShell.roadmaps (window.NoemaCurMap) and the Roadmap logic (NoemaCurriculum, NoemaCurShare, NoemaCurJobs), read at
- *     every call: those globals are the aliases of NoemaCore.roadmaps (typed code in src/features/roadmaps).
+ *     NoemaShell.roadmaps and the Roadmap logic of NoemaCore.roadmaps (curriculum, share, jobs; roadmaps-logic.ts), read at
+ *     every call by the services' own types.
  *   · ✨ Create with Claude, ❓ Set up Claude, and the connector's OAuth consent page (?authorization_id=…), over the Claude
  *     port (claude-ui.ts).
  *
@@ -15,6 +15,16 @@
  * (acc, opts), Noema.app.reviewChanges(acc, id, { onDone }), Noema.boot.connectClaude(id); and Noema.boot.started starts the
  * Roadmap generator and the Claude app's jobs.
  */
+import {
+  roadmapBuilder,
+  roadmapDialogs,
+  roadmapJobs,
+  roadmapShare,
+  type RoadmapBuilder,
+  type RoadmapDialogs,
+  type RoadmapJobs,
+  type RoadmapShare,
+} from './roadmaps-logic.ts';
 import { consentPlan } from '../features/roadmaps/application/claude-guide.ts';
 import { shortTitle } from '../features/roadmaps/domain/claude-guide.ts';
 import {
@@ -32,6 +42,7 @@ import {
   type GuideOptions,
   type NoemaRoadmapMap,
 } from '../features/roadmaps/ui/index.ts';
+import type { Roadmap } from '../features/roadmaps/domain/model.ts';
 import type { ErrorReporter } from '../ports/error-reporter.ts';
 import type { I18n } from '../ports/i18n.ts';
 import type { Clock } from '../ports/clock.ts';
@@ -41,64 +52,9 @@ import type { Host } from './shell/host.ts';
 import type { Account } from './shell/kv.ts';
 import { community, type AreaBoot } from './shell/legacy.ts';
 
-/* ---------------- what the area uses of the Roadmap logic (engine/*.js globals, read at call time) ---------------- */
+/* ---------------- what the area uses of the older globals (read at call time) ---------------- */
 
-interface Step {
-  readonly title?: string;
-  readonly pack?: { readonly id?: string; readonly title?: string } | null;
-  readonly groupPlan?: unknown;
-  readonly replan?: unknown;
-}
-interface Roadmap {
-  readonly id: string;
-  readonly title?: string;
-  readonly goal?: string;
-  readonly status?: string;
-  readonly provider?: string;
-  readonly shared?: { readonly ended?: unknown } | null;
-  readonly nodes: Readonly<Record<string, Step | undefined>>;
-  readonly remote?: Readonly<Record<string, { readonly by?: string } | undefined>> | null;
-}
-interface Work {
-  readonly toPlan: readonly unknown[];
-  readonly steps: readonly unknown[];
-  readonly graph: unknown;
-  readonly done: boolean;
-}
-type Done = (id: string | null) => void;
 interface Globals {
-  NoemaCurriculum?: {
-    get(acc: string | null, id: string): Roadmap | null;
-    shownTitle(c: Roadmap): string;
-    Edit: { detach(acc: string | null, cid: string, nid: string): { error?: unknown } };
-    Gen: { start(acc: string | null): void };
-  };
-  NoemaCurMap?: {
-    create(acc: string | null): void;
-    importMap(acc: string | null): void;
-    progress(acc: string | null, c: Roadmap, o?: { start?: boolean }): void;
-    editStep(acc: string | null, cid: string, nid: string | null, o: { mode: string; onDone: Done }): void;
-    attachDialog(acc: string | null, o: { cid: string; nid: string }): void;
-    replanNow(acc: string | null, cid: string, nid: string): void;
-    stepSources(acc: string | null, cid: string, nid: string): void;
-    attachMany(acc: string | null, cid: string): void;
-    planNow(acc: string | null, cid: string): void;
-    setupClaude(acc: string | null): void;
-    settings(acc: string | null, cid: string, o: { onGone: () => void }): void;
-    exportMap(acc: string | null, cid: string): void;
-  };
-  NoemaCurShare?: {
-    isMember(c: Roadmap): boolean;
-    refresh(acc: string | null, cid: string): Promise<unknown>;
-    prefetch(acc: string | null, cid: string): Promise<unknown>;
-    removeStep(acc: string | null, cid: string, nid: string): Promise<unknown>;
-  };
-  NoemaCurJobs?: {
-    App: { start(acc: string | null): void };
-    work(c: Roadmap): Work;
-    message(c: Roadmap, o: { count: number }): string;
-    growMessage(c: Roadmap): string;
-  };
   NoemaLLM?: { pick(acc: string | null, provider: string | undefined): string | null };
 }
 
@@ -140,10 +96,16 @@ const VIEW_KEY = 'noema-mapview';
 export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
   const { win, N, shell, i18n } = d;
   const G = (): Globals => win as unknown as Globals;
-  const CU = (): Globals['NoemaCurriculum'] => G().NoemaCurriculum,
-    CM = (): Globals['NoemaCurMap'] => G().NoemaCurMap,
-    SH = (): Globals['NoemaCurShare'] => G().NoemaCurShare,
-    J = (): Globals['NoemaCurJobs'] => G().NoemaCurJobs;
+  /** the Roadmap dialogs for an account (none before one is chosen: there is no Roadmap to open) */
+  const CM = (a: string | null, f: (D: RoadmapDialogs, account: string) => void | Promise<void>): void => {
+    const D = roadmapDialogs(win);
+    if (a === null || !D) return;
+    const r = f(D, a);
+    if (r) r.catch(caught('shell.roadmapDialog'));
+  };
+  const CU = (): RoadmapBuilder | undefined => roadmapBuilder(win),
+    SH = (): RoadmapShare | undefined => roadmapShare(win),
+    J = (): RoadmapJobs | undefined => roadmapJobs(win);
   const t = (k: string, v?: Record<string, string | number>): string => i18n.t(k, v);
   const acc = (): string | null => N.account?.id ?? N.kv.acc ?? null;
   const framed = (): boolean => shell.mounted;
@@ -282,7 +244,11 @@ export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
       box.append(
         head('💬 ' + t('roadmap.map.map.appTitle'), t('roadmap.map.map.appLead')),
         on(make('noema-roadmap-inbox', { account: acc() ?? '', roadmapId: cid, step }), {
-          'roadmap-setup-claude': () => CM()?.setupClaude(acc()),
+          'roadmap-setup-claude': () => {
+            CM(acc(), (D, k) => {
+              D.setupClaude(k);
+            });
+          },
         }),
         foot(close),
       );
@@ -300,14 +266,21 @@ export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
             const id = str(x['roadmap']);
             if (x['next'] === 'progress') {
               const c = CU()?.get(a, id);
-              if (c) CM()?.progress(a, c, { start: true });
+              if (c)
+                CM(a, (D, k) => {
+                  D.progress(k, c, { start: true });
+                });
             } else openMap(id, null, { app: x['next'] === 'app' });
           },
           'roadmap-make-course': x => {
             close();
             claudeGuide(N.account?.id ?? N.kv.acc ?? '', { way: 'A', preset: x['preset'] ?? null });
           },
-          'roadmap-setup-claude': () => CM()?.setupClaude(a),
+          'roadmap-setup-claude': () => {
+            CM(a, (D, k) => {
+              D.setupClaude(k);
+            });
+          },
         }),
         foot(close),
       );
@@ -344,11 +317,16 @@ export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
         if (!c) return;
         leave();
         if (c.status === 'ready' || c.status === 'attach') openMap(c.id);
-        else CM()?.progress(acc(), c);
+        else
+          CM(acc(), (D, k) => {
+            D.progress(k, c);
+          });
       },
       'roadmap-new': () => {
         leave();
-        CM()?.create(acc());
+        CM(acc(), (D, k) => {
+          D.create(k);
+        });
       },
       'roadmap-from-sources': () => {
         leave();
@@ -356,7 +334,9 @@ export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
       },
       'roadmap-import': () => {
         leave();
-        CM()?.importMap(acc());
+        CM(acc(), (D, k) => {
+          D.importMap(k);
+        });
       },
       'roadmap-explore': () => {
         leave();
@@ -379,14 +359,19 @@ export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
         viaStep(a, cid, str(x['step']), str(x['subject']));
         study(str(x['subject']));
       },
-      'roadmap-edit-step': x =>
-        CM()?.editStep(a, cid, str(x['step']), {
-          mode: str(x['mode']) || 'edit',
-          onDone: nid => {
-            if (nid === null) m.select(null);
-          },
-        }),
-      'roadmap-attach': x => CM()?.attachDialog(a, { cid, nid: str(x['step']) }),
+      'roadmap-edit-step': x => {
+        CM(a, (D, k) => {
+          D.editStep(k, cid, str(x['step']), {
+            mode: x['mode'] === 'review' || x['mode'] === 'add' ? x['mode'] : 'edit',
+            onDone: nid => {
+              if (nid === null) m.select(null);
+            },
+          });
+        });
+      },
+      'roadmap-attach': x => {
+        CM(a, (D, k) => D.attachDialog(k, { cid, nid: str(x['step']) }));
+      },
       'roadmap-detach': x => {
         const nid = str(x['step']),
           C = CU(),
@@ -401,21 +386,28 @@ export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
         )
           return;
         const r = C.Edit.detach(a, cid, nid);
-        if (r.error) {
+        if ('error' in r) {
           toast('⚠️ ' + i18n.err(r.error), 5000);
           return;
         }
         if (C.get(a, cid)?.nodes[nid]?.replan && (c.provider === 'claudeapp' || G().NoemaLLM?.pick(a, c.provider)))
-          CM()?.replanNow(a, cid, nid);
+          CM(a, (D, k) => D.replanNow(k, cid, nid));
       },
-      'roadmap-replan': x => CM()?.replanNow(a, cid, str(x['step'])),
-      'roadmap-sources': x => CM()?.stepSources(a, cid, str(x['step'])),
+      'roadmap-replan': x => {
+        CM(a, (D, k) => D.replanNow(k, cid, str(x['step'])));
+      },
+      'roadmap-sources': x => {
+        CM(a, (D, k) => {
+          D.stepSources(k, cid, str(x['step']));
+        });
+      },
       'roadmap-remove-shared': async x => {
         const nid = str(x['step']),
           c = CU()?.get(a, cid),
           rx = c?.remote?.[nid],
           who = rx?.by || t('roadmap.map.st.anotherMember');
-        if (!c || !rx || !win.confirm(t('roadmap.map.pnl.removeOtherConfirm', { title: c.nodes[nid]?.title || nid, who }))) return;
+        if (a === null || !c || !rx || !win.confirm(t('roadmap.map.pnl.removeOtherConfirm', { title: c.nodes[nid]?.title || nid, who })))
+          return;
         try {
           await SH()?.removeStep(a, cid, nid);
           toast('🗑 ' + t('roadmap.map.pnl.removedOther'));
@@ -426,21 +418,29 @@ export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
       'roadmap-show-app': x => {
         showApp(cid, str(x['step']));
       },
-      'roadmap-attach-many': () => CM()?.attachMany(a, cid),
+      'roadmap-attach-many': () => {
+        CM(a, (D, k) => D.attachMany(k, cid));
+      },
       'roadmap-plan-now': () => {
         leave();
-        CM()?.planNow(a, cid);
+        CM(a, (D, k) => {
+          D.planNow(k, cid);
+        });
       },
       'roadmap-review-changes': () => reviewChanges(a ?? '', cid),
       'roadmap-share': () => {
         share(a, cid);
       },
-      'roadmap-setup-claude': () => CM()?.setupClaude(a),
+      'roadmap-setup-claude': () => {
+        CM(a, (D, k) => {
+          D.setupClaude(k);
+        });
+      },
     });
   }
   /** 👥 who prepared what, the owner's newest map */
   const refreshShared = (a: string | null, c: Roadmap): void => {
-    if (c.shared && !c.shared.ended)
+    if (a !== null && c.shared && !c.shared.ended)
       SH()
         ?.refresh(a, c.id)
         .then(() => SH()?.prefetch(a, c.id))
@@ -469,22 +469,26 @@ export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
           libraryOverlay();
         },
         addStep: () => {
-          CM()?.editStep(acc(), cid, null, {
-            mode: 'add',
-            onDone: id => {
-              if (id) m.select(id);
-            },
+          CM(acc(), (D, k) => {
+            D.editStep(k, cid, null, {
+              mode: 'add',
+              onDone: id => {
+                if (id) m.select(id);
+              },
+            });
           });
         },
         share: () => {
           share(acc(), cid);
         },
         settings: () => {
-          CM()?.settings(acc(), cid, {
-            onGone: () => {
-              close();
-              libraryOverlay();
-            },
+          CM(acc(), (D, k) => {
+            D.settings(k, cid, {
+              onGone: () => {
+                close();
+                libraryOverlay();
+              },
+            });
           });
         },
         close,
@@ -518,7 +522,10 @@ export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
   ): void {
     if (!framed()) {
       mapOverlay(cid, focus, { app });
-      if (settings) CM()?.settings(acc(), cid, { onGone: openLibrary });
+      if (settings)
+        CM(acc(), (D, k) => {
+          D.settings(k, cid, { onGone: openLibrary });
+        });
       return;
     }
     Object.assign(mapNext, { app, settings });
@@ -532,8 +539,25 @@ export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
   shell.registerPage('learn', () => {
     const lib = wireLibrary(make('noema-roadmap-library', { account: acc() ?? '', heading: 2 }));
     const menu: MenuEntry[] = [
-      { label: L('newRoadmap'), icon: 'plus', run: () => CM()?.create(acc()) },
-      { label: L('importMap'), sub: L('importMapSub'), icon: 'download', run: () => CM()?.importMap(acc()) },
+      {
+        label: L('newRoadmap'),
+        icon: 'plus',
+        run: () => {
+          CM(acc(), (D, k) => {
+            D.create(k);
+          });
+        },
+      },
+      {
+        label: L('importMap'),
+        sub: L('importMapSub'),
+        icon: 'download',
+        run: () => {
+          CM(acc(), (D, k) => {
+            D.importMap(k);
+          });
+        },
+      },
       { label: L('exploreRoadmaps'), icon: 'globe', href: '#/explore' },
       '-',
       { label: L('shelf'), icon: 'shelf', href: '#/shelf' },
@@ -613,10 +637,12 @@ export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
     };
     const now = (): Roadmap => C.get(a, cid) ?? c;
     const settings = (): void => {
-      CM()?.settings(a, cid, {
-        onGone: () => {
-          shell.go('#/learn');
-        },
+      CM(a, (D, k) => {
+        D.settings(k, cid, {
+          onGone: () => {
+            shell.go('#/learn');
+          },
+        });
       });
     };
     const menu = (): MenuEntry[] => {
@@ -640,13 +666,16 @@ export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
           : {
               label: L('addStep'),
               icon: 'plus',
-              run: () =>
-                CM()?.editStep(a, cid, null, {
-                  mode: 'add',
-                  onDone: id => {
-                    if (id) m.select(id);
-                  },
-                }),
+              run: () => {
+                CM(a, (D, k) => {
+                  D.editStep(k, cid, null, {
+                    mode: 'add',
+                    onDone: id => {
+                      if (id) m.select(id);
+                    },
+                  });
+                });
+              },
             },
         member || w.graph
           ? null
@@ -686,7 +715,15 @@ export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
           },
         },
         { label: L('rmSettings'), sub: L('rmSettingsSubAll'), icon: 'gear', run: settings },
-        { label: L('exportJson'), icon: 'download', run: () => CM()?.exportMap(a, cid) },
+        {
+          label: L('exportJson'),
+          icon: 'download',
+          run: () => {
+            CM(a, (D, k) => {
+              D.exportMap(k, cid);
+            });
+          },
+        },
         '-',
         {
           label: L('mapSigns'),

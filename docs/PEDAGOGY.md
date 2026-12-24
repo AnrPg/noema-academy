@@ -1,6 +1,6 @@
 # The pedagogy catalogue
 
-The vocabulary every lesson plan, pedagogy policy and item of noema-lite uses to name its pedagogy (plan PD1-CAT,
+The vocabulary every lesson plan, pedagogy policy and item of noema-academy uses to name its pedagogy (plan PD1-CAT,
 decision: [ADR 055](adr/055-pedagogy-catalogue.md)). It is imported from Little Kenling's pedagogy ontology through an
 anti-corruption layer, and kept as versioned releases that never change.
 
@@ -39,12 +39,17 @@ node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts -
 ```
 
 - `read_source.mts` reads a checkout of Little Kenling (read-only): its ontology code and its learning units' summaries.
-- `acl.mts` maps it to a release; only it knows the source's shapes. noema-lite's ids are slugs of the English names,
+- `acl.mts` maps it to a release; only it knows the source's shapes. noema-academy's ids are slugs of the English names,
   kept for good in `idmap.json`.
-- `noema.json` is noema-lite's own part: the sub-axis, the added terms, the dimensions, which term needs which
+- `noema.json` is noema-academy's own part: the sub-axis, the added terms, the dimensions, which term needs which
   dimension, and which catalogue term each policy term binds.
 - `corrections.json` lists approved corrections, applied after the ACL.
 - The release goes to `library/pedagogy/<version>.json`. A version is never rewritten: a change is a new version.
+- A release is made from a clean checkout, and the commit it was read from is recorded in `sources.json` (version →
+  commit). `--check` imports afresh from that commit (a `git archive` of the checkout's history into a temporary
+  folder) and compares the bytes, so the check holds however far Little Kenling has moved on; a checkout that lacks
+  the commit is fetched first (`git -C ../lil_greekling fetch`). Release 1.0.0 was made before commits were recorded:
+  its commit is the newest one of Little Kenling's main whose fresh import gives it byte for byte.
   The platform operator then imports it on the server (`pedagogy.import_release`, docs/API_SERVER.md); importing the
   same release again changes nothing and announces nothing.
 
@@ -76,3 +81,25 @@ A review screen for operators is still open.
 | `pedagogy.import_release` | platform operator | a release; emits `PedagogyCatalogReleased` once |
 
 The gate is `tests/pedagogy_import.js`.
+
+## At run time with the teacher
+
+A tenant runs on the catalogue's bindings with the priorities of «noema self-study» until its owner or admins bind terms
+of their own; publishing freezes them as a policy `name@version`. Every term has a standing: it changes what the app
+does (executable, constraint), only explains (rationale), shows what a thing is not (counterexample), is pending (with
+its reason), is only a design label (no binding) or is a myth (never bound, never chosen). The automatic selector
+previews a plan's pedagogy over seven priority levels — law, accommodation, locked, assessment, restricted, policy,
+learner preference — keeps every choice of the teacher and gives every rejection a reason code (docs/adr/064).
+
+| Operation | Who | What |
+| --- | --- | --- |
+| `pedagogy.list_bindings` | members | the draft (defaults and the tenant's own) or a published policy; the published ones |
+| `pedagogy.get_coverage` | members | the standing of every term, counts, and whether coverage is complete |
+| `pedagogy.save_binding` | owner, admins | one binding of the draft; emits `PedagogyBindingSaved` (ids only) |
+| `pedagogy.publish_policy` | owner, admins | the draft as `name@version`; emits `PedagogyPolicyPublished` |
+| `pedagogy.preview_plan` | teachers, managers | the selector's terms, moves and rejections for a plan's choices |
+| `pedagogy.explain_decision` | members | why one term or move was applied or rejected |
+| `plan.record_class_prediction` | the class's teachers | a prediction before a lesson; emits `ClassPredictionRecorded` |
+| `plan.list_class_predictions` | the teacher who predicted | their predictions compared with the class's shared answers |
+
+The gates are `tests/pedagogy_policy.js` and `tests/teacher_prediction.js`.

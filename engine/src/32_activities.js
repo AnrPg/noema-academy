@@ -132,6 +132,7 @@ const ACT = (() => {
       compile: src => LIBR().expr.compile(src), content: () => window.NoemaCore?.content || null, parts: () => PARTS,
     }),
     items: () => ITEMS, expr: () => LIBR()?.expr || null, loadedRuntime: id => RUNTIMES[id] || null,
+    subject: () => SUBJ.id || null,   // the course a tool task's choice belongs to (tool-task@1: LocalStack or my AWS, once per subject)
     config: k => window.NOEMA_CONFIG?.[k], num: (n, o) => window.NoemaI18n?.fmt ? NoemaI18n.fmt.number(n, o) : o?.maximumFractionDigits != null ? n.toFixed(o.maximumFractionDigits) : String(n),
     simView: (box, c, o) => (RUNTIMES[SIM] ? RUNTIMES[SIM].view(box, c, o) : null),   // loaded before the item mounts (needs)
     // the code workshop (#/playground, src/composition/shell/workshop-page.ts): code@1's "Open in workshop", only where the frame has it

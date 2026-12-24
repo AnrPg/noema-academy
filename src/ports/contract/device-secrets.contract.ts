@@ -1,0 +1,55 @@
+/// <reference types="node" />
+/**
+ * The DeviceSecrets contract (src/ports/device-secrets.ts, docs/adr/057 "The token rule"): what every place that keeps the
+ * learner's secrets on the device must do. `make()` gives an empty store; `raw()`, when the adapter has one, gives every value
+ * as it is really stored (an encrypting adapter: never the plain text).
+ */
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { DeviceSecrets } from '../device-secrets.ts';
+
+const SECRET = '{"kind":"aws-keys","id":"AKIAEXAMPLE0000","secret":"wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"}';
+
+export function deviceSecretsContract(
+  name: string,
+  make: () => { readonly secrets: DeviceSecrets; readonly raw?: () => Promise<readonly unknown[]> },
+): void {
+  describe(`DeviceSecrets contract: ${name}`, () => {
+    test('put, get, replace, remove', async () => {
+      const { secrets } = make();
+      assert.equal(await secrets.get('a|tool:aws@1'), null);
+      await secrets.put('a|tool:aws@1', SECRET);
+      assert.equal(await secrets.get('a|tool:aws@1'), SECRET);
+      await secrets.put('a|tool:aws@1', 'second');
+      assert.equal(await secrets.get('a|tool:aws@1'), 'second');
+      await secrets.remove('a|tool:aws@1');
+      assert.equal(await secrets.get('a|tool:aws@1'), null);
+      await secrets.remove('a|tool:aws@1');
+    });
+    test('names by prefix, sorted; one account never sees another’s', async () => {
+      const { secrets } = make();
+      await secrets.put('b|tool:fabric@1', 'x');
+      await secrets.put('a|tool:foundry@1', 'y');
+      await secrets.put('a|tool:aws@1', 'z');
+      assert.deepEqual(await secrets.names('a|'), ['a|tool:aws@1', 'a|tool:foundry@1']);
+      assert.deepEqual(await secrets.names('c|'), []);
+    });
+    test('any text, unicode and long values, come back exactly', async () => {
+      const { secrets } = make();
+      const v = 'κλειδί · ключ · 🔑 ' + 'x'.repeat(5000);
+      await secrets.put('a|long', v);
+      assert.equal(await secrets.get('a|long'), v);
+    });
+    test('what is stored never holds the plain text', async t => {
+      const { secrets, raw } = make();
+      if (!raw) {
+        t.skip('this adapter keeps values in memory only');
+        return;
+      }
+      await secrets.put('a|tool:aws@1', SECRET);
+      const all = JSON.stringify(await raw(), (_k, v: unknown) => (v instanceof Uint8Array ? Array.from(v) : v));
+      assert.ok(!all.includes('wJalrXUtnFEMI'), 'the secret is not in the store as text');
+      assert.ok(!all.includes('AKIAEXAMPLE'), 'nor the key id');
+    });
+  });
+}

@@ -2,11 +2,26 @@
    the device's keys (the ones engine/loader.js and the course runtime write). */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { ok } from '../../../kernel/result.ts';
+import { NoemaError } from '../../../kernel/errors.ts';
+import { err, ok } from '../../../kernel/result.ts';
 import type { Clock } from '../../../ports/clock.ts';
+import type { ErrorReporter, ReportOptions } from '../../../ports/error-reporter.ts';
 import type { KeyValueStore } from '../../../ports/storage.ts';
 import { chosenLangs, courseFor, courseProgress, langDay, listCourses, offeredLangs, studiesAny } from '../domain/courses.ts';
 import { coursesService } from './courses.ts';
+
+/** An error reporter that keeps where each report came from. */
+const quiet = () => {
+  const at: string[] = [];
+  const errors = {
+    report: (_e: unknown, o?: ReportOptions) => void at.push(o?.where ?? ''),
+    catcher: () => () => undefined,
+    journal: () => [],
+    clearJournal: () => {},
+    onReport: () => () => {},
+  } as unknown as ErrorReporter;
+  return Object.assign(errors, { where: at });
+};
 
 const LIB = [
   { id: 'poly', title: 'Polyglot', languages: ['de', 'el', 'ar'], words: { de: 10, el: 10, ar: 20 } },
@@ -105,6 +120,7 @@ describe('the service over the device keys', () => {
         written.push([acc, patch]);
         st.kv.set(`noema1:${acc}:a:settings`, JSON.stringify(patch));
       },
+      errors: quiet(),
     });
     return { kv: st.kv, svc, written };
   };
@@ -149,24 +165,34 @@ describe('the service over the device keys', () => {
   test('with the progress on the learning log open on the account: read from it, preferences written to it (ADR 053)', () => {
     const day = Math.floor(NOW / 864e5),
       kv = mapKv(),
-      saved: unknown[] = [];
+      saved: unknown[] = [],
+      offline: unknown[] = [];
     const records: Record<string, unknown> = {
       settings: { languages: ['de'] },
       prefs: { translit: true },
       'lang:de:node:x': { items: { a: { r: { due: day } }, b: {}, c: {} } },
     };
-    let open = true;
+    let open = true,
+      fail = false;
+    const errors = quiet();
     const svc = coursesService({
       kv,
       clock,
       library: () => LIB,
       putSettings: () => {},
+      errors,
       progress: () => ({
         isOpen: acc => open && acc === 'anr',
         records: () => records,
         saveSettings: (course, settings, prefs) => {
           saved.push([course, settings, prefs]);
-          return { ok: true };
+          return fail ? err(new NoemaError('events.closed', 'closed')) : ok(1);
+        },
+        // closed: this device's copy (the KV rows, with what was saved while closed over them — P1-R2-01)
+        offlineRecords: () => ({ 'lang:de:node:x': { items: { old: {} } }, prefs: { lang: 'zh' } }),
+        offlineSave: (_acc, course, records) => {
+          offline.push([course, records]);
+          return ok(0);
         },
       }),
     });
@@ -179,7 +205,14 @@ describe('the service over the device keys', () => {
     assert.deepEqual(saved, [['poly', undefined, { translit: true, lang: 'el' }]]);
     const pr = kv.get('noema1:anr:s:lang:poly:prefs');
     assert.ok(pr.ok && pr.value === null, 'nothing written to the KV');
-    open = false; // closed (or another account): the KV records, as before the log
+    fail = true; // a refused write is reported, not dropped (P1-R1-07)
+    svc.setCourseLang('anr', 'poly', 'de');
+    assert.deepEqual(errors.where, ['languages.courses.setCourseLang']);
+    open = false; // closed (or another account): this device's copy, and a change kept for the next open (P1-R2-01)
     assert.equal(svc.progress('anr', poly).words, 1);
+    svc.setCourseLang('anr', 'poly', 'el');
+    assert.deepEqual(offline, [['poly', { prefs: { lang: 'el' } }]]);
+    const pr2 = kv.get('noema1:anr:s:lang:poly:prefs');
+    assert.ok(pr2.ok && pr2.value === null, 'never the s:lang: row the next open would take for newer');
   });
 });

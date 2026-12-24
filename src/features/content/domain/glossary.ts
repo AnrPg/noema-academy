@@ -1,4 +1,4 @@
-/* noema-lite — the glossary rule (pack.glossary, CONTENT_SPEC.md Q11, docs/GLOSSARY.md): every pack has a card for every term,
+/* noema-academy — the glossary rule (pack.glossary, CONTENT_SPEC.md Q11, docs/GLOSSARY.md): every pack has a card for every term,
    acronym and symbol its lessons use, every acronym expanded with every part explained, drills of each card's own, and an
    ontology that places every card in its field. Deterministic: it reads the chapters' knowledge maps (map.concepts, map.known),
    the terms blocks and the acronyms of the text the way the Q0 checks read them (gradual.ts), so a term the lesson uses without

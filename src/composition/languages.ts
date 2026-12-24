@@ -31,8 +31,10 @@
  *   open(acc) → Promise<{ migrated, unknown }> (the old s:lang: records moved into the log, once) · isOpen(acc) · account()
  *   · records(course) → the course's records as langcore toKV wrote them, prefs included (a copy: langcore fromKV reads it)
  *   · saveSettings(course, settings, prefs) → how many changed · migrate(acc) · onChange(f(courses)) → unsubscribe
- *   · live(pred) — which learner the page keeps (engine/lang/00_base.js: L => L === UI.L) · hook — the runtime's
- *     ProgressHook (lang-learner.ts), installed into window.NoemaLang by src/composition/langcore-progress.ts
+ *   · live(pred, acc) — which learner the page keeps and its account (engine/lang/00_base.js: L => L === UI.L, () => UI.acc)
+ *   · hook — the runtime's ProgressHook (lang-learner.ts), installed into window.NoemaLang by src/composition/langcore-progress.ts
+ *   · offlineRecords(acc, course) · offlineSave(acc, course, records) — while it is not open: this device's copy, and every
+ *     change made then kept for the next open (P1-R2-01)
  * The s:lang: rows an older app on another device still writes come through the sync (noema:remote): moved in as they come.
  */
 import { browserLangInbox, browserLangLlm } from '../adapters/browser/lang-claude.ts';
@@ -52,11 +54,15 @@ import type { BridgeExtension } from './bridge.ts';
 import { token, type Registration, type Resolver } from './container.ts';
 import type { NoemaLang } from './langcore-api.ts';
 import { CLOCK, ERRORS, I18N, LEARNING, NOTIFIER, STORAGE } from './tokens.ts';
+import { randomId } from './sync.ts';
 
 /** The language courses' progress on the learning log of the account in use. */
 export const LANG_PROGRESS = token<LanguageProgress>('languages.progress', "the language courses' progress on the learning log (ADR 053)");
 export const languageProgress: Registration = c => {
-  c.register(LANG_PROGRESS, r => new LanguageProgress({ log: r.get(LEARNING), kv: r.get(STORAGE).kv, errors: r.get(ERRORS) }));
+  c.register(
+    LANG_PROGRESS,
+    r => new LanguageProgress({ log: r.get(LEARNING), kv: r.get(STORAGE).kv, errors: r.get(ERRORS), newId: () => 'lfb-' + randomId() }),
+  );
 };
 
 interface LangGlobals {
@@ -71,6 +77,7 @@ export function pageCourses(r: Resolver, g: LangGlobals = globalThis as LangGlob
     kv,
     clock: r.get(CLOCK),
     progress: () => (r.has(LANG_PROGRESS) ? r.get(LANG_PROGRESS) : null),
+    errors: r.get(ERRORS),
     library: () => g.NOEMA_REGISTRY?.languages ?? [],
     putSettings: (acc, patch) => {
       if (g.NoemaThemes?.putSettings) {
@@ -156,6 +163,7 @@ export function pageCourseJobs(r: Resolver, ai: ClaudeService, win: Window = glo
 export function progressSurface(r: Resolver, g: { addEventListener?: typeof addEventListener } = globalThis) {
   let made: LanguageProgress | null = null,
     live: (L: Learner) => boolean = () => false,
+    account: () => string | null = () => null,
     watching = false;
   const P = (): LanguageProgress => (made ??= r.get(LANG_PROGRESS));
   const errors = r.get(ERRORS);
@@ -196,13 +204,28 @@ export function progressSurface(r: Resolver, g: { addEventListener?: typeof addE
       if (!x.ok) throw x.error;
       return x.value;
     },
+    /** while it is not open (P1-R2-01): the course's records on this device — a copy — and the page's save, kept for the
+        next open */
+    offlineRecords: (acc: string, course: string) => structuredClone(P().offlineRecords(acc, course)),
+    offlineSave(acc: string, course: string, records: Readonly<Record<string, unknown>>) {
+      const x = P().offlineSave(acc, course, records);
+      if (!x.ok) errors.report(x.error, { where: 'languages.progress.offline', severity: 'error' });
+      return x.ok ? x.value : 0;
+    },
     onChange: (f: (courses: readonly string[]) => void) => P().onChange(f),
     settled: () => P().settled(),
-    live(pred: (L: Learner) => boolean) {
+    /** which learner the page keeps, and the account it is on (its changes kept for the next open while not open) */
+    live(pred: (L: Learner) => boolean, acc?: () => string | null) {
       live = pred;
+      if (acc) account = acc;
     },
     get hook(): ProgressHook {
-      return (hook ??= progressHook(P(), L => live(L), errors));
+      return (hook ??= progressHook(
+        P(),
+        L => live(L),
+        errors,
+        () => account(),
+      ));
     },
   });
 }

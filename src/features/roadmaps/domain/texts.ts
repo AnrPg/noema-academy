@@ -1,4 +1,4 @@
-/* noema-lite — the learner's words of the Roadmaps' services (jobs, sharing, import, From your sources): a key of
+/* noema-academy — the learner's words of the Roadmaps' services (jobs, sharing, import, From your sources): a key of
    i18n/roadmaps (docs/i18n.md) and its parameters. The app hands its I18n port's `t`; without one (the connector, a node
    tool) a service falls back to its own English table, else the key — nothing the connector says to Claude needs these
    words: the tasks, their checks and their errors for Claude are English in the code. */
@@ -27,13 +27,8 @@ export function fallbackText(table: Readonly<Record<string, string>>): Translate
 /** The given translator, else the fallback table. */
 export const textsOr = (t: Translate | undefined, table: Readonly<Record<string, string>> = {}): Translate => t ?? fallbackText(table);
 
-/** A value as text, as the older code read it: '' for null or undefined, JSON for an object. */
-export const asText = (x: unknown): string => {
-  if (typeof x === 'string') return x;
-  if (x == null) return '';
-  if (typeof x === 'number' || typeof x === 'boolean' || typeof x === 'bigint') return x.toString();
-  return typeof x === 'object' ? JSON.stringify(x) : ''; // a function or a symbol: no text
-};
+/** A value as text, as the older code read it (src/kernel/text.ts). */
+export { asText } from '../../../kernel/text.ts';
 /** A copy of a record without some of its keys. */
 export function without<T extends object, K extends keyof T>(o: T, ...keys: readonly K[]): Omit<T, K> {
   const drop = new Set<PropertyKey>(keys);

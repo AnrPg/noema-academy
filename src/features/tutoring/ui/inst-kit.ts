@@ -328,4 +328,130 @@ export const TUTOR_CSS = css`
   .tt-day > .ia-btn {
     justify-self: start;
   }
+  .tt-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .ia-tutor .tt-warn {
+    background: var(--warn-bg, #fbf0dc);
+    color: var(--ia-ink);
+  }
+  .ia-tutor .tt-ok {
+    background: var(--ok-bg, #e7f4ec);
+    color: var(--ia-ink);
+  }
+  .tt-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
+    gap: 8px;
+  }
+  .tt-tile {
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--ia-soft);
+    min-width: 0;
+  }
+  .tt-tile b {
+    font-size: 1.05rem;
+  }
+  .ia-tutor .tt-pane {
+    gap: 12px;
+  }
+  .ia-tutor .tt-icon {
+    justify-content: center;
+    min-width: 44px;
+    padding-inline: 10px;
+  }
+  .ia-tutor .tt-start {
+    justify-self: start;
+  }
+  .tt-cal {
+    container-type: inline-size;
+  }
+  .tt-grid {
+    display: none;
+  }
+  .tt-col {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-width: 0;
+    padding: 8px 6px;
+    border: 1px solid var(--ia-line);
+    border-radius: 12px;
+    background: var(--ia-paper);
+  }
+  .tt-col h2 {
+    font-size: 0.9rem;
+    color: var(--ia-ink2);
+  }
+  .tt-col.tt-today h2 {
+    color: var(--ia-acc);
+  }
+  .tt-ev,
+  .tt-fr {
+    min-height: 32px;
+    padding: 4px 6px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 0.85rem;
+    text-align: start;
+    cursor: pointer;
+  }
+  .tt-ev {
+    background: var(--ia-soft);
+    color: var(--ia-ink);
+  }
+  .tt-ev[aria-pressed='true'] {
+    border-color: var(--ia-acc);
+  }
+  .tt-fr {
+    background: transparent;
+    border-color: var(--ia-line);
+    border-style: dashed;
+    color: var(--ia-ink2);
+  }
+  .tt-slots .tt-fr {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+  .tt-ev:focus-visible,
+  .tt-fr:focus-visible {
+    outline: 2px solid var(--ia-acc);
+    outline-offset: 2px;
+  }
+  @container (min-width: 700px) {
+    .tt-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .tt-narrow {
+      display: none;
+    }
+  }
+  @container (max-width: 699.98px) {
+    .tt-grid-pick {
+      display: none;
+    }
+  }
 `;
+
+/** a lesson's start, short: "tomorrow 17:00" (the locale's words for today and tomorrow), else "Thu 24 Dec, 17:00" */
+export const soon = (i18n: I18n, at: string | number, now = Date.now()): string => {
+  const t = typeof at === 'number' ? at : Date.parse(at);
+  const days = Math.round((dayStart(t) - dayStart(now)) / DAY);
+  return days === 0 || days === 1
+    ? `${i18n.format.relative(days, 'day')} ${i18n.format.time(t, { hour: '2-digit', minute: '2-digit' })}`
+    : i18n.format.date(t, WHEN);
+};
+
+/** the lessons left in a client's packages still in use: summed ({ left, of }), or null when none */
+export const lessonsLeft = (packages: readonly Package[], now = Date.now()): { readonly left: number; readonly of: number } | null => {
+  const live = packages.filter(p => p.left > 0 && (!p.expiresAt || Date.parse(p.expiresAt) > now));
+  return live.length ? { left: live.reduce((s, p) => s + p.left, 0), of: live.reduce((s, p) => s + p.lessons, 0) } : null;
+};

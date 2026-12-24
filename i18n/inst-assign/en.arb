@@ -667,5 +667,73 @@
   "inst.assign.media.text": "Photos, recordings and videos of you in submissions and lessons are kept and shown to your teachers.",
   "@inst.assign.media.text": {
     "description": "The media consent card when work is handed in: the consent text itself, shown inline (the same words as inst.admin.purpose.media.text; the consent records that text's version)."
+  },
+  "inst.assign.classes.newShort": "New",
+  "@inst.assign.classes.newShort": {
+    "description": "Button: start a new assignment (in the class chosen; with all classes it asks which class)."
+  },
+  "inst.assign.classes.pickClass": "Which class?",
+  "@inst.assign.classes.pickClass": {
+    "description": "Heading of the small menu of New when all classes are shown."
+  },
+  "inst.assign.classes.all": "All classes",
+  "@inst.assign.classes.all": {
+    "description": "Filter option: the assignments of every class together."
+  },
+  "inst.assign.classes.colTitle": "Assignment",
+  "@inst.assign.classes.colTitle": {
+    "description": "Table column: the assignment's title (and its class when all classes are shown)."
+  },
+  "inst.assign.classes.colPhase": "Phase",
+  "@inst.assign.classes.colPhase": {
+    "description": "Table column: draft, open, late or closed."
+  },
+  "inst.assign.classes.colDue": "Due",
+  "@inst.assign.classes.colDue": {
+    "description": "Table column: the due time."
+  },
+  "inst.assign.classes.colHanded": "Handed in",
+  "@inst.assign.classes.colHanded": {
+    "description": "Table column: hand-in progress (a bar and n / all)."
+  },
+  "inst.assign.classes.handedTip": "Learners who handed in, of those it is for. A learner excused from it is not counted.",
+  "@inst.assign.classes.handedTip": {
+    "description": "ⓘ on the column Handed in."
+  },
+  "inst.assign.classes.handed": "{n} / {all}",
+  "@inst.assign.classes.handed": {
+    "description": "Hand-ins shown beside the bar: {n} handed in of {all}."
+  },
+  "inst.assign.classes.noHanded": "No hand-ins to count",
+  "@inst.assign.classes.noHanded": {
+    "description": "What the dash means for a draft (or a list that could not be read), for screen readers."
+  },
+  "inst.assign.classes.emptyAll": "No assignments yet.",
+  "@inst.assign.classes.emptyAll": {
+    "description": "The table is empty with all classes shown."
+  },
+  "inst.assign.item.tabs": "Parts of the assignment",
+  "@inst.assign.item.tabs": {
+    "description": "Name of the tab list of one assignment (for screen readers)."
+  },
+  "inst.assign.item.tabDetails": "Details",
+  "@inst.assign.item.tabDetails": {
+    "description": "Tab: due time, points, exercises and instructions."
+  },
+  "inst.assign.item.tabRules": "Rules",
+  "@inst.assign.item.tabRules": {
+    "description": "Tab: late work, groups and peer review."
+  },
+  "inst.assign.item.workLater": "Hand-ins open after publishing.",
+  "@inst.assign.item.workLater": {
+    "description": "Hand-ins tab of a draft."
+  },
+  "inst.assign.item.openWork": "Open the hand-ins",
+  "@inst.assign.item.openWork": {
+    "description": "Link from the Hand-ins tab to the list of hand-ins and grading."
+  },
+  "inst.assign.peer.later": "You can ask for peer reviews once it is published.",
+  "@inst.assign.peer.later": {
+    "description": "Peer review card of a draft."
   }
 }

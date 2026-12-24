@@ -1,4 +1,4 @@
-# noema-lite — notes for Claude and other code agents
+# noema-academy — notes for Claude and other code agents
 
 **Language courses (🌍):** before you change anything under `library/languages/`, `engine/lang*`, `engine/langcore.js`,
 `tools/*lang*`, `tools/lang_sources/`, `tests/lang*` or `docs/LANGUAGES.md`, read **`docs/LANGUAGE_RULES.md`** — the

@@ -1,4 +1,4 @@
-/* noema-lite — Q0, the gradual introduction of concepts (tools/CONTENT_SPEC.md "Q0", docs/PIPELINES.md §4): nothing is used
+/* noema-academy — Q0, the gradual introduction of concepts (tools/CONTENT_SPEC.md "Q0", docs/PIPELINES.md §4): nothing is used
    before it is taught, every page has one focus and teaches it in depth. The rules read the chapter's concept list
    (map.concepts: what the chapter introduces, and where; map.known: what it may use without introducing it) and check it
    against the text itself, so a concept that is used too early is found even when the author did not mean to use it:

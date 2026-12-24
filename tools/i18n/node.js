@@ -1,4 +1,4 @@
-/* noema-lite in Node (tests, tools, the skill's scripts): the interface texts in English, formatted exactly as the app formats
+/* noema-academy in Node (tests, tools, the skill's scripts): the interface texts in English, formatted exactly as the app formats
    them (docs/i18n.md). Node has no account and no screen, so its output never depends on the machine's language.
      english() → { messages, IntlMessageFormat }   the English catalog and the vendored intl-messageformat, without touching
                                                      any global (the language runtime for Node, build/langcore-node.cjs, calls it)

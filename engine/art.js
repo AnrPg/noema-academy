@@ -1,5 +1,5 @@
 /* =====================================================================================
-   noema-lite — pictures of the characters (engine/themes.js has their colours and names): the mascots (the tutor's
+   noema-academy — pictures of the characters (engine/themes.js has their colours and names): the mascots (the tutor's
    face), the still landscape at the foot of every page, the glyphs on the map, the collection on Progress, and
    the line icons. Plain SVG strings; colours come from the theme tokens, so each picture follows its character.
    ===================================================================================== */

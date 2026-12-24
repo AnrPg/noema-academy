@@ -10,6 +10,6 @@
   "text": "Seven towns A to G are joined by twelve roads, each with a toll. The learner picks a route from A to G one road at a time and then compares it with the cheapest route, which Dijkstra's algorithm finds (here A – D – E – G for 14): a route with fewer roads is not always cheaper, and the cheapest route to G passes only through towns reached at their own cheapest cost."
  },
  "origin": "own",
- "credit": "noema-lite reference activity",
+ "credit": "noema-academy reference activity",
  "license": "own"
 }

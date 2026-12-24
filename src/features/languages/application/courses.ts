@@ -6,6 +6,8 @@
  * preferences are read from the learning log once it is open on the account (ADR 053; the s:lang: keys are its backup).
  */
 import type { Clock } from '../../../ports/clock.ts';
+import type { ErrorReporter } from '../../../ports/error-reporter.ts';
+import type { Result } from '../../../kernel/result.ts';
 import type { KeyValueStore } from '../../../ports/storage.ts';
 import {
   chosenLangs,
@@ -34,6 +36,8 @@ export interface CoursesDeps {
   /** the courses' progress on the learning log (ADR 053): read from it while it is open on the account, else from the
       KV records it was migrated from (a page without the log: tests, the moment before the log opens) */
   readonly progress?: () => CourseProgressSource | null;
+  /** where a write that failed is reported (never dropped) */
+  readonly errors: ErrorReporter;
 }
 
 /** What the courses read of the progress on the learning log (application/progress.ts LanguageProgress has it). */
@@ -41,7 +45,11 @@ export interface CourseProgressSource {
   isOpen(account: string): boolean;
   /** the course's records as the KV held them (settings, prefs, lang:<code>:node|fn|script) */
   records(course: string): Readonly<Record<string, unknown>>;
-  saveSettings(course: string, settings: unknown, prefs: unknown): { readonly ok: boolean };
+  saveSettings(course: string, settings: unknown, prefs: unknown): Result<unknown>;
+  /** while it is not open on the account: this device's copy of the course's records, and a save kept for the next open
+      (P1-R2-01) */
+  offlineRecords(account: string, course: string): Readonly<Record<string, unknown>>;
+  offlineSave(account: string, course: string, records: Readonly<Record<string, unknown>>): Result<unknown>;
 }
 
 export interface CoursesService {
@@ -90,10 +98,16 @@ export function coursesService(d: CoursesDeps): CoursesService {
     const p = d.progress?.() ?? null;
     return p?.isOpen(acc) ? p : null;
   };
+  /** the progress while it is not open on the account (its offline copy); null: no progress at all (the KV rows) */
+  const offline = (acc: string): CourseProgressSource | null => {
+    const p = d.progress?.() ?? null;
+    return p && !p.isOpen(acc) ? p : null;
+  };
   /** a record of a course's progress (settings, prefs) */
   const record = (acc: string, cid: string, k: 'settings' | 'prefs'): unknown => {
-    const p = onLog(acc);
-    return p ? (p.records(cid)[k] ?? null) : get(`${P}${acc}:s:lang:${cid}:${k}`);
+    const p = onLog(acc),
+      o = offline(acc);
+    return p ? (p.records(cid)[k] ?? null) : o ? (o.offlineRecords(acc, cid)[k] ?? null) : get(`${P}${acc}:s:lang:${cid}:${k}`);
   };
 
   const own = (acc: string): AccountCourse[] =>
@@ -133,10 +147,13 @@ export function coursesService(d: CoursesDeps): CoursesService {
     studiesAny: (acc, m) => studiesAny(m, study(acc)),
     progress(acc, m) {
       const pre = `${P}${acc}:s:lang:${m.courseId}:`,
-        p = onLog(acc);
+        p = onLog(acc),
+        o = offline(acc);
       const records = p
         ? Object.entries(p.records(m.courseId)).filter(([k]) => k.startsWith('lang:'))
-        : keys(pre + 'lang:').map(k => [k.slice(pre.length), get(k)] as const);
+        : o
+          ? Object.entries(o.offlineRecords(acc, m.courseId)).filter(([k]) => k.startsWith('lang:'))
+          : keys(pre + 'lang:').map(k => [k.slice(pre.length), get(k)] as const);
       const now = d.clock.now();
       const sum = obj(get(`${P}${acc}:meta:langsum`))[m.courseId];
       return courseProgress(
@@ -159,9 +176,14 @@ export function coursesService(d: CoursesDeps): CoursesService {
     },
     setCourseLang(acc, courseId, code) {
       const p = onLog(acc),
+        o = offline(acc),
         pr = obj(record(acc, courseId, 'prefs'));
-      if (p) p.saveSettings(courseId, undefined, { ...pr, lang: code });
-      else d.kv.set(`${P}${acc}:s:lang:${courseId}:prefs`, JSON.stringify({ ...pr, lang: code }));
+      const r = p
+        ? p.saveSettings(courseId, undefined, { ...pr, lang: code })
+        : o
+          ? o.offlineSave(acc, courseId, { prefs: { ...pr, lang: code } })
+          : d.kv.set(`${P}${acc}:s:lang:${courseId}:prefs`, JSON.stringify({ ...pr, lang: code }));
+      if (!r.ok) d.errors.report(r.error, { where: 'languages.courses.setCourseLang', severity: 'error' });
     },
   };
 }

@@ -4,6 +4,15 @@
   "@roadmap.map.moreInfo": {
     "description": "Tooltip and screen-reader label of the small “i” button that opens an explanation."
   },
+  "roadmap.map.moreInfoOn": "More info: {field}",
+  "@roadmap.map.moreInfoOn": {
+    "description": "Screen-reader name of a small “i” button beside a field that opens an explanation of that field (field = the field’s label, e.g. “Depth”).",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
   "roadmap.map.openIcon": "Open",
   "@roadmap.map.openIcon": {
     "description": "Tooltip of the green open-padlock badge on a Roadmap step that is open (can be studied). One word."
@@ -926,18 +935,22 @@
   "@roadmap.map.new.more": {
     "description": "Collapsible section with more fields."
   },
-  "roadmap.map.new.builtBy": "Built by",
+  "roadmap.map.new.builtBy": "Built with:",
   "@roadmap.map.new.builtBy": {
-    "description": "New Roadmap form: the quiet line before the chip with the AI that builds the Roadmap (“Built by [Claude app ▾]”). The chip opens the AI picker."
+    "description": "New Roadmap form: the quiet label before the chip with the AI that builds the Roadmap (“Built with: [Claude app ▾]”); the chip may name the Claude app, the automatic choice, a Claude API key or a Gemini key, so the label must read well before each (a label with a colon). The chip opens the AI picker."
   },
   "roadmap.map.new.aiName": "{ai, select, claudeapp {Claude app} auto {Automatic choice} claude {Claude API key} other {Gemini key}}",
   "@roadmap.map.new.aiName": {
-    "description": "New Roadmap form: the short name of the AI on the chip after “Built by”: the Claude app, the automatic choice of a key, a Claude API key, a Gemini key.",
+    "description": "New Roadmap form: the short name of the AI on the chip after “Built with:”: the Claude app, the automatic choice of a key, a Claude API key, a Gemini key.",
     "placeholders": {
       "ai": {
         "type": "String"
       }
     }
+  },
+  "roadmap.map.new.whichAi": "Which AI builds it",
+  "@roadmap.map.new.whichAi": {
+    "description": "New Roadmap form: what the “i” button beside the AI chip explains (its screen-reader name is “More info: <this>”). “it” is the Roadmap."
   },
   "roadmap.map.new.scope": "Scope",
   "@roadmap.map.new.scope": {
@@ -3590,6 +3603,15 @@
       "title": {
         "type": "String",
         "example": "Databricks"
+      }
+    }
+  },
+  "roadmap.map.set.dialogName": "Settings: {title}",
+  "@roadmap.map.set.dialogName": {
+    "description": "Screen-reader name of a Roadmap’s settings dialog (title = the Roadmap’s title).",
+    "placeholders": {
+      "title": {
+        "type": "String"
       }
     }
   },

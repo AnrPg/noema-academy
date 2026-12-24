@@ -404,7 +404,7 @@ try:
        "snapshot: a language course with its _phenomena / _typology, unzipped in work/lang; split in parts that join back to the zip")
     rd4 = os.path.join(work, "subagents", "demo-coulomb"); shutil.copytree(rd, rd4); os.remove(os.path.join(rd4, "run.json"))
     P("start", "4", rd4, "--handoff", "subagents"); [P("check", rd4, x) for x in ("start_subject", "map")]
-    r = P("next", rd4); ok("STOP" not in r.stdout and "noema-lite:chapter-writer" in r.stdout, "subagents (Claude Code): no stop, the step handed to its pinned role" + ("" if "chapter-writer" in r.stdout else "\n" + r.stdout))
+    r = P("next", rd4); ok("STOP" not in r.stdout and "noema-academy:chapter-writer" in r.stdout, "subagents (Claude Code): no stop, the step handed to its pinned role" + ("" if "chapter-writer" in r.stdout else "\n" + r.stdout))
     sys.path.insert(0, TOOLS); import plugins as _pl
     ag = dict(_pl.agent_files(ROOT))
     ok("agents/blind-solver.md" in ag and "\nmodel: opus\n" in ag["agents/blind-solver.md"] and "\nmodel: sonnet\n" in ag["agents/glossary-writer.md"] and "agents/orchestrator.md" not in ag,

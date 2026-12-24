@@ -119,3 +119,17 @@ test("sharing comes from the root's getter when it hands one (never the page's a
   assert.equal(asked, 2, 'read at each call');
   assert.equal(legacyCurriculumPorts(() => g).share.taken({}, 'a'), true, 'without a getter: the page (node suites)');
 });
+
+test('a step removed from the map: the library unlinks its subject, or the missing library is reported (review L2-11)', () => {
+  const reports: string[] = [],
+    unlinked: string[] = [];
+  const g: CurriculumGlobals = { NoemaCore: { errors: { report: (_e, o) => reports.push(`${o.where} ${o.severity}`) } } };
+  const P = legacyCurriculumPorts(() => g);
+  P.library.unlinkFromStep('a', 'p1', { roadmap: 'c1', node: 's1' });
+  assert.deepEqual(reports, ['roadmaps.unlink warning']);
+  g.Noema = { unlinkFromStep: (_acc, id) => unlinked.push(id) };
+  P.library.unlinkFromStep('a', 'p1', { roadmap: 'c1', node: 's1' });
+  P.library.unlinkFromStep(null, 'p2');
+  assert.deepEqual(unlinked, ['p1']);
+  assert.equal(reports.length, 1);
+});

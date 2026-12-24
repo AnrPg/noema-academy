@@ -1,0 +1,2 @@
+inst.plan.check.*   # inst.plan.check.<code>: a finding of the lesson plan check (src/contracts/planning.ts CHECK_CODES; the screens of UI-3)
+inst.plan.suggest.*   # inst.plan.suggest.<reason>: why a term is suggested (src/features/planning/domain/lesson/suggest.ts)

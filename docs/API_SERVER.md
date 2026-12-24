@@ -163,6 +163,20 @@ feature servers' fixes of the review's second round: the board's window on rows,
 statement-level answer marks, the recount that judges voided exercises afresh, and the one-time backfills recorded in
 `inst.schema_backfills`) runs after `031_platform_r2.sql` and before `090_policies.sql`, and so after every file up to
 `031`.
+`033_lesson_plans.sql` (lesson plans, learning outcomes, outcome frameworks and their maps) runs after
+`032_features_r2.sql` and before `090_policies.sql`, with `006_retention.sql` again; the `plan.*` lesson-plan operations
+need the scopes `plan:read` and `plan:write`, `plan.import_framework` a manager, and `pedagogy.suggest_from_class_data`
+the scope `pedagogy:read` (docs/adr/060). Publishing a plan Claude drafted (`plan.draft_with_ai`) settles the review item
+of its drafting call (the trigger `inst.lesson_plan_ai_settle` of the same file, docs/adr/061).
+`034_teacher_dev.sql` (teacher development, docs/adr/062 and 063: a teacher's rehearsals and simulation runs, each the
+teacher's own, and the tenant's switch `tdev.enabled`) runs after `032_features_r2.sql` and before `090_policies.sql`,
+with `006_retention.sql` and `028_iam.sql` again (erasure and export of the runs); the `tdev.*` operations need the
+scopes `tdev:read` and `tdev:write`, which every person's token carries.
+`035_pedagogy_runtime.sql` (a tenant's pedagogy bindings and published policies, and teachers' predictions for a
+class) runs after `032_features_r2.sql` and before `090_policies.sql`; `pedagogy.list_bindings`, `pedagogy.get_coverage`,
+`pedagogy.preview_plan` and `pedagogy.explain_decision` need the scope `pedagogy:read`, `pedagogy.save_binding` and
+`pedagogy.publish_policy` the scope `pedagogy:write` (and the tenant's owner or an admin), `plan.record_class_prediction`
+the scope `plan:write` and `plan.list_class_predictions` the scope `plan:read` (docs/adr/064).
 
 ## noema-worker
 
@@ -195,8 +209,8 @@ that role the worker-only functions and takes them from `noema_app`. `028_iam.sq
 One image serves both (`Dockerfile`): `noema api` (default) or `noema worker`. `.github/workflows/image.yml` builds it on
 GitHub Actions, checks `/healthz`, and pushes (up to five tries, since ghcr.io now and then answers "unknown blob") `ghcr.io/anrpg/noema-api:main-<UTC timestamp>` on every push to main and
 `release-<UTC timestamp>` on a `v*` tag. Flux image automation in the gitops repo (proj-palee/gitops, folder
-`noema-lite/`) picks the newest tag: `main-…` to staging (`api.noema-staging.anr.4kq.net`), `release-…` to production
-(`api.noema.anr.4kq.net`). To release: `git tag v<version> && git push origin v<version>`.
+`noema-academy/`) picks the newest tag: `main-…` to staging (`api-staging.noema-academy.com`), `release-…` to production
+(`api.noema-academy.com`). To release: `git tag v<version> && git push origin v<version>`.
 
 `/healthz` names the build that runs (`main-<UTC timestamp>+<commit>`, the image's `NOEMA_API_VERSION`).
 `.github/workflows/staging-smoke.yml` waits after every main image until staging runs it, then checks the API (`/healthz`,
@@ -213,7 +227,7 @@ additive, so an older build runs on the newer schema.
 serves it with `src/composition/web-node.ts` on port 8080: the files of dist/site with the rules of its `_headers`, `/policy`
 and `/terms`, and the functions of dist/functions at their paths (the Claude connector at `/mcp` and
 `/.well-known/oauth-protected-resource…`, the picture fetcher at `/api/img`…). `NOEMA_SITE_URL` (e.g.
-`https://noema-staging.anr.4kq.net`) is the address it is served at: it replaces `siteUrl` in /config.js and in the
+`https://staging.noema-academy.com`) is the address it is served at: it replaces `siteUrl` in /config.js and in the
 connector's OAuth metadata. The connector's secrets come from the environment as on Netlify (`NOEMA_GEMINI_API_KEY`,
 `NOEMA_EMBED_MODEL`, `NOEMA_TUTOR_PAYWALL`). `.github/workflows/image.yml` builds `ghcr.io/anrpg/noema-web` with the same
 `main-…` / `release-…` tags as noema-api. Locally: `python3 tools/build.py site && node --experimental-strip-types src/composition/web-node.ts`.
@@ -227,5 +241,5 @@ app's origin must be in the API's `NOEMA_API_ORIGINS`.
 Supabase Auth's Google provider (docs/adr/031): the sign-in form shows "Continue with Google" when the server's public
 settings (`/auth/v1/settings`) list it. The app sends the learner to `<supabaseUrl>/auth/v1/authorize?provider=google` with a
 PKCE challenge and comes back to the address it was opened from with `?code=…`, which `engine/cloud.js` exchanges for a
-session. Google's OAuth client has one redirect URI, `https://noema-api.4kq.net/auth/v1/callback`; every address the app is
+session. Google's OAuth client has one redirect URI, `https://auth.noema-academy.com/auth/v1/callback`; every address the app is
 served at must be in Supabase Auth's allowed redirect list (`GOTRUE_URI_ALLOW_LIST`).

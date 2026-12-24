@@ -19,7 +19,7 @@ import {
   uniqStr,
 } from './lang-basics.ts';
 import { registerGenerators, type ExerciseItem } from './lang-exercises.ts';
-import { answerTrack, ensureLang, itemState, known, progressHook, rank, trackOk, type Grade } from './lang-learner.ts';
+import { answerTrack, ensureLang, itemState, known, progressHook, rank, trackKnown, trackMastered, type Grade } from './lang-learner.ts';
 import { tokenize } from './lang-sentences.ts';
 import { lcU, lcX } from './lang-text.ts';
 import { FINALS, marksOf, TONE_MARKS } from './langlib.ts';
@@ -334,9 +334,9 @@ const scriptStore = (L: Learner, code: string): { items: Record<string, Item> } 
 export function glyphTrackState(it: Item | null | undefined): string {
   if (!it || (it.seen == null && !it.r && !it.p)) return 'ready';
   if (!it.r && !it.p) return 'seen';
-  if (!trackOk(it.r, 3, 2)) return 'learning';
-  if (!trackOk(it.p, 3, 2)) return 'known_r';
-  if (!trackOk(it.p, 21, 1)) return 'known_p';
+  if (!trackKnown(it.r)) return 'learning';
+  if (!trackKnown(it.p)) return 'known_r';
+  if (!trackMastered(it.p)) return 'known_p';
   return 'mastered';
 }
 function seenGlyph(L: Learner, code: string, key: string, day: number): [Item, boolean] {

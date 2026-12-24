@@ -17,6 +17,7 @@ import type { Telemetry } from '../../ports/telemetry.ts';
 /** Internal codes the learner may be told about, and the catalog key of the words. */
 export const NOTICE_KEYS: Partial<Record<ErrorCode, string>> = Object.freeze({
   'storage.quota': 'loader.storage.full',
+  'languages.unavailable': 'loader.languages.unavailable',
 });
 
 export const JOURNAL_KEY = 'noema-device:errors';

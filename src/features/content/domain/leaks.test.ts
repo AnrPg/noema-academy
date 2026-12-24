@@ -1,4 +1,4 @@
-/* noema-lite — the answer-leak checks (leaks.ts, docs/ANSWER_LEAKS.md): each rule on a small case that has the leak and one
+/* noema-academy — the answer-leak checks (leaks.ts, docs/ANSWER_LEAKS.md): each rule on a small case that has the leak and one
    that does not, the levels by age of the pack, and the pack check that carries them. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

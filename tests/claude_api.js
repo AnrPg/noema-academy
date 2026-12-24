@@ -64,7 +64,7 @@ function messages(body, res, J) {
 }
 
 (async () => {
-  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-lite', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', anthropicBase: '${ABASE}', askSubjectOnStart: true, onboarding: false, shell: false };`;
+  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-academy', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', anthropicBase: '${ABASE}', askSubjectOnStart: true, onboarding: false, shell: false };`;
   fs.mkdirSync(path.join(ROOT, 'dist/site/testimg'), { recursive: true }); fs.writeFileSync(path.join(ROOT, 'dist/site/testimg/heart.png'), PNG);
   const srv = await start({ port: PORT, staticDir: path.join(ROOT, 'dist', 'site'), configOverride: cfg });
   // the picture search's view of the web (scripted): Bing finds a figure on a publisher's page; the other sources are down
@@ -95,7 +95,7 @@ function messages(body, res, J) {
 
   console.log('— the guide: two ways');
   await p.click('.noema-ovfoot button:has-text("Create with Claude")'); await wait(400);
-  ok(await p.locator('.cg-choice').count() === 3 && /usually cheapest/.test(await p.locator('.cg-choice-c').innerText()), 'three ways are offered: A here in noema-lite, B in the Claude app, C a whole curriculum with the Claude plan (⭐ usually cheapest)');
+  ok(await p.locator('.cg-choice').count() === 3 && /usually cheapest/.test(await p.locator('.cg-choice-c').innerText()), 'three ways are offered: A here in noema-academy, B in the Claude app, C a whole curriculum with the Claude plan (⭐ usually cheapest)');
   await p.screenshot({ path: SHOTS + '/c0_ways.png' });
   await p.click('.cg-choice:has-text("In the Claude app")'); await wait(300);
   const b = await p.locator('.noema-ovbox').last().innerText();
@@ -147,7 +147,7 @@ function messages(body, res, J) {
   ok(/≈ \$\d+\.\d\d of your \$15 limit/.test(await p.locator('.noema-ovbox').last().innerText()), 'live cost estimate with the limit');
   await p.screenshot({ path: SHOTS + '/c3_question.png' });
   const dora = Object.values(srv.state.users).find(u => u.email === 'dora@example.com').id;
-  ok(!JSON.stringify(srv.state.kv[dora] || {}).includes('sk-ant'), 'the API key never reaches the noema-lite cloud');
+  ok(!JSON.stringify(srv.state.kv[dora] || {}).includes('sk-ant'), 'the API key never reaches the noema-academy cloud');
 
   console.log('— resume after closing the page');
   await p.reload(); await wait(1500);
@@ -196,7 +196,7 @@ function messages(body, res, J) {
   await p.fill('input[aria-label="Claude API key"]', KEY); await p.click('button:has-text("Check the key")');
   ok(await until(() => p.evaluate(k => NoemaClaude.Key.get(Noema.account.id) === k, KEY), 5000), 'pasting a key + ✔️ Check → kept on this device again');
   await p.screenshot({ path: SHOTS + '/c5_settings.png' });
-  ok(!JSON.stringify(srv.state.kv[dora] || {}).includes('sk-ant'), 'still: the Claude key never reaches the noema-lite cloud');
+  ok(!JSON.stringify(srv.state.kv[dora] || {}).includes('sk-ant'), 'still: the Claude key never reaches the noema-academy cloud');
   await p.evaluate(() => document.querySelector('.modal')?.remove());
 
   console.log('— phone');

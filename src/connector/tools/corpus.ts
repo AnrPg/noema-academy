@@ -692,7 +692,7 @@ async function report(args: Args, ctx: ToolContext, c: Corpus): Promise<ToolResu
           .join(', ')}.`
       : '') +
     `\nState: ${cov?.ok ? 'audited' : `NOT audited — ${cov?.detail ?? ''}`}.\n` +
-    `What the learner must do: review the map in noema-lite (Roadmaps › “${cur.title ?? cur.id}”), then approve it — in this chat in their own words (noema_corpus action approve with learner_reply), or in the app by reviewing or queuing a step; no step is prepared before that.`;
+    `What the learner must do: review the map in noema-academy (Roadmaps › “${cur.title ?? cur.id}”), then approve it — in this chat in their own words (noema_corpus action approve with learner_reply), or in the app by reviewing or queuing a step; no step is prepared before that.`;
   if (cov?.ok)
     await saveCorpus(ctx, { ...c, roadmaps: { ...c.roadmaps, [t.e.id]: { ...t.e, reported: { at: now(), mapHash: t.m.mapHash } } } });
   return text(cap(text0));

@@ -16,7 +16,7 @@ const path = require('path'), fs = require('fs');
 const { chromium } = require(process.env.PW || 'playwright');
 const { AxeBuilder } = require('@axe-core/playwright');
 const { appUrl } = require('./serve');
-const { instFake, openInst, routeInst, bootApp, wait } = require('./inst_harness');
+const { instFake, openInst, routeInst, bootApp, wait, tenantOptions, pickTenant } = require('./inst_harness');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const SHOTS = process.env.SHOTS || '';
@@ -62,11 +62,32 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
     ok(await noSideways(page), 'nothing scrolls sideways');
     await axe(page, `the area's home, ${vp.label}`);
     await shot(page, `inst-home-${vp.width}`);
-    const options = await page.$$eval('select.ia-tenant-pick option', os => os.map(o => ({ v: o.value, t: o.textContent })));
-    ok(options.length === 2, `the switcher offers both tenants (${options.map(o => o.t).join(', ')})`);
-    const other = options.find(o => o.t !== h1);
+    // the frame of the owner's choice C: the switcher in the title, the sections as four slots at the foot (phone) or one row of tabs (desktop)
+    const frame = await page.evaluate(() => {
+      const nav = document.querySelector('noema-inst-area nav.ia-top');
+      const r = nav?.getBoundingClientRect();
+      const more = document.querySelector('noema-inst-area nav.ia-top .ia-menu');
+      return { fixed: nav ? getComputedStyle(nav).position === 'fixed' : false, bottom: r ? innerHeight - r.bottom : -1, slots: document.querySelectorAll('noema-inst-area nav.ia-top .ia-tabs > li').length, moreShown: !!more && getComputedStyle(more.closest('li')).display !== 'none', title: document.querySelector('noema-inst-area .ia-title')?.getAttribute('href') };
+    });
+    ok(frame.title === '#/inst', 'the title leads to the overview');
+    if (vp.width < 760) {
+      ok(frame.fixed && frame.bottom >= 0 && frame.bottom < 120 && frame.slots <= 4, `the sections are a bar of at most four slots at the foot (${frame.slots} slots, ${Math.round(frame.bottom)} px from the bottom)`);
+      if (frame.moreShown) {
+        await page.click('noema-inst-area nav.ia-top .ia-menu');
+        const opened = await page.waitForSelector('noema-inst-area nav.ia-top.ia-open .ia-more a', { state: 'visible', timeout: 5000 }).then(() => true, () => false);
+        ok(opened, 'More opens the other sections');
+        ok(await noSideways(page), 'nothing scrolls sideways with More open');
+        await shot(page, `inst-more-${vp.width}`);
+        await page.keyboard.press('Escape');
+        ok(await page.evaluate(() => document.activeElement?.classList.contains('ia-menu') && !document.querySelector('noema-inst-area nav.ia-top.ia-open')), 'Escape closes More and gives the focus back to it');
+      }
+    } else ok(!frame.fixed && !frame.moreShown, 'a desktop shows every section as a tab in one row, no More');
+    const options = await tenantOptions(page);
+    ok(options.length === 2 && options.filter(o => o.current).length === 1, `the switcher offers both tenants, the chosen one marked (${options.map(o => o.name).join(', ')})`);
+    const other = options.find(o => o.name !== h1);
     if (other) {
-      await page.selectOption('select.ia-tenant-pick', other.v);
+      await pickTenant(page, other.name);
+      other.t = other.name;
       const now = await page.waitForFunction(t => document.querySelector('noema-inst-home h1')?.textContent === t, other.t, { timeout: 10000 }).then(() => true, () => false);
       ok(now, `switching shows ${other.t}`);
       await page.reload();
@@ -107,7 +128,7 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
       tab: document.querySelector('.ns-tab[data-tab="inst"] .lb')?.textContent?.trim() ?? '',
       nav: [...document.querySelectorAll('noema-inst-area nav a')].map(a => a.textContent.trim()),
       navLabel: document.querySelector('noema-inst-area nav')?.getAttribute('aria-label') ?? '',
-      tenant: document.querySelector('noema-inst-area .ia-tenant .ia-muted')?.textContent?.trim() ?? '',
+      tenant: document.querySelector('noema-inst-area .ia-tenant-pick > button')?.getAttribute('aria-label') ?? '',
       lang: document.documentElement.lang,
     }));
     const all = [words.tab, words.navLabel, words.tenant, ...words.nav];
