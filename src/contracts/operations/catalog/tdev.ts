@@ -9,6 +9,7 @@ import { command, query } from '../define.ts';
 import { arr, bool, int, obj, open, str } from '../schemas.ts';
 import type { OperationDescriptor } from '../descriptor.ts';
 import { PEDAGOGY_ID_PATTERN } from '../../pedagogy.ts';
+import { LESSON_PLAN_ID_PATTERN } from '../../planning.ts';
 import {
   DIAGNOSTIC_CRITERIA,
   ENGINE_IDS,
@@ -28,6 +29,7 @@ const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$' });
 const SIM_ID = str({ pattern: SIMULATION_ID_PATTERN });
 const RH_ID = str({ pattern: REHEARSAL_ID_PATTERN });
+const PLAN_ID = str({ pattern: LESSON_PLAN_ID_PATTERN });
 const SCENARIO = str({ pattern: SCENARIO_ID_PATTERN });
 const TERM = str({ pattern: PEDAGOGY_ID_PATTERN, maxLength: 80 });
 const PART = str({ pattern: PART_ID_PATTERN });
@@ -74,6 +76,7 @@ const rehearsal = obj(
     id: RH_ID,
     tenantId: TENANT_ID,
     title: str({ minLength: 1, maxLength: MAX_REHEARSAL_TITLE }),
+    planId: PLAN_ID,
     terms: arr(TERM, { maxItems: MAX_REHEARSAL_TERMS }),
     scenarios: arr(
       obj(
@@ -99,13 +102,27 @@ const rehearsal = obj(
 const progress = obj(
   {
     completed: COUNT,
+    rehearsals: COUNT,
     minutes: COUNT,
     terms: arr(TERM),
     scenarios: arr(
       obj({ scenarioId: SCENARIO, runs: COUNT, completed: COUNT, best: BP, last: BP, lastAt: WHEN }, ['scenarioId', 'runs', 'completed']),
     ),
   },
-  ['completed', 'minutes', 'terms', 'scenarios'],
+  ['completed', 'rehearsals', 'minutes', 'terms', 'scenarios'],
+);
+const unfinished = obj(
+  {
+    simulationId: SIM_ID,
+    scenarioId: SCENARIO,
+    title: str(),
+    engine: str({ enum: [...ENGINE_IDS] }),
+    step: COUNT,
+    rehearsalId: RH_ID,
+    updatedAt: WHEN,
+  },
+  ['simulationId', 'scenarioId', 'title', 'engine', 'step', 'updatedAt'],
+  { description: 'A run not yet over, to continue.' },
 );
 const scenarioCard = obj(
   { id: SCENARIO, version: str(), engine: str({ enum: [...ENGINE_IDS] }), title: str(), summary: str(), terms: arr(TERM), minutes: COUNT },
@@ -118,17 +135,19 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'tdev.start_rehearsal',
     context: 'C18',
     summary:
-      'Rehearse a lesson before teaching it: name it and the pedagogy catalogue’s terms it uses, and get up to four short simulations that practise them (with no term shared, one of each kind). For the teacher alone.',
+      'Rehearse a lesson before teaching it: one of the lesson plans you may read (its title and its pedagogy’s terms are taken from it, and you walk through its phases), or a lesson named by its title and the pedagogy catalogue’s terms it uses; get up to four short simulations that practise them (with no term shared, one of each kind). For the teacher alone.',
     audiences: ['teacher', 'admin'],
     input: obj(
       {
         tenantId: TENANT_ID,
+        planId: PLAN_ID,
         title: str({ minLength: 1, maxLength: MAX_REHEARSAL_TITLE }),
         terms: arr(TERM, { maxItems: MAX_REHEARSAL_TERMS }),
         seed: SEED,
         locale: LOCALE,
       },
-      ['tenantId', 'title'],
+      ['tenantId'],
+      { description: 'A planId, or a title (with the terms); with both, the title and terms given replace the plan’s.' },
     ),
     output: rehearsal,
     emits: ['RehearsalStarted'],
@@ -140,6 +159,7 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
         audience: 'teacher',
         input: { tenantId: 'tn_abc123', title: 'Falling bodies', terms: ['retrieval-warm-up', 'predict-observe-explain'] },
       },
+      { title: 'Rehearse my lesson plan', audience: 'teacher', input: { tenantId: 'tn_abc123', planId: 'lp_abc123' } },
     ],
     runs: 'server',
   }),
@@ -147,10 +167,14 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'tdev.get_rehearsal',
     context: 'C18',
     summary:
-      'One of your rehearsals with the state of each of its simulations, or (without an id) your latest rehearsals; with your progress in training (runs completed, minutes, terms practised, best and last score per scenario) and the scenarios there are. Only you read it.',
+      'One of your rehearsals with the state of each of its simulations, or (without an id) your latest rehearsals; with your progress in training (runs completed, rehearsals, minutes, terms practised, best and last score per scenario), your runs not yet over (the latest first) and the scenarios there are. Only you read it.',
     audiences: ['teacher', 'admin'],
     input: obj({ tenantId: TENANT_ID, rehearsalId: RH_ID, locale: LOCALE }, ['tenantId']),
-    output: obj({ rehearsal, rehearsals: arr(rehearsal), progress, scenarios: arr(scenarioCard) }, ['progress', 'scenarios']),
+    output: obj({ rehearsal, rehearsals: arr(rehearsal), progress, unfinished: arr(unfinished), scenarios: arr(scenarioCard) }, [
+      'progress',
+      'unfinished',
+      'scenarios',
+    ]),
     errors: ['state.not_found'],
     nextActions: ['tdev.start_simulation', 'tdev.start_rehearsal'],
     examples: [{ title: 'My training', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],

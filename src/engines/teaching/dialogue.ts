@@ -77,11 +77,15 @@ function score(s: DialogueScenario, steps: readonly Step[]): SimulationResult {
   return { criteria, total: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : BP };
 }
 
+/** what a move does to all the criteria together */
+const sumOf = (s: DialogueScenario, o: DialogueOption): number => s.criteria.reduce((a, c) => a + (o.effects[c.id] ?? 0), 0);
 const bestOf = (s: DialogueScenario, beat: DialogueBeat): string[] => {
-  const sum = (o: DialogueOption): number => s.criteria.reduce((a, c) => a + (o.effects[c.id] ?? 0), 0);
-  const top = Math.max(...beat.options.map(sum));
-  return beat.options.filter(o => sum(o) === top).map(o => o.id);
+  const top = Math.max(...beat.options.map(o => sumOf(s, o)));
+  return beat.options.filter(o => sumOf(s, o) === top).map(o => o.id);
 };
+/** a move among the others of its beat: the best, one that helps, or one that does not */
+const toneOf = (s: DialogueScenario, beat: DialogueBeat, o: DialogueOption): 'best' | 'good' | 'weak' =>
+  bestOf(s, beat).includes(o.id) ? 'best' : sumOf(s, o) > 0 ? 'good' : 'weak';
 
 export const dialogueEngine: SimulationEngine = {
   id: 'dialogue@1',
@@ -141,6 +145,14 @@ export const dialogueEngine: SimulationEngine = {
             const o = x.beat.options.find(y => y.id === id);
             return { id, text: o ? textIn(o.text, locale) : id, terms: o?.terms ?? [] };
           }),
+          // every branch of the beat, in the order the run offered them: what each would have led to (the map of the run)
+          options: x.order.map(o => ({
+            id: o.id,
+            text: textIn(o.text, locale),
+            feedback: textIn(o.feedback, locale),
+            terms: o.terms,
+            tone: toneOf(s, x.beat, o),
+          })),
         })),
       criteria: s.criteria.map(c => ({ id: c.id, label: textIn(c.label, locale) })),
     };

@@ -183,6 +183,8 @@ export interface Rehearsal {
   readonly tenantId: string;
   readonly personId: string;
   readonly title: string;
+  /** the lesson plan it rehearses (docs/adr/060), phase by phase; null: a lesson named by its title and terms alone */
+  readonly planId: string | null;
   /** the catalogue terms of the lesson it rehearses */
   readonly terms: readonly string[];
   /** the scenarios it chose, in order */

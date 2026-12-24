@@ -87,6 +87,22 @@ test('dialogue@1: a run folds from seed and actions; the best moves score 10 000
   assert.ok(opening.size > 1, 'the seed decides the variant and the order');
 });
 
+test('dialogue@1: the debrief maps every branch of each beat met, in the order the run offered them, yours among them', () => {
+  const view = dialogueEngine.view(dialogue, null, 11, [], 'en') as unknown as { options: { id: string }[] };
+  const d = dialogueEngine.debrief(dialogue, null, 11, ['o2', 'o0'], null, 'en') as {
+    steps: { chose: { id: string }; options: { id: string; feedback: string; tone: string }[] }[];
+  };
+  assert.equal(d.steps.length, 2);
+  assert.deepEqual(
+    d.steps[0]?.options.map(o => o.id),
+    view.options.map(o => o.id),
+  );
+  const tones = Object.fromEntries((d.steps[0]?.options ?? []).map(o => [o.id, o.tone]));
+  assert.deepEqual(tones, { o0: 'best', o1: 'weak', o2: 'weak' }, 'the best move, and moves that do not help');
+  assert.equal(d.steps[0]?.chose.id, 'o2');
+  assert.equal(d.steps[0]?.options.find(o => o.id === 'o1')?.feedback, 'after 1', 'a branch not taken says what it leads to');
+});
+
 const item = (id: string, answer: number) => ({
   id,
   type: 'mcq' as const,
@@ -150,5 +166,10 @@ test('diagnosis@1: two different good probes both earn full credit; a blind prob
   assert.ok(wrong && !('rule' in wrong));
   assert.equal(wrong.criteria['accuracy'], 0);
   assert.deepEqual(diagnosisEngine.check(diag, lib, seed, ['p1', 'p1']), { rule: 'asked' });
+  assert.deepEqual(
+    (diagnosisEngine.view(diag, lib, seed, [], 'en') as unknown as { failures: string[] }).failures,
+    ['analogy_overreach', 'proactive_interference'],
+    'the view offers the failure subtypes of the whole library, never only the hidden one’s',
+  );
   assert.deepEqual(diagnosisEngine.result(diag, lib, seed, ['p1'], { ...answer, predictions: [] }), { rule: 'predictions' });
 });

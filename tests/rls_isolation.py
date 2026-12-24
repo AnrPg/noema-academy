@@ -39,8 +39,8 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 035_pedagogy_runtime.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 037_teacher_dev_plans.sql and the generated 090_policies.sql run, and run again (idempotent)')
     ok(psql("select count(*) from pg_indexes where schemaname = 'inst' and indexname in ('enrolments_class_current', 'shared_events_contract_order')") == ['2'], 'a class’s current members and a contract’s events in order have their indexes (029, S2-15)')
     ok(psql("select count(*) from pg_trigger where tgname = 'shared_events_forward' and not tgisinternal") == ['1'], 'a shared daily total is replaced only by a newer one (030, S2-18)')
     ok(psql("select string_agg(tgname, ',' order by tgname) from pg_trigger where tgrelid = 'inst.shared_events'::regclass and tgname like 'item_stats_mark%'") == ['item_stats_mark_batch'], 'new answers mark their scopes once per statement (032, R2-S2-11)')
@@ -552,6 +552,11 @@ try:
     ok(psql(rh.format(id='rh_rlsbyz01', who='z'), 'z', expect_error=True), 'a learner rehearses nothing')
     ok(psql(rh.format(id='rh_rlsbyc01', who='c'), 't', expect_error=True), 'a teacher rehearses only in their own name')
     psql(rh.format(id='rh_rls00001', who='t'), 't')
+    rp = "insert into inst.tdev_rehearsals (id, tenant_id, person_id, title, plan_id, terms, scenarios, seed, created_at) values ('{id}', 'tn_b', 't', 'Falling bodies', '{plan}', '{{}}', '{{wait-time}}', 7, 2)"
+    ok(psql(rp.format(id='rh_rlsplan1', plan='not a plan'), 't', expect_error=True), 'a rehearsal names a lesson plan by its id (037)')
+    psql(rp.format(id='rh_rlsplan2', plan='lp_rlsplan01'), 't')
+    ok(psql("select plan_id from inst.tdev_rehearsals where id = 'rh_rlsplan2'", 't') == ['lp_rlsplan01'], 'and keeps it')
+    psql("delete from inst.tdev_rehearsals where id = 'rh_rlsplan2'")
     sim = "insert into inst.tdev_simulations (id, tenant_id, person_id, rehearsal_id, scenario_id, scenario_version, engine, seed, actions, status, started_at, updated_at, revision) values ('{id}', 'tn_b', '{who}', {rh}, 'wait-time', '1.0.0', 'dialogue@1', 7, '{{}}', 'running', 1, 1, 1)"
     ok(psql(sim.format(id='sim_rlsbyb1', who='t', rh='null'), 'b', expect_error=True), 'a manager starts no run in a teacher’s name')
     ok(psql(sim.format(id='sim_rlsbyz1', who='z', rh='null'), 'z', expect_error=True), 'a learner starts none')

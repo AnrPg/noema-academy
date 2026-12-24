@@ -17,6 +17,8 @@ import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import { isFailureSubtype } from '../../../contracts/errors/index.ts';
 import {
   MAX_ACTIONS,
+  MAX_REHEARSAL_TERMS,
+  MAX_REHEARSAL_TITLE,
   seedOf,
   textIn,
   type DiagnosisAnswer,
@@ -48,6 +50,8 @@ export interface TrainingDeps {
 /** the most runs one read folds (progress, profile) */
 const RUNS_READ = 2000;
 const REHEARSALS_SHOWN = 10;
+/** the runs not yet over that a read lists, the latest first */
+const UNFINISHED_SHOWN = 5;
 
 const iso = (t: number): string => new Date(t).toISOString();
 const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
@@ -153,6 +157,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
       id: r.id,
       tenantId: r.tenantId,
       title: r.title,
+      ...(r.planId !== null ? { planId: r.planId } : {}),
       terms: r.terms,
       scenarios,
       seed: r.seed,
@@ -201,20 +206,29 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
 
   bus.handle(
     'tdev.start_rehearsal',
-    async (input: { tenantId: string; title: string; terms?: readonly string[]; seed?: number; locale?: string }, ctx) => {
+    async (
+      input: { tenantId: string; planId?: string; title?: string; terms?: readonly string[]; seed?: number; locale?: string },
+      ctx,
+    ) => {
       const now = d.now();
-      const title = input.title.trim();
-      if (!title) return err(rule('title', 'a rehearsal has a title'));
-      const terms = [...new Set(input.terms ?? [])];
+      if (input.planId === undefined && !input.title?.trim()) return err(rule('title', 'a rehearsal has a title'));
       return d.transact(ctx.principal.id, async tx => {
         const no = await gate(tx, ctx, now, 'tdev.start_rehearsal', input.tenantId, true);
         if (no) return err(no);
+        // a lesson plan is read as its reader may read it (the store answers only a plan the person may read)
+        const plan = input.planId !== undefined ? await tx.plans.plan(input.planId) : null;
+        if (input.planId !== undefined && plan?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
+        const title = (input.title?.trim() || plan?.title.trim() || '').slice(0, MAX_REHEARSAL_TITLE);
+        if (!title) return err(rule('title', 'a rehearsal has a title'));
+        const planTerms = plan ? Object.values(plan.pedagogy.terms).flatMap(t => t ?? []) : [];
+        const terms = [...new Set(input.terms ?? planTerms)].slice(0, MAX_REHEARSAL_TERMS);
         const id = safeId('rh_', d.newId());
         const r: Rehearsal = {
           id,
           tenantId: input.tenantId,
           personId: ctx.principal.id,
           title,
+          planId: plan?.id ?? null,
           terms,
           scenarios: chooseScenarios(terms),
           seed: input.seed ?? seedOf(id),
@@ -224,6 +238,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
         const e = event(ctx, now, 'RehearsalStarted', r.id, r.tenantId, {
           tenantId: r.tenantId,
           rehearsalId: r.id,
+          ...(r.planId !== null ? { planId: r.planId } : {}),
           scenarios: r.scenarios,
         });
         await tx.outbox.append([e]);
@@ -238,8 +253,27 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
     return d.transact(ctx.principal.id, async tx => {
       const no = await gate(tx, ctx, now, 'tdev.get_rehearsal', input.tenantId, false);
       if (no) return err(no);
-      const sims = await tx.tdev.simulations(input.tenantId, { limit: RUNS_READ });
+      const [sims, all] = await Promise.all([
+        tx.tdev.simulations(input.tenantId, { limit: RUNS_READ }),
+        tx.tdev.rehearsals(input.tenantId, RUNS_READ),
+      ]);
       const progress = progressOf(sims, SCENARIOS);
+      const unfinished = sims
+        .filter(x => x.status === 'running')
+        .sort((a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? 1 : -1))
+        .slice(0, UNFINISHED_SHOWN)
+        .map(x => {
+          const s = scenarioOf(x.scenarioId);
+          return {
+            simulationId: x.id,
+            scenarioId: x.scenarioId,
+            title: s ? textIn(s.title, locale) : x.scenarioId,
+            engine: x.engine,
+            step: x.actions.length,
+            ...(x.rehearsalId !== null ? { rehearsalId: x.rehearsalId } : {}),
+            updatedAt: iso(x.updatedAt),
+          };
+        });
       const scenarios = SCENARIOS.map(s => ({
         id: s.id,
         version: s.version,
@@ -251,6 +285,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
       }));
       const progressOut = {
         ...progress,
+        rehearsals: all.length,
         scenarios: progress.scenarios.map(p => ({
           scenarioId: p.scenarioId,
           runs: p.runs,
@@ -263,10 +298,10 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
       if (input.rehearsalId !== undefined) {
         const r = await tx.tdev.rehearsal(input.rehearsalId);
         if (!r || r.tenantId !== input.tenantId) return err(notFound('rehearsal', input.rehearsalId));
-        return ok({ data: { rehearsal: rehearsalView(r, sims, locale), progress: progressOut, scenarios } });
+        return ok({ data: { rehearsal: rehearsalView(r, sims, locale), progress: progressOut, unfinished, scenarios } });
       }
-      const list = await tx.tdev.rehearsals(input.tenantId, REHEARSALS_SHOWN);
-      return ok({ data: { rehearsals: list.map(r => rehearsalView(r, sims, locale)), progress: progressOut, scenarios } });
+      const list = all.slice(0, REHEARSALS_SHOWN);
+      return ok({ data: { rehearsals: list.map(r => rehearsalView(r, sims, locale)), progress: progressOut, unfinished, scenarios } });
     });
   });
 

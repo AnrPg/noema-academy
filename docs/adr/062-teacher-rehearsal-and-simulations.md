@@ -62,6 +62,28 @@ nothing produced by AI reaching a learner.
 - **Texts**: the scenarios carry their own five languages; the labels a screen needs (criteria, kinds of simulation,
   suggestions) are in `i18n/inst-tdev` (English, and drafts in el, ru, de, fr). Screens wait for UI-3.
 
+### The screens (UI-3, the owner's phase 3 choices, 2026-12-24)
+
+- **A rehearsal may rehearse a lesson plan** (docs/adr/060): `tdev.start_rehearsal` takes a `planId` instead of a title;
+  the plan is read with the rights of whoever asks (the store answers only a plan they may read, else
+  `state.not_found`), its title and its pedagogy's terms (every axis, in order, at most 20) become the rehearsal's, unless
+  a title or terms are given too. The rehearsal keeps the plan's id (`planId`, the column `plan_id` of
+  `cloud/sql/institutions/037_teacher_dev_plans.sql`; `RehearsalStarted` carries it, an id); the plan's phases are read
+  again when the rehearsal is shown, so it never shows a plan its teacher may no longer read. A rehearsal still never
+  changes.
+- `tdev.get_rehearsal` also answers the runs not yet over (`unfinished`, the latest five: id, scenario, title, engine,
+  steps taken) for "Continue", and the number of the teacher's rehearsals (`progress.rehearsals`).
+- The debrief of `dialogue@1` maps every branch of each beat met (`options`, in the order the run offered them: the move,
+  what it leads to, its terms and its `tone` — the best, one that helps, one that does not), so the screen draws the map
+  of the run; a branch is replayed as a new run with the same seed and the moves up to it.
+- The screens live under the Teaching page (`#/inst/teaching/training`, the area `training`, `build/inst-training.js`;
+  `src/features/teacher-dev/ui`): the training home (tiles and Continue), rehearsing a lesson (a plan, or a title), a
+  rehearsal phase by phase with numbered buttons that open any phase at any time and a clock per phase (Start / Pause;
+  at the end each phase's minutes planned and spent), the short simulations (choices, then the map) and the
+  diagnosis, profile and suggestions screens of docs/adr/063. Every screen shows "Only you".
+- **The rehearsal's clock is the screen's alone**: the minutes a teacher spends in each phase are counted on the device
+  while the screen is open and are not sent or kept anywhere (practice is not recorded); "Run again" starts it over.
+
 ## Consequences
 
 - A new engine is a manifest, a pure module behind `SimulationEngine` and scenarios that name it; nothing else changes.

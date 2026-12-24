@@ -488,7 +488,7 @@ Example (teacher): How do I diagnose?
 
 ## `tdev.get_rehearsal`
 
-One of your rehearsals with the state of each of its simulations, or (without an id) your latest rehearsals; with your progress in training (runs completed, minutes, terms practised, best and last score per scenario) and the scenarios there are. Only you read it.
+One of your rehearsals with the state of each of its simulations, or (without an id) your latest rehearsals; with your progress in training (runs completed, rehearsals, minutes, terms practised, best and last score per scenario), your runs not yet over (the latest first) and the scenarios there are. Only you read it.
 
 | | |
 |---|---|
@@ -555,6 +555,10 @@ Output:
           "type": "string",
           "minLength": 1,
           "maxLength": 120
+        },
+        "planId": {
+          "type": "string",
+          "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
         },
         "terms": {
           "type": "array",
@@ -660,6 +664,10 @@ Output:
             "minLength": 1,
             "maxLength": 120
           },
+          "planId": {
+            "type": "string",
+            "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+          },
           "terms": {
             "type": "array",
             "items": {
@@ -754,6 +762,10 @@ Output:
           "type": "integer",
           "minimum": 0
         },
+        "rehearsals": {
+          "type": "integer",
+          "minimum": 0
+        },
         "minutes": {
           "type": "integer",
           "minimum": 0
@@ -809,11 +821,60 @@ Output:
       },
       "required": [
         "completed",
+        "rehearsals",
         "minutes",
         "terms",
         "scenarios"
       ],
       "additionalProperties": false
+    },
+    "unfinished": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "simulationId": {
+            "type": "string",
+            "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
+          },
+          "scenarioId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{2,60}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "dialogue@1",
+              "diagnosis@1"
+            ]
+          },
+          "step": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rehearsalId": {
+            "type": "string",
+            "pattern": "^rh_[A-Za-z0-9_-]{6,64}$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "simulationId",
+          "scenarioId",
+          "title",
+          "engine",
+          "step",
+          "updatedAt"
+        ],
+        "additionalProperties": false,
+        "description": "A run not yet over, to continue."
+      }
     },
     "scenarios": {
       "type": "array",
@@ -868,6 +929,7 @@ Output:
   },
   "required": [
     "progress",
+    "unfinished",
     "scenarios"
   ],
   "additionalProperties": false
@@ -1364,7 +1426,7 @@ Example (admin): Off for now
 
 ## `tdev.start_rehearsal`
 
-Rehearse a lesson before teaching it: name it and the pedagogy catalogue’s terms it uses, and get up to four short simulations that practise them (with no term shared, one of each kind). For the teacher alone.
+Rehearse a lesson before teaching it: one of the lesson plans you may read (its title and its pedagogy’s terms are taken from it, and you walk through its phases), or a lesson named by its title and the pedagogy catalogue’s terms it uses; get up to four short simulations that practise them (with no term shared, one of each kind). For the teacher alone.
 
 | | |
 |---|---|
@@ -1387,6 +1449,10 @@ Input:
     "tenantId": {
       "type": "string",
       "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "planId": {
+      "type": "string",
+      "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
     },
     "title": {
       "type": "string",
@@ -1419,10 +1485,10 @@ Input:
     }
   },
   "required": [
-    "tenantId",
-    "title"
+    "tenantId"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "description": "A planId, or a title (with the terms); with both, the title and terms given replace the plan’s."
 }
 ```
 
@@ -1444,6 +1510,10 @@ Output:
       "type": "string",
       "minLength": 1,
       "maxLength": 120
+    },
+    "planId": {
+      "type": "string",
+      "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
     },
     "terms": {
       "type": "array",
@@ -1537,6 +1607,12 @@ Example (teacher): A lesson with a warm-up and a prediction
 
 ```json
 {"tenantId":"tn_abc123","title":"Falling bodies","terms":["retrieval-warm-up","predict-observe-explain"]}
+```
+
+Example (teacher): Rehearse my lesson plan
+
+```json
+{"tenantId":"tn_abc123","planId":"lp_abc123"}
 ```
 
 ## `tdev.start_simulation`

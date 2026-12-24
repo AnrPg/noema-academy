@@ -2371,6 +2371,7 @@
         "properties": {
           "tenantId": { "type": "string" },
           "rehearsalId": { "type": "string" },
+          "planId": { "type": "string" },
           "scenarios": { "type": "array", "items": { "type": "string" } }
         },
         "additionalProperties": false
