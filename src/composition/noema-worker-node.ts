@@ -21,6 +21,8 @@ import type { Pusher } from '../ports/pusher.ts';
 import { deliverDue } from '../features/communication/application/deliver.ts';
 import { loadEmailCatalogs } from './email-catalogs.ts';
 import { pgWebhookQueue } from '../adapters/postgres/webhooks.ts';
+import { pgAuditAnchors } from '../adapters/postgres/audit.ts';
+import { anchorChains } from '../features/compliance/application/audit.ts';
 import { httpWebhookSender } from '../adapters/webhooks/http.ts';
 import { deliverWebhooks, WEBHOOK_SUBSCRIBER, webhookConsumer } from '../features/integrations/application/webhooks.ts';
 import { WEBHOOK_EVENTS } from '../contracts/webhooks.ts';
@@ -170,6 +172,8 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   // The periodic tasks (S1-19): each runs at start and then once per period across all replicas (a lease in the
   // database decides which replica, and a rollout does not postpone it); a run never overlaps the one before.
   const lease = pgTaskLease(sql);
+  const anchorKey = env['NOEMA_AUDIT_ANCHOR_KEY'] ?? '';
+  const anchors = pgAuditAnchors(sql);
   const tasks: readonly { readonly id: string; readonly every: number; readonly run: () => Promise<unknown> }[] = [
     // A1-ASG: the files of parts that are gone leave the file store (NOEMA_STORAGE_URL and NOEMA_STORAGE_SERVICE_KEY)
     { id: 'noema.worker.files', every: 60_000, run: () => (files ? collectFiles({ garbage, files }) : Promise.resolve()) },
@@ -179,6 +183,12 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     { id: 'noema.worker.quality', every: 300_000, run: () => refreshItemStats(stats) },
     { id: 'noema.worker.purge', every: 3_600_000, run: () => worker.purge() },
     { id: 'noema.worker.retention', every: 3_600_000, run: () => sweepRetention(tenancy, Date.now(), name) },
+    // S1-09: each chain's head is signed hourly with a key the database never sees (NOEMA_AUDIT_ANCHOR_KEY)
+    {
+      id: 'noema.worker.anchors',
+      every: 3_600_000,
+      run: () => (anchorKey ? anchorChains(anchors, anchorKey, Date.now()) : Promise.resolve()),
+    },
   ];
   const periodic = (async () => {
     while (!stopped()) {

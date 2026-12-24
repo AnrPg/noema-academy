@@ -3,8 +3,8 @@
  * transaction, which names the person; entries are appended only through inst.audit_append, which chains them.
  * Statements are parameterised.
  */
-import type { AuditEntry, OversightItem } from '../../contracts/audit.ts';
-import type { AuditStore, OversightStore } from '../../ports/audit.ts';
+import type { AuditAnchor, AuditEntry, OversightItem } from '../../contracts/audit.ts';
+import type { AuditAnchorQueue, AuditStore, OversightStore } from '../../ports/audit.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
 interface EntryRow {
@@ -88,6 +88,47 @@ export function pgAuditStore(tx: SqlClient): AuditStore {
         [tenantId, q.actorId ?? null, q.action ?? null, q.outcome ?? null, q.afterSeq ?? 0, q.limit],
       );
       return rows.map(entryOf);
+    },
+    async latestAnchor(tenantId) {
+      const rows = await tx.query<AnchorRow>('select * from inst.audit_anchor_latest($1)', [tenantId]);
+      return rows[0] ? anchorOf(rows[0]) : null;
+    },
+  };
+}
+
+interface AnchorRow {
+  tenant_id: string;
+  seq: number | string;
+  hash: string;
+  at_ms: number | string;
+  mac: string;
+}
+const anchorOf = (r: AnchorRow): AuditAnchor => ({
+  tenantId: r.tenant_id,
+  seq: Number(r.seq),
+  hash: r.hash,
+  at: Number(r.at_ms),
+  mac: r.mac,
+});
+
+/** The worker's side of the anchors (S1-09), over the worker's own connection (no person: the functions refuse one). */
+export function pgAuditAnchors(sql: SqlClient): AuditAnchorQueue {
+  return {
+    async unanchored(limit) {
+      const rows = await sql.query<{ tenant_id: string; seq: number | string; hash: string }>('select * from inst.audit_unanchored($1)', [
+        limit,
+      ]);
+      return rows.map(r => ({ tenantId: r.tenant_id, seq: Number(r.seq), hash: r.hash }));
+    },
+    async put(a) {
+      const rows = await sql.query<{ ok: boolean }>('select inst.audit_anchor_put($1, $2, $3, $4, $5) as ok', [
+        a.tenantId,
+        a.seq,
+        a.hash,
+        a.at,
+        a.mac,
+      ]);
+      return rows[0]?.ok === true;
     },
   };
 }

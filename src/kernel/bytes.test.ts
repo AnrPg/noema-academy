@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash, randomBytes } from 'node:crypto';
-import { fromBase64, sha256Hex, toBase64, utf8Length, utf8Text, utf8Bytes } from './bytes.ts';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
+import { fromBase64, hmacSha256Hex, sha256Hex, toBase64, utf8Length, utf8Text, utf8Bytes } from './bytes.ts';
 
 test('sha256Hex: the published vectors and node:crypto on random lengths', () => {
   assert.equal(sha256Hex(''), 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
@@ -32,4 +32,15 @@ test('base64 both ways, as Buffer does', () => {
 test('utf8', () => {
   assert.equal(utf8Length('aΩ✓😀'), 1 + 2 + 3 + 4);
   assert.equal(utf8Text(utf8Bytes('aΩ✓😀')), 'aΩ✓😀');
+});
+
+test('hmacSha256Hex: RFC 4231 and node:crypto, short and long keys', () => {
+  // RFC 4231 test case 2
+  assert.equal(hmacSha256Hex('Jefe', 'what do ya want for nothing?'), '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843');
+  for (const kn of [0, 1, 32, 64, 65, 200]) {
+    const key = new Uint8Array(randomBytes(kn));
+    const msg = new Uint8Array(randomBytes(kn * 3 + 1));
+    assert.equal(hmacSha256Hex(key, msg), createHmac('sha256', key).update(msg).digest('hex'), `key of ${kn} bytes`);
+  }
+  assert.equal(hmacSha256Hex('κλειδί', 'μήνυμα'), createHmac('sha256', 'κλειδί').update('μήνυμα').digest('hex'), 'UTF-8 text');
 });

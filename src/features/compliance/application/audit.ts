@@ -13,7 +13,8 @@ import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../kernel/result.ts';
 import type { AuditOutcome } from '../../../contracts/audit.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
-import { verifyChain, type AuditEntry } from '../domain/audit.ts';
+import { anchorHolds, signAnchor, verifyChain, type AuditEntry } from '../domain/audit.ts';
+import type { AuditAnchorQueue } from '../../../ports/audit.ts';
 import { inputHash, oversightOf } from '../domain/oversight.ts';
 import { check } from '../../identity/application/access.ts';
 import type { CallContext, CallGuard, OperationBus } from '../../platform/application/operation-bus.ts';
@@ -46,6 +47,8 @@ export const record = (tx: TenancyTx, ctx: CallContext, at: number, a: RecordArg
 export interface AuditDeps {
   readonly transact: TenancyUnitOfWork;
   readonly now: () => number;
+  /** the key the worker signs the chains' anchors with (NOEMA_AUDIT_ANCHOR_KEY; null: anchors compared by hash only) */
+  readonly anchorKey?: string | null;
 }
 
 const iso = (t: number): string => new Date(t).toISOString();
@@ -99,9 +102,21 @@ export function handleAuditOperations(bus: OperationBus, d: AuditDeps): void {
         const rows = await tx.audit.search(input.tenantId, { limit: PAGE, ...(from ? { afterSeq: from.seq } : {}) });
         const r = verifyChain(input.tenantId, rows, from);
         checked += r.checked;
-        if (!r.ok || rows.length < PAGE) return ok({ data: { ...r, checked } });
+        if (!r.ok) return ok({ data: { ...r, checked } });
         const last = rows.at(-1);
-        if (!last) return ok({ data: { ...r, checked } });
+        if (rows.length < PAGE || !last) {
+          // the newest anchor (S1-09): a chain rewritten in the database still links, but its anchored entry changed
+          const anchor = await tx.audit.latestAnchor(input.tenantId);
+          if (!anchor) return ok({ data: { ...r, checked } });
+          const at = (await tx.audit.search(input.tenantId, { limit: 1, afterSeq: anchor.seq - 1 }))[0];
+          const holds = anchorHolds(anchor, at, d.anchorKey ?? null);
+          const seen = { seq: anchor.seq, at: new Date(anchor.at).toISOString(), ok: holds };
+          return ok({
+            data: holds
+              ? { ...r, checked, anchor: seen }
+              : { ...r, ok: false, checked, anchor: seen, broken: { seq: anchor.seq, problem: 'anchor' } },
+          });
+        }
         from = { seq: last.seq, hash: last.hash };
       }
     }),
@@ -293,4 +308,14 @@ export function handleOversightOperations(bus: OperationBus, d: OversightDeps): 
     const r = await decide(d, ctx, input.tenantId, input.itemId, input.decision);
     return r.ok ? ok({ data: { itemId: input.itemId, decision: input.decision }, events: [...r.value] }) : r;
   });
+}
+
+/**
+ * The worker's anchoring (hourly; S1-09): every tenant whose head has no anchor yet gets one, signed with the key. The
+ * number anchored.
+ */
+export async function anchorChains(q: AuditAnchorQueue, key: string, now: number, limit = 500): Promise<number> {
+  let n = 0;
+  for (const h of await q.unanchored(limit)) if (await q.put(signAnchor(key, { ...h, at: now }))) n++;
+  return n;
 }

@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { canonicalEntry, GENESIS, type NewAuditEntry, type OversightItem } from '../../contracts/audit.ts';
 import { sha256Hex } from '../../kernel/bytes.ts';
 import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
+import type { AuditAnchorQueue } from '../audit.ts';
+import type { TenancyUnitOfWork } from '../tenancy.ts';
 
 const T0 = Date.UTC(2026, 11, 23, 10);
 const entry = (tenantId: string, action: string, over: Partial<NewAuditEntry> = {}): NewAuditEntry => ({
@@ -162,6 +164,48 @@ export function auditContract(name: string, make: TenancyFactory): void {
       const no = await run('t', tx => tx.oversight.lastRejected('tn_audit01', 'grade.lock_period', 'a'.repeat(64)));
       assert.deepEqual([no?.id, no?.decidedAt], ['ov_item0002', T0 + 7]);
       assert.equal(await run('o', tx => tx.oversight.lastRejected('tn_audit01', 'grade.lock_period', 'a'.repeat(64))), null);
+    });
+  });
+}
+
+export type AuditAnchorFactory = () => Promise<{ readonly transact: TenancyUnitOfWork; readonly queue: AuditAnchorQueue }>;
+
+/** The anchors (phase-2 review S1-09): the worker's queue and the managers' read of the newest one. */
+export function auditAnchorContract(name: string, make: AuditAnchorFactory): void {
+  describe(`AuditAnchorQueue contract: ${name}`, () => {
+    test('each head is anchored once, only as it is in the chain; managers read the newest anchor', async () => {
+      const { transact: run, queue } = await make();
+      const a = sampleTenant('tn_anchor1', 'o');
+      await run('o', tx => tx.tenancy.createTenant(a.tenant, a.owner));
+      await run('o', tx =>
+        tx.tenancy.addMembership({
+          tenantId: 'tn_anchor1',
+          personId: 't',
+          roles: ['teacher'],
+          status: 'active',
+          createdAt: T0,
+          updatedAt: T0,
+        }),
+      );
+      assert.deepEqual(await queue.unanchored(10), [], 'an empty chain has no head');
+      const e1 = await run('o', tx => tx.audit.append(entry('tn_anchor1', 'org.update_tenant'), T0));
+      assert.ok(e1);
+      assert.deepEqual(await queue.unanchored(10), [{ tenantId: 'tn_anchor1', seq: 1, hash: e1.hash }]);
+      const mac = 'c'.repeat(64);
+      assert.equal(
+        await queue.put({ tenantId: 'tn_anchor1', seq: 1, hash: 'f'.repeat(64), at: T0 + 1, mac }),
+        false,
+        'not the chain’s hash',
+      );
+      assert.equal(await queue.put({ tenantId: 'tn_anchor1', seq: 1, hash: e1.hash, at: T0 + 1, mac }), true);
+      assert.equal(await queue.put({ tenantId: 'tn_anchor1', seq: 1, hash: e1.hash, at: T0 + 2, mac }), false, 'anchored once');
+      assert.deepEqual(await queue.unanchored(10), [], 'the head is anchored');
+      const anchor = await run('o', tx => tx.audit.latestAnchor('tn_anchor1'));
+      assert.deepEqual(anchor, { tenantId: 'tn_anchor1', seq: 1, hash: e1.hash, at: T0 + 1, mac });
+      assert.equal(await run('t', tx => tx.audit.latestAnchor('tn_anchor1')), null, 'a teacher does not read the log');
+      assert.equal(await run('x', tx => tx.audit.latestAnchor('tn_anchor1')), null, 'nor an outsider');
+      const e2 = await run('o', tx => tx.audit.append(entry('tn_anchor1', 'org.update_tenant'), T0 + 3));
+      assert.deepEqual(await queue.unanchored(10), [{ tenantId: 'tn_anchor1', seq: 2, hash: e2?.hash }], 'a newer head');
     });
   });
 }

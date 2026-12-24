@@ -8,8 +8,15 @@ import { holds, MANAGERS, type Membership, type Role, type Tenant } from '../../
 import { policyOf, rowAllowed, type Relation, type RowFacts } from '../../contracts/authz.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
 import type { AccessStore, Grant, RelationTuple, ServicePrincipal } from '../../ports/access.ts';
-import type { AuditStore, OversightStore } from '../../ports/audit.ts';
-import { canonicalEntry, GENESIS, type AuditEntry, type NewAuditEntry, type OversightItem } from '../../contracts/audit.ts';
+import type { AuditAnchorQueue, AuditStore, OversightStore } from '../../ports/audit.ts';
+import {
+  canonicalEntry,
+  GENESIS,
+  type AuditAnchor,
+  type AuditEntry,
+  type NewAuditEntry,
+  type OversightItem,
+} from '../../contracts/audit.ts';
 import { sha256Hex } from '../../kernel/bytes.ts';
 import {
   DPA_VERSION,
@@ -97,6 +104,8 @@ interface Tables {
   grants: Grant[];
   /** per tenant, in sequence order */
   audit: Map<string, AuditEntry[]>;
+  /** the chains' anchors (S1-09), oldest first */
+  anchors: AuditAnchor[];
   oversight: Map<string, OversightItem>;
   consents: Consent[];
   /** key: tenant|person */
@@ -162,6 +171,7 @@ const copy = (t: Tables): Tables => ({
   principals: new Map(t.principals),
   grants: [...t.grants],
   audit: new Map([...t.audit].map(([k, v]) => [k, [...v]])),
+  anchors: [...t.anchors],
   oversight: new Map(t.oversight),
   consents: [...t.consents],
   underAge: new Map(t.underAge),
@@ -514,6 +524,36 @@ function auditFor(db: { t: Tables }, person: string, via: 'person' | 'agent' = '
           (q.afterSeq === undefined || e.seq > q.afterSeq),
       );
       return Promise.resolve(rows.slice(0, q.limit));
+    },
+    // as inst.audit_anchor_latest: a manager of the tenant
+    latestAnchor(tenantId) {
+      if (!rowAllowed(p.select, { tenant_id: tenantId }, f)) return Promise.resolve(null);
+      return Promise.resolve(db.t.anchors.filter(a => a.tenantId === tenantId).at(-1) ?? null);
+    },
+  };
+}
+
+/** The worker's side of the anchors (S1-09), as inst.audit_unanchored and inst.audit_anchor_put. */
+export function memoryAuditAnchors(tenancy: MemoryTenancy): AuditAnchorQueue {
+  const { db } = tenancy;
+  return {
+    unanchored(limit) {
+      const out: { tenantId: string; seq: number; hash: string }[] = [];
+      for (const [tenantId, chain] of db.t.audit) {
+        const head = chain.at(-1);
+        if (!head) continue;
+        const last = db.t.anchors.filter(a => a.tenantId === tenantId).at(-1);
+        if (last && last.seq >= head.seq) continue;
+        out.push({ tenantId, seq: head.seq, hash: head.hash });
+      }
+      return Promise.resolve(out.sort((a, b) => (a.tenantId < b.tenantId ? -1 : a.tenantId > b.tenantId ? 1 : 0)).slice(0, limit));
+    },
+    put(a) {
+      const entry = (db.t.audit.get(a.tenantId) ?? []).find(e => e.seq === a.seq);
+      if (!entry || entry.hash !== a.hash || db.t.anchors.some(x => x.tenantId === a.tenantId && x.seq === a.seq))
+        return Promise.resolve(false);
+      db.t.anchors.push(a);
+      return Promise.resolve(true);
     },
   };
 }
@@ -2157,6 +2197,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     principals: new Map(),
     grants: [],
     audit: new Map(),
+    anchors: [],
     oversight: new Map(),
     consents: [],
     underAge: new Map(),

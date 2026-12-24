@@ -7,7 +7,7 @@
  *    deletes an entry. A tenant's managers read it.
  *  · The oversight queue holds calls that wait for a person (`approve`) and results that wait to be seen (`review`).
  */
-import type { AuditEntry, AuditOutcome, NewAuditEntry, OversightItem } from '../contracts/audit.ts';
+import type { AuditAnchor, AuditEntry, AuditOutcome, NewAuditEntry, OversightItem } from '../contracts/audit.ts';
 
 export interface AuditQuery {
   readonly actorId?: string;
@@ -27,6 +27,18 @@ export interface AuditStore {
   append(entry: NewAuditEntry, at: number): Promise<AuditEntry | null>;
   /** A tenant's entries in sequence order (a manager of it; [] otherwise). */
   search(tenantId: string, q: AuditQuery): Promise<readonly AuditEntry[]>;
+  /** The tenant's newest anchor (a manager of it; null otherwise, or none yet). */
+  latestAnchor(tenantId: string): Promise<AuditAnchor | null>;
+}
+
+/**
+ * The worker's side of the anchors (S1-09), outside any person's unit of work (the database refuses it inside one):
+ * every tenant whose head has no anchor yet, and the anchor once signed.
+ */
+export interface AuditAnchorQueue {
+  unanchored(limit: number): Promise<readonly { readonly tenantId: string; readonly seq: number; readonly hash: string }[]>;
+  /** Keep an anchor; false when the chain has no such entry with that hash (or it is anchored already). */
+  put(a: AuditAnchor): Promise<boolean>;
 }
 
 export interface OversightStore {

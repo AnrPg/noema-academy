@@ -41,6 +41,24 @@ export interface AuditEntry extends NewAuditEntry {
 export const GENESIS = '0'.repeat(64);
 
 /**
+ * An anchor of a tenant's chain (phase-2 review S1-09): its head at a moment, signed by the worker with a key the database
+ * never sees (NOEMA_AUDIT_ANCHOR_KEY). Whoever rewrites the chain in the database, its owner too, cannot sign the new
+ * head, so audit.verify_chain finds the anchored entry changed.
+ */
+export interface AuditAnchor {
+  readonly tenantId: string;
+  readonly seq: number;
+  readonly hash: string;
+  /** epoch ms */
+  readonly at: number;
+  /** HMAC-SHA-256 of anchorText under the key, hex */
+  readonly mac: string;
+}
+/** the text an anchor's MAC covers */
+export const anchorText = (a: Omit<AuditAnchor, 'mac'>): string =>
+  `noema.audit.anchor/v1\n${a.tenantId}\n${String(a.seq)}\n${a.hash}\n${String(a.at)}`;
+
+/**
  * The canonical text an entry's hash covers, unambiguous: every field in this order as `<UTF-8 byte length>:<text>`, a
  * missing one as `-`, and the reasons as `<count>[` + each reason so + `]` (so ["a,b"] and ["a", "b"], or null and "",
  * never give the same text). The SQL function inst.audit_canonical (cloud/sql/institutions/004_audit.sql) builds the same.

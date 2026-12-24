@@ -93,6 +93,8 @@ export interface ApiEnv {
   readonly NOEMA_STORAGE_SERVICE_KEY?: string;
   /** comma-separated OAuth client ids of agents (MCP clients): their tokens are agents' on HTTP too (docs/adr/024) */
   readonly NOEMA_AGENT_CLIENTS?: string;
+  /** the key the worker signs the audit chains' anchors with; the API checks them with it (S1-09, docs/adr/023) */
+  readonly NOEMA_AUDIT_ANCHOR_KEY?: string;
 }
 
 /** The file store from the environment, or none. */
@@ -258,7 +260,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // members, their roles, relations and names (S1-04, S3-02)
     handleMemberOperations(own, { transact: tenancy, now, newId });
     // the audit log (X1-AUD)
-    handleAuditOperations(own, { transact: tenancy, now });
+    handleAuditOperations(own, { transact: tenancy, now, anchorKey: env.NOEMA_AUDIT_ANCHOR_KEY || null });
     // the oversight queue for the screens (UI-2)
     handleOversightOperations(own, { transact: tenancy, now, newId });
     // consents and the DPA (I1-CONS)

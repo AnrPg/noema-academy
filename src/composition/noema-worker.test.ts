@@ -192,8 +192,9 @@ test('S1-17: a job that takes its worker down every time is given up after maxAt
   }
   assert.equal(await r.runOne(), null, 'not claimed a third time');
   const job = await store.get('oom');
-  assert.equal(job?.state, 'failed');
-  assert.equal(job?.error?.code, 'compute.failed');
+  assert.ok(job && job.error);
+  assert.equal(job.state, 'failed');
+  assert.equal(job.error.code, 'compute.failed');
 });
 
 test('cancel: a queued job at once, a running one at its next checkpoint; retryable failures run again', async () => {
@@ -280,7 +281,9 @@ test('the worker: a tick dispatches and consumes (jobs run apart), with a consum
 
 test('S1-18: NOEMA_WORKER_JOBS that is not a whole number keeps two job lanes (and warns), never zero', () => {
   let warned = 0;
-  const warn = () => void warned++;
+  const warn = (): void => {
+    warned++;
+  };
   assert.equal(jobLanes(undefined, warn), 2);
   assert.equal(jobLanes('4', warn), 4);
   assert.equal(warned, 0);

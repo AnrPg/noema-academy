@@ -545,6 +545,10 @@ try:
     ok(as_role('noema_app', "select count(*) from inst.claim_webhooks(1, 1)", True) and as_role('noema_app', "select inst.retention_sweep(1)", True), 'S2-25: the API’s role cannot call the worker’s functions')
     ok(as_role('noema_worker', "select count(*) from inst.claim_webhooks(1, 1)") == ['0'] and as_role('noema_worker', "select count(*) from inst.claim_deliveries(1, 1)") == ['0'], 'S2-25: the worker’s role can')
     ok(as_role('noema_worker', "select count(*) from inst.outbox") is not None, 'and it reads the outbox as noema_app does (a member of it)')
+    # S1-09: the anchors are reached only through their functions; a person may neither list nor write them
+    ok(psql("select count(*) from inst.audit_anchors", 'a', expect_error=True), 'S1-09: nobody reads the anchors table directly')
+    ok(psql("select count(*) from inst.audit_unanchored(10)", 'a', expect_error=True) and as_role('noema_app', "select inst.audit_anchor_put('tn_a', 1, repeat('a', 64), 1, repeat('b', 64))", True), 'S1-09: a person, and the API’s role, cannot sign an anchor')
+    ok(as_role('noema_worker', "select count(*) from inst.audit_unanchored(10)") is not None, 'S1-09: the worker lists the heads to anchor')
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

@@ -1109,7 +1109,7 @@ Example (admin): Sign the DPA
 
 ## `audit.verify_chain`
 
-Check a tenant’s audit log end to end: every entry follows the one before, none is missing, and each hash matches its fields. Names the first entry where the chain breaks. Only its owner or an admin.
+Check a tenant’s audit log end to end: every entry follows the one before, none is missing, and each hash matches its fields. Names the first entry where the chain breaks. The chain’s newest anchor, signed by the worker with a key the database never sees, shows a chain rewritten inside the database too (problem anchor). Only its owner or an admin.
 
 | | |
 |---|---|
@@ -1170,13 +1170,35 @@ Output:
             "hash",
             "link",
             "gap",
-            "tenant"
+            "tenant",
+            "anchor"
           ]
         }
       },
       "required": [
         "seq",
         "problem"
+      ],
+      "additionalProperties": false
+    },
+    "anchor": {
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "at": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "seq",
+        "at",
+        "ok"
       ],
       "additionalProperties": false
     }

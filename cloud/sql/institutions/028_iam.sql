@@ -458,6 +458,71 @@ end $$;
 -- ── the DPA: each signature keeps the SHA-256 of the text signed (DPA_TEXT_SHA256; phase-2 review S1-30) ────────────
 alter table inst.dpa_signatures add column if not exists text_sha256 text check (text_sha256 ~ '^[0-9a-f]{64}$');
 
+-- ── the chains' anchors (phase-2 review S1-09) ──────────────────────────────────────────────────────────────────────
+-- The worker signs each tenant's head hourly with NOEMA_AUDIT_ANCHOR_KEY, a key the database never sees, and keeps the
+-- anchor here. Whoever rewrites a chain in the database (its owner too) recomputes every hash but cannot sign the new
+-- head, so audit.verify_chain finds the anchored entry changed. No role but the definer functions below reaches the table.
+create table if not exists inst.audit_anchors (
+  tenant_id text not null references inst.tenants (id) on delete cascade,
+  seq       bigint not null check (seq > 0),
+  hash      text not null check (hash ~ '^[0-9a-f]{64}$'),
+  at_ms     bigint not null,
+  mac       text not null check (mac ~ '^[0-9a-f]{64}$'),
+  primary key (tenant_id, seq)
+);
+revoke all on inst.audit_anchors from public;
+
+-- the worker's: every tenant whose head is newer than its newest anchor
+create or replace function inst.audit_unanchored(p_limit integer)
+  returns table (tenant_id text, seq bigint, hash text)
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+begin
+  if inst.current_person() is not null then
+    raise exception 'the worker''s function, not a person''s' using errcode = '42501';
+  end if;
+  return query
+    select h.tenant_id, h.seq, h.hash
+      from (select distinct on (l.tenant_id) l.tenant_id, l.seq, l.hash from inst.audit_log l order by l.tenant_id, l.seq desc) h
+     where not exists (select 1 from inst.audit_anchors a where a.tenant_id = h.tenant_id and a.seq >= h.seq)
+     order by h.tenant_id
+     limit greatest(1, least(p_limit, 5000));
+end $$;
+revoke all on function inst.audit_unanchored(integer) from public;
+
+-- the worker's: keep a signed anchor of an entry that is in the chain with that hash
+create or replace function inst.audit_anchor_put(p_tenant text, p_seq bigint, p_hash text, p_at bigint, p_mac text)
+  returns boolean
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+declare n integer;
+begin
+  if inst.current_person() is not null then
+    raise exception 'the worker''s function, not a person''s' using errcode = '42501';
+  end if;
+  if not exists (select 1 from inst.audit_log l where l.tenant_id = p_tenant and l.seq = p_seq and l.hash = p_hash) then
+    return false;
+  end if;
+  insert into inst.audit_anchors (tenant_id, seq, hash, at_ms, mac) values (p_tenant, p_seq, p_hash, p_at, p_mac)
+    on conflict do nothing;
+  get diagnostics n = row_count;
+  return n = 1;
+end $$;
+revoke all on function inst.audit_anchor_put(text, bigint, text, bigint, text) from public;
+
+-- a manager's (as the log's own policy): the tenant's newest anchor
+create or replace function inst.audit_anchor_latest(p_tenant text) returns setof inst.audit_anchors
+  language plpgsql stable security definer set search_path = inst, pg_temp as $$
+begin
+  if not inst.person_holds(p_tenant, array['owner', 'admin']) then return; end if;
+  return query select * from inst.audit_anchors a where a.tenant_id = p_tenant order by a.seq desc limit 1;
+end $$;
+revoke all on function inst.audit_anchor_latest(text) from public;
+
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'noema_app') then
+    execute 'grant execute on function inst.audit_unanchored(integer), inst.audit_anchor_put(text, bigint, text, bigint, text), inst.audit_anchor_latest(text) to noema_app';
+  end if;
+end $$;
+
 -- ── the worker's own role (phase-2 review S2-25) ─────────────────────────────────────────────────────────────────────
 -- The functions only the worker calls (they refuse inside a person's unit of work, or sweep every tenant) belong to the
 -- login role noema_worker once it exists (the cluster makes it; the worker then connects as it). It is a member of
@@ -475,7 +540,8 @@ begin
        where n.nspname = 'inst' and p.proname = any (array[
          'claim_deliveries', 'finish_delivery', 'webhook_fanout', 'claim_webhooks', 'finish_webhook', 'push_targets',
          'drop_push_subscription', 'take_file_garbage', 'file_garbage_done', 'tutor_remind', 'item_stats_due',
-         'item_stats_answers', 'item_stats_current', 'item_stats_save', 'retention_sweep', 'security_events_sweep'])
+         'item_stats_answers', 'item_stats_current', 'item_stats_save', 'retention_sweep', 'security_events_sweep',
+         'audit_unanchored', 'audit_anchor_put'])
     loop
       execute format('grant execute on function %s to noema_worker', f.sig);
       execute format('revoke execute on function %s from noema_app', f.sig);
