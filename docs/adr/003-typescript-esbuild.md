@@ -2,6 +2,8 @@
 
 * **Status:** accepted (phase 1, 2026-11-07). The toolchain files (package.json, tsconfig.json, tools/esbuild.mjs) belong
   to the toolkit area. This record states what the core requires of them.
+  **Updated 2026-12-23 (owner decision):** the `file://` (double-click) mode and the one-file bundle
+  (`dist/noema-lite.html`, `tools/build.py bundle`) are dropped. The app is served over http(s) only.
 
 ## Context
 
@@ -9,8 +11,7 @@ The new core must be type-checked strictly, so that a missing case, an unchecked
 `undefined` is a compile error. It must also meet three conditions:
 
 - **Fast tests.** It must run in Node tests without a build step, so that each test takes milliseconds.
-- **Old pages.** It must load into the old pages as one classic script, because `index.html` and the one-file bundle
-  have no module loader. The bundle also runs from `file://`.
+- **Old pages.** It must load into the old pages as one classic script, because `index.html` has no module loader.
 - **Workers.** It must run in a Web Worker.
 
 ## Decision
@@ -28,9 +29,12 @@ The new core must be type-checked strictly, so that a missing case, an unchecked
   - `src/composition/app.ts` → `build/app.js`;
   - `src/composition/worker.ts` → `build/worker.js`.
 
-  Both files are committed like `engine/engine.js`, so the site, the bundle and every old test keep working without
-  Node. `tools/build.py` copies them into the site, and inlines them into the bundle. In the bundle, the Worker comes
-  from a `<script type="text/plain" id="noema-core-worker-src">`.
+  `tools/build.py` copies them into the site. Workers and lazy pieces always load `build/<name>.js` by URL, next to
+  `build/app.js` or `build/ui.js`.
+- **Served over http(s) only** (2026-12-23, owner decision). There is no `file://` mode and no one-file bundle: no
+  inline copies of Workers or lazy pieces (`noema-worker:` / `noema-lazy:` script ids), no branch on
+  `location.protocol === 'file:'`. Offline use is the site's service worker (`build/sw.js`). The browser suites open
+  the app over http (`tests/serve.js`).
 - **No import-time platform access.** Importing a module never touches `document`, `localStorage`, `setTimeout` and
   the like, so the bundle also loads in a bare `vm` and in Workers.
 - **Node types for tests only.** Test files start with `/// <reference types="node" />`. `@types/node` is a dev
@@ -50,6 +54,9 @@ The new core must be type-checked strictly, so that a missing case, an unchecked
   discriminated unions are awkward in JSDoc.
 - **tsc emit or Rollup with Babel.** Both are slower and need more configuration. esbuild bundles an IIFE with one
   command.
-- **ES modules in the page (`<script type="module">`).** They do not load from `file://` in Chromium, and the one-file
-  offline bundle depends on that.
+- **ES modules in the page (`<script type="module">`).** They are deferred, so `window.NoemaCore` would not exist when
+  the older classic scripts start. (Until 2026-12-23 they also did not load from `file://`, which the one-file bundle
+  needed.)
+- **Keep the one-file bundle and `file://`.** Rejected 2026-12-23 (owner decision): it kept a second loading path
+  for every Worker and lazy piece, inline copies of the `.h5p` files and fonts from Google, and Python never ran there.
 - **ts-node or tsx for tests.** That is one more dependency, and Node's built-in type stripping covers the need.

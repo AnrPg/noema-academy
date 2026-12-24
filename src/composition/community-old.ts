@@ -104,8 +104,7 @@ export function oldAppReportContext(win: Window, errors: () => readonly PageErro
         commit: B['commit'] ?? null,
         builtAt: B['builtAt'] ?? null,
         frame: !!g('NoemaShell')?.['mounted'],
-        bundle: !!(win as unknown as Any)['NOEMA_BUNDLE'],
-        url: loc.protocol === 'file:' ? 'file://' : loc.origin + loc.pathname,
+        url: loc.origin + loc.pathname,
       };
     },
     look: () => {

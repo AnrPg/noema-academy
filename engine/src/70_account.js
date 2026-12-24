@@ -225,7 +225,7 @@ const ACC_VIEWS = {
     const bySub = Object.entries(Noema.stats.get().bySubject || {}).sort((a, b) => b[1] - a[1]);
     // each chip names its subject (a Roadmap step's subject by its step), never by its id
     const xpChips = bySub.map(([sid, xp]) => h('span', { class: 'pill', 'data-sid': sid }, tE('engine.acc.xpChip', { title: subjectLabel(sid), n: xp })));
-    Noema.subjectsFor(ACCOUNT.id).then(list => xpChips.forEach(c => { c.textContent = tE('engine.acc.xpChip', { title: subjectLabel(c.dataset.sid, list), n: bySub.find(x => x[0] === c.dataset.sid)[1] }); })).catch(() => { });
+    Noema.subjectsFor(ACCOUNT.id).then(list => xpChips.forEach(c => { c.textContent = tE('engine.acc.xpChip', { title: subjectLabel(c.dataset.sid, list), n: bySub.find(x => x[0] === c.dataset.sid)[1] }); })).catch(NoemaCore.errors.catcher('engine.acc.xpChips', { severity: 'debug' }));
     body.append(
       h('div', { class: 'row' }, h('div', { class: 'field grow' }, h('label', {}, tE('engine.acc.name')), name), h('div', { class: 'field' }, h('label', {}, tE('engine.acc.emoji')), emoji)),
       h('div', { class: 'field' }, h('label', {}, tE('engine.acc.aboutMe') + ' ', tip(tE('engine.acc.aboutMeTip'))), learner),
@@ -321,7 +321,7 @@ const ACC_VIEWS = {
       body.append(h('p', {}, tE('engine.cl.localWhileSignedIn', { email: sess.user.email, name: ACCOUNT.name })),
         h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => Noema.switchTo('u_' + sess.user.id, SUBJ.id) }, tE('engine.cl.switchToCloud')),
           h('button', { class: 'btn', onclick: () => confirmBox(tE('engine.cl.copyConfirm', { name: ACCOUNT.name }), async () => {
-            const target = 'u_' + sess.user.id; await NoemaCloud.snapshot(tE('engine.cl.snapBeforeCopy', { name: ACCOUNT.name })).catch(() => { });
+            const target = 'u_' + sess.user.id; await NoemaCloud.snapshot(tE('engine.cl.snapBeforeCopy', { name: ACCOUNT.name })).catch(NoemaCore.errors.catcher('engine.acc.snapshot', { severity: 'warning' }));
             await Noema.backup.apply(await Noema.backup.collect(ACCOUNT.id, { includeSecrets: true }), target, 'merge');
             const keys = Object.keys(Noema.kv.accountData(target)); const mt = Noema.jget(`noema1:${target}:meta:mtime`, {}); keys.forEach(k => mt[k] = Date.now()); Noema.jset(`noema1:${target}:meta:mtime`, mt);
             toast(tE('engine.cl.copied')); Noema.switchTo(target, SUBJ.id);
@@ -338,7 +338,7 @@ const ACC_VIEWS = {
       if (!list.length) snapBox.append(h('p', { class: 'tiny' }, tE('engine.cl.noSnaps')));
       list.forEach(sn => snapBox.append(h('div', { class: 'subrow' }, h('div', { class: 'grow' }, h('b', {}, snapLabel(sn.label)), h('div', { class: 'tiny' }, `${fmtWhen(sn.created_at)} · ${fmtBytes(sn.size_bytes || 0)}`)),
         h('button', { class: 'btn small', onclick: async () => Noema.backup.download(await NoemaCloud.getSnapshot(sn.id)) }, '⬇️'),
-        h('button', { class: 'btn small', onclick: () => confirmBox(tE('engine.cl.restoreSnapConfirm'), async () => { await NoemaCloud.snapshot(tE('engine.cl.snapBeforeRestore')); await Noema.backup.apply(await NoemaCloud.getSnapshot(sn.id), ACCOUNT.id, 'replace'); await NoemaCloud.push(ACCOUNT.id).catch(() => { }); toast(tE('engine.bk.restored')); setTimeout(() => location.reload(), 900); }) }, tE('engine.bk.restore')),
+        h('button', { class: 'btn small', onclick: () => confirmBox(tE('engine.cl.restoreSnapConfirm'), async () => { await NoemaCloud.snapshot(tE('engine.cl.snapBeforeRestore')); await Noema.backup.apply(await NoemaCloud.getSnapshot(sn.id), ACCOUNT.id, 'replace'); await NoemaCloud.push(ACCOUNT.id).catch(NoemaCore.errors.catcher('engine.acc.push', { severity: 'warning' })); toast(tE('engine.bk.restored')); setTimeout(() => location.reload(), 900); }) }, tE('engine.bk.restore')),
         h('button', { class: 'iconbtn', onclick: async () => { await NoemaCloud.deleteSnapshot(sn.id); drawSnaps(); } }, '🗑️'))));
     };
     body.append(h('p', { class: 'tiny' }, tE('engine.cl.signedInAs', { email: sess.user.email })), stBox,
@@ -346,7 +346,7 @@ const ACC_VIEWS = {
         h('button', { class: 'btn', onclick: async () => { try { await NoemaCloud.push(ACCOUNT.id); const n = await NoemaCloud.pull(ACCOUNT.id); toast(n ? tE('engine.cl.pulled', { n }) : tE('engine.cl.upToDate')); if (n) setTimeout(() => location.reload(), 800); } catch (e) { toast('⚠️ ' + errText(e)); } } }, '🔄 ' + tE('engine.cl.syncNow')),
         h('button', { class: 'btn', onclick: async () => { try { await NoemaCloud.snapshot(); toast('📸 ' + tE('engine.cl.snapSaved')); drawSnaps(); } catch (e) { toast('⚠️ ' + errText(e)); } } }, '📸 ' + tE('engine.cl.takeSnap')),
         h('label', { class: 'btn' }, '🗄️ ' + tE('engine.cl.uploadDb'), h('input', { type: 'file', accept: '.db,.sqlite,.gz,.zip,.json', style: { display: 'none' }, onchange: async e => { try { await NoemaCloud.uploadFile('db', e.target.files[0]); toast('☁️ ' + tE('engine.cl.dbUploaded')); } catch (er) { toast('⚠️ ' + errText(er), 4000); } } })),
-        h('button', { class: 'btn ghost', onclick: async () => { await NoemaCloud.push(ACCOUNT.id).catch(() => { }); await NoemaCloud.signOut(); Noema.jset('noema1:current', {}); location.reload(); } }, tE('engine.cl.signOut'))),
+        h('button', { class: 'btn ghost', onclick: async () => { await NoemaCloud.push(ACCOUNT.id).catch(NoemaCore.errors.catcher('engine.acc.pushBeforeSignOut', { severity: 'warning' })); await NoemaCloud.signOut(); Noema.jset('noema1:current', {}); location.reload(); } }, tE('engine.cl.signOut'))),
       accSection('🩺', tE('engine.cl.secCheck'), { info: tE('engine.cl.checkInfo'), body: selfTestBox() }),
       accSection('📸', tE('engine.cl.secSnaps'), { open: true, info: tE('engine.cl.snapsInfo'), body: snapBox }),
       accSection('👥', tE('engine.cl.secFriends'), { body: guideBody('friends', { compact: true }) }));

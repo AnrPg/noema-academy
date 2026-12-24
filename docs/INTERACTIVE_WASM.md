@@ -115,7 +115,7 @@ The test probes each of them inside the worker against a beacon server and expec
 
 * Failures reuse the core's codes, so the runtime adds **no UI words**: a refused module (`import`, `memory`, `spec`, `size`,
   `format`) → the fallback, no Restart; `runaway` (a run over budget, an endless loop) → "stopped responding" with Restart;
-  `unsupported` (no WebAssembly, the one-file bundle without workers) → the fallback.
+  `unsupported` (no WebAssembly) → the fallback.
 * **`(await NoemaCore.runtimes.load('wasm-module@1')).api.load(item, {budgetMs, seed})`** → a handle for host code (a future emulator UI, the tests):
   `call(fn, inputs, nOut) → {out: Float64Array, log, ms, pages}`, `raw(fn, …i32) → {value}`, `restart()`, `close()`,
   `state()`. Each call has `budgetMs` (50–5000, default 1000; loading max(1 s, budget)): over it the worker is terminated, the

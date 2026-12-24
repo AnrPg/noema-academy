@@ -15,7 +15,7 @@ a form, sees the activity run beside it and downloads the folder that `make_pack
 | `src/ui/screens/author/` | Lit on the kit: `noema-schema-form` (a form from a JSON Schema: `form`, `value`, `decorate`; `setErrors`; emits `noema-change`) and `noema-author` (the page: bar, tabs, words, preview, files); `styles.ts` (the app's tokens; light, dark; 320 px up; RTL) |
 | `src/composition/author.ts` | the lazy piece `build/author.js` (`tools/esbuild.mjs`): wires the application to the page (`NoemaCore`, the I18n port, `ACT` for the preview) and hands over `__noemaAuthorPiece` |
 | `src/composition/shell/author-page.ts` | `#/author` as a page of the frame (`NoemaShell.registerPage`) and `Noema.app.author` for the classic router; loads the piece and what it needs on the first visit |
-| `engine/activity_author_schemas.js` | GENERATED copy of the three schemas (a `file://` page cannot fetch): `tools/build.py` writes it |
+| `engine/activity_author_schemas.js` | GENERATED copy of the three schemas (one script, no fetch): `tools/build.py` writes it |
 | `i18n/engine/en.arb` (+ `drafts/<locale>.arb`) | its words, `engine.author.*`, with descriptions for translators, drafted in every UI locale |
 | `tests/activity_author.js` | Node checks (through `build/noema-tools.cjs`: `schemaForm`, `authoring`); `--browser <prepared repo>` the route in the built site (Chromium, Firefox, WebKit; run by `tests/run_e2e.sh`) |
 
@@ -82,9 +82,9 @@ a route, `#/author`; it works with any subject open (the activity is not added t
 
 ## Integration (done, P6 — docs/adr/001 §14)
 
-1. **Loading**: `src/composition/shell/author-page.ts` on the first visit: `activity_author_schemas.js` from `NOEMA_ENGINE_BASE`
-   (the bundle has it inline), every library engine with the schema kernel and the content checks, then the lazy piece
-   `build/author.js` (the bundle inlines it as `noema-lazy:author`). `tools/build.py` copies the schemas file into the site.
+1. **Loading**: `src/composition/shell/author-page.ts` on the first visit: `activity_author_schemas.js` from `NOEMA_ENGINE_BASE`,
+   every library engine with the schema kernel and the content checks, then the lazy piece
+   `build/author.js`. `tools/build.py` copies the schemas file into the site.
 2. **Router**: `#/author` is a page of the frame (`NoemaShell.registerPage('author')`, with `subjectChrome({ sub: true, crumbs:
    [[tE('engine.author.title')]] })`; not an `ENGINE_ROUTES` entry) and, in the classic screens (`shell: false`), `route()` in
    `engine/src/40_views.js` calls `Noema.app.author(main, back)`. Leaving the route removes `noema-author`, which ends its keys

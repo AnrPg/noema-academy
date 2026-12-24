@@ -1,7 +1,7 @@
 /**
  * The job registry (the Compute port's jobs by name) and the inline Compute that runs them on the calling thread.
  * The Worker root (src/composition/worker.ts) serves the same registry inside a Worker; the inline Compute is the
- * fallback where no Worker can start (file://, the one-file bundle without its worker source, Node tools and tests).
+ * fallback where no Worker can start (a blocked or missing script, Node tools and tests).
  * Inline, a time limit or a cancel ends the wait at once and aborts the job's signal; a job that ignores the signal
  * keeps running in the background (only a Worker can be stopped by force).
  */

@@ -141,7 +141,7 @@ every pair into English, Greek, Russian, Arabic, German and French (Databricks h
 of PR #29 are drafts measured before the everyday-word minimum (`tools/bridge.py require`).
 
 ### TD-12 · Language course runtime into the hexagonal design — 🔺 high priority, postponed by the owner (2026-11-08)
-`engine/lang/` (35 files, about 490 KB) still holds the language courses as engine-scope scripts sharing globals:
+`engine/lang/` (36 files, about 510 KB, plus `engine/langcore.js`, 473 KB; sizes of 2026-12-24) still holds the language courses as engine-scope scripts sharing globals:
 vocabulary, grammar, exercises and their grading, study sessions, scripts and transliteration, speech, production,
 polyglot cards, notes, Claude inside a lesson. The phase-3 redesign ported only the language screens to Lit (the
 Languages tab, a language's home, chip strip, chooser, Today's card, parallel lanes, the lesson head, aspects, drills and
