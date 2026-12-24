@@ -46,7 +46,9 @@ function vendors() {
       if (p.startsWith('/v1beta/models/')) {
         const b = JSON.parse(buf.toString()); const first = b.contents[0].parts[0].text; const repair = b.contents.length > 1;
         A.gem.push({ first: first.slice(0, 200), chapter: +(first.match(/Write chapter (\d+) of/) || [])[1] || 0, tools: b.tools, json: b.generationConfig.responseMimeType, n: b.contents.length });
-        const reply = (text, extra = {}) => J(res, 200, { candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP', ...extra }], usageMetadata: { promptTokenCount: 2000, candidatesTokenCount: 900 } });
+        const answer = (text, extra) => ({ candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP', ...extra }], usageMetadata: { promptTokenCount: 2000, candidatesTokenCount: 900 } });
+        // streamGenerateContent?alt=sse (the app streams when it shows progress) answers as server-sent events, one chunk here
+        const reply = (text, extra = {}) => p.includes(':streamGenerateContent') ? (res.writeHead(200, { 'content-type': 'text/event-stream', ...cors }), res.end('data: ' + JSON.stringify(answer(text, extra)) + '\r\n\r\n')) : J(res, 200, answer(text, extra));
         if (b.tools?.[0]?.google_search) return reply('Research brief: priors, posteriors, MCMC… [1][2]', { groundingMetadata: { webSearchQueries: ['bayesian inference'], groundingChunks: [{ web: { uri: 'https://example.org/bayes', title: 'Bayes course (University)' } }, { web: { uri: 'https://example.org/stan', title: 'Stan docs' } }] } });
         if (/"dag_creator"/.test(first)) { A.gemDag++; if (A.slowPlan === 1) await wait(10); return reply(JSON.stringify(F.dag())); }
         if (/"prerequisite_auditor"/.test(first)) return reply(JSON.stringify(F.audit()));
