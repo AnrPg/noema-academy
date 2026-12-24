@@ -200,19 +200,15 @@ let BROWSER = null;   // closed in the end whatever happened (a failed step must
       for (const id of U.C.lang[c].byNode[nid] || []) for (const t of ['r', 'p']) { N.review(U.C, U.L, c, id, t, true, d - 10); N.review(U.C, U.L, c, id, t, true, d - 9); N.review(U.C, U.L, c, id, t, true, d - 6); }
       if (U.C.nodes[nid].kind === 'lesson') N.recordCheck(U.C, U.L, c, nid, 1, d - 6); }
     NoemaLangUI.save(true); return NoemaCore.learning.flush(); });
-  await page.goto(url + '?account=anr&subject=' + SUBJ + '#/'); await wait(1200);
-  await page.screenshot({ path: SHOTS + '/p7_home.png', fullPage: false });
-  ok(await page.locator('.lx-prodlanes .lx-lanerow').count() === 4 && await page.locator('.lx-prodlanes .lx-towrite').count() === 4 && await page.locator('.lx-prodlanes .lx-toread').count() === 4, 'the home: a ✍️ Writing and a 📖 Reading lane for every language');
+  // the lanes are reached from each language's home (#/lang/<code>: writing, reading; the frame's ⋮ on the combined home)
+  await page.goto(url + '?account=anr&subject=' + SUBJ + '#/write/de'); await wait(1200);
 
   // ---------- without a key: the AI buttons say how to add one ----------
-  await page.click('.lx-lanerow[data-lang=de] .lx-towrite'); await wait(500);
   ok(await page.locator('.lx-keyhelp').count() === 1 && /aistudio\.google\.com/.test(await page.locator('.lx-keyhelp').innerText()), 'no key: the writing lane says how to add one (stored on this device)');
   await page.screenshot({ path: SHOTS + '/p7_write.png' });
   const cards = await page.$$eval('.lx-lanecard', b => b.map(x => [x.dataset.set, !x.disabled]));
   ok(cards.length === 7 && cards.every(([, en]) => en), 'seven writing sets, all ready: ' + cards.map(c => c[0]).join(', '));
-  await page.click('.lx-lanerow, .lx-back button').catch(() => { });
-  await page.goto(url + '?account=anr&subject=' + SUBJ + '#/'); await wait(800);
-  await page.click('.lx-lanerow[data-lang=de] .lx-totutor'); await wait(300);
+  await page.click('.lx-view .row > button:has-text("A conversation at my level")'); await wait(300);   // the writing lane's 🎓 button
   ok(await page.locator('.lx-tutor .lx-keyhelp').count() === 1, 'the tutor without a key: how to add one');
   await page.click('.lx-tutor [data-intent=chat]'); await wait(200);
   ok(/needs an AI key/.test(await page.locator('.lx-tutor .lx-tmsgs').innerText()) && AI.calls.length === 0, 'its buttons say a key is needed; nothing is sent');
@@ -327,9 +323,11 @@ let BROWSER = null;   // closed in the end whatever happened (a failed step must
 
   // ---------- the tutor in a language ----------
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/fn/fn.numerals/de'); await wait(700);
-  ok(await page.locator('.lx-tutorrow [data-intent]').count() === 3, 'the grammar page: tutor buttons — explain this rule, compare the languages, quiz');
+  // P2: the grammar page draws the frame's look: the tutor's intents are actions of the frame's ⋮ (FR.viewActs), sub “Tutor”
+  const tutorActs = () => page.evaluate(() => (NoemaLangUI.FR.viewActs || []).filter(a => a.sub === 'Tutor').map(a => a.label));
+  ok((await tutorActs()).join() === 'Explain this rule,Compare the languages,Quiz this node', 'the grammar page: tutor buttons — explain this rule, compare the languages, quiz');
   const before = AI.calls.length;
-  await page.click('.lx-tutorrow [data-intent=explain]'); await wait(800);
+  await page.evaluate(() => NoemaLangUI.FR.viewActs.find(a => a.sub === 'Tutor' && a.label === 'Explain this rule').run()); await wait(800);
   const tc = AI.calls.slice(before).find(x => x.sys.includes('[noema:lang-tutor]'));
   const summary = await page.evaluate(() => NoemaLangUI.UI.C.lang.de.grammar['fn.numerals'].summary.slice(0, 50));
   ok(!!tc && tc.sys.includes('at most one new word per sentence') && tc.sys.includes(summary) && /KNOWN WORDS in German \(150 of \d+/.test(tc.sys) && tc.sys.includes('Explain this rule'),
@@ -362,7 +360,7 @@ let BROWSER = null;   // closed in the end whatever happened (a failed step must
   await pp.goto(url + '?account=anr&subject=' + SUBJ + '#/read/he'); await wait(700); await pp.click('.lx-textcard >> nth=0'); await wait(400);
   await pp.screenshot({ path: SHOTS + '/p7_phone_reader.png' });
   ok(await wide() <= 0 && await pp.$$eval('.lx-reader .lx-sent', s => s.every(x => x.dir === 'rtl')), '390 px: a Hebrew text, right to left, no sideways scrolling');
-  await pp.goto(url + '?account=anr&subject=' + SUBJ + '#/'); await wait(700); await pp.click('.lx-lanerow[data-lang=he] .lx-totutor'); await wait(900);
+  await pp.goto(url + '?account=anr&subject=' + SUBJ + '#/write/he'); await wait(700); await pp.evaluate(() => NoemaLangUI.prod.openLangTutor({ lang: 'he', intent: 'chat' })); await wait(900);
   await pp.screenshot({ path: SHOTS + '/p7_phone_tutor.png' });
   ok(await wide() <= 0 && await pp.evaluate(() => document.querySelector('.lx-tutor').getBoundingClientRect().width <= 390), '390 px: the tutor fills the screen without sideways scrolling');
 

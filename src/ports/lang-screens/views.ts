@@ -6,7 +6,15 @@
  * (src/adapters/lang-legacy, on window.NoemaLang); later the languages feature's application services do, and the screens
  * do not change.
  */
+import type { ClaudePort } from './claude.ts';
 import type { CoursePort } from './course.ts';
+import type { PolyProdPort } from './polyprod.ts';
+import type { ScriptPort } from './script.ts';
+import type { SpeechPort } from './speech.ts';
+import type { WordsPort } from './words.ts';
+import type { ExercisePort } from './exercises.ts';
+import type { GrammarPort } from './grammar.ts';
+import type { RunsPort } from './runs.ts';
 
 /** A course address parsed: #/fn/past/he → { name: 'fn', arg: 'past', arg2: 'he' }; the home is { name: 'home' }. */
 export interface CourseRoute {
@@ -19,6 +27,8 @@ export interface CourseRoute {
 export interface ViewAct {
   readonly label: string;
   readonly icon?: string;
+  /** a second line under the label (the frame's rows) */
+  readonly sub?: string;
   run(): void;
 }
 
@@ -29,4 +39,20 @@ export interface ViewAct {
 export interface LangScreenPorts {
   /** the open course: its languages, its home, lessons, aspects, drills, words (course.ts) */
   readonly course: CoursePort;
+  /** ✨ the course's Claude work: the task queue, refills, the languages a package added (claude.ts) */
+  readonly claude: ClaudePort;
+  /** ⇄ the compare lane, the polyglot drills, ✍️ writing, 📖 reading, 🎓 the language tutor (polyprod.ts) */
+  readonly polyprod: PolyProdPort;
+  /** 🔤 scripts and input: the script lane, letters and characters, script drills, the answer field (script.ts) */
+  readonly script: ScriptPort;
+  /** 🎧 listening and speaking: the lane, the settings, the speech exercises, the device's voices (speech.ts) */
+  readonly speech: SpeechPort;
+  /** the words: a node, a concept, a word's card, the field map, name them all, settings, peculiarities, depth (words.ts) */
+  readonly words: WordsPort;
+  /** the exercises: a model per exercise, its checks (exercises.ts) */
+  readonly exercises: ExercisePort;
+  /** the runs: today's session, a lesson's step, grammar practice (runs.ts) */
+  readonly runs: RunsPort;
+  /** the grammar: a function's page and card, the 📐 lanes (grammar.ts) */
+  readonly grammar: GrammarPort;
 }

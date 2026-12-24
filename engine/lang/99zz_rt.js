@@ -19,8 +19,48 @@ window.NoemaLangUI.rt = Object.freeze({
   // 14_screens.js
   scopeLangs, langAspects, langTools, KNOWN_STATES, courseLang, planFor, COURSE_PORT, screenHash, screenFailed, screenHost,
   screenEl, screenPart,
+  // 30_vocab.js (kept for 99z_frame.js)
+  studySheet,
   // 50_session.js
-  nodePlan, runSession, addProfiles,
-  // 99_qa.js (until its port)
-  qaPartsDistractors,
+  runSession, addProfiles,
+  // 45_grammar.js (until its port)
+  wordsIn,
+  // 70_grammar2.js (until its port)
+  toast,
+  // 80_poly.js (until its port)
+  todayLangs,
+  // 85_prod.js (until its port)
+  runProd,
+  // 75_vocab2.js (kept for 50_session.js)
+  DEEP_LABEL,
+  // 80_poly.js (until its port)
+  polyWordExtras,
+  // 90_script.js (until its port)
+  needTranslit, marksSettings, scriptInput,
+  // 45_grammar.js (until its port): the exercises of the older runtime, the status of a grammar point
+  exItem, STATUS_LABEL,
+  // 90_script.js (until its port): a word's vowel marks as far as the learner reads them
+  shownMarks,
+  // 50_session.js: the run on screen (lang-run.ts)
+  showRun,
+  // 45_grammar.js: the widgets the other files register for their item types (until their ports)
+  WIDGETS,
+  // 20_cards.js (until its port)
+  conceptTile,
+  // 46_notes.js (until its port)
+  mdView, notesSections, contrastView, contrastL, scriptRuns,
+  // 75_vocab2.js (until its port)
+  sessionDeep, deepenCount,
+  // 80_poly.js (until its port)
+  polyFnStrip,
+  // 85_prod.js (until its port)
+  tutorRow,
+  // 90_script.js (until its port)
+  scriptSessionSteps, scriptStep,
+  // 98_speech.js (until its port)
+  sessionSpeechItems,
+  // 20_cards.js (until its port)
+  paramsBlock,
+  // 90_script.js (until its port)
+  produceTyping,
 });

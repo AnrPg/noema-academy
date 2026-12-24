@@ -245,7 +245,7 @@ const tokC = (c, t) => (t.l ? [t.l] : (t.parts || []).map(p => p.l).filter(Boole
       const nx = await page.$('.lx-stage .lx-next'); if (!nx) break; await nx.click(); await wait(80);
     }
     const res = await page.locator('.lx-polydone h2').innerText().catch(() => '');
-    ok(n > 0 && new RegExp(`✅ ${n} of ${n} right`).test(res), `${type}: ${res || 'no result'}`);
+    ok(n > 0 && new RegExp(`${n} of ${n} right`).test(res), `${type}: ${res || 'no result'}`);
   }
   // lang + dir on every foreign span of the widgets
   await open('#/poly/parallel_align');

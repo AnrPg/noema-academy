@@ -181,8 +181,7 @@ ok(
   const EN = boot().NOEMA_I18N.en.m,
     bad = [],
     AREAS = ['src/composition/roadmaps-area.ts', 'src/composition/claude-ui.ts'];
-  const files = ['app/languages']
-    .map(f => `engine/${f}.js`)
+  const files = []
     .concat(
       ...['src', 'lang'].map(d =>
         fs
@@ -196,7 +195,27 @@ ok(
     // … and the language courses' runtime (lcX / lcU …: src/features/languages/domain, formerly engine/langcore.js)
     // … and the tutor (with the conversation store), the i18n runtime, the learner's AI, the pack builder, the reactions, the picture library, the cloud, the subject's files, the pack generator and the open subject's page (P4)
     .concat(
-      ...['translation', 'bridges', 'viewer', 'lesson-updates', 'roadmaps', 'library', 'community', 'languages', 'tutor', 'i18n', 'ai', 'pack-builder', 'shell', 'images', 'cloud', 'source-files', 'packgen', 'sync', 'subject'].map(d =>
+      ...[
+        'translation',
+        'bridges',
+        'viewer',
+        'lesson-updates',
+        'roadmaps',
+        'library',
+        'community',
+        'languages',
+        'tutor',
+        'i18n',
+        'ai',
+        'pack-builder',
+        'shell',
+        'images',
+        'cloud',
+        'source-files',
+        'packgen',
+        'sync',
+        'subject',
+      ].map(d =>
         fs
           .readdirSync(path.join(ROOT, 'src', 'features', d), { recursive: true })
           .filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'))

@@ -1,6 +1,5 @@
 /* ---------- P6 — the polyglot layer (docs/LANGUAGES.md §6.6, §8, §9) ----------
-   Widgets of the five polyglot exercise types, the ⇄ compare lane (#/cmp …), the polyglot drills (#/poly/<type>),
-   the word card's bridges (“across your languages”), the strips on the flag card and the function page, today's languages
+   Widgets of the five polyglot exercise types, the word card's bridges (“across your languages”), the strips on the flag card and the function page, today's languages
    on the home. Every answer comes from langcore (N.polyItems, N.bridges, N.compareFn): stored data only. */
 const RTL_CODES = ['ar', 'he', 'fa', 'ur', 'yi', 'ps', 'sd', 'ug', 'dv', 'ku-Arab'];
 const dirOf = code => UI.C.lang[code] ? (LX(code).language.dir || 'ltr') : RTL_CODES.includes(code) ? 'rtl' : 'ltr';
@@ -206,17 +205,7 @@ function polyWordExtras(c, lid) {
         h('div', { class: 'tiny' }, wordsIn(c, x.note))))));
 }
 /** The bridges among the words of one concept (under the flag card's ⇄ table) and the way to the compare lane. */
-function polyConceptStrip(cid) {
-  const ws = UI.C.languages.flatMap(c => (LX(c).byConcept[cid] || []).map(lex => ({ lang: c, lex })));
-  const seen = new Set(), rows = [];
-  for (const w of ws) for (const b of N.bridgesOf(UI.C, w.lang, w.lex)) {
-    const k = [b.a.lang + b.a.lex, b.b.lang + b.b.lex].sort().join('|'); if (seen.has(k)) continue; seen.add(k);
-    rows.push(h('li', { 'data-kind': b.kind }, h('span', { class: 'lx-badge ctx' }, BRIDGE_LABEL[b.kind]), ' ', info(w.lang).flag, ' ', lexWord(w.lang, w.lex), ' ⇄ ', info(b.other.lang).flag, ' ',
-      h('button', { class: 'btn ghost small', onclick: () => wordPopup(b.other.lang, b.other.lex) }, lexWord(b.other.lang, b.other.lex)), b.other.lang && !(LX(b.other.lang).lex[b.other.lex].senses || []).includes(cid) ? ' — ' + gloss(b.other.lang, b.other.lex) : ''));
-  }
-  return h('div', { class: 'lx-polystrip' }, rows.length ? h('ul', { class: 'lx-list' }, ...rows) : null,
-    h('button', { class: 'btn ghost small', onclick: () => go('#/cmp/c/' + encodeURIComponent(cid)) }, '⇄ ' + LT('lang.poly.inLane')));
-}
+function polyConceptStrip(cid) { return polyEl('noema-lang-polystrip', { concept: cid }); }   // src/ui/screens/languages/lang-poly.ts
 /** Under a function page: its typological values in every course language (the comparison strip), folded. */
 function polyFnStrip(fid) {
   const cf = N.compareFn(UI.C, fid, UI.C.languages); if (cf.langs.length < 2) return null;
@@ -234,136 +223,18 @@ function stripTable(cf) {
       }))));
 }
 
-/* ---------- the ⇄ compare lane (§8) ---------- */
+/* ---------- the ⇄ compare lane and the 🏋️ polyglot drills: Lit screens (src/ui/screens/languages/lang-poly.ts, their models in
+   src/adapters/lang-legacy/polyprod.ts). What stays here is for the older views of other files: the home's polyglot part, the
+   word card's bridges, the function page's strip and the polyglot widgets (exItem), until their ports. ---------- */
+/** The languages compared (the tests read them; the lane keeps them in UI.prefs.cmpLangs). */
 const cmpLangs = () => { const act = activeLangs(), p = (UI.prefs.cmpLangs || []).filter(c => act.includes(c)); return p.length >= 2 ? p : act; };
-function cmpLangPicker(redraw) {
-  const act = activeLangs(), cur = cmpLangs();
-  return h('div', { class: 'row lx-cmplangs', role: 'group', 'aria-label': LT('lang.poly.cmpLangs') }, ...act.map(c => h('button', { class: 'chip lx-todaychip' + (cur.includes(c) ? ' on' : ''), 'data-lang': c, 'aria-pressed': cur.includes(c) ? 'true' : 'false', onclick: () => {
-    const s = new Set(cur); if (s.has(c)) s.delete(c); else s.add(c); if (s.size < 2) return; UI.prefs.cmpLangs = act.filter(x => s.has(x)); save(); redraw();
-  } }, ...flagName(c))));
-}
-const fnOrder = () => { const at = {}; UI.C.order.forEach((nid, i) => { const f = UI.C.nodes[nid].functions || []; for (const x of (Array.isArray(f) ? f : Object.values(f).flat())) if (!(x in at)) at[x] = i; }); return Object.keys(UI.C.functions).filter(f => f !== 'fn.overview').sort((a, b) => (at[a] ?? 1e9) - (at[b] ?? 1e9)); };
-const STATUS_MARK = { realized: '✓', periphrastic: '≈', absent: '—' };
-VIEWS.cmp = (v, r) => {
-  const back = h('div', { class: 'lx-back' }, h('button', { class: 'btn ghost small', onclick: () => r.arg ? go('#/cmp') : go('#/') }, arrowBack() + ' ' + LT(r.arg ? 'lang.view.cmp' : 'lang.card.map')));
-  v.append(back);
-  if (activeLangs().length < 2) return v.append(h('h1', {}, '⇄ ' + LT('lang.view.cmp')), h('p', { class: 'lx-note' }, LT('lang.poly.needsTwo')));
-  const langs = cmpLangs(), redraw = () => render();
-  if (r.arg === 'fn' && UI.C.functions[r.arg2]) return cmpFn(v, r.arg2, langs, redraw);
-  if (r.arg === 'frame' && UI.C.frames[r.arg2]) return cmpFrame(v, r.arg2, langs, redraw);
-  if (r.arg === 'c' && UI.C.concepts[r.arg2]) return cmpConcept(v, r.arg2);
-  v.append(h('h1', {}, '⇄ ' + LT('lang.poly.cmpTitle')), cmpLangPicker(redraw),
-    h('div', { class: 'row lx-polydrills' }, h('span', { class: 'tiny' }, '🏋️ '), ...POLY_DRILLS().map(([t, label]) => h('button', { class: 'btn ghost small', 'data-type': t, 'data-icon': POLY_ICON[t] || 'globe', onclick: () => go('#/poly/' + t) }, label))));
-  // grammar side by side
-  const fns = fnOrder().filter(f => langs.filter(c => LX(c).grammar[f]).length >= 2);
-  v.append(h('h2', { class: 'lx-h2' }, '📖 ' + LT('lang.poly.grammarSide') + ' ', h('span', { class: 'tiny' }, LNUM(fns.length))),
-    h('div', { class: 'lx-cmplist' }, ...fns.map(f => h('button', { class: 'lx-cmprow', 'data-fn': f, onclick: () => go('#/cmp/fn/' + encodeURIComponent(f)) }, h('span', {}, UI.C.functions[f].title),
-      h('span', { class: 'lx-cmpst' }, ...langs.map(c => { const g = LX(c).grammar[f]; return h('span', { class: 'lx-badge', 'data-lang': c, title: `${info(c).label}: ${g ? LT('lang.poly.st.' + (['realized', 'periphrastic', 'absent'].includes(g.status) ? g.status : 'other'), { status: g.status }) : LT('lang.state.unprepared')}` }, info(c).flag, ' ', g ? STATUS_MARK[g.status] || '?' : '⏳'); }))))));
-  // frames: the same meaning in every language
-  const groups = N.parallelGroups(UI.C), byFrame = {};
-  for (const G of groups) if (langs.filter(c => G.by[c]).length >= 2) byFrame[G.frame] = (byFrame[G.frame] || 0) + 1;
-  const frames = Object.keys(byFrame).sort((a, b) => byFrame[b] - byFrame[a]);
-  v.append(h('h2', { class: 'lx-h2' }, '🧩 ' + LT('lang.poly.sameMeaning') + ' ', h('span', { class: 'tiny' }, LT('lang.poly.frames', { n: frames.length }))),
-    h('div', { class: 'lx-cmplist' }, ...frames.map(f => h('button', { class: 'lx-cmprow', 'data-frame': f, onclick: () => go('#/cmp/frame/' + encodeURIComponent(f)) }, h('span', {}, UI.C.frames[f]?.meaning || f), h('span', { class: 'tiny' }, LT('lang.poly.sentences', { n: byFrame[f] }))))));
-  // bridges
-  const B = N.bridges(UI.C).list.filter(b => langs.includes(b.a.lang) && langs.includes(b.b.lang));
-  const kinds = ['falseFriend', 'loan', 'cognate'];
-  v.append(h('h2', { class: 'lx-h2' }, '🌉 ' + LT('lang.poly.bridgesTitle') + ' ', h('span', { class: 'tiny' }, LNUM(B.length))),
-    ...kinds.map(kd => { const list = B.filter(b => b.kind === kd); if (!list.length) return null;
-      return h('details', { class: 'lx-sec', open: kd === 'falseFriend' ? true : null, 'data-kind': kd }, h('summary', {}, BRIDGE_LABEL[kd], h('span', { class: 'tiny' }, ' ' + LNUM(list.length))),
-        h('ul', { class: 'lx-list lx-bridgelist' }, ...list.slice(0, 300).map(b => h('li', {}, ...[b.a, b.b].flatMap((w, i) => [i ? ' ⇄ ' : '', info(w.lang).flag, ' ', h('button', { class: 'btn ghost small', onclick: () => wordPopup(w.lang, w.lex) }, lexWord(w.lang, w.lex)), h('span', { class: 'tiny' }, ' ' + gloss(w.lang, w.lex))]),
-          ' ', ...b.via.map(x => h('span', { class: 'lx-badge reg' }, VIA_LABEL[x] || x))))));
-    }));
-};
-function cmpFn(v, fid, langs, redraw) {
-  const cf = N.compareFn(UI.C, fid, langs);
-  v.append(h('h1', {}, '⇄ ', cf.title), cmpLangPicker(redraw));
-  // one meaning in every language, when the bank has it: the parallel group with the most languages using this function
-  let best = null, bestN = 0;
-  for (const G of N.parallelGroups(UI.C)) {
-    const n = cf.langs.filter(c => (G.by[c] || []).some(x => (LX(c).sentenceById[x.id]?.functions || []).includes(fid))).length;
-    if (n > bestN) { best = G; bestN = n; }
-  }
-  const kn = Object.fromEntries(cf.langs.map(c => [c, N.known(UI.C, UI.L, c).R]));
-  const exOf = c => {
-    const id = best && bestN >= 2 && (best.by[c] || [])[0]?.id;
-    const s = id ? LX(c).sentenceById[id] : N.selectSentences(UI.C, c, { known: kn[c], functions: [fid], maxUnknown: 'auto' })[0];
-    if (!s) return '';
-    const un = s.req.filter(l => !kn[c].has(l)); noteNew(c, un);
-    return h('div', {}, sentenceView(c, s, un), id ? null : h('div', { class: 'tiny' }, s.gloss));
-  };
-  v.append(best && bestN >= 2 ? h('p', { class: 'tiny' }, LT('lang.poly.sameSentence') + ' ', h('b', {}, best.gloss)) : null,
-    h('div', { class: 'lx-compare lx-cmpfn' }, h('table', {}, h('tbody', {}, ...cf.rows.map(r => h('tr', { 'data-lang': r.lang },
-      h('th', {}, h('button', { class: 'btn ghost small', onclick: () => go(`#/fn/${encodeURIComponent(fid)}/${r.lang}`) }, ...flagName(r.lang))),
-      h('td', {}, r.status !== 'realized' ? h('span', { class: 'lx-badge reg' }, STATUS_LABEL[r.status]) : null, ' ', wordsIn(r.lang, r.first), h('div', { class: 'lx-cmpex' }, exOf(r.lang)))))))),
-    langs.filter(c => !cf.langs.includes(c)).length ? h('p', { class: 'tiny' }, '⏳ ' + LT('lang.poly.notWrittenIn', { langs: LLIST(langs.filter(c => !cf.langs.includes(c)).map(c => info(c).name)) })) : null);
-  if (cf.features.length) v.append(h('h2', { class: 'lx-h2' }, '📊 ' + LT('lang.poly.strip')), h('p', { class: 'tiny' }, LT('lang.poly.stripHelp')), stripTable(cf));
-  if (cf.seeAlso.length) v.append(h('h2', { class: 'lx-h2' }, '🔗 ' + LT('lang.poly.relate')), h('ul', { class: 'lx-list' }, ...cf.seeAlso.map(x => h('li', {}, info(x.from).flag, ' → ', info(x.lang).flag, ' ',
-    x.fn !== fid ? h('button', { class: 'btn ghost small', onclick: () => go(`#/fn/${encodeURIComponent(x.fn)}/${x.lang}`) }, UI.C.functions[x.fn]?.title || x.fn) : null, ' ', wordsIn(x.lang, x.note)))));
-  v.append(h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => go('#/poly/compare_rule/' + encodeURIComponent(fid)) }, '⚖️ ' + LT('lang.poly.drill.compare_rule'))), newWordsList('🆕 ' + LT('lang.poly.newInSentences')));
-}
-function cmpFrame(v, fid, langs, redraw) {
-  const fr = UI.C.frames[fid], kn = Object.fromEntries(langs.map(c => [c, N.known(UI.C, UI.L, c).R]));
-  const groups = N.parallelGroups(UI.C).filter(G => G.frame === fid && langs.filter(c => G.by[c]).length >= 2);
-  v.append(h('h1', {}, '🧩 ', fr.meaning || fid), cmpLangPicker(redraw),
-    h('div', { class: 'row' }, h('button', { class: 'btn primary small', onclick: () => go('#/poly/parallel_align/' + encodeURIComponent(fid)) }, '🧷 ' + LT('lang.poly.drill.parallel_align')), h('button', { class: 'btn small', onclick: () => go('#/poly/parallel_translate/' + encodeURIComponent(fid)) }, '🔀 ' + LT('lang.poly.drill.parallel_translate'))),
-    h('p', { class: 'tiny' }, LT('lang.poly.meaningsCount', { n: groups.length })));
-  for (const G of groups.slice(0, 40)) v.append(h('div', { class: 'lx-card lx-pgroup' }, h('div', { class: 'lx-tr' }, G.gloss),
-    ...langs.filter(c => G.by[c]).map(c => { const s = LX(c).sentenceById[G.by[c][0].id], un = s.req.filter(l => !kn[c].has(l)); noteNew(c, un); return h('div', { class: 'lx-prow', 'data-lang': c }, h('span', { class: 'lx-aflag' }, info(c).flag), sentenceView(c, s, un)); })));
-  v.append(newWordsList('🆕 ' + LT('lang.poly.newInSentences')));
-}
-function cmpConcept(v, cid) {
-  const con = UI.C.concepts[cid];
-  v.append(h('div', { class: 'lx-cardhead' }, conceptPic(cid, 'lx-bigemoji'), h('div', {}, h('h1', {}, '⇄ ', con.gloss), h('button', { class: 'btn ghost small', onclick: () => go('#/c/' + encodeURIComponent(cid)) }, '→ ' + LT('lang.poly.flagCard')))),
-    compareTable(cid), polyConceptStrip(cid));
+/** The ports of this group's screens (the legacy adapter, src/adapters/lang-legacy/polyprod.ts). */
+const polyPort = () => window.NoemaShell?.area5?.now()?.langPorts().polyprod || null;
+/** A screen element of this group made by an older view: this group's port and the course's (the words). */
+function polyEl(tag, props = {}) {
+  const e = document.createElement(tag);
+  Object.assign(e, { port: polyPort(), course: coursePort(), ...props });
+  return e;
 }
 
-/* ---------- 🏋️ polyglot drills (#/poly/<type>/<function or frame>) ---------- */
-VIEWS.poly = (v, r) => {
-  const type = r.arg, langs = cmpLangs(), label = (POLY_DRILLS().find(x => x[0] === type) || [type, type])[1];
-  if (!N.POLY_TYPES.includes(type)) return VIEWS.cmp(v, { name: 'cmp' });
-  const k = Object.fromEntries(langs.map(c => [c, N.known(UI.C, UI.L, c)]));
-  const opts = { langs, k, knows: knowsL(), max: 8 };
-  if (r.arg2 && UI.C.functions[r.arg2]) opts.fn = r.arg2;
-  if (r.arg2 && UI.C.frames[r.arg2]) opts.frame = r.arg2;
-  const items = langs.length >= 2 || type === 'cognate_bridge' ? N.polyItems(UI.C, UI.L, type, opts) : [];
-  if (!items.length) {
-    v.append(h('div', { class: 'lx-back' }, h('button', { class: 'btn ghost small', onclick: () => go('#/cmp') }, arrowBack() + ' ' + LT('lang.view.cmp'))), h('h1', {}, label),
-      h('p', { class: 'lx-note lx-polyempty' }, LT(langs.length < 2 ? 'lang.poly.needsTwoDrill' : 'lang.poly.nothingYet')));
-    return;
-  }
-  runPoly(v, items, { title: label + (opts.fn ? ' · ' + UI.C.functions[opts.fn].title : opts.frame ? ' · ' + (UI.C.frames[opts.frame].meaning || opts.frame) : ''), back: opts.fn ? '#/cmp/fn/' + encodeURIComponent(opts.fn) : opts.frame ? '#/cmp/frame/' + encodeURIComponent(opts.frame) : '#/cmp' });
-};
-/** A short run of polyglot items: one after the other, a result at the end. */
-function runPoly(v, items, { title, back }) {
-  metNew.clear();
-  const bar = h('div', { class: 'lx-progress' }, h('i')), stage = h('div', { class: 'lx-stage' });
-  v.classList.add('lx-session', 'lx-polyrun');
-  v.append(h('div', { class: 'row' }, h('button', { class: 'btn ghost small', onclick: () => { save(true); go(back); } }, '✕ ' + LT('lang.sess.stop')), h('b', { class: 'tiny' }, title), bar), stage);
-  let i = 0, right = 0; const day = today();
-  const next = () => {
-    bar.firstChild.style.width = Math.round(i / items.length * 100) + '%';
-    if (i >= items.length) return finish();
-    const it = items[i++]; stage.innerHTML = ''; UI.current = it;   // what is on screen (tests, the tutor)
-    const ex = exItem(it, ok => {
-      if (ok) right++;
-      if (it.fn && LX(it.lang)?.grammar[it.fn]) N.practiceFunction(UI.C, UI.L, it.lang, it.fn, ok ? 1 : 0, 1, day);
-      save();
-      const b = h('button', { class: 'btn primary lx-next' }, LT('lang.drill.next') + ' ' + arrowOn()); b.onclick = next; stage.append(h('div', { class: 'row lx-nextrow' }, b)); setTimeout(() => b.focus(), 30);
-    });
-    Object.assign(ex.dataset, { kind: it.kind, lang: it.lang, type: it.type });
-    stage.append(h('div', { class: 'tiny lx-which' }, (it.langs || it.options || [it.from, it.lang]).filter(Boolean).filter((c, j, a) => UI.C.lang[c] && a.indexOf(c) === j).map(c => info(c).flag).join(' ')), ex);
-  };
-  const finish = () => {
-    save(true); bar.firstChild.style.width = '100%'; stage.innerHTML = '';
-    stage.append(h('div', { class: 'lx-result lx-polydone' }, h('h2', {}, '✅ ' + LT('lang.deep.score', { right, n: items.length })), newWordsList(),
-      h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => render() }, '↻ ' + LT('lang.drill.again')), h('button', { class: 'btn', onclick: () => go(back) }, LT('lang.card.back')))));
-  };
-  document.onkeydown = e => {
-    if (!$('.lx-polyrun')) { document.onkeydown = null; return; }
-    if (/^[1-9]$/.test(e.key) && !/input/i.test(document.activeElement?.tagName)) { const b = [...stage.querySelectorAll('.lx-opts:not([data-done]) .lx-opt')][+e.key - 1]; b?.click(); }
-  };
-  next();
-}
-
-window.NoemaLangUI.poly = { runSession, runPoly, todayLangs, polyWordExtras, cmpLangs };
+window.NoemaLangUI.poly = { runSession, todayLangs, polyWordExtras, cmpLangs };

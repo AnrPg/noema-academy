@@ -18,7 +18,8 @@ import {
   type PartOptions,
 } from '../ui/screens/languages-activities.ts';
 import { languagesPort, type CoreForScreens } from './lang-activities-ports.ts';
-import { legacyLangPortsOf } from '../adapters/lang-legacy/index.ts';
+import { legacyLangPortsOf, legacyRuntime } from '../adapters/lang-legacy/index.ts';
+import { claudePageOf, legacyNewCourse } from '../adapters/lang-legacy/claude.ts';
 import type { CourseRoute, LangScreenPorts } from '../ports/lang-screens/views.ts';
 import { mountCourseView } from '../ui/screens/languages/course-views.ts';
 
@@ -95,6 +96,7 @@ export function langActivities(o: LangActivitiesOptions = {}): ScreensApi {
       if (!svc) throw new Error('this build has no NoemaCore.languages');
       return languagesPort(svc, ctx, win);
     },
+    newCourse: () => legacyNewCourse(legacyRuntime(win), ctx.account?.id ?? '', claudePageOf(win)), // the course runtime's languages and the course jobs
   });
   return {
     has: hash => AREA5_ROUTES.match(hash) !== null,

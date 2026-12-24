@@ -33,6 +33,7 @@ import type { CharacterInfo, SettingsData } from '../ui/screens/shell/settings.t
 import type { TodayData, TodayModel } from '../ui/screens/shell/today.ts';
 import type { NoemaCoreBridge } from './bridge.ts';
 import { registerAuthorPage } from './shell/author-page.ts';
+import { registerLanguages } from './shell/languages.ts';
 import { registerWorkshopPage, type WorkshopDoor } from './shell/workshop-page.ts';
 import { forgetAccountTools, toolTasksOn, toolsPage } from './shell/tools-page.ts';
 import { createCore, sha256, type NoemaCoreObject } from './shell/core.ts';
@@ -938,6 +939,8 @@ export function createApp(win: Window = window): App {
   );
   // #/inst: the institutions area when the site switches it on (docs/adr/054; its code loads on the first visit: build/inst.js)
   instDoor(win, uiScript, shell);
+  // the Languages tab, a language course inside the frame, its part of the start and of Today (was engine/app/languages.js)
+  registerLanguages(shell, N);
   // the 5-minute try's bar, above the top bar
   const bar = document.createElement('noema-preview-bar');
   shell.preview.append(bar);

@@ -1,0 +1,16 @@
+/* The words' screens (src/ui/screens/languages/lang-words.ts, lang-card.ts, lang-vocab.ts, lang-deep.ts, lang-peculiar.ts): a page adds
+   no box of its own, its markup sits in the view as the old views' did; a deepening item is its own .lx-ex box. */
+noema-lang-node,
+noema-lang-concept,
+noema-lang-wordpage,
+noema-lang-field,
+noema-lang-recall,
+noema-lang-settings,
+noema-lang-native,
+noema-lang-deep,
+noema-lang-peculiar {
+  display: contents;
+}
+noema-lang-deep-item {
+  display: block;
+}
