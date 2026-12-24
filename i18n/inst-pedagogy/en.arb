@@ -103,5 +103,401 @@
   "inst.pedagogy.prediction.private": "Only you see your predictions. They are never a grade.",
   "@inst.pedagogy.prediction.private": {
     "description": "Note under a teacher’s predictions."
+  },
+  "inst.pedagogy.cat.home.title": "Pedagogy catalogue",
+  "@inst.pedagogy.cat.home.title": {
+    "description": "Title of the pedagogy catalogue’s home."
+  },
+  "inst.pedagogy.cat.home.release": "Release {version} · {n, plural, one {# term} other {# terms}}",
+  "@inst.pedagogy.cat.home.release": {
+    "description": "The release and its number of terms."
+  },
+  "inst.pedagogy.cat.home.releaseTip": "A release never changes. A correction you propose comes in a new release once a person approves it.",
+  "@inst.pedagogy.cat.home.releaseTip": {
+    "description": "ⓘ about what a release is."
+  },
+  "inst.pedagogy.cat.terms": "{n, plural, =0 {No terms} one {# term} other {# terms}}",
+  "@inst.pedagogy.cat.terms": {
+    "description": "How many terms (an axis, a list)."
+  },
+  "inst.pedagogy.cat.family.foundations": "Foundations",
+  "@inst.pedagogy.cat.family.foundations": {
+    "description": "Family of axes 1."
+  },
+  "inst.pedagogy.cat.family.design": "Stance and design",
+  "@inst.pedagogy.cat.family.design": {
+    "description": "Family of axes 2."
+  },
+  "inst.pedagogy.cat.family.teacher": "Teacher moves",
+  "@inst.pedagogy.cat.family.teacher": {
+    "description": "Family of axes 3."
+  },
+  "inst.pedagogy.cat.family.learner": "The learner side",
+  "@inst.pedagogy.cat.family.learner": {
+    "description": "Family of axes 4."
+  },
+  "inst.pedagogy.cat.myth": "Myth",
+  "@inst.pedagogy.cat.myth": {
+    "description": "Pill of a term on the myth axis."
+  },
+  "inst.pedagogy.cat.ev.strong": "Strong evidence",
+  "@inst.pedagogy.cat.ev.strong": {
+    "description": "Evidence pill."
+  },
+  "inst.pedagogy.cat.ev.moderate": "Moderate evidence",
+  "@inst.pedagogy.cat.ev.moderate": {
+    "description": "Evidence pill."
+  },
+  "inst.pedagogy.cat.ev.weak": "Weak evidence",
+  "@inst.pedagogy.cat.ev.weak": {
+    "description": "Evidence pill."
+  },
+  "inst.pedagogy.cat.ev.refuted": "Refuted",
+  "@inst.pedagogy.cat.ev.refuted": {
+    "description": "Evidence pill."
+  },
+  "inst.pedagogy.cat.ev.none": "Evidence not rated",
+  "@inst.pedagogy.cat.ev.none": {
+    "description": "Evidence pill when none is rated."
+  },
+  "inst.pedagogy.cat.axis.title": "Axis",
+  "@inst.pedagogy.cat.axis.title": {
+    "description": "Crumb of one axis."
+  },
+  "inst.pedagogy.cat.axis.all": "All",
+  "@inst.pedagogy.cat.axis.all": {
+    "description": "Chip: every term of the axis."
+  },
+  "inst.pedagogy.cat.axis.needs": "Needs item data",
+  "@inst.pedagogy.cat.axis.needs": {
+    "description": "Chip: the terms that need data from every item."
+  },
+  "inst.pedagogy.cat.axis.filter": "Show terms",
+  "@inst.pedagogy.cat.axis.filter": {
+    "description": "Label of the chips’ group."
+  },
+  "inst.pedagogy.cat.term.title": "Term",
+  "@inst.pedagogy.cat.term.title": {
+    "description": "Crumb of one term."
+  },
+  "inst.pedagogy.cat.term.more": "More about this term",
+  "@inst.pedagogy.cat.term.more": {
+    "description": "Label of the term’s ⋮ menu."
+  },
+  "inst.pedagogy.cat.term.copy": "Copy link",
+  "@inst.pedagogy.cat.term.copy": {
+    "description": "Menu entry: copy the term’s link."
+  },
+  "inst.pedagogy.cat.term.copied": "Link copied",
+  "@inst.pedagogy.cat.term.copied": {
+    "description": "Toast after copying."
+  },
+  "inst.pedagogy.cat.term.copyFailed": "The link could not be copied",
+  "@inst.pedagogy.cat.term.copyFailed": {
+    "description": "Toast when copying failed."
+  },
+  "inst.pedagogy.cat.term.tab.summary": "Summary",
+  "@inst.pedagogy.cat.term.tab.summary": {
+    "description": "Tab."
+  },
+  "inst.pedagogy.cat.term.tab.needs": "Needs",
+  "@inst.pedagogy.cat.term.tab.needs": {
+    "description": "Tab: what the term needs from every item."
+  },
+  "inst.pedagogy.cat.term.tab.used": "Used by",
+  "@inst.pedagogy.cat.term.tab.used": {
+    "description": "Tab: the templates that use the term."
+  },
+  "inst.pedagogy.cat.term.tab.names": "Names",
+  "@inst.pedagogy.cat.term.tab.names": {
+    "description": "Tab: names and aliases."
+  },
+  "inst.pedagogy.cat.term.noSummary": "No summary yet.",
+  "@inst.pedagogy.cat.term.noSummary": {
+    "description": "A term without a summary."
+  },
+  "inst.pedagogy.cat.term.evidence": "Evidence",
+  "@inst.pedagogy.cat.term.evidence": {
+    "description": "Row label."
+  },
+  "inst.pedagogy.cat.term.field": "Field",
+  "@inst.pedagogy.cat.term.field": {
+    "description": "Row label: the field of teaching."
+  },
+  "inst.pedagogy.cat.term.app": "In the app",
+  "@inst.pedagogy.cat.term.app": {
+    "description": "Row label: what the term makes the app do."
+  },
+  "inst.pedagogy.cat.term.aliases": "Also known as",
+  "@inst.pedagogy.cat.term.aliases": {
+    "description": "Heading of the aliases."
+  },
+  "inst.pedagogy.cat.term.noAliases": "No other names.",
+  "@inst.pedagogy.cat.term.noAliases": {
+    "description": "A term without aliases."
+  },
+  "inst.pedagogy.cat.need.none": "It asks nothing of the items.",
+  "@inst.pedagogy.cat.need.none": {
+    "description": "A term that needs nothing from items."
+  },
+  "inst.pedagogy.cat.need.required": "Required",
+  "@inst.pedagogy.cat.need.required": {
+    "description": "Pill."
+  },
+  "inst.pedagogy.cat.need.optional": "Optional",
+  "@inst.pedagogy.cat.need.optional": {
+    "description": "Pill."
+  },
+  "inst.pedagogy.cat.need.every_item": "On every item",
+  "@inst.pedagogy.cat.need.every_item": {
+    "description": "Coverage rule every_item."
+  },
+  "inst.pedagogy.cat.need.each_value": "{n, plural, one {Each value on at least one item} other {Each value on at least # items}}",
+  "@inst.pedagogy.cat.need.each_value": {
+    "description": "Coverage rule each_value."
+  },
+  "inst.pedagogy.cat.need.any_item": "{n, plural, one {On at least one item} other {On at least # items}}",
+  "@inst.pedagogy.cat.need.any_item": {
+    "description": "Coverage rule any_item."
+  },
+  "inst.pedagogy.cat.need.lead": "The terms a plan picks make the items’ fields.",
+  "@inst.pedagogy.cat.need.lead": {
+    "description": "Under the dimensions."
+  },
+  "inst.pedagogy.cat.need.tip": "A lesson plan that uses this term checks that its items carry these values (the plan’s dimension check). Difficulty is never one of them: the app measures it.",
+  "@inst.pedagogy.cat.need.tip": {
+    "description": "ⓘ about item dimensions."
+  },
+  "inst.pedagogy.cat.used.none": "No template locks or restricts it: you choose it in a plan.",
+  "@inst.pedagogy.cat.used.none": {
+    "description": "No template uses the term."
+  },
+  "inst.pedagogy.cat.used.locked": "Locked",
+  "@inst.pedagogy.cat.used.locked": {
+    "description": "Pill: the template locks the term."
+  },
+  "inst.pedagogy.cat.used.restricted": "One of a few",
+  "@inst.pedagogy.cat.used.restricted": {
+    "description": "Pill: the template offers it among a few."
+  },
+  "inst.pedagogy.cat.fix.open": "Suggest a correction",
+  "@inst.pedagogy.cat.fix.open": {
+    "description": "Fold and menu entry: suggest a correction."
+  },
+  "inst.pedagogy.cat.fix.what": "What to correct",
+  "@inst.pedagogy.cat.fix.what": {
+    "description": "Field label."
+  },
+  "inst.pedagogy.cat.fix.lang": "Language",
+  "@inst.pedagogy.cat.fix.lang": {
+    "description": "Field label: the language of the text."
+  },
+  "inst.pedagogy.cat.fix.text": "Your text",
+  "@inst.pedagogy.cat.fix.text": {
+    "description": "Field label: the proposed text."
+  },
+  "inst.pedagogy.cat.fix.why": "Why",
+  "@inst.pedagogy.cat.fix.why": {
+    "description": "Field label: the reason."
+  },
+  "inst.pedagogy.cat.fix.whyHint": "A source helps",
+  "@inst.pedagogy.cat.fix.whyHint": {
+    "description": "Placeholder of the reason."
+  },
+  "inst.pedagogy.cat.fix.whyTip": "At most 20 open proposals each. Nothing changes until a person approves it into a new release.",
+  "@inst.pedagogy.cat.fix.whyTip": {
+    "description": "ⓘ of the reason."
+  },
+  "inst.pedagogy.cat.fix.send": "Propose",
+  "@inst.pedagogy.cat.fix.send": {
+    "description": "Button."
+  },
+  "inst.pedagogy.cat.fix.sending": "Sending…",
+  "@inst.pedagogy.cat.fix.sending": {
+    "description": "Button while sending."
+  },
+  "inst.pedagogy.cat.fix.sent": "Proposal sent. It changes nothing until a person approves it.",
+  "@inst.pedagogy.cat.fix.sent": {
+    "description": "Toast after proposing."
+  },
+  "inst.pedagogy.cat.fix.needText": "Write the text you propose.",
+  "@inst.pedagogy.cat.fix.needText": {
+    "description": "Error: no new text."
+  },
+  "inst.pedagogy.cat.fix.needWhy": "Say why.",
+  "@inst.pedagogy.cat.fix.needWhy": {
+    "description": "Error: no reason."
+  },
+  "inst.pedagogy.cat.fix.maxOpen": "You have 20 open proposals. Wait until some are decided.",
+  "@inst.pedagogy.cat.fix.maxOpen": {
+    "description": "Error: 20 open proposals already."
+  },
+  "inst.pedagogy.cat.fix.field.summary": "Summary",
+  "@inst.pedagogy.cat.fix.field.summary": {
+    "description": "A field to correct."
+  },
+  "inst.pedagogy.cat.fix.field.name": "Name",
+  "@inst.pedagogy.cat.fix.field.name": {
+    "description": "A field to correct."
+  },
+  "inst.pedagogy.cat.fix.field.aliases": "Other names",
+  "@inst.pedagogy.cat.fix.field.aliases": {
+    "description": "A field to correct."
+  },
+  "inst.pedagogy.cat.fix.field.axis": "Axis",
+  "@inst.pedagogy.cat.fix.field.axis": {
+    "description": "A field to correct."
+  },
+  "inst.pedagogy.cat.fix.field.sub_axis": "Sub-axis",
+  "@inst.pedagogy.cat.fix.field.sub_axis": {
+    "description": "A field to correct."
+  },
+  "inst.pedagogy.cat.fix.field.field": "Field of teaching",
+  "@inst.pedagogy.cat.fix.field.field": {
+    "description": "A field to correct."
+  },
+  "inst.pedagogy.cat.fix.field.evidence": "Evidence",
+  "@inst.pedagogy.cat.fix.field.evidence": {
+    "description": "A field to correct."
+  },
+  "inst.pedagogy.cat.fix.field.item_dimensions": "Needs from items",
+  "@inst.pedagogy.cat.fix.field.item_dimensions": {
+    "description": "A field to correct."
+  },
+  "inst.pedagogy.cat.fix.field.question": "Question",
+  "@inst.pedagogy.cat.fix.field.question": {
+    "description": "A field to correct (an axis)."
+  },
+  "inst.pedagogy.cat.fix.field.rules": "Rules",
+  "@inst.pedagogy.cat.fix.field.rules": {
+    "description": "A field to correct (a template)."
+  },
+  "inst.pedagogy.cat.fix.field.values": "Values",
+  "@inst.pedagogy.cat.fix.field.values": {
+    "description": "A field to correct (a dimension)."
+  },
+  "inst.pedagogy.cat.fix.field.other": "Something else",
+  "@inst.pedagogy.cat.fix.field.other": {
+    "description": "A field to correct."
+  },
+  "inst.pedagogy.cat.mine.title": "My proposals",
+  "@inst.pedagogy.cat.mine.title": {
+    "description": "Fold of the person’s proposals."
+  },
+  "inst.pedagogy.cat.mine.titleN": "My proposals · {n}",
+  "@inst.pedagogy.cat.mine.titleN": {
+    "description": "Fold of the person’s proposals with their count."
+  },
+  "inst.pedagogy.cat.mine.none": "You have proposed nothing yet.",
+  "@inst.pedagogy.cat.mine.none": {
+    "description": "No proposals yet."
+  },
+  "inst.pedagogy.cat.mine.proposed": "Proposed",
+  "@inst.pedagogy.cat.mine.proposed": {
+    "description": "Status pill."
+  },
+  "inst.pedagogy.cat.mine.approved": "Approved · {version}",
+  "@inst.pedagogy.cat.mine.approved": {
+    "description": "Status pill with the release."
+  },
+  "inst.pedagogy.cat.mine.rejected": "Not taken",
+  "@inst.pedagogy.cat.mine.rejected": {
+    "description": "Status pill."
+  },
+  "inst.pedagogy.cat.mine.entry": "An entry of the catalogue",
+  "@inst.pedagogy.cat.mine.entry": {
+    "description": "A proposal about an entry whose name cannot be read."
+  },
+  "inst.pedagogy.cat.search.open": "Search",
+  "@inst.pedagogy.cat.search.open": {
+    "description": "Button on the home: open search."
+  },
+  "inst.pedagogy.cat.search.title": "Search the catalogue",
+  "@inst.pedagogy.cat.search.title": {
+    "description": "Title of the search."
+  },
+  "inst.pedagogy.cat.search.label": "Name or other name, in any language",
+  "@inst.pedagogy.cat.search.label": {
+    "description": "Label of the box."
+  },
+  "inst.pedagogy.cat.search.hint": "Try: Bloom, SRS, POE",
+  "@inst.pedagogy.cat.search.hint": {
+    "description": "Placeholder of the box."
+  },
+  "inst.pedagogy.cat.search.suggestions": "Best matches",
+  "@inst.pedagogy.cat.search.suggestions": {
+    "description": "Label of the suggestions list."
+  },
+  "inst.pedagogy.cat.search.noSuggestion": "No term matches yet",
+  "@inst.pedagogy.cat.search.noSuggestion": {
+    "description": "No suggestion for the words typed."
+  },
+  "inst.pedagogy.cat.search.all": "Show all",
+  "@inst.pedagogy.cat.search.all": {
+    "description": "Button: every result."
+  },
+  "inst.pedagogy.cat.search.recent": "Recent:",
+  "@inst.pedagogy.cat.search.recent": {
+    "description": "Before the terms opened lately."
+  },
+  "inst.pedagogy.cat.search.matches": "{n, plural, =0 {No matches} one {# match} other {# matches}}",
+  "@inst.pedagogy.cat.search.matches": {
+    "description": "Number of results."
+  },
+  "inst.pedagogy.cat.search.firstOf": "{total, plural, one {The first {n} of # match: narrow it with words or filters} other {The first {n} of # matches: narrow it with words or filters}}",
+  "@inst.pedagogy.cat.search.firstOf": {
+    "description": "Number of results when cut."
+  },
+  "inst.pedagogy.cat.search.none": "Nothing found. Try other words or fewer filters.",
+  "@inst.pedagogy.cat.search.none": {
+    "description": "No result."
+  },
+  "inst.pedagogy.cat.filter.title": "Filters",
+  "@inst.pedagogy.cat.filter.title": {
+    "description": "Fold of the filters."
+  },
+  "inst.pedagogy.cat.filter.titleN": "Filters · {n}",
+  "@inst.pedagogy.cat.filter.titleN": {
+    "description": "Fold of the filters with how many are on."
+  },
+  "inst.pedagogy.cat.filter.family": "Family",
+  "@inst.pedagogy.cat.filter.family": {
+    "description": "Filter label."
+  },
+  "inst.pedagogy.cat.filter.anyFamily": "Any family",
+  "@inst.pedagogy.cat.filter.anyFamily": {
+    "description": "Filter: none."
+  },
+  "inst.pedagogy.cat.filter.axis": "Axis",
+  "@inst.pedagogy.cat.filter.axis": {
+    "description": "Filter label."
+  },
+  "inst.pedagogy.cat.filter.anyAxis": "Any axis",
+  "@inst.pedagogy.cat.filter.anyAxis": {
+    "description": "Filter: none."
+  },
+  "inst.pedagogy.cat.filter.evidence": "Evidence",
+  "@inst.pedagogy.cat.filter.evidence": {
+    "description": "Filter label."
+  },
+  "inst.pedagogy.cat.filter.anyEvidence": "Any evidence",
+  "@inst.pedagogy.cat.filter.anyEvidence": {
+    "description": "Filter: none."
+  },
+  "inst.pedagogy.cat.filter.field": "Field of teaching",
+  "@inst.pedagogy.cat.filter.field": {
+    "description": "Filter label."
+  },
+  "inst.pedagogy.cat.filter.anyField": "Any field",
+  "@inst.pedagogy.cat.filter.anyField": {
+    "description": "Filter: none."
+  },
+  "inst.pedagogy.cat.filter.clear": "Clear filters",
+  "@inst.pedagogy.cat.filter.clear": {
+    "description": "Button: clear the filters."
+  },
+  "inst.pedagogy.cat.tile": "{n, plural, one {Catalogue term} other {Catalogue terms}}",
+  "@inst.pedagogy.cat.tile": {
+    "description": "The catalogue’s tile on the Teaching page, under its number of terms."
   }
 }

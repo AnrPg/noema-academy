@@ -191,6 +191,21 @@ function snapshot() {
   ok((await search('Таксономия Блума')).includes('revised-bloom-taxonomy'), 'search: Russian');
   ok((await search('conflict', { axis: 'instructional-strategy' }))[0] === 'cognitive-conflict', 'search: on one axis');
   ok((await search('zzzqqq')).length === 0, 'search: nothing for nonsense');
+  // the catalogue's home and the search's filters (UI-3): the axes with their counts, and a search by filters alone
+  const home = await bus.call('pedagogy.list_axes', {}, person('t'));
+  ok(
+    home.ok && home.value.data.axes.length === 20 && home.value.data.axes.reduce((s, a) => s + a.terms, 0) === release.terms.length && home.value.data.fields.length === release.fields.length,
+    'pedagogy.list_axes: the 20 axes, their terms adding up to the release’s, and its fields',
+  );
+  ok(axis.ok && axis.value.data.terms.every(t => typeof t.needs === 'number') && axis.value.data.terms.some(t => t.line?.en && t.line.en.length <= 200), 'pedagogy.get_axis: each term with its line and what it needs from items');
+  const filtered = await bus.call('pedagogy.search_terms', { family: 'teacher', evidence: 'strong', limit: 50 }, person('t'));
+  const famOf = id => release.axes.find(a => a.id === release.terms.find(t => t.id === id)?.axis)?.family;
+  ok(
+    filtered.ok && filtered.value.data.total > 0 && filtered.value.data.hits.every(h => famOf(h.term.id) === 'teacher' && h.term.evidence === 'strong'),
+    `search by filters alone: ${filtered.ok ? filtered.value.data.total : code(filtered)} teacher moves with strong evidence`,
+  );
+  const unrated = await bus.call('pedagogy.search_terms', { q: 'retrieval', evidence: 'unrated' }, person('t'));
+  ok(unrated.ok && unrated.value.data.hits.every(h => h.term.evidence === undefined), 'search: evidence not rated');
 
   // 5. a correction: proposed, announced with ids only, nothing changes until it is approved into a new release
   const before = JSON.stringify((await bus.call('pedagogy.get_term', { term: 'cognitive-conflict' }, person('t'))).value.data.term);

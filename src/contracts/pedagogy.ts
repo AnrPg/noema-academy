@@ -76,6 +76,8 @@ export const OBJECTIVE_TAXONOMY = 'objective-taxonomy';
 
 export const EVIDENCE_LEVELS = ['strong', 'moderate', 'weak', 'refuted'] as const;
 export type Evidence = (typeof EVIDENCE_LEVELS)[number];
+/** a search filter's value for a term whose evidence is not rated */
+export const UNRATED = 'unrated';
 
 export const ACTIVITY_KINDS = ['task', 'exercise'] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];

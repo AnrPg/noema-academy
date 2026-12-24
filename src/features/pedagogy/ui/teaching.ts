@@ -5,4 +5,14 @@
  */
 import type { TeachingTile } from '../../../ui/screens/inst/teaching.ts';
 
-export const CATALOG_TILES: readonly TeachingTile[] = [];
+export const CATALOG_TILES: readonly TeachingTile[] = [
+  {
+    id: 'catalog.home',
+    screen: 'catalog.home',
+    label: 'inst.pedagogy.cat.tile',
+    icon: 'book',
+    order: 20,
+    always: true,
+    count: async ctx => (await ctx.ops.pedagogyListAxes({})).counts.terms,
+  },
+];

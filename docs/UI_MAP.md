@@ -325,3 +325,14 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 | Result | Each condition ✓/✗ with “found … · want …” (the API call in ⓘ), the score bar (the sum in its tooltip), a dot per attempt, **Check again** |
 
 `tests/tool_tasks.js` checks it at 320 px and on desktop.
+
+### Pedagogy catalogue (`#/inst/teaching/catalog…`, every member; docs/adr/055)
+Opened from its tile on the Teaching page (under More); no nav entry of its own.
+| Screen | What it does |
+|---|---|
+| **Catalogue** (`teaching/catalog`) | The release and its number of terms (ⓘ: a release never changes); a heading per family of axes, each axis a row with its number, name and terms; Search |
+| **Axis** (`teaching/catalog/axis/<axis>`) | Its question (summary in ⓘ); chips All · each sub-axis · Needs item data; each term a card with its evidence and the first sentence of its summary |
+| **Term** (`teaching/catalog/term/<term>`) | Its axis, sub-axis and evidence; tabs Summary · Needs · Used by · Names (`?tab=`); ⋮ Suggest a correction, Copy link; Suggest a correction folds open below (`?fix=1`: what, language, your text, why) and My proposals lists each with where it stands |
+| **Search** (`teaching/catalog/search`) | One box with the best matches as you type (↑ ↓ Enter), Show all (or Enter) grouped by axis with the count, the terms opened lately on this tab; Filters fold below: family, axis, evidence (or not rated), field — alone they list every term they let through |
+
+`tests/inst_catalog.js` is this area's gate (320 and 1280 px, axe, the main actions, five languages).

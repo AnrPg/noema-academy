@@ -28,6 +28,7 @@ import {
   RELEASE_FORMAT,
   RELEASE_VERSION_PATTERN,
   TEMPLATE_FAMILIES,
+  UNRATED,
 } from '../../pedagogy.ts';
 
 const ID = str({ pattern: PEDAGOGY_ID_PATTERN, maxLength: 80 });
@@ -136,6 +137,35 @@ const termBrief = obj(
   { id: ID, axis: AXIS, subAxis: ID, name: NAME, field: FIELD, evidence: EVIDENCE, activityKind: oneOf([...ACTIVITY_KINDS]) },
   ['id', 'axis', 'name', 'field'],
 );
+/** a term on its axis's page: its brief, the first sentence of its summary in each language it has, and how many item dimensions it needs */
+const axisTerm = obj(
+  {
+    id: ID,
+    axis: AXIS,
+    subAxis: ID,
+    name: NAME,
+    field: FIELD,
+    evidence: EVIDENCE,
+    activityKind: oneOf([...ACTIVITY_KINDS]),
+    line: localized(200, []),
+    needs: int({ minimum: 0, maximum: 20 }),
+  },
+  ['id', 'axis', 'name', 'field', 'needs'],
+);
+/** an axis on the catalogue's home: what it is, without its summary, and how many terms it has */
+const axisRow = obj(
+  {
+    id: AXIS,
+    number: int({ minimum: 1, maximum: 20 }),
+    family: oneOf([...AXIS_FAMILIES]),
+    selection: oneOf([...AXIS_SELECTIONS]),
+    name: NAME,
+    question: localized(300),
+    subAxes: arr(subAxis, { maxItems: 20 }),
+    terms: int({ minimum: 0 }),
+  },
+  ['id', 'number', 'family', 'selection', 'name', 'question', 'subAxes', 'terms'],
+);
 const counts = obj(
   { axes: int({ minimum: 0 }), terms: int({ minimum: 0 }), templates: int({ minimum: 0 }), dimensions: int({ minimum: 0 }) },
   ['axes', 'terms', 'templates', 'dimensions'],
@@ -165,6 +195,28 @@ const HASH = '3f1c2a9b8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a';
 
 export const PEDAGOGY_OPERATIONS: readonly OperationDescriptor[] = [
   query({
+    name: 'pedagogy.list_axes',
+    context: 'C17',
+    summary:
+      'The pedagogy catalogue at a glance: the release, its counts, the 20 axes in their order (family, question, sub-axes, how many terms each) and the fields of teaching (in the latest release, or the one named).',
+    description: 'The catalogue’s home and the filters of its search read it; an axis’s terms come with pedagogy.get_axis.',
+    audiences: ['teacher', 'admin', 'learner', 'agent'],
+    input: obj({ release: VERSION }, []),
+    output: obj(
+      { release: releaseRef, counts, axes: arr(axisRow, { minItems: 20, maxItems: 20 }), fields: arr(field, { maxItems: 200 }) },
+      ['release', 'counts', 'axes', 'fields'],
+    ),
+    errors: ['state.not_found'],
+    runs: 'server',
+    examples: [
+      {
+        title: 'The axes of the latest release',
+        audience: 'teacher',
+        input: {},
+      },
+    ],
+  }),
+  query({
     name: 'pedagogy.get_axis',
     context: 'C17',
     summary:
@@ -172,7 +224,7 @@ export const PEDAGOGY_OPERATIONS: readonly OperationDescriptor[] = [
     description: 'The catalogue is reference data, the same for everyone; the objective taxonomies are a sub-axis of the planning model.',
     audiences: ['teacher', 'admin', 'learner', 'agent'],
     input: obj({ axis: AXIS, subAxis: ID, release: VERSION }, ['axis']),
-    output: obj({ release: releaseRef, axis, terms: arr(termBrief) }, ['release', 'axis', 'terms']),
+    output: obj({ release: releaseRef, axis, terms: arr(axisTerm) }, ['release', 'axis', 'terms']),
     errors: ['state.not_found'],
     runs: 'server',
     examples: [
@@ -183,7 +235,18 @@ export const PEDAGOGY_OPERATIONS: readonly OperationDescriptor[] = [
         output: {
           release: { version: '1.0.0', hash: HASH },
           axis: PLANNING,
-          terms: [{ id: BLOOM.id, axis: BLOOM.axis, subAxis: BLOOM.subAxis, name: BLOOM.name, field: 'general', evidence: 'moderate' }],
+          terms: [
+            {
+              id: BLOOM.id,
+              axis: BLOOM.axis,
+              subAxis: BLOOM.subAxis,
+              name: BLOOM.name,
+              field: 'general',
+              evidence: 'moderate',
+              line: en('A shared vocabulary for learning objectives: six thinking processes and four types of knowledge.'),
+              needs: 1,
+            },
+          ],
         },
       },
     ],
@@ -235,22 +298,28 @@ export const PEDAGOGY_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'pedagogy.search_terms',
     context: 'C17',
     summary:
-      'Search the pedagogy catalogue’s terms by name or alias in any language (accents and case ignored), optionally on one axis or for one field of teaching; best first.',
+      'Search the pedagogy catalogue’s terms by name or alias in any language (accents and case ignored), optionally on one axis, in one family of axes, of one evidence (or none rated) or for one field of teaching; best first, with how many matched in all. Without q, every term the filters let through, in the axes’ order.',
     audiences: ['teacher', 'admin', 'learner', 'agent'],
     input: obj(
       {
         q: str({ minLength: 1, maxLength: 120 }),
         axis: AXIS,
+        family: oneOf([...AXIS_FAMILIES]),
+        evidence: oneOf([...EVIDENCE_LEVELS, UNRATED]),
         field: FIELD,
         limit: int({ minimum: 1, maximum: MAX_SEARCH_HITS }),
         release: VERSION,
       },
-      ['q'],
+      [],
     ),
-    output: obj({ release: releaseRef, hits: arr(obj({ term: termBrief, score: int({ minimum: 0, maximum: 100 }) }, ['term', 'score'])) }, [
-      'release',
-      'hits',
-    ]),
+    output: obj(
+      {
+        release: releaseRef,
+        hits: arr(obj({ term: termBrief, score: int({ minimum: 0, maximum: 100 }) }, ['term', 'score'])),
+        total: int({ minimum: 0 }),
+      },
+      ['release', 'hits', 'total'],
+    ),
     errors: ['state.not_found'],
     runs: 'server',
     examples: [
@@ -266,6 +335,7 @@ export const PEDAGOGY_OPERATIONS: readonly OperationDescriptor[] = [
               score: 40,
             },
           ],
+          total: 1,
         },
       },
     ],

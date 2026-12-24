@@ -73,12 +73,18 @@ A review screen for operators is still open.
 
 | Operation | Who | What |
 | --- | --- | --- |
+| `pedagogy.list_axes` | signed in | the release, its counts, the 20 axes with how many terms each, the fields of teaching |
 | `pedagogy.get_axis` | signed in | an axis, its sub-axes and its terms (optionally one sub-axis) |
 | `pedagogy.get_term` | signed in | a term, the dimensions it needs, its binding, the templates that use it |
 | `pedagogy.search_terms` | signed in | terms by name or alias in any language; by axis or field |
 | `pedagogy.propose_correction` | signed in | a proposal; emits `CorrectionProposed` (ids only) |
 | `pedagogy.list_my_corrections` | signed in | the person's own proposals, newest first, with where each stands |
 | `pedagogy.import_release` | platform operator | a release; emits `PedagogyCatalogReleased` once |
+
+`pedagogy.search_terms` also filters by family of axes and by evidence (`unrated`: none rated), answers how many terms
+matched in all (`total`), and without `q` lists every term the filters let through, in the axes' order; `pedagogy.get_axis`
+gives each term the first sentence of its summary (`line`) and how many item dimensions it needs (`needs`), for the
+catalogue's screens (docs/adr/055, UI-3).
 
 The gate is `tests/pedagogy_import.js`.
 

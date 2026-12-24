@@ -4,5 +4,14 @@
  * "catalog" opens. The screens' entries (path, roles, parent) are in ./inst.ts, which build/inst.js carries.
  */
 import type { InstElements } from '../../../ui/screens/inst/registry.ts';
+import { CatalogAxis } from './inst-axis.ts';
+import { CatalogHome } from './inst-home.ts';
+import { CatalogSearch } from './inst-search.ts';
+import { CatalogTerm } from './inst-term.ts';
 
-export const CATALOG_ELEMENTS: InstElements = {};
+export const CATALOG_ELEMENTS: InstElements = {
+  'noema-inst-catalog-home': CatalogHome,
+  'noema-inst-catalog-search': CatalogSearch,
+  'noema-inst-catalog-axis': CatalogAxis,
+  'noema-inst-catalog-term': CatalogTerm,
+};

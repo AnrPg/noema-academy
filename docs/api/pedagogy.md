@@ -894,13 +894,50 @@ Output:
               "task",
               "exercise"
             ]
+          },
+          "line": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "el": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "ru": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "de": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "fr": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "additionalProperties": false
+          },
+          "needs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
           }
         },
         "required": [
           "id",
           "axis",
           "name",
-          "field"
+          "field",
+          "needs"
         ],
         "additionalProperties": false
       }
@@ -2697,6 +2734,388 @@ Example (service): A release with one term
 {"release":{"format":"noema.pedagogy-catalog/1","version":"1.0.0","source":"example","fields":[{"id":"general","name":{"en":"General"}}],"axes":[{"id":"planning-model","number":7,"family":"design","selection":"required","name":{"en":"Planning model"},"question":{"en":"How do I plan goals, activities and assessment?"},"subAxes":[{"id":"objective-taxonomy","name":{"en":"Objective taxonomy"}}]}],"dimensions":[],"terms":[],"templates":[],"bindings":[]}}
 ```
 
+## `pedagogy.list_axes`
+
+The pedagogy catalogue at a glance: the release, its counts, the 20 axes in their order (family, question, sub-axes, how many terms each) and the fields of teaching (in the latest release, or the one named).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C17 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/pedagogy/list-axes` |
+| MCP | — |
+| Scopes | `pedagogy:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "release": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "release": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+        },
+        "hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "version",
+        "hash"
+      ],
+      "additionalProperties": false
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "axes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "terms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "templates": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dimensions": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "axes",
+        "terms",
+        "templates",
+        "dimensions"
+      ],
+      "additionalProperties": false
+    },
+    "axes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "enum": [
+              "learning-theory",
+              "subject-theory",
+              "principle",
+              "learner-factor",
+              "myth",
+              "approach",
+              "planning-model",
+              "reference-framework",
+              "syllabus-type",
+              "lesson-framework",
+              "delivery-mode",
+              "teacher-role",
+              "instructional-strategy",
+              "technique",
+              "assessment-type",
+              "activity-type",
+              "interaction-pattern",
+              "learner-strategy",
+              "engagement-element",
+              "material-type"
+            ]
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "family": {
+            "enum": [
+              "foundations",
+              "design",
+              "teacher",
+              "learner"
+            ]
+          },
+          "selection": {
+            "enum": [
+              "required",
+              "derived",
+              "never"
+            ]
+          },
+          "name": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "el": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "ru": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "de": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "fr": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "question": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "el": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "ru": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "de": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "fr": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "subAxes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                  "maxLength": 80
+                },
+                "name": {
+                  "type": "object",
+                  "properties": {
+                    "en": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "el": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "ru": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "de": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "fr": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  },
+                  "required": [
+                    "en"
+                  ],
+                  "additionalProperties": false
+                },
+                "question": {
+                  "type": "object",
+                  "properties": {
+                    "en": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "el": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "ru": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "de": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "fr": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    }
+                  },
+                  "required": [
+                    "en"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "terms": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "family",
+          "selection",
+          "name",
+          "question",
+          "subAxes",
+          "terms"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 20,
+      "maxItems": 20
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$",
+            "maxLength": 120
+          },
+          "parent": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$",
+            "maxLength": 120
+          },
+          "name": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "el": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "ru": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "de": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "fr": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    }
+  },
+  "required": [
+    "release",
+    "counts",
+    "axes",
+    "fields"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): The axes of the latest release
+
+```json
+{}
+```
+
 ## `pedagogy.list_bindings`
 
 The bindings a tenant runs on: what each term of the pedagogy catalogue makes the app do (rule codes), its priority (lower first) and coverage. Without policy, the tenant’s draft: the defaults of «noema self-study» with the tenant’s own bindings over them (origin); with policy, a published one. Also lists the tenant’s published policies.
@@ -3968,7 +4387,7 @@ Example (admin): Learning styles: a myth, refused
 
 ## `pedagogy.search_terms`
 
-Search the pedagogy catalogue’s terms by name or alias in any language (accents and case ignored), optionally on one axis or for one field of teaching; best first.
+Search the pedagogy catalogue’s terms by name or alias in any language (accents and case ignored), optionally on one axis, in one family of axes, of one evidence (or none rated) or for one field of teaching; best first, with how many matched in all. Without q, every term the filters let through, in the axes’ order.
 
 | | |
 |---|---|
@@ -4017,6 +4436,23 @@ Input:
         "material-type"
       ]
     },
+    "family": {
+      "enum": [
+        "foundations",
+        "design",
+        "teacher",
+        "learner"
+      ]
+    },
+    "evidence": {
+      "enum": [
+        "strong",
+        "moderate",
+        "weak",
+        "refuted",
+        "unrated"
+      ]
+    },
     "field": {
       "type": "string",
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$",
@@ -4032,9 +4468,6 @@ Input:
       "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
     }
   },
-  "required": [
-    "q"
-  ],
   "additionalProperties": false
 }
 ```
@@ -4179,11 +4612,16 @@ Output:
         ],
         "additionalProperties": false
       }
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0
     }
   },
   "required": [
     "release",
-    "hits"
+    "hits",
+    "total"
   ],
   "additionalProperties": false
 }
