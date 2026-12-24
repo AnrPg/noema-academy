@@ -83,7 +83,6 @@ const ok = (cond, what) => {
         'org.update_tenant:ok:o',
         'org.update_tenant:ok:o',
         'tenant.update:denied:t',
-        'tenant.read:denied:x',
         'iam.create_service_principal:ok:o',
         'iam.issue_grant:ok:o',
       ]),

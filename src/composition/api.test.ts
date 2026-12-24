@@ -30,6 +30,8 @@ const verifier: TokenVerifier = {
     if (token === 'old') return Promise.resolve(err(new NoemaError('auth.session_expired', 'expired', { status: 401 })));
     if (token === 'me' || token === 'x@y.z')
       return Promise.resolve(ok({ subject: 'me', role: 'authenticated', scopes: [], expiresAt: NOW + 3600_000 }));
+    if (token === 'mcpclient')
+      return Promise.resolve(ok({ subject: 'me', role: 'authenticated', scopes: [], expiresAt: NOW + 3600_000, client: 'claude-mcp' }));
     if (token === 'svc') return Promise.resolve(ok({ subject: 'svc', role: 'service_role', scopes: [], expiresAt: NOW + 3600_000 }));
     return Promise.resolve(err(new NoemaError('auth.not_signed_in', 'bad token', { status: 401 })));
   },
@@ -323,12 +325,21 @@ test('MCP 2026-07-28: discover, headers checked, list with ttl and cache scope, 
       'noema_class_get_stream',
       'noema_class_list_spaces',
       'noema_enrol_get_invitation',
+      'noema_iam_add_relation',
       'noema_iam_create_service_principal',
       'noema_iam_disable_service_principal',
+      'noema_iam_explain_access',
       'noema_iam_get_consents',
+      'noema_iam_get_people',
       'noema_iam_issue_grant',
+      'noema_iam_list_members',
       'noema_iam_list_my_memberships',
+      'noema_iam_list_relations',
       'noema_iam_list_roles',
+      'noema_iam_remove_member',
+      'noema_iam_remove_relation',
+      'noema_iam_set_display_name',
+      'noema_iam_set_member_role',
       'noema_iam_switch_membership',
       'noema_ops_describe',
       'noema_ops_search',
@@ -563,6 +574,19 @@ test('S1-06: every server operation meant for a person is callable with the defa
     })
     .map(d => `${d.name} [${d.authorization.scopes.required.join(', ')}]`);
   assert.deepEqual(blocked, []);
+});
+
+test('S1-07: a token issued to an agent’s client is an agent’s over HTTP too; S1-24: a draining server is not ready', async () => {
+  const tracer = memoryTracer(() => NOW);
+  const a = createApi({ NOEMA_AGENT_CLIENTS: 'claude-mcp, other' }, { verifier, tracer, now: () => NOW });
+  await a.fetch(get('/v1/ops/search', { q: 'x' }, { authorization: 'Bearer mcpclient' }));
+  await a.fetch(get('/v1/ops/search', { q: 'x' }));
+  await tracer.flush();
+  const kinds = tracer.batches.flatMap(b => b.spans).map(s => s.attributes['noema.principal.kind']);
+  assert.deepEqual(kinds, ['agent', 'learner']);
+  assert.equal((await a.fetch(new Request(`${BASE}/readyz`))).status, 200);
+  a.drain();
+  assert.equal((await a.fetch(new Request(`${BASE}/readyz`))).status, 503);
 });
 
 test('the OTLP headers setting (Grafana Cloud: Authorization=Basic …)', () => {

@@ -126,7 +126,13 @@ try:
     import hashlib
     for who, action, outcome in (('b', 'org.update_tenant', 'ok'), ('t', 'tenant.update', 'denied'), ('a', 'tenant.read', 'denied'), ('b', 'iam.issue_grant', 'ok')):
         psql(f"select seq from inst.audit_append('tn_b', '{action}', null, '{outcome}', '{{r1,r2}}', 'corr-1', 1766000000000)", who)
-    ok(psql("select count(*) from inst.audit_log", 'b') == ['4'], "B's owner reads B's four entries (one an outsider's refused attempt)")
+    ok(psql("select count(*) from inst.audit_log", 'b') == ['3'], "B's owner reads B's three entries (an outsider's refused attempt is not one of them: S1-10)")
+    ok(psql("select actor_id || '|' || action || '|' || attempts from inst.security_events where tenant_id = 'tn_b'") == ['a|tenant.read|1'], "… it is counted apart, per hour, without its target")
+    psql("select seq from inst.audit_append('tn_b', 'tenant.read', 'ARBITRARY <script> text', 'denied', '{}', null, 1766000000001)", 'a')
+    ok(psql("select attempts from inst.security_events where tenant_id = 'tn_b'") == ['2'] and psql("select count(*) from inst.audit_log where target like 'ARBITRARY%'") == ['0'], "an outsider's text never reaches the tenant's log; a second attempt in the hour adds to the count")
+    ok(psql("select count(*) from inst.security_events", 'b', expect_error=True), 'the API role reads no security events')
+    psql("select set_config('noema.via', 'agent', false); select seq from inst.audit_append('tn_b', 'org.update_tenant', null, 'ok', '{}', null, 1766000000002)", 'b')
+    ok(psql("select actor_kind from inst.audit_log where tenant_id = 'tn_b' order by seq desc limit 1", 'b') == ['agent'], "an agent's entry says so (S1-08)")
     ok(psql("select count(*) from inst.audit_log", 't') == ['0'] and psql("select count(*) from inst.audit_log", 'a') == ['0'], 'a teacher and an outsider read none')
     ok(psql("select count(*) from inst.audit_append('tn_b', 'tenant.update', null, 'ok', '{}', null, 1)", 'a') == ['0'], "an outsider's non-refusal is not written")
     ok(psql("insert into inst.audit_log (tenant_id, seq, at_ms, actor_id, actor_kind, action, outcome, prev_hash, hash) values ('tn_b', 99, 1, 'b', 'person', 'x', 'ok', repeat('0', 64), repeat('0', 64))", 'b', expect_error=True), 'nobody inserts an entry directly')

@@ -77,20 +77,21 @@ export function auditContract(name: string, make: TenancyFactory): void {
       assert.equal(h3, sha256Hex(canonicalEntry(rest3)));
     });
 
-    test('only managers read the log; an outsider’s refusal is kept, anything else of theirs is not', async () => {
+    test('only managers read the log; nothing of an outsider’s reaches it (a refusal is only counted apart: S1-10)', async () => {
       const run = await practice();
       await run('o', tx => tx.audit.append(entry('tn_audit01', 'org.create_tenant'), T0));
       assert.equal(await run('x', tx => tx.audit.append(entry('tn_audit01', 'org.update_tenant'), T0)), null);
       const denied = await run('x', tx =>
         tx.audit.append(entry('tn_audit01', 'tenant.read', { outcome: 'denied', reasons: ['not_member'] }), T0),
       );
-      assert.equal(denied?.actorId, 'x');
+      assert.equal(denied, null);
       assert.equal(await run('o', tx => tx.audit.append(entry('tn_nowhere1', 'tenant.read', { outcome: 'denied' }), T0)), null);
+      await run('o', tx => tx.audit.append(entry('tn_audit01', 'tenant.sign', { outcome: 'denied', reasons: ['no_permission'] }), T0 + 1));
       assert.deepEqual(
         (await run('o', tx => tx.audit.search('tn_audit01', { limit: 10 }))).map(e => [e.seq, e.actorId, e.outcome]),
         [
           [1, 'o', 'ok'],
-          [2, 'x', 'denied'],
+          [2, 'o', 'denied'],
         ],
       );
       assert.deepEqual(await run('t', tx => tx.audit.search('tn_audit01', { limit: 10 })), []);

@@ -134,10 +134,72 @@ drop trigger if exists membership_guard on inst.memberships;
 create trigger membership_guard before insert or update on inst.memberships
   for each row execute function inst.membership_guard();
 
+-- ── the audit log: who or what acted, and outsiders kept out of a tenant's chain (S1-08, S1-10) ─────────────────────
+-- actor_kind says whether a person acted themselves or an agent acted for them (the transaction's noema.via, set by the
+-- API from the caller's token: docs/adr/024); it is part of the hashed text, as it always was.
+alter table inst.audit_log drop constraint if exists audit_log_actor_kind_check;
+alter table inst.audit_log add constraint audit_log_actor_kind_check check (actor_kind in ('person', 'agent', 'service'));
+
+-- A refusal of someone who is no active member of the tenant is not the tenant's record: it is counted here, per tenant,
+-- actor, action and hour, without the target they named (it could be any text). Platform operators read it; no API
+-- role does. Swept after 90 days by inst.security_events_sweep.
+create table if not exists inst.security_events (
+  tenant_id text not null,
+  actor_id  text not null,
+  action    text not null check (char_length(action) <= 100),
+  hour_ms   bigint not null,
+  attempts  integer not null default 1 check (attempts > 0),
+  primary key (tenant_id, actor_id, action, hour_ms)
+);
+create index if not exists security_events_hour on inst.security_events (hour_ms);
+
+create or replace function inst.audit_append(p_tenant text, p_action text, p_target text, p_outcome text, p_reasons text[],
+                                             p_correlation text, p_at bigint) returns setof inst.audit_log
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+declare
+  v_person text := inst.current_person();
+  v_kind   text := case when current_setting('noema.via', true) = 'agent' then 'agent' else 'person' end;
+  v_seq    bigint;
+  v_prev   text;
+  v_hash   text;
+begin
+  if v_person is null or not exists (select 1 from inst.tenants where id = p_tenant) then return; end if;
+  if not inst.person_holds(p_tenant) then
+    if p_outcome = 'denied' then
+      insert into inst.security_events (tenant_id, actor_id, action, hour_ms)
+        values (p_tenant, left(v_person, 200), left(p_action, 100), p_at - (p_at % 3600000))
+        on conflict (tenant_id, actor_id, action, hour_ms) do update set attempts = inst.security_events.attempts + 1;
+    end if;
+    return;
+  end if;
+  -- one appender per tenant at a time, so the chain has no forks
+  perform pg_advisory_xact_lock(hashtextextended('inst.audit_log:' || p_tenant, 0));
+  select l.seq, l.hash into v_seq, v_prev from inst.audit_log l where l.tenant_id = p_tenant order by l.seq desc limit 1;
+  v_seq := coalesce(v_seq, 0) + 1;
+  v_prev := coalesce(v_prev, repeat('0', 64));
+  v_hash := encode(sha256(convert_to(inst.audit_canonical(v_prev, p_tenant, v_seq, p_at, v_person, v_kind, p_action, p_target,
+              p_outcome, coalesce(p_reasons, '{}'), p_correlation), 'UTF8')), 'hex');
+  return query insert into inst.audit_log (tenant_id, seq, at_ms, actor_id, actor_kind, action, target, outcome, reasons, correlation_id, prev_hash, hash)
+    values (p_tenant, v_seq, p_at, v_person, v_kind, p_action, p_target, p_outcome, coalesce(p_reasons, '{}'), p_correlation, v_prev, v_hash)
+    returning *;
+end $$;
+revoke all on function inst.audit_append(text, text, text, text, text[], text, bigint) from public;
+
+create or replace function inst.security_events_sweep(p_now bigint) returns bigint
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+declare n bigint;
+begin
+  delete from inst.security_events where hour_ms < p_now - 90::bigint * 86400000;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function inst.security_events_sweep(bigint) from public;
+
 -- ── grants (the API's role owns no table; the functions above are its only way to these rows) ────────────────────
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'noema_app') then
     execute 'grant select, insert, update on inst.worker_leases to noema_app';
+    execute 'grant execute on function inst.audit_append(text, text, text, text, text[], text, bigint), inst.security_events_sweep(bigint) to noema_app';
     execute 'grant execute on function inst.taught_classes(text), inst.visible_people(text), inst.member_directory(text, text, bigint, text, integer), inst.people_names(text, text[]), inst.set_display_name(text, text, bigint) to noema_app';
     -- memberships: the API changes roles and statuses (row-level security: managers; the guard: owners for the role owner)
     -- and names only through inst.set_display_name

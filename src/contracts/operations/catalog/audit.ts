@@ -28,7 +28,7 @@ const entry = obj(
     seq: int({ minimum: 1 }),
     at: str(),
     actorId: str(),
-    actorKind: oneOf(['person', 'service']),
+    actorKind: oneOf(['person', 'agent', 'service']),
     action: str(),
     target: str(),
     outcome: oneOf([...AUDIT_OUTCOMES]),

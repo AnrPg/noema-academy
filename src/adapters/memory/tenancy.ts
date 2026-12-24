@@ -80,6 +80,8 @@ interface Tables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
+  /** outsiders' refusals, counted per tenant|actor|action|hour (inst.security_events) */
+  securityEvents: Map<string, number>;
   /** key: tenant|person — a member's own display name in the tenant (inst.memberships.display_name) */
   names: Map<string, string>;
   active: Map<string, string>;
@@ -147,6 +149,7 @@ const copy = (t: Tables): Tables => ({
   tenants: new Map(t.tenants),
   members: new Map(t.members),
   names: new Map(t.names),
+  securityEvents: new Map(t.securityEvents),
   active: new Map(t.active),
   relations: [...t.relations],
   principals: new Map(t.principals),
@@ -455,14 +458,21 @@ function storeFor(db: { t: Tables }, person: string): TenancyStore {
   };
 }
 
-function auditFor(db: { t: Tables }, person: string): AuditStore {
+function auditFor(db: { t: Tables }, person: string, via: 'person' | 'agent' = 'person'): AuditStore {
   const f = factsFor(db, person);
   const p = policyOf('audit_log');
   return {
     // as inst.audit_append: only for a tenant that exists, and for an outsider only a refusal
     append(e, at) {
       if (!db.t.tenants.has(e.tenantId)) return Promise.resolve(null);
-      if (e.outcome !== 'denied' && !f.holds(e.tenantId)) return Promise.resolve(null);
+      // as inst.audit_append: someone outside the tenant leaves no entry in its chain; a refusal is only counted
+      if (!f.holds(e.tenantId)) {
+        if (e.outcome === 'denied') {
+          const k = `${e.tenantId}|${person}|${e.action}|${String(at - (at % 3_600_000))}`;
+          db.t.securityEvents.set(k, (db.t.securityEvents.get(k) ?? 0) + 1);
+        }
+        return Promise.resolve(null);
+      }
       const chain = db.t.audit.get(e.tenantId) ?? [];
       const last = chain.at(-1);
       const base = {
@@ -475,7 +485,7 @@ function auditFor(db: { t: Tables }, person: string): AuditStore {
         seq: (last?.seq ?? 0) + 1,
         at,
         actorId: person,
-        actorKind: 'person' as const,
+        actorKind: via,
         prevHash: last?.hash ?? GENESIS,
       };
       const entry: AuditEntry = { ...base, hash: sha256Hex(canonicalEntry(base)) };
@@ -1993,6 +2003,8 @@ export interface MemoryTenancy {
 }
 
 export interface MemoryTenancyOptions {
+  /** who acts in a unit of work: the person themselves or an agent for them (the audit log's actorKind) */
+  readonly via?: () => 'person' | 'agent';
   /** the erasure's platform step: drop a person's jobs in a tenant (memoryJobStore().forget) */
   readonly forgetJobs?: ((tenant: string, subject: string, apply: boolean) => number) | undefined;
 }
@@ -2002,6 +2014,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     tenants: new Map(),
     members: new Map(),
     names: new Map(),
+    securityEvents: new Map(),
     active: new Map(),
     relations: [],
     principals: new Map(),
@@ -2081,7 +2094,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
           const out = await work({
             tenancy: storeFor(db, person),
             access: accessFor(db, person),
-            audit: auditFor(db, person),
+            audit: auditFor(db, person, opts.via?.() ?? 'person'),
             oversight: oversightFor(db, person),
             consent: consentFor(db, person),
             retention: retentionFor(db, person, opts, f => committed.push(f)),

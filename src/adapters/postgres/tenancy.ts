@@ -218,10 +218,14 @@ export function pgTenancyStore(tx: SqlClient): TenancyStore {
 
 /** One transaction per unit of work, run as `person`: the tenancy change and its events commit together. */
 export const pgTenancyTx =
-  (sql: SqlClient): TenancyUnitOfWork =>
+  (sql: SqlClient, options: { readonly via?: () => 'person' | 'agent' } = {}): TenancyUnitOfWork =>
   (person, work) =>
     sql.transaction(async tx => {
-      await tx.query("select set_config('noema.person', $1, true)", [person]);
+      // who acts: the person themselves or an agent for them (the audit log's actor_kind, 028_iam.sql)
+      await tx.query("select set_config('noema.person', $1, true), set_config('noema.via', $2, true)", [
+        person,
+        options.via?.() ?? 'person',
+      ]);
       return work({
         tenancy: pgTenancyStore(tx),
         access: pgAccessStore(tx),

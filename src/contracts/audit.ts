@@ -30,7 +30,8 @@ export interface AuditEntry extends NewAuditEntry {
   /** epoch ms */
   readonly at: number;
   readonly actorId: string;
-  readonly actorKind: 'person' | 'service';
+  /** a person acting themselves, an agent acting for them (docs/adr/024), or a service */
+  readonly actorKind: 'person' | 'agent' | 'service';
   /** the previous entry's hash (GENESIS for the first) */
   readonly prevHash: string;
   /** sha256 hex of the canonical form */

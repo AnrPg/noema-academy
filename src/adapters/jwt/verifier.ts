@@ -164,7 +164,9 @@ export function jwtVerifier(o: JwtVerifierOptions): TokenVerifier {
       const sub = serviceKey ? `service:${typeof ref === 'string' && /^[a-z0-9]{1,40}$/.test(ref) ? ref : 'supabase'}` : claims['sub'];
       if (typeof sub !== 'string' || !sub) return err(refuse('no subject'));
       const scope = claims['scope'];
+      const client = typeof claims['client_id'] === 'string' ? claims['client_id'] : typeof claims['azp'] === 'string' ? claims['azp'] : '';
       return ok({
+        ...(client && /^[\x21-\x7e]{1,200}$/.test(client) ? { client } : {}),
         subject: sub,
         role: typeof role === 'string' ? role : null,
         scopes: typeof scope === 'string' ? scope.split(/\s+/).filter(Boolean) : [],

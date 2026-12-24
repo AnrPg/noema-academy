@@ -134,6 +134,11 @@ begin
     get diagnostics n = row_count; a := a || jsonb_build_object('tenants_created_by', n);
     update inst.retention_policies set set_by = v_anon where tenant_id = r.tenant_id and set_by = r.subject_id;
     get diagnostics n = row_count; a := a || jsonb_build_object('retention_policies_set_by', n);
+    -- refusals counted while the person was outside the tenant (028_iam.sql) go too
+    if to_regclass('inst.security_events') is not null then
+      execute 'delete from inst.security_events where tenant_id = $1 and actor_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; if n > 0 then e := e || jsonb_build_object('security_events', n); end if;
+    end if;
     -- (the membership row takes the person's display name with it, 028_iam.sql)
     delete from inst.memberships where tenant_id = r.tenant_id and person_id = r.subject_id;
     get diagnostics n = row_count; e := e || jsonb_build_object('memberships', n);

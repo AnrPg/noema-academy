@@ -62,6 +62,13 @@ export interface ServerDeps {
   readonly defaultScopes: (token: VerifiedToken) => readonly string[];
   /** the server's version (service.version, serverInfo) */
   readonly version: string;
+  /**
+   * The OAuth clients that are agents (NOEMA_AGENT_CLIENTS): a token issued to one is an agent's on every transport, so
+   * human oversight follows the token, not the path it came by (S1-07, docs/adr/024).
+   */
+  readonly agentClients?: ReadonlySet<string>;
+  /** Runs a call with the caller's kind known to the audit log's adapters (S1-08: an agent's entries say so). */
+  readonly asCaller?: <T>(kind: Principal['kind'], run: () => Promise<T>) => Promise<T>;
 }
 
 /** A caller without a token. */
@@ -71,10 +78,12 @@ export const ANONYMOUS: Principal = Object.freeze({ id: 'anonymous', kind: 'lear
 /**
  * Who calls. A call over MCP is made by an agent (an AI client acting for the token's person), so human oversight
  * applies to it (docs/adr/024); over HTTP it is the person's own app. A service_role token is a service.
+ * A token issued to an agent's OAuth client (agentClients), or one that carries the scope `agent`, is an agent's on
+ * HTTP too (S1-07): an agent cannot leave oversight behind by calling the HTTP path with its token.
  */
 export async function principalOf(
   header: string | null,
-  d: Pick<ServerDeps, 'verifier' | 'defaultScopes'>,
+  d: Pick<ServerDeps, 'verifier' | 'defaultScopes' | 'agentClients'>,
   transport: 'http' | 'mcp',
 ): AsyncResult<Principal> {
   if (!header) return ok(ANONYMOUS);
@@ -85,7 +94,8 @@ export async function principalOf(
   if (!v.ok) return v;
   const t = v.value;
   const scopes = t.scopes.length ? t.scopes : d.defaultScopes(t);
-  return ok({ id: t.subject, kind: t.role === 'service_role' ? 'service' : transport === 'mcp' ? 'agent' : 'learner', scopes });
+  const agent = transport === 'mcp' || t.scopes.includes('agent') || (t.client !== undefined && d.agentClients?.has(t.client) === true);
+  return ok({ id: t.subject, kind: t.role === 'service_role' ? 'service' : agent ? 'agent' : 'learner', scopes });
 }
 
 /** The operations this server serves on a transport (declared for it and handled by the bus), by name. */
@@ -147,7 +157,8 @@ export async function invoke(d: ServerDeps, c: Invocation): Promise<Invoked> {
       ...(c.idempotencyKey ? { idempotencyKey: c.idempotencyKey } : {}),
     };
     try {
-      result = await d.bus.call(c.op.name, c.input, ctx);
+      const call = () => d.bus.call(c.op.name, c.input, ctx);
+      result = await (d.asCaller ? d.asCaller(c.principal.kind, call) : call());
     } catch (thrown) {
       result = err(NoemaError.from(thrown));
     }

@@ -130,6 +130,25 @@ test('remove_member: ends the membership and its relations; never the last owner
   value(await bus.call('iam.remove_member', { tenantId, personId: 'grd' }, who('adm')));
 });
 
+test('S1-08: an entry written while an agent acts says agent; a person’s says person', async () => {
+  let via: 'person' | 'agent' = 'person';
+  const store = memoryTenancy(
+    memoryOutbox(() => T0),
+    { via: () => via },
+  );
+  const deps = { transact: store.transact, now: () => T0, newId: () => 'id000001' };
+  const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: () => T0 }, newId: () => 'op1' });
+  handleTenancyOperations(bus, deps);
+  const t = value(await bus.call('org.create_tenant', { kind: 'tutor', name: 'P', country: 'GR' }, who('own')));
+  const tenantId = t.data['id'] as string;
+  via = 'agent';
+  await store.transact('own', tx =>
+    tx.audit.append({ tenantId, action: 'x.y', target: null, outcome: 'ok', reasons: [], correlationId: null }, T0),
+  );
+  const kinds = await store.transact('own', tx => tx.audit.search(tenantId, { limit: 10 })).then(r => r.map(e => e.actorKind));
+  assert.deepEqual(kinds, ['person', 'agent']);
+});
+
 test('relations: the roles must fit; the same relation twice is one; list and remove; explain_access', async () => {
   const { bus, tenantId } = await setup();
   assert.equal(
