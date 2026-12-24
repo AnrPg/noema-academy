@@ -142,8 +142,12 @@ function formatEnglish(g: CurriculumGlobals, k: string, p: object | undefined, r
   }
 }
 
-/** The ports of the Roadmap builder over the page's globals (read at each call). */
-export function legacyCurriculumPorts(page: () => CurriculumGlobals) {
+/** A shared Roadmap's claims as the builder calls them (NoemaCore.roadmaps.share). */
+export type ShareClaims = NonNullable<CurriculumGlobals['NoemaCurShare']>;
+
+/** The ports of the Roadmap builder over the page's globals (read at each call). share: the sharing service, from the
+    composition root's container (the app); without it (the node suites, the connector) the page's NoemaCurShare. */
+export function legacyCurriculumPorts(page: () => CurriculumGlobals, o: { share?: () => ShareClaims | undefined } = {}) {
   const report = (where: string, e: unknown, severity: Severity = 'error'): void => {
     const E = page().NoemaCore?.errors;
     if (E) E.report(e, { where, severity });
@@ -174,7 +178,7 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals) {
     (() => {
       throw missing('Noema');
     })();
-  const shareOf = () => page().NoemaCurShare;
+  const shareOf = (): ShareClaims | undefined => (o.share ? o.share() : page().NoemaCurShare);
 
   return {
     kv: {

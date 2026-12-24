@@ -10,6 +10,7 @@
  * The engine's names are the classic scripts' top-level constants (engine/src/10_core.js …): they live in the page's global
  * scope, not on window, so this file reads them by name, and only once the engine has run.
  */
+import { roadmapDialogs, roadmapLogic } from './roadmaps-logic.ts';
 import type { Course } from '../features/study/domain/course.ts';
 import type { Chapter, Exercise, Media, MultimediaItem, StudyState, SubjectInfo } from '../features/study/domain/pack.ts';
 import type { SourceRegistry } from '../features/study/domain/course.ts';
@@ -141,7 +142,7 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
   const node = (): { id: string; node: string } | null => N.node as { id: string; node: string } | null;
   /** the Roadmaps as the rules read them (null: none on the page) */
   const roadmaps = (): StepRoadmaps | null => {
-    const CU = G().NoemaCurriculum;
+    const CU = roadmapLogic<Globals['NoemaCurriculum']>(win, 'curriculum');
     if (!CU?.stepsOf || !ACCOUNT.id) return null;
     const acc = ACCOUNT.id;
     return {
@@ -222,7 +223,7 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
   const call = (name: string, ...a: unknown[]): unknown => (N[name] as ((...x: unknown[]) => unknown) | undefined)?.(...a);
   /** what the other areas add to the subject's ⋮: the Roadmap, editing, the author, the engines, sharing, the exports */
   function subjectActions(): (MenuEntry | null)[] {
-    const CM = G().NoemaCurMap,
+    const CM = roadmapDialogs<Globals['NoemaCurMap']>(win),
       at = node(),
       X = !!G().NoemaXAPI;
     return [
@@ -421,11 +422,15 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
       roadmap: {
         station() {
           const at = node(),
-            CM = G().NoemaCurMap;
+            CM = roadmapDialogs<Globals['NoemaCurMap']>(win);
           if (!at || !CM?.nodeInfo) return null;
           const info = CM.nodeInfo(ACCOUNT.id, at);
           if (!info) return null;
-          return { title: info.c.title || info.c.goal || '', mastered: !!info.st?.mastered, pass: G().NoemaCurriculum?.PASS ?? 0.8 };
+          return {
+            title: info.c.title || info.c.goal || '',
+            mastered: !!info.st?.mastered,
+            pass: roadmapLogic<Globals['NoemaCurriculum']>(win, 'curriculum')?.PASS ?? 0.8,
+          };
         },
         openMap: () => {
           const at = node();

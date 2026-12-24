@@ -8,6 +8,7 @@
  * Noema.app) every function the other areas and the engine call: their names and arguments are the ones they always were.
  * The one place the library meets those globals.
  */
+import { roadmapDialogs, roadmapLogic } from './roadmaps-logic.ts';
 import { isCloudAccount } from '../ports/auth.ts';
 import { createLibrary, type Library } from '../features/library/application/library.ts';
 import type { LibraryDeps, Roadmaps, SourceFiles } from '../features/library/application/ports.ts';
@@ -164,8 +165,8 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
     if (!c) throw new Error('no cloud on this page');
     return c;
   };
-  const CU = (): LibraryGlobals['NoemaCurriculum'] => G().NoemaCurriculum;
-  const CM = (): LibraryGlobals['NoemaCurMap'] => G().NoemaCurMap;
+  const CU = (): LibraryGlobals['NoemaCurriculum'] => roadmapLogic<LibraryGlobals['NoemaCurriculum']>(win, 'curriculum');
+  const CM = (): LibraryGlobals['NoemaCurMap'] => roadmapDialogs<LibraryGlobals['NoemaCurMap']>(win);
   function loadScript(src: string): Promise<void> {
     return new Promise((res, rej) => {
       const s = document.createElement('script');

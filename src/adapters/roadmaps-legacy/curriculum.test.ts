@@ -100,3 +100,20 @@ test("the library's cards are read as text (a description that is not text never
   assert.equal(list[1]?.kind, 'pack');
   await assert.rejects(P.claude.jobs('a'), /not a job/);
 });
+
+test("sharing comes from the root's getter when it hands one (never the page's alias then)", () => {
+  const alias = { taken: () => true, isMember: () => true };
+  const g: CurriculumGlobals = { NoemaCurShare: alias };
+  const mine = { taken: () => false, isMember: () => false };
+  let asked = 0;
+  const P = legacyCurriculumPorts(() => g, {
+    share: () => {
+      asked++;
+      return mine;
+    },
+  });
+  assert.equal(P.share.taken({}, 'a'), false);
+  assert.equal(P.share.isMember({}), false);
+  assert.equal(asked, 2, 'read at each call');
+  assert.equal(legacyCurriculumPorts(() => g).share.taken({}, 'a'), true, 'without a getter: the page (node suites)');
+});

@@ -18,7 +18,7 @@ import { applyProposal, declineProposal } from '../features/roadmaps/application
 import type { RoadmapEventLog, RoadmapPacks } from '../features/roadmaps/application/ports.ts';
 import type { Roadmap } from '../features/roadmaps/domain/model.ts';
 import { createCurriculum, type CurriculumApi } from '../features/roadmaps/application/curriculum.ts';
-import { legacyCurriculumPorts, type CurriculumGlobals } from '../adapters/roadmaps-legacy/curriculum.ts';
+import { legacyCurriculumPorts, type CurriculumGlobals, type ShareClaims } from '../adapters/roadmaps-legacy/curriculum.ts';
 import { systemClock } from '../adapters/browser/clock.ts';
 import type { Clock } from '../ports/clock.ts';
 import { createRoadmapServices, type RoadmapServices } from '../features/roadmaps/application/roadmap-services.ts';
@@ -70,7 +70,15 @@ export function roadmapServicesOver(
     Roadmap events. */
 export function registerRoadmapServices(c: Container, page: object): void {
   const root = (): Record<string, unknown> => page as Record<string, unknown>;
-  c.register(ROADMAP_CURRICULUM, r => legacyCurriculum(() => page, r.get(CLOCK)));
+  // the builder reaches sharing (claims of a shared Roadmap) through the container, at the call: the services are made
+  // over the builder, so this getter is the one link back (never window.NoemaCurShare)
+  c.register(ROADMAP_CURRICULUM, r =>
+    legacyCurriculum(
+      () => page,
+      r.get(CLOCK),
+      () => r.get(ROADMAP_SERVICES).share,
+    ),
+  );
   c.register(ROADMAP_SERVICES, r => {
     const clock = r.get(CLOCK),
       i18n = r.get(I18N),
@@ -89,8 +97,12 @@ export const roadmapsDomain = Object.freeze({ ...domain });
 export const bridgesDomain = Object.freeze({ ...bridges });
 
 /** The Roadmap builder over the globals of `page()` (the window, the connector's scope, a vm's window), read at each call. */
-export function legacyCurriculum(page: () => CurriculumGlobals, clock: Clock = systemClock()): CurriculumApi {
-  return createCurriculum({ ...legacyCurriculumPorts(page), clock, random: Math.random });
+export function legacyCurriculum(
+  page: () => CurriculumGlobals,
+  clock: Clock = systemClock(),
+  share?: () => ShareClaims | undefined,
+): CurriculumApi {
+  return createCurriculum({ ...legacyCurriculumPorts(page, share ? { share } : {}), clock, random: Math.random });
 }
 
 /** The app's surface: the domain, the services over the learning log and the Roadmap builder. */
