@@ -448,7 +448,7 @@
   "inst.admin.terms.saved": "Mots enregistrés",
   "inst.admin.terms.cleared": "Retour aux mots par défaut",
   "inst.admin.terms.open": "Modifier les termes de l’ontologie",
-  "inst.admin.terms.count": "{n, plural, one {# mot personnalisé} other {# mots personnalisés}}",
+  "inst.admin.terms.count": "{n, plural, one {# mot personnalisé} many {# de mots personnalisés} other {# mots personnalisés}}",
   "inst.admin.terms.none": "Les mots de ton type d’établissement",
   "inst.admin.terms.term.class": "Classe (une)",
   "inst.admin.terms.term.classes": "Classes (plusieurs)",
