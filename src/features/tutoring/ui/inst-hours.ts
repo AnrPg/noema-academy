@@ -2,8 +2,8 @@
  * #/inst/tutor/hours — a tutor's weekly hours (docs/adr/042): windows per weekday as wall-clock times in their time zone
  * (a 17:00 lesson stays at 17:00 when summer time starts or ends), the lesson's length, the pause after it, the least
  * notice, how far ahead learners book, and the cancellation policy. Saving replaces the earlier hours whole; the form
- * starts from the saved hours (tutor.get_availability reads them back whole), else from a plain week in the device's
- * zone. After saving, the screen says how many free slots the next seven days now offer.
+ * starts from the saved hours (tutor.get_availability reads them back whole), else from the server's defaults in the
+ * device's zone; when they cannot be read, the screen says so and offers no Save. After saving, the screen says how many free slots the next seven days now offer.
  */
 import { html, type TemplateResult } from 'lit';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
@@ -21,11 +21,15 @@ interface Window {
   end: string;
 }
 
-const PLAIN = { lessonMinutes: 60, bufferMinutes: 0, noticeHours: 12, horizonDays: 60, freeCancelHours: 24, lateCancelPercent: 100 };
-
+/**
+ * the saved hours, or the server's defaults (tutor.get_availability always answers them); a failed read is the screen's
+ * error with Try again, so nothing is saved over hours that could not be read
+ */
 async function load(ctx: InstContext) {
-  const a = await ctx.ops.tutorGetAvailability({ tenantId: ctx.tenant.id }).catch(() => null);
-  return a?.saved ? { ...a, set: true } : { ...PLAIN, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, rules: null, set: false };
+  const a = await ctx.ops.tutorGetAvailability({ tenantId: ctx.tenant.id });
+  return a.saved
+    ? { ...a, set: true }
+    : { ...a, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, rules: a.rules.length ? a.rules : null, set: false };
 }
 
 export class TutorHours extends TutorScreen {

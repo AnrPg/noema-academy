@@ -7,7 +7,7 @@ import { css, html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { icon, type IconName } from '../../../ui/kit/icons.ts';
 import type { I18n } from '../../../ports/i18n.ts';
-import { adoptInstCss, errorText, InstScreen, personName } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, errorText, InstCommand, InstScreen, personName } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import type { ScaleDef } from '../../../contracts/gradebook.ts';
 import { toLabel } from '../domain/scales.ts';
@@ -40,12 +40,17 @@ export async function bookAndTitles(ctx: InstContext, learnerId?: string) {
  */
 
 export async function classTitles(ctx: InstContext): Promise<ReadonlyMap<string, string>> {
-  try {
-    const out = await ctx.ops.classListSpaces({ tenantId: ctx.tenant.id });
-    return new Map(out.spaces.map(s => [s.id, s.title]));
-  } catch {
-    return new Map();
-  }
+  const listed = await ctx.ops.classListSpaces({ tenantId: ctx.tenant.id }).then(
+    out => out.spaces.map(x => [x.id, x.title] as const),
+    () => [] as const,
+  );
+  if (!ctx.can('guardian')) return new Map(listed);
+  // a guardian lists no classes: the dashboard names their wards' classes (and the person's own) — R2-S3-08
+  const named = await ctx.ops.reportGetDashboard({ tenantId: ctx.tenant.id }).then(
+    d => [...d.own, ...d.teaching, ...d.wards.flatMap(w => w.classes)].flatMap(k => (k.title ? [[k.classId, k.title] as const] : [])),
+    () => [] as const,
+  );
+  return new Map([...named, ...listed]);
 }
 
 /** a link that looks like a button: a line icon and its words */
@@ -120,6 +125,9 @@ export const GRADES_CSS = css`
 .ia-grades .gr-sec{display:grid;gap:10px}
 .ia-grades a.ia-btn{text-decoration:none}
 .ia-grades .gr-form{display:grid;gap:12px;max-width:560px}
+.ia-grades .gr-known{border:1px solid var(--ia-line);border-radius:10px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:4px 16px;min-width:0}
+.ia-grades .gr-known legend{padding:0 4px}
+.ia-grades .gr-check{display:inline-flex;align-items:center;gap:6px;min-height:24px;overflow-wrap:anywhere}
 .ia-grades .gr-field{display:grid;gap:4px;min-width:0}
 .ia-grades .gr-field input,.ia-grades .gr-field select,.ia-grades .gr-field textarea{min-height:44px;max-width:100%;min-width:0;padding:6px 10px;border:1px solid var(--ia-line);border-radius:10px;background:var(--ia-paper);color:var(--ia-ink);font:inherit}
 .ia-grades .gr-cats{display:grid;gap:8px;margin:0;padding:0;list-style:none}
@@ -147,47 +155,36 @@ export class GradesScreen extends InstScreen {
     adoptInstCss(this.ownerDocument, 'inst-grades', GRADES_CSS);
   }
 
-  #cmd = { key: null as string | null, busy: false, error: '' };
+  /**
+   * the screen's commands through the kit's InstCommand (R2-S3-05): the form's state is the command's input — a change of
+   * the form (changed()) is another input, so another key; the same form sent again after a lost answer keeps its key
+   */
+  #cmd = new InstCommand(this);
+  #form = 0;
 
   /** a command of the screen: one idempotency key while the person retries the same thing, forgotten on success or a change */
   protected async command(run: (idempotencyKey: string) => Promise<void>): Promise<void> {
-    const c = this.#cmd;
-    if (c.busy) return;
-    c.busy = true;
-    c.error = '';
-    this.requestUpdate();
-    try {
-      await run((c.key ??= crypto.randomUUID()));
-      c.key = null;
-    } catch (e) {
-      c.error = gradeError(this.i18n, e);
-    } finally {
-      c.busy = false;
-      this.requestUpdate();
-    }
+    await this.#cmd.run('save', this.#form, run, e => gradeError(this.i18n, e));
   }
 
   /** the person changed the form: another command (a new key), and the last error goes */
   protected changed(): void {
-    this.#cmd.key = null;
-    if (this.#cmd.error) {
-      this.#cmd.error = '';
-      this.requestUpdate();
-    }
+    this.#form++;
+    this.#cmd.clear();
   }
 
   protected fail(text: string): void {
-    this.#cmd.error = text;
-    this.requestUpdate();
+    this.#cmd.fail('save', text);
   }
 
   protected get busy(): boolean {
-    return this.#cmd.busy;
+    return !!this.#cmd.busy;
   }
 
   /** the command's error, in the area's words */
   protected errorView(): TemplateResult | typeof nothing {
-    return this.#cmd.error ? html`<p class="ia-err gr-err" role="alert">${this.#cmd.error}</p>` : nothing;
+    const f = this.#cmd.failed;
+    return f ? html`<p class="ia-err gr-err" role="alert">${f.text}</p>` : nothing;
   }
 
   /** a word of the area: g('board.title') is inst.grades.board.title */

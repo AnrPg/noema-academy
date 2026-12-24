@@ -74,6 +74,7 @@ export class TutorLedger extends TutorScreen {
       }
       if (await this.command(at, input, key => call(input, key), this.t('inst.tutor.ledger.saved'))) {
         f.reset();
+        this.#typed.clear();
         await this.#data.reload();
       }
     };
@@ -113,14 +114,29 @@ export class TutorLedger extends TutorScreen {
   /** an amount typed as text in the interface language's way, with as many decimals as the currency has (none for JPY) */
   #money(name: string, required: boolean, currency: string): TemplateResult {
     const n = digits(currency);
+    const typed = this.#typed.get(name) ?? '';
+    const minor = typed ? toMinor(typed, currency, this.i18n.locale()) : NaN;
+    // the amount as it will be saved, beside the field, before saving (R2-S3-09)
+    const echo = typed
+      ? Number.isNaN(minor)
+        ? this.t('inst.tutor.ledger.badAmount')
+        : this.t('inst.tutor.ledger.echo', { amount: money(this.i18n, minor, currency) })
+      : '';
     return html`<input
-      name=${name}
-      inputmode=${n ? 'decimal' : 'numeric'}
-      autocomplete="off"
-      placeholder=${this.i18n.format.number(0, { minimumFractionDigits: n, maximumFractionDigits: n })}
-      ?required=${required}
-    />`;
+        name=${name}
+        inputmode=${n ? 'decimal' : 'numeric'}
+        autocomplete="off"
+        placeholder=${this.i18n.format.number(0, { minimumFractionDigits: n, maximumFractionDigits: n })}
+        ?required=${required}
+        @input=${(e: Event) => {
+          this.#typed.set(name, (e.target as HTMLInputElement).value);
+          this.requestUpdate();
+        }}
+      /><output class="ia-muted tt-echo" aria-live="polite">${echo}</output>`;
   }
+
+  /** what is typed in each amount field (for its echo) */
+  #typed = new Map<string, string>();
 
   override render(): TemplateResult {
     const c = this.ctx;

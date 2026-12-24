@@ -743,5 +743,17 @@
   "inst.grades.tile.mine.missing": "Not handed in",
   "@inst.grades.tile.mine.missing": {
     "description": "Learner's/guardian's tile: work never handed in"
+  },
+  "inst.grades.record.outcomesKnown": "Learning outcomes of this class",
+  "@inst.grades.record.outcomesKnown": {
+    "description": "Record a grade: the legend over the checkboxes of the learning outcomes already used in this class."
+  },
+  "inst.grades.record.outcomesNew": "Other learning outcomes",
+  "@inst.grades.record.outcomesNew": {
+    "description": "Record a grade: the field for learning outcomes not yet used in this class (typed by their keys)."
+  },
+  "inst.grades.board.excused": "Excused",
+  "@inst.grades.board.excused": {
+    "description": "Pending-work board: pill of a piece of work the learner was excused from (neither late nor missing)."
   }
 }

@@ -165,5 +165,6 @@
   "inst.assign.media.not": "Nicht jetzt",
   "inst.assign.media.exif": "Fotos können zeigen, wo sie aufgenommen wurden.",
   "inst.assign.media.exifTip": "Eine Fotodatei kann Ort und Zeit der Aufnahme enthalten (EXIF-Daten). Schalte den Standort für die Kamera aus oder sende einen Screenshot, wenn du sie nicht teilen willst.",
-  "inst.assign.excused": "Befreit"
+  "inst.assign.excused": "Befreit",
+  "inst.assign.media.text": "Fotos, Aufnahmen und Videos von dir in Abgaben und Stunden werden gespeichert und deinen Lehrkräften gezeigt."
 }

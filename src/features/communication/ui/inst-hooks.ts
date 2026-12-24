@@ -6,7 +6,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { HooksListOutput, HooksSubscribeInput } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
-import { adoptInstCss, errorText, InstLoad, InstScreen } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, InstCommand, InstLoad, InstScreen } from '../../../ui/screens/inst/kit.ts';
 import { deliveryTrouble, filterEvents, plausibleUrl, renewInput, type InstHook } from './inst-model.ts';
 import { NOTIFY_CSS } from './inst-styles.ts';
 
@@ -24,8 +24,8 @@ export class NotifyHooks extends InstScreen {
   #form: Form | null = null;
   #secret: { readonly url: string; readonly secret: string } | null = null;
   #confirm: { readonly id: string; readonly action: 'stop' | 'renew' } | null = null;
-  #busy = false;
-  #keys = new Map<string, string>();
+  /** the screen's commands (kit.ts InstCommand: a key per action and input, one at a time, the error under the form) */
+  #cmd = new InstCommand(this);
   #data = new InstLoad(this, ctx => ctx.ops.hooksList({ tenantId: ctx.tenant.id, deliveries: 5 }));
 
   override connectedCallback(): void {
@@ -33,34 +33,22 @@ export class NotifyHooks extends InstScreen {
     adoptInstCss(this.ownerDocument, 'inst-notify', NOTIFY_CSS);
   }
 
-  #key(action: string): string {
-    let k = this.#keys.get(action);
-    if (!k) this.#keys.set(action, (k = crypto.randomUUID()));
-    return k;
+  get #busy(): boolean {
+    return !!this.#cmd.busy;
   }
 
-  async #run(action: string, f: (key: string) => Promise<void>): Promise<void> {
-    const c = this.ctx;
-    if (!c || this.#busy) return;
-    this.#busy = true;
-    this.requestUpdate();
-    try {
-      await f(this.#key(action));
-      this.#keys.delete(action);
-      this.#confirm = null;
-      await this.#data.reload();
-    } catch (e) {
-      c.toast(errorText(this.i18n, e));
-    } finally {
-      this.#busy = false;
-      this.requestUpdate();
-    }
+  async #run(action: string, input: unknown, f: (key: string) => Promise<void>): Promise<void> {
+    if (!this.ctx) return;
+    const r = await this.#cmd.attempt(action, input, f);
+    if (!r.ok) return;
+    this.#confirm = null;
+    await this.#data.reload();
   }
 
   #setForm(f: Partial<Form>): void {
     if (!this.#form) return;
     const next = { ...this.#form, ...f };
-    if (f.url !== undefined || f.description !== undefined || f.events !== undefined) this.#keys.delete('create'); // another hook
+    // another hook is another input, so another key (InstCommand keys by action and input)
     this.#form = next;
     this.requestUpdate();
   }
@@ -74,13 +62,13 @@ export class NotifyHooks extends InstScreen {
       this.#setForm({ tried: true });
       return;
     }
-    void this.#run('create', async key => {
-      const input: HooksSubscribeInput = {
-        tenantId: c.tenant.id,
-        url: f.url.trim(),
-        events: [...f.events] as HooksSubscribeInput['events'],
-        ...(f.description.trim() ? { description: f.description.trim() } : {}),
-      };
+    const input: HooksSubscribeInput = {
+      tenantId: c.tenant.id,
+      url: f.url.trim(),
+      events: [...f.events] as HooksSubscribeInput['events'],
+      ...(f.description.trim() ? { description: f.description.trim() } : {}),
+    };
+    void this.#run('create', input, async key => {
       const out = await c.ops.hooksSubscribe(input, { idempotencyKey: key });
       this.#form = null;
       this.#secret = { url: out.subscription.url, secret: out.secret };
@@ -90,7 +78,7 @@ export class NotifyHooks extends InstScreen {
   #renew(h: InstHook['subscription']): void {
     const c = this.ctx;
     if (!c) return;
-    void this.#run('renew:' + h.id, async key => {
+    void this.#run('renew', h.id, async key => {
       const out = await c.ops.hooksSubscribe(renewInput(h), { idempotencyKey: key });
       this.#secret = { url: out.subscription.url, secret: out.secret };
       await c.ops.hooksUnsubscribe({ tenantId: c.tenant.id, subscriptionId: h.id }, { idempotencyKey: key + ':stop' });
@@ -100,7 +88,7 @@ export class NotifyHooks extends InstScreen {
   #stop(h: InstHook['subscription']): void {
     const c = this.ctx;
     if (!c) return;
-    void this.#run('stop:' + h.id, async key => {
+    void this.#run('stop', h.id, async key => {
       await c.ops.hooksUnsubscribe({ tenantId: c.tenant.id, subscriptionId: h.id }, { idempotencyKey: key });
       c.toast(this.t('inst.notify.hooks.stopped'));
     });
@@ -109,7 +97,7 @@ export class NotifyHooks extends InstScreen {
   #replay(h: InstHook['subscription']): void {
     const c = this.ctx;
     if (!c) return;
-    void this.#run('replay:' + h.id, async key => {
+    void this.#run('replay', h.id, async key => {
       const out = await c.ops.hooksReplay(
         { tenantId: c.tenant.id, subscriptionId: h.id, since: h.createdAt, failedOnly: true },
         { idempotencyKey: key },
@@ -260,6 +248,7 @@ export class NotifyHooks extends InstScreen {
           </div>
           ${noEvents ? html`<span class="nt-bad" role="alert">${this.t('inst.notify.hooks.noEvents')}</span>` : nothing}
         </fieldset>
+        ${this.#cmd.failure('create')}
         <div class="ia-actions">
           <button type="submit" class="ia-btn nt-create" ?disabled=${this.#busy}>
             ${icon('check')}<span>${this.t('inst.notify.hooks.create')}</span>
@@ -454,7 +443,7 @@ export class NotifyHooks extends InstScreen {
               </div>`
         }
       </div>
-      ${this.#data.render(this.i18n, out => this.#body(out))}
+      ${this.#cmd.failure('renew', 'stop', 'replay')} ${this.#data.render(this.i18n, out => this.#body(out))}
     </section>`;
   }
 }

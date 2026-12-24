@@ -37,7 +37,7 @@
   "inst.err.idempotency.key_conflict": "Это уже отправлено с другим содержимым. Обнови страницу.",
   "inst.home.next": "Следующий урок: {when}",
   "inst.home.toGrade": "{n, plural, one {# работа ждёт оценки} few {# работы ждут оценки} many {# работ ждут оценки} other {# работы ждут оценки}}",
-  "inst.home.due": "{n, plural, one {# задание сделать} few {# задания сделать} many {# заданий сделать} other {# задания сделать}}",
+  "inst.home.due": "{n, plural, one {Сделать: # задание} few {Сделать: # задания} many {Сделать: # заданий} other {Сделать: # задания}}",
   "inst.home.late": "{n, plural, one {# просрочено или не сдано} few {# просрочено или не сдано} many {# просрочено или не сдано} other {# просрочено или не сдано}}",
   "inst.home.calm": "Здесь тебя ничего не ждёт.",
   "inst.area.tutor": "Репетиторство",
@@ -63,5 +63,10 @@
   "inst.err.input.constraint.title": "Укажи название.",
   "inst.err.input.constraint.lock_future": "Период закрывается, когда он закончился: выбери время раньше текущего.",
   "inst.err.input.constraint.decisions": "Каждое предложение решается один раз.",
-  "inst.people.pick": "Выбери человека"
+  "inst.people.pick": "Выбери человека",
+  "inst.area.admin.tutor": "Моя практика",
+  "inst.people.lost": "Не удалось загрузить некоторые имена.",
+  "inst.people.more": "Показаны первые {n, number}. Остальных найди поиском по имени.",
+  "inst.people.search": "Поиск по имени",
+  "inst.state.notFoundTitle": "Страница не найдена"
 }

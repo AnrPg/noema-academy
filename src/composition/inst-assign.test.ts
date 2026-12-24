@@ -277,6 +277,63 @@ describe('the area assign', { concurrency: 1 }, () => {
     }
   });
 
+  test('a learner excused from the work shows “Excused” and is not counted as missing (ADR 045/046)', async () => {
+    const f = fakeInstitutions(),
+      d = await seedDemoSchool(f);
+    const eve = DEMO.learners[4] ?? '';
+    await f
+      .client(DEMO.teacher)
+      .assignSetVariantFor({ tenantId: d.school.id, assignmentId: d.assignmentId, learnerId: eve, excused: true });
+    const work = await mountInstScreen(
+      'assign.work',
+      await f.context(DEMO.teacher, d.school.id, { params: { classId: d.classId, assignmentId: d.assignmentId } }),
+    );
+    await until(() => work.querySelectorAll('a.ia-item').length === 6);
+    await until(() => work.querySelector('.asg-excused'));
+    assert.equal(work.querySelectorAll('.asg-excused').length, 1);
+    assert.match(text(work), /of 5 handed in/);
+  });
+
+  test('the media consent shows its text, records the version the screens share, and sends again only what waited for it (R2-S3-11)', async () => {
+    const f = fakeInstitutions(),
+      d = await seedDemoSchool(f);
+    const dan = DEMO.learners[3] ?? '';
+    const was = ASSIGN_DEVICE.upload;
+    const tries = new Map<string, number>();
+    ASSIGN_DEVICE.upload = (file, u, _id, progress) => {
+      const name = (file as File).name;
+      tries.set(name, (tries.get(name) ?? 0) + 1);
+      if (name === 'big.pdf') return Promise.reject(new Error('too large'));
+      progress(file.size);
+      assert.ok(f.files.put(u.token, file.size, file.type, f.now()));
+      return Promise.resolve();
+    };
+    try {
+      const page = await mountInstScreen('assign.do', await f.context(dan, d.school.id, { params: { assignmentId: d.assignmentId } }));
+      await until(() => page.querySelector('#asg-file'));
+      const input = page.querySelector<HTMLInputElement>('#asg-file');
+      assert.ok(input);
+      const files = [new File(['x'], 'big.pdf', { type: 'application/pdf' }), new File(['y'], 'face.png', { type: 'image/png' })];
+      Object.defineProperty(input, 'files', { value: files, configurable: true });
+      input.dispatchEvent(new Event('change'));
+      const card = await until(() => page.querySelector('.asg-media'));
+      // the consent text itself is on the card, not only behind the ⓘ
+      assert.match(text(card), /kept and shown to your teachers/);
+      await until(() => tries.get('big.pdf') === 1);
+      await settle();
+      assert.equal(tries.get('face.png'), undefined, 'a photo waits for the consent');
+      await press(page, 'I agree, send them');
+      await until(() => tries.get('face.png') === 1);
+      await settle(60);
+      assert.equal(tries.get('big.pdf'), 1, 'a file that failed for another reason is not sent again');
+      const mine = await f.client(dan).iamGetConsents({ tenantId: d.school.id, learnerId: dan });
+      const media = mine.inForce.find(x => x.purpose === 'media');
+      assert.equal(media?.textVersion, consentVersion('media'));
+    } finally {
+      ASSIGN_DEVICE.upload = was;
+    }
+  });
+
   test('offline: the hand-in waits on the device and is sent once, with its key, when back online', async () => {
     const dan = DEMO.learners[3] ?? '';
     const online = ASSIGN_DEVICE.online;

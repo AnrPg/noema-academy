@@ -189,5 +189,7 @@
   "inst.tutor.err.which": "Wähle einen Bericht oder einen Kunden.",
   "inst.tutor.mine.tutor": "Mit {tutor}",
   "inst.tutor.ledger.new": "Neuer Eintrag",
-  "inst.tutor.ledger.kind": "Art"
+  "inst.tutor.ledger.kind": "Art",
+  "inst.tutor.ledger.echo": "= {amount}",
+  "inst.tutor.lessons.with": "Stunden bei {tutor}"
 }

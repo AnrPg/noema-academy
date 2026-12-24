@@ -189,5 +189,7 @@
   "inst.tutor.err.which": "Διάλεξε αναφορά ή πελάτη.",
   "inst.tutor.mine.tutor": "Με {tutor}",
   "inst.tutor.ledger.new": "Νέα εγγραφή",
-  "inst.tutor.ledger.kind": "Είδος"
+  "inst.tutor.ledger.kind": "Είδος",
+  "inst.tutor.ledger.echo": "= {amount}",
+  "inst.tutor.lessons.with": "Μαθήματα με {tutor}"
 }
