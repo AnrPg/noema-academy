@@ -11,6 +11,8 @@ import { createImport } from './import.ts';
 import { createJobs } from './jobs.ts';
 import { createRoadmapServices, shareBasics } from './roadmap-services.ts';
 import { createSourcePlan, type MaterialFile } from './source-plan.ts';
+import type { ServiceClock } from './services.ts';
+import type { TimerHandle } from '../../../ports/clock.ts';
 
 const NOW = Date.parse('2026-06-01T12:00:00Z');
 
@@ -109,19 +111,25 @@ function fakeWorld(rows: CloudKvRow[], o: { viewer?: RoadmapWorld['viewer'] } = 
       fetchJson: () => Promise.resolve(null),
       fetchBlob: () => Promise.resolve(null),
       visible: () => true,
-      onVisible: () => undefined,
-      onFocus: () => undefined,
+      onVisible: () => () => undefined,
+      onFocus: () => () => undefined,
       reload: () => undefined,
       download: () => undefined,
-      setTimeout: () => 0,
-      clearTimeout: () => undefined,
-      setInterval: () => 0,
       file: (blob, name, _type, hint) => Object.assign(blob, { name, ...(hint ? { hint } : {}) }),
     }),
     warn: (where: string) => warned.push(where),
   };
   return { world, calls, notices, warned };
 }
+
+/** A clock that stands at NOW and never fires (the tests that need timers use manualClock). */
+const fixedClock: ServiceClock = {
+  now: () => NOW,
+  setTimeout: () => 0 as unknown as TimerHandle,
+  clearTimeout: () => undefined,
+  setInterval: () => 0 as unknown as TimerHandle,
+  clearInterval: () => undefined,
+};
 
 const row = (key: string, value: unknown, at = NOW): CloudKvRow => ({
   key,
@@ -138,7 +146,7 @@ test('jobs: the inbox — links applied and saved, the cloud pushed BEFORE the a
     row('a:curin:c1:003', { kind: 'from-a-newer-connector' }),
   ];
   const W = fakeWorld(rows);
-  const J = createJobs({ curriculum: () => C.api, world: W.world, now: () => NOW });
+  const J = createJobs({ curriculum: () => C.api, world: W.world, clock: fixedClock });
   const n = await J.App.poll('acc');
   assert.equal(n, 1);
   assert.deepEqual(c.edges, [{ from: 'a', to: 'b', why: 'w' }]);
@@ -158,7 +166,7 @@ test('jobs: no sync, nothing applied — the answers wait in the inbox', async (
   const cloud = W.world.cloud();
   assert.ok(cloud);
   cloud.pull = () => Promise.reject(new Error('offline'));
-  const J = createJobs({ curriculum: () => C.api, world: { ...W.world, cloud: () => cloud }, now: () => NOW });
+  const J = createJobs({ curriculum: () => C.api, world: { ...W.world, cloud: () => cloud }, clock: fixedClock });
   assert.equal(await J.App.poll('acc'), 0);
   assert.equal(J.App.error, 'offline');
   assert.deepEqual(W.calls, []);
@@ -169,7 +177,7 @@ test('jobs: a pasted answer — not JSON, a task done already, the inbox key', (
   c.stage = 'plan';
   c.provider = 'claudeapp';
   const C = fakeCurriculum([c]);
-  const J = createJobs({ curriculum: () => C.api, world: fakeWorld([]).world, now: () => NOW });
+  const J = createJobs({ curriculum: () => C.api, world: fakeWorld([]).world, clock: fixedClock });
   assert.deepEqual(J.App.paste('acc', 'nope', 'dag', '{}'), { errors: ['roadmap.jobs.notHere'] });
   assert.deepEqual(J.App.paste('acc', 'c1', 'dag', '{}'), { errors: ['roadmap.jobs.taskDone'] });
   const t = J.next(c, { want: 'plan' });
@@ -186,7 +194,7 @@ test('jobs: settle — a shared step another participant prepares is not in the 
   c.nodes['a'] = { id: 'a', title: 'Queues', chapters: [{ ref: 'c1', title: 'One' }], pack: { status: 'app' } };
   c.shared = { role: 'member' };
   const C = fakeCurriculum([c]);
-  const J = createJobs({ curriculum: () => C.api, world: fakeWorld([]).world, now: () => NOW });
+  const J = createJobs({ curriculum: () => C.api, world: fakeWorld([]).world, clock: fixedClock });
   const before = J.work(J.settle(c, {}));
   const after = J.work(
     J.settle(c, {
@@ -239,7 +247,7 @@ test('import: a map that cannot be read throws readable words; a zip of material
       newZip: () => Promise.resolve(null),
     }),
   });
-  const I = createImport({ curriculum: () => fakeCurriculum([]).api, world: W.world, now: () => NOW });
+  const I = createImport({ curriculum: () => fakeCurriculum([]).api, world: W.world, clock: fixedClock });
   assert.throws(() => I.parse('A → B\nB → A'), /Branches and joins are fine/);
   assert.equal(I.parse('A → B').order.length, 2);
   const files = await I.unzipMaterial(new Blob(['zip']));
@@ -261,7 +269,7 @@ test('From your sources: the inventory reads each file once, in natural order; a
       newZip: () => Promise.resolve(null),
     }),
   });
-  const P = createSourcePlan({ curriculum: () => fakeCurriculum([]).api, world: W.world, now: () => NOW });
+  const P = createSourcePlan({ curriculum: () => fakeCurriculum([]).api, world: W.world, clock: fixedClock });
   const f = (name: string): MaterialFile => Object.assign(new Blob(['x'], { type: 'application/pdf' }), { name });
   const inv = await P.inventory([f('10 b.pdf'), f('2 a.pdf'), f('bad.pdf'), f('pic.png')]);
   assert.deepEqual(
@@ -278,7 +286,7 @@ test('From your sources: the inventory reads each file once, in natural order; a
 
 test('the services together: one set, frozen, over the same curriculum', () => {
   const C = fakeCurriculum([roadmap()]);
-  const s = createRoadmapServices({ curriculum: () => C.api, world: fakeWorld([]).world, now: () => NOW });
+  const s = createRoadmapServices({ curriculum: () => C.api, world: fakeWorld([]).world, clock: fixedClock });
   assert.ok(Object.isFrozen(s) && Object.isFrozen(s.jobs) && Object.isFrozen(s.share));
   assert.equal(typeof s.import.parse, 'function');
   assert.equal(typeof s.sourcePlan.estimate, 'function');

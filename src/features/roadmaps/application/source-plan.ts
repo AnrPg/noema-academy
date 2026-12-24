@@ -123,9 +123,9 @@ export function createSourcePlan(deps: ServiceDeps) {
     fromAnswer: (text: unknown, inv: readonly SourceItem[]) => fromAnswer(text, inv, rt),
     fromClaude,
     extendFromClaude: (c: Roadmap | null | undefined, d: unknown, o: { independent?: boolean; prepare?: boolean; now?: number } = {}) =>
-      extendFromClaude(c, d, { ...o, now: o.now ?? deps.now() }),
+      extendFromClaude(c, d, { ...o, now: o.now ?? deps.clock.now() }),
     linkFromClaude: (c: Roadmap | null | undefined, d: unknown, o: { now?: number } = {}) =>
-      linkFromClaude(c, d, { now: o.now ?? deps.now(), unique: Math.random().toString(36).slice(2, 6) }),
+      linkFromClaude(c, d, { now: o.now ?? deps.clock.now(), unique: Math.random().toString(36).slice(2, 6) }),
     check: checkPlan,
     roadmapImport: (plan: SourcePlanResult, inv: readonly SourceItem<MaterialFile>[]) => {
       const r = roadmapImport(plan, inv, rt);

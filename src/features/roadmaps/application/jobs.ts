@@ -5,6 +5,7 @@
    Published as NoemaCore.roadmaps.jobs (window.NoemaCurJobs keeps the older callers' API). */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
+import type { TimerHandle } from '../../../ports/clock.ts';
 import type { JsonObject } from '../../../ports/roadmap-world.ts';
 import type { AuditResult, BuildingRoadmap, DagResult, ExpandResult, PlanResult } from '../domain/curriculum.ts';
 import { isSubjectPack } from '../domain/editing.ts';
@@ -92,7 +93,7 @@ export interface SettleOptions {
 /** The app's state of the inbox (the map's “Claude app” panel reads it). */
 interface AppState {
   acc: string | null;
-  timer: unknown;
+  timer: TimerHandle | null;
   last: number | null;
   error: string | null;
   busy: boolean;
@@ -111,7 +112,7 @@ export function createJobs(deps: JobsDeps) {
   const rt: Translate = (k, p) => textsOr(deps.texts?.()?.t)(k, p);
   const errW = (e: unknown): string => deps.texts?.()?.err(e) ?? plainErr(e);
   const refuse = refusal(rt);
-  const now = () => deps.now();
+  const now = () => deps.clock.now();
   const schemaCheck = (schema: unknown, data: unknown): string[] => W.llm().check(schema, data);
   const locales: LocalesOf = (lang, scope) => W.content()?.requiredLocales(lang, scope) ?? null;
   const check = (c: Roadmap, t: AnswerTask, data: unknown): string[] => checkAnswer(c, t, data, schemaCheck);
@@ -466,24 +467,34 @@ export function createJobs(deps: JobsDeps) {
     return n;
   }
   /** Keep an eye on the inbox: when the app comes back to the front, and every 20 s while something waits for the Claude app. */
+  /** what start() listens to for the account it was started for: let go when the account changes */
+  let offs: (() => void)[] = [];
+  function stop(): void {
+    for (const off of offs) off();
+    offs = [];
+    if (S.timer) deps.clock.clearTimeout(S.timer);
+    S.timer = null;
+  }
   function start(acc: string): void {
     if (!acc) return;
     C().Gen.start(acc);
     if (S.acc === acc) return;
+    stop(); // the previous account's listeners and loop
     S.acc = acc;
-    const P = W.page();
+    const P = W.page(),
+      T = deps.clock;
     const later = (): void => {
       poll().catch(warn('roadmap.jobs.poll'));
     };
     const loop = async (): Promise<void> => {
-      P.clearTimeout(S.timer);
+      if (S.timer) T.clearTimeout(S.timer);
+      S.timer = null;
       if (P.visible() && S.acc && App.waiting(S.acc)) await poll().catch(warn('roadmap.jobs.poll'));
-      S.timer = P.setTimeout(() => void loop(), 20000);
+      if (S.acc === acc) S.timer = T.setTimeout(() => void loop(), 20000);
     };
-    P.onVisible(later);
-    P.onFocus(later);
+    offs = [P.onVisible(later), P.onFocus(later)];
     later();
-    S.timer = P.setTimeout(() => void loop(), 20000);
+    S.timer = T.setTimeout(() => void loop(), 20000);
   }
 
   /** 🪜 The learner's subjects as a restructuring needs them (RoadmapPacks): a pack with its translations and 文A bridges,
@@ -568,7 +579,7 @@ export function createJobs(deps: JobsDeps) {
     get acc(): string | null {
       return S.acc;
     },
-    get timer(): unknown {
+    get timer(): TimerHandle | null {
       return S.timer;
     },
     get last(): number | null {

@@ -128,7 +128,7 @@ export function createImport(deps: ServiceDeps) {
       depth: 'imported',
     });
     c.title = c.goal;
-    c['imported'] = { format: parsed.format, ai: parsed.ai, at: new Date(deps.now()).toISOString(), text: source.slice(0, 20000) };
+    c['imported'] = { format: parsed.format, ai: parsed.ai, at: new Date(deps.clock.now()).toISOString(), text: source.slice(0, 20000) };
     for (const n of Object.values(parsed.nodes)) {
       const rest = without(n, 'fileRefs', 'key');
       const step: Step = {
@@ -151,7 +151,7 @@ export function createImport(deps: ServiceDeps) {
     c.status = needPlan ? 'building' : 'ready';
     c.log = [
       {
-        t: deps.now(),
+        t: deps.clock.now(),
         m:
           '📥 ' +
           rt('roadmap.import.log', { how: parsed.ai ? 'ai' : parsed.format, n: Object.keys(c.nodes).length, links: c.edges.length }),

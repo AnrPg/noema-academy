@@ -22,6 +22,7 @@ import { legacyCurriculumPorts, type CurriculumGlobals, type ShareClaims } from 
 import { systemClock } from '../adapters/browser/clock.ts';
 import type { Clock } from '../ports/clock.ts';
 import { createRoadmapServices, type RoadmapServices } from '../features/roadmaps/application/roadmap-services.ts';
+import type { ServiceClock } from '../features/roadmaps/application/services.ts';
 import { legacyWorld } from '../adapters/roadmaps-legacy/world.ts';
 import type { I18n } from '../ports/i18n.ts';
 import { token, type Container } from './container.ts';
@@ -48,7 +49,7 @@ export function roadmapServicesOver(
   root: () => Record<string, unknown>,
   o: {
     curriculum: () => CurriculumApi;
-    now: () => number;
+    clock: ServiceClock;
     i18n?: (() => Pick<I18n, 't' | 'err'> | undefined) | undefined;
     events?: RoadmapEventLog | undefined;
   },
@@ -57,7 +58,7 @@ export function roadmapServicesOver(
   return createRoadmapServices({
     curriculum: o.curriculum,
     world: legacyWorld(root),
-    now: o.now,
+    clock: o.clock,
     events: o.events,
     texts: () => {
       const I = i18n?.();
@@ -85,7 +86,7 @@ export function registerRoadmapServices(c: Container, page: object): void {
       curriculum = r.get(ROADMAP_CURRICULUM);
     return roadmapServicesOver(root, {
       curriculum: () => curriculum,
-      now: () => clock.now(),
+      clock,
       i18n: () => i18n,
       events: r.get(ROADMAP_EVENTS),
     });

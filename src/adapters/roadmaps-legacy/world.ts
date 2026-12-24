@@ -277,14 +277,24 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
       },
       visible: () => doc()?.visibilityState === 'visible',
       onVisible(f) {
-        doc()?.addEventListener('visibilitychange', () => {
-          if (doc()?.visibilityState === 'visible') f();
-        });
+        const d = doc(),
+          h = (): void => {
+            if (d?.visibilityState === 'visible') f();
+          };
+        d?.addEventListener('visibilitychange', h);
+        return () => {
+          d?.removeEventListener('visibilitychange', h);
+        };
       },
       onFocus(f) {
-        win()?.addEventListener('focus', () => {
-          f();
-        });
+        const w = win(),
+          h = (): void => {
+            f();
+          };
+        w?.addEventListener('focus', h);
+        return () => {
+          w?.removeEventListener('focus', h);
+        };
       },
       reload() {
         (g('location') as Location | undefined)?.reload();
@@ -302,11 +312,6 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
           URL.revokeObjectURL(a.href);
         }, 15000);
       },
-      setTimeout: (f, ms) => setTimeout(f, ms),
-      clearTimeout(h) {
-        clearTimeout(h as ReturnType<typeof setTimeout> | undefined);
-      },
-      setInterval: (f, ms) => setInterval(f, ms),
       file: namedFile,
     };
   }

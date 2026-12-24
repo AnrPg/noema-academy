@@ -95,7 +95,11 @@ export interface CurriculumGlobals {
     contribute?(acc: string | null, cid: string, nid: string): Promise<unknown>;
     start?(acc: string | null): unknown;
   };
-  document?: { visibilityState?: string; addEventListener?(type: string, f: () => void): void };
+  document?: {
+    visibilityState?: string;
+    addEventListener?(type: string, f: () => void): void;
+    removeEventListener?(type: string, f: () => void): void;
+  };
 }
 
 /** A skill job of NoemaClaude (engine/claude.js keeps more fields; the feature reads these). */
@@ -236,11 +240,15 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals, o: { share?
       const I = page().NoemaCore?.i18n;
       return I ? { ui: I.locale(), chain: I.chain() } : null;
     },
-    onVisible: (f: () => void): void => {
-      const d = page().document;
-      d?.addEventListener?.('visibilitychange', () => {
-        if (d.visibilityState === 'visible') f();
-      });
+    onVisible: (f: () => void): (() => void) => {
+      const d = page().document,
+        h = (): void => {
+          if (d?.visibilityState === 'visible') f();
+        };
+      d?.addEventListener?.('visibilitychange', h);
+      return () => {
+        d?.removeEventListener?.('visibilitychange', h);
+      };
     },
     llm: {
       pick: (acc: string | null, provider: string | undefined): string | null => page().NoemaLLM?.pick(acc, provider) ?? null,

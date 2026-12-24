@@ -189,7 +189,7 @@ export interface RoadmapLearning {
   adoptProgress(account: string, subject: string, state: JsonObject): Promise<unknown>;
 }
 
-/** The page the app runs in. */
+/** The page the app runs in (time and timers are the Clock port's: ServiceDeps.clock). */
 export interface RoadmapPage {
   /** the build of this tab: its commit, whether it is served over http(s), the site's address */
   build(): { commit: string | null; http: boolean; siteUrl: string };
@@ -198,15 +198,13 @@ export interface RoadmapPage {
   /** a file of the site (null: not there) */
   fetchBlob(url: string): Promise<Blob | null>;
   visible(): boolean;
-  onVisible(f: () => void): void;
-  onFocus(f: () => void): void;
+  /** f when the page is shown again → stop listening */
+  onVisible(f: () => void): () => void;
+  /** f when the page gets the focus → stop listening */
+  onFocus(f: () => void): () => void;
   reload(): void;
   /** save a file on the learner's device */
   download(blob: Blob, name: string): void;
-  /** timers (the handle is the platform's) */
-  setTimeout(f: () => void, ms: number): unknown;
-  clearTimeout(handle: unknown): void;
-  setInterval(f: () => void, ms: number): unknown;
   /** a file with a name (a path `hint` in a dropped folder or a zip) */
   file(blob: Blob, name: string, type: string, hint?: string): Blob & { name: string };
 }

@@ -239,6 +239,6 @@ export interface CurriculumDeps {
   readonly share: RoadmapShare;
   /** The reader's UI locale and its fallback chain (null: no I18n port, the connector: the own words). */
   readonly locale: () => { ui: string; chain: readonly string[] } | null;
-  /** Called when the page is shown again. */
-  readonly onVisible: (f: () => void) => void;
+  /** Called when the page is shown again → stop listening. */
+  readonly onVisible: (f: () => void) => () => void;
 }

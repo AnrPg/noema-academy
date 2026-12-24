@@ -80,6 +80,6 @@ export function detachedCurriculumDeps(o: { now: () => number; random: () => num
       start: () => undefined,
     },
     locale: () => null,
-    onVisible: () => undefined,
+    onVisible: () => () => undefined,
   };
 }

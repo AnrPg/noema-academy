@@ -10,6 +10,7 @@ import { createJobs } from '../../features/roadmaps/application/jobs.ts';
 import { shareBasics } from '../../features/roadmaps/application/roadmap-services.ts';
 import { createSourcePlan } from '../../features/roadmaps/application/source-plan.ts';
 import { connectorWorld } from './world.ts';
+import { systemClock } from '../../adapters/browser/clock.ts';
 
 /** A module the files must have made (its type is the one api.ts declares for it). */
 function need(scope: LegacyScope, name: string): unknown {
@@ -29,14 +30,15 @@ export function engineFrom(sources: readonly LegacySource[], provide: LegacyScop
   const content = contentChecks(core.engines, runtimeCheckers(RUNTIME_CHECKS));
   // the Roadmap builder (src/features/roadmaps/application): here it only computes (the connector never stores, builds or
   // prepares a Roadmap; the learner's app does), and the Roadmaps' services over it
-  const curriculum = createCurriculum(detachedCurriculumDeps({ now: () => Date.now(), random: Math.random }));
+  const clock = systemClock(); // the time only: nothing here waits or repeats (the app's timers are the app's)
+  const curriculum = createCurriculum(detachedCurriculumDeps({ now: () => clock.now(), random: Math.random }));
   const deps = {
     curriculum: () => curriculum,
     world: connectorWorld(() => s, content),
-    now: () => Date.now(),
+    clock,
   };
   const jobs = createJobs(deps),
-    share = shareBasics(deps.now),
+    share = shareBasics(() => clock.now()),
     curImport = createImport(deps),
     sourcePlan = createSourcePlan(deps);
   s = runLegacy([...sources], { ...provide, NoemaCore: Object.freeze({ ...core, content }) });

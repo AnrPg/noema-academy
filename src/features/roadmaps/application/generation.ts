@@ -519,15 +519,23 @@ export function createGeneration(C: CurriculumCore, inner: CurriculumInternals, 
   function stop(): void {
     ctl?.abort();
   }
+  /** what start() listens to for its account: let go when the account changes */
+  let offs: (() => void)[] = [];
   function start(a: string | null): void {
     if (shared()) SH.start(a);
     if (acc === a) return;
+    for (const off of offs) off(); // the previous account's
     acc = a;
     kick();
-    C.onChange(() => {
+    const offChange = C.onChange(() => {
       if (!busy) kick();
     });
-    deps.onVisible(kick);
+    offs = [
+      () => {
+        offChange();
+      },
+      deps.onVisible(kick),
+    ];
   }
 
   /* ---- "I already know this": a short placement test ---- */

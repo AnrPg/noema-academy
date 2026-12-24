@@ -3,6 +3,7 @@
    The rules of the map are the domain's (domain/share.ts). Published as NoemaCore.roadmaps.share (window.NoemaCurShare keeps
    the older callers' API: errors are thrown, with readable text). */
 import { isCloudAccount } from '../../../ports/auth.ts';
+import type { TimerHandle } from '../../../ports/clock.ts';
 import type { CurApi, JsonObject, ShareFile } from '../../../ports/roadmap-world.ts';
 import { curStore, packId } from '../domain/graph.ts';
 import type { Roadmap, SharedFile, Step, StepPack } from '../domain/model.ts';
@@ -224,7 +225,7 @@ export function createShare(deps: ServiceDeps) {
   const rt: Translate = (k, p) => textsOr(deps.texts?.()?.t)(k, p);
   const errW = (e: unknown): string => deps.texts?.()?.err(e) ?? plainErr(e);
   const refuse = refusal(rt);
-  const Core = shareCore(() => deps.now(), rt);
+  const Core = shareCore(() => deps.clock.now(), rt);
   const C = () => deps.curriculum(),
     W = deps.world;
   const CL = () => {
@@ -246,7 +247,7 @@ export function createShare(deps: ServiceDeps) {
   const toast = (m: string, ms?: number): void => {
     W.library().toast(m, ms);
   };
-  const nowIso = (): string => new Date(deps.now()).toISOString();
+  const nowIso = (): string => new Date(deps.clock.now()).toISOString();
   const listeners = new Set<() => void>();
   const emit = (): void => {
     for (const f of listeners)
@@ -263,7 +264,7 @@ export function createShare(deps: ServiceDeps) {
     C().save(acc, c);
   };
   const logLine = (c: Roadmap, m: string): void => {
-    (c.log ??= []).push({ t: deps.now(), m });
+    (c.log ??= []).push({ t: deps.clock.now(), m });
   };
   function patchNode(acc: string, cid: string, nid: string, pack: StepPack): Roadmap | null {
     const c = C().get(acc, cid),
@@ -284,7 +285,7 @@ export function createShare(deps: ServiceDeps) {
       W.warn(where, e);
       return null;
     };
-  const state = { acc: null as string | null, timer: null as unknown };
+  const state = { acc: null as string | null, timer: null as TimerHandle | null };
 
   /* ---------- the owner: share, change, stop ---------- */
   /** Upload the curriculum's material files that are not in the shared bucket yet → the files map (meta.files). */
@@ -332,7 +333,7 @@ export function createShare(deps: ServiceDeps) {
     get acc(): string | null {
       return state.acc;
     },
-    get timer(): unknown {
+    get timer(): TimerHandle | null {
       return state.timer;
     },
     onChange(f: () => void): () => boolean {
@@ -882,7 +883,7 @@ export function createShare(deps: ServiceDeps) {
       const pid = packId(c, nid),
         uid = me() ?? '';
       const cur = await Core.row(api, cid, nid);
-      if (cur && cur.author !== uid && (cur.status === 'ready' || Date.parse(cur.claimed_until ?? '') > deps.now())) {
+      if (cur && cur.author !== uid && (cur.status === 'ready' || Date.parse(cur.claimed_until ?? '') > deps.clock.now())) {
         // somebody else's: I keep my own version, theirs is the shared one
         patchNode(acc, cid, nid, { own: true });
         await Share.refresh(acc, cid).catch(quiet('roadmap.share.contribute'));
@@ -1037,16 +1038,20 @@ export function createShare(deps: ServiceDeps) {
 
     /* ---------- by itself: the owner's changes go out, everybody's view comes in ---------- */
     start(acc: string): void {
-      if (state.acc === acc || !cloudOn(acc)) return;
+      if (state.acc === acc) return;
+      stop(); // the previous account's listeners, interval and pending pushes
+      if (!cloudOn(acc)) return;
       state.acc = acc;
-      const P = W.page();
-      C().onChange((a, c) => {
+      const P = W.page(),
+        T = deps.clock;
+      const offChange = C().onChange((a, c) => {
         if (a !== acc || sharedOf(c)?.role !== 'owner') return;
         const t = pushT.get(c.id);
-        if (t !== undefined) P.clearTimeout(t);
+        if (t !== undefined) T.clearTimeout(t);
         pushT.set(
           c.id,
-          P.setTimeout(() => {
+          T.setTimeout(() => {
+            pushT.delete(c.id);
             Share.push(acc, c.id).catch(quiet('roadmap.share.push'));
           }, 2500),
         );
@@ -1054,13 +1059,33 @@ export function createShare(deps: ServiceDeps) {
       const tick = (): void => {
         if (P.visible()) Share.refreshAll(acc).catch(quiet('roadmap.share.refreshAll'));
       };
-      P.onVisible(tick);
-      state.timer = P.setInterval(tick, 60000);
+      const offVisible = P.onVisible(tick);
+      const timer = T.setInterval(tick, 60000);
+      state.timer = timer;
+      offs = [
+        () => {
+          offChange();
+        },
+        offVisible,
+        () => {
+          T.clearInterval(timer);
+        },
+      ];
       tick();
     },
   };
   const getting = new Map<string, Promise<string>>();
-  const pushT = new Map<string, unknown>();
+  const pushT = new Map<string, TimerHandle>();
+  /** what start() listens to for its account: let go when the account changes */
+  let offs: (() => void)[] = [];
+  function stop(): void {
+    for (const off of offs) off();
+    offs = [];
+    for (const t of pushT.values()) deps.clock.clearTimeout(t);
+    pushT.clear();
+    state.acc = null;
+    state.timer = null;
+  }
   return Share;
 }
 export type ShareService = ReturnType<typeof createShare>;
