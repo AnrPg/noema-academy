@@ -44,8 +44,6 @@ declare module './runtime.ts' {
     innerHash(): string;
     /** the languages a page shows (14_screens.js) */
     scopeLangs(): readonly string[];
-    /** shows the run on screen (50_session.js, the course's page) */
-    showRun(): void;
     /** the day's extras of other files (until their ports): letters (90_script.js), listening (98_speech.js), deepening (75_vocab2.js) */
     scriptSessionSteps(): RunItem[];
     sessionSpeechItems(plan: Plan): RunItem[];
@@ -141,7 +139,24 @@ export interface RunsOf {
   nextLesson(nid: string | null, ran: readonly string[]): RunAction | null;
 }
 
-export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort): RunsOf {
+/** The page's view "run" (NoemaShell.area5, src/composition/area5.ts): the run drawn as a course view into a host. */
+interface RunPage {
+  readonly NoemaShell?: {
+    readonly area5?: { now(): { view(r: { name: string; arg: null; arg2: null }, host: HTMLElement): boolean } | null };
+  };
+}
+/** The run on screen (formerly 50_session.js showRun): the course's main area shows the view "run" (lang-run.ts); without
+    a run to show, the course's home. */
+export function showRunOn(win: Window, rt: Pick<LegacyLangRuntime, 'go'>): void {
+  const m = win.document.querySelector<HTMLElement>('.lx-main');
+  if (!m) throw new Error('the course page has no main area (.lx-main)');
+  m.replaceChildren();
+  win.scrollTo(0, 0);
+  if (!(win as Window & RunPage).NoemaShell?.area5?.now()?.view({ name: 'run', arg: null, arg2: null }, m)) rt.go('#/');
+}
+
+/** The runs; `show` puts the run on screen (showRunOn on the page). */
+export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort, show: () => void): RunsOf {
   const B = lessonBasics(rt),
     { C, L } = B;
   const arrow = (): string => (document.dir === 'rtl' ? '←' : '→');
@@ -149,7 +164,7 @@ export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort): RunsOf {
   const start = (run: LangRun): void => {
     rt.metNew.clear(); // the 🆕 words of this run, listed at the end (D20)
     current = run;
-    rt.showRun();
+    show();
   };
   const fnTitle = (fid: string | undefined): string => (fid ? (C().functions[fid]?.title ?? fid) : '');
   const fnState = (s: string): string => (FN_SIGN[s] ? FN_SIGN[s] + ' ' + rt.LT('lang.fn.' + s) : s);
