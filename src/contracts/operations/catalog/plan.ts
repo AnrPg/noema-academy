@@ -1,0 +1,572 @@
+/**
+ * Lesson plans with their pedagogy and the dimension check (plan PD2-PLAN, contexts C5 and C17, docs/adr/059), on the
+ * server (noema-api): learning outcomes (one by one, or a framework imported whole) placed on an objective taxonomy and
+ * mapped to items and to each other; lesson plans with phases, minutes, outcomes and catalogue terms per axis, under a
+ * template (the catalogue's or «Αυτομελέτη noema») whose locked and restricted axes are kept or departed from by a
+ * declared variant; the dimension check and the lesson plan check, whose findings carry stable codes and i18n keys;
+ * publishing, a person's decision; and pedagogy suggested from the class picture, never applied by itself.
+ */
+import { command, query } from '../define.ts';
+import { arr, bool, int, obj, oneOf, open, str } from '../schemas.ts';
+import type { JsonSchema, OperationDescriptor } from '../descriptor.ts';
+import { CLASS_ID_PATTERN } from '../../classroom.ts';
+import { LOG_KEY_PATTERN, RETEACH_ID_PATTERN } from '../../insight.ts';
+import {
+  AXIS_IDS,
+  AXIS_RULE_MODES,
+  PEDAGOGY_ID_PATTERN,
+  PEDAGOGY_LANGS,
+  RELEASE_VERSION_PATTERN,
+  TEMPLATE_FAMILIES,
+  FIELD_ID_PATTERN,
+  HASH_PATTERN,
+} from '../../pedagogy.ts';
+import {
+  CHECK_CODES,
+  FINDING_SEVERITIES,
+  FRAMEWORK_ID_PATTERN,
+  FRAMEWORK_VERSION_PATTERN,
+  LESSON_PLAN_ID_PATTERN,
+  MAX_FRAMEWORK_NAME,
+  MAX_FRAMEWORK_OUTCOMES,
+  MAX_ITEM_VALUES,
+  MAX_OUTCOME_TEXT,
+  MAX_PHASE_ITEMS,
+  MAX_PHASES,
+  MAX_PLAN_MINUTES,
+  MAX_PLAN_OUTCOMES,
+  MAX_PLAN_TEXT,
+  MAX_PLAN_TITLE,
+  MAX_REASON,
+  MAX_TERMS_PER_AXIS,
+  MAX_VARIANTS,
+  OUTCOME_CODE_PATTERN,
+  OUTCOME_ID_PATTERN,
+  OUTCOME_MAP_ID_PATTERN,
+  PLAN_STATUSES,
+} from '../../planning.ts';
+
+const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
+const PERSON = str({ minLength: 1, maxLength: 200 });
+const CLASS_ID = str({ pattern: CLASS_ID_PATTERN });
+const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$' });
+const KEY = str({ pattern: LOG_KEY_PATTERN });
+const ID = str({ pattern: PEDAGOGY_ID_PATTERN, maxLength: 80 });
+const AXIS = oneOf([...AXIS_IDS]);
+const VERSION = str({ pattern: RELEASE_VERSION_PATTERN });
+const PLAN_ID = str({ pattern: LESSON_PLAN_ID_PATTERN });
+const OUTCOME_ID = str({ pattern: OUTCOME_ID_PATTERN });
+const FRAMEWORK_ID = str({ pattern: FRAMEWORK_ID_PATTERN });
+const REVISION = int({ minimum: 1 });
+const LIMIT = int({ minimum: 1, maximum: 200 });
+const COUNT = int({ minimum: 0 });
+const text = (max: number): JsonSchema => str({ minLength: 1, maxLength: max });
+const LANG = oneOf([...PEDAGOGY_LANGS]);
+const TERMS = arr(ID, { maxItems: MAX_TERMS_PER_AXIS });
+const NAME = obj(Object.fromEntries(PEDAGOGY_LANGS.map(l => [l, text(200)])), ['en']);
+
+/* ---------- outcomes ---------- */
+const level = obj({ dimension: ID, value: ID }, ['dimension', 'value']);
+const LEVELS = arr(level, { maxItems: 8 });
+const outcomeFields = {
+  code: str({ pattern: OUTCOME_CODE_PATTERN }),
+  text: text(MAX_OUTCOME_TEXT),
+  lang: LANG,
+  subject: KEY,
+  taxonomy: ID,
+  levels: LEVELS,
+};
+const outcome = obj(
+  {
+    id: OUTCOME_ID,
+    tenantId: TENANT_ID,
+    frameworkId: FRAMEWORK_ID,
+    ...outcomeFields,
+    release: VERSION,
+    madeBy: PERSON,
+    madeAt: WHEN,
+  },
+  ['id', 'tenantId', 'text', 'levels', 'madeBy', 'madeAt'],
+);
+const framework = obj(
+  {
+    id: FRAMEWORK_ID,
+    tenantId: TENANT_ID,
+    name: text(MAX_FRAMEWORK_NAME),
+    version: str({ pattern: FRAMEWORK_VERSION_PATTERN }),
+    source: text(500),
+    hash: str({ pattern: HASH_PATTERN }),
+    outcomes: COUNT,
+    importedBy: PERSON,
+    importedAt: WHEN,
+  },
+  ['id', 'tenantId', 'name', 'version', 'hash', 'outcomes', 'importedBy', 'importedAt'],
+);
+const outcomeMap = obj(
+  {
+    id: str({ pattern: OUTCOME_MAP_ID_PATTERN }),
+    tenantId: TENANT_ID,
+    outcomeId: OUTCOME_ID,
+    kind: oneOf(['item', 'outcome']),
+    subject: KEY,
+    item: KEY,
+    target: OUTCOME_ID,
+    madeBy: PERSON,
+    madeAt: WHEN,
+  },
+  ['id', 'tenantId', 'outcomeId', 'kind', 'madeBy', 'madeAt'],
+);
+
+/* ---------- plans ---------- */
+const dimValues = obj({ dimension: ID, values: arr(ID, { minItems: 1, maxItems: MAX_ITEM_VALUES }) }, ['dimension', 'values']);
+const planItem = obj({ subject: KEY, item: KEY, dims: arr(dimValues, { maxItems: 30 }) }, ['subject', 'item', 'dims']);
+const phase = obj(
+  {
+    title: text(MAX_PLAN_TITLE),
+    minutes: int({ minimum: 1, maximum: MAX_PLAN_MINUTES }),
+    text: text(MAX_PLAN_TEXT),
+    outcomes: arr(OUTCOME_ID, { maxItems: MAX_PLAN_OUTCOMES }),
+    items: arr(planItem, { maxItems: MAX_PHASE_ITEMS }),
+  },
+  ['title', 'minutes'],
+);
+const PHASES = arr(phase, { maxItems: MAX_PHASES });
+const OUTCOMES = arr(OUTCOME_ID, { maxItems: MAX_PLAN_OUTCOMES });
+const termsByAxis = obj(Object.fromEntries(AXIS_IDS.map(a => [a, TERMS])));
+const variant = obj({ axis: AXIS, terms: TERMS, reason: text(MAX_REASON), declaredAt: WHEN }, ['axis', 'terms', 'reason', 'declaredAt']);
+const pedagogy = obj({ terms: termsByAxis, template: ID, variants: arr(variant, { maxItems: MAX_VARIANTS }) }, ['terms', 'variants']);
+const plan = obj(
+  {
+    id: PLAN_ID,
+    tenantId: TENANT_ID,
+    classId: CLASS_ID,
+    reteachId: str({ pattern: RETEACH_ID_PATTERN }),
+    title: text(MAX_PLAN_TITLE),
+    subject: KEY,
+    release: VERSION,
+    minutes: int({ minimum: 1, maximum: MAX_PLAN_MINUTES }),
+    outcomes: OUTCOMES,
+    phases: PHASES,
+    pedagogy,
+    status: oneOf([...PLAN_STATUSES]),
+    aiDrafted: bool(),
+    madeBy: PERSON,
+    madeAt: WHEN,
+    updatedAt: WHEN,
+    revision: REVISION,
+    publishedBy: PERSON,
+    publishedAt: WHEN,
+  },
+  ['id', 'tenantId', 'title', 'release', 'minutes', 'outcomes', 'phases', 'status', 'revision'],
+);
+const finding = obj(
+  {
+    code: oneOf([...CHECK_CODES]),
+    severity: oneOf([...FINDING_SEVERITIES]),
+    key: str({ pattern: '^inst\\.plan\\.check\\.[a-z_]+$' }),
+    params: open('the values the message names (ids, English names, counts)'),
+    path: str({ maxLength: 200 }),
+  },
+  ['code', 'severity', 'key', 'params'],
+);
+const FINDINGS = arr(finding);
+const template = obj(
+  {
+    id: ID,
+    name: NAME,
+    family: oneOf([...TEMPLATE_FAMILIES]),
+    field: str({ pattern: FIELD_ID_PATTERN, maxLength: 120 }),
+    rules: arr(obj({ axis: AXIS, mode: oneOf([...AXIS_RULE_MODES]), terms: arr(ID) }, ['axis', 'mode', 'terms'])),
+    origin: oneOf(['catalogue', 'noema']),
+  },
+  ['id', 'name', 'family', 'field', 'rules', 'origin'],
+);
+const planRef = { tenantId: TENANT_ID, planId: PLAN_ID };
+const changeRef = { ...planRef, revision: REVISION };
+const AUD = ['teacher', 'admin', 'agent'] as const;
+const PLAN_ERRORS = ['state.not_found', 'state.stale_revision', 'input.constraint'] as const;
+const example = (title: string, input: unknown) => [{ title, audience: 'teacher' as const, input }];
+const SAMPLE_PHASES = [
+  {
+    title: 'Predict',
+    minutes: 10,
+    items: [{ subject: 'phys', item: 'ch3-q2', dims: [{ dimension: 'poe-phase', values: ['predict'] }] }],
+  },
+  {
+    title: 'Observe and explain',
+    minutes: 30,
+    items: [{ subject: 'phys', item: 'ch3-q3', dims: [{ dimension: 'poe-phase', values: ['observe', 'explain'] }] }],
+  },
+];
+
+export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
+  command({
+    name: 'plan.define_outcome',
+    context: 'C5',
+    summary:
+      'Define a learning outcome of the tenant, optionally on an objective taxonomy (revised Bloom, SOLO, Webb’s DOK, Fink, Marzano) with a level along each dimension it declares. By a teacher or a manager, in their own name; never changed.',
+    audiences: [...AUD],
+    input: obj({ tenantId: TENANT_ID, ...outcomeFields, release: VERSION }, ['tenantId', 'text']),
+    output: outcome,
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['OutcomeDefined'],
+    examples: example('Understand why bodies fall together', {
+      tenantId: 'tn_abc123',
+      text: 'Explain why a heavier body does not fall faster',
+      subject: 'phys',
+      taxonomy: 'revised-bloom-taxonomy',
+      levels: [
+        { dimension: 'cognitive-process', value: 'understand' },
+        { dimension: 'knowledge-type', value: 'conceptual' },
+      ],
+    }),
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'plan.import_framework',
+    context: 'C5',
+    summary:
+      'Import a framework of learning outcomes (a curriculum, a standard) whole: once per name and version; the same framework again changes nothing, other content under a version already kept is refused. By a manager.',
+    audiences: ['admin'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        name: text(MAX_FRAMEWORK_NAME),
+        version: str({ pattern: FRAMEWORK_VERSION_PATTERN }),
+        source: text(500),
+        release: VERSION,
+        outcomes: arr(obj(outcomeFields, ['code', 'text']), { minItems: 1, maxItems: MAX_FRAMEWORK_OUTCOMES }),
+      },
+      ['tenantId', 'name', 'version', 'outcomes'],
+    ),
+    output: obj({ framework, status: oneOf(['created', 'unchanged']), outcomes: COUNT }, ['framework', 'status', 'outcomes']),
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['FrameworkImported'],
+    examples: [
+      {
+        title: 'Two outcomes of a physics curriculum',
+        audience: 'admin',
+        input: {
+          tenantId: 'tn_abc123',
+          name: 'Physics, lower secondary',
+          version: '2024',
+          outcomes: [
+            { code: 'P.1', text: 'Describe motion with distance and time' },
+            { code: 'P.2', text: 'Explain why bodies fall together', taxonomy: 'solo-taxonomy', levels: [{ dimension: 'solo-level', value: 'relational' }] },
+          ],
+        },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'plan.map_outcome',
+    context: 'C5',
+    summary:
+      'Map a learning outcome to an item that serves it, or align it to another outcome (of another framework). By a teacher or a manager; never changed, once each.',
+    audiences: [...AUD],
+    input: obj({ tenantId: TENANT_ID, outcomeId: OUTCOME_ID, subject: KEY, item: KEY, target: OUTCOME_ID }, ['tenantId', 'outcomeId']),
+    output: outcomeMap,
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['OutcomeMapped'],
+    examples: example('An exercise that serves an outcome', { tenantId: 'tn_abc123', outcomeId: 'lo_abc123', subject: 'phys', item: 'ch3-q2' }),
+    runs: 'server',
+    mcp: true,
+  }),
+  query({
+    name: 'plan.list_outcomes',
+    context: 'C5',
+    summary: 'The tenant’s learning outcomes, by framework and code; optionally one framework’s or one subject’s. Any member reads them.',
+    audiences: ['teacher', 'admin', 'learner', 'agent'],
+    input: obj({ tenantId: TENANT_ID, frameworkId: FRAMEWORK_ID, subject: KEY, limit: LIMIT }, ['tenantId']),
+    output: obj({ outcomes: arr(outcome) }, ['outcomes']),
+    errors: ['state.not_found'],
+    examples: example('A framework’s outcomes', { tenantId: 'tn_abc123', frameworkId: 'fw_abc123' }),
+    runs: 'server',
+    mcp: true,
+  }),
+  query({
+    name: 'plan.get_outcome_coverage',
+    context: 'C5',
+    summary:
+      'Which learning outcomes the published lesson plans and the mapped items serve, and which none does yet (a framework’s, a subject’s, or the tenant’s; optionally counting one class’s plans).',
+    audiences: [...AUD],
+    input: obj({ tenantId: TENANT_ID, frameworkId: FRAMEWORK_ID, subject: KEY, classId: CLASS_ID }, ['tenantId']),
+    output: obj(
+      {
+        outcomes: arr(
+          obj(
+            {
+              outcome: OUTCOME_ID,
+              code: str({ pattern: OUTCOME_CODE_PATTERN }),
+              text: text(MAX_OUTCOME_TEXT),
+              published: COUNT,
+              drafts: COUNT,
+              items: COUNT,
+              aligned: arr(OUTCOME_ID),
+              covered: bool(),
+            },
+            ['outcome', 'text', 'published', 'drafts', 'items', 'aligned', 'covered'],
+          ),
+        ),
+        covered: COUNT,
+        uncovered: COUNT,
+        cut: bool(),
+      },
+      ['outcomes', 'covered', 'uncovered'],
+    ),
+    errors: ['state.not_found'],
+    examples: example('A framework’s coverage', { tenantId: 'tn_abc123', frameworkId: 'fw_abc123' }),
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'plan.create_lesson_plan',
+    context: 'C5',
+    summary:
+      'Make a lesson plan (a draft): its minutes, phases with their items, the outcomes it serves, for a class or not yet, optionally working out a reteaching lesson of the class picture, read in a catalogue release (the newest when none is named). By a teacher of the class or a manager, in their own name.',
+    audiences: [...AUD],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        classId: CLASS_ID,
+        reteachId: str({ pattern: RETEACH_ID_PATTERN }),
+        title: text(MAX_PLAN_TITLE),
+        subject: KEY,
+        minutes: int({ minimum: 1, maximum: MAX_PLAN_MINUTES }),
+        outcomes: OUTCOMES,
+        phases: PHASES,
+        release: VERSION,
+      },
+      ['tenantId', 'title', 'minutes'],
+    ),
+    output: plan,
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['LessonPlanCreated'],
+    nextActions: ['plan.apply_template', 'plan.set_pedagogy', 'plan.check_lesson_plan'],
+    examples: example('A lesson on falling bodies', {
+      tenantId: 'tn_abc123',
+      classId: 'cl_abc123',
+      title: 'Falling bodies',
+      subject: 'phys',
+      minutes: 45,
+      phases: SAMPLE_PHASES,
+    }),
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'plan.update_lesson_plan',
+    context: 'C5',
+    summary:
+      'Change a draft lesson plan from the revision read: its title, subject, minutes, outcomes or phases (its pedagogy changes with plan.set_pedagogy, plan.apply_template and plan.declare_variant). A published plan never changes.',
+    audiences: [...AUD],
+    input: obj(
+      { ...changeRef, title: text(MAX_PLAN_TITLE), subject: KEY, minutes: int({ minimum: 1, maximum: MAX_PLAN_MINUTES }), outcomes: OUTCOMES, phases: PHASES },
+      ['tenantId', 'planId', 'revision'],
+    ),
+    output: plan,
+    errors: [...PLAN_ERRORS],
+    emits: ['LessonPlanUpdated'],
+    examples: example('Ten more minutes', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 2, minutes: 55 }),
+    runs: 'server',
+    mcp: true,
+    expectedRevision: true,
+  }),
+  query({
+    name: 'plan.get_lesson_plan',
+    context: 'C5',
+    summary:
+      'A lesson plan: its author, the teachers of its class and the managers read it; the class’s learners read it once it is published.',
+    audiences: ['teacher', 'admin', 'learner', 'agent'],
+    input: obj(planRef, ['tenantId', 'planId']),
+    output: plan,
+    errors: ['state.not_found'],
+    examples: example('A plan', { tenantId: 'tn_abc123', planId: 'lp_abc123' }),
+    runs: 'server',
+    mcp: true,
+  }),
+  query({
+    name: 'plan.list_lesson_plans',
+    context: 'C5',
+    summary: 'The lesson plans the caller may read in the tenant, the newest change first; optionally one class’s, drafts or published only.',
+    audiences: ['teacher', 'admin', 'learner', 'agent'],
+    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, status: oneOf([...PLAN_STATUSES]), limit: LIMIT }, ['tenantId']),
+    output: obj({ plans: arr(plan) }, ['plans']),
+    errors: ['state.not_found'],
+    examples: example('A class’s plans', { tenantId: 'tn_abc123', classId: 'cl_abc123' }),
+    runs: 'server',
+    mcp: true,
+  }),
+  query({
+    name: 'plan.list_templates',
+    context: 'C17',
+    summary:
+      'The templates a lesson plan may follow: «Αυτομελέτη noema» (the self-study policy as a template) and the catalogue’s, each a rule per axis (locked or restricted terms; every other axis open).',
+    audiences: [...AUD],
+    input: obj({ release: VERSION, field: str({ pattern: FIELD_ID_PATTERN, maxLength: 120 }) }),
+    output: obj({ release: VERSION, templates: arr(template) }, ['release', 'templates']),
+    errors: ['state.not_found'],
+    examples: example('Every template', {}),
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'plan.set_pedagogy',
+    context: 'C17',
+    summary:
+      'Choose the catalogue terms of one axis of a draft plan (an empty list leaves the axis open). A term is on that axis and never a myth; an axis the template locks is not chosen (declare a variant), and on a restricted axis only its terms.',
+    audiences: [...AUD],
+    input: obj({ ...changeRef, axis: AXIS, terms: TERMS }, ['tenantId', 'planId', 'revision', 'axis', 'terms']),
+    output: plan,
+    errors: [...PLAN_ERRORS],
+    emits: ['PedagogySet'],
+    nextActions: ['plan.check_dimensions', 'plan.check_lesson_plan'],
+    examples: example('Predict, observe, explain', {
+      tenantId: 'tn_abc123',
+      planId: 'lp_abc123',
+      revision: 1,
+      axis: 'technique',
+      terms: ['predict-observe-explain'],
+    }),
+    runs: 'server',
+    mcp: true,
+    expectedRevision: true,
+  }),
+  command({
+    name: 'plan.apply_template',
+    context: 'C17',
+    summary:
+      'Follow a template in a draft plan: its locked axes get its terms, its restricted axes keep only the terms it allows (the others are named in the answer), open axes stay. The variants of the template followed before go with it.',
+    audiences: [...AUD],
+    input: obj({ ...changeRef, templateId: ID }, ['tenantId', 'planId', 'revision', 'templateId']),
+    output: obj(
+      { plan, set: arr(AXIS), dropped: arr(obj({ axis: AXIS, term: ID }, ['axis', 'term'])) },
+      ['plan', 'set', 'dropped'],
+    ),
+    errors: [...PLAN_ERRORS],
+    emits: ['PedagogyTemplateApplied'],
+    examples: example('noema self-study', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 1, templateId: 'noema-self-study' }),
+    runs: 'server',
+    mcp: true,
+    expectedRevision: true,
+  }),
+  command({
+    name: 'plan.declare_variant',
+    context: 'C17',
+    summary:
+      'Depart from the template’s rule on one axis of a draft plan, with the reason: the axis takes these terms, and the check names the variant instead of a fault.',
+    audiences: [...AUD],
+    input: obj({ ...changeRef, axis: AXIS, terms: TERMS, reason: text(MAX_REASON) }, ['tenantId', 'planId', 'revision', 'axis', 'terms', 'reason']),
+    output: plan,
+    errors: [...PLAN_ERRORS],
+    emits: ['PedagogyVariantDeclared'],
+    examples: example('Pair work in a template that locks whole-class teaching', {
+      tenantId: 'tn_abc123',
+      planId: 'lp_abc123',
+      revision: 3,
+      axis: 'interaction-pattern',
+      terms: ['pair-work'],
+      reason: 'The class is small and works in pairs well',
+    }),
+    runs: 'server',
+    mcp: true,
+    expectedRevision: true,
+  }),
+  query({
+    name: 'plan.check_dimensions',
+    context: 'C17',
+    summary:
+      'The dimension check: the item schema the chosen terms produce (what each term needs from every item) and every item against it, with each finding’s stable code and i18n key. For a plan, or for terms and items given (an assignment, a bank).',
+    audiences: [...AUD],
+    input: obj(
+      { tenantId: TENANT_ID, planId: PLAN_ID, release: VERSION, terms: arr(ID, { maxItems: 100 }), items: arr(planItem, { maxItems: 1000 }) },
+      [],
+    ),
+    output: obj(
+      {
+        release: VERSION,
+        schema: arr(
+          obj(
+            {
+              dimension: ID,
+              values: arr(ID),
+              required: bool(),
+              coverage: arr(obj({ term: ID, rule: oneOf(['every_item', 'each_value', 'any_item']), min: int({ minimum: 1 }) }, ['term', 'rule', 'min'])),
+            },
+            ['dimension', 'values', 'required', 'coverage'],
+          ),
+        ),
+        findings: FINDINGS,
+        covered: bool(),
+      },
+      ['release', 'schema', 'findings', 'covered'],
+    ),
+    errors: ['state.not_found', 'input.constraint'],
+    examples: example('A plan’s items', { tenantId: 'tn_abc123', planId: 'lp_abc123' }),
+    runs: 'server',
+    mcp: true,
+  }),
+  query({
+    name: 'plan.check_lesson_plan',
+    context: 'C17',
+    summary:
+      'The lesson plan check: the dimension check, the template’s rules (or the declared variants), time, outcomes, the release; errors first. A plan is published only without errors.',
+    audiences: [...AUD],
+    input: obj(planRef, ['tenantId', 'planId']),
+    output: obj({ findings: FINDINGS, publishable: bool(), revision: REVISION }, ['findings', 'publishable', 'revision']),
+    errors: ['state.not_found'],
+    examples: example('Before publishing', { tenantId: 'tn_abc123', planId: 'lp_abc123' }),
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'plan.publish_lesson_plan',
+    context: 'C5',
+    summary:
+      'Publish a draft lesson plan from the revision read, once it passes the lesson plan check: the class’s learners read it from then on, and it never changes. A person’s decision: an agent’s or a service’s call is refused.',
+    audiences: ['teacher', 'admin'],
+    input: obj(changeRef, ['tenantId', 'planId', 'revision']),
+    output: obj({ plan, already: bool() }, ['plan', 'already']),
+    errors: [...PLAN_ERRORS],
+    emits: ['LessonPlanPublished'],
+    examples: example('Publish', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 4 }),
+    runs: 'server',
+  }),
+  query({
+    name: 'pedagogy.suggest_from_class_data',
+    context: 'C17',
+    summary:
+      'Catalogue terms suggested by the class picture (a wrong answer many still give, items the class is stuck on, learners who need help, what it knows): fixed rules over the cells the picture shows (5 learners or more). Suggestions only: nothing is applied; the teacher chooses with plan.set_pedagogy. A teacher of the class or a manager.',
+    audiences: ['teacher', 'admin', 'agent'],
+    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, planId: PLAN_ID, subject: KEY, from: WHEN }, ['tenantId', 'classId']),
+    output: obj(
+      {
+        release: VERSION,
+        suggestions: arr(
+          obj(
+            {
+              axis: AXIS,
+              term: ID,
+              termName: text(200),
+              reason: oneOf(['common_wrong_answer', 'stuck', 'teach_again', 'needs_help', 'knows_most']),
+              key: str({ pattern: '^inst\\.plan\\.suggest\\.[a-z_]+$' }),
+              params: open('the counts of the picture that led to it'),
+              chosen: bool(),
+            },
+            ['axis', 'term', 'termName', 'reason', 'key', 'params', 'chosen'],
+          ),
+        ),
+        applied: { const: false },
+        basis: obj({ learners: COUNT, sharing: COUNT, hidden: COUNT }, ['learners', 'sharing', 'hidden']),
+      },
+      ['release', 'suggestions', 'applied', 'basis'],
+    ),
+    errors: ['state.not_found'],
+    nextActions: ['plan.set_pedagogy'],
+    examples: example('What the picture suggests', { tenantId: 'tn_abc123', classId: 'cl_abc123', subject: 'phys' }),
+    runs: 'server',
+    mcp: true,
+  }),
+];

@@ -39,15 +39,15 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 032_features_r2.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 033_lesson_plans.sql and the generated 090_policies.sql run, and run again (idempotent)')
     ok(psql("select count(*) from pg_indexes where schemaname = 'inst' and indexname in ('enrolments_class_current', 'shared_events_contract_order')") == ['2'], 'a class’s current members and a contract’s events in order have their indexes (029, S2-15)')
     ok(psql("select count(*) from pg_trigger where tgname = 'shared_events_forward' and not tgisinternal") == ['1'], 'a shared daily total is replaced only by a newer one (030, S2-18)')
     ok(psql("select string_agg(tgname, ',' order by tgname) from pg_trigger where tgrelid = 'inst.shared_events'::regclass and tgname like 'item_stats_mark%'") == ['item_stats_mark_batch'], 'new answers mark their scopes once per statement (032, R2-S2-11)')
     ok(psql("select count(*) from pg_trigger where tgname in ('tutor_bookings_erased_text', 'tutor_ledger_erased_text') and not tgisinternal") == ['2'], 'an erased client’s kept lessons and entries keep no free text (032, R2-S2-07)')
     ok(psql("select string_agg(name, ',' order by name) from inst.schema_backfills") == ['peer_reviews_version,tutor_bookings_charge_percent'], 'the backfills ran once each, recorded (032, R2-S2-04)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_reteach', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grade_entries', 'grade_scales', 'gradebooks', 'grants', 'guardian_requests', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'org_settings', 'oversight_items', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'schema_backfills', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tenants', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_reteach', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grade_entries', 'grade_scales', 'gradebooks', 'grants', 'guardian_requests', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'learning_outcomes', 'lesson_plans', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'org_settings', 'outcome_frameworks', 'outcome_maps', 'oversight_items', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'schema_backfills', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tenants', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -518,6 +518,33 @@ try:
     ok(psql("insert into inst.class_reteach (id, tenant_id, class_id, title, made_by, made_at) values ('rt_rlsnone1', 'tn_b', 'cl_bclass1', 'X', 't', 41)", 't', expect_error=True), 'a plan names what it teaches again')
     ok(psql("update inst.class_reteach set title = 'x' returning 1", 't', expect_error=True), 'a plan is never changed')
     ok(psql("select count(*) from inst.class_reteach", 't') == ['1'] and psql("select count(*) from inst.class_reteach", 'z') == ['0'], 'its teacher reads it; the learner does not')
+
+    # lesson plans and outcomes (033, ADR 059): a teacher writes outcomes and plans in their own name; the managers alone
+    # import a framework; a plan is a draft its learners do not read, published once by a person and then never changed
+    lo = "insert into inst.learning_outcomes (id, tenant_id, text, made_by, made_at) values ('{id}', '{tn}', 'Reads a graph', '{by}', 50)"
+    ok(psql(lo.format(id='lo_rlsbyz01', tn='tn_b', by='z'), 'z', expect_error=True), 'a learner writes no outcome')
+    ok(psql(lo.format(id='lo_rlsbyo01', tn='tn_b', by='b'), 't', expect_error=True), 'a teacher writes an outcome only in their own name')
+    ok(psql(lo.format(id='lo_rlsina01', tn='tn_b', by='a'), 'a', expect_error=True), "A's owner writes no outcome into B")
+    psql(lo.format(id='lo_rls00001', tn='tn_b', by='t'), 't')
+    fw = "insert into inst.outcome_frameworks (id, tenant_id, name, version, hash, outcomes, imported_by, imported_at) values ('{id}', 'tn_b', 'F', '{v}', repeat('a', 64), 1, '{by}', 50)"
+    ok(psql(fw.format(id='fw_rlsbyt01', v='1', by='t'), 't', expect_error=True), 'a teacher imports no framework')
+    psql(fw.format(id='fw_rls00001', v='1', by='b'), 'b')
+    ok(psql("select count(*) from inst.outcome_frameworks", 'a') == ['0'] and psql("select count(*) from inst.learning_outcomes", 'a') == ['0'], "A's owner reads none of B's outcomes")
+    om = "insert into inst.outcome_maps (id, tenant_id, outcome_id, kind, subject, item, made_by, made_at) values ('{id}', 'tn_b', 'lo_rls00001', 'item', 'math', 'q1', '{by}', 50)"
+    ok(psql(om.format(id='om_rlsbyz01', by='z'), 'z', expect_error=True), 'a learner maps no outcome')
+    psql(om.format(id='om_rls00001', by='t'), 't')
+    lp = ("insert into inst.lesson_plans (id, tenant_id, class_id, title, release, minutes, pedagogy, made_by, made_at, updated_at) "
+          "values ('{id}', 'tn_b', {cl}, 'Graphs', '1.0.0', 45, '{{}}', '{by}', 50, 50)")
+    ok(psql(lp.format(id='lp_rlsbyz01', cl="'cl_bclass1'", by='z'), 'z', expect_error=True), 'a learner plans no lesson')
+    ok(psql(lp.format(id='lp_rlsbyo01', cl="'cl_bclass1'", by='b'), 't', expect_error=True), 'a teacher plans only in their own name')
+    ok(psql(lp.format(id='lp_rlsina01', cl='null', by='a'), 'a', expect_error=True), "A's owner plans no lesson in B")
+    psql(lp.format(id='lp_rls00001', cl="'cl_bclass1'", by='t'), 't')
+    ok(psql("select count(*) from inst.lesson_plans", 't') == ['1'] and psql("select count(*) from inst.lesson_plans", 'b') == ['1'] and psql("select count(*) from inst.lesson_plans", 'z') == ['0'] and psql("select count(*) from inst.lesson_plans", 'a') == ['0'],
+       'its teacher and the managers read a draft; its learners and another tenant do not')
+    ok(psql("update inst.lesson_plans set status = 'published', revision = revision + 1, published_at = 60 where id = 'lp_rls00001' returning published_by", 't') == ['t'], 'the person who publishes it is recorded by the database')
+    ok(psql("select count(*) from inst.lesson_plans where status = 'published'", 'z') == ['1'], 'once published, the class’s learner reads it')
+    ok(psql("update inst.lesson_plans set title = 'x', revision = revision + 1 returning 1", 't', expect_error=True), 'a published plan is never changed')
+    ok(psql("update inst.lesson_plans set title = 'x' returning 1", 'z') == [], 'a learner changes no plan')
 
     # content quality (025): only the worker reads the shared answers and writes the statistics; the class's teacher and
     # the managers read them, a learner does not; the whole tenant's only the managers

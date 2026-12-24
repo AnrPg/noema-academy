@@ -1,0 +1,832 @@
+/**
+ * Lesson plans on the operation bus (plan PD2-PLAN, docs/adr/059): learning outcomes and frameworks, their maps and
+ * coverage; lesson plans, their pedagogy under a template, the dimension check and the lesson plan check, publishing;
+ * and pedagogy suggested from the class picture. Every call runs as the signed-in person in one unit of work, so the
+ * store's row-level security applies and a change commits with its event (ADR 013) and its audit entry.
+ *
+ *  · The catalogue (docs/adr/055) is read first, in its own unit of work: a plan names the release its terms are read
+ *    in (the newest when it is made), and every check reads that release.
+ *  · Who: a tenant's teachers and managers plan and define outcomes, its managers import frameworks; a plan is changed by
+ *    its author, a teacher of its class or a manager, only while a draft. Refusals are audited; a tenant the caller does
+ *    not belong to, or a plan they may not read, answers as not found. The tenant's switch (enabled) is the feature's:
+ *    off, nothing is planned and only its managers read (the data stays).
+ *  · Publishing is a person's decision: an agent's or a service's call is refused. What an agent writes into a plan
+ *    marks it (`aiRef`, the call it came from); the person who publishes it approves it (docs/adr/060).
+ *  · Suggestions read the class picture (docs/adr/047) as its readers may, and are never applied.
+ */
+import { NoemaError } from '../../../kernel/errors.ts';
+import { err, ok } from '../../../kernel/result.ts';
+import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
+import { MAX_INSIGHT_EVENTS } from '../../../contracts/insight.ts';
+import { holds, MANAGERS } from '../../../contracts/tenancy.ts';
+import type { AxisId } from '../../../contracts/pedagogy.ts';
+import type {
+  Finding,
+  LearningOutcome,
+  LessonPlan,
+  OutcomeFramework,
+  OutcomeLevel,
+  PlanItem,
+  PlanPedagogy,
+  PlanPhase,
+  PlanTemplate,
+} from '../../../contracts/planning.ts';
+import type { PedagogyUnitOfWork } from '../../../ports/pedagogy.ts';
+import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
+import { audited } from '../../identity/application/access.ts';
+import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
+import { catalogReader, type CatalogReader } from '../../pedagogy/application/catalog.ts';
+import type { CatalogIndex } from '../../pedagogy/domain/catalog.ts';
+import { itemSchema } from '../../pedagogy/domain/catalog.ts';
+import { levelProblems } from '../../pedagogy/domain/taxonomy.ts';
+import { classInsight, voidedKey } from '../../analytics/domain/insight.ts';
+import { checkDimensions } from '../domain/lesson/dimensions.ts';
+import { duplicateCodes, frameworkHash, outcomeCoverage, type FrameworkInput } from '../domain/lesson/outcomes.ts';
+import {
+  checkLessonPlan,
+  hasErrors,
+  mayEditPlan,
+  mayImportFramework,
+  mayPlan,
+  mayReadPlans,
+  pedagogyProblems,
+  planItems,
+  planTerms,
+  type PedagogyProblem,
+  type PlanRefusal,
+} from '../domain/lesson/plan.ts';
+import { suggestFromInsight } from '../domain/lesson/suggest.ts';
+import { applyTemplate, setAxis, templateOf, templatesOf } from '../domain/lesson/templates.ts';
+
+export interface LessonPlanDeps {
+  readonly transact: TenancyUnitOfWork;
+  /** the pedagogy catalogue's unit of work (docs/adr/055) */
+  readonly catalog: PedagogyUnitOfWork;
+  readonly reader?: CatalogReader;
+  readonly now: () => number;
+  readonly newId: () => string;
+}
+
+const iso = (t: number): string => new Date(t).toISOString();
+const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
+const notFound = (entity: string, id?: string): NoemaError =>
+  new NoemaError('state.not_found', `no ${entity}${id ? ` ${id}` : ''}`, { params: { entity, ...(id ? { id } : {}) } });
+const rule = (r: string, message: string, extra: Record<string, unknown> = {}): NoemaError =>
+  new NoemaError('input.constraint', message, { params: { rule: r, ...extra } });
+const stale = (id: string, revision: number): NoemaError =>
+  new NoemaError('state.stale_revision', `the plan ${id} is at revision ${String(revision)}`, { params: { revision } });
+const automated = (ctx: CallContext): boolean => ctx.principal.kind === 'agent' || ctx.principal.kind === 'service';
+/** the most plans and maps a coverage counts */
+const COVERAGE_ROWS = 2000;
+
+/** a plan as its readers get it */
+export const planView = (p: LessonPlan): Record<string, unknown> => ({
+  id: p.id,
+  tenantId: p.tenantId,
+  ...(p.classId !== null ? { classId: p.classId } : {}),
+  ...(p.reteachId !== null ? { reteachId: p.reteachId } : {}),
+  title: p.title,
+  ...(p.subject !== null ? { subject: p.subject } : {}),
+  release: p.release,
+  minutes: p.minutes,
+  outcomes: p.outcomes,
+  phases: p.phases.map(ph => ({
+    title: ph.title,
+    minutes: ph.minutes,
+    ...(ph.text !== null ? { text: ph.text } : {}),
+    outcomes: ph.outcomes,
+    items: ph.items,
+  })),
+  pedagogy: {
+    terms: p.pedagogy.terms,
+    ...(p.pedagogy.template !== null ? { template: p.pedagogy.template } : {}),
+    variants: p.pedagogy.variants.map(v => ({ axis: v.axis, terms: v.terms, reason: v.reason, declaredAt: iso(v.declaredAt) })),
+  },
+  status: p.status,
+  aiDrafted: p.aiRef !== null,
+  madeBy: p.madeBy,
+  madeAt: iso(p.madeAt),
+  updatedAt: iso(p.updatedAt),
+  revision: p.revision,
+  ...(p.publishedBy !== null ? { publishedBy: p.publishedBy } : {}),
+  ...(p.publishedAt !== null ? { publishedAt: iso(p.publishedAt) } : {}),
+});
+
+export const outcomeView = (o: LearningOutcome): Record<string, unknown> => ({
+  id: o.id,
+  tenantId: o.tenantId,
+  ...(o.frameworkId !== null ? { frameworkId: o.frameworkId } : {}),
+  ...(o.code !== null ? { code: o.code } : {}),
+  text: o.text,
+  ...(o.lang !== null ? { lang: o.lang } : {}),
+  ...(o.subject !== null ? { subject: o.subject } : {}),
+  ...(o.taxonomy !== null ? { taxonomy: o.taxonomy } : {}),
+  levels: o.levels,
+  ...(o.release !== null ? { release: o.release } : {}),
+  madeBy: o.madeBy,
+  madeAt: iso(o.madeAt),
+});
+
+const frameworkView = (f: OutcomeFramework): Record<string, unknown> => ({
+  id: f.id,
+  tenantId: f.tenantId,
+  name: f.name,
+  version: f.version,
+  ...(f.source !== null ? { source: f.source } : {}),
+  hash: f.hash,
+  outcomes: f.outcomes,
+  importedBy: f.importedBy,
+  importedAt: iso(f.importedAt),
+});
+
+const templateView = (t: PlanTemplate): Record<string, unknown> => ({
+  id: t.id,
+  name: t.name,
+  family: t.family,
+  field: t.field,
+  rules: t.rules,
+  origin: t.origin,
+});
+
+/** the message a pedagogy problem is refused with */
+const pedagogyError = (p: PedagogyProblem): NoemaError => {
+  switch (p.rule) {
+    case 'unknown_term':
+      return rule(p.rule, `${p.term} is not a term of the catalogue`, { term: p.term });
+    case 'term_myth':
+      return rule(p.rule, `${p.term} is a myth: never chosen`, { term: p.term });
+    case 'term_wrong_axis':
+      return rule(p.rule, `${p.term} is a term of ${p.axis}`, { term: p.term, axis: p.axis });
+    case 'template_locked':
+      return rule(p.rule, `the template locks ${p.axis}: declare a variant to depart from it`, { axis: p.axis });
+    case 'template_restricted':
+      return rule(p.rule, `the template allows other terms on ${p.axis}: declare a variant to depart from it`, { axis: p.axis, term: p.term });
+  }
+};
+
+interface PhaseInput {
+  title: string;
+  minutes: number;
+  text?: string;
+  outcomes?: readonly string[];
+  items?: readonly PlanItem[];
+}
+const phasesOf = (ps: readonly PhaseInput[]): PlanPhase[] =>
+  ps.map(p => ({
+    title: p.title.trim(),
+    minutes: p.minutes,
+    text: p.text?.trim() ? p.text.trim() : null,
+    outcomes: [...new Set(p.outcomes ?? [])],
+    items: (p.items ?? []).map(i => ({ subject: i.subject, item: i.item, dims: i.dims.map(x => ({ dimension: x.dimension, values: [...new Set(x.values)] })) })),
+  }));
+/** a dimension an item names twice */
+const twiceNamed = (phases: readonly PlanPhase[]): string | null => {
+  for (const ph of phases)
+    for (const it of ph.items) {
+      const ds = it.dims.map(x => x.dimension);
+      const dup = ds.find((x, i) => ds.indexOf(x) !== i);
+      if (dup !== undefined) return dup;
+    }
+  return null;
+};
+
+export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps): void {
+  const reader = d.reader ?? catalogReader();
+  const release = (version?: string): Promise<CatalogIndex | NoemaError> => d.catalog(tx => reader.open(tx, version));
+  const newest = (): Promise<CatalogIndex | NoemaError> => release(undefined);
+
+  const event = (ctx: CallContext, name: string, subject: string, tenantId: string, data: Record<string, unknown>, id?: string): CloudEvent => ({
+    specversion: '1.0',
+    id: id ?? d.newId(),
+    source: '/noema/plan',
+    type: `noema.plan.${name}.v1`,
+    subject,
+    time: iso(d.now()),
+    datacontenttype: 'application/json',
+    tenantid: tenantId,
+    ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
+    data: { tenantId, ...data },
+  });
+  const denied = (tx: TenancyTx, ctx: CallContext, now: number, tenantId: string, action: string, target: string | null, reason: string) =>
+    tx.audit.append({ tenantId, action, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null }, now);
+  const refusal = (action: string, no: PlanRefusal): NoemaError =>
+    no === 'not_member' ? notFound('tenant') : new NoemaError('auth.forbidden', `${action} refused (${no})`, { params: { action, reason: no } });
+
+  type Gate = (asker: string, tenant: Parameters<typeof mayPlan>[1], m: Parameters<typeof mayPlan>[2]) => PlanRefusal | null;
+  /** the person's standing in the tenant, by the rule given; a refusal is audited */
+  const gate = async (tx: TenancyTx, ctx: CallContext, now: number, action: string, tenantId: string, may: Gate, target: string | null = null) => {
+    const [tenant, m] = await Promise.all([tx.tenancy.getTenant(tenantId), tx.tenancy.myMembership(tenantId)]);
+    const no = may(ctx.principal.id, tenant, m);
+    if (no || !m) {
+      if (no !== 'not_member' && tenant) await denied(tx, ctx, now, tenantId, action, target, no ?? 'not_member');
+      return { error: refusal(action, no ?? 'not_member') } as const;
+    }
+    return { m } as const;
+  };
+  /** a write in a tenant whose data is not being erased */
+  const writable = async (tx: TenancyTx, ctx: CallContext, now: number, action: string, tenantId: string, target: string | null) => {
+    if (await tx.classroom.writable(tenantId)) return null;
+    await denied(tx, ctx, now, tenantId, action, target, 'erasing');
+    return rule('erasing', 'your data in this tenant is being erased');
+  };
+  /** whether the person teaches the class (null: no class) */
+  const teaches = async (tx: TenancyTx, tenantId: string, classId: string | null): Promise<boolean> =>
+    classId !== null && (await tx.classroom.standing(tenantId, classId)).teacher;
+
+  /** a draft plan the person may change, from the revision they read */
+  const editable = async (tx: TenancyTx, ctx: CallContext, now: number, action: string, input: { tenantId: string; planId: string; revision: number }) => {
+    const g = await gate(tx, ctx, now, action, input.tenantId, mayPlan, input.planId);
+    if ('error' in g) return { error: g.error } as const;
+    const p = await tx.plans.plan(input.planId);
+    if (p?.tenantId !== input.tenantId) return { error: notFound('lesson_plan', input.planId) } as const;
+    if (!mayEditPlan(ctx.principal.id, g.m, p, await teaches(tx, p.tenantId, p.classId))) {
+      await denied(tx, ctx, now, input.tenantId, action, p.id, 'not_allowed');
+      return { error: refusal(action, 'not_allowed') } as const;
+    }
+    if (p.status !== 'draft') return { error: rule('published', 'a published plan never changes') } as const;
+    if (p.revision !== input.revision) return { error: stale(p.id, p.revision) } as const;
+    const busy = await writable(tx, ctx, now, action, input.tenantId, p.id);
+    if (busy) return { error: busy } as const;
+    return { plan: p } as const;
+  };
+  /** what an agent writes into a plan marks it with the call it came from (docs/adr/060) */
+  const marked = (ctx: CallContext, p: LessonPlan): string | null =>
+    p.aiRef ?? (automated(ctx) ? (ctx.correlationId ?? `ai_${d.newId()}`) : null);
+  /** save a draft and announce it */
+  const save = async (tx: TenancyTx, ctx: CallContext, before: LessonPlan, after: LessonPlan, action: string, name: string, data: Record<string, unknown>, reasons: readonly string[] = []) => {
+    const now = d.now();
+    const next: LessonPlan = { ...after, aiRef: marked(ctx, before), updatedAt: now };
+    if (!(await tx.plans.savePlan(next, before.revision))) return err(stale(before.id, before.revision));
+    const saved = (await tx.plans.plan(before.id)) ?? { ...next, revision: before.revision + 1 };
+    await audited(tx, ctx, now, before.tenantId, action, before.id, reasons);
+    const e = event(ctx, name, before.id, before.tenantId, { planId: before.id, ...data });
+    await tx.outbox.append([e]);
+    return ok({ data: planView(saved), events: [e.id] });
+  };
+  /** the plan's outcomes and phases' outcomes, as the store has them (an id not found is refused) */
+  const knownOutcomes = async (tx: TenancyTx, tenantId: string, outcomes: readonly string[], phases: readonly PlanPhase[]) => {
+    const ids = [...new Set([...outcomes, ...phases.flatMap(p => p.outcomes)])];
+    const found = await tx.plans.outcomesById(tenantId, ids);
+    const missing = ids.filter(id => !found.some(o => o.id === id));
+    return missing.length ? rule('outcome_unknown', `no outcome ${missing.join(', ')}`, { outcomes: missing }) : null;
+  };
+  const checkOf = async (tx: TenancyTx, p: LessonPlan): Promise<Finding[] | NoemaError> => {
+    const [i, latest] = await Promise.all([release(p.release), newest()]);
+    if (i instanceof NoemaError) return i;
+    if (latest instanceof NoemaError) return latest;
+    const outcomes = await tx.plans.outcomesById(p.tenantId, [...new Set([...p.outcomes, ...p.phases.flatMap(ph => ph.outcomes)])]);
+    const template = p.pedagogy.template !== null ? templateOf(i.release, p.pedagogy.template) : undefined;
+    return checkLessonPlan(p, { release: i.release, newest: latest.release.version, template, outcomes });
+  };
+
+  /* ---------- outcomes ---------- */
+
+  const levelError = (i: CatalogIndex, taxonomy: string | null, levels: readonly OutcomeLevel[], at = ''): NoemaError | null => {
+    const no = levelProblems(i.release, taxonomy, levels)[0];
+    if (!no) return null;
+    const where = at ? `${at}: ` : '';
+    return rule(no.rule, `${where}${no.rule.replace(/_/g, ' ')}${'dimension' in no ? ` (${no.dimension})` : ''}`, {
+      ...('dimension' in no ? { dimension: no.dimension } : {}),
+      ...(at ? { code: at } : {}),
+    });
+  };
+
+  bus.handle(
+    'plan.define_outcome',
+    async (
+      input: { tenantId: string; text: string; code?: string; lang?: LearningOutcome['lang']; subject?: string; taxonomy?: string; levels?: OutcomeLevel[]; release?: string },
+      ctx,
+    ) => {
+      const now = d.now();
+      const text = input.text.trim();
+      if (!text) return err(rule('text', 'an outcome says what a learner can do'));
+      const taxonomy = input.taxonomy ?? null;
+      const levels = input.levels ?? [];
+      let version: string | null = null;
+      if (taxonomy !== null || levels.length) {
+        const i = await release(input.release);
+        if (i instanceof NoemaError) return err(i);
+        const no = levelError(i, taxonomy, levels);
+        if (no) return err(no);
+        version = i.release.version;
+      }
+      return d.transact(ctx.principal.id, async tx => {
+        const g = await gate(tx, ctx, now, 'plan.define_outcome', input.tenantId, mayPlan);
+        if ('error' in g) return err(g.error);
+        const busy = await writable(tx, ctx, now, 'plan.define_outcome', input.tenantId, null);
+        if (busy) return err(busy);
+        const o: LearningOutcome = {
+          id: safeId('lo_', d.newId()),
+          tenantId: input.tenantId,
+          frameworkId: null,
+          code: input.code ?? null,
+          text,
+          lang: input.lang ?? null,
+          subject: input.subject ?? null,
+          taxonomy,
+          levels,
+          release: version,
+          madeBy: ctx.principal.id,
+          madeAt: now,
+        };
+        await tx.plans.addOutcome(o);
+        await audited(tx, ctx, now, o.tenantId, 'plan.define_outcome', o.id);
+        const e = event(ctx, 'OutcomeDefined', o.id, o.tenantId, { outcomeId: o.id });
+        await tx.outbox.append([e]);
+        return ok({ data: outcomeView(o), events: [e.id] });
+      });
+    },
+  );
+
+  bus.handle('plan.import_framework', async (input: FrameworkInput & { tenantId: string; release?: string }, ctx) => {
+    const now = d.now();
+    const twice = duplicateCodes(input);
+    if (twice.length) return err(rule('code_twice', `a code once in a framework: ${twice.join(', ')}`, { codes: twice }));
+    let version: string | null = null;
+    if (input.outcomes.some(o => o.taxonomy !== undefined || o.levels?.length)) {
+      const i = await release(input.release);
+      if (i instanceof NoemaError) return err(i);
+      for (const o of input.outcomes) {
+        const no = levelError(i, o.taxonomy ?? null, o.levels ?? [], o.code);
+        if (no) return err(no);
+      }
+      version = i.release.version;
+    }
+    const content: FrameworkInput = {
+      name: input.name.trim(),
+      version: input.version,
+      ...(input.source !== undefined ? { source: input.source } : {}),
+      outcomes: input.outcomes,
+    };
+    const hash = frameworkHash(content);
+    return d.transact(ctx.principal.id, async tx => {
+      const g = await gate(tx, ctx, now, 'plan.import_framework', input.tenantId, mayImportFramework);
+      if ('error' in g) return err(g.error);
+      const had = await tx.plans.framework(input.tenantId, content.name, content.version);
+      // the same framework again: nothing changes, nothing is announced (the answer names the event of its import)
+      if (had && had.hash === hash)
+        return ok({
+          data: { framework: frameworkView(had), status: 'unchanged', outcomes: had.outcomes },
+          events: [`ev_framework_${had.id}`],
+        });
+      if (had) return err(rule('version_taken', `${content.name} ${content.version} is kept with other content: import it as a new version`));
+      const busy = await writable(tx, ctx, now, 'plan.import_framework', input.tenantId, null);
+      if (busy) return err(busy);
+      const f: OutcomeFramework = {
+        id: safeId('fw_', d.newId()),
+        tenantId: input.tenantId,
+        name: content.name,
+        version: content.version,
+        source: input.source ?? null,
+        hash,
+        outcomes: input.outcomes.length,
+        importedBy: ctx.principal.id,
+        importedAt: now,
+      };
+      const outcomes: LearningOutcome[] = input.outcomes.map(o => ({
+        id: safeId('lo_', d.newId()),
+        tenantId: input.tenantId,
+        frameworkId: f.id,
+        code: o.code,
+        text: o.text.trim(),
+        lang: (o.lang ?? null) as LearningOutcome['lang'],
+        subject: o.subject ?? null,
+        taxonomy: o.taxonomy ?? null,
+        levels: o.levels ?? [],
+        release: o.taxonomy !== undefined ? version : null,
+        madeBy: ctx.principal.id,
+        madeAt: now,
+      }));
+      await tx.plans.addFramework(f, outcomes);
+      await audited(tx, ctx, now, f.tenantId, 'plan.import_framework', f.id, [String(outcomes.length)]);
+      const e = event(ctx, 'FrameworkImported', f.id, f.tenantId, { frameworkId: f.id, outcomes: outcomes.length }, `ev_framework_${f.id}`);
+      await tx.outbox.append([e]);
+      return ok({
+        data: { framework: frameworkView(f), status: 'created', outcomes: outcomes.length },
+        events: [e.id],
+      });
+    });
+  });
+
+  bus.handle('plan.map_outcome', async (input: { tenantId: string; outcomeId: string; subject?: string; item?: string; target?: string }, ctx) => {
+    const now = d.now();
+    const toItem = input.subject !== undefined || input.item !== undefined;
+    if (toItem === (input.target !== undefined)) return err(rule('map_target', 'a map names an item (subject and item) or another outcome'));
+    if (toItem && (input.subject === undefined || input.item === undefined)) return err(rule('map_item', 'an item is named by its subject and its id'));
+    if (input.target === input.outcomeId) return err(rule('map_self', 'an outcome is not aligned to itself'));
+    return d.transact(ctx.principal.id, async tx => {
+      const g = await gate(tx, ctx, now, 'plan.map_outcome', input.tenantId, mayPlan);
+      if ('error' in g) return err(g.error);
+      const ids = [input.outcomeId, ...(input.target !== undefined ? [input.target] : [])];
+      const found = await tx.plans.outcomesById(input.tenantId, ids);
+      const missing = ids.find(id => !found.some(o => o.id === id));
+      if (missing !== undefined) return err(notFound('outcome', missing));
+      const maps = await tx.plans.maps(input.tenantId, [input.outcomeId]);
+      const same = maps.find(
+        m =>
+          m.outcomeId === input.outcomeId &&
+          (toItem ? m.kind === 'item' && m.subject === input.subject && m.item === input.item : m.kind === 'outcome' && m.target === input.target),
+      );
+      if (same) return err(rule('map_twice', 'this map is kept already', { mapId: same.id }));
+      const busy = await writable(tx, ctx, now, 'plan.map_outcome', input.tenantId, input.outcomeId);
+      if (busy) return err(busy);
+      const m = {
+        id: safeId('om_', d.newId()),
+        tenantId: input.tenantId,
+        outcomeId: input.outcomeId,
+        kind: toItem ? ('item' as const) : ('outcome' as const),
+        subject: input.subject ?? null,
+        item: input.item ?? null,
+        target: input.target ?? null,
+        madeBy: ctx.principal.id,
+        madeAt: now,
+      };
+      await tx.plans.addMap(m);
+      await audited(tx, ctx, now, m.tenantId, 'plan.map_outcome', m.id, [m.kind]);
+      const e = event(ctx, 'OutcomeMapped', m.id, m.tenantId, { mapId: m.id, outcomeId: m.outcomeId, kind: m.kind });
+      await tx.outbox.append([e]);
+      return ok({
+        data: {
+          id: m.id,
+          tenantId: m.tenantId,
+          outcomeId: m.outcomeId,
+          kind: m.kind,
+          ...(m.subject !== null ? { subject: m.subject, item: m.item } : {}),
+          ...(m.target !== null ? { target: m.target } : {}),
+          madeBy: m.madeBy,
+          madeAt: iso(m.madeAt),
+        },
+        events: [e.id],
+      });
+    });
+  });
+
+  bus.handle('plan.list_outcomes', async (input: { tenantId: string; frameworkId?: string; subject?: string; limit?: number }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const g = await gate(tx, ctx, d.now(), 'plan.list_outcomes', input.tenantId, mayReadPlans);
+      if ('error' in g) return err(g.error);
+      const rows = await tx.plans.outcomes(input.tenantId, {
+        ...(input.frameworkId !== undefined ? { frameworkId: input.frameworkId } : {}),
+        ...(input.subject !== undefined ? { subject: input.subject } : {}),
+        limit: input.limit ?? 100,
+      });
+      return ok({ data: { outcomes: rows.map(outcomeView) } });
+    }),
+  );
+
+  bus.handle('plan.get_outcome_coverage', async (input: { tenantId: string; frameworkId?: string; subject?: string; classId?: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const g = await gate(tx, ctx, d.now(), 'plan.get_outcome_coverage', input.tenantId, mayReadPlans);
+      if ('error' in g) return err(g.error);
+      const outcomes = await tx.plans.outcomes(input.tenantId, {
+        ...(input.frameworkId !== undefined ? { frameworkId: input.frameworkId } : {}),
+        ...(input.subject !== undefined ? { subject: input.subject } : {}),
+        limit: COVERAGE_ROWS + 1,
+      });
+      const plans = await tx.plans.plans(input.tenantId, { ...(input.classId !== undefined ? { classId: input.classId } : {}), limit: COVERAGE_ROWS + 1 });
+      const kept = outcomes.slice(0, COVERAGE_ROWS);
+      const maps = await tx.plans.maps(input.tenantId, kept.map(o => o.id));
+      const rows = outcomeCoverage(kept, plans.slice(0, COVERAGE_ROWS), maps);
+      const covered = rows.filter(r => r.covered).length;
+      return ok({
+        data: {
+          outcomes: rows.map(({ code, ...r }) => ({ ...r, ...(code !== null ? { code } : {}) })),
+          covered,
+          uncovered: rows.length - covered,
+          ...(outcomes.length > COVERAGE_ROWS || plans.length > COVERAGE_ROWS ? { cut: true } : {}),
+        },
+      });
+    }),
+  );
+
+  /* ---------- plans ---------- */
+
+  bus.handle(
+    'plan.create_lesson_plan',
+    async (
+      input: {
+        tenantId: string;
+        classId?: string;
+        reteachId?: string;
+        title: string;
+        subject?: string;
+        minutes: number;
+        outcomes?: readonly string[];
+        phases?: readonly PhaseInput[];
+        release?: string;
+      },
+      ctx,
+    ) => {
+      const now = d.now();
+      const title = input.title.trim();
+      if (!title) return err(rule('title', 'a plan has a title'));
+      if (input.reteachId !== undefined && input.classId === undefined) return err(rule('reteach_class', 'a reteaching lesson is a class’s'));
+      const phases = phasesOf(input.phases ?? []);
+      const dup = twiceNamed(phases);
+      if (dup !== null) return err(rule('dimension_twice', `an item names ${dup} once`, { dimension: dup }));
+      const i = await release(input.release);
+      if (i instanceof NoemaError) return err(i);
+      const classId = input.classId ?? null;
+      return d.transact(ctx.principal.id, async tx => {
+        const g = await gate(tx, ctx, now, 'plan.create_lesson_plan', input.tenantId, mayPlan, classId);
+        if ('error' in g) return err(g.error);
+        if (classId !== null) {
+          const space = await tx.classroom.space(classId);
+          if (space?.tenantId !== input.tenantId) return err(notFound('class', classId));
+          if (!(await teaches(tx, input.tenantId, classId)) && !holds(g.m, MANAGERS)) {
+            await denied(tx, ctx, now, input.tenantId, 'plan.create_lesson_plan', classId, 'not_allowed');
+            return err(refusal('plan.create_lesson_plan', 'not_allowed'));
+          }
+          if (input.reteachId !== undefined && !(await tx.insight.reteaches(input.tenantId, classId, 200)).some(r => r.id === input.reteachId))
+            return err(notFound('reteach', input.reteachId));
+        }
+        const outcomes = [...new Set(input.outcomes ?? [])];
+        const unknown = await knownOutcomes(tx, input.tenantId, outcomes, phases);
+        if (unknown) return err(unknown);
+        const busy = await writable(tx, ctx, now, 'plan.create_lesson_plan', input.tenantId, classId);
+        if (busy) return err(busy);
+        const p: LessonPlan = {
+          id: safeId('lp_', d.newId()),
+          tenantId: input.tenantId,
+          classId,
+          reteachId: input.reteachId ?? null,
+          title,
+          subject: input.subject ?? null,
+          release: i.release.version,
+          minutes: input.minutes,
+          outcomes,
+          phases,
+          pedagogy: { terms: {}, template: null, variants: [] },
+          status: 'draft',
+          aiRef: automated(ctx) ? (ctx.correlationId ?? `ai_${d.newId()}`) : null,
+          madeBy: ctx.principal.id,
+          madeAt: now,
+          updatedAt: now,
+          revision: 1,
+          publishedBy: null,
+          publishedAt: null,
+        };
+        await tx.plans.createPlan(p);
+        await audited(tx, ctx, now, p.tenantId, 'plan.create_lesson_plan', p.id, p.aiRef !== null ? ['ai_draft'] : []);
+        const e = event(ctx, 'LessonPlanCreated', p.id, p.tenantId, { planId: p.id, ...(p.classId !== null ? { classId: p.classId } : {}) });
+        await tx.outbox.append([e]);
+        return ok({ data: planView(p), events: [e.id] });
+      });
+    },
+  );
+
+  bus.handle(
+    'plan.update_lesson_plan',
+    async (
+      input: { tenantId: string; planId: string; revision: number; title?: string; subject?: string; minutes?: number; outcomes?: readonly string[]; phases?: readonly PhaseInput[] },
+      ctx,
+    ) => {
+      const now = d.now();
+      if (input.title?.trim() === '') return err(rule('title', 'a plan has a title'));
+      const phases = input.phases !== undefined ? phasesOf(input.phases) : undefined;
+      const dup = phases ? twiceNamed(phases) : null;
+      if (dup !== null) return err(rule('dimension_twice', `an item names ${dup} once`, { dimension: dup }));
+      return d.transact(ctx.principal.id, async tx => {
+        const run = await editable(tx, ctx, now, 'plan.update_lesson_plan', input);
+        if ('error' in run) return err(run.error);
+        const p = run.plan;
+        const next: LessonPlan = {
+          ...p,
+          ...(input.title !== undefined ? { title: input.title.trim() } : {}),
+          ...(input.subject !== undefined ? { subject: input.subject } : {}),
+          ...(input.minutes !== undefined ? { minutes: input.minutes } : {}),
+          ...(input.outcomes !== undefined ? { outcomes: [...new Set(input.outcomes)] } : {}),
+          ...(phases !== undefined ? { phases } : {}),
+        };
+        const unknown = await knownOutcomes(tx, p.tenantId, next.outcomes, next.phases);
+        if (unknown) return err(unknown);
+        const fields = ['title', 'subject', 'minutes', 'outcomes', 'phases'].filter(k => k in input);
+        return save(tx, ctx, p, next, 'plan.update_lesson_plan', 'LessonPlanUpdated', { fields }, fields);
+      });
+    },
+  );
+
+  bus.handle('plan.get_lesson_plan', async (input: { tenantId: string; planId: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const g = await gate(tx, ctx, d.now(), 'plan.get_lesson_plan', input.tenantId, mayReadPlans, input.planId);
+      if ('error' in g) return err(g.error);
+      const p = await tx.plans.plan(input.planId);
+      if (p?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
+      return ok({ data: planView(p) });
+    }),
+  );
+
+  bus.handle('plan.list_lesson_plans', async (input: { tenantId: string; classId?: string; status?: LessonPlan['status']; limit?: number }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const g = await gate(tx, ctx, d.now(), 'plan.list_lesson_plans', input.tenantId, mayReadPlans);
+      if ('error' in g) return err(g.error);
+      const rows = await tx.plans.plans(input.tenantId, {
+        ...(input.classId !== undefined ? { classId: input.classId } : {}),
+        ...(input.status !== undefined ? { status: input.status } : {}),
+        limit: input.limit ?? 50,
+      });
+      return ok({ data: { plans: rows.map(planView) } });
+    }),
+  );
+
+  bus.handle('plan.list_templates', async (input: { release?: string; field?: string }) => {
+    const i = await release(input.release);
+    if (i instanceof NoemaError) return err(i);
+    // a field shows its own templates, those of the fields above it (general included) and below it
+    const visible = (t: PlanTemplate): boolean =>
+      input.field === undefined || i.lineage(input.field).includes(t.field) || i.lineage(t.field).includes(input.field);
+    return ok({ data: { release: i.release.version, templates: templatesOf(i.release).filter(visible).map(templateView) } });
+  });
+
+  bus.handle('plan.set_pedagogy', async (input: { tenantId: string; planId: string; revision: number; axis: AxisId; terms: readonly string[] }, ctx) => {
+    const now = d.now();
+    const terms = [...new Set(input.terms)];
+    return d.transact(ctx.principal.id, async tx => {
+      const run = await editable(tx, ctx, now, 'plan.set_pedagogy', input);
+      if ('error' in run) return err(run.error);
+      const p = run.plan;
+      const i = await release(p.release);
+      if (i instanceof NoemaError) return err(i);
+      const template = p.pedagogy.template !== null ? templateOf(i.release, p.pedagogy.template) : undefined;
+      const no = pedagogyProblems(i.release, template, p.pedagogy, input.axis, terms)[0];
+      if (no) return err(pedagogyError(no));
+      const next = setAxis(p.pedagogy.terms, input.axis, terms);
+      return save(tx, ctx, p, { ...p, pedagogy: { ...p.pedagogy, terms: next } }, 'plan.set_pedagogy', 'PedagogySet', { axis: input.axis, terms }, [input.axis]);
+    });
+  });
+
+  bus.handle('plan.apply_template', async (input: { tenantId: string; planId: string; revision: number; templateId: string }, ctx) => {
+    const now = d.now();
+    return d.transact(ctx.principal.id, async tx => {
+      const run = await editable(tx, ctx, now, 'plan.apply_template', input);
+      if ('error' in run) return err(run.error);
+      const p = run.plan;
+      const i = await release(p.release);
+      if (i instanceof NoemaError) return err(i);
+      const t = templateOf(i.release, input.templateId);
+      if (!t) return err(notFound('template', input.templateId));
+      const applied = applyTemplate(p.pedagogy, t);
+      const r = await save(tx, ctx, p, { ...p, pedagogy: applied.pedagogy }, 'plan.apply_template', 'PedagogyTemplateApplied', { templateId: t.id }, [t.id]);
+      if (!r.ok) return r;
+      return ok({ data: { plan: r.value.data, set: applied.set, dropped: applied.dropped }, events: r.value.events });
+    });
+  });
+
+  bus.handle(
+    'plan.declare_variant',
+    async (input: { tenantId: string; planId: string; revision: number; axis: AxisId; terms: readonly string[]; reason: string }, ctx) => {
+      const now = d.now();
+      const reason = input.reason.trim();
+      if (!reason) return err(rule('reason', 'a variant says why'));
+      const terms = [...new Set(input.terms)];
+      return d.transact(ctx.principal.id, async tx => {
+        const run = await editable(tx, ctx, now, 'plan.declare_variant', input);
+        if ('error' in run) return err(run.error);
+        const p = run.plan;
+        if (p.pedagogy.template === null) return err(rule('no_template', 'a variant departs from a template: the plan follows none'));
+        const i = await release(p.release);
+        if (i instanceof NoemaError) return err(i);
+        const template = templateOf(i.release, p.pedagogy.template);
+        if (!template?.rules.some(r => r.axis === input.axis)) return err(rule('axis_open', `the template leaves ${input.axis} open: choose its terms`));
+        const no = pedagogyProblems(i.release, template, p.pedagogy, input.axis, terms, true)[0];
+        if (no) return err(pedagogyError(no));
+        const next = setAxis(p.pedagogy.terms, input.axis, terms);
+        const pedagogy: PlanPedagogy = {
+          terms: next,
+          template: p.pedagogy.template,
+          variants: [...p.pedagogy.variants.filter(v => v.axis !== input.axis), { axis: input.axis, terms, reason, declaredAt: now }],
+        };
+        return save(tx, ctx, p, { ...p, pedagogy }, 'plan.declare_variant', 'PedagogyVariantDeclared', { axis: input.axis }, [input.axis]);
+      });
+    },
+  );
+
+  bus.handle(
+    'plan.check_dimensions',
+    async (input: { tenantId?: string; planId?: string; release?: string; terms?: readonly string[]; items?: readonly PlanItem[] }, ctx) => {
+      const byPlan = input.planId !== undefined;
+      if (byPlan === (input.terms !== undefined || input.items !== undefined))
+        return err(rule('check_target', 'check a plan (tenantId and planId), or terms and items'));
+      if (byPlan && input.tenantId === undefined) return err(rule('check_target', 'a plan is named with its tenant'));
+      let terms = [...new Set(input.terms ?? [])];
+      let items = (input.items ?? []).map((item, j) => ({ item, path: `/items/${j}` }));
+      let version = input.release;
+      if (byPlan) {
+        const found = await d.transact(ctx.principal.id, async tx => {
+          const g = await gate(tx, ctx, d.now(), 'plan.check_dimensions', input.tenantId ?? '', mayReadPlans, input.planId ?? null);
+          if ('error' in g) return { error: g.error } as const;
+          const p = await tx.plans.plan(input.planId ?? '');
+          if (!p || p.tenantId !== input.tenantId) return { error: notFound('lesson_plan', input.planId) } as const;
+          return { plan: p } as const;
+        });
+        if ('error' in found) return err(found.error);
+        terms = planTerms(found.plan.pedagogy);
+        items = planItems(found.plan);
+        version = found.plan.release;
+      }
+      const i = await release(version);
+      if (i instanceof NoemaError) return err(i);
+      const schema = itemSchema(i.release, terms);
+      const findings = checkDimensions(i.release, terms, items);
+      return ok({
+        data: {
+          release: i.release.version,
+          schema: schema.dimensions.map(s => ({ dimension: s.dimension, values: s.values, required: s.required, coverage: s.coverage })),
+          findings,
+          covered: !findings.some(f => f.severity !== 'info'),
+        },
+      });
+    },
+  );
+
+  bus.handle('plan.check_lesson_plan', async (input: { tenantId: string; planId: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const g = await gate(tx, ctx, d.now(), 'plan.check_lesson_plan', input.tenantId, mayReadPlans, input.planId);
+      if ('error' in g) return err(g.error);
+      const p = await tx.plans.plan(input.planId);
+      if (p?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
+      const findings = await checkOf(tx, p);
+      if (findings instanceof NoemaError) return err(findings);
+      return ok({ data: { findings, publishable: p.status === 'draft' && !hasErrors(findings), revision: p.revision } });
+    }),
+  );
+
+  bus.handle('plan.publish_lesson_plan', async (input: { tenantId: string; planId: string; revision: number }, ctx) => {
+    const now = d.now();
+    return d.transact(ctx.principal.id, async tx => {
+      // published again: the same event's id as the first time; it is written only once
+      const e = event(ctx, 'LessonPlanPublished', input.planId, input.tenantId, { planId: input.planId }, `ev_plan_published_${input.planId}`);
+      const seen = await tx.plans.plan(input.planId);
+      if (seen?.tenantId === input.tenantId && seen.status === 'published' && seen.revision === input.revision + 1)
+        return ok({ data: { plan: planView(seen), already: true }, events: [e.id] });
+      // publishing is a person's decision: nothing an agent or a service does reaches learners by itself
+      if (automated(ctx)) {
+        await denied(tx, ctx, now, input.tenantId, 'plan.publish_lesson_plan', input.planId, 'person_publishes');
+        return err(
+          new NoemaError('auth.forbidden', 'a person publishes a lesson plan', {
+            params: { action: 'plan.publish_lesson_plan', reason: 'person_publishes' },
+          }),
+        );
+      }
+      const run = await editable(tx, ctx, now, 'plan.publish_lesson_plan', input);
+      if ('error' in run) return err(run.error);
+      const p = run.plan;
+      const findings = await checkOf(tx, p);
+      if (findings instanceof NoemaError) return err(findings);
+      if (hasErrors(findings)) {
+        const codes = [...new Set(findings.filter(f => f.severity === 'error').map(f => f.code))];
+        return err(rule('check_failed', `the plan does not pass its check: ${codes.join(', ')}`, { codes }));
+      }
+      if (!(await tx.plans.publishPlan(p.id, now, p.revision))) return err(stale(p.id, p.revision));
+      const published = (await tx.plans.plan(p.id)) ?? p;
+      await audited(tx, ctx, now, p.tenantId, 'plan.publish_lesson_plan', p.id, p.aiRef !== null ? ['ai_draft_approved'] : []);
+      await tx.outbox.append([e]);
+      return ok({ data: { plan: planView(published), already: false }, events: [e.id] });
+    });
+  });
+
+  /* ---------- suggestions from the class picture ---------- */
+
+  bus.handle('pedagogy.suggest_from_class_data', async (input: { tenantId: string; classId: string; planId?: string; subject?: string; from?: string }, ctx) => {
+    const now = d.now();
+    const i = await newest();
+    if (i instanceof NoemaError) return err(i);
+    const from = input.from !== undefined ? Date.parse(input.from) : null;
+    return d.transact(ctx.principal.id, async tx => {
+      const g = await gate(tx, ctx, now, 'pedagogy.suggest_from_class_data', input.tenantId, mayReadPlans, input.classId);
+      if ('error' in g) return err(g.error);
+      const space = await tx.classroom.space(input.classId);
+      if (space?.tenantId !== input.tenantId) return err(notFound('class', input.classId));
+      // the picture's readers: a teacher of the class or a manager (docs/adr/047)
+      if (!(await teaches(tx, input.tenantId, input.classId)) && !holds(g.m, MANAGERS)) {
+        await denied(tx, ctx, now, input.tenantId, 'pedagogy.suggest_from_class_data', input.classId, 'not_allowed');
+        return err(refusal('pedagogy.suggest_from_class_data', 'not_allowed'));
+      }
+      let chosen = new Set<string>();
+      if (input.planId !== undefined) {
+        const p = await tx.plans.plan(input.planId);
+        if (p?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
+        chosen = new Set(planTerms(p.pedagogy));
+      }
+      const [members, events, voided] = await Promise.all([
+        tx.classroom.members(input.classId),
+        tx.insight.answers(input.tenantId, input.classId, { subject: input.subject ?? null, from, limit: MAX_INSIGHT_EVENTS }),
+        tx.quality.voided(input.tenantId, input.classId, null),
+      ]);
+      const learners = [...new Set(members.filter(e => e.role === 'learner').map(e => e.personId))].sort();
+      const picture = classInsight(events, learners, {
+        subject: input.subject ?? null,
+        from,
+        voided: new Set(voided.map(v => voidedKey(v.subject, v.item))),
+      });
+      return ok({
+        data: {
+          release: i.release.version,
+          suggestions: suggestFromInsight(i.release, picture, chosen),
+          applied: false,
+          basis: { learners: picture.learners, sharing: picture.sharing, hidden: picture.hidden },
+        },
+      });
+    });
+  });
+}

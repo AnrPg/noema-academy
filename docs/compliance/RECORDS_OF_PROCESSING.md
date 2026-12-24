@@ -177,3 +177,10 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Tasks:** F1-DSP, P0-WRK.
 - **Subjects and data:** ids in events, inbox entries and jobs.
 - **Retention:** until dispatched or finished, then with their context.
+
+### P16 · Lesson plans and learning outcomes
+
+- **Tasks:** PD2-PLAN.
+- **Subjects and data:** teachers and managers: who made, changed and published a lesson plan, an outcome, a framework
+  or a map; plans name items and outcomes, never learners.
+- **Retention:** with the tenant; on a person's erasure, who made or published them is anonymised.

@@ -163,6 +163,10 @@ feature servers' fixes of the review's second round: the board's window on rows,
 statement-level answer marks, the recount that judges voided exercises afresh, and the one-time backfills recorded in
 `inst.schema_backfills`) runs after `031_platform_r2.sql` and before `090_policies.sql`, and so after every file up to
 `031`.
+`033_lesson_plans.sql` (lesson plans, learning outcomes, outcome frameworks and their maps) runs after
+`032_features_r2.sql` and before `090_policies.sql`, with `006_retention.sql` again; the `plan.*` lesson-plan operations
+need the scopes `plan:read` and `plan:write`, `plan.import_framework` a manager, and `pedagogy.suggest_from_class_data`
+the scope `pedagogy:read` (docs/adr/059).
 
 ## noema-worker
 

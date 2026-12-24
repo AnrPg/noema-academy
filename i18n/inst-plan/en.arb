@@ -1,0 +1,107 @@
+{
+  "@@locale": "en",
+  "inst.plan.check.unknown_term": "The catalogue has no term “{termName}”.",
+  "@inst.plan.check.unknown_term": {
+    "description": "A finding of the lesson plan check: a term the catalogue release does not have. {termName}: its id."
+  },
+  "inst.plan.check.dimension_conflict": "The chosen terms allow no common value for “{dimensionName}”: change one of them.",
+  "@inst.plan.check.dimension_conflict": {
+    "description": "The chosen terms allow no common value along one item dimension. {dimensionName}: the dimension."
+  },
+  "inst.plan.check.dimension_no_items": "“{termName}” needs “{dimensionName}” from the items, but the plan has no items yet.",
+  "@inst.plan.check.dimension_no_items": {
+    "description": "A term needs a dimension from every item, and the plan has no items yet."
+  },
+  "inst.plan.check.dimension_missing": "“{termName}” needs “{dimensionName}” on every item: {count, plural, one {# item of {total} has none} other {# items of {total} have none}} ({items}).",
+  "@inst.plan.check.dimension_missing": {
+    "description": "The acceptance finding: a term requires a dimension on every item and some items give none. {count} of {total} items lack it; {items}: their ids (the first five)."
+  },
+  "inst.plan.check.dimension_value_uncovered": "“{termName}” needs “{valueName}” ({dimensionName}) on at least {min, plural, one {# item} other {# items}}; the plan has {have}.",
+  "@inst.plan.check.dimension_value_uncovered": {
+    "description": "A term needs each value of a dimension on at least {min} items; one value is on {have}."
+  },
+  "inst.plan.check.dimension_too_few": "“{termName}” needs “{dimensionName}” on at least {min, plural, one {# item} other {# items}}; the plan has {have}.",
+  "@inst.plan.check.dimension_too_few": {
+    "description": "A term needs a dimension on at least {min} items; {have} give it."
+  },
+  "inst.plan.check.dimension_value_not_allowed": "Item {item}: “{value}” is not a value the chosen terms allow for “{dimensionName}”.",
+  "@inst.plan.check.dimension_value_not_allowed": {
+    "description": "An item gives a value the chosen terms do not allow. {value}: the value id; {item}: the item id."
+  },
+  "inst.plan.check.dimension_unknown": "Item {item}: the catalogue has no dimension “{dimensionName}”.",
+  "@inst.plan.check.dimension_unknown": {
+    "description": "An item names a dimension the catalogue does not have."
+  },
+  "inst.plan.check.term_wrong_axis": "“{termName}” is not a term of “{axisName}”.",
+  "@inst.plan.check.term_wrong_axis": {
+    "description": "A term was chosen on an axis it does not belong to."
+  },
+  "inst.plan.check.term_myth": "“{termName}” is a myth the evidence refutes: it is never part of a plan.",
+  "@inst.plan.check.term_myth": {
+    "description": "A refuted myth was chosen."
+  },
+  "inst.plan.check.template_locked": "The template sets “{axisName}” to {terms}: keep them, or declare a variant with your reason.",
+  "@inst.plan.check.template_locked": {
+    "description": "The template locks an axis and the plan has other terms there. {terms}: the template’s terms."
+  },
+  "inst.plan.check.template_restricted": "The template does not allow “{termName}” on “{axisName}”: choose among its terms, or declare a variant with your reason.",
+  "@inst.plan.check.template_restricted": {
+    "description": "A term outside the ones the template allows on an axis."
+  },
+  "inst.plan.check.template_variant": "A variant on “{axisName}”: {reason}",
+  "@inst.plan.check.template_variant": {
+    "description": "Information: the plan departs from its template on an axis, with the reason given."
+  },
+  "inst.plan.check.axis_open": "{count, plural, one {# axis is open} other {# axes are open}}: {axes}.",
+  "@inst.plan.check.axis_open": {
+    "description": "Information: axes the plan leaves open (a choice, not a fault). {axes}: their names."
+  },
+  "inst.plan.check.time_over": "The phases take {used} minutes; the lesson has {minutes, plural, one {# minute} other {# minutes}}.",
+  "@inst.plan.check.time_over": {
+    "description": "The phases take more minutes than the lesson has."
+  },
+  "inst.plan.check.time_under": "The phases take {used} of {minutes, plural, one {# minute} other {# minutes}}.",
+  "@inst.plan.check.time_under": {
+    "description": "The phases take fewer minutes than the lesson has."
+  },
+  "inst.plan.check.no_phases": "The plan has no phases yet.",
+  "@inst.plan.check.no_phases": {
+    "description": "The plan has no phases yet."
+  },
+  "inst.plan.check.outcome_unknown": "A phase serves the outcome {outcome}, which the plan does not list.",
+  "@inst.plan.check.outcome_unknown": {
+    "description": "A phase names an outcome the plan does not list. {outcome}: its id."
+  },
+  "inst.plan.check.outcome_unserved": "No phase serves the outcome “{text}”.",
+  "@inst.plan.check.outcome_unserved": {
+    "description": "An outcome of the plan no phase serves. {text}: the outcome."
+  },
+  "inst.plan.check.outcome_taxonomy_not_chosen": "The outcome “{text}” is placed on {taxonomyName}, which the plan does not choose.",
+  "@inst.plan.check.outcome_taxonomy_not_chosen": {
+    "description": "Information: an outcome is placed on a taxonomy the plan does not choose."
+  },
+  "inst.plan.check.release_old": "The plan uses catalogue {release}; the newest is {newest}.",
+  "@inst.plan.check.release_old": {
+    "description": "Information: the plan reads an older release of the catalogue."
+  },
+  "inst.plan.suggest.common_wrong_answer": "{items, plural, one {In # item} other {In # items}} many learners give the same wrong answer.",
+  "@inst.plan.suggest.common_wrong_answer": {
+    "description": "Why a term is suggested: in some items many learners give the same wrong answer (counts from the class picture)."
+  },
+  "inst.plan.suggest.stuck": "The class is stuck on {items, plural, one {# item} other {# items}}.",
+  "@inst.plan.suggest.stuck": {
+    "description": "Why a term is suggested: items the class is stuck on."
+  },
+  "inst.plan.suggest.teach_again": "{groups, plural, one {# group} other {# groups}} of learners ({learners, plural, one {#} other {#}}) still give a wrong answer: teach it again.",
+  "@inst.plan.suggest.teach_again": {
+    "description": "Why a term is suggested: groups of learners to teach something again."
+  },
+  "inst.plan.suggest.needs_help": "{learners, plural, one {# learner needs} other {# learners need}} help: most of their last answers are wrong.",
+  "@inst.plan.suggest.needs_help": {
+    "description": "Why a term is suggested: learners who get most of their answers wrong."
+  },
+  "inst.plan.suggest.knows_most": "The class knows {items, plural, one {# item} other {# items}} and is stuck on none: mix them.",
+  "@inst.plan.suggest.knows_most": {
+    "description": "Why a term is suggested: the class knows these items and is stuck on none."
+  }
+}

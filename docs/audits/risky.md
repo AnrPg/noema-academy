@@ -28,9 +28,9 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | 22 | `briefs/core:05a9169d` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | WRITE ONLY THESE FILES of your language: A. lang/{CODE}/lexicon/<lesson>.json for each lesson: … |
 | 23 | `noema-pack-builder/SKILL:2cd25338` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | Q0 | **THE FIRST RULE — gradual introduction (Q0, `references/CONTENT_SPEC.md`). … |
 | 24 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:15` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
-| 25 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:831` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
+| 25 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:840` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
 | 26 | `briefs/field:006efb34` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | (R2) Every note, pitfall, subtlety, fun fact and feeling is STRUCTURED in … |
 | 27 | `GLOSSARY:6b4bebdc` | `docs/GLOSSARY.md:291` | 1,416 | — | Cards that already have their own words are filled only with `--replace`. … |
 | 28 | `glossary:001cda58` | `skill/noema-pack-builder/references/steps/glossary.md:4` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |
 | 29 | `noema-pack-builder/SKILL:353ca7f1` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | — | It comes before every other rule.** The learner meets every idea for … |
-| 30 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1197` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |
+| 30 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1206` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |

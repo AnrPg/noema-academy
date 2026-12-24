@@ -32,7 +32,8 @@ import { handlePendingOperations } from '../features/analytics/application/pendi
 import { handleInsightOperations } from '../features/analytics/application/insight.ts';
 import { handleQualityOperations } from '../features/content/application/quality.ts';
 import { handleDashboardOperations } from '../features/analytics/application/dashboard.ts';
-import { handlePedagogyOperations } from '../features/pedagogy/application/catalog.ts';
+import { catalogReader, handlePedagogyOperations } from '../features/pedagogy/application/catalog.ts';
+import { handleLessonPlanOperations } from '../features/planning/application/lesson.ts';
 import { handleToolTaskOperations } from '../features/tool-tasks/application/check.ts';
 import { createToolRegistry } from './tool-tasks.ts';
 import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
@@ -156,6 +157,7 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'grade:read',
   'grade:write',
   'report:read',
+  'plan:read',
   'plan:write',
   'library:read',
   // the pedagogy catalogue: read it and propose corrections (importing a release is pedagogy:import, a service's only)
@@ -334,7 +336,10 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleDashboardOperations(own, { transact: tenancy, now });
     // the pedagogy catalogue: releases and proposed corrections, platform-wide (docs/adr/055)
     const pedagogy = parts.pedagogy ?? (!parts.outbox && db ? pgPedagogyTx(db) : memoryPedagogyTx(memoryPedagogyCatalog(), outbox));
-    handlePedagogyOperations(own, { transact: pedagogy, now, newId });
+    const catalog = catalogReader();
+    handlePedagogyOperations(own, { transact: pedagogy, now, newId }, catalog);
+    // lesson plans with their pedagogy, learning outcomes and the dimension check (docs/adr/059)
+    handleLessonPlanOperations(own, { transact: tenancy, catalog: pedagogy, reader: catalog, now, newId });
     // a tool task checked in the learner's own account (docs/adr/057): the tools' own hosts only (a learner's workspace or stack
     // must be of the vendor's domains and resolve to a public address: pinnedFetch), no redirect, the key for that call only;
     // the checks of a published task come from its public pack where the deployment can read packs (NOEMA_PACKS_URL)

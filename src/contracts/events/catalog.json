@@ -1421,6 +1421,18 @@
       }
     },
     {
+      "name": "LessonPlanUpdated",
+      "type": "noema.plan.LessonPlanUpdated.v1",
+      "context": "C5",
+      "from": ["plan.update_lesson_plan"],
+      "process": false,
+      "codes": ["Δ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "LibraryItemApproved",
       "type": "noema.library.LibraryItemApproved.v1",
       "context": "C6",

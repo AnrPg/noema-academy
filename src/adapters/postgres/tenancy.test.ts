@@ -28,6 +28,7 @@ import { ledgerContract } from '../../ports/contract/ledger.contract.ts';
 import { gradebookContract } from '../../ports/contract/gradebook.contract.ts';
 import { pendingContract } from '../../ports/contract/pending.contract.ts';
 import { insightContract } from '../../ports/contract/insight.contract.ts';
+import { planningContract } from '../../ports/contract/planning.contract.ts';
 import { qualityContract } from '../../ports/contract/quality.contract.ts';
 import { pgItemStatsWork } from './quality.ts';
 import { tutorReportsContract } from '../../ports/contract/tutor-reports.contract.ts';
@@ -42,7 +43,7 @@ if (!url) {
   const fresh = async () => {
     const admin = pgClient(process.env['NOEMA_TEST_ADMIN_URL'] ?? url, { application: 'noema-test-admin' });
     await admin.query(
-      'truncate inst.org_settings, inst.class_reteach, inst.item_stats, inst.item_stats_scopes, inst.grade_entries, inst.grade_scales, inst.gradebooks, inst.tutor_reports, inst.tutor_ledger, inst.tutor_packages, inst.tutor_bookings, inst.tutor_client_notes, inst.tutor_availability, inst.tutor_clients, inst.peer_reviews, inst.assignment_groups, inst.submission_comments, inst.submission_grades, inst.assignment_rubrics, inst.file_garbage, inst.submission_versions, inst.submission_parts, inst.submissions, inst.assignment_extensions, inst.assignment_variants, inst.assignments, inst.push_subscriptions, inst.webhook_deliveries, inst.webhook_subscriptions, inst.notification_deliveries, inst.notifications, inst.notify_prefs, inst.shared_events, inst.share_contracts, inst.class_roadmaps, inst.class_posts, inst.class_spaces, inst.enrolments, inst.invitations, inst.erasure_steps, inst.erasure_requests, inst.retention_policies, inst.consents, inst.under_age, inst.guardian_requests, inst.dpa_signatures, inst.audit_log, inst.oversight_items, inst.grants, inst.service_principals, inst.relations, inst.person_state, inst.memberships, inst.tenants, inst.outbox cascade',
+      'truncate inst.lesson_plans, inst.outcome_maps, inst.learning_outcomes, inst.outcome_frameworks, inst.org_settings, inst.class_reteach, inst.item_stats, inst.item_stats_scopes, inst.grade_entries, inst.grade_scales, inst.gradebooks, inst.tutor_reports, inst.tutor_ledger, inst.tutor_packages, inst.tutor_bookings, inst.tutor_client_notes, inst.tutor_availability, inst.tutor_clients, inst.peer_reviews, inst.assignment_groups, inst.submission_comments, inst.submission_grades, inst.assignment_rubrics, inst.file_garbage, inst.submission_versions, inst.submission_parts, inst.submissions, inst.assignment_extensions, inst.assignment_variants, inst.assignments, inst.push_subscriptions, inst.webhook_deliveries, inst.webhook_subscriptions, inst.notification_deliveries, inst.notifications, inst.notify_prefs, inst.shared_events, inst.share_contracts, inst.class_roadmaps, inst.class_posts, inst.class_spaces, inst.enrolments, inst.invitations, inst.erasure_steps, inst.erasure_requests, inst.retention_policies, inst.consents, inst.under_age, inst.guardian_requests, inst.dpa_signatures, inst.audit_log, inst.oversight_items, inst.grants, inst.service_principals, inst.relations, inst.person_state, inst.memberships, inst.tenants, inst.outbox cascade',
     );
     await admin.end();
     return pgTenancyTx(db);
@@ -67,6 +68,7 @@ if (!url) {
   gradebookContract('postgres', fresh);
   pendingContract('postgres', fresh);
   insightContract('postgres', fresh);
+  planningContract('postgres', fresh);
   qualityContract('postgres', async () => ({ transact: await fresh(), work: pgItemStatsWork(db) }));
   tutorReportsContract('postgres', fresh);
   auditAnchorContract('postgres', async () => ({ transact: await fresh(), queue: pgAuditAnchors(db) }));

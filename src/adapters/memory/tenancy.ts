@@ -59,6 +59,8 @@ import { gradebookFor } from './gradebook.ts';
 import { pendingFor } from './pending.ts';
 import type { GradeEntry, Gradebook, Scale } from '../../contracts/gradebook.ts';
 import { insightFor } from './insight.ts';
+import { planningFor } from './planning.ts';
+import type { LearningOutcome, LessonPlan, OutcomeFramework, OutcomeMap } from '../../contracts/planning.ts';
 import type { Reteach } from '../../contracts/insight.ts';
 import { itemStatsFor, itemStatsWorkOver, type StoredItemStat } from './quality.ts';
 import type { ItemStatsScope } from '../../contracts/quality.ts';
@@ -149,6 +151,10 @@ interface Tables {
   gradeScales: Scale[];
   gradeEntries: GradeEntry[];
   classReteach: Reteach[];
+  outcomeFrameworks: OutcomeFramework[];
+  learningOutcomes: LearningOutcome[];
+  outcomeMaps: OutcomeMap[];
+  lessonPlans: Map<string, LessonPlan>;
   orgSettings: Map<string, OrgSettings>;
   extensions: Extension[];
   submissions: Map<string, Submission>;
@@ -213,6 +219,10 @@ const copy = (t: Tables): Tables => ({
   gradeScales: [...t.gradeScales],
   gradeEntries: [...t.gradeEntries],
   classReteach: [...t.classReteach],
+  outcomeFrameworks: [...t.outcomeFrameworks],
+  learningOutcomes: [...t.learningOutcomes],
+  outcomeMaps: [...t.outcomeMaps],
+  lessonPlans: new Map(t.lessonPlans),
   orgSettings: new Map(t.orgSettings),
   extensions: [...t.extensions],
   submissions: new Map(t.submissions),
@@ -1130,6 +1140,31 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
               },
         );
         Object.assign(anonymised, { class_reteach_learners: grouped, class_reteach_made_by: planned });
+        // learning outcomes and lesson plans: the tenant's teaching material stays; who made, imported, mapped or
+        // published it stays, anonymised
+        const tally = { made: 0, published: 0, outcomes: 0, frameworks: 0, maps: 0 };
+        for (const [k, lp] of db.t.lessonPlans)
+          if (lp.tenantId === t && (lp.madeBy === who || lp.publishedBy === who)) {
+            if (lp.madeBy === who) tally.made++;
+            if (lp.publishedBy === who) tally.published++;
+            db.t.lessonPlans.set(k, {
+              ...lp,
+              madeBy: lp.madeBy === who ? anon : lp.madeBy,
+              publishedBy: lp.publishedBy === who ? anon : lp.publishedBy,
+            });
+          }
+        db.t.learningOutcomes = db.t.learningOutcomes.map(o => (o.tenantId === t && o.madeBy === who ? (tally.outcomes++, { ...o, madeBy: anon }) : o));
+        db.t.outcomeFrameworks = db.t.outcomeFrameworks.map(x =>
+          x.tenantId === t && x.importedBy === who ? (tally.frameworks++, { ...x, importedBy: anon }) : x,
+        );
+        db.t.outcomeMaps = db.t.outcomeMaps.map(m => (m.tenantId === t && m.madeBy === who ? (tally.maps++, { ...m, madeBy: anon }) : m));
+        Object.assign(anonymised, {
+          lesson_plans_made_by: tally.made,
+          lesson_plans_published_by: tally.published,
+          learning_outcomes_made_by: tally.outcomes,
+          outcome_frameworks_imported_by: tally.frameworks,
+          outcome_maps_made_by: tally.maps,
+        });
         // tutoring: the person's clients, as a learner or as a tutor. A client with money on record (ledger entries or
         // packages) stays as tax law requires, anonymised: its name and the person's id go, with its notes, reports and
         // the bookings no entry charges; the rest waits for the retention category tutor_ledger. Any other client goes
@@ -2378,6 +2413,10 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     gradeScales: [],
     gradeEntries: [],
     classReteach: [],
+    outcomeFrameworks: [],
+    learningOutcomes: [],
+    outcomeMaps: [],
+    lessonPlans: new Map(),
     orgSettings: new Map(),
     extensions: [],
     submissions: new Map(),
@@ -2430,6 +2469,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             gradebook: gradebookFor(db, factsFor(db, person)),
             pending: pendingFor(db, factsFor(db, person)),
             insight: insightFor(db, factsFor(db, person)),
+            plans: planningFor(db, factsFor(db, person)),
             quality: itemStatsFor(db, factsFor(db, person)),
             org: orgFor(db, factsFor(db, person)),
             outbox: buffered,

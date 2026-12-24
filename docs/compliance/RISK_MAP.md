@@ -51,6 +51,7 @@ tasks here in the same way before it closes.
 | G1-DASH | no AI system | yes | medium | P9 |
 | UI-2 | no AI system | no | medium | — |
 | PD1-CAT | no AI system | yes | low | C5 |
+| PD2-PLAN | no AI system | yes | low | P16 |
 
 ## Tasks
 
@@ -256,6 +257,16 @@ tasks here in the same way before it closes.
 - **Risk:** medium. Screens decide what people actually see: the oversight queues, consent texts and the learner's
   disagreement must be reachable there (GATE.md).
 - **Oversight:** the owner reviews the screens against this map.
+
+### PD2-PLAN
+
+- **AI Act:** no AI system. Lesson plans, learning outcomes and the dimension check (ADR 059): fixed rules over the
+  catalogue release; the suggestions from the class picture are fixed rules over its counts and are never applied. The
+  class picture they read is LX-CLASS's (high-risk); the teacher chooses what to use. What an agent writes into a plan is
+  marked (`aiRef`) and only a person publishes it (PD2-AI).
+- **Personal data:** yes, minimal. Who made, changed and published a plan or an outcome; plans name items, not learners.
+- **Risk:** low.
+- **Oversight:** a person publishes every plan, after its check passes; an agent's or a service's publish is refused.
 
 ### PD1-CAT
 
