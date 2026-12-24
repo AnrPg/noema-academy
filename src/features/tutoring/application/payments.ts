@@ -8,12 +8,14 @@
  *    cancelling with no amount is the tutor's policy's share of the lesson's price.
  *  · Payments and refunds go through a PaymentProvider of the registry (`manual` until the owner subscribes to a
  *    vendor): settled, the entry is written; pending, nothing is written yet (the vendor's notification will settle it,
- *    TD-15); failed, it is refused.
+ *    TD-15); failed, it is refused. The provider is called between two units of work, never inside one, with the
+ *    entry's id (from the caller's Idempotency-Key) as its reference.
  *  · Only the client's tutor writes; the tutor, the client's learner, a paying guardian and the tenant's managers read.
  * Every change and refusal is audited; events carry ids only.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
+import { sha256Hex } from '../../../kernel/bytes.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import type { LedgerEntry, LessonPackage, PaymentMethod } from '../../../contracts/payments.ts';
 import type { Client } from '../../../contracts/tutoring.ts';
@@ -21,7 +23,7 @@ import type { PaymentProviders, ProviderResult } from '../../../ports/payments.t
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
-import { mayTutor } from '../domain/access.ts';
+import { mayReadTutoring, mayTutor } from '../domain/access.ts';
 import { balances, coveringPackage, lateCharge, lessonsLeft, refundable } from '../domain/ledger.ts';
 
 export interface PaymentsDeps {
@@ -73,9 +75,9 @@ type ChargeInput = {
 };
 
 export function handlePaymentOperations(bus: OperationBus, d: PaymentsDeps): void {
-  const event = (ctx: CallContext, type: string, subject: string, tenant: string, data: unknown): CloudEvent => ({
+  const event = (ctx: CallContext, type: string, subject: string, tenant: string, data: unknown, id = d.newId()): CloudEvent => ({
     specversion: '1.0',
-    id: d.newId(),
+    id,
     source: '/noema/tutor',
     type,
     subject,
@@ -153,7 +155,8 @@ export function handlePaymentOperations(bus: OperationBus, d: PaymentsDeps): voi
   ) => {
     await tx.ledger.append([e]);
     await audited(tx, ctx, now, e.tenantId, action, e.id, [e.clientId, ...extra]);
-    const ev = event(ctx, type, e.clientId, e.tenantId, { entryId: e.id, clientId: e.clientId, tenantId: e.tenantId });
+    // the event's id follows the entry's, so a replay of a payment or a refund names the same event
+    const ev = event(ctx, type, e.clientId, e.tenantId, { entryId: e.id, clientId: e.clientId, tenantId: e.tenantId }, `ev_${e.id}`);
     await tx.outbox.append([ev]);
     return ev;
   };
@@ -190,10 +193,10 @@ export function handlePaymentOperations(bus: OperationBus, d: PaymentsDeps): voi
           if (!p) return err(rule('no_package', 'no package of the client has a lesson left: give an amount'));
           charge = entry(c, person, now, { ...base, amount: 0, currency: p.currency, packageId: p.id });
         } else {
-          const a = await tx.tutoring.availability(c.tenantId, c.tutorId);
-          if (input.lessonPrice === undefined || input.currency === undefined || !a)
+          if (input.lessonPrice === undefined || input.currency === undefined)
             return err(rule('amount', 'give the amount, or the lesson’s price and its currency'));
-          const amount = lateCharge(input.lessonPrice, a.lateCancelPercent);
+          // the share fixed on the booking when it was cancelled, not the policy of today
+          const amount = lateCharge(input.lessonPrice, b.chargePercent);
           if (amount === 0) return err(rule('amount', 'your policy charges nothing for a late cancelling'));
           charge = entry(c, person, now, { ...base, amount, currency: input.currency });
         }
@@ -265,6 +268,18 @@ export function handlePaymentOperations(bus: OperationBus, d: PaymentsDeps): voi
         ? { pending: r }
         : { settled: r };
 
+  /**
+   * The entry's id, also the reference the provider is given: derived from the caller's Idempotency-Key when there is
+   * one, so a retry after a lost answer or a failed commit reaches the vendor with the same reference (the vendor
+   * answers it once) and records the entry once; a new id otherwise.
+   */
+  const entryId = (ctx: CallContext, op: string): string =>
+    ctx.idempotencyKey ? `le_${sha256Hex(`${ctx.principal.id}|${op}|${ctx.idempotencyKey}`).slice(0, 40)}` : safeId('le_', d.newId());
+  const replay = (e: LedgerEntry) => ok({ data: { status: 'settled', entry: entryView(e) }, events: [`ev_${e.id}`] });
+
+  // Money moves in three steps (S2-08): the checks in a first unit of work, the provider's call with no transaction
+  // open (a vendor's network call never holds the database's locks), and the entry in a second unit of work that
+  // checks again. A commit that fails after the vendor settled is put right by a retry with the same Idempotency-Key.
   bus.handle(
     'tutor.record_payment',
     async (
@@ -282,29 +297,39 @@ export function handlePaymentOperations(bus: OperationBus, d: PaymentsDeps): voi
     ) => {
       const person = ctx.principal.id;
       const now = d.now();
+      const id = entryId(ctx, 'tutor.record_payment');
+      const provider = d.providers.get(input.provider ?? 'manual');
+      const first = await d.transact(person, async tx => {
+        const run = await ownClient(tx, ctx, now, 'tutor.record_payment', input.tenantId, input.clientId);
+        if ('error' in run) return err(run.error);
+        if (!provider) return err(rule('provider', `no payment provider ${input.provider ?? 'manual'}`));
+        if (!provider.methods.includes(input.method)) return err(rule('method', `${provider.id} takes no ${input.method}`));
+        const done = (await tx.ledger.entries(run.client.id)).find(e => e.id === id);
+        return ok({ client: run.client, done: done ?? null });
+      });
+      if (!first.ok) return first;
+      if (first.value.done) return replay(first.value.done);
+      if (!provider) return err(rule('provider', 'no payment provider'));
+      const c = first.value.client;
+      const r = await provider.collect({
+        tenantId: c.tenantId,
+        clientId: c.id,
+        amount: input.amount,
+        currency: input.currency,
+        method: input.method,
+        reference: input.reference ?? id,
+      });
       return d.transact(person, async tx => {
         const run = await ownClient(tx, ctx, now, 'tutor.record_payment', input.tenantId, input.clientId);
         if ('error' in run) return err(run.error);
-        const c = run.client;
-        const provider = d.providers.get(input.provider ?? 'manual');
-        if (!provider) return err(rule('provider', `no payment provider ${input.provider ?? 'manual'}`));
-        if (!provider.methods.includes(input.method)) return err(rule('method', `${provider.id} takes no ${input.method}`));
-        const id = safeId('le_', d.newId());
-        const s = settle(
-          await provider.collect({
-            tenantId: c.tenantId,
-            clientId: c.id,
-            amount: input.amount,
-            currency: input.currency,
-            method: input.method,
-            reference: input.reference ?? id,
-          }),
-        );
+        const s = settle(r);
         if ('error' in s) {
           await audited(tx, ctx, now, c.tenantId, 'tutor.record_payment', c.id, ['declined']);
           return err(s.error);
         }
         if ('pending' in s) return pending(tx, ctx, now, 'tutor.record_payment', c, provider.id, s.pending);
+        const was = (await tx.ledger.entries(c.id)).find(e => e.id === id);
+        if (was) return replay(was);
         const pay = {
           ...entry(c, person, now, { kind: 'payment', category: input.method, amount: input.amount, currency: input.currency }),
           id,
@@ -323,23 +348,38 @@ export function handlePaymentOperations(bus: OperationBus, d: PaymentsDeps): voi
     async (input: { tenantId: string; clientId: string; paymentId: string; amount?: number; description?: string }, ctx) => {
       const person = ctx.principal.id;
       const now = d.now();
-      return d.transact(person, async tx => {
+      const id = entryId(ctx, 'tutor.refund');
+      /** what may still be given back of the payment, checked before the provider is called and again before it is written */
+      const check = async (tx: TenancyTx) => {
         const run = await ownClient(tx, ctx, now, 'tutor.refund', input.tenantId, input.clientId);
-        if ('error' in run) return err(run.error);
-        const c = run.client;
-        const entries = await tx.ledger.entries(c.id);
+        if ('error' in run) return { error: run.error } as const;
+        const entries = await tx.ledger.entries(run.client.id);
+        const done = entries.find(e => e.id === id);
+        if (done) return { done } as const;
         const pay = entries.find(e => e.id === input.paymentId && e.kind === 'payment');
-        if (!pay) return err(noPayment(input.paymentId));
+        if (!pay) return { error: noPayment(input.paymentId) } as const;
         const left = refundable(pay, entries);
-        if (left === 0) return err(rule('refunded', 'this payment is given back already'));
+        if (left === 0) return { error: rule('refunded', 'this payment is given back already') } as const;
         const amount = input.amount ?? left;
-        if (amount > left) return err(rule('too_much', 'a refund is never more than was paid'));
+        if (amount > left) return { error: rule('too_much', 'a refund is never more than was paid') } as const;
         const provider = d.providers.get(pay.provider);
-        if (!provider) return err(rule('provider', `no payment provider ${pay.provider}`));
-        const id = safeId('le_', d.newId());
-        const s = settle(
-          await provider.refund({ tenantId: c.tenantId, paymentRef: pay.providerRef, amount, currency: pay.currency, reference: id }),
-        );
+        if (!provider) return { error: rule('provider', `no payment provider ${pay.provider}`) } as const;
+        return { client: run.client, pay, amount, provider } as const;
+      };
+      const first = await d.transact(person, async tx => {
+        const c = await check(tx);
+        return 'error' in c ? err(c.error) : ok(c);
+      });
+      if (!first.ok) return first;
+      if ('done' in first.value) return replay(first.value.done);
+      const { client: c, pay, amount, provider } = first.value;
+      const r = await provider.refund({ tenantId: c.tenantId, paymentRef: pay.providerRef, amount, currency: pay.currency, reference: id });
+      return d.transact(person, async tx => {
+        const again = await check(tx);
+        if ('error' in again) return err(again.error);
+        if ('done' in again) return replay(again.done);
+        if (again.amount < amount) return err(rule('too_much', 'a refund is never more than was paid'));
+        const s = settle(r);
         if ('error' in s) {
           await audited(tx, ctx, now, c.tenantId, 'tutor.refund', pay.id, ['declined']);
           return err(s.error);
@@ -361,7 +401,7 @@ export function handlePaymentOperations(bus: OperationBus, d: PaymentsDeps): voi
   bus.handle('tutor.get_balance', async (input: { tenantId: string; clientId: string }, ctx) =>
     d.transact(ctx.principal.id, async tx => {
       const [tenant, m] = await Promise.all([tx.tenancy.getTenant(input.tenantId), tx.tenancy.myMembership(input.tenantId)]);
-      if (!tenant || tenant.status !== 'active' || m?.status !== 'active') return err(noTenant());
+      if (!mayReadTutoring(m?.personId ?? '', tenant, m)) return err(noTenant());
       const c = await tx.tutoring.client(input.clientId);
       if (!c || c.tenantId !== input.tenantId) return err(noClient(input.clientId));
       const now = d.now();

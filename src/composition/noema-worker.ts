@@ -31,6 +31,13 @@ export interface WorkerDeps {
   readonly now: () => number;
   /** this worker's name (the pod's) */
   readonly worker: string;
+  /**
+   * Runs the dispatcher's pass alone (one replica at a time, in one transaction: Postgres, pgDispatchOnce); null: another
+   * replica dispatches now. Without it the pass runs on `outbox` and `queue` as they are.
+   */
+  readonly dispatchOnce?: <T>(
+    work: (d: { readonly outbox: ServerOutbox; readonly queue: MessageQueue }) => Promise<T>,
+  ) => Promise<T | null>;
   /** days a dispatched event stays in the outbox (default 30) */
   readonly outboxDays?: number;
 }
@@ -76,13 +83,16 @@ export function createWorker(d: WorkerDeps): Worker {
       jobs.handle(operation, handler);
     },
     async tick() {
-      const r = await dispatch({ outbox: d.outbox, queue: d.queue, subscriptions });
+      const pass = (o: { readonly outbox: ServerOutbox; readonly queue: MessageQueue }) => dispatch({ ...o, subscriptions });
+      const r = (d.dispatchOnce ? await d.dispatchOnce(pass) : await pass(d)) ?? { messages: 0 };
       metric('noema.dispatch.messages', r.messages, 'platform.dispatch');
       let consumed = 0;
       for (const [id, h] of handlers) {
         const c = await consume({ queue: d.queue, inbox: d.inbox, now: d.now }, id, h);
         consumed += c.handled;
         metric('noema.dispatch.buried', c.buried, 'platform.consume');
+        // a buried message is work that will not happen by itself (an erasure stays open): an error, for the alerts
+        if (c.buried) d.tracer.log('error', 'noema.dispatch.buried', { 'noema.subscriber': id, 'noema.events': c.buried });
       }
       return { dispatched: r.messages, consumed };
     },

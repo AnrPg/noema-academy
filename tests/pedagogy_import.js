@@ -210,11 +210,28 @@ function snapshot() {
   ok(!over.ok && over.error.params.rule === 'max_open', 'the twenty-first is refused');
   // approved: the importer applies it after the ACL; the result is a new version, imported and announced like any other
   const { applyCorrection } = await import(path.join(ROOT, 'tools/pedagogy_import/acl.mts'));
-  const next = { ...applyCorrection(release, { target: 'term', id: 'cognitive-conflict', field: 'name', lang: 'en', value: 'Cognitive conflict (conceptual change)' }), version: '99.0.0' };
+  const approved = { target: 'term', id: 'cognitive-conflict', field: 'name', lang: 'en', value: 'Cognitive conflict (conceptual change)', proposal: prop.value.data.id };
+  const next = { ...applyCorrection(release, approved), version: '99.0.0' };
   ok(releaseProblems(next).length === 0 && releaseHash(next) !== releaseHash(release), 'the approved correction makes a new release');
+  // the author reads their proposals back; nobody else's (S2-26)
+  const mineBefore = await bus.call('pedagogy.list_my_corrections', {}, person('t'));
+  ok(mineBefore.ok && mineBefore.value.data.items.length === 1 && mineBefore.value.data.items[0].status === 'proposed' && mineBefore.value.data.items[0].proposed === 'Cognitive conflict (conceptual change)', 't reads their proposal back, proposed');
+  ok((await bus.call('pedagogy.list_my_corrections', {}, person('spam'))).value.data.items.every(c => c.id !== prop.value.data.id), 'nobody reads another person’s proposals');
+  // the import carries the decisions: the correction's proposal approved, one of spam's rejected
+  const { decisionsOf } = await import(path.join(ROOT, 'tools/pedagogy_import/import.mts'));
+  const spamOne = (await bus.call('pedagogy.list_my_corrections', { status: 'proposed', limit: 1 }, person('spam'))).value.data.items[0].id;
+  const decisions = decisionsOf({ corrections: [approved], rejected: [spamOne] });
+  ok(JSON.stringify(decisions) === JSON.stringify([{ id: prop.value.data.id, status: 'approved' }, { id: spamOne, status: 'rejected' }]), 'the importer lists the decisions from corrections.json');
+  ok(code(await bus.call('pedagogy.import_release', { release: next, decisions: [decisions[0], decisions[0]] }, operator)) === 'input.constraint', 'a proposal is decided once per import');
   now += 60_000;
-  const imported = await bus.call('pedagogy.import_release', { release: next }, operator);
-  ok(imported.ok && imported.value.data.status === 'released' && (await events('PedagogyCatalogReleased')).length === 2, 'the new release is announced');
+  const imported = await bus.call('pedagogy.import_release', { release: next, decisions }, operator);
+  ok(imported.ok && imported.value.data.status === 'released' && imported.value.data.decided === 2 && (await events('PedagogyCatalogReleased')).length === 2, 'the new release is announced, with two proposals decided');
+  const mineAfter = (await bus.call('pedagogy.list_my_corrections', {}, person('t'))).value.data.items[0];
+  ok(mineAfter.status === 'approved' && typeof mineAfter.decidedAt === 'string', 't reads that their proposal was approved into the release');
+  ok((await bus.call('pedagogy.list_my_corrections', { status: 'rejected' }, person('spam'))).value.data.items.map(c => c.id).join() === spamOne, 'spam reads the one rejected');
+  const replay = await bus.call('pedagogy.import_release', { release: next, decisions: [{ id: prop.value.data.id, status: 'rejected' }] }, operator);
+  ok(replay.ok && replay.value.data.status === 'unchanged' && replay.value.data.decided === 0, 'a decision stands: the same release again decides nothing anew');
+  ok((await bus.call('pedagogy.propose_correction', { target: 'axis', id: 'myth', field: 'name', proposed: 'Room again', reason: 'r' }, person('spam'))).ok, 'a rejected proposal is no longer open: room for one more');
   const latest = await bus.call('pedagogy.get_term', { term: 'cognitive-conflict' }, person('t'));
   ok(latest.ok && latest.value.data.term.name.en === 'Cognitive conflict (conceptual change)' && latest.value.data.release.version === '99.0.0', 'reading follows the newest release');
   const old = await bus.call('pedagogy.get_term', { term: 'cognitive-conflict', release: release.version }, person('t'));

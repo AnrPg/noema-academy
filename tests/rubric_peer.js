@@ -66,6 +66,9 @@ const ok = (cond, what) => {
   const cls = (await call('class.create_space', { tenantId, title: 'Physics A' }, 't')).value.data;
   const inv = (await call('enrol.create_invitation', { tenantId, role: 'learner', classId: cls.id }, 't')).value.data;
   for (const p of ['a', 'b', 'c', 'd', 'e']) await call('enrol.accept_invitation', { code: inv.code }, p);
+  // photos and audio need the consent purpose `media` (S2-02): a, b, c, d give it, e does not
+  for (const p of ['a', 'b', 'c', 'd'])
+    await store.transact(p, tx => tx.consent.record({ id: `cs_media_${p}`, tenantId, subjectId: p, purpose: 'media', textVersion: 'media@2026-12-23', basis: 'self', givenBy: p, status: 'given', givenAt: now, withdrawnBy: null, withdrawnAt: null }));
   const id = (await call('assign.create_from_bank', { tenantId, classId: cls.id, title: 'Essay', dueAt: iso(now + 2 * DAY), items: ['q1'], points: 20, latePolicy: { kind: 'accept' } }, 't')).value.data.id;
   const ref = { tenantId, assignmentId: id };
   const lv = (i, points) => ({ id: i, label: i, points });
@@ -78,7 +81,12 @@ const ok = (cond, what) => {
   await call('assign.publish', ref, 't');
 
   // 1 · work comes in: the group (a, b) with a photo, c, d; e hands in nothing yet
-  const up = (await call('assign.upload_part', { ...ref, kind: 'photo', name: 'page.jpg', mime: 'image/jpeg', size: 1000 }, 'a')).value.data;
+  const noMedia = await call('assign.upload_part', { ...ref, kind: 'photo', name: 'me.jpg', mime: 'image/jpeg', size: 1000 }, 'e');
+  ok(why(noMedia) === 'no_consent', 'a photo without the consent to media is refused (S2-02)');
+  ok(why(await call('assign.upload_part', { ...ref, kind: 'file', name: 'clip.mp4', mime: 'video/mp4', size: 1000 }, 'e')) === 'no_consent', 'and a video sent as a file');
+  ok(code(await call('assign.upload_part', { ...ref, kind: 'file', name: 'essay.pdf', mime: 'application/pdf', size: 1000 }, 'e')) === 'ok', 'a document needs no such consent');
+  const up = (await call('assign.upload_part', { ...ref, kind: 'photo', name: 'anna_smith.jpg', mime: 'image/jpeg', size: 1000 }, 'a')).value.data;
+  ok(!up.upload.path.includes('/a/') && !up.upload.path.includes('anna') && up.upload.path.split('/').length === 3, `the file is kept under an opaque path that names neither its author nor its name (S2-01: ${up.upload.path})`);
   files.put(up.upload.token, 1000, 'image/jpeg', now);
   await call('assign.submit', { ...ref, clientKey: 'key-ab-000001', text: 'Our essay', partIds: [up.part.id] }, 'b');
   ok(why(await call('assign.assign_peer_reviews', { ...ref, perWork: 1 }, 't')) === 'too_few', 'one piece of work: nobody to review it');
@@ -111,6 +119,13 @@ const ok = (cond, what) => {
   ok(pc.toReview.every(x => !JSON.stringify(x.work).includes('"learnerId"') && !('reviewerId' in x && x.reviewerId !== 'c')), 'without the authors’ names');
   const onGroup = pc.toReview.find(x => x.work.text === 'Our essay');
   if (onGroup) ok(onGroup.work.parts.length === 1 && !!onGroup.work.parts[0].url, 'and the group’s photo, by a link');
+  // no field of the work to review names an author: neither their ids, nor the file's own name (S2-01)
+  const works = [];
+  for (const p of ['a', 'b', 'c', 'd']) works.push(...(await call('assign.get_peer_feedback', ref, p)).value.data.toReview.map(x => x.work));
+  const parts = works.flatMap(w => w.parts);
+  const leaks = JSON.stringify(works).match(/"[^"]*"/g).filter(v => ['a', 'b', 'c', 'd'].some(id => v.includes(`/${id}/`) || v === `"${id}"`) || v.includes('anna'));
+  ok(parts.length >= 1 && leaks.length === 0, `an anonymous reviewer reads no author’s id or file name (${parts.length} file(s); leaks ${JSON.stringify(leaks)})`);
+  ok(parts.every(x => x.name === 'file-1.jpg' && !!x.url), 'the photo is named neutrally, and linked');
   const rid = pc.toReview[0].id;
   ok(why(await call('assign.submit_peer_review', { ...ref, reviewId: rid, choices: [choices[0]], comment: 'Good' }, 'c')) === 'choices', 'every criterion gets a level');
   const dRev = store.db.t.peerReviews.find(r => r.reviewerId === 'd').id;
@@ -130,6 +145,13 @@ const ok = (cond, what) => {
   ok(why(await call('assign.get_peer_feedback', { ...ref, learnerId: authors[0] }, 'e')) === 'state.not_found', 'another learner reads none of it');
   const grade = (await call('assign.get_feedback', { ...ref, learnerId: 'c' }, 't')).value.data.grade;
   ok(grade.final === g.final && grade.id === g.id, 'a review never changes the grade');
+
+  // 5b · the teacher asks one author for the work again: whoever reviews it still reads what was handed in (S2-11)
+  const reviewOfD = store.db.t.peerReviews.find(r => workOf(r.submissionId) === 'd');
+  const before = (await call('assign.get_peer_feedback', ref, reviewOfD.reviewerId)).value.data.toReview.find(x => x.id === reviewOfD.id).work.text;
+  ok(code(await call('assign.request_resubmission', { ...ref, learnerId: 'd', reason: 'More detail' }, 't')) === 'ok', 'd is asked again');
+  const after = (await call('assign.get_peer_feedback', ref, reviewOfD.reviewerId)).value.data.toReview.find(x => x.id === reviewOfD.id).work.text;
+  ok(before.length > 0 && after === before, `the reviewer still reads d’s handed-in text (got ${JSON.stringify(after)})`);
 
   // 6 · erasure: c's review stays for its authors, anonymised
   await store.transact('o', tx => tx.retention.requestErasure({ id: 'er_c00001', tenantId, subjectId: 'c', requestedBy: 'o', status: 'requested', createdAt: now, finishedAt: null }));

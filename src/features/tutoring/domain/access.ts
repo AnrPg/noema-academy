@@ -11,3 +11,10 @@ export function mayTutor(asker: string, tenant: Tenant | null, m: Membership | n
   if (tenant.status !== 'active' || !tenant.enabled) return 'tenant_suspended';
   return holds(m, ['owner', 'admin', 'teacher']) ? null : 'not_allowed';
 }
+
+/** Read (and, for the learner's side, book and cancel): an active member of an active tenant; once the tenant is
+ *  switched off, only a manager (the same rule for every read of tutoring: clients, slots, ledger, reports). */
+export function mayReadTutoring(asker: string, tenant: Tenant | null, m: Membership | null): boolean {
+  if (!tenant || m?.personId !== asker || m.status !== 'active' || m.tenantId !== tenant.id || tenant.status !== 'active') return false;
+  return tenant.enabled || holds(m, ['owner', 'admin']);
+}

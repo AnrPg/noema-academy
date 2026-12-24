@@ -94,6 +94,20 @@ export function tutoringFor(db: { t: TutoringTables }, f: RowFacts): TutoringSto
           .sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1)),
       );
     },
+    mine(tenantId) {
+      const p = f.person;
+      return Promise.resolve(
+        [...db.t.tutorClients.values()]
+          .filter(
+            c =>
+              c.tenantId === tenantId &&
+              p !== null &&
+              (c.learnerId === p || f.related(tenantId, 'guardian_of', c.learnerId)) &&
+              seenClient(c),
+          )
+          .sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1)),
+      );
+    },
     addNote(n) {
       if (!rowAllowed(pn.insert, nrow(n), f)) return refused('this note');
       const c = db.t.tutorClients.get(n.clientId);
@@ -126,7 +140,8 @@ export function tutoringFor(db: { t: TutoringTables }, f: RowFacts): TutoringSto
       const c = db.t.tutorClients.get(b.clientId);
       if (!c || c.tenantId !== b.tenantId || c.tutorId !== b.tutorId || c.learnerId !== b.learnerId)
         return refused("a booking of another client's lessons");
-      if (b.status !== 'confirmed' || b.cancelledAt !== null || b.late) return Promise.reject(new Error('a booking is made confirmed'));
+      if (b.status !== 'confirmed' || b.cancelledAt !== null || b.late || b.chargePercent !== 0)
+        return Promise.reject(new Error('a booking is made confirmed'));
       if (b.endsAt <= b.startsAt || b.endsAt - b.startsAt > 4 * 3_600_000)
         return Promise.reject(new Error('a booking lasts up to 4 hours'));
       if (db.t.tutorBookings.has(b.id)) return Promise.reject(new Error(`booking ${b.id} exists`));
@@ -142,10 +157,12 @@ export function tutoringFor(db: { t: TutoringTables }, f: RowFacts): TutoringSto
       return Promise.resolve(seenBooking(b) ? b : null);
     },
     busy(tenantId, tutorId, from, to) {
-      if (!f.holds(tenantId)) return Promise.resolve([]);
+      // the tutor's lessons in every tenant (the exclusion is per person), as times only, when the tutor is a member here
+      const tutor = db.t.members.get(`${tenantId}|${tutorId}`);
+      if (!f.holds(tenantId) || tutor?.status !== 'active') return Promise.resolve([]);
       return Promise.resolve(
         [...db.t.tutorBookings.values()]
-          .filter(b => b.tenantId === tenantId && b.tutorId === tutorId && b.status === 'confirmed' && overlaps(b, from, to))
+          .filter(b => b.tutorId === tutorId && b.status === 'confirmed' && overlaps(b, from, to))
           .sort(byStart)
           .map(b => ({ startsAt: b.startsAt, endsAt: b.endsAt })),
       );
@@ -157,11 +174,22 @@ export function tutoringFor(db: { t: TutoringTables }, f: RowFacts): TutoringSto
           .sort(byStart),
       );
     },
-    cancel(id, at, late, reason) {
+    bookingsOf(clientIds, from, to) {
+      const ids = new Set(clientIds);
+      return Promise.resolve(
+        [...db.t.tutorBookings.values()].filter(b => ids.has(b.clientId) && overlaps(b, from, to) && seenBooking(b)).sort(byStart),
+      );
+    },
+    cancel(id, at, late, chargePercent, reason) {
       const b = db.t.tutorBookings.get(id);
       if (!b || !pb.update || !seenBooking(b) || !rowAllowed(pb.update, brow(b), f) || b.status !== 'confirmed')
         return Promise.resolve(false);
-      const next: Booking = { ...b, status: 'cancelled', cancelledBy: f.person, cancelledAt: at, late, reason };
+      if (chargePercent < 0 || chargePercent > 100 || (!late && chargePercent !== 0))
+        return Promise.reject(new Error('a share is charged only for a late cancelling'));
+      // the learner's side cancels only before the lesson starts; afterwards only its tutor
+      if (f.person !== b.tutorId && at >= b.startsAt)
+        return Promise.reject(new Error('a lesson that started is cancelled by its tutor alone'));
+      const next: Booking = { ...b, status: 'cancelled', cancelledBy: f.person, cancelledAt: at, late, chargePercent, reason };
       if (!rowAllowed(pb.updateCheck ?? pb.update, brow(next), f)) return Promise.resolve(false);
       db.t.tutorBookings.set(id, next);
       return Promise.resolve(true);
@@ -175,6 +203,19 @@ export function tutoringFor(db: { t: TutoringTables }, f: RowFacts): TutoringSto
       if (db.t.tutorReports.some(x => x.id === r.id)) return Promise.reject(new Error(`report ${r.id} exists`));
       db.t.tutorReports = [...db.t.tutorReports, r];
       return Promise.resolve();
+    },
+    dropDrafts(clientId, from, to) {
+      const gone = db.t.tutorReports.filter(
+        r =>
+          r.clientId === clientId &&
+          r.from === from &&
+          r.to === to &&
+          !!pr.delete &&
+          rowAllowed(pr.select, rrow(r), f) &&
+          rowAllowed(pr.delete, rrow(r), f),
+      );
+      db.t.tutorReports = db.t.tutorReports.filter(r => !gone.includes(r));
+      return Promise.resolve(gone.length);
     },
     report(id) {
       const r = db.t.tutorReports.find(x => x.id === id);

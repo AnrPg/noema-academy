@@ -2,15 +2,15 @@
  * The audit log's hash chain (plan X1-AUD, docs/adr/023): the hash of an entry, and the check of a whole chain. A changed
  * field, a removed or an inserted entry is found at the first entry where the chain no longer holds. Pure.
  */
-import { sha256Hex } from '../../../kernel/bytes.ts';
-import { canonicalEntry, GENESIS, type AuditEntry } from '../../../contracts/audit.ts';
+import { hmacSha256Hex, sha256Hex } from '../../../kernel/bytes.ts';
+import { anchorText, canonicalEntry, GENESIS, type AuditAnchor, type AuditEntry } from '../../../contracts/audit.ts';
 
 export { canonicalEntry, GENESIS } from '../../../contracts/audit.ts';
 export type { AuditEntry, AuditOutcome, NewAuditEntry } from '../../../contracts/audit.ts';
 
 export const entryHash = (e: Omit<AuditEntry, 'hash'>): string => sha256Hex(canonicalEntry(e));
 
-export type ChainProblem = 'hash' | 'link' | 'gap' | 'tenant';
+export type ChainProblem = 'hash' | 'link' | 'gap' | 'tenant' | 'anchor';
 export interface ChainCheck {
   readonly ok: boolean;
   /** how many entries were checked */
@@ -42,4 +42,16 @@ export function verifyChain(
     checked++;
   }
   return { ok: true, checked, head: prev.hash };
+}
+
+/** An anchor of a chain's head, signed with the worker's key (S1-09). */
+export const signAnchor = (key: string, a: Omit<AuditAnchor, 'mac'>): AuditAnchor => ({ ...a, mac: hmacSha256Hex(key, anchorText(a)) });
+
+/**
+ * Does the chain still hold at its anchor: the entry at the anchored seq has the anchored hash, and (with the key) the
+ * anchor's MAC is the key's. Without the key only the hash is compared (a forged anchor is then not found).
+ */
+export function anchorHolds(anchor: AuditAnchor, entry: AuditEntry | undefined, key: string | null): boolean {
+  if (!entry || entry.seq !== anchor.seq || entry.hash !== anchor.hash || entry.tenantId !== anchor.tenantId) return false;
+  return key === null || signAnchor(key, anchor).mac === anchor.mac;
 }

@@ -14,6 +14,13 @@ const SP_ID = str({ pattern: '^sp_[A-Za-z0-9_-]{6,64}$' });
 // an ISO 8601 time with its zone (e.g. 2027-06-30T00:00:00Z)
 const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$' });
 const action = oneOf([...ACTIONS]);
+const PERSON = str({ minLength: 1, maxLength: 200 });
+const role = oneOf([...ROLES]);
+/** a member's own name in the tenant: what the people who may see them read instead of an id */
+const DISPLAY_NAME = str({ minLength: 1, maxLength: 80, pattern: '\\S' });
+const relationKind = oneOf([...RELATIONS]);
+const relationView = obj({ kind: relationKind, from: PERSON, to: PERSON, since: WHEN }, ['kind', 'from', 'to', 'since']);
+const STAFF_AUDIENCES = ['admin', 'teacher', 'agent'] as const;
 
 const servicePrincipal = obj(
   {
@@ -121,6 +128,206 @@ export const IAM_OPERATIONS: readonly OperationDescriptor[] = [
     expectedRevision: true,
     idempotent: true,
     examples: [{ title: 'Stop the nightly report', audience: 'admin', input: { servicePrincipalId: 'sp_abc123', revision: 1 } }],
+    runs: 'server',
+    mcp: true,
+  }),
+  // ── members, their roles, the relations between them and their names (phase-2 review S1-04, S3-02) ──────────────
+  query({
+    name: 'iam.list_members',
+    context: 'C1',
+    summary:
+      'The members of a tenant with their names and roles, a page at a time (oldest first). An owner, admin or staff member lists everyone; a teacher lists the members of the classes they teach; anyone else only themselves.',
+    audiences: [...STAFF_AUDIENCES, 'learner', 'guardian'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        role,
+        cursor: str({ minLength: 1, maxLength: 200 }),
+        limit: int({ minimum: 1, maximum: 200 }),
+      },
+      ['tenantId'],
+    ),
+    output: obj(
+      {
+        items: arr(
+          obj(
+            {
+              personId: PERSON,
+              displayName: DISPLAY_NAME,
+              roles: arr(role),
+              status: oneOf(['active', 'invited', 'suspended', 'ended']),
+              since: WHEN,
+            },
+            ['personId', 'roles', 'status', 'since'],
+          ),
+        ),
+        next: str(),
+      },
+      ['items'],
+    ),
+    errors: ['state.not_found'],
+    pagination: 'cursor',
+    examples: [{ title: 'Who teaches in my school?', audience: 'admin', input: { tenantId: 'tn_abc123', role: 'teacher' } }],
+    nextActions: ['iam.set_member_role', 'iam.remove_member', 'iam.add_relation'],
+    runs: 'server',
+    mcp: true,
+  }),
+  query({
+    name: 'iam.get_people',
+    context: 'C1',
+    summary:
+      'The names of up to 200 people of a tenant, by id: only of those the caller may already see there (themselves, everyone for its managers and staff, the members of the classes they teach, their own teachers, the people they stand in a relation to and the teachers of their wards). Anyone else, and anyone without a name, is left out.',
+    audiences: [...STAFF_AUDIENCES, 'learner', 'guardian'],
+    input: obj({ tenantId: TENANT_ID, personIds: arr(PERSON, { minItems: 1, maxItems: 200 }) }, ['tenantId', 'personIds']),
+    output: obj({ items: arr(obj({ personId: PERSON, displayName: DISPLAY_NAME }, ['personId', 'displayName'])) }, ['items']),
+    errors: ['state.not_found'],
+    examples: [{ title: 'Names for my gradebook', audience: 'teacher', input: { tenantId: 'tn_abc123', personIds: ['p_ana', 'p_ben'] } }],
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'iam.set_display_name',
+    context: 'C1',
+    summary:
+      'Set the name the caller is shown by in a tenant (1–80 characters). Only the member themselves; it goes with their account when they are erased.',
+    audiences: ['learner', 'teacher', 'admin', 'guardian'],
+    input: obj({ tenantId: TENANT_ID, displayName: DISPLAY_NAME }, ['tenantId', 'displayName']),
+    output: obj({ tenantId: TENANT_ID, displayName: DISPLAY_NAME }, ['tenantId', 'displayName']),
+    errors: ['state.not_found'],
+    emits: ['MembershipChanged'],
+    idempotent: true,
+    examples: [{ title: 'Call me Ana P.', audience: 'learner', input: { tenantId: 'tn_abc123', displayName: 'Ana P.' } }],
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'iam.set_member_role',
+    context: 'C1',
+    summary:
+      'Give a member of a tenant their roles (all of them, replacing the old). An owner or admin; only an owner gives or takes the role owner (handing the tenant over), and the last owner keeps it.',
+    audiences: ['admin', 'agent'],
+    input: obj({ tenantId: TENANT_ID, personId: PERSON, roles: arr(role, { minItems: 1, maxItems: ROLES.length }) }, [
+      'tenantId',
+      'personId',
+      'roles',
+    ]),
+    output: obj({ tenantId: TENANT_ID, personId: PERSON, roles: arr(role) }, ['tenantId', 'personId', 'roles']),
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['MembershipChanged'],
+    idempotent: true,
+    risk: { aiActHighRisk: false, humanOversight: 'approve' },
+    examples: [
+      { title: 'Make Maria a teacher', audience: 'admin', input: { tenantId: 'tn_abc123', personId: 'p_maria', roles: ['teacher'] } },
+    ],
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'iam.remove_member',
+    context: 'C1',
+    summary:
+      'End a membership: the person no longer reads or does anything in the tenant, and their relations there go. An owner or admin; only an owner removes an owner, and never the last one.',
+    audiences: ['admin', 'agent'],
+    input: obj({ tenantId: TENANT_ID, personId: PERSON }, ['tenantId', 'personId']),
+    output: obj({ tenantId: TENANT_ID, personId: PERSON, status: oneOf(['ended']) }, ['tenantId', 'personId', 'status']),
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['MembershipChanged'],
+    idempotent: true,
+    risk: { aiActHighRisk: false, humanOversight: 'approve' },
+    examples: [{ title: 'Maria left the school', audience: 'admin', input: { tenantId: 'tn_abc123', personId: 'p_maria' } }],
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'iam.add_relation',
+    context: 'C1',
+    summary:
+      'Link two members of a tenant: a guardian to their learner (guardian_of), a teacher to a learner they teach (teacher_of) or a teacher to a colleague they co-teach with (co_teacher). An owner or admin; both must be active members with the fitting roles.',
+    audiences: ['admin', 'agent'],
+    input: obj({ tenantId: TENANT_ID, kind: relationKind, from: PERSON, to: PERSON }, ['tenantId', 'kind', 'from', 'to']),
+    output: relationView,
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['RelationAdded'],
+    idempotent: true,
+    risk: { aiActHighRisk: false, humanOversight: 'approve' },
+    examples: [
+      {
+        title: 'Eleni is Ana’s mother',
+        audience: 'admin',
+        input: { tenantId: 'tn_abc123', kind: 'guardian_of', from: 'p_eleni', to: 'p_ana' },
+      },
+    ],
+    nextActions: ['iam.request_guardian_consent'],
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'iam.remove_relation',
+    context: 'C1',
+    summary: 'Remove a link between two members of a tenant. An owner or admin.',
+    audiences: ['admin', 'agent'],
+    input: obj({ tenantId: TENANT_ID, kind: relationKind, from: PERSON, to: PERSON }, ['tenantId', 'kind', 'from', 'to']),
+    output: obj({ tenantId: TENANT_ID, kind: relationKind, from: PERSON, to: PERSON, removed: { type: 'boolean' } }, [
+      'tenantId',
+      'kind',
+      'from',
+      'to',
+      'removed',
+    ]),
+    errors: ['state.not_found'],
+    emits: ['RelationRemoved'],
+    idempotent: true,
+    examples: [
+      {
+        title: 'Not Ana’s teacher any more',
+        audience: 'admin',
+        input: { tenantId: 'tn_abc123', kind: 'teacher_of', from: 'p_t', to: 'p_ana' },
+      },
+    ],
+    runs: 'server',
+    mcp: true,
+  }),
+  query({
+    name: 'iam.list_relations',
+    context: 'C1',
+    summary:
+      'The links between members of a tenant: all of them for its owners and admins, otherwise those the caller is part of. With personId, only the links of that person.',
+    audiences: [...STAFF_AUDIENCES, 'learner', 'guardian'],
+    input: obj({ tenantId: TENANT_ID, personId: PERSON }, ['tenantId']),
+    output: obj({ items: arr(relationView) }, ['items']),
+    errors: ['state.not_found'],
+    examples: [{ title: 'Whose guardian is Eleni?', audience: 'admin', input: { tenantId: 'tn_abc123', personId: 'p_eleni' } }],
+    runs: 'server',
+    mcp: true,
+  }),
+  query({
+    name: 'iam.explain_access',
+    context: 'C1',
+    summary:
+      'Why the caller may or may not do an action in a tenant (towards a person, with a purpose): the decision, its reasons, the caller’s roles and the relations they hold there.',
+    audiences: [...STAFF_AUDIENCES, 'learner', 'guardian'],
+    input: obj({ tenantId: TENANT_ID, action, personId: PERSON, purpose: oneOf(['teaching', 'assessment', 'care', 'support', 'self']) }, [
+      'tenantId',
+      'action',
+    ]),
+    output: obj(
+      {
+        allow: { type: 'boolean' },
+        action,
+        reasons: arr(obj({ code: str(), role, path: arr(relationKind) }, ['code'])),
+        roles: arr(role),
+        relations: arr(obj({ kind: relationKind, to: PERSON }, ['kind', 'to'])),
+      },
+      ['allow', 'action', 'reasons', 'roles', 'relations'],
+    ),
+    errors: ['state.not_found'],
+    examples: [
+      {
+        title: 'May I see Ana’s work?',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', action: 'learner.view', personId: 'p_ana', purpose: 'teaching' },
+      },
+    ],
     runs: 'server',
     mcp: true,
   }),

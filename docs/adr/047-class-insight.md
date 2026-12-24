@@ -52,3 +52,6 @@ cell counted over fewer than 5 learners be shown.
 - The screen (UI-2, `src/features/classroom/ui/inst-picture.ts`, `#/inst/class/<class>/picture`) shows only what the
   server returns, lists who needs help by id, and asks the page's root for the options' tags with the event
   `noema-inst-option-tags` (`src/features/classroom/ui/inst-tags.ts`); with no answer the map has no tags.
+- Phase 2 review, round 1: the exercises the content-quality analysis voided for the class (docs/adr/048) count for
+  nothing in `report.get_class_insight`. A misconception in `report.get_class_misconception_map` names only the options
+  whose own cells are shown and counts the others (`hiddenOptions`), so a held-back cell is not named through it.

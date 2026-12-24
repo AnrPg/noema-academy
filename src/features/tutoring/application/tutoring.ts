@@ -1,12 +1,14 @@
 /**
  * Private tutoring on the operation bus, part 1 (plan T1-TUT, docs/adr/042): tutor.add_client, tutor.get_client,
- * tutor.note, tutor.set_availability, tutor.find_slots, tutor.book and tutor.cancel, in the caller's unit of work.
+ * tutor.list_my_clients, tutor.note, tutor.set_availability, tutor.get_availability, tutor.find_slots, tutor.list_bookings,
+ * tutor.book and tutor.cancel, in the caller's unit of work.
  *
  *  · A tutor is a teacher or a manager of the tenant; their clients are learners of the tenant, paid for by the learner
  *    or their guardian. Notes are the tutor's alone.
  *  · Free slots come from the tutor's weekly hours on their own clock (src/features/tutoring/domain/slots.ts); a learner
  *    or a guardian books one of them, the tutor any time. The store refuses an overlapping booking whoever makes it.
- *  · Cancelling by the learner's side after the policy's free time is late, and the policy's share is charged.
+ *  · Cancelling by the learner's side after the policy's free time is late, and the policy's share is charged: the share
+ *    is fixed on the booking when it is cancelled. Once the lesson started, only its tutor cancels it.
  * Every change and refusal is audited; events carry ids only.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
@@ -17,9 +19,10 @@ import { MAX_SLOT_DAYS } from '../../../contracts/tutoring.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
-import { mayTutor } from '../domain/access.ts';
+import { mayReadTutoring, mayTutor } from '../domain/access.ts';
 import { cancellation, freeSlots, offered, rulesProblem } from '../domain/slots.ts';
 import { isTimeZone } from '../domain/zone.ts';
+import { defaultOrgSettings } from '../../../contracts/org.ts';
 
 export interface TutoringDeps {
   readonly transact: TenancyUnitOfWork;
@@ -29,6 +32,8 @@ export interface TutoringDeps {
 
 const DAY = 86_400_000;
 const MIN = 60_000;
+/** the most client records one person's list holds (bookingsOf reads at most 200 clients) */
+const MAX_MINE = 200;
 const iso = (t: number): string => new Date(t).toISOString();
 const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
 
@@ -75,6 +80,7 @@ export const bookingView = (b: Booking): Record<string, unknown> => ({
   ...(b.cancelledBy !== null ? { cancelledBy: b.cancelledBy } : {}),
   ...(b.cancelledAt !== null ? { cancelledAt: iso(b.cancelledAt) } : {}),
   late: b.late,
+  ...(b.status === 'cancelled' ? { chargePercent: b.chargePercent } : {}),
   ...(b.reason ? { reason: b.reason } : {}),
 });
 
@@ -128,7 +134,7 @@ export function handleTutoringOperations(bus: OperationBus, d: TutoringDeps): vo
   /** an active member of the tenant (to read a tutor's slots, book and cancel) */
   const member = async (tx: TenancyTx, tenantId: string): Promise<boolean> => {
     const [tenant, m] = await Promise.all([tx.tenancy.getTenant(tenantId), tx.tenancy.myMembership(tenantId)]);
-    return !!tenant && tenant.status === 'active' && m?.status === 'active';
+    return mayReadTutoring(m?.personId ?? '', tenant, m);
   };
 
   bus.handle(
@@ -139,6 +145,8 @@ export function handleTutoringOperations(bus: OperationBus, d: TutoringDeps): vo
       return d.transact(person, async tx => {
         const run = await tutoring(tx, ctx, now, 'tutor.add_client', input.tenantId);
         if ('error' in run) return err(run.error);
+        const name = input.name.trim();
+        if (!name) return err(rule('name', 'a client has a name'));
         const payer: Payer = input.payer ?? (input.guardianId !== undefined ? 'guardian' : 'learner');
         if ((payer === 'guardian') !== (input.guardianId !== undefined))
           return err(rule('payer', 'a guardian is named exactly when the guardian pays'));
@@ -150,7 +158,7 @@ export function handleTutoringOperations(bus: OperationBus, d: TutoringDeps): vo
           tenantId: input.tenantId,
           tutorId: person,
           learnerId: input.learnerId,
-          name: input.name.trim() || input.name,
+          name,
           payer,
           guardianId: input.guardianId ?? null,
           createdAt: now,
@@ -183,6 +191,29 @@ export function handleTutoringOperations(bus: OperationBus, d: TutoringDeps): vo
           client: clientView(c),
           bookings: coming.map(bookingView),
           ...(c.tutorId === person ? { notes: (await tx.tutoring.notes(c.id)).map(noteView) } : {}),
+        },
+      });
+    }),
+  );
+
+  // the person's own client records, as a learner or a guardian, each with its next lesson (docs/adr/042: they read their
+  // client and its bookings, never the notes)
+  bus.handle('tutor.list_my_clients', async (input: { tenantId: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      if (!(await member(tx, input.tenantId))) return err(noTenant());
+      const now = d.now();
+      const clients = (await tx.tutoring.mine(input.tenantId)).slice(0, MAX_MINE);
+      const coming = await tx.tutoring.bookingsOf(
+        clients.map(c => c.id),
+        now,
+        now + 366 * DAY,
+      );
+      return ok({
+        data: {
+          items: clients.map(c => {
+            const next = coming.find(b => b.clientId === c.id && b.status === 'confirmed');
+            return { ...clientView(c), ...(next ? { nextBooking: bookingView(next) } : {}) };
+          }),
         },
       });
     }),
@@ -245,6 +276,57 @@ export function handleTutoringOperations(bus: OperationBus, d: TutoringDeps): vo
     });
   });
 
+  // a tutor's hours and policy as saved (any member reads them, as the store allows); none saved yet: the tenant's
+  // settings (docs/adr/049) fill the lesson's length, the free time to cancel and the time zone, with no window yet
+  bus.handle('tutor.get_availability', async (input: { tenantId: string; tutorId?: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      if (!(await member(tx, input.tenantId))) return err(noTenant());
+      const tutorId = input.tutorId ?? ctx.principal.id;
+      const a = await tx.tutoring.availability(input.tenantId, tutorId);
+      if (a) return ok({ data: { ...availabilityView(a), saved: true } });
+      const tenant = await tx.tenancy.getTenant(input.tenantId);
+      const s = (await tx.org.settings(input.tenantId)) ?? defaultOrgSettings(input.tenantId, tenant?.country ?? '');
+      return ok({
+        data: {
+          tenantId: input.tenantId,
+          tutorId,
+          timeZone: s.timeZone,
+          rules: [],
+          lessonMinutes: s.lessonMinutes,
+          bufferMinutes: 0,
+          noticeHours: 0,
+          horizonDays: 60,
+          freeCancelHours: s.freeCancelHours,
+          lateCancelPercent: 100,
+          saved: false,
+        },
+      });
+    }),
+  );
+
+  // the person's own lessons as a tutor in [from, to), each with its client's name: one read for a calendar's week
+  bus.handle('tutor.list_bookings', async (input: { tenantId: string; from: string; to: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      if (!(await member(tx, input.tenantId))) return err(noTenant());
+      const [from, to] = [Date.parse(input.from), Date.parse(input.to)];
+      if (!(to > from) || to - from > MAX_SLOT_DAYS * DAY)
+        return err(rule('span', `from before to, at most ${String(MAX_SLOT_DAYS)} days`));
+      const person = ctx.principal.id;
+      const [bookings, clients] = await Promise.all([
+        tx.tutoring.bookings(input.tenantId, person, from, to),
+        tx.tutoring.clients(input.tenantId, person),
+      ]);
+      const names = new Map(clients.map(c => [c.id, c.name]));
+      return ok({
+        data: {
+          items: bookings
+            .filter(b => b.tutorId === person)
+            .map(b => ({ ...bookingView(b), ...(names.has(b.clientId) ? { clientName: names.get(b.clientId) } : {}) })),
+        },
+      });
+    }),
+  );
+
   bus.handle('tutor.find_slots', async (input: { tenantId: string; tutorId: string; from: string; to: string }, ctx) =>
     d.transact(ctx.principal.id, async tx => {
       if (!(await member(tx, input.tenantId))) return err(noTenant());
@@ -301,6 +383,7 @@ export function handleTutoringOperations(bus: OperationBus, d: TutoringDeps): vo
         cancelledBy: null,
         cancelledAt: null,
         late: false,
+        chargePercent: 0,
         reason: '',
       };
       let booked: boolean;
@@ -336,21 +419,32 @@ export function handleTutoringOperations(bus: OperationBus, d: TutoringDeps): vo
         { bookingId: b.id, tenantId: b.tenantId },
         `ev_cancelled_${b.id}`,
       );
-      const a = await tx.tutoring.availability(b.tenantId, b.tutorId);
-      if (b.status === 'cancelled') {
-        const was = cancellation(a, b.startsAt, b.cancelledAt ?? now, b.cancelledBy === b.tutorId);
-        return ok({ data: { ...bookingView(b), chargePercent: b.late ? was.percent : 0, already: true }, events: [e.id] });
-      }
+      // the share fixed when it was cancelled, whatever the policy says now
+      if (b.status === 'cancelled')
+        return ok({ data: { ...bookingView(b), chargePercent: b.chargePercent, already: true }, events: [e.id] });
       const byTutor = person === b.tutorId;
+      if (!byTutor && now >= b.startsAt) {
+        await denied(tx, ctx, now, b.tenantId, 'tutor.cancel', b.id, 'started');
+        return err(rule('started', 'the lesson has started: ask your tutor'));
+      }
+      const a = await tx.tutoring.availability(b.tenantId, b.tutorId);
       const c = cancellation(a, b.startsAt, now, byTutor);
       const reason = input.reason ?? '';
-      if (!(await tx.tutoring.cancel(b.id, now, c.late, reason))) {
+      if (!(await tx.tutoring.cancel(b.id, now, c.late, c.percent, reason))) {
         await denied(tx, ctx, now, b.tenantId, 'tutor.cancel', b.id, 'not_allowed');
         return err(noBooking(b.id));
       }
       await audited(tx, ctx, now, b.tenantId, 'tutor.cancel', b.id, c.late ? ['late'] : []);
       await tx.outbox.append([e]);
-      const done: Booking = { ...b, status: 'cancelled', cancelledBy: person, cancelledAt: now, late: c.late, reason };
+      const done: Booking = {
+        ...b,
+        status: 'cancelled',
+        cancelledBy: person,
+        cancelledAt: now,
+        late: c.late,
+        chargePercent: c.percent,
+        reason,
+      };
       return ok({ data: { ...bookingView(done), chargePercent: c.percent, already: false }, events: [e.id] });
     });
   });

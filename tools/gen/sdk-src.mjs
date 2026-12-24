@@ -21,7 +21,9 @@ export function sdkSource(reg = registry()) {
     '\n/** query (GET, cacheable) · command (POST, Idempotency-Key) · job (POST, 202) — per operation */\n' +
     'export const OPERATION_KINDS: Readonly<Record<string, "query" | "command" | "job">> = {\n' +
     kinds.join('\n') +
-    '\n};\n\nexport type NoemaOpsClient = ReturnType<typeof createClient>;\n'
+    '\n};\n\n/** the queries whose input is a secret: POST with the input in the body, never cached (sensitiveInput) */\n' +
+    `export const BODY_QUERIES: ReadonlySet<string> = new Set(${JSON.stringify(reg.list().filter(d => d.kind === 'query' && d.sensitiveInput).map(d => d.name))});\n` +
+    '\nexport type NoemaOpsClient = ReturnType<typeof createClient>;\n'
   );
 }
 

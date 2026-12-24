@@ -9,7 +9,8 @@ import { DAY_MS, type Assignment, type AssignmentVariant, type Extension } from 
 import type { Enrolment } from '../../contracts/enrolment.ts';
 import type { Grade } from '../../contracts/feedback.ts';
 import type { PeerReview } from '../../contracts/peer.ts';
-import type { WorkFact } from '../../contracts/pending.ts';
+import type { WardClass, WorkFact } from '../../contracts/pending.ts';
+import type { ClassSpace } from '../../contracts/classroom.ts';
 import type { Submission } from '../../contracts/submissions.ts';
 import type { PendingScope, PendingWorkStore } from '../../ports/pending.ts';
 
@@ -21,6 +22,7 @@ export interface PendingTables {
   submissions: Map<string, Submission>;
   grades: Grade[];
   peerReviews: PeerReview[];
+  spaces: Map<string, ClassSpace>;
 }
 
 /** what the reader may see of each table (null: everything, as the tables' owner) */
@@ -78,15 +80,23 @@ const OWNER: Sees = {
 
 /** inst.pending_work: a fact per published assignment of the scope and learner it addresses, as `sees` lets read */
 function workOf(t: PendingTables, sees: Sees, scope: PendingScope): WorkFact[] {
+  const since = scope.since ?? null;
+  const submissions = [...t.submissions.values()].filter(sees.submission);
+  // as the SQL: due within the window, or extended into it, or with work handed in or asked again, as the reader sees
+  const recent = (a: Assignment) =>
+    since === null ||
+    a.dueAt >= since ||
+    t.extensions.some(x => x.assignmentId === a.id && x.dueAt >= since && sees.extension(x)) ||
+    submissions.some(s => s.assignmentId === a.id && (s.status === 'submitted' || s.version > 1));
   const assignments = [...t.assignments.values()].filter(
     a =>
       a.tenantId === scope.tenantId &&
       a.status === 'published' &&
       (scope.classIds === null || scope.classIds.includes(a.classId)) &&
       (scope.learnerId === null || a.learners === null || a.learners.includes(scope.learnerId)) &&
-      sees.assignment(a),
+      sees.assignment(a) &&
+      recent(a),
   );
-  const submissions = [...t.submissions.values()].filter(sees.submission);
   const out: WorkFact[] = [];
   for (const a of assignments) {
     const roster = new Set<string>(a.learners ?? []);
@@ -108,7 +118,15 @@ function workOf(t: PendingTables, sees: Sees, scope: PendingScope): WorkFact[] {
         assignmentId: a.id,
         title: a.title,
         learnerId: lid,
-        dueAt: s && s.version > 1 ? s.dueAt : x ? x.dueAt : a.dueAt + (v?.extraDays ?? 0) * DAY_MS,
+        // an asked-again version's due time, or a later extension (null: none)
+        dueAt:
+          s && s.version > 1
+            ? s.dueAt === null
+              ? null
+              : Math.max(s.dueAt, x?.dueAt ?? s.dueAt)
+            : x
+              ? x.dueAt
+              : a.dueAt + (v?.extraDays ?? 0) * DAY_MS,
         latePolicy: a.latePolicy,
         submissionId: s?.id ?? null,
         groupId: s?.groupId ?? null,
@@ -117,6 +135,7 @@ function workOf(t: PendingTables, sees: Sees, scope: PendingScope): WorkFact[] {
         submittedAt: s?.submittedAt ?? null,
         late: s?.late ?? false,
         gradedVersion: graded.length ? Math.max(...graded) : null,
+        excused: v?.excused === true,
       });
     }
   }
@@ -138,11 +157,27 @@ export function pendingFor(db: { t: PendingTables }, f: RowFacts): PendingWorkSt
     work(scope) {
       return Promise.resolve(workOf(db.t, seesAs(db, f), scope));
     },
-    wardWork(tenantId, learnerId) {
+    wardWork(tenantId, learnerId, since = null) {
       if (!f.related(tenantId, 'guardian_of', learnerId)) return Promise.resolve([]);
       return Promise.resolve(
-        workOf(db.t, OWNER, { tenantId, classIds: null, learnerId }).map(w => ({ ...w, submissionId: null, groupId: null })),
+        workOf(db.t, OWNER, { tenantId, classIds: null, learnerId, since }).map(w => ({ ...w, submissionId: null, groupId: null })),
       );
+    },
+    wardClasses(tenantId, learnerId) {
+      if (!f.related(tenantId, 'guardian_of', learnerId)) return Promise.resolve([]);
+      const ids = new Set(
+        db.t.enrolments
+          .filter(
+            e => e.tenantId === tenantId && e.personId === learnerId && e.role === 'learner' && e.until === null && e.classId !== null,
+          )
+          .map(e => e.classId),
+      );
+      const out: WardClass[] = [];
+      for (const id of ids) {
+        const c = id === null ? undefined : db.t.spaces.get(id);
+        if (c && c.tenantId === tenantId) out.push({ classId: c.id, title: c.title });
+      }
+      return Promise.resolve(out.sort((p, q) => (p.title < q.title ? -1 : p.title > q.title ? 1 : p.classId < q.classId ? -1 : 1)));
     },
     reviewsToWrite(tenantId) {
       const sees = seesAs(db, f);

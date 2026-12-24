@@ -5,7 +5,7 @@
  * together (docs/adr/013). Memory: src/adapters/memory/pedagogy.ts; Postgres: src/adapters/postgres/pedagogy.ts over
  * cloud/sql/institutions/027_pedagogy.sql. Contract: src/ports/contract/pedagogy.contract.ts.
  */
-import type { Correction, CorrectionStatus, PedagogyRelease, ReleaseInfo } from '../contracts/pedagogy.ts';
+import type { Correction, CorrectionDecision, CorrectionStatus, PedagogyRelease, ReleaseInfo } from '../contracts/pedagogy.ts';
 import type { ServerOutbox } from './dispatch.ts';
 
 /** what keeping a release did: kept now, already kept with the same content, or the version is taken by other content */
@@ -22,6 +22,8 @@ export interface PedagogyCatalogStore {
   propose(c: Correction): Promise<void>;
   /** Proposals, newest first: one person's (`by`), or everyone's; in one status or all. */
   corrections(filter: { readonly by?: string; readonly status?: CorrectionStatus; readonly limit: number }): Promise<readonly Correction[]>;
+  /** Approve or reject proposals still proposed (a decided one keeps its decision); how many moved. */
+  decide(decisions: readonly CorrectionDecision[], at: number, by: string): Promise<number>;
 }
 
 export interface PedagogyTx {

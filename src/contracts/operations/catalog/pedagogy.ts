@@ -21,6 +21,7 @@ import {
   FIELD_ID_PATTERN,
   HASH_PATTERN,
   MAX_CORRECTION_TEXT,
+  MAX_DECISIONS,
   MAX_SEARCH_HITS,
   PEDAGOGY_ID_PATTERN,
   PEDAGOGY_LANGS,
@@ -30,6 +31,7 @@ import {
 } from '../../pedagogy.ts';
 
 const ID = str({ pattern: PEDAGOGY_ID_PATTERN, maxLength: 80 });
+const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$' });
 const FIELD = str({ pattern: FIELD_ID_PATTERN, maxLength: 120 });
 const VERSION = str({ pattern: RELEASE_VERSION_PATTERN });
 const AXIS = oneOf([...AXIS_IDS]);
@@ -274,16 +276,28 @@ export const PEDAGOGY_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Import a release of the pedagogy catalogue (made by tools/pedagogy_import): checked, kept under its version for good, announced once. The same release again changes nothing and announces nothing; other content under a version already kept is refused (input.constraint, rule version_taken).',
     description:
-      'Platform operators only (the scope pedagogy:import, which no person’s token carries). A release never changes; a correction becomes a new version.',
+      'Platform operators only (the scope pedagogy:import, which no person’s token carries). A release never changes; a correction becomes a new version. Decisions: the proposals this release approves and those the operator rejects, decided once (a proposal decided before keeps its decision), counted in decided.',
     audiences: ['service', 'admin'],
     scope: 'pedagogy:import',
-    input: obj({ release }, ['release']),
-    output: obj({ version: VERSION, hash: str({ pattern: HASH_PATTERN }), status: oneOf(['released', 'unchanged']), counts }, [
-      'version',
-      'hash',
-      'status',
-      'counts',
-    ]),
+    input: obj(
+      {
+        release,
+        decisions: arr(obj({ id: str({ pattern: CORRECTION_ID_PATTERN }), status: oneOf(['approved', 'rejected']) }, ['id', 'status']), {
+          maxItems: MAX_DECISIONS,
+        }),
+      },
+      ['release'],
+    ),
+    output: obj(
+      {
+        version: VERSION,
+        hash: str({ pattern: HASH_PATTERN }),
+        status: oneOf(['released', 'unchanged']),
+        counts,
+        decided: int({ minimum: 0, maximum: MAX_DECISIONS }),
+      },
+      ['version', 'hash', 'status', 'counts', 'decided'],
+    ),
     errors: ['input.constraint'],
     emits: ['PedagogyCatalogReleased'],
     runs: 'server',
@@ -363,5 +377,40 @@ export const PEDAGOGY_OPERATIONS: readonly OperationDescriptor[] = [
         },
       },
     ],
+  }),
+  query({
+    name: 'pedagogy.list_my_corrections',
+    context: 'C17',
+    summary:
+      'The corrections the person proposed, newest first, with where each stands: proposed, approved into a release, or rejected. Nobody reads another person’s proposals here.',
+    audiences: ['teacher', 'admin', 'learner', 'agent'],
+    input: obj({ status: oneOf(['proposed', 'approved', 'rejected']), limit: int({ minimum: 1, maximum: 100 }) }, []),
+    output: obj(
+      {
+        items: arr(
+          obj(
+            {
+              id: str({ pattern: CORRECTION_ID_PATTERN }),
+              release: VERSION,
+              target: oneOf([...CORRECTION_TARGETS]),
+              targetId: ID,
+              field: oneOf([...CORRECTION_FIELDS]),
+              proposed: text(MAX_CORRECTION_TEXT),
+              reason: text(MAX_CORRECTION_TEXT),
+              lang: oneOf([...PEDAGOGY_LANGS]),
+              proposedAt: WHEN,
+              status: oneOf(['proposed', 'approved', 'rejected']),
+              decidedAt: WHEN,
+            },
+            ['id', 'release', 'target', 'targetId', 'field', 'proposed', 'reason', 'proposedAt', 'status'],
+          ),
+          { maxItems: 100 },
+        ),
+      },
+      ['items'],
+    ),
+    errors: [],
+    runs: 'server',
+    examples: [{ title: 'My open proposals', audience: 'teacher', input: { status: 'proposed' } }],
   }),
 ];

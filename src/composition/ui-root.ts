@@ -30,6 +30,7 @@ import type { CharacterInfo, SettingsData } from '../ui/screens/shell/settings.t
 import type { TodayData, TodayModel } from '../ui/screens/shell/today.ts';
 import type { NoemaCoreBridge } from './bridge.ts';
 import { registerAuthorPage } from './shell/author-page.ts';
+import { registerWorkshopPage, type WorkshopDoor } from './shell/workshop-page.ts';
 import { createCore, sha256, type NoemaCoreObject } from './shell/core.ts';
 import { guardDom, h, type MenuEntry } from './shell/dom.ts';
 import { createHost, type Host, type HostCore, type Recent } from './shell/host.ts';
@@ -44,7 +45,12 @@ import { runtimeLocales, type I18nRuntimeLocales } from './ui-kit-root.ts';
 export interface App {
   readonly Noema: NoemaCoreObject & NoemaAreas & AppExtras;
   readonly themes: Themes;
-  readonly shell: Host & { readonly area5: Area5Door; readonly mt: TranslationUi; readonly bridge: BridgeUi };
+  readonly shell: Host & {
+    readonly area5: Area5Door;
+    readonly mt: TranslationUi;
+    readonly bridge: BridgeUi;
+    readonly workshop: WorkshopDoor;
+  };
   start(): Promise<void>;
 }
 interface AppExtras {
@@ -648,6 +654,8 @@ export function createApp(win: Window = window): App {
     themes.putSettings(patch);
   };
   const I = () => W().NoemaI18n;
+  /** an engine.* word (i18n/engine) */
+  const tW = (k: string): string => I()?.t(k) ?? k;
   const myAvatar = (): string | null =>
     jsonOf<{ avatar?: string | null } | null>(core.storage.kv, `${P}${acc() ?? ''}:a:mypage`, null)?.avatar ?? null;
   async function logOut(): Promise<void> {
@@ -697,6 +705,23 @@ export function createApp(win: Window = window): App {
       setWorld: (w: World) => {
         themes.putSettings({ world: w });
         shell.drawTabs();
+      },
+      workshop: {
+        value: () => {
+          const v = settings()['workshop'];
+          return v === 'on' || v === 'off' ? v : 'auto';
+        },
+        set: v => {
+          themes.putSettings({ workshop: v === 'auto' ? undefined : v });
+          workshop.redraw();
+        },
+        words: {
+          title: tW('engine.workshop.setting'),
+          sub: tW('engine.workshop.settingSub'),
+          auto: tW('engine.workshop.settingAuto'),
+          on: tW('engine.workshop.settingOn'),
+          off: tW('engine.workshop.settingOff'),
+        },
       },
       game: () => themes.game(),
       setGame: g => {
@@ -831,6 +856,23 @@ export function createApp(win: Window = window): App {
   });
   // #/author: the activity author (its code loads on the first visit: build/author.js)
   registerAuthorPage(shell, N);
+  // #/playground: the code workshop and its tab for the learners it makes sense for (its code loads on the first visit: build/workshop.js)
+  const workshop = registerWorkshopPage(
+    shell,
+    {
+      kv: N.kv,
+      config: N.config,
+      registry: N.registry,
+      get subject() {
+        return N.subject;
+      },
+      get account() {
+        return N.account;
+      },
+      settings,
+    },
+    uiScript,
+  );
   // #/inst: the institutions area when the site switches it on (docs/adr/054; its code loads on the first visit: build/inst.js)
   instDoor(win, uiScript, shell);
   // the 5-minute try's bar, above the top bar
@@ -1015,5 +1057,5 @@ export function createApp(win: Window = window): App {
   themes.apply(); // the first screen already wears the learner's character
   // the screens of area 5 (languages and activities): a lazy piece next to this script, on its Lit and kit
   const area5 = area5Door((document.currentScript as HTMLScriptElement | null)?.src);
-  return { Noema: N, themes, shell: Object.assign(shell, { area5, mt, bridge, lessonUpdates }), start };
+  return { Noema: N, themes, shell: Object.assign(shell, { area5, mt, bridge, lessonUpdates, workshop }), start };
 }

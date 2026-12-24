@@ -19,6 +19,7 @@ const w = (learnerId: string, over: Partial<WorkFact> = {}): WorkFact => ({
   submittedAt: null,
   late: false,
   gradedVersion: null,
+  excused: false,
   ...over,
 });
 const handedIn = (id: string, over: Partial<WorkFact> = {}) => ({
@@ -83,4 +84,14 @@ test('a learner’s board lists their open work too', () => {
     b.items.map(i => i.kind),
     ['late', 'open'],
   );
+});
+
+test('the board forgets: work past its window is no longer missing, excused work is not pending; grading waits (S2-13)', () => {
+  const now = 10 * DAY + 61 * DAY;
+  assert.equal(kindOf(w('a'), now), null, 'due 61 days ago, never handed in: no longer on the board');
+  assert.equal(kindOf(w('a'), 10 * DAY + 59 * DAY), 'late', 'within 60 days: still late (the policy takes it)');
+  assert.equal(kindOf(w('a', handedIn('sb_1')), now), 'to_grade', 'work waiting for a grade stays, however old');
+  assert.equal(kindOf(w('a', { excused: true }), 11 * DAY), null, 'excused: not late, not missing');
+  assert.equal(kindOf(w('a', { excused: true }), 5 * DAY), null, 'nor open');
+  assert.equal(kindOf(w('a', { excused: true, ...handedIn('sb_2') }), 11 * DAY), 'to_grade', 'handed in anyway: it is graded');
 });

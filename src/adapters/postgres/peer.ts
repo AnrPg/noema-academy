@@ -23,9 +23,10 @@ interface ReviewRow {
   assigned_by: string;
   assigned_at: number | string;
   submitted_at: number | string | null;
+  version: number;
 }
 const REVIEW =
-  'id, tenant_id, class_id, assignment_id, submission_id, reviewer_id, authors, anonymous, status, choices, comment, assigned_by, assigned_at, submitted_at';
+  'id, tenant_id, class_id, assignment_id, submission_id, reviewer_id, authors, anonymous, status, choices, comment, assigned_by, assigned_at, submitted_at, version';
 const reviewOf = (r: ReviewRow): PeerReview => ({
   id: r.id,
   tenantId: r.tenant_id,
@@ -41,6 +42,7 @@ const reviewOf = (r: ReviewRow): PeerReview => ({
   assignedBy: r.assigned_by,
   assignedAt: Number(r.assigned_at),
   submittedAt: r.submitted_at === null ? null : Number(r.submitted_at),
+  version: r.version,
 });
 
 /** inst.peer_work's rows, as to_jsonb gives them (bigints as numbers) */
@@ -106,6 +108,10 @@ export function pgPeerStore(tx: SqlClient): PeerStore {
         [x.id, JSON.stringify(x.choices), x.comment, x.at],
       );
       return rows.length === 1;
+    },
+    async feedbackOn(assignmentId) {
+      const rows = await tx.query<ReviewRow>(`select ${REVIEW} from inst.peer_feedback($1)`, [assignmentId]);
+      return rows.map(reviewOf);
     },
     async work(reviewId) {
       const rows = await tx.query<{ w: WorkJson | null }>('select inst.peer_work($1) as w', [reviewId]);

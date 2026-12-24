@@ -7,7 +7,7 @@
  *    deletes an entry. A tenant's managers read it.
  *  · The oversight queue holds calls that wait for a person (`approve`) and results that wait to be seen (`review`).
  */
-import type { AuditEntry, AuditOutcome, NewAuditEntry, OversightItem } from '../contracts/audit.ts';
+import type { AuditAnchor, AuditEntry, AuditOutcome, NewAuditEntry, OversightItem } from '../contracts/audit.ts';
 
 export interface AuditQuery {
   readonly actorId?: string;
@@ -27,6 +27,18 @@ export interface AuditStore {
   append(entry: NewAuditEntry, at: number): Promise<AuditEntry | null>;
   /** A tenant's entries in sequence order (a manager of it; [] otherwise). */
   search(tenantId: string, q: AuditQuery): Promise<readonly AuditEntry[]>;
+  /** The tenant's newest anchor (a manager of it; null otherwise, or none yet). */
+  latestAnchor(tenantId: string): Promise<AuditAnchor | null>;
+}
+
+/**
+ * The worker's side of the anchors (S1-09), outside any person's unit of work (the database refuses it inside one):
+ * every tenant whose head has no anchor yet, and the anchor once signed.
+ */
+export interface AuditAnchorQueue {
+  unanchored(limit: number): Promise<readonly { readonly tenantId: string; readonly seq: number; readonly hash: string }[]>;
+  /** Keep an anchor; false when the chain has no such entry with that hash (or it is anchored already). */
+  put(a: AuditAnchor): Promise<boolean>;
 }
 
 export interface OversightStore {
@@ -39,6 +51,13 @@ export interface OversightStore {
   findOwn(tenantId: string, operation: string, inputHash: string): Promise<OversightItem | null>;
   /** Mark the caller's approved item used (it allows one run). False: not theirs, or not approved. */
   use(id: string): Promise<boolean>;
+  /**
+   * Give back an approval whose run failed (used → approved), the caller's own; false otherwise, or when the same call
+   * has another open item by now (phase-2 review S1-25).
+   */
+  restore(id: string): Promise<boolean>;
+  /** The caller's newest rejected item for this call (null: none), so a rejected call is not queued again at once. */
+  lastRejected(tenantId: string, operation: string, inputHash: string): Promise<OversightItem | null>;
   /** A manager approves or rejects a pending item of this tenant (false: none they may decide). */
   decide(tenantId: string, id: string, status: 'approved' | 'rejected', at: number): Promise<boolean>;
   /** The pending items of a tenant (its managers see all of them; anyone else only their own). */

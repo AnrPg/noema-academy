@@ -143,8 +143,10 @@ const ok = (cond, what) => {
 
   // all of it in the audit log, and the chain holds
   const log = (await bus.call('audit.search', { tenantId, limit: 500 }, who('o'))).value.data.entries.map(e => `${e.action}:${e.outcome}`);
-  for (const want of ['enrol.create_invitation:ok', 'enrol.create_invitation:denied', 'enrol.accept_invitation:ok', 'enrol.accept_invitation:denied', 'enrol.revoke_invitation:ok'])
+  for (const want of ['enrol.create_invitation:ok', 'enrol.create_invitation:denied', 'enrol.accept_invitation:ok', 'enrol.revoke_invitation:ok'])
     ok(log.includes(want), `audited: ${want}`);
+  // refusals of people who are not members are counted apart (inst.security_events), not written into the tenant's chain
+  ok(!log.includes('enrol.accept_invitation:denied'), 'an outsider’s refused code leaves no entry in the tenant’s log (phase-2 review S1-10)');
   ok((await bus.call('audit.verify_chain', { tenantId }, who('o'))).value.data.ok, 'the audit chain holds');
 
   console.log(fails ? `${fails} FAILED (${passes} passed)` : `ALL PASSED (${passes} checks)`);

@@ -95,6 +95,8 @@ export interface Booking {
   readonly cancelledAt: number | null;
   /** cancelled after the free time: the policy's share is charged */
   readonly late: boolean;
+  /** the share of the lesson charged for a late cancelling, fixed by the policy when it was cancelled (0: none) */
+  readonly chargePercent: number;
   readonly reason: string;
 }
 

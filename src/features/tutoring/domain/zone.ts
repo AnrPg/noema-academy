@@ -59,7 +59,7 @@ export function wallOf(at: number, tz: string): Wall {
 }
 
 /** `tz`'s offset from UTC at an instant, in ms (east positive), to the minute. */
-const offsetAt = (at: number, tz: string): number => {
+export const offsetAt = (at: number, tz: string): number => {
   const w = wallOf(at, tz);
   const asUtc = Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute);
   return asUtc - Math.floor(at / 60_000) * 60_000;

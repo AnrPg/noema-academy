@@ -200,7 +200,14 @@ export function memoryJobStore(): JobStore & {
         .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1));
       return Promise.resolve(page.slice(0, o.limit).map(copy));
     },
-    claim(operations, worker, now, leaseMs) {
+    claim(operations, worker, now, leaseMs, maxAttempts = Number.POSITIVE_INFINITY) {
+      for (const j of jobs.values())
+        if (operations.includes(j.operation) && j.state === 'running' && (j.leaseUntil ?? 0) <= now && j.attempts >= maxAttempts) {
+          j.state = 'failed';
+          j.error = { code: 'compute.failed', message: `abandoned after ${String(j.attempts)} attempts` };
+          delete j.leaseUntil;
+          j.updatedAt = now;
+        }
       const ready = [...jobs.values()]
         .filter(
           j =>

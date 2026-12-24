@@ -67,6 +67,8 @@ The provider of Noema Academy (the owner of noema-lite); particulars and contact
 - Decisions of the agents are recorded on the learner's device (decision records) and, for what the institution does,
   in the tenant's audit log with a hash chain (`audit.search`, `audit.verify_chain`). The institution keeps the audit
   log at least six months (`audit_log` retention: at least 183 days, default 3650); the app does not let it set less.
+  `audit.verify_chain` also checks the chain against its newest anchor, signed hourly with a key the database never
+  sees, so a rewritten log is found even when every hash was recomputed.
 
 ## 6. What the institution does as a deployer (art. 26, 27)
 

@@ -4,7 +4,7 @@ Generated from the operation registry. Do not edit.
 
 ## `report.get_class_insight`
 
-The class picture from what its learners share with it: what the class knows (items most got right last, subjects), where it gets stuck (and the wrong answer most give), each share with its 95 % range, who needs help (by id, never ranked), and which wrong answers enough learners still give to teach again, with the lessons planned. A cell counted over fewer than 5 learners is held back (hidden). For the class’s teachers and the tenant’s managers.
+The class picture from what its learners share with it: what the class knows (items most got right last, subjects), where it gets stuck (and the wrong answer most give), each share with its 95 % range, who needs help (by id, never ranked), and which wrong answers enough learners still give to teach again, with the lessons planned. A cell counted over fewer than 5 learners is held back (hidden). Exercises the content-quality analysis voided for the class (a wrong key) count for nothing. For the class’s teachers and the tenant’s managers.
 
 | | |
 |---|---|
@@ -401,7 +401,7 @@ Example (teacher): The class this month
 
 ## `report.get_class_misconception_map`
 
-Which wrong answers the class picks, per exercise and option (how many learners, how often), and, with the options’ tags from the pack, per misconception and per failure subtype of the error ontology. A cell counted over fewer than 5 learners is held back (hidden). For the class’s teachers and the tenant’s managers.
+Which wrong answers the class picks, per exercise and option (how many learners, how often), and, with the options’ tags from the pack, per misconception and per failure subtype of the error ontology. A cell counted over fewer than 5 learners is held back (hidden). A misconception names only the options whose own cells are shown and counts the others (hiddenOptions). For the class’s teachers and the tenant’s managers.
 
 | | |
 |---|---|
@@ -594,6 +594,10 @@ Output:
               ],
               "additionalProperties": false
             }
+          },
+          "hiddenOptions": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -660,7 +664,7 @@ Example (teacher): With the pack’s tags
 
 ## `report.get_dashboard`
 
-A dashboard per role, worked out when asked from the gradebook and the pending-work board: for each class the person learns in, their final grade, outcomes mastered and work; the same for each ward, for a guardian; for each class they teach (every class, for a manager), its learners, mean final grade, share passing, each outcome’s share mastered and the work waiting; for a manager, the tenant in all. Every tile names the operation and input that show the records behind its number, the formula and how many records it counts; a number about fewer than 5 learners is left out (missing: small_cell). Grades and shares are basis points.
+A dashboard per role, worked out when asked from the gradebook and the pending-work board: for each class the person learns in, their final grade, outcomes mastered and work; the same for each ward, for a guardian; for each class they teach (every class, for a manager), its learners, mean final grade, share passing, each outcome’s share mastered and the work waiting; for a manager, the tenant in all. Every tile names the operation and input that show the records behind its number, the formula and how many records it counts; a number about fewer than 5 learners is left out (missing: small_cell). Grades and shares are basis points. A ward’s classes come with their titles.
 
 | | |
 |---|---|
@@ -718,6 +722,10 @@ Output:
           "classId": {
             "type": "string",
             "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
           },
           "tiles": {
             "type": "array",
@@ -836,6 +844,10 @@ Output:
                   "type": "string",
                   "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
                 },
+                "title": {
+                  "type": "string",
+                  "maxLength": 200
+                },
                 "tiles": {
                   "type": "array",
                   "items": {
@@ -950,6 +962,10 @@ Output:
           "classId": {
             "type": "string",
             "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
           },
           "tiles": {
             "type": "array",
@@ -1293,7 +1309,7 @@ Example (teacher): The class’s outcomes
 
 ## `report.get_pending_work`
 
-The pending-work board, read when asked: for each class the person teaches (every class, for a manager) what waits for a grade, who is late and whose work is missing; their own open, late and missing work and the peer reviews to write; and where each ward’s work stands, for a guardian (never the work itself). Counts are whole; each list holds at most 200 items.
+The pending-work board, read when asked: for each class the person teaches (every class, for a manager) what waits for a grade, who is late and whose work is missing; their own open, late and missing work and the peer reviews to write; and where each ward’s work stands, for a guardian (never the work itself). Counts are whole; each list holds at most 200 items. Each ward comes with the classes they are enrolled in and their titles. Work due more than 60 days ago and never handed in, and work the teacher excused, is no longer pending; work waiting for a grade stays until it is graded.
 
 | | |
 |---|---|
@@ -1614,6 +1630,27 @@ Output:
             "minLength": 1,
             "maxLength": 200
           },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "classId": {
+                  "type": "string",
+                  "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "classId",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          },
           "counts": {
             "type": "object",
             "properties": {
@@ -1715,6 +1752,7 @@ Output:
         },
         "required": [
           "learnerId",
+          "classes",
           "counts",
           "items"
         ],

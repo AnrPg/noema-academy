@@ -396,6 +396,10 @@
   "@inst.notify.hooks.reason.unsubscribed": {
     "description": "Why a webhook stopped: a manager stopped it."
   },
+  "inst.notify.hooks.reason.failing": "Nothing got through for days; stopped",
+  "@inst.notify.hooks.reason.failing": {
+    "description": "Why a webhook stopped: every try to its endpoint failed for 5 days (it can be subscribed again)."
+  },
   "inst.notify.hooks.created": "Created {date}",
   "@inst.notify.hooks.created": {
     "description": "When a webhook was made."

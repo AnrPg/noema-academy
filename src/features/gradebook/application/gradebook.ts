@@ -89,6 +89,10 @@ function defOf(x: ScaleInput): ScaleDef | null {
   return { kind: 'numeric', min: x.min, max: x.max, pass: x.pass, decimals: x.decimals ?? 0 };
 }
 
+/** Whether an assignment grade is the learner's: they started the work, or their group's submission names them. */
+export const gradeOf = (g: { learnerId: string; members?: readonly string[] | null }, learnerId: string): boolean =>
+  g.learnerId === learnerId || (g.members ?? []).includes(learnerId);
+
 export function handleGradebookOperations(bus: OperationBus, d: GradebookDeps): void {
   const event = (ctx: CallContext, type: string, subject: string, tenant: string, data: unknown): CloudEvent => ({
     specversion: '1.0',
@@ -153,11 +157,17 @@ export function handleGradebookOperations(bus: OperationBus, d: GradebookDeps): 
     const s = await tx.classroom.standing(input.tenantId, input.classId);
     if (holds(m, MANAGERS) || s.teacher) return { all: true, learner: input.learnerId ?? null } as const;
     const who = input.learnerId ?? person;
-    if (who === person) return { all: false, learner: person } as const;
-    const relations = await tx.access.relations(input.tenantId);
-    return relations.some(r => r.subjectId === person && r.relation === 'guardian_of' && r.objectId === who)
-      ? ({ all: false, learner: who } as const)
-      : null;
+    if (who !== person) {
+      const relations = await tx.access.relations(input.tenantId);
+      if (!relations.some(r => r.subjectId === person && r.relation === 'guardian_of' && r.objectId === who)) return null;
+    }
+    // a learner of the class, or one who has grades in it (left it since): another class's gradebook is not theirs
+    // (S2-32); the database lets every member read a gradebook's categories, which are no secret (docs/adr/045)
+    const inClass =
+      (who === person && s.member) ||
+      (await tx.classroom.members(input.classId)).some(e => e.personId === who && e.role === 'learner') ||
+      (await tx.gradebook.entries(input.classId, who)).length > 0;
+    return inClass ? ({ all: false, learner: who } as const) : null;
   };
 
   /** the learners a reading covers, with their entries */
@@ -198,7 +208,22 @@ export function handleGradebookOperations(bus: OperationBus, d: GradebookDeps): 
           setAt: now,
         };
         await tx.gradebook.setBook(b);
-        await audited(tx, ctx, now, b.tenantId, 'grade.define_categories', b.classId, [String(categories.length), scaleId]);
+        // a lock covers entries, not the weights and the scale the final grade is worked out with (docs/adr/045):
+        // changing those after a lock moves the finals of the locked period too, so the audit marks it (S2-20)
+        const weightOf = (cs: readonly Category[]) =>
+          cs
+            .map(c => `${c.key}:${c.weight}`)
+            .sort()
+            .join();
+        const reweighed =
+          before !== null &&
+          before.lockedUntil !== null &&
+          (before.scale !== scaleId || weightOf(before.categories) !== weightOf(categories));
+        await audited(tx, ctx, now, b.tenantId, 'grade.define_categories', b.classId, [
+          String(categories.length),
+          scaleId,
+          ...(reweighed ? ['locked_period'] : []),
+        ]);
         const e = event(ctx, 'noema.grade.GradeCategoriesDefined.v1', b.classId, b.tenantId, { tenantId: b.tenantId, classId: b.classId });
         await tx.outbox.append([e]);
         return ok({ data: gradebookView(b), events: [e.id] });
@@ -309,8 +334,9 @@ export function handleGradebookOperations(bus: OperationBus, d: GradebookDeps): 
             return err(
               new NoemaError('state.not_found', `no assignment ${input.assignmentId ?? ''}`, { params: { entity: 'assignment' } }),
             );
+          // a group's grade is each member's (docs/adr/039): the submission's starter or one of its members
           const g = (await tx.feedback.latestGrades(a.id))
-            .filter(x => x.learnerId === input.learnerId)
+            .filter(x => gradeOf(x, input.learnerId))
             .sort((x, y) => y.gradedAt - x.gradedAt)[0];
           if (!g) return err(new NoemaError('state.not_found', 'the learner has no grade on it yet', { params: { entity: 'grade' } }));
           if (!(g.maxPoints > 0)) return err(rule('max_points', 'the rubric gives no points'));
@@ -329,8 +355,10 @@ export function handleGradebookOperations(bus: OperationBus, d: GradebookDeps): 
               new NoemaError('state.not_found', `no entry ${input.replaces} of this learner and category`, { params: { entity: 'entry' } }),
             );
           if (all.some(e => e.replaces === old.id)) return err(rule('replaced', 'that entry was corrected already: correct the newer one'));
-          // a correction keeps the outcomes it shows unless it names others
+          // a correction keeps the outcomes it shows unless it names others, and the date of the work it corrects, so
+          // the corrected grade stays in its period (S2-20)
           if (input.outcomes === undefined) outcomes = [...old.outcomes];
+          if (input.takenAt === undefined) takenAt = old.takenAt;
         }
         if (book.lockedUntil !== null && takenAt < book.lockedUntil && !reason)
           return err(rule('locked', 'the period is locked: a grade for it needs a reason'));
@@ -380,6 +408,8 @@ export function handleGradebookOperations(bus: OperationBus, d: GradebookDeps): 
       if (!book) return err(noBook(input.classId));
       const until = Date.parse(input.until);
       if (book.lockedUntil !== null && until < book.lockedUntil) return err(rule('lock_back', 'a lock never moves back'));
+      // a lock closes a period that is over: one in the future would make every grade recorded today need a reason
+      if (until > now) return err(rule('lock_future', 'a period is locked once it is over: pick a time before now'));
       const b: Gradebook = { ...book, lockedUntil: until, setBy: person, setAt: now };
       await tx.gradebook.setBook(b);
       await audited(tx, ctx, now, b.tenantId, 'grade.lock_period', b.classId, [input.until]);
