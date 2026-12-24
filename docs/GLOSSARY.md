@@ -367,3 +367,5 @@ Code: `src/features/content/domain/{glossary,glossary_model,termmatch}.ts` (the 
 `ui/screens/{glossary,termdrill,ontology}.ts`, styles `engine/src/38_glossary.css`. Tests: `glossary.test.ts`,
 `termdrill.test.ts`, `src/features/lesson-updates/application/update.test.ts`, `tests/a11y.js` (the glossary and the four
 views of the map on `tests/fixtures/demo-physics`, which has a glossary of its own).
+
+The glossary's sheet is now `src/features/study/ui/css/glossary.css` (P4, 2026-12-24), at the same place in `engine/engine.css`.

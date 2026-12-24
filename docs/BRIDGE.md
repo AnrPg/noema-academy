@@ -12,6 +12,8 @@ Greek, Russian, Arabic, chapter 1 complete; test packs in Greek, Russian, Arabic
 bridges into the other five, so **every direction among English, Greek, Russian, Arabic, German and French** that a pack
 needs (25 per English pack, §2.4) is tested end to end.
 
+The language help's sheet is now `src/features/bridges/ui/bridge.css` (P4, 2026-12-24), at the same place in `engine/engine.css`.
+
 ## 1. What the learner gets
 * **The 文A badge** on the subject (picker, Shelf, subject home): `文A RU +2`, the learner's native language first; the
   tooltip names every language by its own name (*Русский, العربية, Ελληνικά*). A bridge in draft, or one covering under

@@ -1,0 +1,250 @@
+/* Part of engine/engine.css at the place of the former engine/src/96_lessonbtns.css (tools/build.py ENGINE_CSS_AT). */
+/* ---------- the lesson's buttons:🔖 bookmark and 💡 explain on every part of a lesson (docs/BOOKMARKS.md §2a) ----------
+   One look for both: a quiet line icon in a 30 px button, never a bordered bubble. With a mouse on a wide screen they sit
+   in the margin beside the part (a rail), shown while the pointer is on the part or the keyboard is in it; narrower, in
+   the part's top corner on hover. On a touch screen (html.lb-tap, src/features/study/ui/lessonbar.ts) no part shows them:a tap on the part opens the bar at the foot of the screen; a kept bookmark stays as a small ribbon. html.lb-always
+   (Settings: "Always show the lesson buttons") shows them faintly on every part, as before. */
+.xbtn,
+.bmbtn {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 10px;
+  border: 0;
+  background: color-mix(in srgb, var(--card, #fff) 88%, transparent);
+  box-shadow: none;
+  color: var(--ink2);
+  line-height: 1;
+  cursor: pointer;
+}
+.xbtn svg.i,
+.bmbtn svg.i,
+.lb-bar svg.i,
+.bm-selbar svg.i {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--sw, 2);
+  stroke-linecap: var(--cap, round);
+  stroke-linejoin: round;
+}
+.xbtn:hover,
+.bmbtn:hover {
+  opacity: 1;
+  background: var(--bg2);
+  color: var(--ink);
+  border-color: transparent;
+  box-shadow: none;
+}
+.xbtn:focus-visible,
+.bmbtn:focus-visible {
+  opacity: 1 !important;
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.bmbtn.on {
+  color: var(--acc-text, var(--acc));
+  opacity: 0.95;
+}
+.bmbtn.on svg.i {
+  fill: currentColor;
+}
+/* the 💡 in a picture's top row keeps that row's look */
+.xbtn.docked {
+  width: 30px;
+  height: 30px;
+}
+
+/* a mouse and room beside the text: the rail in the margin */
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+  /* side by side at the part's first line (a one-line paragraph is shorter than two buttons on top of each other) */
+  .reader .blk > .bm-blk {
+    top: 0;
+    inset-inline-start: -74px;
+    inset-inline-end: auto;
+  }
+  .reader .blk > .xbtn:not(.docked) {
+    top: 0;
+    inset-inline-start: -40px;
+    inset-inline-end: auto;
+    transform: none;
+  }
+  .reader .sechead > .xbtn {
+    top: auto;
+    bottom: 6px;
+    inset-inline-start: -40px;
+    inset-inline-end: auto;
+  }
+  .reader .sechead.xable > .row {
+    padding-inline-end: 0;
+  }
+  .reader .blk:is(:hover, :focus-within) > .xbtn:not(.docked),
+  .reader .sechead:is(:hover, :focus-within) > .xbtn {
+    opacity: 0.85;
+    transform: none;
+  }
+  .reader .blk:is(:hover, :focus-within) > .bm-blk .bmbtn {
+    opacity: 0.85;
+  }
+  .reader .blk > .bm-blk .bmbtn.on {
+    opacity: 1;
+  }
+}
+
+/* a touch screen:nothing on the parts (the bar offers them); the buttons stay in the page for the keyboard and screen readers */
+html.lb-tap :is(.xbtn, .exask, .exmm, .bmbtn):not(:is(.flash, .runner, .drawer) *):not(:focus-visible) {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+/* a kept bookmark: a ribbon at the part's edge (the bar opens its card) */
+html.lb-tap .bmbtn.on:not(:is(.flash, .runner, .drawer) *):not(:focus-visible) {
+  opacity: 1 !important;
+  width: 10px;
+  height: 16px;
+  border-radius: 0;
+  background: var(--acc);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+}
+html.lb-tap .bmbtn.on:not(:is(.flash, .runner, .drawer) *):not(:focus-visible) svg {
+  display: none;
+}
+html.lb-tap .reader .blk > .bm-blk:has(.bmbtn.on),
+html.lb-tap .callout > .bm-blk:has(.bmbtn.on) {
+  top: 2px;
+  inset-inline-start: -12px;
+  inset-inline-end: auto;
+}
+html.lb-tap .reader .sechead.xable > .row {
+  padding-inline-end: 0;
+}
+/* the part a tap picked */
+.lb-sel {
+  outline: 2px solid var(--acc);
+  outline-offset: 4px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--acc-soft, transparent) 45%, transparent);
+}
+/* always shown (the setting) */
+html.lb-always :is(.xbtn, .bmbtn, .exask, .exmm) {
+  opacity: 0.55;
+}
+
+/* ---------- the bar at the foot of the screen (a tap on a part; a text selection on a touch screen) ---------- */
+.lb-dock {
+  position: fixed;
+  z-index: 1000;
+  inset-inline: max(10px, calc(50% - 260px));
+  bottom: calc(var(--lb-bottom, 12px) + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--card, #fff);
+  color: var(--ink);
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.28);
+  animation: lbUp 0.18s ease-out;
+}
+@media (max-width: 759px) {
+  body.ns-on:not(.ns-barshid) .lb-dock {
+    --lb-bottom: 78px;
+  }
+}
+@keyframes lbUp {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+.lb-bar {
+  padding: 8px 8px 6px;
+}
+.lb-what {
+  margin: 2px 8px 6px;
+  font-size: 13px;
+  color: var(--ink2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lb-acts {
+  display: flex;
+  gap: var(--space-1);
+}
+.lb-act {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lb-act span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-act:hover,
+.lb-act:active {
+  background: var(--bg2);
+}
+.lb-act:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+.lb-act.lb-bookmark svg.i {
+  color: var(--acc-text, var(--acc));
+}
+.lb-act.lb-bookmark.on svg.i {
+  fill: currentColor;
+}
+.lb-act.lb-close {
+  flex: 0 1 64px;
+  color: var(--ink2);
+}
+.lb-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.lb-hint span {
+  flex: 1;
+}
+/* the selection's bar, docked on a touch screen (the system's own Copy / Look Up menu sits by the selection) */
+.bm-pop.lb-dock {
+  width: auto;
+  padding: var(--space-2);
+}
+.bm-pop.lb-dock .bm-selbar {
+  justify-content: center;
+}
+.bm-pop.lb-dock .bm-selbar .btn {
+  flex: 1 1 0;
+  min-height: 44px;
+}
+.bm-selbar .btn svg.i {
+  width: 16px;
+  height: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-dock {
+    animation: none;
+  }
+}

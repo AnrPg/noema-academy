@@ -477,6 +477,13 @@ Today, Progress, Me, the gallery, a subject's pages), `src/ui/styles/*.css` (sha
 same for every character are design tokens (`--space-*`, `--motion-*`, `--ease`, `--spring`, `--z-*`, `--r-pill`). A page without the app (the skill's harness) checks
 messages with `NoemaCore.activityProtocol` of `build/harness.js`.
 
+More sheets of `engine/src` moved beside the features they style in the same way (P4, 2026-12-24), each at the place in
+`engine/engine.css` of the file it replaced: `src/features/study/ui/css/sources.css` (the sources deck, the badges of what is new,
+the filter bar, the rich markdown), `glossary.css` and `lessonbtns.css` there too, `src/features/workshop/ui/workshop.css`,
+`src/features/bridges/ui/bridge.css`, `src/features/translation/ui/mt.css`, `src/features/languages/ui/screens.css` and
+`src/features/reports/ui/report.css`. They read the design tokens (`src/ui/tokens`) for spacing, motion, z-index and the
+mark of something new (`--new-mark`).
+
 ### 6.5 Area 5's screens: languages and activities (phase 3)
 
 The screens of area 5 are Lit elements in the light DOM (`src/ui/screens/screen.ts`, `NoemaScreen`): the page's sheets

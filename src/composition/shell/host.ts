@@ -270,7 +270,7 @@ export function createHost(core: HostCore) {
   };
   function chrome(c: Chrome = {}): void {
     chromeNow = c;
-    // on phones every page's ⋮ starts with "Report a problem" (from 760 px wide it is the side bar's button; 96_report.css):
+    // on phones every page's ⋮ starts with "Report a problem" (from 760 px wide it is the side bar's button; src/features/reports/ui/report.css):
     // only drawn on a phone, so a wide screen has no hidden ⋮; crossing 760 px draws the bar again (phoneMq below)
     const own = !!c.menu && (typeof c.menu === 'function' || c.menu.length > 0);
     const report = !!community() && phoneMq().matches;

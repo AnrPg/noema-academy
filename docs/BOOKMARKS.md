@@ -63,6 +63,7 @@ Chosen 2026-12-18 (option D of the design comparison): the buttons never sit on 
   (`SETTLE_MS`), when the handles are no longer being dragged. With a mouse it appears over the selection as before.
 
 Styles: `engine/src/96_lessonbtns.css`.
+That sheet is now `src/features/study/ui/css/lessonbtns.css` (P4, 2026-12-24), at the same place in `engine/engine.css`.
 
 ## 2. The popover
 

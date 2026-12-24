@@ -85,7 +85,7 @@ Study app (`src/features/study/`):
 - New screens/routes: `#/glossary[/<id>][?due=1]` (`screens/glossary.ts`), `#/termdrill` (`screens/termdrill.ts`, timed mode
   20 s), `#/ontology[/<id>][?view=outline|graph|relations|chapters]` (`screens/ontology.ts`). Routes in `route-table.ts` and
   `routes.ts` (`termdrill` is locked like other practice while a Roadmap step is locked).
-- Styles: `engine/src/38_glossary.css`.
+- Styles: `src/features/study/ui/css/glossary.css`.
 - i18n: 87 keys `engine.gl.* / engine.td.* / engine.onto.*` in `i18n/engine/en.arb`, drafts in `drafts/el|ru|fr.arb`,
   `engine.gl.kind_*` in `dynamic_keys.txt`. `node tools/i18n/check.js` → 0 errors.
 - `npx tsc --noEmit` clean; eslint clean on src/features/study and src/features/content (at last run).

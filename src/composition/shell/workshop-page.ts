@@ -304,7 +304,7 @@ export function registerWorkshopPage(shell: WorkshopShell, app: WorkshopApp, scr
   shell.registerPage('playground', () => {
     const title = tE('engine.workshop.title');
     // reading: the landscape behind the page is dimmed; the tutor's character keeps to its small face here by the page's own
-    // rule (engine/src/33_workshop.css), so it does not cover the examples, the editor or Run
+    // rule (src/features/workshop/ui/workshop.css), so it does not cover the examples, the editor or Run
     void draw(shell.page({ tab: 'workshop', crumbs: [[title]], cls: 'ns-workshop', reading: true }));
   });
 

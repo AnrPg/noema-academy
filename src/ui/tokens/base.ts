@@ -28,6 +28,7 @@ export const BASE: BaseTokens = {
       cInk: '#6a4ae6',
       codeBg: '#1d2130',
       codeInk: '#e8eaf2',
+      newMark: '#ffd43b',
     },
     dark: {
       bg: '#14161d',

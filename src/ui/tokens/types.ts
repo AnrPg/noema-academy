@@ -109,6 +109,8 @@ export interface BaseColours {
   readonly cInk: Colour;
   readonly codeBg: Colour;
   readonly codeInk: Colour;
+  /** the mark of something new (a new part's glow, the NEW tag, the filter bar's tint): the same in light and dark */
+  readonly newMark: Colour;
 }
 /** the base set: colours (light, and what dark changes), typography, spacing, radius, shadow, motion, z-index */
 export interface BaseTokens {
