@@ -106,6 +106,12 @@ export class TeachOutcomes extends PlanScreen {
     void this.#load(c.query['framework'] ?? null);
   }
 
+  /** the button that opened an outcome's fixes is gone: focus goes to the first field of the fixes, not back to the page */
+  override updated(changed: Map<PropertyKey, unknown>): void {
+    super.updated(changed);
+    if (changed.has('open') && this.open) this.querySelector<HTMLInputElement>('.lp-mapform input')?.focus();
+  }
+
   async #load(fw: string | null): Promise<void> {
     const c = this.ctx;
     if (!c) return;

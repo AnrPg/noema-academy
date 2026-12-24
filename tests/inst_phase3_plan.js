@@ -41,6 +41,10 @@ let fails = 0, n = 0;
 const ok = (c, m) => { n++; console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
 
 async function axe(page, what) {
+  // from the top of the page: on a phone the sticky top bar comes back over the content on any scroll up (frame.ts), and
+  // axe would judge whatever lies under it at that moment as an obscured target (phase-3 review S1R3-02: Playwright 1.66’s Chromium
+  // scrolls before a click where 1.63 did not, leaving the framework picker under the bar)
+  await page.evaluate(() => window.scrollTo(0, 0));
   await wait(800);
   const res = await new AxeBuilder({ page }).include('main').withTags(TAGS).analyze();
   const bad = res.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''));
