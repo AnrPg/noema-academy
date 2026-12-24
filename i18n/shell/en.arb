@@ -4078,5 +4078,9 @@
   "sh.joinInstSub": "With an invitation code",
   "@sh.joinInstSub": {
     "description": "Second line under \"Join an institution\" in the Me menu."
+  },
+  "sh.tabN": "{label}, {n} new",
+  "@sh.tabN": {
+    "description": "Screen-reader name of a tab with a count of new things (e.g. unread messages): {label} the tab, {n} the count."
   }
 }

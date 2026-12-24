@@ -144,6 +144,17 @@ const AREA_CSS = css`
     text-decoration: none;
     cursor: pointer;
   }
+  /* a computer: the section's row of screens stays under the top bar while the page scrolls (never half under it) */
+  @media (min-width: 760px) {
+    .ia-area nav.ia-sub {
+      position: sticky;
+      top: 56px;
+      z-index: 2;
+      margin-inline: -4px;
+      padding: 4px;
+      background: color-mix(in srgb, var(--bg, #faf8f3) 92%, transparent);
+    }
+  }
   .ia-area nav.ia-sub a {
     min-height: 32px;
     padding: 2px 10px;

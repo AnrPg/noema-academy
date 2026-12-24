@@ -316,5 +316,6 @@
   "sh.spaceSwitch": "Сменить пространство",
   "sh.moreTabs": "Ещё",
   "sh.joinInst": "Вступить в учреждение",
-  "sh.joinInstSub": "По коду приглашения"
+  "sh.joinInstSub": "По коду приглашения",
+  "sh.tabN": "{label}, новых: {n}"
 }

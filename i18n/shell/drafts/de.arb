@@ -470,5 +470,6 @@
   "sh.spaceSwitch": "Bereich wechseln",
   "sh.moreTabs": "Mehr",
   "sh.joinInst": "Einer Einrichtung beitreten",
-  "sh.joinInstSub": "Mit einem Einladungscode"
+  "sh.joinInstSub": "Mit einem Einladungscode",
+  "sh.tabN": "{label}, {n} neu"
 }

@@ -316,5 +316,6 @@
   "sh.spaceSwitch": "Changer d’espace",
   "sh.moreTabs": "Plus",
   "sh.joinInst": "Rejoindre un établissement",
-  "sh.joinInstSub": "Avec un code d’invitation"
+  "sh.joinInstSub": "Avec un code d’invitation",
+  "sh.tabN": "{label}, {n} nouveaux"
 }

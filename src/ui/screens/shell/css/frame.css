@@ -834,3 +834,22 @@ body.ns-on .srcdeck {
     display: flex;
   }
 }
+/* a section's count (unread messages…) on its tab, and a dot on "More" when a section under it waits */
+.ns-tab:has(.ns-tabbadge),
+.ns-moretab {
+  position: relative;
+}
+.ns-tab .ns-tabbadge {
+  top: 4px;
+  inset-inline-end: calc(50% - 30px);
+}
+.ns-moretab .ns-dot {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: calc(50% - 18px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--acc);
+  box-shadow: 0 0 0 2px var(--paper);
+}

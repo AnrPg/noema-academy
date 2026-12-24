@@ -172,9 +172,13 @@ const SCREENS = [
   for (const lang of ['en', 'el', 'ru', 'de', 'fr']) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: DSF });
     const page = await openInst(ctx, url, { fake, person: owner, hash: '#/inst/admin', lang });
-    await page.waitForSelector('noema-inst-area nav a', { timeout: 20000 }).catch(() => null);
-    // the area's screens: the second row of the nav (the first holds one entry per area: phase-2 review S3-03)
-    const nav = await page.$$eval('noema-inst-area nav.ia-sub a', as => as.filter(a => /#\/inst\/admin/.test(a.getAttribute('href') || '')).map(a => a.textContent.trim()));
+    // the admin screens are the sub-tabs of two sections (docs/adr/073): Organisation (#/inst/admin) and Compliance
+    const subs = async h => {
+      await page.evaluate(x => { location.hash = x; }, h);
+      await page.waitForSelector('noema-inst-area nav.ia-sub a', { timeout: 20000 }).catch(() => null);
+      return page.$$eval('noema-inst-area nav.ia-sub a', as => as.filter(a => /#\/inst\/admin/.test(a.getAttribute('href') || '')).map(a => a.textContent.trim()));
+    };
+    const nav = [...(await subs('#/inst/admin')), ...(await subs('#/inst/admin/consent')), ...(await subs('#/inst'))];
     const heads = [];
     for (const [p, sel] of SCREENS) {
       await go(page, '#/inst/' + p, sel);
@@ -187,7 +191,7 @@ const SCREENS = [
     const keyLike = all.filter(w => !w || /^inst\./.test(w));
     if (lang === 'en') english.all = all;
     const same = lang === 'en' ? [] : all.filter((w, i) => w === english.all[i]);
-    ok(!keyLike.length && !same.length && nav.length === 8, `${lang}: the admin nav and headings are translated (${all.join(' · ')})${keyLike.length || same.length ? ' — not: ' + [...keyLike, ...same].join(', ') : ''}`);
+    ok(!keyLike.length && !same.length && nav.length === 8, `${lang}: the admin sub-tabs and headings are translated (${all.join(' · ')})${keyLike.length || same.length ? ' — not: ' + [...keyLike, ...same].join(', ') : ''}`);
     await ctx.close();
   }
 

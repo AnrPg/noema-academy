@@ -316,5 +316,6 @@
   "sh.spaceSwitch": "Αλλαγή χώρου",
   "sh.moreTabs": "Περισσότερα",
   "sh.joinInst": "Συμμετοχή σε ίδρυμα",
-  "sh.joinInstSub": "Με κωδικό πρόσκλησης"
+  "sh.joinInstSub": "Με κωδικό πρόσκλησης",
+  "sh.tabN": "{label}, {n} νέα"
 }

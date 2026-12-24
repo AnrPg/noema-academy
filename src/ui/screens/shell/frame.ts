@@ -165,13 +165,17 @@ export class NoemaShellFrame extends ShellElement {
       }
       id=${people ? 'ns-people' : nothing}
       title=${t.title}
-      aria-label=${people && n ? this.L('peopleN', { n }) : nothing}
+      aria-label=${people && n ? this.L('peopleN', { n }) : n ? this.L('tabN', { label: t.label, n }) : nothing}
       data-tab=${t.key}
       data-href=${t.href}
       @click=${() => this.emit('shell-go', t.href)}
     >
       <span class="i2">${t.text ? html`<span class="ns-tx">${t.icon}</span>` : this.icon(t.icon)}</span><span class="lb">${t.label}</span>${
-        people ? html`<span class="bellbadge" style=${n ? '' : 'display:none'}>${n || ''}</span>` : nothing
+        people
+          ? html`<span class="bellbadge" style=${n ? '' : 'display:none'}>${n || ''}</span>`
+          : n
+            ? html`<span class="bellbadge ns-tabbadge" aria-hidden="true">${n}</span>`
+            : nothing
       }
     </button>`;
   }
@@ -278,7 +282,9 @@ export class NoemaShellFrame extends ShellElement {
                   this.emit('shell-more', { anchor: e.currentTarget, keys: m.tabs.slice(PHONE_TABS - 1).map(t => t.key) });
                 }}
               >
-                <span class="i2">${this.icon('dots')}</span><span class="lb">${this.L('moreTabs')}</span>
+                <span class="i2">${this.icon('dots')}</span><span class="lb">${this.L('moreTabs')}</span>${
+                  m.tabs.slice(PHONE_TABS - 1).some(t => (t.badge ?? 0) > 0) ? html`<i class="ns-dot" aria-hidden="true"></i>` : nothing
+                }
               </button>`
             : nothing
         }
