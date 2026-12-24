@@ -421,7 +421,8 @@ export class NoemaLangSpeakers extends NoemaScreen {
       b.dataset['text'] = text;
       b.title = this.t('lang.speech.listen', { lang: lang.label }); // the icon is the CSS's (::before)
       b.setAttribute('aria-label', b.title);
-      if (lineRoom(text) > GLUE_MAX) {
+      // the room of what is shown (a reading drawn beside each word, as Mandarin's pinyin, makes it longer than the text said)
+      if (Math.max(lineRoom(text), lineRoom(el.textContent)) > GLUE_MAX) {
         el.after(b);
         continue;
       }
