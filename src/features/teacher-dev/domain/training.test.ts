@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Simulation } from '../../../contracts/tdev.ts';
+import type { DialogueScenario, Simulation } from '../../../contracts/tdev.ts';
 import { chooseScenarios, compileLibrary, scenarioOf, scenarioProblems, SCENARIO_FILE, SCENARIOS } from './scenarios.ts';
 import { diagnosticProfileOf, progressOf } from './profile.ts';
 import { trainingSuggestions } from './suggestions.ts';
@@ -28,8 +28,8 @@ test('a broken scenario is caught', () => {
 });
 
 test('a criterion that no beat tells apart is caught (review S2-16)', () => {
-  const s = SCENARIOS.find(x => x.engine === 'dialogue@1');
-  assert.ok(s && s.engine === 'dialogue@1');
+  const s = SCENARIOS.find((x): x is DialogueScenario => x.engine === 'dialogue@1');
+  assert.ok(s);
   const flat = { ...s, criteria: [...s.criteria, { id: 'flat', label: s.criteria[0]?.label ?? s.title }] };
   const p = scenarioProblems({ format: SCENARIO_FILE.format, scenarios: [flat] }, new Set(release.terms.map(t => t.id)));
   assert.ok(

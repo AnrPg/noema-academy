@@ -9642,12 +9642,16 @@
                         "min": {
                           "type": "integer",
                           "minimum": 1
+                        },
+                        "required": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "term",
                         "rule",
-                        "min"
+                        "min",
+                        "required"
                       ],
                       "additionalProperties": false
                     }
@@ -13642,6 +13646,10 @@
                     "type": "integer",
                     "minimum": 0
                   },
+                  "placed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
                   "aligned": {
                     "type": "array",
                     "items": {
@@ -13659,6 +13667,7 @@
                   "published",
                   "drafts",
                   "items",
+                  "placed",
                   "aligned",
                   "covered"
                 ],
