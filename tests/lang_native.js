@@ -54,7 +54,7 @@ function preparedReal() {
   linkNodeModules(SRC, dst);   // tools/build.py runs the TypeScript build with the repo's own tools
   const fdir = path.join(dst, 'library', 'languages', COURSE, 'facades', 'el'), hf = path.join(fdir, 'facade.json');
   if (!fs.existsSync(hf)) return { dst, none: true };
-  const head = JSON.parse(fs.readFileSync(hf, 'utf8')), N = require(path.join(SRC, 'engine', 'langcore.js'));
+  const head = JSON.parse(fs.readFileSync(hf, 'utf8')), N = require(path.join(SRC, 'build', 'langcore-node.cjs'));
   const preview = { ...head, status: 'preview' }, gate = { tier1: N.facadeUsable({ ...preview, status: 'on' }), preview: N.facadeUsable(preview, { preview: true }), off: N.facadeUsable(preview), draftsOnly: N.facadeUsable({ ...head, status: 'draft' }, { preview: true }) };
   const t1 = (head.coverage || {})['1'] || {};
   if (!gate.tier1) preview.coverage = { ...head.coverage, 1: { ...t1, done: (t1.total || 0) - (t1.stale || 0), missing: 0 } };

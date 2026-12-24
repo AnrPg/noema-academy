@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path');
 const { appUrl } = require('./serve');   // the app over http, as the website serves it (tests/serve.js)
 const ROOT = path.join(__dirname, '..');
 require('./built').ensureBuilt(ROOT);   // the generated files it reads (never committed): built first, unless tests/run_e2e.sh did
-const N = require(path.join(ROOT, 'engine', 'langcore.js'));
+const N = require(path.join(ROOT, 'build', 'langcore-node.cjs'));
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const load = dir => {

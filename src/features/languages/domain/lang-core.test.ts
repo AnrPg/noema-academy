@@ -1,6 +1,6 @@
 /* The core of the language runtime (the port of engine/langcore.js, lines 1–1420) on the mini course of the tests
    (tests/fixtures/lang-mini): reading and indexing, the learner and its stored records, reading text, the word card, exercises,
-   the session, the words through the catalogs. tools/lang_parity.mjs compares every function with the old file on every course. */
+   the session, the words through the catalogs. tools/lang_golden.mjs compares every function with the golden fixtures of the old file. */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';

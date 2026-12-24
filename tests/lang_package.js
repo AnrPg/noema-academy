@@ -12,7 +12,7 @@
    Network: none — Supabase is the emulator on port 54351. Usage: node tests/lang_package.js <built-repo-dir> */
 const path = require('path'), fs = require('fs'), os = require('os'), { execFileSync, spawnSync } = require('child_process');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
-const N = require(path.join(ROOT, 'engine', 'langcore.js'));
+const N = require(path.join(ROOT, 'build', 'langcore-node.cjs'));
 const MINI = path.join(ROOT, 'tests', 'fixtures', 'lang-mini'), LIBL = path.join(ROOT, 'library', 'languages');
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
 const wait = ms => new Promise(r => setTimeout(r, ms));

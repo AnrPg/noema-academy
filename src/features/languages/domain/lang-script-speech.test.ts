@@ -1,5 +1,5 @@
 /* P4 (scripts and input, lang-script.ts) and P9 (listening and speaking, lang-speech.ts) on the mini course of the tests and on
-   plain values. tools/lang_parity.mjs compares every function with engine/langcore.js on every course. */
+   plain values. tools/lang_golden.mjs compares every function with the golden fixtures of engine/langcore.js. */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';

@@ -36,7 +36,7 @@
   const langMeta = id => { const m = (REG.languages || []).find(x => 'lang:' + x.id === id); if (m) return { ...m, languages: withAdded(m.languages, m.id), id: 'lang:' + m.id, courseId: m.id, kind: 'language' };
     const r = KV.acc && langAccount(KV.acc).find(x => 'lang:' + x.id === id); return r ? { id: 'lang:' + r.id, courseId: r.id, title: r.title, languages: withAdded(r.languages, r.id), kind: 'language', account: true } : null; };
   let langCSS = null;
-  const loadLangUI = async () => { const base = window.NOEMA_ENGINE_BASE || 'engine/'; await (langCSS || (langCSS = loadCSS(base + 'langui.css'))); if (!window.NoemaLang) await loadScript(base + 'langcore.js'); if (!window.NoemaLangUI) await loadScript(base + 'langui.js'); await window.NoemaShell?.area5.load().catch(caught('loader.screens')); };   // the course's new screens (build/lang-activities.js)
+  const loadLangUI = async () => { const base = window.NOEMA_ENGINE_BASE || 'engine/'; await (langCSS || (langCSS = loadCSS(base + 'langui.css'))); if (!window.NoemaLang) await window.NoemaCore.languages.runtime(); if (!window.NoemaLangUI) await loadScript(base + 'langui.js'); await window.NoemaShell?.area5.load().catch(caught('loader.screens')); };   // the course's new screens (build/lang-activities.js); the runtime: build/langcore.js (NoemaCore.languages.runtime)
   /** A course's content: an account course from the device / the cloud; a library course with the learner's private refills (docs/LANGUAGES.md §10.1). */
   async function langData(acc, meta) {
     await loadLangUI();

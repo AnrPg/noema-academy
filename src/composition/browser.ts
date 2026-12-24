@@ -39,7 +39,8 @@ import { Container, token, type Registration } from './container.ts';
 import { lazyContentChecks, type LazyContentChecks } from '../features/content/application/lazy.ts';
 import type { ChecksPiece } from './contracts.ts';
 import { COMMUNITY_BRIDGE, COMMUNITY_REGISTRATIONS } from './community.ts';
-import { languagesBridge } from './languages.ts';
+import { LANG_RUNTIME, LANG_RUNTIME_KEY, languagesBridge } from './languages.ts';
+import type { NoemaLang } from './langcore-api.ts';
 import { COMMUNITY_APP_BRIDGE, COMMUNITY_SCREENS, type Screens } from './community-app.ts';
 import { buildJobRegistry } from './jobs.ts';
 import { browserLearning, learningBridge } from './learning.ts';
@@ -218,6 +219,8 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   // 👁 the file viewer (src/features/viewer): build/viewer.js, on build/ui.js's Lit, loaded the first time a file is opened or read
   c.register(VIEWER_PIECE, () => pieceLoader<ViewerPiece>(script, 'viewer', VIEWER_PIECE_KEY));
   c.register(LEARNER_PIECE, () => pieceLoader<LearnerPiece>(script, 'learner', LEARNER_PIECE_KEY));
+  // the language courses' runtime (src/features/languages/domain): build/langcore.js, loaded the first time a course opens
+  c.register(LANG_RUNTIME, () => pieceLoader<NoemaLang>(script, 'langcore', LANG_RUNTIME_KEY));
   c.register(CONTRACTS, r => {
     const load = r.get(CHECKS_PIECE);
     return lazyContracts(() =>

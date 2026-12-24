@@ -92,11 +92,12 @@ const res = JSON.parse(chk.stdout);
 ok(!res.errors.length, `tools/i18n/check.js: ${res.errors.length} error(s)${res.errors.length ? ' — ' + res.errors.slice(0, 5).join(' | ') : ''}`);
 { // every key the code asks for by its literal name exists in English (else the learner reads the key's last word, e.g. “noteAiBadge”)
   const EN = boot().NOEMA_I18N.en.m, bad = [], AREAS = ['src/composition/roadmaps-area.ts', 'src/composition/claude-ui.ts'];
-  const files = ['app/languages', 'packgen', 'cloud', 'claude', 'react', 'convos', 'imglib', 'srcfiles', 'langcore'].map(f => `engine/${f}.js`)
+  const files = ['app/languages', 'packgen', 'cloud', 'claude', 'react', 'convos', 'imglib', 'srcfiles'].map(f => `engine/${f}.js`)
     .concat(...['src', 'lang'].map(d => fs.readdirSync(path.join(ROOT, 'engine', d)).filter(f => f.endsWith('.js')).map(f => `engine/${d}/${f}`)))
     // the machine translation, the 文A bridge and the viewer are typed src code now (TD-13 C); so is the Roadmap builder (TD-13)
     // the library, sharing and Explore, and the study area's frame are typed src code now (TD-13 A/B)
-    .concat(...['translation', 'bridges', 'viewer', 'lesson-updates', 'roadmaps', 'library', 'community'].map(d => fs.readdirSync(path.join(ROOT, 'src', 'features', d), { recursive: true }).filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts')).map(f => `src/features/${d}/${f}`)))
+    // … and the language courses' runtime (lcX / lcU …: src/features/languages/domain, formerly engine/langcore.js)
+    .concat(...['translation', 'bridges', 'viewer', 'lesson-updates', 'roadmaps', 'library', 'community', 'languages'].map(d => fs.readdirSync(path.join(ROOT, 'src', 'features', d), { recursive: true }).filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts')).map(f => `src/features/${d}/${f}`)))
     // the Roadmaps and Claude area (it was engine/app/roadmaps.js) and its Claude port
     .concat(AREAS);
   for (const f of files) {

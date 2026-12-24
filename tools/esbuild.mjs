@@ -43,9 +43,12 @@
      engines-node.cjs  src/engines/node.ts — the engine library with every engine in hand, CommonJS, for the node suites
                    (tests/engines.cjs). Not in the site.
      langcore.js   src/composition/langcore.ts — the language runtime (src/features/languages/domain, the port of engine/langcore.js)
-                   as an IIFE that sets globalThis.NoemaLang, its words through NoemaI18n. Not in the site until the old file goes.
+                   as an IIFE that sets globalThis.NoemaLang, its words through NoemaI18n. Kind "lazy": NoemaCore.languages.runtime()
+                   runs it the first time a language course opens (engine/app/languages.js); engine/langcore.js is deleted.
      langcore-node.cjs  src/composition/langcore-node.ts — the same for Node: require(…) is the NoemaLang object, its words English
-                   (tools/i18n/node.js); the parity harness tools/lang_parity.mjs compares it with engine/langcore.js. Not in the site.
+                   (tools/i18n/node.js): the node suites, the tools (tools/lang_stamp.js, lang_readback.js, lang_strict_report.js)
+                   and the skill noema-language-builder (as scripts/langcore.js); tools/lang_golden.mjs compares it with the golden
+                   fixtures of the old runtime (tests/fixtures/lang-golden). Not in the site.
      noema-tools.cjs  src/composition/noema-tools.ts — the Node bridge of the Python tools (tools/noema_core.py): the content
                    checks (src/features/content) as a CLI. The skill zip carries it as scripts/noema-tools.cjs. Not in the site.
      engine/tokens.css  the design tokens (src/ui/tokens, tools/tokens.mjs), written next to engine.css on every build.
@@ -156,8 +159,8 @@ export const ENTRIES = [
   { name: 'runtimes-node', in: 'src/runtimes/node.ts', kind: 'node', format: 'cjs', out: 'runtimes-node.cjs', budgetKB: 600 }, // the runtimes' checks and code for the node suites (600: code@1's sandbox, grading, Python harness with its tracer and the SQL info, ADR 052 / 056)
   { name: 'roadmaps-node', in: 'src/composition/roadmaps-node.ts', kind: 'node', format: 'cjs', out: 'roadmaps-node.cjs', budgetKB: 280 }, // + 24 KB (TD-13, P3 L2): the Roadmaps' services (jobs, sharing, import, From your sources) the node suites hand the vm, beside the Roadmap builder
   // the language runtime (src/features/languages/domain, the port of engine/langcore.js, phase P1): NoemaLang for a page or a script
-  // (IIFE, globalThis.NoemaLang) and for Node (require(…) is NoemaLang); not in the site until engine/langcore.js is deleted
-  { name: 'langcore', in: 'src/composition/langcore.ts', kind: 'harness', out: 'langcore.js', budgetKB: 512 },
+  // (IIFE, globalThis.NoemaLang: a lazy piece of the site, run the first time a course opens) and for Node (require(…) is NoemaLang)
+  { name: 'langcore', in: 'src/composition/langcore.ts', kind: 'lazy', out: 'langcore.js', budgetKB: 384 }, // (384: the whole runtime, about 300 KB minified, replaces the 473 KB engine/langcore.js the site served)
   {
     name: 'langcore-node',
     in: 'src/composition/langcore-node.ts',
