@@ -216,3 +216,10 @@ export function putOff(store: LaterStore | null, person: string, tenant: string,
     return false;
   }
 }
+
+/** the reason an operation of a switched-off feature is refused with (src/features/org/application/features.ts) */
+export const isSwitchedOff = (e: unknown): boolean =>
+  typeof e === 'object' &&
+  e !== null &&
+  (e as { code?: unknown }).code === 'auth.forbidden' &&
+  ((e as { params?: { reason?: unknown } }).params?.reason ?? '') === 'switched_off';

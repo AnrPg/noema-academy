@@ -245,7 +245,7 @@
   "inst.plan.policy.keptLine": "Die Vorgabe {what} bleibt außen vor: {why}.",
   "inst.plan.policy.labels": "Diese beschreiben nur den Plan; die App macht nichts damit: {terms}.",
   "inst.plan.policy.coverage": "Was jeder Begriff in der App bewirkt",
-  "inst.plan.policy.labelsCount": "{n, plural, one {# weiterer Begriff ist nur ein Gestaltungsetikett.} other {# weitere Begriffe sind nur Gestaltungsetiketten.}}",
+  "inst.plan.policy.labelsCount": "{n, plural, one {# weiterer Begriff beschreibt nur den Plan.} other {# weitere Begriffe beschreiben nur den Plan.}}",
   "inst.plan.savedWithPhases": "Gespeichert, mit deinen Änderungen an den Phasen.",
   "inst.plan.publish.ask": "Diesen Plan veröffentlichen?",
   "inst.plan.publish.askClass": "Die Lernenden von {name} sehen diesen Plan. Veröffentlichen?",
@@ -310,6 +310,6 @@
   "inst.plan.delete.done": "Entwurf gelöscht",
   "inst.plan.list.show.archived": "Archiviert ({n})",
   "inst.plan.ai.shelve": "„{title}“ archivieren",
-  "inst.plan.ai.shelveWhy": "Wenn Claudes Entwurf „{title}“ ersetzt, archiviere es, damit nicht beide in deinen Listen und Zählungen bleiben.",
+  "inst.plan.ai.shelveWhy": "Wenn Claudes Entwurf „{title}“ ersetzt, archiviere ihn, damit nicht beide in deinen Listen und Zählungen bleiben.",
   "inst.plan.ai.shelved": "„{title}“ archiviert"
 }

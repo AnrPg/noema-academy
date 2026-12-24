@@ -279,6 +279,118 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
     await ctx.close();
   }
 
+  console.log('— 6 · phase-3 review round 3: the top bar, sub-tabs, states, focus and the tutor at 320/375 px (S3R3-03, -05, -08, -13, -15, -17)');
+  {
+    const P = demo.people;
+    // the space's name whole in the top bar, no empty bookmarks button, the Teaching sub-tabs in one row, nothing sideways
+    const bar = page => page.evaluate(() => {
+      const b = document.querySelector('#ns-space b');
+      const lis = [...document.querySelectorAll('noema-inst-area nav.ia-sub li')].map(l => Math.round(l.getBoundingClientRect().top));
+      const bms = document.querySelector('#ns-bms');
+      return {
+        name: b?.textContent.trim() ?? '',
+        whole: !!b && b.getBoundingClientRect().width > 0 && b.scrollWidth <= b.clientWidth + 1,
+        emptyBms: !!bms && !bms.querySelector('svg :is(path, circle, rect, line, polyline, polygon)'),
+        rows: new Set(lis).size,
+        subNames: [...document.querySelectorAll('noema-inst-area nav.ia-sub a')].map(a => a.textContent.replace(/\s+/g, ' ').trim()),
+        sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      };
+    });
+    for (const w of [320, 375, 1280]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: 720 }, deviceScaleFactor: 1 });
+      const page = await openInst(ctx, url, { fake, person: P.teacher, hash: '#/' });
+      await page.evaluate(([k, t]) => localStorage.setItem(k, t), ['noema-inst:tenant:' + P.teacher, demo.school.id]);
+      await page.evaluate(() => { location.hash = '#/inst/teaching'; });
+      await page.waitForSelector('noema-inst-teach-home .lp-tile', { timeout: 20000 }).catch(() => null);
+      await wait(400);
+      const t = await bar(page);
+      ok(t.name === demo.school.name && t.whole, `${w} px: the space's name is whole in the top bar (${t.name})`);
+      ok(!t.emptyBms, `${w} px: no empty bookmarks button in the top bar`);
+      ok(t.rows === 1 && t.subNames.length === 4 && /Lesson plans/.test(t.subNames[1]) && /Pedagogy catalogue/.test(t.subNames[2]), `${w} px: the Teaching sub-tabs in one row, the full names their names (${t.subNames.join(' · ')})`);
+      ok(!t.sideways, `${w} px: the Teaching page scrolls nothing sideways`);
+      await shot(page, `r3-teaching-${w}`);
+      // every screen of the space's sections at this width: nothing sideways (320 px is checked in section 5)
+      if (w === 375) {
+        const side = [];
+        for (const h of await page.$$eval('.ns-tabs .ns-tab[data-tab^="inst:"]', ts => ts.map(x => x.dataset.href))) {
+          await page.evaluate(x => { location.hash = x; }, h);
+          await wait(700);
+          for (const s of await page.$$eval('noema-inst-area nav.ia-sub a', as => as.map(a => a.getAttribute('href')))) {
+            await page.evaluate(x => { location.hash = x; }, s);
+            await wait(500);
+            if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)) side.push(s);
+          }
+          if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)) side.push(h);
+        }
+        ok(!side.length, `375 px: no screen of the space scrolls sideways${side.length ? ' — ' + side.join(', ') : ''}`);
+      }
+      // My learning's top bar: the space's name (My learning) whole too
+      await page.evaluate(() => { location.hash = '#/progress'; });
+      await page.waitForFunction(() => !document.querySelector('noema-inst-area')?.isConnected, null, { timeout: 10000 }).catch(() => null);
+      await wait(600);
+      const m = await bar(page);
+      ok(!!m.name && m.whole && !m.emptyBms && !m.sideways, `${w} px: My learning's top bar shows its space's name whole, nothing sideways (${m.name})`);
+      await shot(page, `r3-mylearning-${w}`);
+      await ctx.close();
+    }
+
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: 1 });
+    const page = await openInst(ctx, url, { fake, person: P.teacher, hash: '#/' });
+    await page.evaluate(([k, t]) => localStorage.setItem(k, t), ['noema-inst:tenant:' + P.teacher, demo.school.id]);
+    const focusedH1 = () => page.evaluate(() => {
+      const a = document.activeElement;
+      return a?.tagName === 'H1' ? a.textContent.trim() : (a?.tagName ?? '') + ':' + (a?.textContent ?? '').trim().slice(0, 20);
+    });
+    // S3R3-05: counts that cannot be read are said once, with Try again; the tiles stay
+    await page.route(u => u.pathname.endsWith('/v1/plan/list-lesson-plans'), r => r.fulfill({ status: 503, body: '' }));
+    await page.evaluate(() => { location.hash = '#/inst/teaching'; });
+    const lost = await page.waitForSelector('noema-inst-teach-home .lp-lost', { timeout: 20000 }).then(() => true, () => false);
+    await wait(500);
+    const tiles = await page.$$eval('noema-inst-teach-home .lp-tile', ts => ts.map(x => x.dataset.tile));
+    ok(lost && tiles.includes('teach.plans') && tiles.includes('teach.review'), `the Teaching page says counts could not be read, keeps the tiles (${tiles.join(', ')})`);
+    ok((await page.$$('noema-inst-teach-home .lp-retry')).length === 1, '… with one Try again');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.click('noema-inst-teach-home .lp-retry');
+    const gone = await page.waitForFunction(() => !document.querySelector('noema-inst-teach-home .lp-lost'), null, { timeout: 15000 }).then(() => true, () => false);
+    await wait(300);
+    ok(gone && (await focusedH1()) === 'Teaching', `Try again reads the counts; the line goes and the focus is on the heading (${await focusedH1()})`);
+    // S3R3-08: a screen that cannot be read keeps its name as its h1, focused after the move
+    for (const [what, hash, title] of [
+      ['a plan not found', '#/inst/teaching/plans/lp_nope000', 'Lesson plan'],
+      ['its predictions', '#/inst/teaching/plans/lp_nope000/predict', null],
+      ['an axis not in the catalogue', '#/inst/teaching/catalog/axis/no-such-axis', null],
+      ['a term not in the catalogue', '#/inst/teaching/catalog/term/no-such-term', null],
+    ]) {
+      await page.evaluate(() => { location.hash = '#/inst/teaching'; });
+      await page.waitForSelector('noema-inst-teach-home h1', { timeout: 15000 }).catch(() => null);
+      await page.evaluate(h => { location.hash = h; }, hash);
+      await page.waitForSelector('noema-inst-area .ia-outlet .ia-error', { timeout: 20000 }).catch(() => null);
+      await wait(400);
+      const h = await page.$$eval('noema-inst-area .ia-outlet h1', hs => hs.map(x => x.textContent.trim()));
+      const f = await focusedH1();
+      ok(h.length === 1 && (!title || h[0] === title) && f === h[0], `${what}: one h1 (${h.join(' | ')}), focused (${f})`);
+    }
+    // S3R3-17: a change of the query alone puts the focus on the heading, not on the page's body
+    await page.evaluate(() => { location.hash = '#/inst/teaching/plans'; });
+    await page.waitForSelector('noema-inst-teach-plans h1', { timeout: 15000 }).catch(() => null);
+    await wait(500);
+    await page.evaluate(() => { document.activeElement?.blur(); location.hash = '#/inst/teaching/plans?show=ai'; });
+    await wait(800);
+    const q = await focusedH1();
+    ok(!/^BODY/.test(q) && q !== ':', `a change of the query alone: the focus is not left on the page's body (${q})`);
+    // S3R3-15: the tutor is small on a space's page and steps aside while a field has the focus
+    await page.evaluate(() => { location.hash = '#/inst/teaching/catalog/search'; });
+    await page.waitForSelector('noema-inst-catalog-search .pc-q', { timeout: 20000 }).catch(() => null);
+    const fab = () => page.$eval('#ns-fab', b => ({ op: getComputedStyle(b).opacity, h: Math.round(b.getBoundingClientRect().height) })).catch(() => null);
+    const before = await fab();
+    await page.focus('noema-inst-catalog-search .pc-q');
+    await wait(500);
+    const typing = await fab();
+    ok(!!before && before.h <= 64 && before.op === '1' && !!typing && Number(typing.op) < 0.05, `320 px: the tutor is small on a space's page (${before?.h} px) and steps aside while typing (opacity ${typing?.op})`);
+    await shot(page, 'r3-typing-320');
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`\n${n - fails}/${n} passed`);
   process.exit(fails ? 1 : 0);

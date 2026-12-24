@@ -11,7 +11,9 @@
  *
  * A tile shows its number (count) big and its words (label, an i18n key with {n}: its plural, never the number again —
  * phase-3 review S3-11) below; without a number, or with 0, its icon. A tile marked `always` is a section's way in and
- * stays when its number is 0 or cannot be read; any other tile of nothing is left out (as the overview's). A count is of
+ * stays when its number is 0 or cannot be read; any other tile of nothing is left out (as the overview's), but a tile whose
+ * count failed stays, with its icon and its name, and the page says the counts could not be read, with Try again
+ * (phase-3 review S3R3-05). A count is of
  * what the screen it opens shows (its query says how it opens). The server still checks every operation the screen
  * behind it calls.
  */
@@ -29,6 +31,8 @@ export interface TeachingTile {
   readonly query?: Query;
   /** the i18n key of its words, with {n} (the number when there is one, else 0) */
   readonly label: string;
+  /** a tile shown only when something waits: the i18n key of its name without a number, for when its count cannot be read (S3R3-05) */
+  readonly name?: string;
   readonly icon: IconName;
   /** its place on the page: lesson plans 10–19, the catalogue 20–29, training 30–39 */
   readonly order: number;

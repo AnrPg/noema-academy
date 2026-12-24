@@ -78,6 +78,10 @@ very differently. The owner chose model Γ: a workspace for the staff, the learn
   Teaching section's fit, phase-3 review: a teacher of a school has six sections, and Teaching was only "More").
 - **Sub-tabs**: a screen's nav entry may name its words as a sub-tab (`nav.tab`) when they differ from its name: the
   Teaching page is the Teaching section's **Overview** (ADR 054 §Teaching), as the area's home is Today's.
+  On a phone a section may give its sub-tabs an icon and a short name (`SectionDef.tabs`, a word of the full name, which
+  stays the link's accessible name): they then stand in one row of equal columns, the icon over the name, never a row
+  that scrolls sideways (phase-3 review S3R3-13; the Teaching section: Overview, Plans, Catalogue, Training). A section
+  without them keeps its wrapping row.
 - **Words per kind** (choice A): a space's section names and the frame's words come from terms (`inst.term.<term>` with
   a variant per kind, `inst.term.<term>.<kind>`: a school's "Classes", a centre's "Groups", a university's "Courses", a
   tutor's "Clients"). The institution can change them: **Edit Ontology terms** (`#/inst/admin/terms`, owner and admin,
@@ -88,6 +92,12 @@ very differently. The owner chose model Γ: a workspace for the staff, the learn
   from the start).
 - **The mascot** (choice B) is the same everywhere, with its name, the button to ask it and its moments. Its work
   functions in a workspace (drafts, reminders, what may be missed) are the plan's agent work (L2-AGT), not this change.
+  On a phone it never covers what the person types: on a space's pages it shows its face alone, smaller (its name stays
+  its accessible name), the page ends clear of it, and it steps aside while a field has the focus, in every space
+  (phase-3 review S3R3-15).
+- **The top bar on a narrow phone** (320–420 px): its buttons are a little smaller and closer, so the space's name is
+  whole at 320 px and cut with an ellipsis only when it is long; a button whose picture the art does not have (the
+  bookmarks button today) is not drawn, rather than left as an empty gap (phase-3 review S3R3-03).
 
 ## Consequences
 

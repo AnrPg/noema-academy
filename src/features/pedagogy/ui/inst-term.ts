@@ -94,10 +94,14 @@ export class CatalogTerm extends CatalogScreen {
   override render(): TemplateResult {
     if (!this.ctx) return html``;
     return html`<section class="ia-page ia-cat pc-term-page">
-      ${this.loaded(this.#data, d => {
-        const { body, note } = this.withNote(() => this.#body(d));
-        return html`${body}${note}`;
-      })}
+      ${this.loaded(
+        this.#data,
+        d => {
+          const { body, note } = this.withNote(() => this.#body(d));
+          return html`${body}${note}`;
+        },
+        true,
+      )}
     </section>`;
   }
 

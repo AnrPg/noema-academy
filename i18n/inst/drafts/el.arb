@@ -105,6 +105,8 @@
   "inst.space.sec.org": "Οργανισμός",
   "inst.space.sec.practice": "Διαχείριση",
   "inst.space.sec.teaching": "Διδασκαλία",
+  "inst.space.tab.plans": "Σχέδια",
+  "inst.space.tab.catalog": "Κατάλογος",
   "inst.space.sec.work": "Εργασίες",
   "inst.term.class": "Τμήμα",
   "inst.term.class.tutor": "Ομάδα",
@@ -148,5 +150,5 @@
   "inst.term.lesson.university": "Διάλεξη",
   "inst.term.lessons": "Μαθήματα",
   "inst.term.lessons.university": "Διαλέξεις",
-  "inst.err.auth.forbidden.ai_draft_author": "Μόνο όποιος ζήτησε αυτό το πρόχειρο από τον Claude, ή ένας εκπαιδευτικός της τάξης του, μπορεί να το δημοσιεύσει."
+  "inst.err.auth.forbidden.ai_draft_author": "Μόνο όποιος ζήτησε αυτό το προσχέδιο από τον Claude, ή ένας εκπαιδευτικός της τάξης του, μπορεί να το δημοσιεύσει."
 }
