@@ -1,12 +1,10 @@
 /**
- * NoemaCore.packgen — the generator of browser-made packs for the older pages (engine/curriculum.js builds a Roadmap step
- * with it when no Claude key is there). Its code is the lazy piece build/packgen.js, run the first time:
+ * NoemaCore.packgen — the generator of browser-made packs (the Roadmap builder, src/adapters/roadmaps-legacy/curriculum.ts,
+ * builds a Roadmap step with it when no Claude key is there). Its code is the lazy piece build/packgen.js, run the first time:
  *
  *   NoemaCore.packgen.generate({ acc, curriculum, nodeId, packId, onLog, signal, model }) → Promise<pack>
  *       rejects with the AI's own error (a stop: kind 'aborted') or a NoemaError
  *   NoemaCore.packgen.forget(packId) → Promise      forgets a kept run
- *
- * window.NoemaPackGen is the same object (the name engine/curriculum.js calls).
  */
 import type { GenerateInput } from '../features/packgen/application/generate.ts';
 import type { MessageParams } from '../ports/i18n.ts';

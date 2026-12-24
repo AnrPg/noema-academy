@@ -4,13 +4,13 @@
  * in the study piece (build/study.js); the study bridge (src/composition/study-ui.ts) installs it once that piece is in, before the
  * subject's engine starts.
  *
- * What the older engine still reads by name keeps its name on the page, backed by this code (the phase bridge): ACT (the core,
- * with mount(el, id, ctx)), interactiveBlock, interactiveAsText, simWidget (engine/app/study.js), dropUnrunnable and checkRequires
- * (engine/src/90_boot.js), ACT.enabled / runtime / hasRuntime / engines (engine/src/40_views.js, 70_account.js, the activity author).
- * A core lives as long as its pack: a new pack (Noema.pack) gets a new one.
+ * What the older scripts still read by name keeps its name on the page, backed by this code (the phase bridge): ACT (the core,
+ * with mount(el, id, ctx)), interactiveBlock, interactiveAsText, simWidget (engine/app/study.js), checkRequires (the suites),
+ * ACT.enabled / runtime / hasRuntime / engines (the subject engine, the account pages, the activity author). The subject's start
+ * (src/composition/study-ui.ts start()) runs dropUnrunnable and checkRequires. A core lives as long as its pack: a new pack
+ * (Noema.pack) gets a new one.
  *
- * What this code still needs from the older engine's scope is ONE small interface, EngineScope, filled here from the engine's
- * top-level names (engine/src/10_core.js, 40_views.js) until the core of the engine is ported and backs it.
+ * What this code needs from the open subject is ONE small interface, ActivitiesScope (src/composition/engine-scope.ts).
  */
 import { ACTIVITY_PROTOCOL } from '../features/activities/domain/protocol.ts';
 import { createActivityCore, type ActivityCore, type CoreHost } from '../features/activities/application/core.ts';
@@ -21,7 +21,7 @@ import type { SavedState } from '../features/activities/domain/activity.ts';
 import type { Clock } from '../ports/clock.ts';
 import type { ErrorReporter } from '../ports/error-reporter.ts';
 import type { I18n } from '../ports/i18n.ts';
-import type { EngineScope } from './activities-scope.ts';
+import type { ActivitiesScope } from './engine-scope.ts';
 
 /* i18n-ignore-start */ // names of the page, not text
 
@@ -57,7 +57,7 @@ export interface ActivitiesEnv {
   grade(ex: Readonly<Record<string, unknown>>, answer: { readonly ok: boolean; readonly score?: number }): { readonly ok: boolean | null };
   /** the study area's figure of a picture (NoemaCore.studyUi.current().figure), or null before it is mounted */
   figure(media: string): HTMLElement | null;
-  readonly scope: EngineScope;
+  readonly scope: ActivitiesScope;
 }
 
 /** the activities of one pack */
@@ -161,11 +161,22 @@ export function createActivities(env: ActivitiesEnv): Activities {
 }
 
 /** the names the older engine calls, on the page (globalThis), backed by the activities of the pack open now */
-export function installActivityGlobals(env: ActivitiesEnv): () => Activities {
+/** what the subject's start runs (src/composition/study-ui.ts) */
+export interface InstalledActivities {
+  /** the activities of the pack open now */
+  readonly current: () => Activities;
+  /** the exercises already indexed (the subject's COURSE, EX, ALL_EX) that this app cannot run leave the indexes; the pack is unchanged */
+  dropUnrunnable(): void;
+  /** A pack that needs what this app lacks (pack.requires): a newer build of the website may have it — the open tab reloads when
+      it comes back to the front (engine/curjobs.js App.stale); meanwhile every activity shows its fallback. → what it lacks */
+  checkRequires(): readonly string[];
+}
+
+export function installActivityGlobals(env: ActivitiesEnv): InstalledActivities {
   let made: { pack: unknown; a: Activities; act: object } | null = null;
   const fresh = (pack: unknown): NonNullable<typeof made> => {
     const a = createActivities(env);
-    // ACT: the core with mount(el, id, ctx) of the page (engine/src/40_views.js, 70_account.js, the author, the suites)
+    // ACT: the core with mount(el, id, ctx) of the page (src/composition/subject-engine.ts, src/features/account, the author, the suites)
     return { pack, a, act: Object.freeze(Object.assign(Object.create(a.core) as object, { mount: a.ui.mount })) };
   };
   const now = (): NonNullable<typeof made> => {
@@ -174,6 +185,25 @@ export function installActivityGlobals(env: ActivitiesEnv): () => Activities {
     return made;
   };
   const current = (): Activities => now().a;
+  const dropUnrunnable = (): void => {
+    const ix = env.scope.exercises();
+    if (!ix) return;
+    const { core } = current();
+    for (const c of ix.chapters)
+      for (const e of core.keepRunnable(c)) {
+        Reflect.deleteProperty(ix.byId, e.id);
+        const i = ix.all.indexOf(e);
+        if (i >= 0) ix.all.splice(i, 1);
+      }
+  };
+  const checkRequires = (): readonly string[] => {
+    const lack = current().core.lacks(W().Noema?.pack?.requires);
+    if (lack.length) {
+      console.warn('[noema] this pack needs', lack.join(', '));
+      W().NoemaCurJobs?.App?.stale?.();
+    }
+    return lack;
+  };
   const g = globalThis as Record<string, unknown>;
   const define = (name: string, get: () => unknown): void => {
     Object.defineProperty(g, name, { get, configurable: true, enumerable: false });
@@ -185,28 +215,7 @@ export function installActivityGlobals(env: ActivitiesEnv): () => Activities {
     interactiveAsText: (b: Readonly<Record<string, unknown>>) => current().ui.asText(b),
     simWidget: (ex: Parameters<ActivitiesUi['exercise']>[0], api: Parameters<ActivitiesUi['exercise']>[1]) =>
       current().ui.exercise(ex, api),
-    /** the exercises already indexed (the engine's COURSE, EX, ALL_EX) that this app cannot run leave the indexes; the pack is unchanged */
-    dropUnrunnable: () => {
-      const ix = env.scope.exercises();
-      if (!ix) return;
-      const { core } = current();
-      for (const c of ix.chapters)
-        for (const e of core.keepRunnable(c)) {
-          Reflect.deleteProperty(ix.byId, e.id);
-          const i = ix.all.indexOf(e);
-          if (i >= 0) ix.all.splice(i, 1);
-        }
-    },
-    /** A pack that needs what this app lacks (pack.requires): a newer build of the website may have it — the open tab reloads when
-        it comes back to the front (engine/curjobs.js App.stale); meanwhile every activity shows its fallback. */
-    checkRequires: () => {
-      const lack = current().core.lacks(W().Noema?.pack?.requires);
-      if (lack.length) {
-        console.warn('[noema] this pack needs', lack.join(', '));
-        W().NoemaCurJobs?.App?.stale?.();
-      }
-      return lack;
-    },
+    checkRequires: () => checkRequires(),
   };
   for (const [k, f] of Object.entries(fns)) define(k, () => f);
   // leaving a page: every activity whose element left it is destroyed; a new system theme reaches the running ones
@@ -220,6 +229,6 @@ export function installActivityGlobals(env: ActivitiesEnv): () => Activities {
       made?.a.core.retheme();
     }, 50),
   );
-  return current;
+  return { current, dropUnrunnable, checkRequires };
 }
 /* i18n-ignore-end */

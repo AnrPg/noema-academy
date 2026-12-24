@@ -31,6 +31,7 @@ import type { EntryTable } from '../features/sync/domain/entry-tables.ts';
 import { mergeLang, mergeValue, type CurriculumMerge } from '../features/sync/domain/kv-merge.ts';
 import { createSupabase } from '../adapters/supabase/index.ts';
 import { SESSION_KEY } from '../adapters/supabase/client.ts';
+import { openSubject } from './engine-scope.ts';
 import type { Json } from '../ports/common.ts';
 import type { BridgeExtension } from './bridge.ts';
 import type { Resolver } from './container.ts';
@@ -59,7 +60,6 @@ interface Page {
     onChange(f: (acc: string, r: { id: string }) => void): void;
   };
   NoemaI18n?: { onChange?(f: () => void): void; ready?: unknown };
-  NoemaCore?: { studyUi?: { subject?(): { flushSave(): void } | null } };
   dispatchEvent?: (e: Event) => boolean;
   CustomEvent?: typeof CustomEvent;
   confirm?: (message: string) => boolean;
@@ -97,7 +97,7 @@ function pkceNote(text: string | null): { readonly verifier?: string; readonly b
   }
 }
 
-/** The sync's state as the old UI shows it (engine/src/70_account.js): error = its words in the UI language. */
+/** The sync's state as the old UI shows it (src/features/account): error = its words in the UI language. */
 export interface CloudStatus {
   readonly signedIn: boolean;
   readonly syncing: boolean;
@@ -238,7 +238,7 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
       host: {
         accountKeys: acc => Object.keys(page.Noema?.kv?.accountData?.(acc) ?? {}),
         async restorePoint(acc) {
-          // i18n-ignore (the stored label for older apps; k: shown in the UI language, engine/src/70_account.js)
+          // i18n-ignore (the stored label for older apps; k: shown in the UI language, src/features/account)
           await page.Noema?.backup
             ?.restorePoint(acc, 'Before combining changes from another device', { k: 'engine.bk.pointCombine' })
             .catch(report('cloud.restorepoint'));
@@ -272,7 +272,7 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
         pulled: (acc, keys) => {
           emit('noema:pulled', { acc, changed: keys.length, keys });
         },
-        beforeLeave: () => page.NoemaCore?.studyUi?.subject?.()?.flushSave(), // what the open page holds is saved first (src/features/subject/application/page-state.ts), then sent
+        beforeLeave: () => openSubject()?.flushSave(), // what the open page holds is saved first (src/features/subject/application/page-state.ts), then sent
       },
     }));
   const convoStore: ConversationStore = {

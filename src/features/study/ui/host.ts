@@ -3,7 +3,7 @@
  * loader opened and the learner's progress in it, the frame (crumbs, ⋮, sheets, toasts), the character's reactions, and
  * the features of the other areas that live on these screens (a Roadmap's step, interactive activities, 文A language
  * help, the subject's sharing and export, the search's rounds, ⚑ problem reports). One adapter implements it per app:
- * today the older engine's (engine/src/40_views.js `studyHost()`), once the shell owns loading a pack the new root's.
+ * today the older engine's (src/composition/subject-engine.ts), once the shell owns loading a pack the new root's.
  * The screens never reach a global: what is not here, they do not use.
  */
 import type { Course } from '../domain/course.ts';

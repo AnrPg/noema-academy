@@ -626,15 +626,15 @@ const SIMSRC = () => fs.readdirSync(path.join(ROOT, 'src', 'runtimes', 'sim-spec
   for (const k of ['V', 'I', 'R', 'scope', 'logic', 'bode', 'log', 'rssi', 'T', 'clock']) keys.push('engine.act.bench.inst.' + k);   // (built: 'engine.act.bench.inst.' + kind)
   for (const k of ['dc', 'ac', 'rms', 'avg']) keys.push('engine.act.bench.mode.' + k);   // (built: 'engine.act.bench.mode.' + mode)
   const src32 = ACTSRC(); for (const m of src32.matchAll(/\b(?:tE|t)\('(engine\.act\.sim\.[a-z]+)'/g)) if (!keys.includes(m[1])) keys.push(m[1]);
-  const srcPy = ['src/runtimes/py-module/runtime.ts', 'src/runtimes/manifests.ts', 'engine/src/70_account.js'].map(f => fs.readFileSync(path.join(ROOT, ...f.split('/')), 'utf8')).join('\n');
-  for (const m of srcPy.matchAll(/(?:\btE\(|host\.t\(|note: )'(engine\.(?:act\.py|py)\.[a-zA-Z]+)'/g)) if (!keys.includes(m[1])) keys.push(m[1]);   // py-module@1: the notes, the descriptor's note and Settings
+  const srcPy = ['src/runtimes/py-module/runtime.ts', 'src/runtimes/manifests.ts', 'src/features/account/ui/device.ts'].map(f => fs.readFileSync(path.join(ROOT, ...f.split('/')), 'utf8')).join('\n');
+  for (const m of srcPy.matchAll(/(?:\btE\(|host\.t\(|this\.t\(|note: )'(engine\.(?:act\.py|py)\.[a-zA-Z]+)'/g)) if (!keys.includes(m[1])) keys.push(m[1]);   // py-module@1: the notes, the descriptor's note and Settings
   const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'engine', 'en.arb'), 'utf8')), dr = fs.readdirSync(path.join(ROOT, 'i18n', 'engine', 'drafts'));
   const miss = keys.filter(k => !en[k]).concat(...dr.map(f => { const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'engine', 'drafts', f), 'utf8')); return keys.filter(k => !d[k]).map(k => f + ':' + k); }));
   ok(keys.length >= 5 && !miss.length, `the sim runtime's ${keys.length} host strings are in en.arb and in all ${dr.length} drafts ${miss.slice(0, 3).join(' ')}`);
 }
 { // P6: the words of the outside-page card, the core's embed notes, the Settings line and the xAPI export exist in every UI language
   const keys = new Set();
-  for (const f of ['src/runtimes/external-embed/runtime.ts', 'src/features/activities/application/core.ts', 'src/features/activities/ui/host.ts', 'engine/src/70_account.js', 'src/composition/study-area.ts']) for (const m of fs.readFileSync(path.join(ROOT, ...f.split('/')), 'utf8').matchAll(/\b(?:T|tE|t)\('((?:engine\.act\.embed|engine\.xapi)\.[a-zA-Z]+)'/g)) keys.add(m[1]);
+  for (const f of ['src/runtimes/external-embed/runtime.ts', 'src/features/activities/application/core.ts', 'src/features/activities/ui/host.ts', 'src/features/account/ui/backup.ts', 'src/composition/study-area.ts']) for (const m of fs.readFileSync(path.join(ROOT, ...f.split('/')), 'utf8').matchAll(/\b(?:T|tE|t)\('((?:engine\.act\.embed|engine\.xapi)\.[a-zA-Z]+)'/g)) keys.add(m[1]);
   const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'engine', 'en.arb'), 'utf8')), dr = fs.readdirSync(path.join(ROOT, 'i18n', 'engine', 'drafts'));
   const miss = [...keys].filter(k => !en[k] || !en['@' + k]?.description).concat(...dr.map(f => { const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'engine', 'drafts', f), 'utf8')); return [...keys].filter(k => !d[k]).map(k => f + ':' + k); }));
   ok(keys.size >= 14 && !miss.length, `the ${keys.size} P6 host strings (outside-page card, notes, Settings "Ask again", xAPI export) are in en.arb with descriptions and in all ${dr.length} drafts ${miss.slice(0, 3).join(' ')}`);

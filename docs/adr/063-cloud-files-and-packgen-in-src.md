@@ -25,7 +25,8 @@ scripts and typed modules call them by their global names, and the browser suite
   `meta:rowsync`, `meta:convoPulledAt`, `meta:lastSnapshot`), the session key and the IndexedDB stores (`noema-files`,
   `noema-packgen`) in the old form; compare-and-swap, the merged copies with a restore point first, the "in use" lease (the sync
   service's) and the page events `noema:remote` and `noema:pulled` are unchanged.
-- **The old names stay through the bridge.** `NoemaCore.cloud`, `.sourceFiles` and `.packgen` are published as `window.NoemaCloud`,
+- **The old names stay through the bridge** (until no caller is left: since the P3 port `window.NoemaPackGen` has none, and the
+  Roadmap builder calls `NoemaCore.packgen`). `NoemaCore.cloud`, `.sourceFiles` and `.packgen` are published as `window.NoemaCloud`,
   `window.NoemaSrcFiles` and `window.NoemaPackGen` with the old API; their methods reject with NoemaErrors (the English catalog
   text as message, `.network` on a network failure). `NoemaCloud` is a plain writable object, so the suites can stand in for its
   methods and `NoemaSrcFiles` reaches the cloud through it at call time. The generator rejects with the AI's own error, so a stop

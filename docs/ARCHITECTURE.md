@@ -227,8 +227,8 @@ NoemaCore.cloud                         the account's cloud, the same object as 
                                         stand in for its methods)
 NoemaCore.sourceFiles                   👁 the subject's files (src/features/source-files), the same object as
                                         window.NoemaSrcFiles: this device, the account's folder, packages
-NoemaCore.packgen                       the generator of browser-made packs (src/features/packgen), the same object as
-                                        window.NoemaPackGen: generate · forget run the lazy piece build/packgen.js
+NoemaCore.packgen                       the generator of browser-made packs (src/features/packgen): generate · forget
+                                        run the lazy piece build/packgen.js
 NoemaCore.xapi                          the learning record as xAPI 1.0.3 and the course as cmi5 (src/adapters/xapi, ADR 021):
                                         record · course · load run the lazy piece build/xapi.js (the subject menus of
                                         study-area.ts and library-area.ts)
@@ -371,7 +371,6 @@ bridge's UI half and starts the app:
 | `window.Noema` | `src/composition/shell/core.ts` | the profiles, the timed key/value store, the stats, the Gemini key (this device only), the app's IndexedDB, backups and restore points, the auto-backup, the 🔔 news of this device, the start's overlays |
 | `window.NoemaThemes` | `src/composition/shell/themes.ts` over `src/features/shell/domain/characters.ts` | the characters on the tokens: the 5-minute try, free changes for 15 days, then one every 5 days |
 | `window.NoemaArt` | `src/composition/art-door.ts` over `src/ui/art` (the piece `build/art.js`) | the characters' pictures for the older screens: MASCOTS · LANDS · I · svg · mascot · face · land · glyph · item · collection · has (ADR 062) |
-| `window.NoemaImgLib` | `src/composition/images-door.ts` over `src/features/images` (the piece `build/images.js`) | pictures from the web for "Create with Claude": resolvePictureUrl · isWikimediaFile · previewUrl · searchImages · fetchPicture (ADR 062) |
 | `window.NoemaShell` | `src/composition/shell/host.ts`, `src/ui/screens/shell/` | the frame (`noema-shell-frame`), the router over every hash route (`routes.ts`), Today, Progress, Settings, the character gallery, the Me menu, the first-time questions, the profile picker; the toolkit the areas draw their pages with |
 | the areas | `engine/app/library.js`, `community.js`, `roadmaps.js`, `languages.js`, `study.js` | the older screens of each feature: they add their parts to `Noema`, their pages with `NoemaShell.registerPage` (the study area its pages of the open subject with `{ subject: true }`: the frame waits for the subject's engine; its host's frame part is `NoemaShell.studyFrame`), their steps of the start to `Noema.boot` (`openEngine`, `started`, `connectClaude`, `wanted`, `langBoot`, `startLanguage`); what one needs of another goes through `Noema.app` |
 | the Roadmaps and Claude area | `src/composition/roadmaps-area.ts`, `src/composition/claude-ui.ts`, the screens of `src/features/roadmaps/ui` (`claude-guide.ts`, `claude-connect.ts`, `overlay-parts.ts`) | TD-13 B: it replaced `engine/app/roadmaps.js` (deleted). The root installs it (`ui-root.ts`): Knowledge (`#/learn`) and a map (`#/map/<id>`), the classic overlays, ✨ Create with Claude, ❓ Set up Claude and the connector's OAuth consent; `Noema.curricula`, `Noema.curriculumMap`, `Noema.fromSources`, `Noema.claudeGuide`, `Noema.claudeSetupView`, `Noema.app.claudeGuide`, `Noema.app.reviewChanges` and `Noema.boot.connectClaude` keep their API |
@@ -463,7 +462,7 @@ graders `grading.ts`), `application/core.ts` (the registries, the sessions, the 
 text). `src/composition/activities.ts` wires it in the lazy piece `build/study.js`; the study bridge installs it before a subject's
 engine starts and keeps the page names the older engine calls (`ACT`, `interactiveBlock`, `interactiveAsText`, `simWidget`,
 `dropUnrunnable`, `checkRequires`). What it still reads of the engine's own scope is one interface, `EngineScope`
-(`src/composition/activities-scope.ts`). Its sheet `src/features/activities/ui/activities.css`, and the study pages' sheets
+(`src/composition/engine-scope.ts`, the one module of src that reads the engine's scope; ADR 066). Its sheet `src/features/activities/ui/activities.css`, and the study pages' sheets
 `src/features/study/ui/css/visual.css` and `media.css`, are written into `engine/engine.css` at the place of the files they
 replaced (`tools/build.py` `ENGINE_CSS_AT`), so the cascade is the same. A page without the app (the skill's harness) checks
 messages with `NoemaCore.activityProtocol` of `build/harness.js`.
@@ -584,9 +583,9 @@ What every older screen of an open subject shared (formerly `engine/src/05_i18n.
   `ui/help.ts` (ⓘ tips, guides, the setup banner); `src/adapters/browser/tones.ts` (Web Audio) and `math-typeset.ts`
   (KaTeX's auto-render).
 - **Composition**: `src/composition/subject-page.ts`, in the lazy piece `build/study.js`. engine/engine.js opens it first
-  (`NoemaCore.studyUi.openSubject(hooks)`; the hooks hand it `route`, `FULL_COURSE`, `STUDY`, `accountSettings`,
-  `putAccountSettings` and `openAccountMenu` of the rest of engine/src) and declares every name of `ENGINE_SCOPE`, a line
-  tools/build.py writes from that list; the boot that ran in `90_boot.js` is `ENGINE_BOOT` in tools/build.py.
+  (`NoemaCore.studyUi.openSubject()`, which builds its hooks from the subject engine, ADR 066) and declares every name of
+  `ENGINE_SCOPE`, a line tools/build.py writes from that list; the boot that ran in `90_boot.js` is one call,
+  `NoemaCore.studyUi.start()` (`ENGINE_BOOT` in tools/build.py).
 
 **What it publishes, until no caller is left** (the rest of engine/src, `engine/app/study.js` and the browser suites read
 them by name): `t`, `tE`, `uiLang`, `errText`, `nf`, `COURSE`, `SUBJ`, `ACCOUNT`, `TUTOR`, `APP_TITLE`, `CH`, `SEC`, `EX`,

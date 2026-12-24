@@ -26,7 +26,7 @@ plugins. The rest of the older engine still calls the core by its page names (`A
   `NoemaCore.engines`, the content checks, the learning log and the study domain's grade; the study bridge
   (`src/composition/study-ui.ts`) installs it once the piece is in, before a subject's engine starts. A core lives as long as its
   pack. The page names above stay as getters on the page (the phase bridge) until no caller is left.
-- **One interface to the older engine's scope**: `EngineScope` (`src/composition/activities-scope.ts`: the learner's settings and
+- **One interface to the older engine's scope**: `EngineScope` (since ADR 066 in `src/composition/engine-scope.ts`, the one module that reads the engine's scope: the learner's settings and
   their save, a pack picture, the engine's indexes of exercises), filled from the engine's top-level names until the port of the
   engine's core backs it. Nothing else of the engine's scope is read.
 - **The protocol for hosts without the app**: `NoemaCore.activityProtocol` of `build/harness.js` (the skill's

@@ -1,6 +1,6 @@
 /**
  * The picture finder wired to the web (docs/VISUAL.md §6, docs/adr/062), for the three places that use it: the browser app
- * (window.NoemaImgLib: engine/claude.js, "Create with Claude"), the picture service /api/img + /api/imgsearch
+ * (src/composition/images-door.ts: "Create with Claude"), the picture service /api/img + /api/imgsearch
  * (cloud/img/proxy.mjs) and the Claude connector (noema_image_search, noema_image_fetch: src/composition/connector.ts).
  *
  * The web is the platform's fetch, or globalThis.NOEMA_IMG_FETCH when a test scripts the web (tests/connector.js,

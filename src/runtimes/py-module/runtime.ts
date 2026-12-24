@@ -6,7 +6,7 @@
    on Python's scalar outputs exactly as on an engine's, and noema.result() still reports ('reported').
    The learner sees one quiet line above the controls: the first-use download (sizes from the manifest), the network an extra package
    needs (requiresNetwork), the loading progress; offline without the files → the fallback with what to do. The runtime's `py` is the
-   service Settings › Data and sync uses ("Prepare Python for offline", engine/src/70_account.js). */
+   service Settings › Data and sync uses ("Prepare Python for offline", src/features/account/ui/device.ts). */
 import type { ActivityRuntime, FailText, RuntimeHost, RuntimeModule, RuntimePort, SimView } from '../types.ts';
 import { createPyService, type Progress, type PyService, type RunnerPort } from './runner.ts';
 

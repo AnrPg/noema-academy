@@ -8,7 +8,7 @@
  *
  * window.NoemaLLM and window.NoemaClaude are these two objects, with the API engine/llm.js and engine/claude.js had, for
  * the older scripts that still call them (engine/cur*.js, sourceplan.js, packgen.js, engine/app/*.js, engine/lang/*,
- * engine/src/70_account.js) and the Roadmap screens' data port. They speak the old code's language: exceptions instead of
+ * src/features/account) and the Roadmap screens' data port. They speak the old code's language: exceptions instead of
  * Results. The pack builder's code (its prompts, the agent, the pictures) is the lazy piece build/pack-builder.js
  * (src/composition/pack-builder.ts), run the first time a job is made, run or listed.
  */

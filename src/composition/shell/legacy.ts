@@ -19,7 +19,7 @@ export interface SubjectMeta {
   readonly meta?: { readonly chapters?: readonly { id?: string; num?: number; sections?: number | readonly unknown[] }[] };
   readonly counts?: { readonly exercises?: number };
 }
-/** the open subject's engine (engine/src/40_views.js attachEngine) */
+/** the open subject's engine (src/composition/subject-engine.ts attachEngine) */
 export interface EngineApi {
   route(): void;
   openTutor?(): void;
@@ -138,8 +138,6 @@ export interface LegacyWindow {
   NoemaReact?: { big(k: string, text?: string): unknown; dayStart(acc: string): void };
   NoemaLang?: { SUPPORTED_NATIVES?: readonly string[] };
   NoemaLangUI?: { titleOf?(id: string): string };
-  S?: { settings?: Record<string, unknown> };
-  flushSave?(): void;
   showDirectoryPicker?(o: unknown): Promise<unknown>;
 }
 

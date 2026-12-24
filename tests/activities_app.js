@@ -377,8 +377,8 @@ async function embedApp(p, ctx, E) {
   ok(await until(() => p.evaluate(() => !!document.querySelector('main iframe.act-embed-frame') && !document.querySelector('main .act-embed-card'))), 'next time it opens without the card');
 
   console.log('— external-embed@1: Settings › Data — "Ask again"');
-  // the page Settings › Data renders (ENGINE.accView('backup'): the same view in the frame and on the classic screens)
-  await p.evaluate(async () => { const m = document.querySelector('main'); m.innerHTML = ''; const b = document.createElement('div'); b.className = 'accbody'; m.append(b); await ACC_VIEWS.backup(b, () => { }); });
+  // the page Settings › Data renders (NoemaCore.accountUi.view('backup'): the view the frame's Me › Data and sync shows)
+  await p.evaluate(async () => { const m = document.querySelector('main'); m.innerHTML = ''; const b = document.createElement('div'); b.className = 'accbody'; m.append(b); await NoemaCore.accountUi.view('backup', b, { close: () => { }, tutor: NoemaCore.studyUi.currentTutor() }); for (let i = 0; i < 60 && !b.querySelector('details.accsec'); i++) await new Promise(r => setTimeout(r, 50)); });
   ok(await until(() => p.evaluate(() => !!document.querySelector('[data-embed-consent]'))), 'Settings › Data shows one quiet line for the outside activities');
   const row = await p.evaluate(() => { const r = document.querySelector('[data-embed-consent]'); return { text: r.textContent, tip: !!r.querySelector('.tip, [title], button[aria-label]'), btns: r.querySelectorAll('button').length }; });
   ok(/PhET/.test(row.text) && /Ask again/.test(row.text) && row.btns >= 1, 'the line names PhET, has its ⓘ and "Ask again" ' + JSON.stringify(row));
@@ -386,7 +386,7 @@ async function embedApp(p, ctx, E) {
   ok(await p.evaluate(() => !document.querySelector('[data-embed-consent]') && Object.keys(S.settings.embedOk || {}).length === 0 && !S.settings.embedOk?.phet), '"Ask again" forgets the choice, and the line goes away');
   await mountBlk(); await startIfParked(p, 'main .act');
   ok(await until(() => p.evaluate(() => !!document.querySelector('main .act-embed-card'))), 'the card asks again');
-  await p.evaluate(async () => { const m = document.querySelector('main'); m.innerHTML = ''; const b = document.createElement('div'); m.append(b); await ACC_VIEWS.backup(b, () => { }); });
+  await p.evaluate(async () => { const m = document.querySelector('main'); m.innerHTML = ''; const b = document.createElement('div'); m.append(b); await NoemaCore.accountUi.view('backup', b, { close: () => { }, tutor: NoemaCore.studyUi.currentTutor() }); for (let i = 0; i < 60 && !b.querySelector('details.accsec'); i++) await new Promise(r => setTimeout(r, 50)); });
   ok(await p.evaluate(() => !document.querySelector('[data-embed-consent]')), 'with nothing to forget, Settings shows no line at all (quiet)');
 
   console.log('— external-embed@1: a card holds no live slot');
@@ -946,7 +946,7 @@ async function python(name) {
     ok(el && elOk(elS), 'the shell\'s Data and sync page has the section, in Greek: ' + JSON.stringify(elS));
     await p.evaluate(() => { window.__pyLines = []; new MutationObserver(() => { for (const l of document.querySelectorAll('.act-pyline')) { const x = l.textContent; if (x && window.__pyLines[window.__pyLines.length - 1] !== x) window.__pyLines.push(x); } }).observe(document.body, { childList: true, subtree: true, characterData: true }); });
     await p.evaluate(() => { location.hash = '#/s/ch01-s01'; }); await wait(600);
-    if (await p.evaluate(() => { const b = [...document.querySelectorAll('main button')].find(x => x.textContent.trim() === SL('showAll')); b?.click(); return !!b; })) await wait(300);   // the section in steps: "show all" (in Greek)
+    if (await p.evaluate(() => { const b = [...document.querySelectorAll('main button')].find(x => x.textContent.trim() === NoemaShell.L('showAll')); b?.click(); return !!b; })) await wait(300);   // the section in steps: "show all" (in Greek)
     await p.locator(SEL).first().scrollIntoViewIfNeeded(); await startIfParked(p, SEL);
     ok(await until(() => p.evaluate(() => window.__pyLines.some(x => /κατεβάζει περίπου \d+\s*MB μία φορά/.test(x))), 15000), 'the first-use note in Greek ' + await p.evaluate(() => window.__pyLines.join(' | ')));
     await ctx3.close(); await ctx.close();

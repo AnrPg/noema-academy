@@ -33,6 +33,7 @@ import {
   type World,
 } from '../../features/shell/domain/characters.ts';
 import { P, jsonOf, type DeviceKv } from './kv.ts';
+import { engineSettings } from '../engine-scope.ts';
 
 export type Settings = Record<string, unknown>;
 
@@ -108,8 +109,8 @@ export function createThemes(host: ThemesHost) {
       Object.entries({ ...(jsonOf<Settings | null>(host.kv, k, {}) || {}), ...patch }).filter(([x]) => !gone.has(x)),
     );
     host.write(k, JSON.stringify(s));
-    const live = (globalThis as { S?: { settings?: Settings } }).S; // the open engine's copy of the settings
-    if (live?.settings) Object.assign(live.settings, patch);
+    const live = engineSettings(); // the open subject's copy of the settings
+    if (live) Object.assign(live.settings, patch);
   }
   function apply(m: CharacterId = current()): CharacterId {
     const root = host.root;

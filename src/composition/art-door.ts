@@ -4,8 +4,8 @@
  * small: the page starts loading it as soon as build/ui.js runs, and the app's start waits for it before the frame draws its
  * first face (ui-root.ts). Until then every picture is empty.
  *
- *   window.NoemaArt — the older screens' door, the same API as before (engine/app/study.js, src/features/shell's reactions, engine/src/40_views.js
- *   and 70_account.js, engine/lang/85_prod.js, src/composition/roadmaps-ui.ts): MASCOTS · LANDS · I · svg · mascot · face · land ·
+ *   window.NoemaArt — the older screens' door, the same API as before (engine/app/study.js, src/features/shell's reactions, src/composition/subject-engine.ts
+ *   and src/features/account, engine/lang/85_prod.js, src/composition/roadmaps-ui.ts): MASCOTS · LANDS · I · svg · mascot · face · land ·
  *   glyph · item · collection · has
  */
 import type { Art } from '../ui/art/types.ts';

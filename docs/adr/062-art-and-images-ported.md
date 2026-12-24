@@ -37,5 +37,8 @@ also pasted in front of the picture service (`cloud/img/proxy.mjs`) and loaded a
 - Two more lazy pieces (`build/art.js` 192 KB budget, `build/images.js` 32 KB); the one-file bundle inlines them like the others.
 - `window.NoemaImgLib` in the browser now has the functions the app uses (resolvePictureUrl, isWikimediaFile, previewUrl,
   searchImages, fetchPicture); pageImage and imageSize are for the server and the connector.
+- Since the P3 and P1 ports (2026-12-24) the connector runs no engine file at all (`src/connector/engine/sources.ts` is gone),
+  and `window.NoemaImgLib` has no caller left: the pack builder gets the same object from the browser root
+  (`src/composition/browser.ts` over `images-door.ts`), and the global is deleted.
 - The JavaScript checks of `tests/imglib.js` moved to unit tests (`src/features/images/**.test.ts`); the suite keeps the Python
   scripts' checks.

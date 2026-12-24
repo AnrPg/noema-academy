@@ -58,7 +58,7 @@
       'rx.timer': 'Last seconds!', 'rx.timerwin': 'A clean score!', 'rx.boss': 'The boss is coming. You have 3 lives!', 'rx.bosswin': 'You beat the boss!', 'rx.chapter': 'End of the chapter!|Chapter done!',
       'rx.node': 'A new step is open!', 'rx.treasure': 'You found the treasure!', 'rx.gym': 'Not a single mistake left!', 'rx.streak': '{n} days in a row!', 'rx.goal': 'High five! The day’s goal is done.',
       'rx.level': 'A new level! A new place of your world.', 'rx.medal': 'A new treasure!', 'rx.perfect': 'All right. Perfect!', 'rx.back': 'I was waiting for you!', 'rx.rest': 'Forty minutes! A break?', 'rx.hello': 'Hi! Shall we start?', 'rx.signText': 'Together!',
-      // subject · chapter · section pages (engine/src/40_views.js)
+      // subject · chapter · section pages (src/composition/subject-engine.ts)
       stationOf: 'A step of “{title}”', stationDone: 'Step mastered: the next ones are open on the Roadmap.', stationMastered: 'Step mastered', stationMastery: 'To master it: read every section ({r}% read) and solve {p}% of the exercises ({e}% solved).',
       searchSubject: 'Search this subject', sources: 'Sources', sourcesSub: 'The files this subject was made from', focusStop: 'Stop the focus sprint', otherStation: 'Make it another step',
       notYours: 'Only the subjects you made yourself can be shared.', resetProgress: 'Reset my progress in “{title}”', searchConcept: 'Find a concept', chView: 'How to show the chapters',
@@ -168,7 +168,7 @@
       'rx.timer': 'Τελευταία δευτερόλεπτα!', 'rx.timerwin': 'Καθαρό σκορ!', 'rx.boss': 'Ο Boss έρχεται. Έχεις 3 ζωές!', 'rx.bosswin': 'Νίκησες τον Boss!', 'rx.chapter': 'Τέλος κεφαλαίου!|Το κεφάλαιο έκλεισε!',
       'rx.node': 'Νέος σταθμός ανοίγει!', 'rx.treasure': 'Βρήκες τον θησαυρό!', 'rx.gym': 'Δεν έμεινε ούτε ένα λάθος!', 'rx.streak': '{n} μέρες σερί!', 'rx.goal': 'Κόλλα πέντε! Ο στόχος της μέρας έπεσε.',
       'rx.level': 'Νέο επίπεδο! Νέος τόπος στον κόσμο σου.', 'rx.medal': 'Νέος θησαυρός!', 'rx.perfect': 'Όλα σωστά. Τέλειο!', 'rx.back': 'Σε περίμενα!', 'rx.rest': 'Σαράντα λεπτά! Ένα διάλειμμα;', 'rx.hello': 'Γεια! Πάμε να ξεκινήσουμε;', 'rx.signText': 'Μαζί!',
-      // subject · chapter · section pages (engine/src/40_views.js)
+      // subject · chapter · section pages (src/composition/subject-engine.ts)
       stationOf: 'Σταθμός του «{title}»', stationDone: 'Τον πέρασες: οι επόμενοι σταθμοί άνοιξαν στον χάρτη.', stationMastered: 'Ο σταθμός κατακτήθηκε', stationMastery: 'Για να τον περάσεις: διάβασε όλες τις ενότητες ({r}% διαβασμένο) και λύσε το {p}% των ασκήσεων ({e}% λυμένο).',
       searchSubject: 'Αναζήτηση στο θέμα', sources: 'Πηγές', sourcesSub: 'Τα αρχεία από τα οποία φτιάχτηκε το θέμα', focusStop: 'Σταμάτα τη συγκέντρωση', otherStation: 'Κάν’ το άλλον σταθμό',
       notYours: 'Μοιράζεσαι μόνο τα θέματα που έφτιαξες εσύ.', resetProgress: 'Μηδένισε την πρόοδό μου στο «{title}»', searchConcept: 'Βρες μια έννοια', chView: 'Πώς φαίνονται τα κεφάλαια',
@@ -278,7 +278,7 @@
       'rx.timer': 'Последние секунды!', 'rx.timerwin': 'Чистый счёт!', 'rx.boss': 'Босс идёт. У тебя 3 жизни!', 'rx.bosswin': 'Ты победил босса!', 'rx.chapter': 'Конец главы!|Глава пройдена!',
       'rx.node': 'Открыт новый этап!', 'rx.treasure': 'Сокровище найдено!', 'rx.gym': 'Не осталось ни одной ошибки!', 'rx.streak': 'Дней подряд: {n}!', 'rx.goal': 'Дай пять! Цель дня выполнена.',
       'rx.level': 'Новый уровень! Новое место в твоём мире.', 'rx.medal': 'Новое сокровище!', 'rx.perfect': 'Всё верно. Отлично!', 'rx.back': 'Я тебя ждал!', 'rx.rest': 'Сорок минут! Перерыв?', 'rx.hello': 'Привет! Начнём?', 'rx.signText': 'Вместе!',
-      // subject · chapter · section pages (engine/src/40_views.js)
+      // subject · chapter · section pages (src/composition/subject-engine.ts)
       stationOf: 'Этап карты «{title}»', stationDone: 'Этап пройден: следующие уже открыты на карте.', stationMastered: 'Шаг освоен', stationMastery: 'Чтобы пройти его: прочитай все разделы (прочитано {r}%) и реши {p}% упражнений (решено {e}%).',
       searchSubject: 'Поиск по предмету', sources: 'Источники', sourcesSub: 'Файлы, из которых сделан предмет', focusStop: 'Остановить фокус', otherStation: 'Сделать другим этапом',
       notYours: 'Поделиться можно только своими предметами.', resetProgress: 'Сбросить мой прогресс в «{title}»', searchConcept: 'Найти понятие', chView: 'Как показывать главы', viewList: 'Список',
@@ -388,7 +388,7 @@
       'rx.timer': `Dernières secondes${NN}!`, 'rx.timerwin': `Un score parfait${NN}!`, 'rx.boss': `Le boss arrive. Tu as 3 vies${NN}!`, 'rx.bosswin': `Tu as battu le boss${NN}!`, 'rx.chapter': `Fin du chapitre${NN}!|Chapitre terminé${NN}!`,
       'rx.node': `Une nouvelle étape s’ouvre${NN}!`, 'rx.treasure': `Tu as trouvé le trésor${NN}!`, 'rx.gym': `Plus une seule erreur${NN}!`, 'rx.streak': `{n} jours d’affilée${NN}!`, 'rx.goal': `Tope là${NN}! L’objectif du jour est atteint.`,
       'rx.level': `Nouveau niveau${NN}! Un nouveau lieu de ton monde.`, 'rx.medal': `Un nouveau trésor${NN}!`, 'rx.perfect': `Tout juste. Parfait${NN}!`, 'rx.back': `Je t’attendais${NN}!`, 'rx.rest': `Quarante minutes${NN}! Une pause${NN}?`, 'rx.hello': `Salut${NN}! On commence${NN}?`, 'rx.signText': `Ensemble${NN}!`,
-      // subject · chapter · section pages (engine/src/40_views.js)
+      // subject · chapter · section pages (src/composition/subject-engine.ts)
       stationOf: `Une étape de «${NB}{title}${NB}»`, stationDone: 'Étape maîtrisée : les suivantes sont ouvertes sur le parcours.', stationMastered: 'Étape maîtrisée', stationMastery: `Pour la maîtriser : lis toutes les sections ({r}${NB}% lu) et résous {p}${NB}% des exercices ({e}${NB}% résolu).`,
       searchSubject: 'Chercher dans la matière', sources: 'Sources', sourcesSub: 'Les fichiers d’où vient cette matière', focusStop: 'Arrêter la concentration', otherStation: 'En faire une autre étape',
       notYours: 'On ne peut partager que les matières qu’on a créées.', resetProgress: `Remettre à zéro mes progrès dans «${NB}{title}${NB}»`, searchConcept: 'Trouver une notion',

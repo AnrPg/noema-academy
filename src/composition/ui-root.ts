@@ -49,6 +49,7 @@ import { legacyRoadmapsData } from './roadmaps-ui.ts';
 import { installRoadmapsArea, type RoadmapsPublished } from './roadmaps-area.ts';
 import { artDoor } from './art-door.ts';
 import type { Art } from '../ui/art/types.ts';
+import { engineSettings } from './engine-scope.ts';
 import { runtimeLocales, type I18nRuntimeLocales } from './ui-kit-root.ts';
 import { defineLibraryUi, installLibrary, type LibraryNoema } from './library-area.ts';
 import { defineCommunityArea, installCommunity } from './community-area.ts';
@@ -684,11 +685,11 @@ export function createApp(win: Window = window): App {
   };
   /** account settings (a:settings, synced), and the open subject's copy (S.settings) kept in step */
   const putS = (patch: Record<string, unknown>): void => {
-    const live = W().S;
-    if (live?.settings) {
+    const live = engineSettings(); // the open subject's copy of the settings (engine scope)
+    if (live) {
       Object.assign(live.settings, patch);
       try {
-        W().flushSave?.();
+        live.flushSave();
       } catch (e) {
         core.errors.report(e, { where: 'shell.settings.save', severity: 'error' });
       }
@@ -771,7 +772,7 @@ export function createApp(win: Window = window): App {
       setGame: g => {
         themes.putSettings({ game: g });
       },
-      settings: () => ({ ...settings(), ...(W().S?.settings ?? {}) }),
+      settings: () => ({ ...settings(), ...(engineSettings()?.settings ?? {}) }),
       put: putS,
       locales: () => {
         const rt = I();

@@ -4,8 +4,8 @@
  * else the copy fallback), the conversation store (NoemaCore.conversations) and the I18n port — the drawer's screens
  * (src/features/tutor/ui), and the two ports the study area sees (TutorPort, AiPort: src/features/study/ui/parts.ts).
  *
- *   NoemaCore.studyUi.tutor(pageHost) → { session, jobs, port, ai, md, gemini, chatLangs, chatLangIs, resumeAsked, … }
- *       the engine page (engine/src/40_views.js tutorHost()) hands in the open subject: its course, persona, settings
+ *   mountTutor(pageHost, i18n), run by the subject's start (NoemaCore.studyUi.start()) → { session, jobs, port, ai, md, gemini, chatLangs, chatLangIs, resumeAsked, … }
+ *       the engine page (src/composition/subject-engine.ts tutorHost()) hands in the open subject: its course, persona, settings
  *   NoemaTutor.current()   the mounted tutor (src/composition/ui.ts; the browser suites look in through it)
  */
 import { chatRule, fieldsRule, replyLanguage } from '../features/ai/domain/reply-language.ts';
@@ -36,7 +36,7 @@ export interface TutorSettings {
   models?: string[];
   chatLang?: string;
 }
-/** What the engine page hands in (engine/src/40_views.js tutorHost()). */
+/** What the engine page hands in (src/composition/subject-engine.ts tutorHost()). */
 export interface TutorPageHost {
   readonly account: { readonly id: string; readonly name: string; readonly kind: string };
   subject(): {

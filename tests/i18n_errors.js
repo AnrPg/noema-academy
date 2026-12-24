@@ -133,7 +133,7 @@ function contract(w, e, what, enParams) {
   ai = () => new Response('', { status: 500 }); contract(w3, await catch_(CL.models('k')), 'an empty failure (NoemaClaude.models)');
   ai = () => new TypeError('Failed to fetch'); contract(w3, await catch_(CL.models('k')), 'Claude unreachable (NoemaClaude.models)');
   ai = () => new Response('the picture host answered 404', { status: 502, headers: { 'x-error-code': 'img.upstream', 'x-error-params': encodeURIComponent('{"status":404}') } });
-  w3.NOEMA_CONFIG.siteUrl = 'https://noema-academy.com'; w3.NoemaImgLib = null;
+  w3.NOEMA_CONFIG.siteUrl = 'https://noema-academy.com';
   e = await catch_(CL.webImage('https://pics.example.org/a.png')); contract(w3, e, 'a picture through an older /api/img (plain text + headers)', { detail: 'the picture host answered 404' });
   ok(e.message === 'Could not download the picture: the picture host answered 404' && /404/.test(e.params.detail) && /[а-я]/.test(e.params.detail), 'the inner reason is kept in English for Claude and translated for the learner: ' + w3.NoemaI18n.err(e));
   ai = () => J(415, { error: { code: 'img.no_main_picture', params: {}, message: 'this page has no main picture — give the image file url' } });

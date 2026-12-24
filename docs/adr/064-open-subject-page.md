@@ -22,6 +22,8 @@ by other helpers, so the names must keep working, with the same behaviour, until
   engine.js, one call `NoemaCore.studyUi.openSubject(hooks)` and one `const { …ENGINE_SCOPE } = …` declaration from that
   list, and at its end the boot (`ENGINE_BOOT`). The hooks are closures over what the rest of engine/src still provides
   (`route`, `FULL_COURSE`, `STUDY`, `accountSettings`, `putAccountSettings`, `openAccountMenu`), read when called.
+  Since ADR 066 the call takes no hooks (`openSubject()` builds them from the subject engine of `src/features/subject`) and
+  the boot is one call, `NoemaCore.studyUi.start()`.
 - TypeScript code never reads those names as globals: a composition module asks `NoemaCore.studyUi.subject()` (the
   `SubjectScope`, null while no subject is open) and hands its feature a port.
 - A name leaves `ENGINE_SCOPE` when grep finds no caller in engine/ and tests/; when engine/src is empty, the scope line,

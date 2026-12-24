@@ -60,10 +60,14 @@ import { conversationsBridge } from './conversations.ts';
 import { AUTHORING_PIECE, AUTHORING_PIECE_KEY, authoringBridge, type AuthoringSpec } from './authoring-door.ts';
 import { XAPI_PIECE, XAPI_PIECE_KEY, xapiBridge } from './xapi-door.ts';
 import type { XapiPiece, XapiPieceDeps } from './xapi-root.ts';
+import { ACCOUNT_PIECE, ACCOUNT_PIECE_KEY, accountBridge } from './account-door.ts';
+import type { AccountPiece } from './account-root.ts';
 import type { ViewerPiece } from './viewer-root.ts';
 import { randomId, registerSync, syncBridge } from './sync.ts';
 import { cloudBridge } from './cloud.ts';
 import { sourceFilesBridge } from './source-files.ts';
+import { pageImageLibrary } from './images-door.ts';
+import type { PictureHit } from '../ports/web-pictures.ts';
 import { PACKGEN_PIECE, PACKGEN_PIECE_KEY, packgenBridge, type PackGenFactory } from './packgen-door.ts';
 import {
   AI,
@@ -128,7 +132,7 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   cloudBridge,
   // 👁 the subject's files on this device, in the account and in packages: NoemaCore.sourceFiles is window.NoemaSrcFiles
   sourceFilesBridge,
-  // the generator of browser-made packs (Gemini) for a Roadmap step: NoemaCore.packgen is window.NoemaPackGen; its code is
+  // the generator of browser-made packs (Gemini) for a Roadmap step: NoemaCore.packgen; its code is
   // build/packgen.js, loaded the first time (src/composition/packgen-door.ts)
   packgenBridge,
   // the Roadmaps domain (graph, tasks, claims, inbox, levels, restructuring), the Roadmap builder (NoemaCore.roadmaps.curriculum,
@@ -152,6 +156,9 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   aiBridge,
   // the learning record as xAPI 1.0.3 and the course as a cmi5 package (src/adapters/xapi, ADR 021; its code in build/xapi.js)
   xapiBridge,
+  // the account pages (Me › Profile, AI, Data and sync, Help: src/features/account), drawn for the open subject's engine;
+  // their code in build/account.js
+  accountBridge,
   // the content checks (src/features/content): the pack, chapter, quality, translation, bridge and activity rules — the
   // generator (NoemaCore.packgen), the library, the activity runtimes and the author. Their code comes with the contracts'
   // validators (build/contracts.js, src/features/content/application/lazy.ts): every caller runs after
@@ -281,15 +288,21 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   c.register(PACK_BUILDER_PIECE, r => {
     const load = pieceLoader<{ packBuilderPiece(p: PackBuilderPage): PackBuilderPiece }>(script, 'pack-builder', PACK_BUILDER_PIECE_KEY);
     let made: Promise<PackBuilderPiece> | null = null;
-    const g = globalThis as {
-      NoemaImgLib?: ReturnType<PackBuilderPage['imgLib']>;
-      NoemaSrcFiles?: ReturnType<PackBuilderPage['srcFiles']>;
+    const g = globalThis as { NoemaSrcFiles?: ReturnType<PackBuilderPage['srcFiles']> };
+    // pictures from the web: the link helpers here, the search the lazy piece build/images.js (src/composition/images-door.ts)
+    const images = pageImageLibrary(script);
+    const imgLib: ReturnType<PackBuilderPage['imgLib']> = {
+      resolvePictureUrl: url => images.resolvePictureUrl(url),
+      searchImages: async (q, o) => {
+        const r = await images.searchImages(q, o);
+        // the hits as the pack builder's port names them (no empty fields)
+        const hits = r.results.map(h => Object.fromEntries(Object.entries(h).filter(([, v]) => v != null)) as unknown as PictureHit);
+        return { results: hits, errors: r.errors };
+      },
     };
     return () =>
       (made ??= load()
-        .then(m =>
-          m.packBuilderPiece({ ...packBuilderNeeds(r), fetch: fetchOf(), imgLib: () => g.NoemaImgLib, srcFiles: () => g.NoemaSrcFiles }),
-        )
+        .then(m => m.packBuilderPiece({ ...packBuilderNeeds(r), fetch: fetchOf(), imgLib: () => imgLib, srcFiles: () => g.NoemaSrcFiles }))
         .catch((e: unknown) => {
           made = null; // tried again next time
           throw e;
@@ -300,6 +313,8 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   c.register(PACKGEN_PIECE, () => pieceLoader<PackGenFactory>(script, 'packgen', PACKGEN_PIECE_KEY));
   // the learning record as xAPI and the course as cmi5 (src/adapters/xapi): build/xapi.js, loaded after the page or on first use
   c.register(XAPI_PIECE, () => pieceLoader<(d: XapiPieceDeps) => XapiPiece>(script, 'xapi', XAPI_PIECE_KEY));
+  // the account pages (src/features/account): build/account.js, on build/ui.js's Lit, loaded the first time one opens
+  c.register(ACCOUNT_PIECE, () => pieceLoader<AccountPiece>(script, 'account', ACCOUNT_PIECE_KEY));
   c.register(LEARNER_PIECE, () => pieceLoader<LearnerPiece>(script, 'learner', LEARNER_PIECE_KEY));
   // 📥 importing a map and 📚 From your sources: build/roadmap-services.js, loaded the first time one is used (NoemaCore.roadmaps)
   // (built on build/app.js's kernel and Roadmaps domain, src/composition/app-shared.ts: one NoemaError class, review L2-8)
@@ -419,7 +434,6 @@ export const GLOBAL_ALIASES: readonly (readonly [global: string, path: readonly 
   ['NoemaSourcePlan', ['roadmaps', 'sourcePlan']],
   ['NoemaCloud', ['cloud']], // the account's cloud (src/composition/cloud.ts)
   ['NoemaSrcFiles', ['sourceFiles']], // the subject's files (src/features/source-files)
-  ['NoemaPackGen', ['packgen']], // the generator of browser-made packs (build/packgen.js)
 ];
 function publishAliases(page: object, core: NoemaCoreBridge): void {
   for (const [name, path] of GLOBAL_ALIASES) {

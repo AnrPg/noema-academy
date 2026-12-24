@@ -1,6 +1,6 @@
 /**
  * The entry of build/images.js (tools/esbuild.mjs, kind "lazy"): the picture finder wired to the page's fetch
- * (src/composition/images.ts), for window.NoemaImgLib's search (src/composition/images-door.ts). The only module with a
+ * (src/composition/images.ts), for the browser app's search (src/composition/images-door.ts). The only module with a
  * side effect on import.
  */
 import { imageLibrary } from './images.ts';

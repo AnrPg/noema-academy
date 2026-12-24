@@ -3,11 +3,11 @@
  * Noema.subject, Noema.account), the shell's key-value store and Gemini key (window.Noema), the catalogs' runtime
  * (window.NoemaI18n), the character (window.NoemaThemes) and the cloud's results inbox (window.NoemaCloud). It runs in the
  * lazy piece build/study.js, which the page loads before it opens a subject; engine/engine.js asks for it first thing
- * (`NoemaCore.studyUi.openSubject(hooks)`, src/composition/study-ui.ts) and reads every name of ENGINE_SCOPE by name
+ * (`NoemaCore.studyUi.openSubject()`, src/composition/study-ui.ts, which hands it the subject engine's hooks) and reads every name of ENGINE_SCOPE by name
  * (tools/build.py writes that line at the head of engine.js from the list below).
  *
- * What a TypeScript module needs of the open subject it asks the bridge for, never a global: `NoemaCore.studyUi.subject()`
- * → the SubjectScope below (null while no subject is open), e.g. `subject()?.flushSave()`.
+ * What a TypeScript module needs of the open subject it asks src/composition/engine-scope.ts for (the one module that reads
+ * `NoemaCore.studyUi.subject()` → the SubjectScope below, null while no subject is open), e.g. `openSubject()?.flushSave()`.
  */
 import { dayOf } from '../kernel/day.ts';
 import type { Clock } from '../ports/clock.ts';

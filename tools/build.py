@@ -446,10 +446,11 @@ def write_service_worker(out):
 # (src/composition/connector.ts) and build/noema-tools.cjs (the Python tools' content checks) runs it.
 ENGINES_LICENSES = ('src/engines/map/vendor/LICENSE-geographiclib-geodesic.txt', 'src/engines/map/vendor/LICENSE-world-atlas')   # map@1's vendored code, inside the bundles
 
-# The open subject's page is TypeScript now (src/features/subject, composed in src/composition/subject-page.ts, in the lazy
-# piece build/study.js that the page loads before it opens a subject). engine.js starts by opening it and declares every
-# name of its ENGINE_SCOPE (the list in that file), so the rest of engine/src and engine/app/study.js read them as before;
-# the hooks hand the page what the rest of engine/src still provides. ENGINE_BOOT is the start once every file has run.
+# The open subject is TypeScript now (src/features/subject, composed in src/composition/subject-page.ts with the subject engine
+# src/composition/subject-engine.ts and the activities src/composition/activities.ts, all in the lazy piece build/study.js that
+# the page loads before it opens a subject). engine.js opens the subject's page and declares every name of its ENGINE_SCOPE
+# (the list in that file), so engine/app/study.js and the suites read them as before; ENGINE_BOOT then starts the subject
+# (NoemaCore.studyUi.start(), src/composition/study-ui.ts: the one boot).
 SUBJECT_PAGE_TS = os.path.join(ROOT, 'src', 'composition', 'subject-page.ts')
 def engine_scope_head():
     src = open(SUBJECT_PAGE_TS, encoding='utf-8').read()
@@ -457,18 +458,10 @@ def engine_scope_head():
     if not m: sys.exit('build: ENGINE_SCOPE not found in src/composition/subject-page.ts')
     names = re.findall(r"'([A-Za-z_$][\w$]*)'", m.group(1))
     return ('\n/* ---- the open subject\'s page (src/composition/subject-page.ts: ENGINE_SCOPE) ---- */\n'
-            'const NOEMA_SUBJECT = NoemaCore.studyUi.openSubject({ route: () => route(), fullCourse: () => FULL_COURSE, study: () => STUDY,\n'
-            '  accountSettings: () => accountSettings(), putAccountSettings: p => putAccountSettings(p), openAccountMenu: tab => openAccountMenu(tab) });\n'
-            'const { ' + ', '.join(names) + ' } = NOEMA_SUBJECT;\n')
+            'const { ' + ', '.join(names) + ' } = NoemaCore.studyUi.openSubject();\n')
 ENGINE_BOOT = '''
-/* ---- boot (runs after every file is loaded; the loader has set Noema.subject / COURSE) ---- */
-dropUnrunnable();   // exercises this app cannot run (a newer type, an activity whose runtime is off) leave the indexes (src/composition/activities.ts)
-checkRequires();
-TUTOR_UI = NoemaCore.studyUi.tutor(tutorHost());   // the tutor (src/composition/tutor.ts): the study area gets its two ports
-STUDY = Noema.app.study.mount();   // the subject's pages (engine/app/study.js, src/features/study/ui): its course follows the source filter
-boot();
-wireSyncDot();
-NOEMA_SUBJECT.started();   // the math of a subject with features.math is typeset from now on
+/* ---- the subject's start (src/composition/study-ui.ts start(): the tutor, the study area, the drawer and the frame) ---- */
+NoemaCore.studyUi.start();
 '''
 LIB_DOCS = sorted(os.path.basename(f) for f in glob.glob(os.path.join(ROOT, 'docs', 'library', '*.md')))   # the chapters of the engine library (skill references/library/, the connector's guide part "interactive")
 # py-module@1 (docs/INTERACTIVE_PYTHON.md §Deployment): the site's one service worker (/sw.js) keeps the Python files; the

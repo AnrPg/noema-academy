@@ -74,3 +74,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [063](063-cloud-files-and-packgen-in-src.md) | The account's cloud, the subject's files and the browser's pack generator in typed code | accepted |
 | [064](064-open-subject-page.md) | The open subject's page in TypeScript, reached by the older engine through one declared scope | accepted |
 | [065](065-activity-core-in-src.md) | The activity core in src: a feature with ports, the page's names kept through the bridge, its sheets at their old place | accepted |
+| [066](066-subject-engine-and-account-pages.md) | The open subject's engine names from TypeScript, and the account pages as a lazy piece | accepted |

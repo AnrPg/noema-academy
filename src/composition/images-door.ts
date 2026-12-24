@@ -1,10 +1,10 @@
 /**
- * window.NoemaImgLib in the browser app (the pack builder, src/features/pack-builder: "Create with Claude" resolves Wikimedia links and, without the
- * site's /api/imgsearch, searches the open collections itself). The link helpers are here, in build/ui.js; the search and
+ * The picture finder in the browser app, for the pack builder (src/features/pack-builder, made by src/composition/browser.ts: "Create with Claude" resolves Wikimedia links and, without the
+ * site's /api/imgsearch, searches the open collections itself). The link helpers are here, in build/app.js; the search and
  * the fetcher are the lazy piece build/images.js (src/composition/images-piece.ts), loaded at the first search
  * (docs/adr/062).
  *
- *   window.NoemaImgLib — resolvePictureUrl · isWikimediaFile · previewUrl · searchImages (async) · fetchPicture (async, a Result)
+ *   pageImageLibrary(script) — resolvePictureUrl · isWikimediaFile · previewUrl · searchImages (async) · fetchPicture (async, a Result)
  */
 import type { AsyncResult } from '../kernel/result.ts';
 import type { FetchPictureOptions, Picture, SearchOptions, SearchResult } from '../features/images/application/index.ts';
