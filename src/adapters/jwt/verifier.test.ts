@@ -121,6 +121,33 @@ test('RS256 and the HS256 secret; HS256 is refused when no secret is configured'
   assert.ok(!(await v.verify(await sign('HS256', hk, claims()))).ok, 'no secret, no HS256');
 });
 
+test('S1-03: Supabase’s service_role key (no sub, iss "supabase", no aud) is a service; its shape with another role is not', async () => {
+  const secret = 'super-secret-jwt-token-with-at-least-32-characters';
+  const hk = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const hs = jwtVerifier({
+    hsSecret: secret,
+    issuer: 'https://db.test/auth/v1',
+    audience: 'authenticated',
+    fetch: jwks(() => []).f,
+    now: () => NOW,
+    subtle: crypto.subtle,
+  });
+  const key = { iss: 'supabase', ref: 'abcdefghij', role: 'service_role', iat: NOW / 1000 - 10, exp: NOW / 1000 + 3600 };
+  const svc = await hs.verify(await sign('HS256', hk, key));
+  assert.ok(svc.ok, 'the service key is accepted');
+  assert.equal(svc.value.subject, 'service:abcdefghij');
+  assert.equal(svc.value.role, 'service_role');
+  assert.ok(
+    !(await hs.verify(await sign('HS256', hk, { ...key, role: 'authenticated' }))).ok,
+    'a person’s token still needs sub, iss, aud',
+  );
+  assert.ok(!(await hs.verify(await sign('HS256', hk, { ...key, iss: 'elsewhere' }))).ok, 'another issuer is refused');
+  const other = await crypto.subtle.importKey('raw', new TextEncoder().encode('x'.repeat(40)), { name: 'HMAC', hash: 'SHA-256' }, false, [
+    'sign',
+  ]);
+  assert.ok(!(await hs.verify(await sign('HS256', other, key))).ok, 'another secret is refused');
+});
+
 test('concurrent requests on a cold cache share one JWKS fetch; a failing JWKS is retried at most every 30 s', async () => {
   const a = await ecKey('a');
   const src = jwks(() => [a.jwk]);

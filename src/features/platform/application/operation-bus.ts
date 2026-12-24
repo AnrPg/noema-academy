@@ -11,6 +11,10 @@
  *     6. the answer is wrapped: data, receipt (operation, version, key, correlation id, time, events), reasons, next actions,
  *        warnings, provenance.
  * Handlers are registered per operation name by the features (settings, plugins, decision records …).
+ *
+ * A handler, guard or adapter that throws is answered as its error (NoemaError.from) and never kept as the key's answer,
+ * so a retry with the same key runs again. The receipts are held for `receiptTtlMs` (24 h) and at most `maxReceipts`
+ * keys (least recently used first out), per process: a durable store comes with a second API replica (docs/adr/029).
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type AsyncResult, type Result } from '../../../kernel/result.ts';
@@ -66,9 +70,33 @@ export function createOperationBus(deps: {
   readonly clock: Pick<Clock, 'now'>;
   readonly newId: () => string;
   readonly guard?: CallGuard;
+  /** how long a receipt answers a replay (default 24 h) */
+  readonly receiptTtlMs?: number;
+  /** how many receipts are kept at most (default 10 000; the least recently used goes first) */
+  readonly maxReceipts?: number;
 }): OperationBus {
   const handlers = new Map<string, OperationHandler>();
-  const receipts = new Map<string, { readonly input: string; readonly result: OperationResult }>();
+  const ttl = deps.receiptTtlMs ?? 24 * 3600_000;
+  const max = Math.max(1, deps.maxReceipts ?? 10_000);
+  // insertion order is the LRU order: a read moves the key to the end
+  const receipts = new Map<string, { readonly input: string; readonly result: OperationResult; readonly at: number }>();
+  const receipt = (key: string): { readonly input: string; readonly result: OperationResult } | null => {
+    const seen = receipts.get(key);
+    if (!seen) return null;
+    receipts.delete(key);
+    if (deps.clock.now() - seen.at > ttl) return null;
+    receipts.set(key, seen);
+    return seen;
+  };
+  const keep = (key: string, input: string, result: OperationResult): void => {
+    receipts.delete(key);
+    receipts.set(key, { input, result, at: deps.clock.now() });
+    while (receipts.size > max) {
+      const oldest = receipts.keys().next();
+      if (oldest.done) break;
+      receipts.delete(oldest.value);
+    }
+  };
   const running = new Map<string, { readonly input: string; readonly done: AsyncResult<OperationResult> }>();
   const replay = <T>(r: OperationResult): OperationResult<T> => ({ ...r, receipt: { ...r.receipt, replayed: true } }) as OperationResult<T>;
   return {
@@ -95,7 +123,7 @@ export function createOperationBus(deps: {
       const body = JSON.stringify(input);
       const conflict = (): Result<never> => err(new NoemaError('idempotency.key_conflict', `${name}: the key was used with another input`));
       if (key) {
-        const seen = receipts.get(key);
+        const seen = receipt(key);
         if (seen) return seen.input === body ? ok(replay<T>(seen.result)) : conflict();
         const first = running.get(key);
         if (first) {
@@ -104,7 +132,7 @@ export function createOperationBus(deps: {
           return r.ok ? ok(replay<T>(r.value)) : r;
         }
       }
-      const run = async (): AsyncResult<OperationResult> => {
+      const attempt = async (): AsyncResult<OperationResult> => {
         const handler = handlers.get(name);
         if (!handler) return err(new NoemaError('dependency.unavailable', `${name} is not available here`, { params: { name } }));
         if (deps.guard) {
@@ -132,16 +160,33 @@ export function createOperationBus(deps: {
           warnings: out.value.warnings ?? [],
           provenance: out.value.provenance ?? {},
         });
-        if (deps.guard) await deps.guard.after(d, input, ctx, result);
+        if (deps.guard) {
+          // the handler's change is committed: a failing after-step must not answer an error for it
+          try {
+            await deps.guard.after(d, input, ctx, result);
+          } catch {
+            return ok(Object.freeze({ ...result, warnings: [...result.warnings, { code: 'oversight.not_recorded' }] }));
+          }
+        }
         return ok(result);
+      };
+      const run = async (): AsyncResult<OperationResult> => {
+        try {
+          return await attempt();
+        } catch (thrown) {
+          return err(NoemaError.from(thrown));
+        }
       };
       if (!key) return (await run()) as Result<OperationResult<T>>;
       const done = run();
       running.set(key, { input: body, done });
-      const r = await done;
-      running.delete(key);
-      if (r.ok) receipts.set(key, { input: body, result: r.value });
-      return r as Result<OperationResult<T>>;
+      try {
+        const r = await done;
+        if (r.ok) keep(key, body, r.value);
+        return r as Result<OperationResult<T>>;
+      } finally {
+        running.delete(key);
+      }
     },
   };
 }

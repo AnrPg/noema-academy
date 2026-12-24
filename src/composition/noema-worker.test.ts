@@ -11,6 +11,7 @@ import { backoffSec, consume, createSubscriptions, dispatch, eventName } from '.
 import { createJobRunner, handleJobOperations, type JobContext } from '../features/platform/application/jobs.ts';
 import { createOperationBus } from '../features/platform/application/operation-bus.ts';
 import { createWorker } from './noema-worker.ts';
+import { jobLanes } from './noema-worker-node.ts';
 
 const T0 = Date.UTC(2026, 11, 22, 12);
 let n = 0;
@@ -178,6 +179,23 @@ test('jobs_resume: a job cut off half way is claimed again after its lease and r
   assert.equal(await a.runOne(), null);
 });
 
+test('S1-17: a job that takes its worker down every time is given up after maxAttempts, not claimed forever', async () => {
+  let now = T0;
+  const store = memoryJobStore();
+  await store.create({ id: 'oom', operation: 'x.heavy', owner: 'me', input: null }, now);
+  const r = createJobRunner({ store, now: () => now, worker: 'w', leaseMs: 1000, maxAttempts: 2 });
+  r.handle('x.heavy', () => Promise.resolve('never'));
+  // two crashes: claimed, the process dies with the lease held
+  for (let i = 0; i < 2; i++) {
+    assert.ok(await store.claim(['x.heavy'], 'w', now, 1000, 2));
+    now += 1001;
+  }
+  assert.equal(await r.runOne(), null, 'not claimed a third time');
+  const job = await store.get('oom');
+  assert.equal(job?.state, 'failed');
+  assert.equal(job?.error?.code, 'compute.failed');
+});
+
 test('cancel: a queued job at once, a running one at its next checkpoint; retryable failures run again', async () => {
   const now = T0;
   const store = memoryJobStore();
@@ -258,4 +276,14 @@ test('the worker: a tick dispatches and consumes (jobs run apart), with a consum
   assert.deepEqual(got, [e.id]);
   await tracer.flush();
   assert.ok(tracer.batches.flatMap(b => b.spans).some(s => s.name === 'consume audit' && s.kind === 'consumer'));
+});
+
+test('S1-18: NOEMA_WORKER_JOBS that is not a whole number keeps two job lanes (and warns), never zero', () => {
+  let warned = 0;
+  const warn = () => void warned++;
+  assert.equal(jobLanes(undefined, warn), 2);
+  assert.equal(jobLanes('4', warn), 4);
+  assert.equal(warned, 0);
+  for (const bad of ['two', 'NaN', '0', '-3', '1.5', '999']) assert.equal(jobLanes(bad, warn), 2, bad);
+  assert.equal(warned, 6);
 });

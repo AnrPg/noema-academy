@@ -178,10 +178,32 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
             : new NoemaError('input.invalid', 'the input is not JSON', { params: { path: '/', rule: 'json' } });
         return problem(e, base, correlationId, url.pathname);
       }
-      // If-Match carries the revision a command expects (optimistic concurrency), unless the body already says it
+      // If-Match carries the revision a command expects (optimistic concurrency, S1-05): the number the data's `revision`
+      // showed, as "3", W/"3" or 3. It fills the input's `revision` (the field every such command names); a body that
+      // already says another revision is a conflict (412), and an If-Match that is no revision is refused.
       const ifMatch = req.headers.get('if-match');
-      if (ifMatch && op.concurrency?.expectedRevision && input && typeof input === 'object' && !('expectedRevision' in input))
-        input = { ...(input as Record<string, unknown>), expectedRevision: ifMatch.replace(/^W\//, '').replace(/^"|"$/g, '') };
+      if (ifMatch && op.concurrency?.expectedRevision && input && typeof input === 'object' && !Array.isArray(input)) {
+        const tag = ifMatch.trim().replace(/^W\//, '').replace(/^"|"$/g, '');
+        if (!/^\d{1,15}$/.test(tag))
+          return problem(
+            new NoemaError('input.invalid', 'If-Match must be the revision you read, e.g. "3"', {
+              params: { path: '/If-Match', rule: 'pattern' },
+            }),
+            base,
+            correlationId,
+            url.pathname,
+          );
+        const expected = Number(tag);
+        const body = input as Record<string, unknown>;
+        if (body['revision'] !== undefined && body['revision'] !== expected)
+          return problem(
+            new NoemaError('state.stale_revision', 'If-Match and the body name different revisions', { params: { revision: expected } }),
+            base,
+            correlationId,
+            url.pathname,
+          );
+        input = { ...body, revision: expected };
+      }
 
       const key = req.headers.get('idempotency-key');
       if (key !== null && !KEY.test(key))

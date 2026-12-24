@@ -39,6 +39,9 @@ export const ALLOWED: Readonly<Record<string, Check>> = Object.freeze({
   'error.code': str(ERROR_CODE),
   'error.type': str(/^[A-Za-z][A-Za-z0-9_]{0,63}$/),
   'http.status_code': count,
+  // a thrown error's evidence without its message (phase-2 review S1-14): the database's SQLSTATE and a hash of the stack
+  'db.sqlstate': str(/^[0-9A-Z]{5}$/),
+  'error.fingerprint': str(/^[0-9a-f]{8}$/),
 });
 
 export const allowedKey = (key: string): boolean => Object.prototype.hasOwnProperty.call(ALLOWED, key);

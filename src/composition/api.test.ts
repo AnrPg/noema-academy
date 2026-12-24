@@ -8,7 +8,7 @@ import { err, ok } from '../kernel/result.ts';
 import { NoemaError } from '../kernel/errors.ts';
 import { defaultRegistry, httpPath, mcpName } from '../contracts/operations/index.ts';
 import { createOperationRegistry } from '../contracts/operations/registry.ts';
-import { query } from '../contracts/operations/define.ts';
+import { command, query } from '../contracts/operations/define.ts';
 import { createOperationBus, type OperationBus } from '../features/platform/application/operation-bus.ts';
 import { handleRegistryOperations } from '../features/platform/application/registry-operations.ts';
 import { memoryRateLimiter } from '../adapters/memory/rate-limiter.ts';
@@ -425,6 +425,87 @@ test('telemetry_pii: spans, metrics and logs carry operations and outcomes, neve
   assert.ok(exported.includes('noema.pii_dropped'));
 });
 
+test('S1-14/S1-15: a thrown error is logged with its code, type, SQLSTATE and fingerprint; the caller reads no internals', async () => {
+  const registry = createOperationRegistry();
+  const added = registry.register(
+    query({
+      name: 'ops.boom',
+      context: 'C22',
+      summary: 'Throws.',
+      audiences: ['learner'],
+      scope: 'ops:read',
+      input: { type: 'object', properties: {} },
+      output: { type: 'object', properties: {} },
+      examples: [{ title: 'boom', audience: 'learner', input: {} }],
+      runs: 'server',
+    }),
+  );
+  assert.ok(added.ok);
+  const bus = createOperationBus({ registry, clock: { now: () => NOW }, newId: () => 'x' });
+  bus.handle('ops.boom', () => {
+    throw Object.assign(new Error('relation "inst.secret_table" of Maria violates'), { code: 'XX001' });
+  });
+  const tracer = memoryTracer(() => NOW);
+  const a = createApi({}, { registry, bus, verifier, now: () => NOW, tracer });
+  const r = await a.fetch(get('/v1/ops/boom', {}));
+  assert.equal(r.status, 500);
+  const text = await r.text();
+  assert.ok(!text.includes('secret_table') && !text.includes('Maria'), 'no internals reach the caller');
+  await tracer.flush();
+  const log = tracer.batches.flatMap(b => b.logs).find(l => l.name === 'noema.operation.failed');
+  assert.ok(log, 'the failure is logged');
+  assert.equal(log.attributes['error.code'], 'internal.unexpected');
+  assert.equal(log.attributes['error.type'], 'Error');
+  assert.equal(log.attributes['db.sqlstate'], 'XX001');
+  assert.match(String(log.attributes['error.fingerprint']), /^[0-9a-f]{8}$/);
+  assert.ok(tracer.batches.flatMap(b => b.metrics).some(m => m.name === 'noema.operation.internal_errors'));
+  const exported = JSON.stringify(tracer.batches);
+  assert.ok(!exported.includes('Maria') && !exported.includes('secret_table'));
+});
+
+test('S1-05: If-Match gives a command its expected revision; another one in the body is 412; a bad tag is refused', async () => {
+  const registry = createOperationRegistry();
+  const added = registry.register(
+    command({
+      name: 'ops.bump',
+      context: 'C22',
+      summary: 'Bumps a revision.',
+      audiences: ['learner'],
+      scope: 'ops:read',
+      input: {
+        type: 'object',
+        additionalProperties: false,
+        properties: { name: { type: 'string' }, revision: { type: 'integer', minimum: 0 } },
+        required: ['name', 'revision'],
+      },
+      output: { type: 'object', properties: {} },
+      emits: ['FlagChanged'],
+      expectedRevision: true,
+      examples: [{ title: 'bump', audience: 'learner', input: { name: 'a', revision: 1 } }],
+      runs: 'server',
+    }),
+  );
+  assert.ok(added.ok, added.ok ? '' : added.error.message);
+  const bus = createOperationBus({ registry, clock: { now: () => NOW }, newId: () => 'x' });
+  const seen: unknown[] = [];
+  bus.handle('ops.bump', (input: { revision: number }) => {
+    seen.push(input.revision);
+    return Promise.resolve(ok({ data: {}, events: ['e1'] }));
+  });
+  const a = createApi({}, { registry, bus, verifier, now: () => NOW, tracer: memoryTracer(() => NOW) });
+  const r = await a.fetch(post('/v1/ops/bump', { name: 'a' }, { 'if-match': '"3"' }));
+  assert.equal(r.status, 200, await r.clone().text());
+  assert.deepEqual(seen, [3]);
+  assert.equal((await a.fetch(post('/v1/ops/bump', { name: 'a' }, { 'if-match': 'W/"4"' }))).status, 200);
+  assert.deepEqual(seen, [3, 4]);
+  assert.equal((await a.fetch(post('/v1/ops/bump', { name: 'a', revision: 5 }, { 'if-match': '"5"' }))).status, 200);
+  const clash = await a.fetch(post('/v1/ops/bump', { name: 'a', revision: 2 }, { 'if-match': '"5"' }));
+  assert.equal(clash.status, 412);
+  const bad = await a.fetch(post('/v1/ops/bump', { name: 'a' }, { 'if-match': '"abc"' }));
+  assert.equal(bad.status, 400);
+  assert.deepEqual(seen, [3, 4, 5]);
+});
+
 test('byte limits: a body of multi-byte characters is measured in bytes (HTTP and MCP)', async () => {
   const bus = loopBus();
   const { a } = api({ bus });
@@ -463,6 +544,25 @@ test('MCP 2026-07-28: a tool call without Mcp-Name is refused before it runs', a
 test('a signed-in person gets the default scopes; a service token every scope', () => {
   assert.ok(PERSON_SCOPES.includes('learn:*'));
   assert.ok(!PERSON_SCOPES.includes('*'));
+});
+
+test('S1-06: every server operation meant for a person is callable with the default scopes of a signed-in person', () => {
+  const holds = (need: string): boolean =>
+    PERSON_SCOPES.includes(need) || PERSON_SCOPES.includes(`${need.split(':')[0] ?? ''}:*`) || PERSON_SCOPES.includes('*');
+  const people = new Set(['learner', 'teacher', 'admin', 'guardian']);
+  // scopes no person's token carries on purpose: the platform operators' (docs/adr/055)
+  const OPERATOR_ONLY = new Set(['pedagogy:import']);
+  const blocked = defaultRegistry()
+    .list()
+    .filter(d => d.runs === 'server' && d.audiences.some(a => people.has(a)))
+    .filter(d => !d.authorization.scopes.required.some(sc => OPERATOR_ONLY.has(sc)))
+    .filter(d => {
+      const need = d.authorization.scopes;
+      const missing = need.required.filter(sc => !holds(sc));
+      return need.match === 'all' ? missing.length > 0 : missing.length === need.required.length;
+    })
+    .map(d => `${d.name} [${d.authorization.scopes.required.join(', ')}]`);
+  assert.deepEqual(blocked, []);
 });
 
 test('the OTLP headers setting (Grafana Cloud: Authorization=Basic …)', () => {

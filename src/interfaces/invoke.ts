@@ -4,6 +4,7 @@
  * OperationResult; they differ only in how they carry it.
  */
 import { NoemaError } from '../kernel/errors.ts';
+import { failureOf } from '../kernel/failure.ts';
 import { err, ok, type AsyncResult, type Result } from '../kernel/result.ts';
 import type { OperationDescriptor } from '../contracts/operations/descriptor.ts';
 import type { OperationRegistry } from '../contracts/operations/registry.ts';
@@ -11,7 +12,42 @@ import type { OperationResult } from '../contracts/result/operation-result.ts';
 import type { CallContext, OperationBus, Principal } from '../features/platform/application/operation-bus.ts';
 import type { TokenVerifier, VerifiedToken } from '../ports/auth.ts';
 import type { RateDecision, RateLimiter } from '../ports/rate-limit.ts';
-import type { Span, Tracer } from '../ports/telemetry.ts';
+import type { Attributes, Span, Tracer } from '../ports/telemetry.ts';
+
+/** FNV-1a of a text, as 8 hex digits */
+const fnv = (text: string): string => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+};
+
+/**
+ * What the log may say about an error (phase-2 review S1-14): its code, the type of what was thrown, the database's
+ * SQLSTATE and a fingerprint of the stack's frames (never the message, which may hold personal data). Errors of the
+ * same place share a fingerprint, so a production 500 can be found again in the code.
+ */
+export function errorAttributes(e: NoemaError): Attributes {
+  const cause = e.cause;
+  const root = cause instanceof Error ? cause : e;
+  const state = e.params['sqlstate'] ?? (cause && typeof cause === 'object' ? (cause as { code?: unknown }).code : undefined);
+  const frames = (root.stack ?? '')
+    .split('\n')
+    .filter(l => /^\s+at /.test(l))
+    .map(l => l.trim())
+    .join('\n');
+  return {
+    'error.code': e.code,
+    'error.type': cause instanceof Error ? cause.name : cause === undefined ? e.name : typeof cause,
+    ...(typeof state === 'string' && /^[0-9A-Z]{5}$/.test(state) ? { 'db.sqlstate': state } : {}),
+    ...(frames ? { 'error.fingerprint': fnv(frames) } : {}),
+  };
+}
+
+/** An internal failure (failure class internal.*): logged and counted, as the caller sees only a generic detail. */
+export const isInternal = (e: NoemaError): boolean => failureOf(e.code).failureClass.startsWith('internal.');
 
 export interface ServerDeps {
   readonly registry: OperationRegistry;
@@ -117,6 +153,16 @@ export async function invoke(d: ServerDeps, c: Invocation): Promise<Invoked> {
     }
   }
   const outcome = result.ok ? 'ok' : result.error.code;
+  if (!result.ok && (isInternal(result.error) || result.error.params['sqlstate'] !== undefined)) {
+    const internal = isInternal(result.error);
+    d.tracer.log(
+      internal ? 'error' : 'warn',
+      'noema.operation.failed',
+      { 'noema.operation': c.op.name, ...errorAttributes(result.error) },
+      span,
+    );
+    if (internal) d.tracer.metric('noema.operation.internal_errors', 1, { attributes: { 'noema.operation': c.op.name } });
+  }
   if (!result.ok) span.fail(result.error.code);
   else span.set({ 'noema.events': result.value.receipt.events.length, 'noema.replayed': result.value.receipt.replayed });
   span.end();

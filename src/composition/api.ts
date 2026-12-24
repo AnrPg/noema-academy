@@ -107,6 +107,8 @@ export function filesFrom(
 export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'ops:read',
   'jobs:read',
+  // a person cancels their own jobs (jobs.cancel decides whose: S1-06)
+  'jobs:write',
   'platform:read',
   'platform:write',
   'learn:*',

@@ -199,8 +199,15 @@ export function pgJobStore(sql: SqlClient): JobStore {
       );
       return rows.map(toJob);
     },
-    claim: (operations, worker, now, leaseMs) =>
-      one(
+    async claim(operations, worker, now, leaseMs, maxAttempts) {
+      if (maxAttempts !== undefined)
+        await sql.query(
+          `update inst.jobs set state = 'failed', lease_until = null, updated_at = $2,
+                  error = jsonb_build_object('code', 'compute.failed', 'message', 'abandoned after ' || attempts || ' attempts')
+           where operation = any($1::text[]) and state = 'running' and lease_until <= $2 and attempts >= $3`,
+          [operations, iso(now), maxAttempts],
+        );
+      return one(
         `update inst.jobs set state = 'running', worker = $2, lease_until = $3::timestamptz + make_interval(secs => $4::double precision / 1000),
                 attempts = attempts + 1, updated_at = $3
          where id = (select id from inst.jobs
@@ -209,7 +216,8 @@ export function pgJobStore(sql: SqlClient): JobStore {
                      order by created_at limit 1 for update skip locked)
          returning *`,
         [operations, worker, iso(now), leaseMs],
-      ),
+      );
+    },
     async checkpoint(id, worker, progress, state, now, leaseMs) {
       const rows = await sql.query(
         `update inst.jobs set progress = $3, checkpoint = $4::jsonb, updated_at = $5,
@@ -250,3 +258,38 @@ export const pgPlatformTx =
   (sql: SqlClient): PlatformUnitOfWork =>
   work =>
     sql.transaction(tx => work({ jobs: pgJobStore(tx), outbox: pgOutbox(tx) }));
+
+/**
+ * The lease of a periodic task of the worker (inst.worker_leases, 028_iam.sql): one replica runs it per period, and a
+ * rollout does not postpone it (the period's end is kept in the database, not in a pod's timer). `take` is true when
+ * this holder now has the task until `now + ms`.
+ */
+export function pgTaskLease(sql: SqlClient): {
+  take(task: string, holder: string, now: number, ms: number): Promise<boolean>;
+} {
+  return {
+    async take(task, holder, now, ms) {
+      const rows = await sql.query(
+        `insert into inst.worker_leases (task, holder, until) values ($1, $2, $3::timestamptz + make_interval(secs => $4::double precision / 1000))
+         on conflict (task) do update set holder = excluded.holder, until = excluded.until
+           where inst.worker_leases.until <= $3::timestamptz
+         returning 1`,
+        [task, holder, iso(now), ms],
+      );
+      return rows.length === 1;
+    },
+  };
+}
+
+/**
+ * The dispatcher's pass alone, in one transaction (S1-19): a transaction-scoped advisory lock lets one replica dispatch
+ * at a time, and the outbox's marks commit together with the messages sent to pgmq. null: another replica is on it.
+ */
+export function pgDispatchOnce(sql: SqlClient) {
+  return <T>(work: (d: { readonly outbox: ServerOutbox; readonly queue: MessageQueue }) => Promise<T>): Promise<T | null> =>
+    sql.transaction(async tx => {
+      const got = await tx.query<{ ok: boolean }>("select pg_try_advisory_xact_lock(hashtext('noema.outbox.dispatch')) as ok");
+      if (!got[0]?.ok) return null;
+      return work({ outbox: pgOutbox(tx), queue: pgQueue(tx) });
+    });
+}

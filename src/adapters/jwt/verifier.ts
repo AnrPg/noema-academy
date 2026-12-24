@@ -149,16 +149,21 @@ export function jwtVerifier(o: JwtVerifierOptions): TokenVerifier {
       if (exp * 1000 + leeway < now) return err(new NoemaError('auth.session_expired', 'token expired', { status: 401 }));
       const nbf = claims['nbf'];
       if (typeof nbf === 'number' && nbf * 1000 - leeway > now) return err(refuse('not yet valid'));
-      if (o.issuer !== undefined && claims['iss'] !== o.issuer) return err(refuse('issuer'));
-      if (o.audience !== undefined) {
+      const role = claims['role'];
+      // Supabase's service_role key (phase-2 review S1-03): {"iss":"supabase","ref":…,"role":"service_role"}, signed with
+      // the project's JWT secret (HS256), with no sub and no aud. Only that secret makes one, so its shape is accepted as
+      // it is; its subject is "service:<ref>" (or "service:<iss>").
+      const serviceKey = alg === 'HS256' && role === 'service_role' && claims['iss'] === 'supabase' && claims['sub'] === undefined;
+      if (o.issuer !== undefined && claims['iss'] !== o.issuer && !serviceKey) return err(refuse('issuer'));
+      if (o.audience !== undefined && !(serviceKey && claims['aud'] === undefined)) {
         const aud = claims['aud'];
         const list = Array.isArray(aud) ? aud : [aud];
         if (!list.includes(o.audience)) return err(refuse('audience'));
       }
-      const sub = claims['sub'];
+      const ref = claims['ref'];
+      const sub = serviceKey ? `service:${typeof ref === 'string' && /^[a-z0-9]{1,40}$/.test(ref) ? ref : 'supabase'}` : claims['sub'];
       if (typeof sub !== 'string' || !sub) return err(refuse('no subject'));
       const scope = claims['scope'];
-      const role = claims['role'];
       return ok({
         subject: sub,
         role: typeof role === 'string' ? role : null,

@@ -176,17 +176,25 @@ export interface ProblemDetails {
   readonly correlationId?: string;
 }
 
-export const PROBLEM_TYPE_BASE = 'https://noema-lite.netlify.app/problems/';
+/** A URN, so the type names the code and follows no host (a rename moves no problem type). */
+export const PROBLEM_TYPE_BASE = 'urn:noema:problem:';
 
-/** A NoemaError as problem details (the HTTP API's error body). */
+/** What a caller reads for an error the server did not expect: the real message stays in the server's log. */
+export const UNEXPECTED_DETAIL = 'An unexpected error on the server. Quote the correlation id when you report it.';
+
+/**
+ * A NoemaError as problem details (the HTTP API's error body). An internal failure (failure class internal.*) answers a
+ * generic detail: its message may name tables, constraints or other internals, which only the server's log keeps.
+ */
 export function toProblem(e: NoemaError, extra: { readonly correlationId?: string; readonly instance?: string } = {}): ProblemDetails {
   const info = failureOf(e.code);
   const after = e.params['retryAfterMs'];
+  const internal = info.failureClass.startsWith('internal.');
   return Object.freeze({
     type: PROBLEM_TYPE_BASE + e.code,
     title: e.code,
     status: e.status ?? info.status,
-    detail: e.message,
+    detail: internal ? UNEXPECTED_DETAIL : e.message,
     ...(extra.instance ? { instance: extra.instance } : {}),
     code: e.code,
     params: e.params,
