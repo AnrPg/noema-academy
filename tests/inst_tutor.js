@@ -69,7 +69,8 @@ async function pickTenant(page, name) {
     const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: 1, acceptDownloads: true });
     const page = await openInst(ctx, url, { fake, person: F.DEMO.teacher });
     await pickTenant(page, demo.practice.name);
-    ok(await page.$$eval('noema-inst-area nav a', as => as.some(a => a.getAttribute('href') === '#/inst/tutor')), 'the nav has Tutoring');
+    await page.waitForSelector('.ns-tab[data-tab="inst:clients"]', { timeout: 10000 }).catch(() => null);
+    ok(await page.$$eval('.ns-tabs .ns-tab', ts => ts.some(t => t.getAttribute('data-href') === '#/inst/tutor')), "the tutor's space has its students (docs/adr/073)");
     await check(page, '#/inst/tutor', 'noema-inst-tutor-clients .ia-list a', 'clients');
     // the owner's design: cards with the next lesson and the balance
     ok(await page.waitForFunction(() => /In credit/.test(document.querySelector('noema-inst-tutor-clients .ia-list')?.textContent ?? '') && /Next: /.test(document.querySelector('noema-inst-tutor-clients .ia-list')?.textContent ?? ''), null, { timeout: 10000 }).then(() => true, () => false), 'a client card says the next lesson and the balance');
