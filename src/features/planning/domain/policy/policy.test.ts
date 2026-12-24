@@ -201,6 +201,56 @@ test('open axes: suggestions and preferences fill them; moves that exclude each 
   assert.deepEqual(selectPlan(input, POLICY, c), d, 'deterministic');
 });
 
+test('an open-axis pick of the teacher outranks every suggestion: its move stays, the clash is shown as teacher_choice', () => {
+  // the teacher picks direct instruction (explanation_first, priority 22) on an open axis; the class's data suggests
+  // retrieval (question_before_reveal, priority 10), which excludes explanation_first
+  const input: PlanInput = {
+    choices: [{ axis: 'technique', mode: 'open', terms: [], chosen: ['direct-instruction'] }],
+    suggestions: [{ term: 'retrieval-based-learning', source: 'class_data' }],
+  };
+  const d = selectPlan(input, POLICY, c);
+  assert.deepEqual(
+    d.terms.map(t => [t.term, t.by, t.level]),
+    [
+      ['retrieval-based-learning', 'selector', 'policy'],
+      ['direct-instruction', 'teacher', 'restricted'],
+    ],
+  );
+  assert.ok(d.moves.some(m => m.rule === 'explanation_first' && m.term === 'direct-instruction'));
+  const lost = d.rejected.find(r => r.rule === 'question_before_reveal');
+  assert.deepEqual([lost?.code, lost?.by, lost?.teacher], ['teacher_choice', 'restricted', false]);
+  assert.ok(keepsTeacherChoices(input, d, c));
+  assert.equal(explain(d, { term: 'direct-instruction' }).decision, 'applied');
+  assert.equal(explain(d, { term: 'retrieval-based-learning' }).decision, 'partly', 'kept warm_up_with_recall, lost one move');
+});
+
+test('keepsTeacherChoices is truthful: a teacher’s move removed by the selector’s own level breaks the promise', () => {
+  const input: PlanInput = { choices: [{ axis: 'technique', mode: 'open', terms: [], chosen: ['direct-instruction'] }] };
+  const d = selectPlan(input, POLICY, c);
+  const broken = {
+    ...d,
+    moves: [],
+    rejected: [
+      {
+        what: 'move' as const,
+        rule: 'explanation_first',
+        term: 'direct-instruction',
+        from: 'restricted' as const,
+        by: 'policy' as const,
+        code: 'lower_priority' as const,
+        teacher: true,
+      },
+    ],
+  };
+  assert.equal(keepsTeacherChoices(input, broken, c), false);
+  assert.equal(explain(broken, { term: 'direct-instruction' }).decision, 'rejected', 'chosen, but every move rejected');
+  // a higher level (an accommodation) may remove it: shown to the teacher, not a silent change
+  const acc = selectPlan({ ...input, constraints: [{ level: 'accommodation', forbid: ['explanation_first'] }] }, POLICY, c);
+  assert.ok(acc.rejected.some(r => r.rule === 'explanation_first' && r.teacher && r.code === 'accommodation'));
+  assert.ok(keepsTeacherChoices(input, acc, c));
+  assert.equal(explain(acc, { term: 'direct-instruction' }).decision, 'rejected');
+});
+
 test('a myth or an unknown term in the teacher’s own choice is taken out with its code', () => {
   const input: PlanInput = { choices: [{ axis: 'technique', mode: 'locked', terms: ['learning-styles', 'socratic-questioning', 'nope'] }] };
   const d = selectPlan(input, POLICY, c);

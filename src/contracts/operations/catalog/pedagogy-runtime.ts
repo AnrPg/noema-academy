@@ -337,7 +337,7 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
         policy: POLICY_REF,
         release: RELEASE,
         about: obj({ term: TERM, rule: RULE }),
-        decision: oneOf(['applied', 'rejected', 'absent']),
+        decision: oneOf(['applied', 'partly', 'rejected', 'absent']),
         terms: arr(chosenTerm),
         moves: arr(move),
         rejected: arr(rejection),

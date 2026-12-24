@@ -293,8 +293,10 @@ const ok = (cond, what) => {
   );
   const whySoc = (await ex({ term: 'socratic-questioning' })).value?.data;
   ok(
-    whySoc?.decision === 'applied' && whySoc.moves.some(m => m.rule === 'questions_before_explanations'),
-    'why socratic questioning: applied, with its moves',
+    whySoc?.decision === 'partly' &&
+      whySoc.moves.some(m => m.rule === 'questions_before_explanations') &&
+      whySoc.rejected.some(r => r.rule === 'wait_time' && r.code === 'accommodation'),
+    'why socratic questioning: partly — its move kept, wait time removed by the accommodation',
   );
   const whyMyth = (await ex({ term: 'learning-styles' }, 'a')).value?.data;
   ok(
@@ -320,6 +322,44 @@ const ok = (cond, what) => {
     back?.bindings.filter(b => b.origin === 'tenant').length === 2 && back.published.length === 2,
     'switched on: the bindings and policies are kept',
   );
+
+  // 7. a teacher's pick on an open axis against a suggestion whose move excludes its move (review S2-01): the
+  //    teacher's move stays whatever the binding priorities, the suggestion's move is rejected with teacher_choice, and
+  //    teacherChoicesKept and explain_decision say the truth
+  const sw = await save('o', { term: 'worked-example', rules: ['explanation_first'], priority: 60 });
+  ok(code(sw) === 'ok', 'the owner binds worked example to explanation_first (priority 60)');
+  const clash = {
+    tenantId,
+    choices: [{ axis: 'technique', mode: 'open', terms: [], chosen: ['worked-example'] }],
+    suggestions: [{ term: 'retrieval-based-learning', source: 'class_insight' }],
+  };
+  const cd = (await call('pedagogy.preview_plan', clash, 't')).value?.data;
+  ok(
+    cd?.moves.some(m => m.rule === 'explanation_first' && m.term === 'worked-example'),
+    'the teacher’s open-axis pick keeps its move against a suggestion of a higher binding priority',
+  );
+  ok(
+    cd?.terms.find(t => t.term === 'worked-example')?.level === 'restricted',
+    'a teacher’s open-axis pick stands on the teacher’s level (restricted), above the policy',
+  );
+  ok(
+    cd?.rejected.some(r => r.rule === 'question_before_reveal' && r.code === 'teacher_choice' && !r.teacher && r.from === 'policy'),
+    'the suggestion’s excluding move is rejected with teacher_choice',
+  );
+  ok(cd?.teacherChoicesKept === true && !cd.rejected.some(r => r.teacher && r.what === 'move'), 'teacherChoicesKept, truthfully');
+  const whyWe = (await call('pedagogy.explain_decision', { ...clash, term: 'worked-example' }, 't')).value?.data;
+  ok(whyWe?.decision === 'applied' && whyWe.moves.some(m => m.rule === 'explanation_first'), 'explained: the teacher’s term applied');
+  const whyRt = (await call('pedagogy.explain_decision', { ...clash, term: 'retrieval-based-learning' }, 't')).value?.data;
+  ok(whyRt?.decision === 'partly', 'explained: the suggestion is in the plan only partly (one move rejected)');
+  // an accommodation removes the teacher's move: shown to the teacher, and explained as rejected
+  const acc = { ...clash, suggestions: [], constraints: [{ level: 'accommodation', forbid: ['explanation_first'] }] };
+  const ad = (await call('pedagogy.preview_plan', acc, 't')).value?.data;
+  ok(
+    ad?.rejected.some(r => r.rule === 'explanation_first' && r.teacher && r.code === 'accommodation') && ad.teacherChoicesKept === true,
+    'a higher level may remove the teacher’s move, and the teacher is shown it',
+  );
+  const whyAcc = (await call('pedagogy.explain_decision', { ...acc, term: 'worked-example' }, 't')).value?.data;
+  ok(whyAcc?.decision === 'rejected', 'a chosen term whose every move was rejected is explained as rejected, not applied');
 
   console.log(fails ? `❌ pedagogy_policy: ${fails} failed, ${passes} passed` : `✅ pedagogy_policy: all ${passes} passed`);
   process.exit(fails ? 1 : 0);

@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import type { PedagogyRelease } from '../../../../contracts/pedagogy.ts';
+import { AXIS_IDS, type AxisId, type PedagogyRelease } from '../../../../contracts/pedagogy.ts';
 import { CHECK_CODES, SELF_STUDY_TEMPLATE, type LessonPlan, type PlanItem } from '../../../../contracts/planning.ts';
 import { levelProblems, objectiveTaxonomies } from '../../../pedagogy/domain/taxonomy.ts';
 import { checkDimensions } from './dimensions.ts';
@@ -91,17 +91,30 @@ test('the dimension check: a term that requires a dimension without coverage giv
   for (const f of [...gaps, ...poe, ...bad]) assert.ok((CHECK_CODES as readonly string[]).includes(f.code));
 });
 
-test('«Αυτομελέτη noema»: the self-study policy as a template, locked where its rules are, restricted for the questionnaire', () => {
+test('«Αυτομελέτη noema»: locked only where every rule holds on every lesson; conditional strategies allowed, never imposed', () => {
   const t = selfStudyTemplate(release);
   assert.equal(t.id, SELF_STUDY_TEMPLATE);
   assert.equal(t.name.el, 'Αυτομελέτη noema');
-  const locked = t.rules.filter(r => r.mode === 'locked').flatMap(r => r.terms);
-  for (const id of ['retrieval-based-learning', 'spaced-repetition', 'interleaved-practice', 'metacognition', 'scaffolding'])
-    assert.ok(locked.includes(id), id);
   assert.deepEqual(
-    t.rules.filter(r => r.mode === 'restricted').map(r => [r.axis, r.terms]),
-    [['technique', ['socratic-questioning']]],
+    t.rules.map(r => [r.axis, r.mode, r.terms]),
+    [
+      ['principle', 'locked', ['metacognition']],
+      [
+        'instructional-strategy',
+        'restricted',
+        ['cognitive-conflict', 'interleaved-practice', 'retrieval-based-learning', 'spaced-repetition'],
+      ],
+      ['assessment-type', 'locked', ['assessment-for-learning']],
+      ['learner-strategy', 'locked', ['self-explanation']],
+    ].sort((a, b) => AXIS_IDS.indexOf(a[0] as AxisId) - AXIS_IDS.indexOf(b[0] as AxisId)),
   );
+  const locked = t.rules.filter(r => r.mode === 'locked').flatMap(r => r.terms);
+  for (const id of ['cognitive-conflict', 'interleaved-practice', 'scaffolding', 'socratic-questioning'])
+    assert.ok(!locked.includes(id), `${id} is not imposed on every lesson`);
+  assert.ok(!t.rules.some(r => r.axis === 'technique' || r.axis === 'learning-theory'), 'technique and learning theory stay open');
+  // a plan on the template with one untagged item: no conflict step is asked for
+  const applied = applyTemplate({ terms: {}, template: null, variants: [] }, t).pedagogy;
+  assert.ok(!Object.values(applied.terms).flat().includes('cognitive-conflict'));
   assert.equal(templatesOf(release)[0]?.id, SELF_STUDY_TEMPLATE);
   assert.equal(templatesOf(release).length, release.templates.length + 1);
   assert.equal(templateOf(release, '5e-model-bscs')?.origin, 'catalogue');

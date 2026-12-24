@@ -14,6 +14,10 @@ teacher choose another pedagogy, the choices must be data.
   hyper-correction, metacognition, scaffolding), with a priority.
 - In phase 1 one default policy, **"noema self-study"**, binds the existing rules; the tutor's questionnaire answers become
   terms of it.
+- A binding says **when** its rules act (2026-12-24, phase 3 review S2-02): on every lesson, or only when the learner's
+  state calls for them (`when`: `misconception` for cognitive conflict, `confusables` for interleaving, `support_needed`
+  for scaffolding). At run time the engines already wait for that state; read as a lesson-plan template (docs/adr/060), a
+  conditional binding is allowed on a plan, never imposed on every plan.
 - The session explains which term led to each move. A teacher's rule (phase 3) beats the default; the selector never
   changes a teacher's choice silently.
 

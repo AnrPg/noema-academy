@@ -171,31 +171,48 @@ const ok = (cond, what) => {
   const tpl = await call('plan.list_templates', {}, 't');
   const self = tpl.value?.data.templates.find(t => t.id === 'noema-self-study');
   ok(self?.origin === 'noema' && self.name.el === 'Αυτομελέτη noema' && tpl.value.data.templates.length === release.templates.length + 1, 'the templates: «Αυτομελέτη noema» and the catalogue’s');
-  const locked = self.rules.find(r => r.mode === 'locked' && r.axis === 'instructional-strategy');
-  ok(locked?.terms.includes('retrieval-based-learning') && locked.terms.includes('spaced-repetition'), 'it locks the strategies the self-study policy follows');
+  // the template locks only what holds on every lesson; a conditional strategy (cognitive conflict needs a known
+  // misconception) is allowed on its axis, never imposed (review S2-02, docs/adr/060)
+  const ruleOf = axis => self.rules.find(r => r.axis === axis);
+  ok(ruleOf('principle')?.mode === 'locked' && ruleOf('principle').terms.join() === 'metacognition', 'it locks metacognition, which holds on every lesson');
+  const strat = ruleOf('instructional-strategy');
+  ok(strat?.mode === 'restricted' && ['retrieval-based-learning', 'spaced-repetition', 'cognitive-conflict', 'interleaved-practice'].every(x => strat.terms.includes(x)), 'the self-study strategies are allowed, none imposed');
+  ok(!self.rules.some(r => r.mode === 'locked' && r.terms.includes('cognitive-conflict')), 'cognitive conflict is never locked on every plan');
+  ok(!ruleOf('technique') && !ruleOf('learning-theory'), 'technique and learning theory stay open (no one-term restriction)');
   const applied = await call('plan.apply_template', { tenantId, planId, revision: rev, templateId: 'noema-self-study' }, 't');
-  ok(code(applied) === 'ok' && applied.value.data.set.includes('instructional-strategy') && (await events('PedagogyTemplateApplied')).length === 1, 'the template is applied (PedagogyTemplateApplied)');
+  ok(code(applied) === 'ok' && applied.value.data.set.includes('principle') && (await events('PedagogyTemplateApplied')).length === 1, 'the template is applied (PedagogyTemplateApplied)');
   rev = applied.value.data.plan.revision;
   ok(applied.value.data.plan.pedagogy.terms['planning-model']?.[0] === 'revised-bloom-taxonomy', 'an open axis keeps the teacher’s choice');
-  const lockedSet = await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'instructional-strategy', terms: ['guided-discovery'] }, 't');
+  const onTemplate = (await call('plan.check_lesson_plan', { tenantId, planId }, 't')).value.data;
+  ok(onTemplate.publishable && !onTemplate.findings.some(f => f.params?.dimension === 'conflict-step'), 'on the default template, untagged items are publishable: no conflict step asked for ' + JSON.stringify(onTemplate.findings.filter(f => f.severity === 'error').map(f => f.code)));
+  const lockedSet = await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'principle', terms: ['chunking'] }, 't');
   ok(why(lockedSet) === 'template_locked', 'a locked axis is not chosen over the template');
-  ok(why(await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'technique', terms: ['predict-observe-explain'] }, 't')) === 'template_restricted', 'on a restricted axis, only its terms');
+  ok(why(await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'instructional-strategy', terms: ['guided-discovery'] }, 't')) === 'template_restricted', 'on a restricted axis, only its terms');
   const myth = release.terms.find(t => t.axis === 'myth');
   ok(why(await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'myth', terms: [myth.id] }, 't')) === 'term_myth', 'a myth is never chosen');
   ok(why(await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'technique', terms: ['spaced-repetition'] }, 't')) === 'term_wrong_axis', 'a term on its own axis only');
   ok(why(await call('plan.declare_variant', { tenantId, planId, revision: rev, axis: 'delivery-mode', terms: [], reason: 'x' }, 't')) === 'axis_open', 'a variant departs from a rule the template has');
+  // the teacher picks cognitive conflict for a lesson on a known misconception: now its three steps are asked for
+  const conflict = await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'instructional-strategy', terms: ['cognitive-conflict', 'retrieval-based-learning'] }, 't');
+  ok(code(conflict) === 'ok', 'a conditional strategy is chosen on its axis, as the template allows');
+  rev = conflict.value.data.revision;
+  const conflictCheck = (await call('plan.check_lesson_plan', { tenantId, planId }, 't')).value.data;
+  ok(conflictCheck.findings.filter(f => f.code === 'dimension_value_uncovered' && f.params.term === 'cognitive-conflict').length === 3 && !conflictCheck.publishable, 'chosen, cognitive conflict asks for its three steps from the items');
   const variant = await call(
     'plan.declare_variant',
-    { tenantId, planId, revision: rev, axis: 'technique', terms: ['predict-observe-explain'], reason: 'The class predicts before it watches' },
+    { tenantId, planId, revision: rev, axis: 'principle', terms: ['metacognition', 'desirable-difficulties'], reason: 'The class works through a planned desirable difficulty' },
     't',
   );
   ok(code(variant) === 'ok' && (await events('PedagogyVariantDeclared')).length === 1, 'a variant with its reason (PedagogyVariantDeclared)');
   rev = variant.value.data.revision;
+  const poeSet = await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'technique', terms: ['predict-observe-explain'] }, 't');
+  ok(code(poeSet) === 'ok', 'an open axis: predict–observe–explain needs no variant');
+  rev = poeSet.value.data.revision;
   const afterVariant = (await call('plan.check_lesson_plan', { tenantId, planId }, 't')).value.data;
   ok(afterVariant.findings.some(f => f.code === 'template_variant' && f.severity === 'info' && f.params.reason.startsWith('The class')), 'the check names the variant, not a fault');
   const poeGap = afterVariant.findings.find(f => f.code === 'dimension_value_uncovered' && f.params.term === 'predict-observe-explain');
   ok(poeGap?.severity === 'error' && !afterVariant.publishable, 'and the new term brings what it needs from the items (its phases)');
-  // the template's cognitive conflict needs its steps too: one item each, like the three phases
+  // the items tagged with the three phases and the three conflict steps, one each
   let nth = 0;
   const poe = covered.map(ph => ({
     ...ph,

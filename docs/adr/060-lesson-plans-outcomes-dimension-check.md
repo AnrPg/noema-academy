@@ -36,8 +36,18 @@ strategy loadouts; nothing produced by AI reaches a learner without a teacher's 
   (the trigger of `033_lesson_plans.sql`, which also records who published it from the session's person); its class's
   learners read it only then.
 - **Templates** (`plan.list_templates`, `plan.apply_template`): the release's templates and «Αυτομελέτη noema»
-  (`noema-self-study`), derived from the self-study policy of LX-PED0 through the release's bindings — its terms locked
-  per axis, the questionnaire's optional techniques restricted. Applying a template sets its locked axes, filters a
+  (`noema-self-study`), derived from the self-study policy of LX-PED0 through the release's bindings by one rule
+  (changed 2026-12-24, review S2-02): a catalogue term is the policy's when all its binding's rules are; it is
+  *unconditional* when its rules act on every lesson, *conditional* when they wait for the learner's state (the
+  policy's `when`: a known misconception for cognitive conflict, confusables for interleaving, a need for support for
+  scaffolding), *optional* when only the questionnaire's answers add it. An axis whose policy terms are all unconditional
+  is **locked** to them (principle: metacognition; assessment type: assessment for learning; learner strategy:
+  self-explanation); an axis with an unconditional term and conditional or optional ones is **restricted** to all of
+  them, so the teacher picks and nothing conditional is imposed (instructional strategy: retrieval, spacing,
+  interleaving, cognitive conflict); an axis with no unconditional term stays **open** (learning theory, technique), so
+  no conditional strategy is imposed and no one-term restriction leaves no choice. Cognitive conflict answers a known
+  misconception (Posner et al. 1982; Limón 2001): locked on every plan it made every plan on the default template ask for
+  elicit, discrepant-event and resolve items, which a vocabulary or first-exposure lesson does not have. Applying a template sets its locked axes, filters a
   restricted axis to the allowed terms (the dropped terms are answered) and clears the variants. Choosing another term on
   a locked axis, or a term outside a restricted axis, is an error unless a variant is declared for that axis with a
   reason (`plan.declare_variant`); a variant is shown as information. Open axes stay free. Who declared a variant is in
