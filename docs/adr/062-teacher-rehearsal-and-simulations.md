@@ -74,6 +74,8 @@ nothing produced by AI reaching a learner.
     rehearsal is of its teacher's own rehearsal (a trigger in 038; the foreign key alone does not see row-level
     security); the memory adapter refuses the same.
   - `tdev.act` declares its `expectedRevision` (`concurrency`), so `If-Match` applies (S1-19).
+  - The erasure receipt reports teacher development's counts always, zeros too, like the lesson plans' and the
+    predictions' (S1-23; `006_retention.sql` and the memory adapter).
 - **Texts**: the scenarios carry their own five languages; the labels a screen needs (criteria, kinds of simulation,
   suggestions) are in `i18n/inst-tdev` (English, and drafts in el, ru, de, fr). Screens wait for UI-3.
 

@@ -1192,13 +1192,11 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           outcome_maps_made_by: tally.maps,
         });
         // teacher development: the person's own rehearsals and runs go; a switch they set stays, anonymised (as 006)
-        const runs = db.t.tdevSimulations.length;
-        db.t.tdevSimulations = db.t.tdevSimulations.filter(x => !(x.tenantId === t && x.personId === who));
-        if (runs > db.t.tdevSimulations.length) erased['tdev_simulations'] = runs - db.t.tdevSimulations.length;
-        const rehearsed = db.t.tdevRehearsals.length;
-        db.t.tdevRehearsals = db.t.tdevRehearsals.filter(x => !(x.tenantId === t && x.personId === who));
-        if (rehearsed > db.t.tdevRehearsals.length) erased['tdev_rehearsals'] = rehearsed - db.t.tdevRehearsals.length;
+        // (every count reported, zeros too, like the plans' and the predictions': phase-3 review S1-23)
+        [db.t.tdevSimulations, erased['tdev_simulations']] = count(db.t.tdevSimulations, x => x.tenantId === t && x.personId === who);
+        [db.t.tdevRehearsals, erased['tdev_rehearsals']] = count(db.t.tdevRehearsals, x => x.tenantId === t && x.personId === who);
         const sw = db.t.tdevSwitches.get(t);
+        anonymised['tdev_switches_set_by'] = 0;
         if (sw && sw.setBy === who) {
           db.t.tdevSwitches.set(t, { ...sw, setBy: anon });
           anonymised['tdev_switches_set_by'] = 1;

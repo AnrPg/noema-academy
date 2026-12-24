@@ -74,6 +74,14 @@ by axis, Greek-only ideas) are its own and must not become noema-academy's. The 
   (PD2), which read the catalogue only where the tenant has them on.
 - A proposal names its author (a person id) and their text; it is not shown to others by these operations. Erasure of
   a person's proposals joins the erasure saga when the review screen comes (it is listed as open in docs/PEDAGOGY.md).
+- **A person's proposals in their export and their erasure (phase-3 review S1-16).** The export job
+  (`audit.request_export`, `exportJob` in `src/features/compliance/application/retention.ts`) adds the subject's own
+  proposals as the part `pedagogy_corrections`, read from the catalogue's store after the tenant's unit of work allowed
+  the export (the store is the platform's, not the tenant's, so `inst.export_parts` does not hold it). When the person's
+  last membership goes (`006_retention.sql`, context identity), an open proposal is deleted; a decided one stays for the
+  release that carries its decision, its author anonymised, its reason blanked (`-`), and a rejected one's text too
+  (an approved one's text is in the release). The memory catalogue is not reached by the memory erasure step (it is a
+  separate store); the Postgres function is the one that runs in production.
 - Little Kenling's later changes reach noema-academy only through a new import and a new version; the gate
   (`tests/pedagogy_import.js`) re-imports from a checkout when one is there and reports when the source moved on.
 - Five policy terms (wellbeing, hyper-correction, mastery learning, gradual introduction, quality) and two questionnaire

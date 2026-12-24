@@ -226,10 +226,19 @@ try:
     ok(psql("select inst.erasure_finish('er_l', 5)", 'l') == ['f'], 'not finished before every step')
     psql(er.format(id='er_b', subject='b', by='b'), 'b')
     ok(psql("select inst.erase_step('er_b', 'consent', 5) is null", 'b') == ['t'] and psql("select status from inst.erasure_requests where id = 'er_b'", 'b') == ['failed'], 'an active owner who asks directly is not erased: the request fails')
+    # S1-16: l's proposals to the catalogue (l belongs to no other tenant): an open one goes, a decided one keeps no words of theirs
+    psql("insert into inst.pedagogy_releases (version, hash, body, counts, imported_at, imported_by) values ('9.0.0', repeat('a', 64), '{}', '{}', 1, 'svc')")
+    pc = "insert into inst.pedagogy_corrections (id, release, target, target_id, field, proposed, reason, proposed_by, proposed_at, status) values ('{id}', '9.0.0', 'term', 'x', 'name', 'My words', 'My reason', 'l', 1, '{st}')"
+    for pid, st in (('pc_lopen01', 'proposed'), ('pc_lappr01', 'approved'), ('pc_lrej001', 'rejected')): psql(pc.format(id=pid, st=st))
     first = psql("select inst.erase_step('er_l', 'identity', 5)", 'l')
+    ok(psql("select id || ':' || proposed || ':' || reason || ':' || proposed_by from inst.pedagogy_corrections where release = '9.0.0' order by id") == ['pc_lappr01:My words:-:erased:er_l', 'pc_lrej001:-:-:erased:er_l'], 'S1-16: an open proposal goes; a decided one keeps no reason of theirs, a rejected one not their text either')
+    ok(first and '"pedagogy_corrections": 1' in first[0] and '"pedagogy_corrections_text": 2' in first[0], 'S1-16: the receipt counts them')
+    psql("truncate inst.pedagogy_corrections, inst.pedagogy_releases")
     ok(first and '"memberships": 1' in first[0] and psql("select inst.erase_step('er_l', 'identity', 9)", 'l') == first, 'identity: the membership goes, once')
     ok(psql("select count(*) from inst.memberships where person_id = 'l'", 'b') == ['0'] and psql("select count(*) from inst.relations where object_id = 'l' or subject_id = 'l'", 'b') == ['0'], '… with its relations')
-    for c in ('consent', 'oversight', 'platform', 'audit', 'enrolment'): psql(f"select inst.erase_step('er_l', '{c}', 6)", 'l')
+    steps = {c: psql(f"select inst.erase_step('er_l', '{c}', 6)", 'l') for c in ('consent', 'oversight', 'platform', 'audit', 'enrolment')}
+    enrol = json.loads(steps['enrolment'][0])
+    ok(all(enrol['erased'].get(k) == 0 for k in ('tdev_simulations', 'tdev_rehearsals', 'class_predictions')) and enrol['anonymised'].get('tdev_switches_set_by') == 0 and enrol['anonymised'].get('lesson_plans_made_by') == 0, f'S1-23: teacher development reports its counts like the plans and predictions, zeros too {enrol}')
     ok(psql("select count(*) from inst.consents where subject_id = 'l'") == ['0'] and psql("select count(*) from inst.consents where subject_id = 'erased:er_l'") == ['2'], 'consent: kept as proof under an id linked to nobody')
     ok(psql("select inst.erasure_finish('er_l', 7)", 'l') == ['t'] and psql("select status, subject_id, requested_by from inst.erasure_requests where id = 'er_l'", 'b') == ['done|erased:er_l|erased:er_l'], 'finished once every context ran; the receipt names the person no more')
     ok(psql("select count(*) from inst.erasure_steps where request_id = 'er_l'", 'b') == ['6'] and psql("select count(*) from inst.erasure_steps", 't') == ['0'], 'the receipt: a manager sees its steps, a teacher does not')

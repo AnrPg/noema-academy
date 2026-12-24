@@ -73,7 +73,25 @@ const ok = (cond, what) => {
     now: clock,
     worker: 'w1',
   });
-  worker.handleJob('audit.request_export', ret.exportJob({ transact: store.transact, now: clock }));
+  // the catalogue's store: the person's own proposals to it are part of their export (phase-3 review S1-16)
+  const { memoryPedagogyCatalog, memoryPedagogyTx } = await src('adapters/memory/pedagogy.ts');
+  const pedagogy = memoryPedagogyTx(memoryPedagogyCatalog(), outbox);
+  const proposal = (id, by) => ({
+    id,
+    release: '1.0.0',
+    target: 'term',
+    targetId: 'wait-time',
+    field: 'name',
+    proposed: 'Thinking time',
+    reason: 'its usual name',
+    lang: 'en',
+    proposedBy: by,
+    proposedAt: now,
+    status: 'proposed',
+  });
+  await pedagogy(tx => tx.catalog.propose(proposal('pc_tprop001', 't')));
+  await pedagogy(tx => tx.catalog.propose(proposal('pc_uprop001', 'u')));
+  worker.handleJob('audit.request_export', ret.exportJob({ transact: store.transact, now: clock, catalog: pedagogy }));
   const SC = [
     'org:read',
     'org:write',
@@ -269,6 +287,10 @@ const ok = (cond, what) => {
   ok(code(exp) === 'ok' && (await worker.runJob()), 't exports their own data');
   const doc = (await call('jobs.get', { id: exp.value.data.id }, 't')).value.data.result;
   ok(doc.parts.tdev_simulations.length === 1 && doc.parts.tdev_simulations[0].id === sim.id, 'with their runs');
+  ok(
+    doc.parts.pedagogy_corrections?.map(c => c.id).join() === 'pc_tprop001',
+    'S1-16: with their own proposals to the pedagogy catalogue, nobody else’s',
+  );
   ok(
     words.every(w => !JSON.stringify(doc).includes(w)),
     'and no suggestion: they are never stored',

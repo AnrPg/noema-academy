@@ -1,4 +1,5 @@
 /** `npm run worker`: noema-worker on Node over Postgres + pgmq (NOEMA_DATABASE_URL), docs/API_SERVER.md. */
+import { pgPedagogyTx } from '../adapters/postgres/pedagogy.ts';
 import { pgClient } from '../adapters/postgres/client.ts';
 import { pgDispatchOnce, pgInbox, pgJobStore, pgOutbox, pgQueue, pgTaskLease } from '../adapters/postgres/dispatch.ts';
 import { NoemaError } from '../kernel/errors.ts';
@@ -88,7 +89,8 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   );
   // M2-RET: the erasure saga, the export job and the retention sweep (with the hourly outbox purge)
   worker.subscribe(ERASURE_SUBSCRIBER, erasureSaga({ transact: tenancy, now: Date.now, newId }));
-  worker.handleJob('audit.request_export', exportJob({ transact: tenancy, now: Date.now }));
+  // the person's own proposals to the pedagogy catalogue are part of their export (phase-3 review S1-16)
+  worker.handleJob('audit.request_export', exportJob({ transact: tenancy, now: Date.now, catalog: pgPedagogyTx(sql) }));
   // TH1-NOT: notification deliveries (e-mail through Brevo when NOEMA_BREVO_API_KEY, NOEMA_MAIL_FROM and NOEMA_SITE_URL,
   // the app's address the e-mail links to, are set; without them e-mail deliveries are skipped and the notifications
   // stay in the app)

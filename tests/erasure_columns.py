@@ -89,7 +89,7 @@ NOT_EXPORTED = {
     'grade_scales': "created as staff",
     'tutor_availability': "a tutor's own calendar, as staff",
     'pedagogy_releases': "imported by a platform operator",
-    'pedagogy_corrections': "proposals about the catalogue, not about a person",
+    'pedagogy_corrections': "platform-wide, not the tenant's: the export job adds the subject's own proposals from the catalogue store (part pedagogy_corrections, phase-3 review S1-16)",
     'learning_outcomes': "written as staff (the tenant's teaching material, docs/adr/060)",
     'outcome_frameworks': "imported as staff",
     'outcome_maps': "made as staff",
