@@ -142,9 +142,12 @@ export function pgSubmissionStore(tx: SqlClient): SubmissionStore {
         [s.assignmentId, s.learnerId, s.groupId],
       );
       if (was.length) return false;
-      await tx.query(
+      // two starts at once (a double tap, the outbox retrying while the screen calls): the later one meets the unique
+      // key and starts nothing (phase-2 review S2-06), instead of failing
+      const made = await tx.query<{ id: string }>(
         `insert into inst.submissions (id, tenant_id, class_id, assignment_id, learner_id, status, started_at, group_id, members)
-         values ($1, $2, $3, $4, $5, 'started', $6, $7, (select array_agg(v) from jsonb_array_elements_text(($8::text)::jsonb) v))`,
+         values ($1, $2, $3, $4, $5, 'started', $6, $7, (select array_agg(v) from jsonb_array_elements_text(($8::text)::jsonb) v))
+         on conflict do nothing returning id`,
         [
           s.id,
           s.tenantId,
@@ -156,7 +159,7 @@ export function pgSubmissionStore(tx: SqlClient): SubmissionStore {
           s.members === null ? null : JSON.stringify(s.members),
         ],
       );
-      return true;
+      return made.length === 1;
     },
     async of(assignmentId, learnerId) {
       const rows = await tx.query<SubmissionRow>(
