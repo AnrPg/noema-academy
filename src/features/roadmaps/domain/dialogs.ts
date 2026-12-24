@@ -53,13 +53,17 @@ export interface NewRoadmapDraft {
   readonly budget: number | string;
 }
 
+/** The AI needs a key that is not on this device (the Claude app needs none). */
+export const keyMissing = (provider: string, keyReady: (provider: string) => boolean): boolean =>
+  provider !== 'claudeapp' && !keyReady(provider);
+
 /** What blocks building it: no goal yet, or an AI without its key on this device (null: it can be built). */
 export function checkNewRoadmap(
   d: Pick<NewRoadmapDraft, 'goal' | 'provider'>,
   keyReady: (provider: string) => boolean,
 ): 'needGoal' | 'needKey' | null {
   if (d.goal.trim().length < 3) return 'needGoal';
-  if (d.provider !== 'claudeapp' && !keyReady(d.provider)) return 'needKey';
+  if (keyMissing(d.provider, keyReady)) return 'needKey';
   return null;
 }
 
