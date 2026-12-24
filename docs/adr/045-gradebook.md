@@ -47,3 +47,14 @@ lock, corrections that leave a trace, and progress on learning outcomes against 
   teacher's or a mean of them. The technical file says so; a function that proposes grades would get its own section.
 - A tenant's scale is never changed or deleted once made, so old conversions stay true; a new one is made instead.
 - Screens come in UI-2 (PR 19); the pending-work board is the second part of PR 16. The screens of UI-2 (src/features/gradebook/ui/inst-*.ts, #/inst/grades/class/…) show the gradebook per class, record and correct a grade with a reason code and a note (kept as "<code>: <note>" in the entry's reason), set up categories, the scale and the threshold, make a tenant's own scale, lock a period, and show a learner's grades and outcome progress.
+- Phase 2 review, round 1: a group's grade on an assignment is each member's (docs/adr/039), so `grade.record` from an
+  assignment takes the newest grade whose submission is the learner's or names them among its members.
+- A numeric scale rounds a value once, to its decimals, and decides passing on that shown value: a label and its
+  verdict never disagree ("10.0 / 20 · not passed" cannot happen).
+- A correction keeps the date of the entry it corrects unless it names another, so it stays in that entry's period.
+- A lock covers entries, not the weights and the scale: the final grade is always worked out with the current ones, so
+  changing them after a lock moves the finals of the locked period too; the audit marks such a change `locked_period`.
+- A period is locked once it is over: `grade.lock_period` refuses a time after now (`lock_future`).
+- Outside the class's teachers and the managers, a gradebook is read only for a learner of the class or one who has
+  grades in it (the person themselves, or a guardian's child); the database still lets every member read a
+  gradebook's categories and scale, which are no secret.

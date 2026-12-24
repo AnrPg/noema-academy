@@ -283,6 +283,30 @@ export function submissionsContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('n', tx => tx.submit.handIn(handed)), true, 'any member hands it in');
       assert.equal((await run('l', tx => tx.submit.get(s.id)))?.text, 'ours');
       assert.equal(await run('m', tx => tx.submit.get(s.id)), null, 'nobody else');
+      await run('t', tx =>
+        tx.feedback.grade({
+          id: 'gr_grp00001',
+          tenantId: TN,
+          classId: 'cl_tclass1',
+          assignmentId: 'as_subm0001',
+          submissionId: s.id,
+          learnerId: 'l',
+          choices: [],
+          comment: '',
+          points: 3,
+          maxPoints: 4,
+          penalty: 0,
+          final: 3,
+          gradedBy: 't',
+          gradedAt: T0 + 200,
+          version: 1,
+        }),
+      );
+      assert.deepEqual(
+        (await run('n', tx => tx.feedback.latestGrades('as_subm0001'))).map(g => [g.id, g.learnerId, g.members]),
+        [['gr_grp00001', 'l', ['l', 'n']]],
+        'a group’s grade names its members, so each one takes it into the gradebook (S2-04)',
+      );
       await assert.rejects(
         run('t', tx => tx.assign.setGroups('as_subm0001', [])),
         'the groups stay once work started',
