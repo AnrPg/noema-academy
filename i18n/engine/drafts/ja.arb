@@ -2169,7 +2169,7 @@
   "engine.act.tool.link.hide": "隠す",
   "engine.act.tool.link.kept": "このデバイスに暗号化して保存されます。サーバーに送られるのはチェック中だけです。",
   "engine.act.tool.link.keptShort": "このデバイスに暗号化して保存。",
-  "engine.act.tool.link.keptTip": "このブラウザーから出せない鍵で暗号化され、アカウントと同期されることはありません。チェック時には TLS で当社のチェッカーに送られ、チェッカーは読み取りだけを行って破棄します。当社のサーバーに保存やログ記録されることはありません。",
+  "engine.act.tool.link.keptTip": "このブラウザーから出せない鍵で暗号化され、アカウントと同期されることはありません。チェック時には TLS で当社のチェッカーに送られ、チェッカーは課題が確認する内容だけを読み取り（Databricks では読み取り専用の SQL クエリで）、その後破棄します。当社のサーバーに保存やログ記録されることはありません。",
   "engine.act.tool.link.noServer": "ご自身のアカウントのチェックには Noema のサーバーが必要ですが、ここからは接続できません。",
   "engine.act.tool.link.once": "デバイスごとに 1 回。",
   "engine.act.tool.link.open": "{tool} を開く",
@@ -2310,5 +2310,6 @@
   "engine.act.tool.staleChecking": "前回の結果（{time}）· もう一度確認しています…",
   "engine.act.tool.staleError": "前回の結果（{time}）、このエラーの前のもの",
   "engine.act.tool.publishedRefused": "このコースのチェックを公開元から読み込めなかったため、Noema はこの課題を確認できません。コースを更新するか、作成者に問い合わせてください。",
+  "engine.act.tool.packOutdated": "このコースには新しいバージョンがあります。この課題を確認するには、コースを更新してください。",
   "engine.act.tool.publishedNoSource": "この Noema サーバーは公開コースを読み込めないため、このコースの課題を確認できません。サーバーの運営者に伝えてください。"
 }

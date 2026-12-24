@@ -11,7 +11,8 @@
  *     its own with useSettings;
  *   · the gateway with the AWS adapter at the learner's LocalStack, and the check through our API (learn.check_tool_task with
  *     the key in the Noema-Tool-Credential header, the deployment's NOEMA_CONFIG.apiUrl), naming the published pack the open
- *     course comes from (Noema.subjectMeta's publicFrom and publicId, review T3).
+ *     course comes from (Noema.subjectMeta's publicFrom and publicId, review T3) and the version of the device's copy (Noema.pack's
+ *     "version", review 2 U6).
  * It hands itself over on globalThis.__noemaToolsPiece.
  */
 import css from '../runtimes/tool-task/css/tool-task.css' with { type: 'text' };
@@ -36,6 +37,8 @@ interface PageGlobals {
     kv?: (SettingsKv & { accountKey?(name: string): string }) | null;
     subject?: { id?: unknown } | null;
     subjectMeta?: { id?: unknown; publicFrom?: unknown; publicId?: unknown } | null;
+    /** the open course's pack (its own "version": a text or a number) */
+    pack?: { version?: unknown } | null;
   };
   NoemaCloud?: { token?: () => Promise<string | null> };
   NoemaI18n?: { locale?: string };
@@ -114,14 +117,21 @@ function places(): ToolPlaces {
   };
 }
 
-/** the published pack the open course comes from: a course added from Explore (Noema.subjectMeta, src/composition/library-area.ts) */
+/** a pack's own version as the server reads it (src/adapters/storage/public-tool-tasks.ts versionOf): a text or a number */
+const versionOf = (v: unknown): string | undefined =>
+  typeof v === 'string' && v && v.length <= 64 ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : undefined;
+
+/** the published pack the open course comes from: a course added from Explore (Noema.subjectMeta, src/composition/library-area.ts),
+    with the version of the device's copy (Noema.pack's "version"), so the server can say when the published one is newer (review
+    2 U6) */
 function published(): PublishedRef | null {
   const N = G().Noema;
   const m = N?.subjectMeta;
   const open = N?.subject?.id;
   if (!m || typeof m.publicFrom !== 'string' || typeof m.publicId !== 'string') return null;
   if (typeof open === 'string' && typeof m.id === 'string' && m.id !== open) return null; // the meta of another subject
-  return { publisher: m.publicFrom, subject: m.publicId };
+  const version = versionOf(N.pack?.version);
+  return { publisher: m.publicFrom, subject: m.publicId, ...(version !== undefined ? { version } : {}) };
 }
 
 /** our API's transport, made for the address the page has */

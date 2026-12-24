@@ -2169,7 +2169,7 @@
   "engine.act.tool.link.hide": "Nascondi",
   "engine.act.tool.link.kept": "Resta cifrata su questo dispositivo. Va al nostro server solo mentre è in corso una verifica.",
   "engine.act.tool.link.keptShort": "Conservata su questo dispositivo, cifrata.",
-  "engine.act.tool.link.keptTip": "Cifrata in questo browser con una chiave che non può uscirne e mai sincronizzata con il tuo account. Durante una verifica viaggia via TLS fino al nostro verificatore, che fa solo letture e poi la dimentica; sul nostro server non viene mai salvata né registrata.",
+  "engine.act.tool.link.keptTip": "Cifrata in questo browser con una chiave che non può uscirne e mai sincronizzata con il tuo account. Durante una verifica viaggia via TLS fino al nostro verificatore, che legge solo ciò che l’attività verifica (su Databricks, con query SQL di sola lettura) e poi la dimentica; sul nostro server non viene mai salvata né registrata.",
   "engine.act.tool.link.noServer": "Per verificare il tuo account serve il server di Noema, che qui non è raggiungibile.",
   "engine.act.tool.link.once": "Una volta per dispositivo.",
   "engine.act.tool.link.open": "Apri {tool}",
@@ -2310,5 +2310,6 @@
   "engine.act.tool.staleChecking": "Ultimo risultato ({time}) · nuova verifica in corso…",
   "engine.act.tool.staleError": "Ultimo risultato ({time}), precedente a questo errore",
   "engine.act.tool.publishedRefused": "Non è stato possibile leggere le verifiche di questo corso da chi lo pubblica, quindi Noema non può controllare questa attività. Aggiorna il corso o chiedi al suo autore.",
+  "engine.act.tool.packOutdated": "Questo corso ha una versione più recente: aggiornalo per verificare questa attività.",
   "engine.act.tool.publishedNoSource": "Questo server di Noema non può leggere i corsi pubblicati, quindi non può controllare le attività di questo corso. Avvisa chi lo gestisce."
 }

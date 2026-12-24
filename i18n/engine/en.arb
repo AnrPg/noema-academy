@@ -14029,7 +14029,7 @@
   "@engine.act.tool.link.keptShort": {
     "description": "Short line under a key's fields inside a task."
   },
-  "engine.act.tool.link.keptTip": "Encrypted in this browser with a key that cannot leave it, never synced to your account. At a check it travels over TLS to our checker, which makes read-only calls and forgets it; it is never stored or logged on our server.",
+  "engine.act.tool.link.keptTip": "Encrypted in this browser with a key that cannot leave it, never synced to your account. At a check it travels over TLS to our checker, which only reads what the task checks (on Databricks, with read-only SQL queries) and then forgets it; it is never stored or logged on our server.",
   "@engine.act.tool.link.keptTip": {
     "description": "Tooltip: how a tool key is kept and used."
   },
@@ -14592,6 +14592,10 @@
   "engine.act.tool.publishedRefused": "This course’s checks could not be read from its publisher, so Noema cannot check this task. Update the course, or ask its author.",
   "@engine.act.tool.publishedRefused": {
     "description": "Error of a tool task from a published course: the server could not read the published checks (the pack or the task in it is gone or changed). Not a 'try again'."
+  },
+  "engine.act.tool.packOutdated": "This course has a newer version: update it to check this task.",
+  "@engine.act.tool.packOutdated": {
+    "description": "Calm note above the result of a tool task from a published course: the server graded with a newer published version than the learner's copy of the course; updating the course (the community updates) fixes it."
   },
   "engine.act.tool.publishedNoSource": "This Noema server cannot read published courses, so it cannot check this course’s tasks. Tell the people who run it.",
   "@engine.act.tool.publishedNoSource": {

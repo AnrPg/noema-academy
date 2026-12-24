@@ -2,7 +2,9 @@
    does not hold, what the task wants; the API call that read it in a tooltip; the score as a bar with its maths in a tooltip; a dot
    for each attempt. When the tool could not read a part (a stopped SQL warehouse, no Foundry folder, a part the key may not
    read: the snapshot's `partial`, review T9), a short note above the list says so and what to do, and each condition on that
-   part says "not read" with the reason, its detail in the tooltip. The runtime announces the verdict in its one live region. */
+   part says "not read" with the reason, its detail in the tooltip. A grade from a published pack that is not this copy of the
+   course (review 2 U6) gets a calm note above the list: update the course to check the task. The runtime announces the verdict
+   in its one live region. */
 import type { Assertion, ToolCheckReport } from '../../contracts/tool-task.ts';
 import type { PartialPart } from './session.ts';
 import { h } from '../dom.ts';
@@ -101,6 +103,8 @@ export interface ResultView {
   readonly partial?: readonly PartialPart[];
   /** opens Settings › Accounts at the tool's page (a Foundry folder to set), where the app has it */
   readonly manage?: () => void;
+  /** graded with a published pack that is not this copy of the course (review 2 U6): a note asks the learner to update it */
+  readonly outdated?: boolean;
   /** the id of the verdict's heading (the runtime moves the focus there after a check) */
   readonly headingId?: string;
   /** whether a failed condition may show what the task wants: only once a hint of a step that closes it was taken (the owner's
@@ -193,6 +197,14 @@ export function resultList(
         }),
       )
     : null;
+  // the course has a newer version (review 2 U6): its conditions and what they want may be the copy's, not the published ones
+  const outdated = v.outdated
+    ? h(
+        'div',
+        { class: 'tt-partial tt-outdated', role: 'note' },
+        h('p', {}, icon(document, 'info'), h('span', {}, t('engine.act.tool.packOutdated'))),
+      )
+    : null;
   const verdict = h(
     'h4',
     { class: 'tt-verdict', tabindex: '-1', ...(v.headingId ? { id: v.headingId } : {}) },
@@ -219,7 +231,7 @@ export function resultList(
         h('span', { 'aria-hidden': 'true' }, t('engine.act.tool.attempt', { n: v.attempts.length })),
       )
     : null;
-  return h('div', { class: 'tt-res' }, verdict, notes, conds, score, attempts);
+  return h('div', { class: 'tt-res' }, verdict, outdated, notes, conds, score, attempts);
 }
 
 /** the score, as the live region says it after a check whose verdict heading took the focus (review 2 U17) */

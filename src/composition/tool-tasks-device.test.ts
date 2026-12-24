@@ -18,7 +18,11 @@ const DAPI = (rest: string): string => ['da', 'pi', rest].join('');
 
 function setup(
   answer?: (input: Readonly<Record<string, unknown>>, cred: string) => unknown,
-  o: { account?: () => string | null; published?: () => { publisher: string; subject: string } | null; reachable?: boolean } = {},
+  o: {
+    account?: () => string | null;
+    published?: () => { publisher: string; subject: string; version?: string } | null;
+    reachable?: boolean;
+  } = {},
 ) {
   const secrets = memoryDeviceSecrets();
   const places = memoryToolPlaces();
@@ -183,6 +187,31 @@ test('a check of an account names the published pack of the open course (T3); a 
   pub = null;
   await tools.gateway.check(req);
   assert.equal(calls[3]?.input.subject, undefined, 'a local pack: nothing named');
+});
+
+test('a check sends the version of the device’s copy of the pack; an answer whose pack differs is marked (review 2 U6)', async () => {
+  const pub = { publisher: '0f8fad5b-d9cb-469f-a165-70867728950e', subject: 'aws-basics', version: '1.3.0' };
+  const { tools, calls } = setup(
+    input =>
+      input.probe
+        ? undefined
+        : { score: 1, passed: true, detail: '+x', results: [], pack: { sha256: 'a'.repeat(64), version: '1.4.0', differs: true } },
+    { published: () => pub },
+  );
+  assert.ok((await tools.links.link('aws@1', { credential: { kind: 'aws-keys', id: AKIA('EXAMPLE12345WXYZ'), secret: 's' } })).ok);
+  assert.equal(calls[0]?.input.packVersion, undefined, 'a link test names no pack');
+  const r = await tools.gateway.check({
+    activityId: 'a1',
+    tool: 'aws@1',
+    environment: 'real',
+    assertions: [{ id: 'x', path: 's3', op: 'exists' }],
+    hintsUsed: 0,
+  });
+  assert.ok(r.ok);
+  assert.equal(calls[1]?.input.packVersion, '1.3.0');
+  assert.equal((r.value as unknown as Record<string, unknown>).packDiffers, true);
+  const same = reportOf({ score: 1, passed: true, detail: '', results: [], pack: { sha256: 'b', differs: false } });
+  assert.equal((same as unknown as Record<string, unknown>).packDiffers, undefined, 'the same pack: no mark');
 });
 
 test('the report keeps partial and observedAt (T9); a refused key is told from a missing permission (T10)', () => {

@@ -259,3 +259,28 @@ test('the kept result holds no value read from the learner’s account (review 2
   assert.ok(again.state().last?.results.every(x => x.got === undefined));
   assert.ok(!JSON.stringify(again.save()).includes('secret-name'));
 });
+
+test('a grade from a published pack that is not this copy closes no step and is kept marked (review 2 U6)', async () => {
+  const task = readTask(ITEM);
+  assert.ok(task);
+  const { g, state } = gateway();
+  let differs = true;
+  const published: ToolGateway = {
+    ...g,
+    check: async req => {
+      const r = await g.check(req);
+      return r.ok && differs ? ok({ ...r.value, packDiffers: true } as never) : r;
+    },
+  };
+  const s = createTaskSession(task, published);
+  state.buckets.push({ name: 'logs', versioning: 'Enabled' });
+  const r = await s.check();
+  assert.ok(r.ok && r.value.passed && r.value.packDiffers === true);
+  assert.deepEqual(s.state().closed, [], 'the steps are the copy’s: none closes from the other pack’s results');
+  const saved = JSON.parse(JSON.stringify(s.save())) as Record<string, unknown>;
+  assert.equal(createTaskSession(task, g, saved).state().last?.packDiffers, true, 'the note comes back with the kept result');
+  differs = false;
+  const same = await s.check();
+  assert.ok(same.ok && same.value.packDiffers === undefined);
+  assert.deepEqual(s.state().closed, ['make', 'version'], 'the same pack closes the steps again');
+});

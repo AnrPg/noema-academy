@@ -202,15 +202,3 @@ export function publicToolTasks(o: PublicToolTaskOptions): ToolTaskSource {
     },
   };
 }
-
-/** the published packs in memory (tests, a deployment without storage): publisher/subject → the pack's JSON */
-export function memoryToolTasks(packs: Readonly<Record<string, unknown>> = {}): ToolTaskSource {
-  return {
-    find(ref) {
-      const key = `${ref.publisher}/${ref.subject}`;
-      if (!Object.prototype.hasOwnProperty.call(packs, key)) return Promise.resolve(ok(null));
-      const text = JSON.stringify(packs[key]);
-      return Promise.resolve(ok(taskInPack(packs[key], ref.activityId, sha256Hex(text))));
-    },
-  };
-}
