@@ -14,7 +14,7 @@ import { legacyExercises } from './exercises.ts';
 import { legacyGrammar } from './grammar.ts';
 import { legacyLessons } from './lessons.ts';
 import { legacyPolyProd } from './polyprod.ts';
-import { legacyRuns } from './runs.ts';
+import { legacyRuns, showRunOn } from './runs.ts';
 import { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
 import { legacyScript, legacyTyping } from './script.ts';
 import { legacySpeech, type CourseSpeech, type SpeechRuntime } from './speech.ts';
@@ -36,7 +36,9 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
       speech?.introduced(code, lex, box);
     }).port,
   });
-  const runs = legacyRuns(rt, exercises);
+  const runs = legacyRuns(rt, exercises, () => {
+    showRunOn(win, rt);
+  });
   const course: CoursePort = Object.freeze({
     ...base,
     menu: (acts: readonly ViewAct[]) => {

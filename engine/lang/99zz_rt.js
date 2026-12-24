@@ -41,8 +41,6 @@ window.NoemaLangUI.rt = Object.freeze({
   exItem, STATUS_LABEL,
   // 90_script.js (until its port): a word's vowel marks as far as the learner reads them
   shownMarks,
-  // 50_session.js: the run on screen (lang-run.ts)
-  showRun,
   // 45_grammar.js: the widgets the other files register for their item types (until their ports)
   WIDGETS,
   // 20_cards.js (until its port)

@@ -386,7 +386,7 @@ console.log('— 3 · the app');
 
   // the production exercise: typing in every script, ar/he only once the letters are known
   const prod = async c => page.evaluate(async c2 => { const U = NoemaLangUI.UI, id = Object.keys(U.C.lang[c2].lex).find(x => (U.C.lang[c2].lex[x].senses || []).length);
-    const box = NoemaLangUI.ex.exProduce(c2, id, () => { }); document.body.append(box); await box.querySelector('noema-lang-typein')?.updateComplete; const r2 = { input: !!box.querySelector('.lx-input'), kbd: !!box.querySelector('.lx-kbd'), py: !!box.querySelector('.lx-pyin'), de: !!box.querySelector('.lx-kbd-de') }; box.remove(); return r2; }, c);
+    const P = NoemaShell.area5.now().langPorts().exercises, box = Object.assign(document.createElement('noema-lang-ex'), { port: P, model: P.exercise({ kind: 'prod', lang: c2, lex: id }) }); document.body.append(box); await box.updateComplete; await box.querySelector('noema-lang-typein')?.updateComplete; const r2 = { input: !!box.querySelector('.lx-input'), kbd: !!box.querySelector('.lx-kbd'), py: !!box.querySelector('.lx-pyin'), de: !!box.querySelector('.lx-kbd-de') }; box.remove(); return r2; }, c);
   const pAr = await prod('ar'), pZh = await prod('zh'), pDe = await prod('de');
   ok(!pAr.input && pZh.py && pDe.de, 'produce: Arabic with tiles while the letters are learned; Chinese with pinyin input; German with the umlaut buttons');
   await page.evaluate(() => { const { C, L } = NoemaLangUI.UI, M = NoemaLang.scriptModule(C, 'ar'), d = NoemaLang.dayNumber(); for (const k of M.order) for (const t of ['r', 'p']) { NoemaLang.reviewGlyph(C, L, 'ar', k, t, 'good', d); NoemaLang.reviewGlyph(C, L, 'ar', k, t, 'good', d + 1); } NoemaLangUI.save(true); return NoemaCore.learning.flush(); });

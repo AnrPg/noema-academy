@@ -246,14 +246,14 @@ ok(!ws.errors.length && ws.warnings.some(w => /generator 5 \(agree\): makes no e
     const c = 'de', nid = C.order.find(n => C.nodes[n].kind === 'lesson' && N.nodeStates(C, L, c)[n] === 'open' && (C.lang[c].byNode[n] || []).length);
     const lex = (C.lang[c].byNode[nid] || []).filter(id => (C.lang[c].lex[id].senses || []).length).slice(0, 2);
     const plan = { day: N.dayNumber(), steps: [{ kind: 'learn', node: nid, concepts: lex.map(id => ({ concept: C.lang[c].lex[id].senses[0], langs: [{ lang: c, lex: id }] })) }] };
-    const items = NoemaLangUI.grammar.sessionGrammarItems(plan);
+    const items = [...NoemaShell.area5.now().langPorts().runs.grammarItems(plan)];
     window.__sessFn = items[0]?.it.fn; window.__before = Object.values(L.langs.de.fns).reduce((a, f) => a + (f.log || []).reduce((b, e) => b + e.n, 0), 0);   // every function: the session draws its own grammar step
     return { n: items.length, fn: window.__sessFn, uses: items.filter(x => x.it.sentence ? C.lang[c].sentenceById[x.it.sentence].req.some(l => lex.includes(l)) : lex.includes(x.it.lex)).length, plan };
   });
   ok(sess.n > 0 && sess.uses > 0, `the session's grammar step: ${sess.n} items of ${sess.fn}, ${sess.uses} with the words just learned`);
   // run that session: the words, then the grammar items (answered through the widgets)
   await page.evaluate(plan => { window.__plan = plan; }, sess.plan);
-  const ran = await page.evaluate(() => { NoemaLangUI.grammar.runSession(window.__plan); return true; });
+  const ran = await page.evaluate(() => { NoemaShell.area5.now().langPorts().runs.session(window.__plan); return true; });
   if (ran === true) {
     for (let guard = 0; guard < 400; guard++) {   // (a random session: some take longer)
       await wait(60);
@@ -304,7 +304,7 @@ ok(!ws.errors.length && ws.warnings.some(w => /generator 5 \(agree\): makes no e
     const got = {}, order = { paradigm: ['de', 'ar'], analyze: ['he', 'de'], morph: ['he', 'ar'], root: ['ar', 'he'], agree: ['ar', 'he', 'de'], contrast: ['zh', 'de'], parse: ['de', 'zh'], gloss: ['ar', 'de'], proofread: ['zh', 'he', 'de'], combine: ['de', 'ar'] };
     for (const kind of KINDS) for (const c of order[kind]) { if (got[kind]) break; for (const f of Object.keys(C.functions)) { const it = N.exercises(C, L, c, f, { auto: true, max: 60 }).find(x => x.kind === kind); if (it) { got[kind] = it; break; } } }
     window.__items = KINDS.map(k => got[k]).filter(Boolean);
-    NoemaLangUI.grammar.runPractice(window.__items, { title: 'widgets', back: '#/' });
+    NoemaShell.area5.now().langPorts().runs.practice(window.__items, { title: 'widgets', back: '#/' });
     return window.__items.map(x => x.kind + ':' + x.lang);
   }, KINDS);
   ok(kinds.length === KINDS.length, 'one item of every kind: ' + kinds.join(' '));
@@ -336,7 +336,7 @@ ok(!ws.errors.length && ws.warnings.some(w => /generator 5 \(agree\): makes no e
   const d19 = await page.evaluate(() => {
     const N = NoemaLang, { C } = NoemaLangUI.UI, T = N.newLearner(C);
     for (const nid of C.order.filter(n => C.nodes[n].kind === 'lesson' && C.lang.de.applies[n]).slice(0, 24)) { for (const id of C.lang.de.byNode[nid] || []) N.review(C, T, 'de', id, 'r', true, 0); N.recordCheck(C, T, 'de', nid, 1, 0); }
-    for (const f of Object.keys(C.functions)) { const it = N.exercises(C, T, 'de', f, { auto: true, max: 80 }).find(x => ['parse', 'gloss'].includes(x.kind) && (x.unknown || []).length); if (it) { NoemaLangUI.grammar.runPractice([it], { title: 'd19', back: '#/' }); return it.kind; } }
+    for (const f of Object.keys(C.functions)) { const it = N.exercises(C, T, 'de', f, { auto: true, max: 80 }).find(x => ['parse', 'gloss'].includes(x.kind) && (x.unknown || []).length); if (it) { NoemaShell.area5.now().langPorts().runs.practice([it], { title: 'd19', back: '#/' }); return it.kind; } }
     return null;
   });
   const hasNew = d19 && await page.locator('.lx-stage .lx-new').count() > 0;

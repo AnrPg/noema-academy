@@ -1,7 +1,7 @@
 /* ---------- the foundations' lessons (§6.7, D9–D11, D22) — P2: their page and runs are src/adapters/lang-legacy/lessons.ts and
    runs.ts (lang-lesson.ts, lang-run.ts). What stays here, the old files still call it: the step label (10_shell, 14_screens,
-   36_lanes, 99z_frame), the ladder (14_screens), the lesson's languages (85_prod, 99_qa), Continue (10_shell) and the doors
-   into the ported page and run. ---------- */
+   36_lanes, 99z_frame), the ladder (14_screens), the lesson's languages (85_prod, 99_qa), Continue (10_shell), the door into
+   the ported run (14_screens, 99_qa) and #/lesson for 20_cards.js's VIEWS.node. ---------- */
 const stepLabel = n => n.step == null ? '' : n.stage === 'core' ? 'C' + String(n.step - 18).padStart(2, '0') : 'S' + String(n.step).padStart(2, '0');
 const lessonLangs = nid => scopeLangs().filter(c => LX(c).applies[nid]);
 
@@ -15,9 +15,6 @@ function ladderOf(nid, langs) {
 /** The one primary button of a lesson: Continue · <next step> (all done: review). */
 const continueButton = (nid, langs, cls = 'btn primary') => { const L = ladderOf(nid, langs); return h('button', { class: cls + ' lx-continue', 'data-step': L.next || 'done', onclick: () => runLesson(nid, langs) }, '▶ ' + (L.next ? LT('lang.step.continue', { step: LT('lang.step.' + L.next) }) : LT('lang.step.review'))); };
 
-/** The lesson's head and page (14_screens.js COURSE_PORT): the ported models (lessons.ts). */
-function lessonHead(nid) { return langPorts().course.lessonHead(nid); }
-function lessonPage(nid) { return langPorts().course.lessonPage(nid); }
 /** The next step of a lesson's ladder for these languages (runs.ts). */
 function runLesson(nid, langs, o = {}) { langPorts().runs.lesson(nid, [...langs], o); }
 /** #/node/<a lesson> (20_cards.js) draws the lesson's page; #/lesson/<not a lesson> the home. */
