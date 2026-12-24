@@ -22,11 +22,11 @@ subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, '-o', f'-p {PORT} -k /tmp -
 fails = 0
 def ok(c, m):
     global fails; print(('  ✅ ' if c else '  ❌ ') + m); fails += not c
-def psql(sql, person=None, expect_error=False):
+def psql(sql, person=None, expect_error=False, db='postgres'):
     pre = ''
     if person is not None:
         pre = f"set role noema_app;\nselect set_config('noema.person', '{person}', false) \\g /dev/null\n"
-    r = subprocess.run(['psql', '-h', '/tmp', '-p', PORT, '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-At', '-q'], input=pre + sql, capture_output=True, text=True)
+    r = subprocess.run(['psql', '-h', '/tmp', '-p', PORT, '-U', 'postgres', '-d', db, '-v', 'ON_ERROR_STOP=1', '-At', '-q'], input=pre + sql, capture_output=True, text=True)
     if expect_error: return r.returncode != 0
     if r.returncode != 0: raise RuntimeError(r.stderr.strip())
     return [l for l in r.stdout.strip().splitlines() if l != '']
@@ -38,8 +38,9 @@ try:
     psql(platform)
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
+    FILES = ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '039_feature_switches.sql', '040_org_terms.sql', '041_plan_archive.sql', '090_policies.sql')
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '039_feature_switches.sql', '040_org_terms.sql', '041_plan_archive.sql', '090_policies.sql'): psql(sql(f))
+        for f in FILES: psql(sql(f))
     ok(True, '002_tenancy.sql to 041_plan_archive.sql and the generated 090_policies.sql run, and run again (idempotent)')
     ok(psql("select count(*) from pg_indexes where schemaname = 'inst' and indexname in ('enrolments_class_current', 'shared_events_contract_order')") == ['2'], 'a class’s current members and a contract’s events in order have their indexes (029, S2-15)')
     ok(psql("select count(*) from pg_trigger where tgname = 'shared_events_forward' and not tgisinternal") == ['1'], 'a shared daily total is replaced only by a newer one (030, S2-18)')
@@ -606,6 +607,32 @@ try:
     ok(psql("update inst.lesson_plans set status = 'published', revision = revision + 1 where id = 'lp_rlsfg002' returning status", 't') == ['published'] and psql("select status from inst.oversight_items where id = 'ov_rlsfg06'") == ['approved'], 'S1R2-02: the draft publishes, and its own item is settled')
     psql("delete from inst.oversight_items where id like 'ov_rlsfg%'")
     ok(psql("select inst.ai_review_rejected('tn_b', 'plan.draft_with_ai', 'plan:lp_rlsai002', 't')", 'a') == ['f'] and psql("select inst.ai_review_rejected('tn_b', 'plan.draft_with_ai', 'plan:lp_rlsai002', 't')", 't') == ['t'], 'S1R2-13: whether a review was rejected is told only to a member of the tenant')
+    # 041 (docs/adr/060, phase-3 review S1R3-05): archiving changes nothing else; an archived plan does not change; only a
+    # draft never published is deleted; deleting an AI draft settles its maker's own review items as rejected by the person
+    psql(lp.format(id='lp_rlsar001', cl="'cl_bclass1'", by='t'), 't')
+    ok(psql("update inst.lesson_plans set archived_at = 70 where id = 'lp_rlsar001' returning revision || ':' || status", 't') == ['1:draft'], '041: a draft is archived, its revision and status unchanged')
+    ok(psql("update inst.lesson_plans set archived_at = null, title = 'Other' where id = 'lp_rlsar001' returning 1", 't', expect_error=True), '041: archiving or unarchiving changes nothing else')
+    ok(psql("update inst.lesson_plans set title = 'Other', revision = revision + 1 where id = 'lp_rlsar001' returning 1", 't', expect_error=True), '041: an archived draft does not change')
+    ok(psql("update inst.lesson_plans set status = 'published', revision = revision + 1 where id = 'lp_rlsar001' returning 1", 't', expect_error=True)
+       and psql("update inst.lesson_plans set status = 'discarded', revision = revision + 1 where id = 'lp_rlsar001' returning 1", 't', expect_error=True), '041: nor is it published or discarded')
+    ok(psql("update inst.lesson_plans set archived_at = null where id = 'lp_rlsar001' returning 1", 't') == ['1']
+       and psql("update inst.lesson_plans set title = 'Other', revision = revision + 1 where id = 'lp_rlsar001' returning revision", 't') == ['2'], '041: unarchived, it changes again')
+    ok(psql("update inst.lesson_plans set archived_at = 71 where id = 'lp_rls00001' returning status", 't') == ['published'], '041: a published plan is archived, and stays published')
+    ok(psql("update inst.lesson_plans set archived_at = 72 where id = 'lp_rlsai003' returning 1", 't', expect_error=True), '041: a discarded plan is not archived')
+    gone = lambda pid, who: (psql(f"delete from inst.lesson_plans where id = '{pid}' returning 1", who, expect_error=True) or psql(f"delete from inst.lesson_plans where id = '{pid}' returning 1", who) == []) and psql(f"select count(*) from inst.lesson_plans where id = '{pid}'") == ['1']
+    ok(gone('lp_rls00001', 't') and gone('lp_rlsai003', 't'), '041: a published or a discarded plan is never deleted')
+    ok(gone('lp_rlsar001', 'z'), '041: a learner deletes no draft')
+    for pid in ('lp_rlsdl001', 'lp_rlsdl002'): psql(lpa.format(id=pid, ref=f'plan:{pid}'), 't')
+    psql(ovt.format(id='ov_rlsdl01', h='1', by='t', ref='plan:lp_rlsdl001'), 't')
+    psql(ovt.format(id='ov_rlsdl02', h='2', by='t', ref='plan:lp_rlsdl001').replace("'plan.draft_with_ai'", "'plan.duplicate_lesson_plan'"), 't')
+    psql(ovt.format(id='ov_rlsdl03', h='3', by='c', ref='plan:lp_rlsdl001'))   # a forged item (as the owner, past the trigger)
+    psql(ovt.format(id='ov_rlsdl04', h='4', by='t', ref='plan:lp_rlsdl002'), 't')
+    ok(psql("delete from inst.lesson_plans where id = 'lp_rlsdl001' returning 1", 't') == ['1'], '041: its maker deletes an AI draft')
+    ok(psql("select id || ':' || status || ':' || coalesce(decided_by, '-') from inst.oversight_items where id like 'ov_rlsdl%' order by id")
+       == ['ov_rlsdl01:rejected:t', 'ov_rlsdl02:rejected:t', 'ov_rlsdl03:pending:-', 'ov_rlsdl04:pending:-'], '041: deleting it settles its maker’s items (an agent’s copy too) as rejected by the person, never a forged one or another draft’s')
+    ok(psql("delete from inst.lesson_plans where id = 'lp_rlsar001' returning 1", 't') == ['1'], '041: a plain draft never published is deleted')
+    psql("delete from inst.oversight_items where id like 'ov_rlsdl%'")
+    psql("delete from inst.lesson_plans where id = 'lp_rlsdl002'")
 
     # teacher development (034, docs/adr/062, 063): a rehearsal and a run are their teacher's alone — no manager, no other
     # teacher reads them; a run keeps its teacher and seed, only grows and ends once; only a manager sets the switch
@@ -833,6 +860,80 @@ try:
     # comm.get_push_state: whether a device's endpoint pushes, and for whom
     psql("insert into inst.push_subscriptions (endpoint, person_id, p256dh, auth, created_at) values ('https://push.example/1', 'pa', 'B' || repeat('A', 86), repeat('a', 22), 1)")
     ok(psql("select subscribed || ':' || mine from inst.push_state('https://push.example/1')", 'pa') == ['true:true'] and psql("select subscribed || ':' || mine from inst.push_state('https://push.example/1')", 'pb') == ['true:false'], 'comm.get_push_state: the device pushes, for its own account only')
+
+    # ── the upgrade from the newest release (phase-3 review S1R3-01; docs/adr/014 §Migrations) ──
+    # The migrate Job runs every file on every deploy (docs/adr/014 §Migrations): a database built from the newest release
+    # tag's files, then every one of today's files in their order and 090 last, must have exactly the schema of a fresh
+    # build from today's files. A shallow CI checkout has no tags: the newest v* tag is asked of origin and fetched (depth 1). On a CI runner
+    # the check must run; elsewhere it skips itself when no tag can be had.
+    SQLDIR = 'cloud/sql/institutions'
+    ok(sorted(('001_platform.sql',) + FILES) == sorted(f for f in os.listdir(os.path.join(ROOT, SQLDIR)) if f.endswith('.sql')), 'every file of cloud/sql/institutions is in the fresh build')
+    def git(*a):
+        r = subprocess.run(['git', '-C', ROOT, *a], capture_output=True, text=True, timeout=120)
+        return r.stdout if r.returncode == 0 else None
+    def version(tag): return tuple(int(x) for x in re.findall(r'\d+', tag))
+    tags = [t for t in (git('tag', '--list', 'v*') or '').split() if re.fullmatch(r'v\d+\.\d+\.\d+', t)]
+    remote = git('ls-remote', '--tags', '--refs', 'origin', 'v*') or ''
+    tags += [m for m in re.findall(r'refs/tags/(v\d+\.\d+\.\d+)$', remote, re.M) if m not in tags]
+    release = max(tags, key=version) if tags else None
+    if release and git('cat-file', '-e', f'{release}^{{commit}}') is None:
+        git('fetch', '--depth=1', '--no-tags', 'origin', f'refs/tags/{release}:refs/tags/{release}')
+    released = sorted((git('ls-tree', '--name-only', f'{release}:{SQLDIR}') or '').split()) if release else []
+    if not released:
+        ok(os.environ.get('CI') != 'true', f'S1R3-01: the upgrade check needs the newest release tag ({release or "none found"}); skipped')
+    else:
+        def build(db, files, read):
+            psql(f'create database {db}')
+            platform = re.sub(r'(?m)^create extension if not exists pgmq;$', '-- (pgmq: not needed for these tables)', read('001_platform.sql'))
+            psql(platform, db=db)
+            psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;", db=db)
+            for f in files: psql(read(f), db=db)
+        rest = lambda names: [f for f in sorted(names) if f not in ('001_platform.sql', '090_policies.sql')] + ['090_policies.sql']
+        build('noema_fresh', rest(('001_platform.sql',) + FILES), sql)
+        build('noema_upgraded', rest(released), lambda f: git('show', f'{release}:{SQLDIR}/{f}'))
+        newer = rest(FILES)
+        for f in newer: psql(sql(f), db='noema_upgraded')
+        # the schema of inst: every function's definition and rights, trigger, relation (kind, row-level security, rights),
+        # column (type, null, default, rights), index, constraint and policy
+        schema = """
+          with ns as (select 'inst'::regnamespace as oid),
+               rel as (select c.* from pg_class c, ns where c.relnamespace = ns.oid),
+               acl as (select a.x, string_agg(a.i::text, ',' order by a.i::text) as s from (select c.oid as x, unnest(c.relacl) as i from rel c) a group by a.x)
+          select 'function ' || p.oid::regprocedure::text || ' ' || md5(pg_get_functiondef(p.oid)) || ' '
+                 || coalesce((select string_agg(i::text, ',' order by i::text) from unnest(p.proacl) i), '-')
+            from pg_proc p, ns where p.pronamespace = ns.oid and p.prokind in ('f', 'p')
+          union all select 'trigger ' || t.tgrelid::regclass::text || ' ' || t.tgname || ' ' || pg_get_triggerdef(t.oid)
+            from pg_trigger t join rel c on c.oid = t.tgrelid where not t.tgisinternal
+          union all select 'relation ' || c.relname || ' ' || c.relkind::text || ' rls=' || c.relrowsecurity::text || '/' || c.relforcerowsecurity::text
+                 || ' ' || coalesce((select s from acl where acl.x = c.oid), '-') from rel c where c.relkind in ('r', 'p', 'v', 'm', 'S')
+          union all select 'column ' || c.relname || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod) || ' ' || a.attnotnull::text
+                 || ' ' || coalesce(pg_get_expr(d.adbin, d.adrelid), '-') || ' ' || coalesce((select string_agg(i::text, ',' order by i::text) from unnest(a.attacl) i), '-')
+            from rel c join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+            left join pg_attrdef d on d.adrelid = c.oid and d.adnum = a.attnum where c.relkind in ('r', 'p', 'v')
+          union all select 'index ' || pg_get_indexdef(i.indexrelid) from pg_index i join rel c on c.oid = i.indrelid
+          union all select 'constraint ' || o.conrelid::regclass::text || ' ' || o.conname || ' ' || pg_get_constraintdef(o.oid) || ' ' || o.convalidated::text
+            from pg_constraint o, ns where o.connamespace = ns.oid
+          union all select 'policy ' || tablename || ' ' || policyname || ' ' || permissive::text || ' ' || roles::text || ' ' || cmd::text || ' '
+                 || coalesce(qual, '-') || ' ' || coalesce(with_check, '-') from pg_policies where schemaname = 'inst'
+          union all select 'schema ' || coalesce((select string_agg(i::text, ',' order by i::text) from unnest(n.nspacl) i), '-') from pg_namespace n, ns where n.oid = ns.oid
+          order by 1"""
+        fresh, upgraded = psql(schema, db='noema_fresh'), psql(schema, db='noema_upgraded')
+        only_fresh = [l for l in fresh if l not in set(upgraded)]; only_up = [l for l in upgraded if l not in set(fresh)]
+        ok(len(fresh) > 1000 and not only_fresh and not only_up,
+           f'S1R3-01: a database built from {release} ({len(released)} files), then all {len(newer)} of today’s files in order, has the schema of a fresh build ({len(fresh)} functions, triggers, relations, columns, indexes, constraints, policies, rights)'
+           + ''.join(f'\n      only fresh:    {l[:220]}' for l in only_fresh[:30]) + ''.join(f'\n      only upgraded: {l[:220]}' for l in only_up[:30]))
+        # and an erasure runs to its end on it (S1R3-01: v2.0.0's erase_step wrote to inst.tdev_switches, which 039 drops)
+        U = lambda q, who=None, err=False: psql(q, who, err, db='noema_upgraded')
+        U("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_up', 'school', 'U', 'GR', 3000, 'units', 'ub')", 'ub')
+        U("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_up', 'ub', '{owner,admin}')", 'ub')
+        U("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_up', 'ut', '{teacher}')", 'ub')
+        U("insert into inst.feature_switches (tenant_id, feature, enabled, set_by, set_at) values ('tn_up', 'plan', true, 'ub', 1)", 'ub')
+        U("insert into inst.erasure_requests (id, tenant_id, subject_id, requested_by, created_at) values ('er_up', 'tn_up', 'ut', 'ut', 1)", 'ut')
+        try: receipts = {c: U(f"select inst.erase_step('er_up', '{c}', 5)", 'ut') for c in ('identity', 'consent', 'oversight', 'platform', 'audit', 'enrolment')}
+        except RuntimeError as x: receipts = {'enrolment': [], 'error': [str(x)]}
+        ok(receipts.get('enrolment') and all(v and v[0] for v in receipts.values()) and U("select inst.erasure_finish('er_up', 6)", 'ut') == ['t']
+           and U("select status from inst.erasure_requests where id = 'er_up'", 'ub') == ['done'] and 'feature_switches_set_by' in receipts['enrolment'][0],
+           f'S1R3-01: on the upgraded database a person’s erasure runs every step and finishes {receipts.get("error") or receipts.get("enrolment")}')
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

@@ -37,3 +37,20 @@ Supabase in a Hetzner Kubernetes cluster.
 - `tests/rls_isolation.py` is the gate: on a throw-away PostgreSQL it crosses two tenants, every table and every role, then
   runs the TenancyStore contract (`src/ports/contract/tenancy.contract.ts`) as `noema_app`; the memory adapter passes the
   same contract.
+
+## Migrations (added 2026-12-24, phase-3 review S1R3-01)
+
+- **Every file runs on every deploy.** The migrate Job of staging and production runs every file of
+  `cloud/sql/institutions/` on each run, in order (`001_platform.sql`, then `002` onwards by their names, then
+  `090_policies.sql` and `900_grants.sql`), with no table of applied migrations. Every file is therefore idempotent
+  (`create or replace`, `drop … if exists` then `create`, `alter … if not exists`, `insert … on conflict`), and a change
+  may go into the file that made the thing it changes: the next deploy runs it again. A file that a later file needs
+  must sort before it by its name. 090 is generated from `src/contracts/authz.ts` and stays last.
+- **An older file is never run alone** to apply a change: run every file in order, as the Job does, or a later file's
+  definition of the same function is lost.
+- `tests/rls_isolation.py` checks the upgrade the Job makes: a database built from the newest release tag's files (`v*`,
+  fetched from origin with depth 1 when a shallow CI checkout lacks it), then every one of today's files in order and
+  090 last, must have exactly the schema of a fresh build: every function's definition and rights, trigger, relation
+  with its row-level security and rights, column, index, constraint and policy. An erasure then runs to its end on the
+  upgraded database. On a CI runner the check cannot skip.
+- `.github/workflows/ci.yml` runs on a change to `cloud/sql/**`, so a migration alone gets the gate before it is merged.

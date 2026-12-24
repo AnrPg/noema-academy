@@ -106,6 +106,12 @@ export class TeachOutcomes extends PlanScreen {
     void this.#load(c.query['framework'] ?? null);
   }
 
+  /** the button that opened an outcome's fixes is gone: focus goes to the first field of the fixes, not back to the page */
+  override updated(changed: Map<PropertyKey, unknown>): void {
+    super.updated(changed);
+    if (changed.has('open') && this.open) this.querySelector<HTMLInputElement>('.lp-mapform input')?.focus();
+  }
+
   async #load(fw: string | null): Promise<void> {
     const c = this.ctx;
     if (!c) return;
@@ -250,8 +256,11 @@ export class TeachOutcomes extends PlanScreen {
   #list(cov: PlanGetOutcomeCoverageOutput, drafts: readonly DraftPlan[]): TemplateResult {
     const total = cov.covered + cov.uncovered;
     if (!total) return html`<p class="ia-state">${this.t('inst.plan.cov.empty')}</p>`;
+    // coverage is counted over the plans the reader may read (ADR 060, round 3 S3R3-09): a teacher's is their classes',
+    // a manager's the whole school's, so a teacher is told whose plans it counts
+    const reader = this.ctx?.can('owner', 'admin') ? nothing : html`<span class="lp-covwhose">${this.t('inst.plan.cov.yourPlans')}</span>`;
     return html`<p class="ia-muted lp-covsum">
-        ${this.t('inst.plan.cov.sum', { n: cov.covered, total })} ${instTip(k => this.t(k), this.t('inst.plan.cov.tip'))}
+        ${this.t('inst.plan.cov.sum', { n: cov.covered, total })} ${instTip(k => this.t(k), this.t('inst.plan.cov.tip'))} ${reader}
       </p>
       <ul class="ia-list lp-standards">
         ${cov.outcomes.map(

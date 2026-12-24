@@ -28,6 +28,8 @@ curl localhost:8787/healthz
 | `NOEMA_MAX_SERVICE_BODY_BYTES` | the most bytes the platform's service (a `service_role` key) may send (default 524288000, 500 MiB) |
 | `NOEMA_MAX_ANONYMOUS_BODY_BYTES` | the most bytes a request with no token may carry (default 1048576, 1 MiB) |
 | `NOEMA_OPERATION_BODY_BYTES` | `name=bytes,…`: a service-only operation's own limit (`pedagogy.import_release` declares 536870888, the most one JSON text can be) |
+| `NOEMA_MAX_SMALL_BODY_BYTES` | the most bytes a signed-in caller may send to an operation that carries no bulk data (default 1048576, 1 MiB); `NOEMA_MAX_BODY_BYTES` and `NOEMA_MAX_SERVICE_BODY_BYTES` apply only to the bulk operations (docs/adr/029, "Body limits by operation") |
+| `NOEMA_BODY_BUDGET_BYTES` | the bytes of request bodies the process holds at once, HTTP and MCP together (default 1073741824, 1 GiB); past it a request is answered 503 with `Retry-After`; keep it above 512 MiB |
 | `NOEMA_DATABASE_URL` | `postgres://…` the database with schema `inst` (cloud/sql/institutions); unset: jobs and the outbox live in memory |
 | `NOEMA_DATABASE_POOL_MAX` | how many connections the API keeps to the database at most (default 5); a call holds one connection at a time, so the pool is never waited on by a call that holds one already (phase-3 review S1-01) |
 | `NOEMA_AGENT_CLIENTS` | comma-separated OAuth client ids of agents: their tokens are agents' over HTTP too (docs/adr/024) |
@@ -56,6 +58,15 @@ of these through, or it answers 413 itself: for ingress-nginx `nginx.ingress.kub
 `proxy-request-buffering: "off"` (the body is streamed to the API, not spooled to the proxy's disk) and read and send
 timeouts long enough for such a body (`proxy-read-timeout`, `proxy-send-timeout`: `"600"`); the Node server itself
 waits up to 600 s for a whole request (`requestTimeout`, Node's default is 300 s).
+
+Since the phase-3 review (S1R3-03), the 250 MiB and 500 MiB apply only to the operations that carry bulk data:
+`pedagogy.import_release`, `plan.import_framework`, `assign.submit` and `learn.share_events` (`BULK_BODY_OPERATIONS` in
+`src/interfaces/body.ts`). Every other operation takes 1 MiB from every caller. Files go straight to the file store with
+a signed upload, never through the API. Over MCP a bulk tool gets its large limit only when the request names it in
+`Mcp-Name` (2026-07-28). The bodies being read share one budget (`NOEMA_BODY_BUDGET_BYTES`, 1 GiB): past it the server
+answers 503 with `Retry-After: 5`. An answer sent before the body arrived whole (413, 503, 401) closes the connection
+after a grace of 2 s or 1 MiB, so a refused body is not read to its end. The ingress settings above stay as they are: the
+ingress must still let a 512 MiB catalogue release through, and the API now refuses the large bodies it does not want.
 
 ## HTTP
 
@@ -206,6 +217,15 @@ The operator switches a feature of the institutions' area off for every tenant a
 <epoch ms>) on conflict (key) do update set value = excluded.value, set_by = excluded.set_by, set_at = excluded.set_at;`
 (the keys `tdev.enabled`, `plan.enabled`, `pedagogy.enabled`). Off wins over every tenant's switch; deleting the row, or
 setting it to `true`, gives the tenants' own switches back.
+
+### Applying migrations (staging and production)
+
+The migrate Job applies `cloud/sql/institutions/` with `psql -v ON_ERROR_STOP=1 -f <file>` as the database's owner,
+before the image that needs them rolls out. It runs every file on every run, in order: `001_platform.sql`, then the
+others by their names, then `090_policies.sql` and `900_grants.sql` (docs/adr/014 §Migrations). Every file is
+idempotent, so a database on any earlier release reaches today's schema by one run of the whole list.
+`tests/rls_isolation.py` builds a database from the newest release tag's files, runs every one of today's files the same
+way and compares the schema with a fresh build.
 
 ## noema-worker
 

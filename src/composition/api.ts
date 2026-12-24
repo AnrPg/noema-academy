@@ -82,7 +82,7 @@ import { otlpSink } from '../adapters/otel/otlp.ts';
 import type { TokenVerifier, VerifiedToken } from '../ports/auth.ts';
 import type { RateLimiter } from '../ports/rate-limit.ts';
 import type { Tracer } from '../ports/telemetry.ts';
-import { bodyLimitsOf } from '../interfaces/body.ts';
+import { bodyBudgetOf, bodyLimitsOf } from '../interfaces/body.ts';
 import { createHttpApi, type HttpApi } from '../interfaces/http/api.ts';
 import { createMcpServer, type McpServer } from '../interfaces/mcp/server.ts';
 import type { ServerDeps } from '../interfaces/invoke.ts';
@@ -109,12 +109,16 @@ export interface ApiEnv {
   readonly OTEL_EXPORTER_OTLP_HEADERS?: string;
   /** calls per minute per principal (default 600) */
   readonly NOEMA_RATE_LIMIT?: string;
-  /** the most bytes a body may carry (src/interfaces/body.ts): a caller with no token (default 1 MiB), a person (250 MiB),
-      the platform's service (500 MiB), and "name=bytes,…" for a service-only operation's own limit */
+  /** the most bytes a body may carry (src/interfaces/body.ts): a caller with no token (default 1 MiB), any signed-in caller
+      on an operation without bulk data (1 MiB), on a bulk operation a person (250 MiB) and the platform's service
+      (500 MiB), and "name=bytes,…" for a service-only operation's own limit */
   readonly NOEMA_MAX_ANONYMOUS_BODY_BYTES?: string;
+  readonly NOEMA_MAX_SMALL_BODY_BYTES?: string;
   readonly NOEMA_MAX_BODY_BYTES?: string;
   readonly NOEMA_MAX_SERVICE_BODY_BYTES?: string;
   readonly NOEMA_OPERATION_BODY_BYTES?: string;
+  /** the bytes of request bodies the process holds at once (default 1 GiB, at least 512 MiB); past it: 503, Retry-After */
+  readonly NOEMA_BODY_BUDGET_BYTES?: string;
   /** postgres://… the server's database (schema inst, cloud/sql/institutions); none: jobs live in memory */
   readonly NOEMA_DATABASE_URL?: string;
   /** how many connections the API keeps to it at most (default 5) */
@@ -581,8 +585,10 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     .map(s => s.trim())
     .filter(Boolean);
   const bodyLimits = bodyLimitsOf(env);
-  const http = createHttpApi(deps, { allowedOrigins, ready, bodyLimits });
-  const mcp = createMcpServer(deps, { allowedOrigins, instructions: INSTRUCTIONS, bodyLimits });
+  // one budget of bytes in flight for the process, shared by HTTP and MCP (docs/adr/029 "Body limits")
+  const bodyBudget = bodyBudgetOf(env);
+  const http = createHttpApi(deps, { allowedOrigins, ready, bodyLimits, bodyBudget });
+  const mcp = createMcpServer(deps, { allowedOrigins, instructions: INSTRUCTIONS, bodyLimits, bodyBudget });
   return {
     http,
     mcp,

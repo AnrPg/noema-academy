@@ -62,6 +62,11 @@ export interface OperationDescriptor {
     readonly maxBatch?: number;
     /** a service-only operation whose input may be larger than the API's 1 MiB body (a catalogue release, ADR 055) */
     readonly maxBodyBytes?: number;
+    /**
+     * its input carries bulk data (a hand-in, a batch of events, an import), so a signed-in caller may send more than the
+     * API's small body (docs/adr/029 "Body limits", src/interfaces/body.ts BULK_BODY_OPERATIONS)
+     */
+    readonly bulkBody?: boolean;
   };
   readonly concurrency?: { readonly expectedRevision: boolean };
   readonly pagination?: 'cursor';

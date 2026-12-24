@@ -215,7 +215,8 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
               p.tenantId === tenantId &&
               (q.classId === undefined || p.classId === q.classId) &&
               (q.status === undefined ? p.status !== 'discarded' : p.status === q.status) &&
-              !!p.archivedAt === (q.archived === true) &&
+              (q.archived === null || !!p.archivedAt === (q.archived === true)) &&
+              (q.madeBy === undefined || p.madeBy === q.madeBy) &&
               (q.after === undefined || p.updatedAt < q.after.updatedAt || (p.updatedAt === q.after.updatedAt && p.id > q.after.id)) &&
               seen(p),
           )
@@ -231,7 +232,7 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
           p.tenantId !== tenantId ||
           (q.classId !== undefined && p.classId !== q.classId) ||
           p.status === 'discarded' ||
-          p.archivedAt ||
+          (p.archivedAt && p.status !== 'published') ||
           !seen(p)
         )
           continue;
@@ -247,13 +248,7 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
       const key = (subject: string, item: string) => `${subject}\u0000${item}`;
       const taught = new Set<string>();
       for (const p of db.t.lessonPlans.values())
-        if (
-          p.tenantId === tenantId &&
-          p.status === 'published' &&
-          !p.archivedAt &&
-          (q.classId === undefined || p.classId === q.classId) &&
-          seen(p)
-        )
+        if (p.tenantId === tenantId && p.status === 'published' && (q.classId === undefined || p.classId === q.classId) && seen(p))
           for (const ph of p.phases) for (const i of ph.items) taught.add(key(i.subject, i.item));
       const out = new Map<string, { subject: string; item: string }>();
       for (const i of items) if (taught.has(key(i.subject, i.item))) out.set(key(i.subject, i.item), { subject: i.subject, item: i.item });

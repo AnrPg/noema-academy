@@ -618,6 +618,8 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Hand in your work, once: text, the results of the items scored on your device, and the parts you sent (each must have arrived, no larger than announced). Work done offline is handed in when back online with deviceAt, the time you pressed hand in; it counts when believable (not after the arrival, at most 72 hours before it, not before the assignment was published), otherwise the arrival counts. Sending it again with the same clientKey answers as the first time. The late policy decides: late with a penalty, or refused once closed.',
     audiences: ['learner'],
+    // its input carries bulk data: the large body limits (src/interfaces/body.ts, docs/adr/029)
+    bulkBody: true,
     input: obj(
       {
         tenantId: TENANT_ID,

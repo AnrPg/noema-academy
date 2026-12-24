@@ -126,6 +126,10 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
   the person has put the focus in a field meanwhile; the area's first screen leaves the focus where it was. The page's
   title takes the heading's words (screen · tenant). An address that does not open here is a page of its own, with a
   heading, a title and the focus. Escape closes the folded menu and gives the focus back to its button.
+  A screen that cannot be read, or names nothing the person may open, keeps the screen's name (the registry's `title`,
+  `InstContext.title`) as its h1 above the error, and that heading takes the focus as after any move (phase-3 review
+  S3R3-08). A change of the address's query alone (`?tab=`, `?whose=all`) is no move: the focus stays where it was, is
+  given back to the element that had it when the move took it away, or else goes to the heading (S3R3-17).
 - A one-tutor practice (kind `tutor`) shows assignments and grades, and classes to its learners and guardians, only once
   it has a class; its admin area is called "My practice". "Get started" leaves the nav once every setup step is done.
 - People's names are read by 50 ids at most; a batch that fails is said once above the screen, with Try again. A member

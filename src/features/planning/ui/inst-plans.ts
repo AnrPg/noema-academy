@@ -13,7 +13,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { InstLoad } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { btn, kindOf, PlanScreen, type PlanKind, formText } from './inst-plan-kit.ts';
+import { btn, kindOf, minePlans, PlanScreen, type PlanKind, formText } from './inst-plan-kit.ts';
 
 const SHOWS = ['all', 'draft', 'ai', 'published', 'archived'] as const;
 type Show = (typeof SHOWS)[number];
@@ -22,7 +22,11 @@ type Whose = (typeof WHOSE)[number];
 
 async function load(ctx: InstContext) {
   const tenantId = ctx.tenant.id;
-  const [plans, archived, classes] = await Promise.all([
+  // Mine is the server's (plan.list_lesson_plans mine, every page: round 3 S2-3-05); All is the newest page of every
+  // plan the person reads
+  const [mine, mineArchived, plans, archived, classes] = await Promise.all([
+    minePlans(ctx, {}),
+    minePlans(ctx, { archived: true }).catch(() => []),
     ctx.ops.planListLessonPlans({ tenantId, limit: 200 }).then(r => r.plans),
     ctx.ops.planListLessonPlans({ tenantId, archived: true, limit: 200 }).then(
       r => r.plans,
@@ -37,7 +41,7 @@ async function load(ctx: InstContext) {
   await ctx.people
     .load([...new Set([...plans, ...archived].map(p => p.madeBy).filter(id => id !== undefined && id !== ctx.person))])
     .catch(() => undefined);
-  return { plans, archived, classes, names: new Map(classes.map(c => [c.id, c.title])) };
+  return { mine, mineArchived, plans, archived, classes, names: new Map(classes.map(c => [c.id, c.title])) };
 }
 
 export class TeachPlans extends PlanScreen {
@@ -151,10 +155,10 @@ export class TeachPlans extends PlanScreen {
   }
 
   #list(c: InstContext, d: Awaited<ReturnType<typeof load>>): TemplateResult {
-    const mine = d.plans.filter(p => p.madeBy === c.person);
-    const others = d.plans.length - mine.length;
+    const mine = d.mine;
+    const others = d.plans.filter(p => p.madeBy !== c.person).length;
     const plans = this.whose === 'mine' ? mine : d.plans;
-    const archived = this.whose === 'mine' ? d.archived.filter(p => p.madeBy === c.person) : d.archived;
+    const archived = this.whose === 'mine' ? d.mineArchived : d.archived;
     const by = (k: PlanKind): number => plans.filter(p => kindOf(p) === k).length;
     const shown = this.show === 'archived' ? archived : plans.filter(p => this.show === 'all' || kindOf(p) === this.show);
     const count = (s: Show): number => (s === 'all' ? plans.length : s === 'archived' ? archived.length : by(s));

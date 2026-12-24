@@ -144,6 +144,8 @@ export const SHARE_OPERATIONS: readonly OperationDescriptor[] = [
     context: 'C13',
     summary: `The learner’s device sends what an active contract covers (at most ${String(MAX_SHARE_BATCH)} events a call), filtered on the device; the server checks each again and keeps it once (by its id). A call with anything the contract does not cover is refused whole.`,
     audiences: ['learner'],
+    // its input carries bulk data: the large body limits (src/interfaces/body.ts, docs/adr/029)
+    bulkBody: true,
     input: obj({ tenantId: TENANT_ID, contractId: CONTRACT_ID, events: arr(outgoing, { maxItems: MAX_SHARE_BATCH }) }, [
       'tenantId',
       'contractId',

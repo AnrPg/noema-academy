@@ -279,10 +279,20 @@ export function pgPlanningStore(tx: SqlClient): LessonPlanStore {
         `select ${PLAN} from inst.lesson_plans
           where tenant_id = $1 and ($2::text is null or class_id = $2)
             and (case when $3::text is null then status <> 'discarded' else status = $3 end)
-            and ((archived_at is not null) = $7::boolean)
+            and ($7::boolean is null or (archived_at is not null) = $7::boolean)
+            and ($8::text is null or made_by = $8)
             and ($5::bigint is null or updated_at < $5 or (updated_at = $5 and id collate "C" > $6::text collate "C"))
           order by updated_at desc, id collate "C" limit $4`,
-        [tenantId, q.classId ?? null, q.status ?? null, q.limit, q.after?.updatedAt ?? null, q.after?.id ?? null, q.archived === true],
+        [
+          tenantId,
+          q.classId ?? null,
+          q.status ?? null,
+          q.limit,
+          q.after?.updatedAt ?? null,
+          q.after?.id ?? null,
+          q.archived === null ? null : q.archived === true,
+          q.madeBy ?? null,
+        ],
       );
       return rows.map(planOf);
     },
@@ -293,7 +303,7 @@ export function pgPlanningStore(tx: SqlClient): LessonPlanStore {
                 count(*) filter (where p.status = 'draft') as drafts
            from inst.lesson_plans p cross join lateral (select distinct x as id from unnest(p.outcomes) x) o
           where p.tenant_id = $1 and ($2::text is null or p.class_id = $2) and p.status <> 'discarded'
-            and p.archived_at is null and o.id = any ($3::text[])
+            and (p.archived_at is null or p.status = 'published') and o.id = any ($3::text[])
           group by o.id`,
         [tenantId, q.classId ?? null, [...outcomeIds]],
       );
@@ -308,7 +318,7 @@ export function pgPlanningStore(tx: SqlClient): LessonPlanStore {
             select 1 from inst.lesson_plans p
               cross join lateral jsonb_array_elements(p.phases) ph
               cross join lateral jsonb_array_elements(ph->'items') i
-             where p.tenant_id = $1 and p.status = 'published' and p.archived_at is null and ($2::text is null or p.class_id = $2)
+             where p.tenant_id = $1 and p.status = 'published' and ($2::text is null or p.class_id = $2)
                and i->>'subject' = w.subject and i->>'item' = w.item)`,
         [tenantId, q.classId ?? null, items.map(i => i.subject), items.map(i => i.item)],
       );

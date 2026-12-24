@@ -320,6 +320,16 @@ export function planningContract(name: string, make: TenancyFactory): void {
         (await run('o', tx => tx.plans.plans(TN, { classId: 'cl_tclass1', limit: 10 }))).map(p => p.id),
         ['lp_tplan001'],
       );
+      // "Mine": the plans a person made, chosen by the store (round 3 S2-3-05)
+      assert.deepEqual(
+        (await run('o', tx => tx.plans.plans(TN, { madeBy: 'u', limit: 10 }))).map(p => p.id),
+        ['lp_uown0001'],
+      );
+      assert.deepEqual(
+        (await run('o', tx => tx.plans.plans(TN, { madeBy: 'o', limit: 10 }))).map(p => p.id),
+        [],
+        'none of the manager’s',
+      );
 
       // a draft changes from the revision read; then it is published once and never changes
       const changed = { ...samplePlan('lp_tplan001', 't'), title: 'Falling bodies, again', updatedAt: T0 + 50 };
@@ -477,8 +487,29 @@ export function planningContract(name: string, make: TenancyFactory): void {
         ['lp_arch0001', 'lp_arch0002'],
         'under Archived',
       );
-      assert.deepEqual(await run('t', tx => tx.plans.coverage(TN, ['lo_none001'], {})), [], 'counted nowhere');
-      assert.deepEqual(await run('t', tx => tx.plans.placed(TN, [{ subject: 'phys', item: 'q1' }], {})), [], 'its items placed nowhere');
+      // archiving is tidying: a published plan was taught, so it still covers its outcomes and places its items; an
+      // archived draft counts nowhere (round 3 S2-3-09)
+      assert.deepEqual(
+        await run('t', tx => tx.plans.coverage(TN, ['lo_none001'], {})),
+        [{ outcomeId: 'lo_none001', published: 1, drafts: 0 }],
+        'the archived published plan still covers, the archived draft does not',
+      );
+      assert.deepEqual(
+        await run('t', tx => tx.plans.placed(TN, [{ subject: 'phys', item: 'q1' }], {})),
+        [{ subject: 'phys', item: 'q1' }],
+        'its items stay placed',
+      );
+      // a learner's list: archived or not (round 3 S1R3-07)
+      assert.deepEqual(
+        (await run('l', tx => tx.plans.plans(TN, { status: 'published', archived: null, limit: 10 }))).map(p => p.id),
+        ['lp_arch0002'],
+        'archived or not, for the learners',
+      );
+      assert.deepEqual(
+        (await run('t', tx => tx.plans.plans(TN, { archived: null, limit: 10 }))).map(p => p.id).sort(),
+        ['lp_arch0001', 'lp_arch0002'],
+        'both',
+      );
       assert.equal(
         await run('t', tx => tx.plans.savePlan(samplePlan('lp_arch0001', 't', { title: 'x' }), 1)),
         false,
