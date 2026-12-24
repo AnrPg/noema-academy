@@ -204,7 +204,6 @@ function fake(o: { native?: boolean; world?: boolean; profiles?: boolean } = {})
     explanationLocales: () => ['en', 'en-GB'],
     uiLangName: (l: string) => l,
     studySheet: () => log.push('sheet'),
-    marksSettings: () => null,
     scriptInput: () => {
       const input = document.createElement('input');
       return { el: input, input };

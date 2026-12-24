@@ -14,10 +14,10 @@ import { legacyExercises } from './exercises.ts';
 import { legacyGrammar } from './grammar.ts';
 import { legacyLessons } from './lessons.ts';
 import { legacyPolyProd } from './polyprod.ts';
-import { legacyRuns } from './runs.ts';
+import { legacyRuns, type RunItem } from './runs.ts';
 import { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
-import { legacyScript, legacyTyping } from './script.ts';
-import { legacySpeech, type CourseSpeech, type SpeechRuntime } from './speech.ts';
+import { legacyScript, legacyTyping, registerScriptWidgets, scriptStepEl } from './script.ts';
+import { legacySpeech, registerSpeechWidgets, sessionSpeechSteps, type CourseSpeech, type SpeechRuntime } from './speech.ts';
 import { legacyWords } from './words.ts';
 
 export { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
@@ -36,7 +36,10 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
       speech?.introduced(code, lex, box);
     }).port,
   });
-  const runs = legacyRuns(rt, exercises);
+  const runs = legacyRuns(rt, exercises, {
+    speechSteps: day => sessionSpeechSteps(ports.speech, day) as unknown as RunItem[], // a speech item is an item of the runs
+    scriptStep: (a, done) => scriptStepEl(win.document, ports.script, a, done),
+  });
   const course: CoursePort = Object.freeze({
     ...base,
     menu: (acts: readonly ViewAct[]) => {
@@ -59,6 +62,8 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
     script: legacyScript(own, course, typing, win),
     speech: (speech = legacySpeech(own, course, typing, pageSpeech(win), win)),
   });
+  registerScriptWidgets(own.WIDGETS, win.document, ports.script);
+  registerSpeechWidgets(own.WIDGETS, win.document, ports.speech);
   made.set(rt, ports);
   return ports;
 }

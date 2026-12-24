@@ -36,7 +36,7 @@ window.NoemaLangUI.rt = Object.freeze({
   // 80_poly.js (until its port)
   polyWordExtras,
   // 90_script.js (until its port)
-  needTranslit, marksSettings, scriptInput,
+  needTranslit, scriptInput,
   // 45_grammar.js (until its port): the exercises of the older runtime, the status of a grammar point
   exItem, STATUS_LABEL,
   // 90_script.js (until its port): a word's vowel marks as far as the learner reads them
@@ -56,9 +56,7 @@ window.NoemaLangUI.rt = Object.freeze({
   // 85_prod.js (until its port)
   tutorRow,
   // 90_script.js (until its port)
-  scriptSessionSteps, scriptStep,
-  // 98_speech.js (until its port)
-  sessionSpeechItems,
+  scriptSessionSteps,
   // 20_cards.js (until its port)
   paramsBlock,
   // 90_script.js (until its port)

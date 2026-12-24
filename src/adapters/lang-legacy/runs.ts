@@ -46,11 +46,9 @@ declare module './runtime.ts' {
     scopeLangs(): readonly string[];
     /** shows the run on screen (50_session.js, the course's page) */
     showRun(): void;
-    /** the day's extras of other files (until their ports): letters (90_script.js), listening (98_speech.js), deepening (75_vocab2.js) */
+    /** the day's extras of other files (until their ports): letters (90_script.js, kept for 10_shell.js), deepening (75_vocab2.js) */
     scriptSessionSteps(): RunItem[];
-    sessionSpeechItems(plan: Plan): RunItem[];
     sessionDeep(plan: Plan, only: string | null): RunItem[];
-    scriptStep(a: RunItem, done: (ok: boolean) => void): Node;
   }
   interface LangCore {
     introduce(C: LegacyCourse, L: LegacyLearner, code: string, lex: string, day: number): void;
@@ -141,7 +139,16 @@ export interface RunsOf {
   nextLesson(nid: string | null, ran: readonly string[]): RunAction | null;
 }
 
-export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort): RunsOf {
+/** What the session takes of the script and speech groups (script.ts, speech.ts; their ports are made after the runs, so
+    these are asked when a session runs). */
+export interface RunsExtras {
+  /** the listening and speaking step of the day (§7.5 step 6) */
+  speechSteps(day: number): readonly RunItem[];
+  /** a step of the session's letters: a new letter's introduction or a script exercise (§5.5) */
+  scriptStep(a: RunItem, done: (ok: boolean) => void): Node;
+}
+
+export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort, extras: RunsExtras): RunsOf {
   const B = lessonBasics(rt),
     { C, L } = B;
   const arrow = (): string => (document.dir === 'rtl' ? '←' : '→');
@@ -266,7 +273,7 @@ export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort): RunsOf {
     }
     if (!only && plan.day != null) {
       // the daily plan (planSession) — not a node's batch or a plan made for one drill
-      queue.push(...rt.sessionSpeechItems(plan)); // P9: listening and speaking (§7.5 step 6)
+      queue.push(...extras.speechSteps(plan.day)); // P9: listening and speaking (§7.5 step 6)
       queue.push(...rt.scriptSessionSteps()); // a few letters / characters in the first weeks (P4, §5.5)
       queue.push(...rt.sessionDeep(plan, only)); // P5v: 1–3 deepening items for words already known (§7.5)
       queue.push(...grammarItems(plan)); // §7.5 step 3 (P5): one function with the words just learned
@@ -308,7 +315,7 @@ export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort): RunsOf {
                 lang: cur.lang ?? '',
                 cls: '',
                 lines: [],
-                make: done => rt.scriptStep(cur, done),
+                make: done => extras.scriptStep(cur, done),
               }
             : it && ['item', 'deep', 'poly'].includes(cur.kind)
               ? itemModel(it)

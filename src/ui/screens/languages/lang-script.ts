@@ -17,7 +17,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { NoemaScreen } from '../screen.ts';
 import { rail } from './lang-drills.ts';
 import type { ExDone } from './lang-script-ex.ts';
-import type { GlyphCard, ScriptLane, ScriptPort, ScriptStep } from '../../../ports/lang-screens/script.ts';
+import type { GlyphCard, MarkLevelsPort, ScriptLane, ScriptPort, ScriptStep } from '../../../ports/lang-screens/script.ts';
 
 /** A sign the frame shows (◌َ) or drops (a pictograph: the frame's calm style). */
 const PICTO = /\p{Extended_Pictographic}/u;
@@ -500,7 +500,7 @@ export class NoemaLangGlyphIntro extends NoemaScreen {
 /** ⚙️ the vowel marks per language (Arabic, Hebrew): full · fading · none. */
 export class NoemaLangMarkLevels extends NoemaScreen {
   static override properties = { port: { attribute: false } };
-  declare port: ScriptPort | null;
+  declare port: MarkLevelsPort | null;
 
   constructor() {
     super();

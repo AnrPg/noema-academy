@@ -379,7 +379,7 @@ console.log('— 3 · the app');
   for (const ch of it.answer) { if ('äöüßÄÖÜ'.includes(ch)) await page.click(`.lx-stage .lx-kbd-de .lx-key[data-key="${ch}"]`); else await page.keyboard.type(ch); }
   await page.keyboard.press('Enter'); await wait(80);
   ok(await page.locator('.lx-fb.ok').count() === 1, `spell (de): ${it.answer} typed${/[äöüß]/i.test(it.answer) ? ' with the umlaut buttons' : ''}`);
-  const umlaut = await page.evaluate(async () => { const box = NoemaLangUI.script.scriptInput('de', {}); document.body.append(box.el); await box.el.updateComplete; box.input.focus(); box.el.querySelector('[data-key="ö"]').click(); const v = box.input.value; box.el.remove(); return v; });
+  const umlaut = await page.evaluate(async () => { const box = NoemaLangUI.rt.scriptInput('de', {}); document.body.append(box.el); await box.el.updateComplete; box.input.focus(); box.el.querySelector('[data-key="ö"]').click(); const v = box.input.value; box.el.remove(); return v; });
   ok(umlaut === 'ö', 'the ö button types ö at the caret');
   for (const c of ['ar', 'he', 'zh', 'de']) { await drill(c, 'spell'); if (await over() > 1) { ok(false, `spell ${c} fits the phone`); } }
   ok(true, 'spelling fits the phone in all four languages');
@@ -415,7 +415,7 @@ console.log('— 3 · the app');
   // the daily session: a few script items from the second day on
   await page.evaluate(() => { const { C, L } = NoemaLangUI.UI, d = NoemaLang.dayNumber() - 1; for (const c of ['he', 'zh']) for (const id of C.lang[c].byNode['fd.01'].slice(0, 4)) NoemaLang.introduce(C, L, c, id, d); NoemaLangUI.save(true); return NoemaCore.learning.flush(); });
   await open('#/');
-  const steps = await page.evaluate(() => NoemaLangUI.script.scriptSessionSteps().map(s => s.lang + ':' + (s.intro ? 'intro' : s.it.type)));
+  const steps = await page.evaluate(() => NoemaLangUI.rt.scriptSessionSteps().map(s => s.lang + ':' + (s.intro ? 'intro' : s.it.type)));
   ok(steps.some(s => s.startsWith('he:')) && steps.some(s => s.startsWith('zh:')) && !steps.some(s => s.startsWith('ar:')), 'session: script items for Hebrew and Chinese (met yesterday), none for Arabic (complete): ' + steps.join(' '));
   await page.click('.lx-go'); await wait(200);
   let sawScript = 0;
