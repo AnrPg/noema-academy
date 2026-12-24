@@ -335,3 +335,52 @@ test('known after a right answer on a later day (FSRS-6); two right answers the 
     setProgressHook(null);
   }
 });
+
+/* The golden of the FSRS-6 hook path (tools/lang_golden.mjs runs the runtime without a hook): a scripted course of answers
+   through the runtime, the progress hook and the learning log, and the tracks it gives — pinned. A change of these numbers is
+   a change of the learner's schedule: deliberate, with its ADR. */
+test('golden: a scripted session through the hook gives the pinned FSRS-6 tracks and states', async () => {
+  const A = device('dA');
+  value(await A.log.open(ACC));
+  value(await A.progress.open(ACC));
+  const de = Object.keys(C.lang['de']?.lex ?? {}),
+    id = de[0] ?? '';
+  const UI = { L: N.newLearner(C) };
+  setProgressHook(progressHook(A.progress, L => L === UI.L, A.errors));
+  const seen: unknown[] = [];
+  try {
+    const script: ReadonlyArray<readonly ['r' | 'p', Grade, number]> = [
+      ['r', 'good', 100],
+      ['r', 'good', 100],
+      ['p', 'hard', 100],
+      ['r', 'good', 102],
+      ['p', 'again', 102],
+      ['p', 'good', 103],
+      ['r', 'easy', 109],
+      ['p', 'good', 106],
+      ['p', 'good', 115],
+    ];
+    for (const [track, g, day] of script) {
+      N.review(C, UI.L, 'de', id, track, g, day);
+      const it = UI.L.langs['de']?.items[id];
+      seen.push([track, plain(it?.[track]), N.itemState(C, UI.L, 'de', id, { [String(C.lang['de']?.lex[id]?.node)]: 'open' })]);
+    }
+  } finally {
+    setProgressHook(null);
+  }
+  assert.deepEqual(seen, GOLDEN_HOOK);
+  // the log's fold reads the same learner
+  assert.deepEqual(plain(N.fromKV(C, plain(A.progress.records(C.id))).langs['de']?.items[id]), plain(UI.L.langs['de']?.items[id]));
+});
+/** [track, the track after the answer, the word's state] per answer of the script */
+const GOLDEN_HOOK: unknown[] = [
+  ['r', { reps: 1, lapses: 0, streak: 1, ease: 3.192, ivl: 2, due: 102, last: 100, s: 2.3065, d: 2.1181 }, 'learning'],
+  ['r', { reps: 2, lapses: 0, streak: 1, ease: 3.193, ivl: 2, due: 102, last: 100, s: 2.3065, d: 2.1112 }, 'learning'],
+  ['p', { reps: 1, lapses: 0, streak: 1, ease: 2.473, ivl: 1, due: 101, last: 100, s: 1.2931, d: 5.1122 }, 'learning'],
+  ['r', { reps: 3, lapses: 0, streak: 2, ease: 3.195, ivl: 11, due: 113, last: 102, s: 10.971, d: 2.1043 }, 'known_r'],
+  ['p', { reps: 2, lapses: 1, streak: 0, ease: 1.689, ivl: 1, due: 103, last: 102, s: 0.4072, d: 8.3786 }, 'known_r'],
+  ['p', { reps: 3, lapses: 1, streak: 1, ease: 1.692, ivl: 2, due: 105, last: 103, s: 1.5919, d: 8.3655 }, 'known_r'],
+  ['r', { reps: 4, lapses: 0, streak: 3, ease: 3.46, ivl: 58, due: 167, last: 109, s: 58.1298, d: 1 }, 'known_r'],
+  ['p', { reps: 4, lapses: 1, streak: 2, ease: 1.695, ivl: 5, due: 111, last: 106, s: 4.7704, d: 8.3523 }, 'known_p'],
+  ['p', { reps: 5, lapses: 1, streak: 3, ease: 1.699, ivl: 13, due: 128, last: 115, s: 12.7485, d: 8.3392 }, 'known_p'],
+];

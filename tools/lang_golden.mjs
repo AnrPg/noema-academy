@@ -10,16 +10,25 @@
        call's label and result (results normalized: Sets, Maps and the properties of a Set kept; object keys in any order);
      · a few calls of each function in full (the first four and every power of two), so a difference shows what changed;
      · the hash of every input file a section read (the course's JSON, tests/fixtures/lang-vectors.json, the catalogues of
-       phenomena): a course whose files changed since the recording is not compared (said so, never silently) — re-record it.
+       phenomena). The inputs themselves are FROZEN: tests/fixtures/lang-golden/inputs.json.gz holds the text of every file the
+       recording read, and the test reads the courses from there, never from library/languages — content edits (the
+       language builder's uploads, refills) never touch the guard. A section whose frozen inputs do not hash as recorded FAILS
+       (exit 1); nothing is skipped.
 
    The test runs the TypeScript runtime twice (two instances of build/langcore-node.cjs: one builds the inputs as the old one
    did, the other answers) and compares the answers with the fixtures; it also checks that every function of NoemaLang is
    called and that the exercise types equal the validator's IMPLEMENTED_TYPES (validate-rules.ts).
 
    Usage: npm run build && node tools/lang_golden.mjs [--verbose]       compare with the fixtures (CI)
-          node tools/lang_golden.mjs --record    record the fixtures again from the TypeScript runtime: only when a change of
-                                                 the course data or a deliberate change of the runtime's behaviour is meant
-          node tools/lang_golden.mjs --full      every word and sentence of each course (no fixtures: a long smoke run)
+          node tools/lang_golden.mjs --record --because "<why>"
+                       record the fixtures again. Since engine/langcore.js is gone this records the TypeScript runtime's OWN
+                       answers, so it would turn the guard into a snapshot of whatever the code does now and hide a regression.
+                       Guarded: it refuses without --because (the reason is kept in each fixture's history, with the date and
+                       the functions whose answers changed, printed first), and a fixture recorded from the TypeScript runtime
+                       says so at every run. Only for a deliberate change of the runtime's behaviour, reviewed call by call.
+          node tools/lang_golden.mjs --record --because "<why>" --from-tree
+                       the same, the inputs read again from the tree (library/languages, tests/fixtures) and frozen anew
+          node tools/lang_golden.mjs --full      every word and sentence of each course of the tree (no fixtures: a smoke run)
    While engine/langcore.js was in the tree, the harness also compared every call with it (and --record recorded only when
    all agreed). Exit code 0 = every call agrees; 1 = a difference (the first ones are printed, with the call). */
 import { execFileSync } from 'node:child_process';
@@ -33,7 +42,11 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const FULL = process.argv.includes('--full'), QUICK = !FULL, VERBOSE = process.argv.includes('--verbose'), RECORD = process.argv.includes('--record');
+const argOf = name => { const i = process.argv.indexOf(name); return i >= 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1].trim() : null; };
+const BECAUSE = argOf('--because'), FROM_TREE = FULL || process.argv.includes('--from-tree');
 if (RECORD && FULL) { console.error('✗ the fixtures hold the compact sample: --record goes without --full'); process.exit(2); }
+if (RECORD && !BECAUSE) { console.error('✗ --record writes the TypeScript runtime\'s own answers as the reference: say why with --because "<the deliberate change>" (kept in the fixtures)'); process.exit(2); }
+if (FROM_TREE && !RECORD && !FULL) { console.error('✗ --from-tree goes with --record (it freezes the inputs anew); the test reads the frozen inputs'); process.exit(2); }
 const NEW_FILE = path.join(ROOT, 'build', 'langcore-node.cjs');
 if (!fs.existsSync(NEW_FILE)) { console.error('✗ build/langcore-node.cjs is missing: run `npm run build` first'); process.exit(2); }
 /** A fresh instance of the TypeScript runtime (its module state — clock, explanation locale, speech caps — of its own). */
@@ -43,6 +56,19 @@ const PARITY = fs.existsSync(OLD_FILE);   // the old runtime (deleted in phase P
 const OLD = PARITY ? require(OLD_FILE) : freshNew();   // without it, a second instance builds the inputs as it did
 const NEW = freshNew();
 const GOLDEN = path.join(ROOT, 'tests', 'fixtures', 'lang-golden');
+/* ---------- the inputs: frozen (tests/fixtures/lang-golden/inputs.json.gz), or the tree's with --from-tree / --full ---------- */
+const FROZEN_FILE = path.join(GOLDEN, 'inputs.json.gz');
+const FROZEN = FROM_TREE ? null : fs.existsSync(FROZEN_FILE) ? JSON.parse(gunzipSync(fs.readFileSync(FROZEN_FILE)).toString('utf8')).files : null;
+if (!FROM_TREE && !FROZEN) { console.error(`✗ ${path.relative(ROOT, FROZEN_FILE)} is missing: the golden inputs are frozen there (record with --record --because … --from-tree)`); process.exit(1); }
+const relOf = abs => path.relative(ROOT, abs).split(path.sep).join('/');
+/** An input file's text (null: none) — the frozen copy's, or the tree's. */
+const textOf = abs => FROZEN ? (FROZEN[relOf(abs)] ?? null) : fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8') : null;
+/** The .json files of an input folder, sorted. */
+const jsonFiles = abs => {
+  if (!FROZEN) return fs.existsSync(abs) ? fs.readdirSync(abs).filter(f => f.endsWith('.json')).sort() : [];
+  const pre = relOf(abs) + '/';
+  return Object.keys(FROZEN).filter(k => k.startsWith(pre) && !k.slice(pre.length).includes('/') && k.endsWith('.json')).map(k => k.slice(pre.length)).sort();
+};
 
 /** Functions whose results depend on sections not ported yet → the section. A porter removes the entry with the section. */
 const PENDING = {
@@ -154,8 +180,9 @@ const sha = t => createHash('sha256').update(t).digest('hex');
 let SEC = '-';   // the section the calls belong to: '-' (no course) or the course's folder
 const runs = new Map();   // section → fn → { n, h (running hash), s: [[i, label, value or #hash]] }
 const inputs = new Map();   // section → { file: hash of its text }
-/** An input file of the current section (its hash goes into the fixture: a changed file means a section to record again). */
-function input(file, text) { if (!inputs.has(SEC)) inputs.set(SEC, {}); inputs.get(SEC)[path.relative(ROOT, file).split(path.sep).join('/')] = sha(text).slice(0, 16); return text; }
+const inputTexts = {};   // file → text (what --from-tree freezes)
+/** An input file of the current section (its hash goes into the fixture: frozen inputs that do not hash as recorded fail). */
+function input(file, text) { if (!inputs.has(SEC)) inputs.set(SEC, {}); const rel = relOf(file); inputs.get(SEC)[rel] = sha(text).slice(0, 16); inputTexts[rel] = text; return text; }
 const SAMPLE_CHARS = 4000;   // a sampled result longer than this is kept as its hash
 const sampled = i => i < 4 || (i & (i - 1)) === 0;
 function golden(fn, label, text) {
@@ -169,37 +196,55 @@ function golden(fn, label, text) {
   r.n++;
 }
 const sectionFile = sec => path.join(GOLDEN, (sec === '-' ? 'no-course' : path.basename(sec)) + '.json.gz');
-/** → the problems of the run against the fixtures (and the notes: sections whose inputs changed) */
+const digests = new Map();   // the running hash of a function's calls, read once
+const digestOf = r => { if (!digests.has(r)) digests.set(r, r.h.digest('hex')); return digests.get(r); };
+/** → the problems of the run against the fixtures (every one fails the run), the functions whose answers changed, the notes */
 function compareGolden() {
-  const problems = [], notes = [];
+  const problems = [], notes = [], changedFns = [];
   for (const [sec, m] of runs) {
-    const f = sectionFile(sec);
-    if (!fs.existsSync(f)) { problems.push(`${path.relative(ROOT, f)} is missing: record it with node tools/lang_golden.mjs --record`); continue; }
+    const f = sectionFile(sec), what = sec === '-' ? 'the calls without a course' : sec;
+    if (!fs.existsSync(f)) { problems.push(`${path.relative(ROOT, f)} is missing: record it with node tools/lang_golden.mjs --record --because "<why>"`); continue; }
     const g = JSON.parse(gunzipSync(fs.readFileSync(f)).toString('utf8')), now = inputs.get(sec) || {};
+    if (!/langcore\.js/.test(g.recorded || '')) notes.push(`${what}: its fixture was recorded from the TypeScript runtime itself (${(g.history || []).map(h => `${h.at}: ${h.because}`).join('; ') || 'no reason kept'}), not from engine/langcore.js`);
     const changed = [...new Set([...Object.keys(g.inputs), ...Object.keys(now)])].filter(k => g.inputs[k] !== now[k]);
-    if (changed.length) { notes.push(`${sec === '-' ? 'the calls without a course' : sec}: ${changed.length} input file(s) changed since the recording (${changed.slice(0, 3).join(', ')}${changed.length > 3 ? ', …' : ''}) — not compared; record again (--record) when the change is meant`); continue; }
+    if (changed.length) { problems.push(`${what}: ${changed.length} input file(s) differ from the recording (${changed.slice(0, 3).join(', ')}${changed.length > 3 ? ', …' : ''}) — the frozen inputs (tests/fixtures/lang-golden/inputs.json.gz) must hash as recorded; not compared`); continue; }
     for (const fn of [...new Set([...Object.keys(g.calls), ...m.keys()])].sort()) {
       const want = g.calls[fn], got = m.get(fn), where = `${sec === '-' ? '' : path.basename(sec) + ' · '}${fn}`;
-      if (!want) { problems.push(`${where}: called ${got.n} times, not in the fixtures`); continue; }
-      if (!got) { problems.push(`${where}: in the fixtures (${want.n} calls), not called`); continue; }
-      if (want.n === got.n && want.h === got.h.digest('hex')) continue;
+      if (!want) { problems.push(`${where}: called ${got.n} times, not in the fixtures`); changedFns.push(where); continue; }
+      if (!got) { problems.push(`${where}: in the fixtures (${want.n} calls), not called`); changedFns.push(where); continue; }
+      if (want.n === got.n && want.h === digestOf(got)) continue;
+      changedFns.push(where);
       const first = want.s.find(([i, l, v]) => { const o = got.s.find(x => x[0] === i); return !o || o[1] !== l || o[2] !== v; });
       const o = first && got.s.find(x => x[0] === first[0]);
       problems.push(`${where}: ${got.n} calls (fixtures ${want.n}), results differ` + (first ? ` — call #${first[0]} ${first[1]}: ${show(first[2])} ≠ ${o ? (o[1] !== first[1] ? 'call ' + o[1] : show(o[2])) : 'none'}` : ' (in a call that is not sampled)'));
     }
   }
-  return { problems, notes };
+  return { problems, notes, changedFns };
 }
-function recordGolden() {
+/** Records the fixtures (the reason and what changed kept in each one's history) and, from the tree, the frozen inputs. */
+function recordGolden(changedFns) {
   fs.mkdirSync(GOLDEN, { recursive: true });
-  for (const f of fs.readdirSync(GOLDEN)) if (f.endsWith('.json.gz')) fs.rmSync(path.join(GOLDEN, f));
+  const previous = new Map();
+  for (const f of fs.readdirSync(GOLDEN)) if (f.endsWith('.json.gz') && f !== path.basename(FROZEN_FILE)) {
+    previous.set(f, JSON.parse(gunzipSync(fs.readFileSync(path.join(GOLDEN, f))).toString('utf8')));
+    fs.rmSync(path.join(GOLDEN, f));
+  }
   let bytes = 0;
+  const at = new Date().toISOString().slice(0, 10);
   for (const [sec, m] of runs) {
-    const calls = Object.fromEntries([...m.keys()].sort().map(fn => { const r = m.get(fn); return [fn, { n: r.n, h: r.h.digest('hex'), s: r.s }]; }));
-    const body = { format: 'noema.lang-golden/v1', section: sec, recorded: PARITY ? 'engine/langcore.js (every call equal to build/langcore-node.cjs)' : 'build/langcore-node.cjs', inputs: inputs.get(sec) || {}, calls };
+    const calls = Object.fromEntries([...m.keys()].sort().map(fn => { const r = m.get(fn); return [fn, { n: r.n, h: digestOf(r), s: r.s }]; }));
+    const was = previous.get(path.basename(sectionFile(sec))), mine = changedFns.filter(w => sec === '-' ? !w.includes(' · ') : w.startsWith(path.basename(sec) + ' · '));
+    const history = [...(was?.history || []), { at, because: BECAUSE, changed: mine.slice(0, 200), inputs: FROM_TREE ? 'read again from the tree' : 'frozen' }];
+    const body = { format: 'noema.lang-golden/v1', section: sec, recorded: PARITY ? 'engine/langcore.js (every call equal to build/langcore-node.cjs)' : 'build/langcore-node.cjs (the TypeScript runtime itself: --record --because)', inputs: inputs.get(sec) || {}, history, calls };
     const gz = gzipSync(JSON.stringify(body, null, 1), { level: 9 });
     fs.writeFileSync(sectionFile(sec), gz); bytes += gz.length;
     console.log(`  recorded ${path.relative(ROOT, sectionFile(sec))}: ${Object.keys(calls).length} functions, ${Object.values(calls).reduce((n, c) => n + c.n, 0)} calls, ${(gz.length / 1024).toFixed(0)} KB`);
+  }
+  if (FROM_TREE) {
+    const files = Object.fromEntries(Object.keys(inputTexts).sort().map(k => [k, inputTexts[k]]));
+    const gz = gzipSync(JSON.stringify({ format: 'noema.lang-golden-inputs/v1', frozen: at, files }), { level: 9 });
+    fs.writeFileSync(FROZEN_FILE, gz); bytes += gz.length;
+    console.log(`  froze ${Object.keys(files).length} input files: ${path.relative(ROOT, FROZEN_FILE)}, ${(gz.length / 1024).toFixed(0)} KB`);
   }
   console.log(`  golden fixtures: ${(bytes / 1024).toFixed(0)} KB`);
 }
@@ -219,18 +264,20 @@ const todo = Object.fromEntries(Object.entries(sections).map(([sec, ns]) => [sec
 
 /* the courses */
 function folderIO(dir) {
-  const read = rel => { const p = path.join(dir, rel); return fs.existsSync(p) ? JSON.parse(input(p, fs.readFileSync(p, 'utf8'))) : null; };
-  const list = rel => { const p = path.join(dir, rel); return fs.existsSync(p) ? fs.readdirSync(p).filter(f => f.endsWith('.json')).sort() : []; };
+  const read = rel => { const p = path.join(dir, rel), t = textOf(p); return t === null ? null : JSON.parse(input(p, t)); };
+  const list = rel => jsonFiles(path.join(dir, rel));
   return { read, list };
 }
 const LIB = path.join(ROOT, 'library', 'languages');
-const COURSES = [
-  ...fs.readdirSync(LIB).filter(d => !d.startsWith('_') && fs.existsSync(path.join(LIB, d, 'course.json'))).map(d => path.join(LIB, d)),
-  path.join(ROOT, 'tests', 'fixtures', 'lang-mini'),
-];
+const COURSES = FROZEN
+  ? Object.keys(FROZEN).filter(k => k.endsWith('/course.json')).map(k => path.join(ROOT, path.dirname(k))).sort((a, b) => Number(a.includes('tests')) - Number(b.includes('tests')) || a.localeCompare(b))
+  : [
+    ...fs.readdirSync(LIB).filter(d => !d.startsWith('_') && fs.existsSync(path.join(LIB, d, 'course.json'))).map(d => path.join(LIB, d)),
+    path.join(ROOT, 'tests', 'fixtures', 'lang-mini'),
+  ];
 
 /* functions without a course */
-const V = JSON.parse(input(path.join(ROOT, 'tests', 'fixtures', 'lang-vectors.json'), fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'lang-vectors.json'), 'utf8')));
+const V = JSON.parse(input(path.join(ROOT, 'tests', 'fixtures', 'lang-vectors.json'), textOf(path.join(ROOT, 'tests', 'fixtures', 'lang-vectors.json'))));
 for (const c of V.canon) for (const fn of ['canon', 'cellParts']) check(fn, show(c[0]), () => [c[0]]);
 for (const c of V.strip) { check('stripMarks', show(c), () => [c[0], c[1]]); check('hasMarks', show(c), () => [c[0], c[1]]); }
 for (const c of V.pinyinValid) for (const fn of ['pinyinSyllableErrors', 'pinyinTone']) check(fn, c[0], () => [c[0]]);
@@ -808,7 +855,7 @@ for (const dir of COURSES) {
   for (const code of langs) {
     const without = cl(D0); without.course.languages = langs.filter(c => c !== code); delete without.langs[code];
     if (without.world) without.world.languages = without.world.languages.filter(l => l.code !== code);
-    const phen = JSON.parse(input(path.join(LIB, '_phenomena', code + '.json'), fs.readFileSync(path.join(LIB, '_phenomena', code + '.json'), 'utf8')));
+    const phen = JSON.parse(input(path.join(LIB, '_phenomena', code + '.json'), textOf(path.join(LIB, '_phenomena', code + '.json'))));
     const pkg = { format: 'noema.langpack/v1', code, course: D0.course.id, name: D0.langs[code].language.name || code, language: D0.langs[code].language, lexicon: D0.langs[code].lexicon, grammar: D0.langs[code].grammar, bank: D0.langs[code].bank,
       phenomena: phen, typology: (D0.world?.languages || []).find(l => l.code === code), checks: { validator: { errors: 0 } }, flag: '🏳', built: '2026-12-24', seeAlso: Object.fromEntries(langs.filter(c => c !== code).slice(0, 1).map(c => [c, { [Object.keys(D0.langs[c].grammar)[0]]: [{ lang: code, fn: Object.keys(D0.langs[c].grammar)[0], note: 'one line' }] }])) };
     check('checkLangPackage', `${name} ${code}`, () => [cl(without), cl(pkg), { peers: [cl(D0)] }]);
@@ -857,12 +904,17 @@ for (const f of failures) console.log('  ✗ ' + f);
 let goldenBad = 0;
 if (RECORD) {
   if (bad || surface.length || untested.length) console.log('  ✗ not recorded: the runtimes differ');
-  else recordGolden();
+  else {
+    const { changedFns } = compareGolden();   // what this recording accepts as the new reference: said before it is written
+    console.log(`  --record because: ${BECAUSE}`);
+    console.log(changedFns.length ? `  ⚠ the answers of ${changedFns.length} function(s) change in the fixtures: ${changedFns.slice(0, 40).join(', ')}${changedFns.length > 40 ? ', …' : ''}` : '  the answers are the same as the fixtures\'');
+    recordGolden(changedFns);
+  }
 } else if (!FULL) {
   const { problems, notes } = compareGolden();
   goldenBad = problems.length;
   for (const n of notes) console.log('  ⚠ ' + n);
-  console.log(`  golden fixtures (tests/fixtures/lang-golden): ${problems.length ? `${problems.length} DIFFERENT` : `${[...runs.keys()].length - notes.length} of ${[...runs.keys()].length} sections the same`}`);
+  console.log(`  golden fixtures (tests/fixtures/lang-golden, frozen inputs): ${problems.length ? `${problems.length} DIFFERENT` : `${[...runs.keys()].length} of ${[...runs.keys()].length} sections the same`}`);
   for (const p of problems.slice(0, 25)) console.log('  ✗ ' + p);
 }
 process.exit(bad || surface.length || untested.length || goldenBad ? 1 : 0);

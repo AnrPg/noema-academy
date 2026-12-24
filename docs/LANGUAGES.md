@@ -1270,7 +1270,7 @@ private storage; the app adds the language to the course by itself. D1–D29 app
 | `library/languages/<course-id>/` | the pilot course |
 | `tests/langcore.js`, `tests/lang_validate.py`, `tests/lang_ui.js`, `tests/fixtures/lang-mini/` | tests |
 | `src/features/languages/domain/` (`lang-api.ts` and one module per section), `src/composition/langcore.ts`, `src/composition/langcore-node.ts` | the runtime since 2026-12-24 (phase P1), in place of the deleted `engine/langcore.js`: the same `NoemaLang` object, built as `build/langcore.js` (the app: a lazy piece, `NoemaCore.languages.runtime()`) and `build/langcore-node.cjs` (Node: the tests, the tools, the skill's `scripts/langcore.js`); the connector builds it in `src/composition/connector.ts` |
-| `tools/lang_golden.mjs`, `tests/fixtures/lang-golden/` | the old runtime's outputs on a sample of every function on both courses, recorded when every call agreed (211 functions, 332,658 calls), and the test (in CI) that holds the TypeScript runtime to them |
+| `tools/lang_golden.mjs`, `tests/fixtures/lang-golden/` | the old runtime's outputs on a sample of every function on both courses, recorded when every call agreed (211 functions, 332,658 calls), and the test (in CI) that holds the TypeScript runtime to them. The courses it reads are frozen in `inputs.json.gz` (content edits never switch it off; inputs that do not hash as recorded fail it), and `--record` needs `--because "<why>"` (kept in the fixtures with what changed); the FSRS-6 hook path has its own pinned session in `src/composition/language-progress-hook.test.ts` |
 
 Existing subjects and curricula must keep working unchanged; the language part is additive.
 
