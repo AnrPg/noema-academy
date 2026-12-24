@@ -55,7 +55,8 @@ can point the teacher to training, but nobody else may learn from it what a teac
   with a common wrong answer, to teach again, learners who need help. Patterns become suggestion codes —
   `misconceptions_in_class` (a recurring wrong answer: practise diagnosis), `stuck_items` (two or more stuck items:
   practise retrieval and feedback), `learners_need_help` (scaffolding, feedback, an exit ticket: learners who struggle
-  call for support and formative checks rather than whole-class questioning techniques; review S2-17) — with how many classes and cells,
+  call for support and formative checks rather than whole-class questioning techniques; review S2-17; it sends the
+  teacher to the scenarios that train scaffolding, `graded-help`, round 2 S2-R2-05) — with how many classes and cells,
   the scenarios that practise them (those not yet done first) and the catalogue terms; the profile adds
   `diagnostic_<criterion>` for a criterion whose mean is under 7 000; a teacher who has not trained gets `first_steps`.
   A suggestion names no learner, no exercise, no subject and no class.
@@ -87,6 +88,20 @@ can point the teacher to training, but nobody else may learn from it what a teac
 - The rubric is fixed per engine version; a change of the rubric is a new engine version (`diagnosis@2`). The change
   of review S2-07 (the right idea may be hidden) came before the first release, with no run stored anywhere to replay,
   so it was made in `diagnosis@1` itself; from the first release on, such a change is `diagnosis@2`.
+- **What a deployment must confirm before the first tag (phase-3 review round 2, S2-R2-11).** Three things changed in
+  place on code that is on `main` (PR #213): `diagnosis@1` draws the hidden model among n + 1 models (the same seed now
+  hides another model), `dialogue@1`'s `total` leaves out a criterion its path never measured, and `tdev.set_enabled`
+  is gone (replaced by `org.set_feature`, ADR 016). They stay in place, with no engine version bump, only while all of
+  the following hold; whoever tags the first release confirms them and writes the answer in the release's notes:
+  1. no environment that ran `main` (staging, a demo, a tester's tenant, a developer's database that is kept) holds a
+     teacher-development simulation: `select count(*) from inst.tdev_simulations` is 0 there, or the environment is reset before
+     the tag (the demo seeds store no run: they import the catalogue and seed plans only);
+  2. no client calls `tdev.set_enabled` (the app's screens never did; an operator's script would get `ops.unknown`);
+  3. no exported or archived run is kept outside the database for `tdev.replay` (an export of a tenant's data).
+  If any of them fails, the change becomes `diagnosis@2` and `dialogue@2` (the @1 engines kept for replay, a run
+  replayed by the engine it names) and `tdev.set_enabled` stays one release as a deprecated alias of `org.set_feature`
+  (Deprecation and Sunset headers, ADR 029). No stored run exists in the repository (fixtures, seeds or golden files),
+  so nothing is bumped now.
 
 ## Alternatives considered
 
