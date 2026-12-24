@@ -4058,5 +4058,25 @@
   "sh.mm_add": "Add",
   "@sh.mm_add": {
     "description": "Button of the Add media dialog."
+  },
+  "sh.myLearning": "My learning",
+  "@sh.myLearning": {
+    "description": "Name of the learner's own space at the start of the top bar, when the person also has spaces of institutions; opens the space switcher."
+  },
+  "sh.spaceSwitch": "Switch space",
+  "@sh.spaceSwitch": {
+    "description": "Tooltip of the space's name at the start of the top bar (opens the switcher)."
+  },
+  "sh.moreTabs": "More",
+  "@sh.moreTabs": {
+    "description": "Last bottom tab on phones when a space has more than five sections: lists the rest. One short word."
+  },
+  "sh.joinInst": "Join an institution",
+  "@sh.joinInst": {
+    "description": "Me menu item, shown while the person is in no school, tutoring practice or other institution: opens the page where an invitation code is entered."
+  },
+  "sh.joinInstSub": "With an invitation code",
+  "@sh.joinInstSub": {
+    "description": "Second line under \"Join an institution\" in the Me menu."
   }
 }

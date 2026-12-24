@@ -83,17 +83,29 @@ async function openInst(ctx, url, { fake, person, hash = '#/inst', lang = 'en', 
   return page;
 }
 
-/** the tenants the title's switcher offers (its ⋮ menu) → [{ name, current }]; [] with one tenant */
+/** the institutions the frame's switcher offers (the space's name at the start of the top bar, docs/adr/073) →
+    [{ name, current }]; [] while the person has no space */
 async function tenantOptions(page) {
-  return page.$$eval('noema-inst-area .ia-tenant-pick .ia-tenant-opt', os => os.map(o => ({ name: o.textContent.trim(), current: o.getAttribute('aria-current') === 'true' })));
+  const btn = await page.waitForSelector('#ns-space', { timeout: 20000 }).catch(() => null);
+  if (!btn) return [];
+  await btn.click();
+  await page.waitForSelector('.ns-pop.ns-fixpop', { timeout: 5000 }).catch(() => null);
+  const out = await page.$$eval('.ns-pop.ns-fixpop button[role="menuitem"]', bs => bs
+    .filter(b => b.querySelector('.mt small'))
+    .map(b => ({ name: (b.querySelector('.mt')?.firstChild?.textContent ?? '').trim(), current: b.classList.contains('on') })));
+  await page.keyboard.press('Escape');
+  return out;
 }
 
-/** chooses a tenant by its name in the title's switcher (opens the ⋮ menu, presses the name) */
+/** chooses an institution by its name in the frame's switcher (opens it, presses the name) */
 async function pickTenant(page, name) {
-  await page.waitForSelector('noema-inst-area .ia-tenant-pick > button', { timeout: 20000 });
-  await page.click('noema-inst-area .ia-tenant-pick > button');
-  const opts = await page.$$('noema-inst-area .ia-tenant-pick .ia-tenant-opt');
-  for (const o of opts) if ((await o.textContent()).trim() === name) { await o.click(); return true; }
+  await page.waitForSelector('#ns-space', { timeout: 20000 });
+  await page.click('#ns-space');
+  await page.waitForSelector('.ns-pop.ns-fixpop', { timeout: 5000 });
+  for (const b of await page.$$('.ns-pop.ns-fixpop button[role="menuitem"]')) {
+    const n = await b.evaluate(x => (x.querySelector('.mt')?.firstChild?.textContent ?? '').trim());
+    if (n === name) { await b.click(); return true; }
+  }
   return false;
 }
 

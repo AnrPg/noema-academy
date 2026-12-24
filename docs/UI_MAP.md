@@ -216,6 +216,23 @@ when a message has versions (docs/CONVERSATIONS.md "Branches"); 📎 left of the
 the talk (the question worked on, 💡 Tell me, 🎓 Wrap up) folds to one thin line with ⌃ (kept on this device) and opens with ⌄;
 folded, it shows by itself for 4 s after each of the tutor's answers (longer while the pointer is on it).
 
+## Spaces (docs/adr/073)
+An account has **My learning** (everything above) and, with the institutions on, one space per institution it belongs to:
+a **workspace** for its staff (owner, admin, teacher, staff; a tutor's practice gets the **light workspace**), the
+**school space** for its learners and **Family** for its guardians. Each space has its own sections in the frame (the rail
+on a computer, the bar at the foot on a phone), its Today and its words; the screens keep their addresses under `#/inst/…`.
+| Place | What is there |
+|---|---|
+| **The space's name** (start of the top bar; on a phone in place of the page's title) | Only with two spaces or more: the space's name and, on a computer, the role there; it opens **Your spaces**: My learning, each institution with its kind of space, Ask at start, Your data in the institution |
+| **Where to?** (`#/spaces`) | At a start on `#/` signed in with two spaces or more: a card per space and Remember my choice (kept on this device per account; Ask at start clears it) |
+| **Workspace** sections | Today (the overview) · Classes · Work & exams · Grades · Teaching (plans, the pedagogy catalogue, teacher training) · Messages · Organisation · Compliance — only those the person's roles open; a section with several screens shows them as sub-tabs at the top of the page |
+| **Light workspace** (a tutor's practice) | Today · Clients · Calendar · Teaching · Messages · My practice |
+| **School space** (a learner) | Today · Classes · Work · Grades · Lessons · Messages |
+| **Family** (a guardian) | Children · Lessons · Grades · Messages |
+| **Words** | A section's name follows the kind of institution (a school's Classes, a centre's Groups, a university's Courses, a tutor's Clients); the institution changes them in Organisation › Settings › **Edit Ontology terms** (`#/inst/admin/terms`) |
+The rows of "Institutions area" below that name the tab Institutions and the area's own bar describe phase 2's frame,
+which the spaces replace: the tab and the bar are gone, the sections are the frame's own.
+
 ## Institutions area (`#/inst`, docs/adr/054)
 Only when the site switches it on (config.js `institutions: true`, with `apiUrl` the address of noema-api; noema-web sets
 both from `NOEMA_INSTITUTIONS` and `NOEMA_API_URL`); otherwise nothing of it shows and its code is never loaded.

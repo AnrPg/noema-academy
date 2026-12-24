@@ -11,8 +11,12 @@ import { noemaI18n } from '../adapters/browser/i18n.ts';
 import { systemClock } from '../adapters/browser/clock.ts';
 import { provideServices, type UiServices } from '../ui/core/services.ts';
 import { defineInst, type InstArea, type InstAreaDeps, type InstElements, type NoemaInstArea } from '../ui/screens/inst/index.ts';
-import type { InstChrome, InstPageDeps, InstPiece } from './inst-door.ts';
+import type { InstChrome, InstPageDeps, InstPiece, InstSpaceInfo } from './inst-door.ts';
 import { instScreens } from './inst-screens.ts';
+import { ROLES, type Role } from '../contracts/tenancy.ts';
+import { spaceKindOf, spaceSections, termWord } from '../ui/screens/inst/spaces.ts';
+import { NoemaInstWhere, type WhereSpace } from '../ui/screens/inst/where.ts';
+import type { InstTenant } from '../ui/screens/inst/registry.ts';
 
 export interface InstRootOptions {
   readonly win?: Window;
@@ -41,6 +45,7 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
   const win = o.win ?? window;
   const registry = instScreens();
   defineInst(win.customElements, registry.screens);
+  if (!win.customElements.get('noema-inst-where')) win.customElements.define('noema-inst-where', NoemaInstWhere);
   const services: UiServices = o.services ?? {
     i18n: noemaI18n(),
     clock: systemClock(),
@@ -51,16 +56,55 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
     null;
   let areaDeps: InstAreaDeps | null = null;
   let person: string | null = null;
+  const isRole = (r: unknown): r is Role => (ROLES as readonly unknown[]).includes(r);
+  const ensureClient = (deps: InstPageDeps): NoemaOpsClient | null => {
+    if (deps.apiUrl && client?.url !== deps.apiUrl) {
+      const transport: Transport & { clear?(): void } = (o.transport ?? (d => pageTransport(d, win)))(deps);
+      client = { url: deps.apiUrl, ops: withAgreedOps(createClient(transport), transport), transport };
+    }
+    return deps.apiUrl ? (client?.ops ?? null) : null;
+  };
+  /** a tenant's space as the frame draws it before the area opens (the kind's words; its own come when it opens) */
+  const info = (t: InstTenant): InstSpaceInfo | null => {
+    const kind = spaceKindOf(t);
+    if (!kind) return null;
+    const T = (k: string): string => services.i18n.t(k);
+    const sections = spaceSections(registry, t, registry.nav(t.roles, t.kind));
+    return {
+      tenantId: t.id,
+      name: t.name,
+      kind,
+      role: t.roles.map(r => T('inst.role.' + r)).join(', '),
+      tabs: sections.map(x => {
+        const label =
+          'term' in x.def.label ? termWord(services.i18n, x.def.label.term, t.kind, services.i18n.locale()) : T(x.def.label.key);
+        return { key: 'inst:' + x.def.key, href: registry.href(x.first.id), icon: x.def.icon, label, title: label };
+      }),
+    };
+  };
   return {
+    async spaces(deps: InstPageDeps): Promise<readonly InstSpaceInfo[]> {
+      const ops = ensureClient(deps);
+      if (!ops || !deps.person()) return [];
+      const out = await ops.iamListMyMemberships({});
+      return out.memberships
+        .filter(m => m.status === 'active')
+        .map(m => info({ id: m.tenantId, name: m.tenantName ?? '', kind: m.tenantKind ?? null, roles: m.roles.filter(isRole) }))
+        .filter((x): x is InstSpaceInfo => !!x);
+    },
+    where(host: HTMLElement, spaces: readonly WhereSpace[], pick: (key: string, remember: boolean) => void): void {
+      const el = win.document.createElement('noema-inst-where') as NoemaInstWhere;
+      provideServices(el, services);
+      el.spaces = spaces;
+      el.pick = pick;
+      host.replaceChildren(el);
+    },
     mount(hash: string, host: HTMLElement, deps: InstPageDeps): InstChrome {
       if (!area) {
         area = win.document.createElement('noema-inst-area') as NoemaInstArea;
         provideServices(area, services);
       }
-      if (deps.apiUrl && client?.url !== deps.apiUrl) {
-        const transport: Transport & { clear?(): void } = (o.transport ?? (d => pageTransport(d, win)))(deps);
-        client = { url: deps.apiUrl, ops: withAgreedOps(createClient(transport), transport), transport };
-      }
+      ensureClient(deps);
       const who = deps.person();
       // a new account (or a new sign-in): the area reads the memberships again, and no answer kept for the last one is reused
       if (!areaDeps || who !== person || areaDeps.ops !== (client?.ops ?? null)) {
@@ -84,14 +128,21 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
             deps.signIn();
           },
           loadArea: o.loadArea ?? (area => deps.loadArea(area) as Promise<InstElements>),
+          space: s => {
+            deps.space?.(s);
+          },
         };
         area.deps = areaDeps;
       }
+      // the space chosen in the frame's switcher (docs/adr/073) is the tenant this device remembers
+      const want = deps.recall();
+      if (want && area.tenant && area.tenant.id !== want) void area.switchTo(want);
       area.hash = hash;
       host.replaceChildren(area);
       const T = (k: string): string => services.i18n.t(k);
       const m = registry.match(hash);
-      const crumbs: { label: string; href?: string }[] = [{ label: T('inst.tab'), href: '#/inst' }];
+      // the space's name leads the top bar (the switcher, docs/adr/073): the crumbs start at the screen's section
+      const crumbs: { label: string; href?: string }[] = [{ label: T('inst.space.sec.today'), href: '#/inst' }];
       const chain: string[] = [];
       for (let s = m?.screen; s && s.area !== 'home'; s = s.parent ? registry.get(s.parent) : undefined) chain.unshift(s.id);
       chain.forEach((id, i) => {
@@ -99,7 +150,8 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
         if (!s) return;
         crumbs.push(i === chain.length - 1 ? { label: T(s.title) } : { label: T(s.title), href: registry.href(id, m?.params) });
       });
-      if (crumbs.length === 1) crumbs[0] = { label: T('inst.tab') };
+      if (crumbs.length > 1) crumbs.shift();
+      else crumbs[0] = { label: T('inst.space.sec.today') };
       return {
         crumbs,
         ...(m && m.screen.area !== 'home' ? { back: m.screen.parent ? registry.href(m.screen.parent, m.params) : '#/inst' } : {}),

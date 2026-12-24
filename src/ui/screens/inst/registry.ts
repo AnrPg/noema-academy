@@ -142,6 +142,8 @@ export interface InstNavBadge {
 }
 
 /** a screen dispatches this (bubbling) after a change that moves a nav badge, so the area reads the badges again */
+/** the event a screen dispatches (bubbling) after it saved the institution's words: the area reads them again (docs/adr/073) */
+export const INST_TERMS_EVENT = 'inst-terms';
 export const INST_BADGES_EVENT = 'noema-inst-badges';
 
 export interface InstMatch {

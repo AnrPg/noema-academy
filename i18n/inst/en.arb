@@ -323,5 +323,273 @@
   "inst.area.training": "Training",
   "@inst.area.training": {
     "description": "Name of the teacher training area (opened from the Teaching page)."
+  },
+  "inst.space.learn": "My learning",
+  "@inst.space.learn": {
+    "description": "The learner's own space (subjects, languages, Roadmaps), in the space switcher and on \"Where to?\"."
+  },
+  "inst.space.learnSub": "What you study for yourself",
+  "@inst.space.learnSub": {
+    "description": "Second line under \"My learning\" on the \"Where to?\" page."
+  },
+  "inst.space.kind.work": "Workspace",
+  "@inst.space.kind.work": {
+    "description": "Kind of space: the staff workspace of an institution (owner, admin, teacher, staff)."
+  },
+  "inst.space.kind.tutor": "Tutoring",
+  "@inst.space.kind.tutor": {
+    "description": "Kind of space: a solo tutor's light workspace."
+  },
+  "inst.space.kind.school": "Learner space",
+  "@inst.space.kind.school": {
+    "description": "Kind of space: a learner's space in a school or other institution."
+  },
+  "inst.space.kind.family": "Family",
+  "@inst.space.kind.family": {
+    "description": "Kind of space: a guardian's small space for their children."
+  },
+  "inst.space.askStart": "Ask where to go at start",
+  "@inst.space.askStart": {
+    "description": "Switcher menu item: forget the remembered start space and show \"Where to?\" at every start."
+  },
+  "inst.space.askStartDone": "You will be asked at every start",
+  "@inst.space.askStartDone": {
+    "description": "Toast after \"Ask where to go at start\"."
+  },
+  "inst.space.keepStart": "Open this space at start",
+  "@inst.space.keepStart": {
+    "description": "Switcher menu item: open the current space at every start instead of asking."
+  },
+  "inst.space.keepStartDone": "This space opens at every start",
+  "@inst.space.keepStartDone": {
+    "description": "Toast after \"Open this space at start\"."
+  },
+  "inst.space.myData": "Your data in {name}",
+  "@inst.space.myData": {
+    "description": "Switcher menu item: the person's own data and consents in the institution {name}."
+  },
+  "inst.space.where.title": "Where to?",
+  "@inst.space.where.title": {
+    "description": "Title of the first page after sign-in when the person has two spaces or more."
+  },
+  "inst.space.where.lead": "Choose a space. You can switch any time from its name at the top.",
+  "@inst.space.where.lead": {
+    "description": "Lead line of the \"Where to?\" page."
+  },
+  "inst.space.where.remember": "Remember my choice",
+  "@inst.space.where.remember": {
+    "description": "Checkbox on \"Where to?\": open the chosen space at every start."
+  },
+  "inst.space.sec.today": "Today",
+  "@inst.space.sec.today": {
+    "description": "Section (tab) of a space: what waits for the person today."
+  },
+  "inst.space.sec.children": "Children",
+  "@inst.space.sec.children": {
+    "description": "Section (tab) of the Family space: the guardian's children."
+  },
+  "inst.space.sec.calendar": "Calendar",
+  "@inst.space.sec.calendar": {
+    "description": "Section (tab) of the tutor's space: bookings and opening hours."
+  },
+  "inst.space.sec.compliance": "Compliance",
+  "@inst.space.sec.compliance": {
+    "description": "Section (tab) of the workspace: consent, data retention, audit and AI oversight."
+  },
+  "inst.space.sec.grades": "Grades",
+  "@inst.space.sec.grades": {
+    "description": "Section (tab) of a space: grades and reports."
+  },
+  "inst.space.sec.messages": "Messages",
+  "@inst.space.sec.messages": {
+    "description": "Section (tab) of a space: inbox and notification settings."
+  },
+  "inst.space.sec.myWork": "My work",
+  "@inst.space.sec.myWork": {
+    "description": "Section (tab) of the learner space: the learner's assignments."
+  },
+  "inst.space.sec.org": "Organisation",
+  "@inst.space.sec.org": {
+    "description": "Section (tab) of the workspace: setup, settings, members, words (terms) and webhooks."
+  },
+  "inst.space.sec.practice": "Admin",
+  "@inst.space.sec.practice": {
+    "description": "Section (tab) of the tutor's space: the practice's settings, members and compliance. One short word."
+  },
+  "inst.space.sec.teaching": "Teaching",
+  "@inst.space.sec.teaching": {
+    "description": "Section (tab) of the workspace: lesson plans, the pedagogy catalogue and teacher training."
+  },
+  "inst.space.sec.work": "Work",
+  "@inst.space.sec.work": {
+    "description": "Section (tab) of the workspace: assignments and exams to set and grade."
+  },
+  "inst.term.class": "Class",
+  "@inst.term.class": {
+    "description": "Default word for \"class\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.class.tutor": "Group",
+  "@inst.term.class.tutor": {
+    "description": "Word for \"class\" in an institution of kind tutor (inst.kind.tutor); an institution may change it."
+  },
+  "inst.term.class.centre": "Group",
+  "@inst.term.class.centre": {
+    "description": "Word for \"class\" in an institution of kind centre (inst.kind.centre); an institution may change it."
+  },
+  "inst.term.class.university": "Course",
+  "@inst.term.class.university": {
+    "description": "Word for \"class\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.classes": "Classes",
+  "@inst.term.classes": {
+    "description": "Default word for \"classes\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.classes.tutor": "Groups",
+  "@inst.term.classes.tutor": {
+    "description": "Word for \"classes\" in an institution of kind tutor (inst.kind.tutor); an institution may change it."
+  },
+  "inst.term.classes.centre": "Groups",
+  "@inst.term.classes.centre": {
+    "description": "Word for \"classes\" in an institution of kind centre (inst.kind.centre); an institution may change it."
+  },
+  "inst.term.classes.university": "Courses",
+  "@inst.term.classes.university": {
+    "description": "Word for \"classes\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.learner": "Learner",
+  "@inst.term.learner": {
+    "description": "Default word for \"learner\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.learner.school": "Student",
+  "@inst.term.learner.school": {
+    "description": "Word for \"learner\" in an institution of kind school (inst.kind.school); an institution may change it."
+  },
+  "inst.term.learner.university": "Student",
+  "@inst.term.learner.university": {
+    "description": "Word for \"learner\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.learners": "Learners",
+  "@inst.term.learners": {
+    "description": "Default word for \"learners\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.learners.school": "Students",
+  "@inst.term.learners.school": {
+    "description": "Word for \"learners\" in an institution of kind school (inst.kind.school); an institution may change it."
+  },
+  "inst.term.learners.university": "Students",
+  "@inst.term.learners.university": {
+    "description": "Word for \"learners\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.teacher": "Teacher",
+  "@inst.term.teacher": {
+    "description": "Default word for \"teacher\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.teacher.tutor": "Tutor",
+  "@inst.term.teacher.tutor": {
+    "description": "Word for \"teacher\" in an institution of kind tutor (inst.kind.tutor); an institution may change it."
+  },
+  "inst.term.teacher.university": "Lecturer",
+  "@inst.term.teacher.university": {
+    "description": "Word for \"teacher\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.teachers": "Teachers",
+  "@inst.term.teachers": {
+    "description": "Default word for \"teachers\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.teachers.tutor": "Tutors",
+  "@inst.term.teachers.tutor": {
+    "description": "Word for \"teachers\" in an institution of kind tutor (inst.kind.tutor); an institution may change it."
+  },
+  "inst.term.teachers.university": "Lecturers",
+  "@inst.term.teachers.university": {
+    "description": "Word for \"teachers\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.unit": "Unit",
+  "@inst.term.unit": {
+    "description": "Default word for \"unit\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.unit.university": "Module",
+  "@inst.term.unit.university": {
+    "description": "Word for \"unit\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.units": "Units",
+  "@inst.term.units": {
+    "description": "Default word for \"units\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.units.university": "Modules",
+  "@inst.term.units.university": {
+    "description": "Word for \"units\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.period": "Period",
+  "@inst.term.period": {
+    "description": "Default word for \"period\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.period.school": "Term",
+  "@inst.term.period.school": {
+    "description": "Word for \"period\" in an institution of kind school (inst.kind.school); an institution may change it."
+  },
+  "inst.term.period.university": "Semester",
+  "@inst.term.period.university": {
+    "description": "Word for \"period\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.periods": "Periods",
+  "@inst.term.periods": {
+    "description": "Default word for \"periods\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.periods.school": "Terms",
+  "@inst.term.periods.school": {
+    "description": "Word for \"periods\" in an institution of kind school (inst.kind.school); an institution may change it."
+  },
+  "inst.term.periods.university": "Semesters",
+  "@inst.term.periods.university": {
+    "description": "Word for \"periods\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.assignment": "Assignment",
+  "@inst.term.assignment": {
+    "description": "Default word for \"assignment\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.assignment.university": "Assignment",
+  "@inst.term.assignment.university": {
+    "description": "Word for \"assignment\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.assignments": "Assignments",
+  "@inst.term.assignments": {
+    "description": "Default word for \"assignments\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.assignments.university": "Assignments",
+  "@inst.term.assignments.university": {
+    "description": "Word for \"assignments\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.client": "Client",
+  "@inst.term.client": {
+    "description": "Default word for \"client\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.client.tutor": "Student",
+  "@inst.term.client.tutor": {
+    "description": "Word for \"client\" in an institution of kind tutor (inst.kind.tutor); an institution may change it."
+  },
+  "inst.term.clients": "Clients",
+  "@inst.term.clients": {
+    "description": "Default word for \"clients\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.clients.tutor": "Students",
+  "@inst.term.clients.tutor": {
+    "description": "Word for \"clients\" in an institution of kind tutor (inst.kind.tutor); an institution may change it."
+  },
+  "inst.term.lesson": "Lesson",
+  "@inst.term.lesson": {
+    "description": "Default word for \"lesson\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.lesson.university": "Lecture",
+  "@inst.term.lesson.university": {
+    "description": "Word for \"lesson\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.term.lessons": "Lessons",
+  "@inst.term.lessons": {
+    "description": "Default word for \"lessons\" in an institution (an institution may change it under Organisation › Words)."
+  },
+  "inst.term.lessons.university": "Lectures",
+  "@inst.term.lessons.university": {
+    "description": "Word for \"lessons\" in an institution of kind university (inst.kind.university); an institution may change it."
   }
 }

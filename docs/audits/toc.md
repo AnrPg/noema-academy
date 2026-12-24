@@ -157,7 +157,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/ARCHITECTURE.md` | 81,019 | 20,254 | not shipped to agents (repository docs) | 476 | 215 |  |
 | `docs/i18n.md` | 62,648 | 15,662 | not shipped to agents (repository docs) | 436 | 259 |  |
 | `docs/ANSWER_LEAKS.md` | 46,040 | 11,510 | not shipped to agents (repository docs) | 236 | 138 |  |
-| `docs/UI_MAP.md` | 40,510 | 10,127 | not shipped to agents (repository docs) | 316 | 129 |  |
+| `docs/UI_MAP.md` | 42,566 | 10,641 | not shipped to agents (repository docs) | 328 | 133 |  |
 | `docs/TOOL_TASKS.md` | 35,998 | 8,999 | not shipped to agents (repository docs) | 275 | 148 |  |
 | `docs/CLAUDE_CONNECTOR.md` | 32,763 | 8,190 | not shipped to agents (repository docs) | 183 | 94 |  |
 | `docs/TECH_DEBT.md` | 25,714 | 6,428 | not shipped to agents (repository docs) | 150 | 96 |  |

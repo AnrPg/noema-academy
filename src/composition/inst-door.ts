@@ -15,6 +15,45 @@ import { UI_SHARED, UI_SHARED_KEY } from './ui-shared.ts';
 export const INST_PIECE_KEY = '__noemaInstPiece';
 /** the device key of the tenant an account chose last (per account) */
 export const INST_TENANT_KEY = 'noema-inst:tenant:';
+/** the device key of the person's spaces of institutions, kept for the frame (docs/adr/073) */
+export const INST_SPACES_KEY = 'noema-inst:spaces:';
+/** the device key of the space to open at a start: absent = ask (#/spaces), `learn` = My learning, else a tenant's id */
+export const SPACES_START_KEY = 'noema-spaces:start:';
+/** this tab already chose where to start (sessionStorage) */
+const ASKED_KEY = 'noema-spaces:asked';
+/** a person with no spaces is asked the server again at most once a day */
+const NONE_TTL = 86_400_000;
+
+/** A space of an institution as the frame draws it (docs/adr/073): its sections are the tabs. */
+export interface InstSpaceInfo {
+  readonly tenantId: string;
+  readonly name: string;
+  /** work · tutor · school · family */
+  readonly kind: string;
+  /** the person's roles there, in words */
+  readonly role: string;
+  readonly tabs: readonly InstTab[];
+}
+export interface InstTab {
+  readonly key: string;
+  readonly href: string;
+  readonly icon: string;
+  readonly label: string;
+  readonly title: string;
+  readonly badge?: number;
+}
+/** What the open area tells the frame: its space now, the section shown and every tenant the person is in. */
+export interface InstSpaceReport extends InstSpaceInfo {
+  readonly tab: string | null;
+  readonly tenants: readonly { readonly id: string }[];
+}
+/** a space on the "Where to?" page */
+export interface InstWhereSpace {
+  readonly key: string;
+  readonly name: string;
+  readonly sub: string;
+  readonly icon: 'user' | 'school' | 'people';
+}
 
 /** What the page hands the piece. */
 export interface InstPageDeps {
@@ -31,6 +70,8 @@ export interface InstPageDeps {
   locale(): string;
   /** runs the lazy piece of an area's screens, build/inst-<area>.js (next to build/inst.js), once; → its elements */
   loadArea(area: string): Promise<unknown>;
+  /** the open area's space (docs/adr/073): the frame's switcher and tabs follow it */
+  space?(s: InstSpaceReport): void;
 }
 export interface InstChrome {
   readonly crumbs: readonly { readonly label: string; readonly href?: string }[];
@@ -39,12 +80,23 @@ export interface InstChrome {
 /** What build/inst.js hands over. */
 export interface InstPiece {
   mount(hash: string, host: HTMLElement, deps: InstPageDeps): InstChrome;
+  /** the person's spaces of institutions, each with its sections (docs/adr/073); [] when signed out or no API */
+  spaces(deps: InstPageDeps): Promise<readonly InstSpaceInfo[]>;
+  /** draws "Where to?" (#/spaces) */
+  where(host: HTMLElement, spaces: readonly InstWhereSpace[], pick: (key: string, remember: boolean) => void): void;
 }
 
 /** The part of the frame the door uses (src/composition/shell/host.ts). */
 export interface InstShell {
   registerPage(key: string, fn: (args: readonly string[]) => unknown): void;
-  registerTab(f: () => { key: string; href: string; icon: string; label: string; title: string } | null): void;
+  registerSpaces(p: {
+    here(hash: string): { readonly name: string; readonly role: string; readonly tabs: readonly InstTab[] } | null;
+    key(hash: string): string | null;
+    any(): boolean;
+    menu(hash: string): readonly ({ label: string; sub?: string; icon?: string; href?: string; run?: () => void; cls?: string } | '-')[];
+  }): void;
+  setTab(key: string | null): void;
+  drawTabs(): void;
   page(c: { tab?: string; crumbs?: readonly (readonly [string, (string | null)?])[]; back?: string | null }): HTMLElement;
   chrome(c: { tab?: string; crumbs?: readonly (readonly [string, (string | null)?])[]; back?: string | null }): void;
   go(hash: string): void;
@@ -54,7 +106,7 @@ interface InstWindow {
   NOEMA_CONFIG?: { institutions?: unknown; apiUrl?: unknown };
   NoemaCore?: {
     cloud?: { token?: () => Promise<string | null>; session?: () => { user?: { id?: string } } | null };
-    i18nRuntime?: { t(key: string): string; locale?: string };
+    i18nRuntime?: { t(key: string, vars?: Record<string, unknown> | null): string; locale?: string };
   };
   Noema?: { toast?: (t: string, ms?: number) => void; openAccountPicker?: () => unknown };
   localStorage?: Storage;
@@ -67,7 +119,7 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
   if (!instOn(win.NOEMA_CONFIG)) return false;
   shareTable(UI_SHARED_KEY, UI_SHARED);
   const load = pieceLoader<InstPiece>(script, 'inst', INST_PIECE_KEY);
-  const T = (k: string): string => win.NoemaCore?.i18nRuntime?.t(k) ?? k;
+  const T = (k: string, v?: Record<string, unknown>): string => win.NoemaCore?.i18nRuntime?.t(k, v ?? null) ?? k;
   const person = (): string | null => win.NoemaCore?.cloud?.session?.()?.user?.id ?? null;
   const store = (): Storage | null => {
     try {
@@ -92,15 +144,153 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
     locale: () => win.NoemaCore?.i18nRuntime?.locale ?? 'en',
     loadArea: area => (areas[area] ??= pieceLoader<unknown>(script, 'inst-' + area, '__noemaInstArea:' + area))(),
   };
-  shell.registerTab(() => ({ key: 'inst', href: '#/inst', icon: 'school', label: T('inst.tab'), title: T('inst.tabSub') }));
-  shell.registerPage('inst', () => {
-    const host = shell.page({ tab: 'inst', crumbs: [[T('inst.tab')]] });
+  /* ---------- the spaces (docs/adr/073) ---------- */
+  interface Kept {
+    readonly at: number;
+    readonly spaces: readonly InstSpaceInfo[];
+  }
+  const kept = (): Kept => {
+    try {
+      const v = JSON.parse(store()?.getItem(INST_SPACES_KEY + (person() ?? '')) ?? 'null') as Kept | null;
+      return v && Array.isArray(v.spaces) ? v : { at: 0, spaces: [] };
+    } catch {
+      return { at: 0, spaces: [] };
+    }
+  };
+  const keep = (spaces: readonly InstSpaceInfo[]): void => {
+    try {
+      store()?.setItem(INST_SPACES_KEY + (person() ?? ''), JSON.stringify({ at: Date.now(), spaces }));
+    } catch (e) {
+      console.warn('[inst] spaces not kept', e); // full or switched off: the frame asks again next time
+    }
+  };
+  const inInst = (hash: string): boolean => /^#\/inst(\/|$|\?)/.test(hash);
+  const current = (): InstSpaceInfo | null => {
+    const all = kept().spaces;
+    const want = deps.recall();
+    return all.find(x => x.tenantId === want) ?? all[0] ?? null;
+  };
+  const start = {
+    get: (): string | null => store()?.getItem(SPACES_START_KEY + (person() ?? '')) ?? null,
+    set: (v: string | null): void => {
+      const k = SPACES_START_KEY + (person() ?? '');
+      if (v === null) store()?.removeItem(k);
+      else store()?.setItem(k, v);
+    },
+  };
+  const kindWord = (s: InstSpaceInfo): string => T('inst.space.kind.' + s.kind);
+  const open = (key: string): void => {
+    if (key === 'learn') shell.go('#/');
+    else {
+      deps.remember(key);
+      shell.drawTabs();
+      shell.go('#/inst');
+    }
+  };
+  deps.space = r => {
+    const all = kept().spaces;
+    const info: InstSpaceInfo = { tenantId: r.tenantId, name: r.name, kind: r.kind, role: r.role, tabs: r.tabs };
+    const same = all.length === r.tenants.length && r.tenants.every(t => all.some(x => x.tenantId === t.id));
+    keep(all.some(x => x.tenantId === r.tenantId) ? all.map(x => (x.tenantId === r.tenantId ? info : x)) : [...all, info]);
+    tabNow = r.tab;
+    shell.drawTabs();
+    shell.setTab(r.tab);
+    if (!same) void refresh();
+  };
+  let tabNow: string | null = null;
+  /** the section of an address, from the kept tabs, until the area says (the longest address that leads it) */
+  const tabOf = (hash: string): string | null => {
+    const tabs = current()?.tabs ?? [];
+    const path = hash.split('?')[0] ?? hash;
+    let best: InstTab | null = null;
+    for (const t of tabs) if ((path === t.href || path.startsWith(t.href + '/')) && (!best || t.href.length > best.href.length)) best = t;
+    return best?.key ?? tabs[0]?.key ?? null;
+  };
+  let refreshing: Promise<void> | null = null;
+  const refresh = (): Promise<void> =>
+    (refreshing ??= load()
+      .then(p => p.spaces(deps))
+      .then(
+        list => {
+          // the open area's own words (its terms, badges) stay until it reports again
+          const old = kept().spaces;
+          keep(list.map(x => old.find(o => o.tenantId === x.tenantId && o.name === x.name && o.tabs.length === x.tabs.length) ?? x));
+          shell.drawTabs();
+        },
+        (e: unknown) => {
+          console.warn('[inst] spaces', e);
+        },
+      )
+      .finally(() => {
+        refreshing = null;
+      }));
+  shell.registerSpaces({
+    here: hash => (inInst(hash) ? current() : null),
+    key: hash => (inInst(hash) ? (current()?.tenantId ?? null) : null),
+    any: () => kept().spaces.length > 0,
+    menu: hash => {
+      const all = kept().spaces;
+      const here = inInst(hash) ? current() : null;
+      const pref = start.get();
+      return [
+        {
+          label: T('inst.space.learn'),
+          icon: 'user',
+          ...(here ? {} : { cls: 'on' }),
+          run: () => {
+            open('learn');
+          },
+        },
+        ...all.map(x => ({
+          label: x.name,
+          sub: kindWord(x) + (x.role ? ' · ' + x.role : ''),
+          icon: x.kind === 'family' ? 'people' : 'school',
+          ...(here?.tenantId === x.tenantId ? { cls: 'on' } : {}),
+          run: () => {
+            open(x.tenantId);
+          },
+        })),
+        '-',
+        pref
+          ? {
+              label: T('inst.space.askStart'),
+              icon: 'help',
+              run: () => {
+                start.set(null);
+                deps.toast(T('inst.space.askStartDone'));
+              },
+            }
+          : {
+              label: T('inst.space.keepStart'),
+              icon: 'pin',
+              run: () => {
+                start.set(here?.tenantId ?? 'learn');
+                deps.toast(T('inst.space.keepStartDone'));
+              },
+            },
+        ...(here ? [{ label: T('inst.space.myData', { name: here.name }), icon: 'lock', href: '#/inst/admin/me' }] : []),
+      ];
+    },
+  });
+  shell.registerPage('spaces', () => {
+    const host = shell.page({ crumbs: [[T('inst.space.where.title')]] });
     const hash = location.hash;
+    const list: InstWhereSpace[] = [
+      { key: 'learn', name: T('inst.space.learn'), sub: T('inst.space.learnSub'), icon: 'user' },
+      ...kept().spaces.map(x => ({
+        key: x.tenantId,
+        name: x.name,
+        sub: kindWord(x) + (x.role ? ' · ' + x.role : ''),
+        icon: x.kind === 'family' ? ('people' as const) : ('school' as const),
+      })),
+    ];
     load().then(
       p => {
-        if (location.hash !== hash) return; // the learner went elsewhere meanwhile
-        const c = p.mount(hash, host, deps);
-        shell.chrome({ tab: 'inst', crumbs: c.crumbs.map(x => [x.label, x.href ?? null] as const), back: c.back ?? null });
+        if (location.hash !== hash) return;
+        p.where(host, list, (key, remember) => {
+          if (remember) start.set(key);
+          open(key);
+        });
       },
       (e: unknown) => {
         console.error('[inst]', e);
@@ -108,5 +298,48 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
       },
     );
   });
+  shell.registerPage('inst', () => {
+    const hash = location.hash;
+    tabNow = tabOf(hash);
+    const host = shell.page({ tab: tabNow ?? 'inst', crumbs: [[T('inst.space.sec.today')]] });
+    load().then(
+      p => {
+        if (location.hash !== hash) return; // the learner went elsewhere meanwhile
+        const c = p.mount(hash, host, deps);
+        shell.chrome({ tab: tabNow ?? 'inst', crumbs: c.crumbs.map(x => [x.label, x.href ?? null] as const), back: c.back ?? null });
+      },
+      (e: unknown) => {
+        console.error('[inst]', e);
+        host.textContent = T('inst.err.other');
+      },
+    );
+  });
+  // at a start (on #/ and once in this tab): the remembered space, or "Where to?" when the person has two spaces or more
+  const at = location.hash;
+  let asked = false;
+  try {
+    asked = sessionStorage.getItem(ASKED_KEY) === '1';
+    sessionStorage.setItem(ASKED_KEY, '1');
+  } catch {
+    asked = true; // no storage: never send the person elsewhere on every page
+  }
+  if (!asked && (at === '' || at === '#' || at === '#/') && person()) {
+    const all = kept().spaces;
+    const pref = start.get();
+    if (pref && pref !== 'learn' && all.some(x => x.tenantId === pref)) {
+      deps.remember(pref);
+      location.replace('#/inst');
+    } else if (!pref && all.length > 0) location.replace('#/spaces');
+  }
+  // the spaces are asked of the server again when the person has some, else once a day
+  const k = kept();
+  if (person() && deps.apiUrl && (k.spaces.length > 0 || Date.now() - k.at > NONE_TTL)) {
+    const later = (f: () => void): void => {
+      const idle = (win as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+      if (idle) idle.call(win, f, { timeout: 4000 });
+      else setTimeout(f, 1500);
+    };
+    later(() => void refresh());
+  }
   return true;
 }

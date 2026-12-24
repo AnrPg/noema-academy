@@ -968,7 +968,7 @@ export function createApp(win: Window = window): App {
     uiScript,
   );
   // #/inst: the institutions area when the site switches it on (docs/adr/054; its code loads on the first visit: build/inst.js)
-  instDoor(win, uiScript, shell);
+  const instOn = instDoor(win, uiScript, shell);
   // the Languages tab, a language course inside the frame, its part of the start and of Today (was engine/app/languages.js)
   registerLanguages(shell, N);
   // the 5-minute try's bar, above the top bar
@@ -989,6 +989,8 @@ export function createApp(win: Window = window): App {
       { label: L('settings'), sub: L('settingsSub'), icon: 'gear', href: '#/me' },
       { label: L('help'), sub: L('helpSub'), icon: 'help', href: '#/help' },
       { label: L('mySubjects'), sub: L('subjectsSub'), icon: 'book', href: '#/subjects' },
+      // with no space of an institution yet, the way into one (an invitation's code; docs/adr/073)
+      instOn && !shell.spacesAny() ? { label: L('joinInst'), sub: L('joinInstSub'), icon: 'school', href: '#/inst' } : null,
       shell.reports.admin
         ? {
             label: RL('adminTitle'),

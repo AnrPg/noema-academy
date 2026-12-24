@@ -28,6 +28,15 @@ export const ADMIN_SCREENS: readonly InstScreenDef[] = [
     nav: { label: 'inst.admin.nav.settings', icon: 'settings', order: 51, sub: 'inst.admin.nav.settingsSub' },
   },
   {
+    id: 'admin.terms',
+    area: 'admin',
+    path: 'admin/terms',
+    tag: 'noema-inst-admin-terms',
+    title: 'inst.admin.terms.title',
+    roles: MANAGERS,
+    parent: 'admin.settings',
+  },
+  {
     id: 'admin.members',
     area: 'admin',
     path: 'admin/members',

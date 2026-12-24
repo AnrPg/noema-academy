@@ -774,3 +774,63 @@ body.ns-on .srcdeck {
     padding: 1px 6px;
   }
 }
+
+/* ---------- spaces (docs/adr/073): the space's name leads the top bar and opens the switcher ---------- */
+.ns-space {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 46%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--br);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.ns-space:hover,
+.ns-space[aria-expanded='true'] {
+  background: var(--t4);
+}
+.ns-space b,
+.ns-space small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.ns-space small {
+  color: var(--ink3);
+  font-size: 0.82rem;
+}
+.ns-space small::before {
+  content: '· ';
+}
+.ns-spchev {
+  flex: none;
+  color: var(--ink3);
+  font-size: 0.8rem;
+}
+/* phones: "More" stands for the sections past the fourth; the rail shows them all */
+.ns-moretab {
+  display: none;
+}
+@media (max-width: 759px) {
+  .ns-space {
+    flex: 1;
+    max-width: none;
+  }
+  .ns-space small {
+    display: none;
+  }
+  /* the space's name stands where the crumbs stood */
+  .ns-crumbs.ns-inspace {
+    display: none;
+  }
+  .ns-tabs.ns-many .ns-tab.ns-over {
+    display: none;
+  }
+  .ns-tabs.ns-many .ns-moretab {
+    display: flex;
+  }
+}

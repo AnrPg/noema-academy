@@ -178,7 +178,7 @@ async function pickTenant(page, name) {
     const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: 1 });
     const page = await openInst(ctx, url, { fake, person: ana });
     await page.waitForSelector('noema-inst-area nav a', { timeout: 20000 }).catch(() => null);
-    if (await page.$('noema-inst-area .ia-tenant-pick > button')) await pickTenant(page, demo.practice.name);
+    if (await page.$('#ns-space')) await pickTenant(page, demo.practice.name);
     await check(page, '#/inst/tutor/mine', 'noema-inst-tutor-mine a.ia-item', 'my lessons');
     await check(page, '#/inst/tutor/lessons/' + C, 'noema-inst-tutor-lessons h1', 'lessons page');
     ok(!/Notes|Likes/.test(await page.textContent('noema-inst-tutor-lessons')), 'no notes for the learner');

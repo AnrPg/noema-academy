@@ -311,5 +311,10 @@
   "sh.mm_display": "Показ",
   "sh.mm_inFrame": "В рамке, с названием",
   "sh.mm_inline": "В тексте",
-  "sh.mm_add": "Добавить"
+  "sh.mm_add": "Добавить",
+  "sh.myLearning": "Моё обучение",
+  "sh.spaceSwitch": "Сменить пространство",
+  "sh.moreTabs": "Ещё",
+  "sh.joinInst": "Вступить в учреждение",
+  "sh.joinInstSub": "По коду приглашения"
 }

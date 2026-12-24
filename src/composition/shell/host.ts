@@ -41,6 +41,19 @@ export interface Chrome {
 /** a page: drawn into <main> for the rest of its address; it returns KEPT when the page shown is the one drawn before
     (the same address drawn again, e.g. on a theme that arrives late: the scroll stays where it is) */
 export type PageFn = (args: readonly string[]) => unknown;
+
+/**
+ * The spaces a person has beside My learning (docs/adr/073), from the door of the institutions area: which space an
+ * address is in, its name, the person's role there and its sections (the tabs), and the switcher's menu.
+ */
+export interface ShellSpaces {
+  /** the space of an address (null: My learning); key: the same, as a short key (a change redraws the tabs) */
+  here(hash: string): { readonly name: string; readonly role: string; readonly tabs: readonly FrameTab[] } | null;
+  key(hash: string): string | null;
+  /** does the person have a space besides My learning (the switcher shows)? */
+  any(): boolean;
+  menu(hash: string): readonly MenuEntry[];
+}
 export const KEPT = 'kept';
 /** a world the languages branch registers (docs/SHELF_AND_LANGUAGES.md) */
 export interface World {
@@ -229,6 +242,9 @@ export function createHost(core: HostCore) {
   let peopleWaiting = 0;
   const social = (): boolean => !!community() && core.account()?.kind === 'cloud' && !!cloudOf()?.session();
   function tabsList(): FrameTab[] {
+    // in a space of an institution its sections are the tabs (docs/adr/073)
+    const sp = SPACES?.here(location.hash);
+    if (sp) return [...sp.tabs];
     const w = core.themes.world();
     const t: FrameTab[] = [{ key: 'today', href: '#/', icon: 'sun', label: L('today'), title: L('today') }];
     if (w !== 'lang') t.push({ key: 'learn', href: '#/learn', icon: 'path', label: L('knowledge'), title: L('knowledge') });
@@ -251,8 +267,56 @@ export function createHost(core: HostCore) {
     EXTRA_TABS.push(f);
     if (mounted) drawTabs();
   }
+  /** the spaces a person has beside My learning (src/composition/inst-door.ts; docs/adr/073); null: none */
+  let SPACES: ShellSpaces | null = null;
+  function registerSpaces(p: ShellSpaces): void {
+    SPACES = p;
+    if (mounted) drawTabs();
+  }
   function drawTabs(): void {
-    setModel({ tabs: tabsList() });
+    const sp = SPACES?.here(location.hash) ?? null;
+    const any = SPACES?.any() ?? false;
+    setModel({
+      tabs: tabsList(),
+      space: sp ? { name: sp.name, role: sp.role } : any ? { name: L('myLearning'), role: '' } : null,
+    });
+  }
+  function spaceMenu(anchor: HTMLElement): void {
+    const had = document.querySelector('.ns-pop.ns-fixpop');
+    closePops();
+    if (had || !SPACES) return;
+    fixedPop(anchor, SPACES.menu(location.hash), true);
+  }
+  /** a list on <body>, fixed under its button (or above it, at the screen's foot), so no bar clips it */
+  function fixedPop(anchor: HTMLElement, items: readonly MenuEntry[], below: boolean): void {
+    const pop = popMenu(kit, anchor, items, { down: below });
+    pop.classList.add('ns-fixpop');
+    document.body.append(pop);
+    const r = anchor.getBoundingClientRect();
+    const px = (n: number): string => `${String(n)}px`;
+    const left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8));
+    Object.assign(
+      pop.style,
+      below
+        ? { left: px(left), right: 'auto', top: px(r.bottom + 6), bottom: 'auto', maxHeight: px(innerHeight - r.bottom - 14) }
+        : {
+            left: 'auto',
+            right: px(Math.max(8, innerWidth - r.right)),
+            top: 'auto',
+            bottom: px(innerHeight - r.top + 6),
+            maxHeight: px(r.top - 14),
+          },
+    );
+  }
+  /** phones: the sections past the fourth, as a list under "More" */
+  function moreTabs(anchor: HTMLElement, keys: readonly string[]): void {
+    const had = document.querySelector('.ns-pop.ns-fixpop');
+    closePops();
+    if (had) return;
+    const items: MenuEntry[] = model.tabs
+      .filter(t => keys.includes(t.key))
+      .map(t => ({ label: t.label, icon: t.text ? null : t.icon, href: t.href, ...(model.tab === t.key ? { cls: 'on' } : {}) }));
+    fixedPop(anchor, items, false);
   }
   function drawMe(): void {
     const a = core.account();
@@ -456,11 +520,17 @@ export function createHost(core: HostCore) {
 
   /* ======================= routing ======================= */
   let routedHash: string | null = null;
+  let spaceDrawn: string | null = null;
   function route(): void {
     if (!mounted) return;
     // a menu closes when the learner goes elsewhere, not when the same page is drawn again
     if (location.hash !== routedHash) closePops();
     routedHash = location.hash;
+    const spaceNow = SPACES?.key(location.hash) ?? null;
+    if (spaceNow !== spaceDrawn) {
+      spaceDrawn = spaceNow;
+      drawTabs();
+    }
     const { page: k, args } = placeOf(location.hash);
     // <html lang>: the subject's language on its own pages (its text), the menus' language everywhere else
     const docLang = (l: string): void => {
@@ -702,6 +772,13 @@ export function createHost(core: HostCore) {
       const d = (e as CustomEvent<{ anchor: HTMLElement; rail: boolean }>).detail;
       meMenu(d.anchor, d.rail);
     });
+    f.addEventListener('shell-space', e => {
+      spaceMenu((e as CustomEvent<{ anchor: HTMLElement }>).detail.anchor);
+    });
+    f.addEventListener('shell-more', e => {
+      const d = (e as CustomEvent<{ anchor: HTMLElement; keys: readonly string[] }>).detail;
+      moreTabs(d.anchor, d.keys);
+    });
     f.addEventListener('shell-find', () => {
       void community()?.search.quick(here());
     });
@@ -821,6 +898,14 @@ export function createHost(core: HostCore) {
     screen,
     registerPage,
     registerTab,
+    registerSpaces,
+    /** does the person have a space of an institution (docs/adr/073)? */
+    spacesAny: (): boolean => SPACES?.any() ?? false,
+    /** the tab shown as the one open (a space's section the open area names: docs/adr/073) */
+    setTab: (key: string | null) => {
+      chromeNow = { ...chromeNow, tab: key };
+      setModel({ tab: key });
+    },
     isSubjectPage,
     /** the frame as the study area sees it (src/features/study/ui/host.ts FramePort) */
     studyFrame: (pageParts: StudyFramePage) =>
