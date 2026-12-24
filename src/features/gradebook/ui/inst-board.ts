@@ -44,9 +44,14 @@ export class GradesBoard extends GradesScreen {
         i =>
           html`<li class="ia-item" data-kind=${i.kind}>
             <span class="ia-row"
-              ><span class=${i.kind === 'missing' || i.kind === 'late' ? 'ia-pill gr-warn' : 'ia-pill'}
-                >${this.g((mine ? 'board.mineKind.' : 'board.kind.') + i.kind)}</span
-              ><b>${i.title}</b></span
+              >${
+                // excused from it (ADR 045/046, `excused` in the agreed output): neither late nor missing
+                (i as { excused?: unknown }).excused === true
+                  ? html`<span class="ia-pill gr-excused">${this.g('board.excused')}</span>`
+                  : html`<span class=${i.kind === 'missing' || i.kind === 'late' ? 'ia-pill gr-warn' : 'ia-pill'}
+                      >${this.g((mine ? 'board.mineKind.' : 'board.kind.') + i.kind)}</span
+                    >`
+              }<b>${i.title}</b></span
             >
             <span class="ia-muted"
               >${withClass ? html`${this.classTitle(titles, i.classId)} · ` : nothing}${

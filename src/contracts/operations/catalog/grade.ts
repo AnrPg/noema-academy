@@ -103,8 +103,9 @@ const learnerBook = obj(
     finalLabel: str(),
     passes: bool(),
     entries: arr(entry),
+    excusedFrom: arr(str({ pattern: ASSIGNMENT_ID_PATTERN })),
   },
-  ['learnerId', 'categories', 'entries'],
+  ['learnerId', 'categories', 'entries', 'excusedFrom'],
 );
 const progress = obj({ outcome: OUTCOME, entries: int({ minimum: 0 }), mean: BP, mastered: bool() }, [
   'outcome',
@@ -250,10 +251,10 @@ export const GRADE_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'grade.get_gradebook',
     context: 'C8',
     summary:
-      'A class’s gradebook worked out from its entries: per learner, each category’s mean, the final grade (the weighted mean of the categories with entries) in basis points and in the class’s scale, whether it passes, and the entries that count. A class’s teachers and the tenant’s managers read every learner; a learner their own; a guardian their child’s.',
+      'A class’s gradebook worked out from its entries: per learner, each category’s mean, the final grade (the weighted mean of the categories with entries) in basis points and in the class’s scale, whether it passes, and the entries that count. A class’s teachers and the tenant’s managers read every learner; a learner their own; a guardian their child’s. Each learner comes with the published assignments of the class the teacher excused them from (excusedFrom), and the book with the class’s title.',
     audiences: ['teacher', 'admin', 'learner', 'guardian'],
     input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, learnerId: PERSON }, ['tenantId', 'classId']),
-    output: obj({ gradebook, scale, learners: arr(learnerBook) }, ['learners']),
+    output: obj({ classTitle: str({ maxLength: 200 }), gradebook, scale, learners: arr(learnerBook) }, ['learners']),
     errors: ['state.not_found'],
     examples: [{ title: 'My grades', audience: 'learner', input: { tenantId: 'tn_abc123', classId: 'cl_abc123' } }],
     runs: 'server',

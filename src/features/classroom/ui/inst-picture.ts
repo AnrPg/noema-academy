@@ -14,6 +14,16 @@ import { pct, pctRange, unranked } from './inst-model.ts';
 import { requestOptionTags } from './inst-tags.ts';
 
 /** what a planned lesson answers (filled from a row of the picture, or nothing: the whole class, any topic) */
+/** a place in the class picture: a subject, an item of it, and its title when the server names it (agreed contract) */
+interface Where {
+  readonly subject: string;
+  readonly item?: string | null;
+  readonly title?: unknown;
+}
+
+/** a tag of the packs (a misconception, a failure kind) in words: `adds_numerators` → "adds numerators" */
+export const readable = (code: string): string => code.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim() || code;
+
 interface Plan {
   readonly about: { readonly subject?: string; readonly item?: string; readonly choice?: string; readonly misconception?: string };
   readonly learners?: readonly string[];
@@ -110,9 +120,22 @@ export class ClassPicture extends ClassScreen {
     </form>`;
   }
 
-  /** a row of the picture: where, then its lines */
-  #cell(subject: string, item: string | null, ...lines: unknown[]): TemplateResult {
-    return html`<li class="ia-item"><span class="ic-id">${item ? `${subject} · ${item}` : subject}</span>${lines}</li>`;
+  /** a row of the picture: where (the item's title when the server names it, R2-S3/S3-18), then its lines */
+  #cell(at: Where | string, ...lines: unknown[]): TemplateResult {
+    return html`<li class="ia-item"><span class="ic-id">${this.#where(at)}</span>${lines}</li>`;
+  }
+
+  /** a lesson's default name: the item's title, else its code */
+  #short(at: Where): string {
+    return typeof at.title === 'string' && at.title.trim() ? at.title.trim() : (at.item ?? at.subject);
+  }
+
+  /** the words for a place in the picture: its title, else subject · item; a tag (misconception, failure) in words */
+  #where(at: Where | string): string {
+    if (typeof at === 'string') return readable(at);
+    const title = typeof at.title === 'string' && at.title.trim() ? at.title.trim() : '';
+    if (title) return title;
+    return at.item ? `${at.subject} · ${at.item}` : at.subject;
   }
 
   /** an option's letter (the learning log keeps its index from 0) */
@@ -121,8 +144,9 @@ export class ClassPicture extends ClassScreen {
     return i >= 0 && i < 26 ? String.fromCharCode(65 + i) : choice;
   }
 
-  #option(choice: string): string {
-    return this.t('inst.class.pic.option', { choice: this.#letter(choice) });
+  #option(choice: string, label?: unknown): string {
+    const words = typeof label === 'string' && label.trim() ? `${this.#letter(choice)} (${label.trim()})` : this.#letter(choice);
+    return this.t('inst.class.pic.option', { choice: words });
   }
 
   /** a row of a learner: their name (never an id), then its lines */
@@ -151,26 +175,24 @@ export class ClassPicture extends ClassScreen {
     return html`${this.#part('knows', [
       ...d.knows.subjects.map(s =>
         this.#cell(
-          s.subject,
-          null,
+          { subject: s.subject },
           share(s.right, s.range),
           muted(this.t('inst.class.pic.answers', { n: s.answers, learners: s.learners })),
         ),
       ),
-      ...d.knows.items.map(s => this.#cell(s.subject, s.item, share(s.right, s.range), L(s.learners))),
+      ...d.knows.items.map(s => this.#cell(s, share(s.right, s.range), L(s.learners))),
     ])}
     ${this.#part(
       'stuck',
       d.stuck.map(s =>
         this.#cell(
-          s.subject,
-          s.item,
+          s,
           share(s.right, s.range),
           L(s.learners),
           s.commonWrong
             ? muted(this.t('inst.class.pic.commonWrong', { choice: this.#letter(s.commonWrong.choice), n: s.commonWrong.learners }))
             : nothing,
-          this.#planBtn({ subject: s.subject, item: s.item, ...(s.commonWrong ? { choice: s.commonWrong.choice } : {}) }, s.item),
+          this.#planBtn({ subject: s.subject, item: s.item, ...(s.commonWrong ? { choice: s.commonWrong.choice } : {}) }, this.#short(s)),
         ),
       ),
     )}
@@ -187,10 +209,9 @@ export class ClassPicture extends ClassScreen {
       'again',
       d.reteach.map(r =>
         this.#cell(
-          r.subject,
-          r.item,
+          r,
           muted(this.t('inst.class.pic.againLine', { choice: this.#letter(r.choice), n: r.learners.length })),
-          this.#planBtn({ subject: r.subject, item: r.item, choice: r.choice }, r.item, r.learners),
+          this.#planBtn({ subject: r.subject, item: r.item, choice: r.choice }, this.#short(r), r.learners),
         ),
       ),
     )}`;
@@ -209,17 +230,16 @@ export class ClassPicture extends ClassScreen {
       'map',
       m.items.map(it =>
         this.#cell(
-          it.subject,
-          it.item,
+          it,
           A(it.answers, it.learners),
           html`<ul class="ic-pills">
             ${it.wrong.map(
               w =>
                 html`<li class="ia-pill">
-                  ${this.#option(w.choice)} ·
+                  ${this.#option(w.choice, (w as { label?: unknown }).label)} ·
                   ${this.t('inst.class.pic.learners', { n: w.learners })}${
-                    w.misconception ? ` · ${w.misconception}` : ''
-                  }${w.failure ? ` · ${w.failure}` : ''}
+                    w.misconception ? ` · ${readable(w.misconception)}` : ''
+                  }${w.failure ? ` · ${readable(w.failure)}` : ''}
                 </li>`,
             )}
           </ul>`,
@@ -232,16 +252,15 @@ export class ClassPicture extends ClassScreen {
       m.misconceptions.map(x =>
         this.#cell(
           x.misconception,
-          null,
           A(x.answers, x.learners),
           x.hiddenOptions ? muted(this.t('inst.class.pic.hiddenOptions', { n: x.hiddenOptions })) : nothing,
-          this.#planBtn({ misconception: x.misconception }, x.misconception),
+          this.#planBtn({ misconception: x.misconception }, readable(x.misconception)),
         ),
       ),
     )}
     ${sub(
       'inst.class.pic.byFailure',
-      m.failures.map(x => this.#cell(x.failure, null, A(x.answers, x.learners))),
+      m.failures.map(x => this.#cell(x.failure, A(x.answers, x.learners))),
     )}`;
   }
 

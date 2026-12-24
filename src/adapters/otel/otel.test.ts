@@ -206,3 +206,17 @@ test('S1-09: an anchor leaves the process as its sequence number and MAC only', 
   assert.deepEqual(r.attributes, { 'noema.audit.seq': 7, 'noema.audit.mac': mac });
   assert.equal(scrub({ 'noema.audit.mac': 'not hex' }).dropped, 1);
 });
+
+test('R2-S1-04: an anchor also leaves with what its MAC covers (tenant id, hash, time), so the log re-checks it', () => {
+  const mac = 'ab'.repeat(32);
+  const hash = 'cd'.repeat(32);
+  const a = {
+    'noema.audit.tenant': 'tn_abc123',
+    'noema.audit.seq': 7,
+    'noema.audit.hash': hash,
+    'noema.audit.at': 1,
+    'noema.audit.mac': mac,
+  };
+  assert.deepEqual(scrub(a).attributes, a);
+  assert.equal(scrub({ 'noema.audit.tenant': 'Ana’s school' }).dropped, 1, 'a tenant is named by its id only');
+});

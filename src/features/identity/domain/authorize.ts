@@ -220,6 +220,7 @@ export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Objec
   'iam.create_service_principal': 'service_principal.manage',
   'iam.disable_service_principal': 'service_principal.manage',
   'iam.issue_grant': 'grant.issue',
+  'iam.revoke_grant': 'grant.issue',
   // the people directory (S1-04): any member lists and names (the store answers only whom they may see); a manager
   // changes roles, memberships and relations
   'iam.list_members': 'tenant.read',

@@ -13,7 +13,8 @@
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
-import type { Assignment, AssignmentVariant, Extension, LatePolicy } from '../../../contracts/assignments.ts';
+import { DAY_MS, type Assignment, type AssignmentVariant, type Extension, type LatePolicy } from '../../../contracts/assignments.ts';
+import { PENDING_WINDOW_DAYS } from '../../../contracts/pending.ts';
 import { holds, MANAGERS } from '../../../contracts/tenancy.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
@@ -40,6 +41,8 @@ export interface AssignmentDeps {
 }
 
 const iso = (t: number): string => new Date(t).toISOString();
+/** how many published assignments, the newest due first, assign.get_due_for reads with includeClosed (S2-16) */
+const DUE_HISTORY = 500;
 const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
 
 interface Common {
@@ -488,7 +491,12 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
       // someone else's assignments: a manager, or a teacher (who then sees only the classes they run)
       if (learner !== person && !manager && !(m && holds(m, ['teacher']))) return err(refusal('assign.get_due_for', 'not_allowed'));
       // the learner's published assignments, variants and extensions, each read once (S2-16)
-      const [all, terms] = await Promise.all([tx.assign.publishedFor(input.tenantId, learner), tx.assign.termsOf(input.tenantId, learner)]);
+      // bounded (S2-16): work due in the board's window or later; with closed work, the newest DUE_HISTORY of all
+      const bound = input.includeClosed ? { limit: DUE_HISTORY } : { since: now - PENDING_WINDOW_DAYS * DAY_MS };
+      const [all, terms] = await Promise.all([
+        tx.assign.publishedFor(input.tenantId, learner, bound),
+        tx.assign.termsOf(input.tenantId, learner),
+      ]);
       const due: { at: number; view: Record<string, unknown> }[] = [];
       const classes = new Map<string, { teacher: boolean; learners: string[] }>();
       for (const a of all) {

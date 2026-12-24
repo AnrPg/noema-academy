@@ -189,5 +189,7 @@
   "inst.tutor.err.which": "Выбери отчёт или ученика.",
   "inst.tutor.mine.tutor": "Преподаватель: {tutor}",
   "inst.tutor.ledger.new": "Новая запись",
-  "inst.tutor.ledger.kind": "Вид"
+  "inst.tutor.ledger.kind": "Вид",
+  "inst.tutor.ledger.echo": "= {amount}",
+  "inst.tutor.lessons.with": "Уроки: {tutor}"
 }

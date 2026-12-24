@@ -168,7 +168,7 @@ const ok = (cond, what) => {
 
   // 9 · retention: handed-in work goes after the tenant’s period (default 730 days)
   now += 731 * DAY;
-  const swept = await store.transact('o', tx => tx.retention.sweep(now));
+  const swept = await store.transact('service:retention', tx => tx.retention.sweep(now));
   ok(swept.submissions >= 4, `the retention sweep takes old work (${JSON.stringify(swept.submissions)})`);
 
   const types = new Set(outbox.rows().map(r => r.event.type));

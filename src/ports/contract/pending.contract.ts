@@ -167,6 +167,14 @@ export function pendingContract(name: string, make: TenancyFactory): void {
         );
       assert.deepEqual(await at(T0 + 3 * DAY_MS), ['as_named001', 'as_whole001'], 'an extension into the window keeps its assignment');
       assert.deepEqual(await at(T0 + 6 * DAY_MS), ['as_whole001'], 'past the window: only work handed in keeps its assignment');
+      // the window bounds the rows too (R2-S2-02): of that assignment, only the work that waits for its grade
+      assert.deepEqual(
+        (await run('t', tx => tx.pending.work({ tenantId: TN, classIds: ['cl_tclass1'], learnerId: null, since: T0 + 6 * DAY_MS }))).map(
+          w => [w.assignmentId, w.learnerId, w.status],
+        ),
+        [['as_whole001', 'l', 'submitted']],
+        'past the window: n’s row (nothing handed in) is not read',
+      );
       assert.deepEqual(
         (await run('g', tx => tx.pending.wardWork(TN, 'l', T0 + 6 * DAY_MS))).map(w => w.assignmentId),
         ['as_whole001'],

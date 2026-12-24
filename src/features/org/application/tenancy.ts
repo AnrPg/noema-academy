@@ -4,7 +4,8 @@
  * unit of work, so the store's row-level security applies and each change commits with its event (ADR 013).
  *
  *  · A person may create a tutor's practice (self-serve, Δ11); a centre, a school or a university is created by the
- *    platform's service. The creator becomes owner and admin.
+ *    platform's service. The creator becomes owner and admin; the service founds a tenant for the person it names
+ *    (ownerId) and is never a member itself (phase-2 review R2-S1-01).
  *  · A tenant the caller does not belong to answers as not found — never "forbidden", which would tell it exists.
  *  · Reading and changing a tenant go through authorize() (docs/adr/015): only an owner or admin changes it, never its
  *    status (the platform's); a stale revision is refused (state.stale_revision).
@@ -24,6 +25,7 @@ import {
 } from '../domain/tenant.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
 import { audited, check } from '../../identity/application/access.ts';
+import { SERVICE_PREFIX } from '../../../contracts/authz.ts';
 
 export interface TenancyDeps {
   readonly transact: TenancyUnitOfWork;
@@ -60,11 +62,21 @@ export function handleTenancyOperations(bus: OperationBus, d: TenancyDeps): void
     data,
   });
 
-  bus.handle('org.create_tenant', async (input: { kind: TenantKind; name: string; country: string }, ctx) => {
+  bus.handle('org.create_tenant', async (input: { kind: TenantKind; name: string; country: string; ownerId?: string }, ctx) => {
     const person = ctx.principal.id;
-    if (!TENANT_DEFAULTS[input.kind].selfServe && ctx.principal.kind !== 'service')
+    const service = ctx.principal.kind === 'service';
+    if (!TENANT_DEFAULTS[input.kind].selfServe && !service)
       return err(new NoemaError('auth.forbidden', `a ${input.kind} is created by the platform`, { params: { kind: input.kind } }));
-    const { tenant, owner } = createTenant({
+    // the platform's service founds a tenant for the person it names and is never its member (R2-S1-01); a person founds
+    // only their own
+    const ownerId = input.ownerId ?? (service ? undefined : person);
+    if (ownerId === undefined || ownerId.startsWith(SERVICE_PREFIX))
+      return err(
+        new NoemaError('input.constraint', 'the platform names the person who owns the tenant', { params: { rule: 'owner_required' } }),
+      );
+    if (!service && ownerId !== person)
+      return err(new NoemaError('input.constraint', 'a person founds a tenant for themselves', { params: { rule: 'owner_self' } }));
+    const founded = createTenant({
       id: `tn_${d.newId().replace(/[^A-Za-z0-9_-]/g, '')}`,
       kind: input.kind,
       name: input.name,
@@ -72,6 +84,8 @@ export function handleTenancyOperations(bus: OperationBus, d: TenancyDeps): void
       createdBy: person,
       now: d.now(),
     });
+    const tenant = founded.tenant;
+    const owner = { ...founded.owner, personId: ownerId };
     const e = event(ctx, '/noema/org', 'noema.org.TenantCreated.v1', tenant.id, tenant.id, { tenantId: tenant.id, kind: tenant.kind });
     await d.transact(person, async tx => {
       await tx.tenancy.createTenant(tenant, owner);

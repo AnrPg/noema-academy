@@ -49,6 +49,11 @@ export interface AuditDeps {
   readonly now: () => number;
   /** the key the worker signs the chains' anchors with (NOEMA_AUDIT_ANCHOR_KEY; null: anchors compared by hash only) */
   readonly anchorKey?: string | null;
+  /**
+   * Since when every entry must be anchored (epoch ms; NOEMA_AUDIT_ANCHORED_SINCE, kept outside the database, R2-S1-04).
+   * Unset: from the tenant's first anchor (anchors deleted wholesale then go unseen; the worker's log still has them).
+   */
+  readonly anchoredSince?: number | null;
 }
 
 const iso = (t: number): string => new Date(t).toISOString();
@@ -91,37 +96,81 @@ export function handleAuditOperations(bus: OperationBus, d: AuditDeps): void {
       }),
   );
 
-  bus.handle('audit.verify_chain', async (input: { tenantId: string }, ctx) =>
+  bus.handle('audit.verify_chain', async (input: { tenantId: string; afterSeq?: number }, ctx) =>
     d.transact(ctx.principal.id, async tx => {
-      const allowed = await check(tx, ctx.principal.id, 'audit.read', { tenantId: input.tenantId }, { now: d.now() });
+      const now = d.now();
+      const allowed = await check(tx, ctx.principal.id, 'audit.read', { tenantId: input.tenantId }, { now });
       if (!allowed.ok) return allowed;
-      // page through the whole chain, each page checked from where the one before ended
+      // where this call starts: the chain's start, or (S1-27) after the entry a previous call ended with
       let from: { seq: number; hash: string } | undefined;
+      if (input.afterSeq !== undefined && input.afterSeq > 0) {
+        const at = (await tx.audit.search(input.tenantId, { limit: 1, afterSeq: input.afterSeq - 1 }))[0];
+        if (!at || at.seq !== input.afterSeq)
+          return ok({ data: { ok: false, checked: 0, head: '0'.repeat(64), broken: { seq: input.afterSeq, problem: 'gap' } } });
+        from = { seq: at.seq, hash: at.hash };
+      }
+      // every anchor, each checked where the walk meets its entry, and each entry anchored in time (R2-S1-04)
+      const anchors = await tx.audit.anchors(input.tenantId);
+      // entries after this time must be anchored: NOEMA_AUDIT_ANCHORED_SINCE (outside the database), else the tenant's first anchor
+      const mustFrom = d.anchoredSince ?? anchors[0]?.at ?? Number.POSITIVE_INFINITY;
+      let ai = 0;
+      let unanchored: number | null = null;
+      let lastAnchor: { seq: number; at: number; ok: boolean } | null = null;
       let checked = 0;
-      for (;;) {
+      for (let pages = 0; ; pages++) {
+        if (pages >= VERIFY_PAGES && from)
+          // a long chain is checked in parts (S1-27): call again with afterSeq = next
+          return ok({ data: { ok: true, checked, head: from.hash, next: from.seq, ...(lastAnchor ? { anchor: view2(lastAnchor) } : {}) } });
         const rows = await tx.audit.search(input.tenantId, { limit: PAGE, ...(from ? { afterSeq: from.seq } : {}) });
         const r = verifyChain(input.tenantId, rows, from);
         checked += r.checked;
         if (!r.ok) return ok({ data: { ...r, checked } });
+        for (const e of rows) {
+          while (ai < anchors.length && (anchors[ai]?.seq ?? 0) < e.seq) ai++;
+          const a = anchors[ai];
+          if (a && a.seq === e.seq) {
+            const holds = anchorHolds(a, e, d.anchorKey ?? null);
+            lastAnchor = { seq: a.seq, at: a.at, ok: holds };
+            if (!holds)
+              return ok({ data: { ...r, ok: false, checked, anchor: view2(lastAnchor), broken: { seq: a.seq, problem: 'anchor' } } });
+          }
+          // the anchor that covers this entry came within the grace, or none is due yet
+          if (unanchored === null && e.at >= mustFrom) {
+            const late = a ? a.at > e.at + ANCHOR_GRACE_MS : e.at < now - ANCHOR_GRACE_MS;
+            if (late) unanchored = e.seq;
+          }
+        }
         const last = rows.at(-1);
         if (rows.length < PAGE || !last) {
-          // the newest anchor (S1-09): a chain rewritten in the database still links, but its anchored entry changed
-          const anchor = await tx.audit.latestAnchor(input.tenantId);
-          if (!anchor) return ok({ data: { ...r, checked } });
-          const at = (await tx.audit.search(input.tenantId, { limit: 1, afterSeq: anchor.seq - 1 }))[0];
-          const holds = anchorHolds(anchor, at, d.anchorKey ?? null);
-          const seen = { seq: anchor.seq, at: new Date(anchor.at).toISOString(), ok: holds };
-          return ok({
-            data: holds
-              ? { ...r, checked, anchor: seen }
-              : { ...r, ok: false, checked, anchor: seen, broken: { seq: anchor.seq, problem: 'anchor' } },
-          });
+          const head = r.head;
+          if (unanchored !== null)
+            return ok({
+              data: {
+                ok: false,
+                checked,
+                head,
+                ...(lastAnchor ? { anchor: view2(lastAnchor) } : {}),
+                broken: { seq: unanchored, problem: 'unanchored' },
+              },
+            });
+          return ok({ data: { ok: true, checked, head, ...(lastAnchor ? { anchor: view2(lastAnchor) } : {}) } });
         }
         from = { seq: last.seq, hash: last.hash };
       }
     }),
   );
 }
+
+/** an anchor as audit.verify_chain shows it */
+const view2 = (a: { seq: number; at: number; ok: boolean }): Record<string, unknown> => ({
+  seq: a.seq,
+  at: new Date(a.at).toISOString(),
+  ok: a.ok,
+});
+/** the worker anchors hourly: an entry's anchor may come this much later before it counts as missing (R2-S1-04) */
+export const ANCHOR_GRACE_MS = 6 * 3_600_000;
+/** pages of PAGE entries one call checks before it answers `next` (S1-27) */
+const VERIFY_PAGES = 20;
 
 export interface OversightDeps {
   readonly transact: TenancyUnitOfWork;

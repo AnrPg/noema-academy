@@ -9,7 +9,7 @@ const pg = (code: string, message = 'duplicate key value violates unique constra
 
 test('S2-06: a race or a refused constraint is a code the client can act on, never internal.unexpected', () => {
   const cases: [string, string, boolean][] = [
-    ['23505', 'state.stale_revision', true],
+    ['23505', 'input.constraint', false],
     ['40001', 'state.stale_revision', true],
     ['40P01', 'state.stale_revision', true],
     ['23514', 'input.constraint', false],
@@ -28,6 +28,19 @@ test('S2-06: a race or a refused constraint is a code the client can act on, nev
   }
   assert.equal(fromPg(pg('23514')).params['rule'], 'check');
   assert.equal(fromPg(pg('42501')).params['action'], 'db');
+});
+
+test('R2-S1-09: a unique clash is no 412 "read it again": it answers input.constraint (rule unique), not retryable', () => {
+  const e = fromPg(pg('23505'));
+  assert.equal(e.params['rule'], 'unique');
+  assert.equal(toProblem(e).status, 422);
+  assert.equal(e.retryable, false);
+});
+
+test('R2-S1-02: a rule our trigger names (last_owner) reaches the caller by name; any other constraint name does not', () => {
+  const named = (constraint: string) => Object.assign(pg('23514', 'the last owner keeps the role'), { constraint });
+  assert.equal(fromPg(named('last_owner')).params['rule'], 'last_owner');
+  assert.equal(fromPg(named('submissions_one')).params['rule'], 'check');
 });
 
 test('a NoemaError and a plain error are left as they are; a SQLSTATE is five characters', () => {

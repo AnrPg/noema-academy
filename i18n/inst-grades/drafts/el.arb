@@ -185,5 +185,8 @@
   "inst.grades.tile.mine.to_grade": "Περιμένουν βαθμό",
   "inst.grades.tile.mine.open": "Για παράδοση",
   "inst.grades.tile.mine.late": "Καθυστερημένες",
-  "inst.grades.tile.mine.missing": "Δεν παραδόθηκαν"
+  "inst.grades.tile.mine.missing": "Δεν παραδόθηκαν",
+  "inst.grades.record.outcomesKnown": "Μαθησιακοί στόχοι αυτής της τάξης",
+  "inst.grades.record.outcomesNew": "Άλλοι μαθησιακοί στόχοι",
+  "inst.grades.board.excused": "Απαλλαγή"
 }

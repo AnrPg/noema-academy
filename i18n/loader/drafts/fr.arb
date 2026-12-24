@@ -494,5 +494,6 @@
   "loader.pwa.updateReady": "Une nouvelle version est prête.",
   "loader.pwa.reload": "Recharger",
   "loader.pwa.later": "Plus tard",
-  "loader.cloud.google": "Continuer avec Google"
+  "loader.cloud.google": "Continuer avec Google",
+  "loader.signout.unsent": "{n, plural, one {# rendu n’a pas encore été envoyé depuis cet appareil. Si tu te déconnectes maintenant, il sera supprimé.} many {# rendus n’ont pas encore été envoyés depuis cet appareil. Si tu te déconnectes maintenant, ils seront supprimés.} other {# rendus n’ont pas encore été envoyés depuis cet appareil. Si tu te déconnectes maintenant, ils seront supprimés.}} Te déconnecter quand même ?"
 }

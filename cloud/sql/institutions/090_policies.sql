@@ -573,3 +573,25 @@ drop policy if exists webhook_deliveries_remove on inst.webhook_deliveries;
 drop policy if exists webhook_deliveries_own on inst.webhook_deliveries;
 create policy webhook_deliveries_read on inst.webhook_deliveries for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy webhook_deliveries_create on inst.webhook_deliveries for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and status = 'pending' and replay = 'true');
+
+-- the grants that hold whatever file ran before (R2-S1-08): the API changes the roles and status of a membership, never
+-- its name (inst.set_display_name), and the worker-only functions (WORKER_FUNCTIONS) belong to noema_worker once it exists
+do $$
+declare
+  f record;
+begin
+  if exists (select 1 from pg_roles where rolname = 'noema_app') then
+    execute 'revoke update on inst.memberships from noema_app';
+    execute 'grant update (roles, status, updated_at) on inst.memberships to noema_app';
+  end if;
+  if exists (select 1 from pg_roles where rolname = 'noema_worker') and exists (select 1 from pg_roles where rolname = 'noema_app') then
+    execute 'grant noema_app to noema_worker';
+    for f in
+      select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'inst' and p.proname = any (array['claim_deliveries', 'finish_delivery', 'webhook_fanout', 'claim_webhooks', 'finish_webhook', 'push_targets', 'drop_push_subscription', 'take_file_garbage', 'file_garbage_done', 'tutor_remind', 'item_stats_due', 'item_stats_answers', 'item_stats_current', 'item_stats_save', 'retention_sweep', 'retention_sweep_batch', 'security_events_sweep', 'audit_unanchored', 'audit_anchor_put'])
+    loop
+      execute format('grant execute on function %s to noema_worker', f.sig);
+      execute format('revoke execute on function %s from noema_app', f.sig);
+    end loop;
+  end if;
+end $$;

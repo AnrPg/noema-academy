@@ -206,6 +206,17 @@ export function auditAnchorContract(name: string, make: AuditAnchorFactory): voi
       assert.equal(await run('x', tx => tx.audit.latestAnchor('tn_anchor1')), null, 'nor an outsider');
       const e2 = await run('o', tx => tx.audit.append(entry('tn_anchor1', 'org.update_tenant'), T0 + 3));
       assert.deepEqual(await queue.unanchored(10), [{ tenantId: 'tn_anchor1', seq: 2, hash: e2?.hash }], 'a newer head');
+      // every anchor in order, for the managers (R2-S1-04: audit.verify_chain checks each, and that none is missing)
+      assert.ok(e2);
+      assert.equal(await queue.put({ tenantId: 'tn_anchor1', seq: 2, hash: e2.hash, at: T0 + 4, mac }), true);
+      assert.deepEqual(
+        (await run('o', tx => tx.audit.anchors('tn_anchor1'))).map(a => [a.seq, a.at]),
+        [
+          [1, T0 + 1],
+          [2, T0 + 4],
+        ],
+      );
+      assert.deepEqual(await run('t', tx => tx.audit.anchors('tn_anchor1')), [], 'a teacher reads none');
     });
   });
 }

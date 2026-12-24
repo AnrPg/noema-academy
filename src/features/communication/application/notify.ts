@@ -24,6 +24,10 @@ import {
   type NotifyPrefs,
 } from '../../../contracts/notify.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
+import { notificationLink, notificationSubjectOf } from '../domain/links.ts';
+
+/** a notification's subject is at most this long (a title, cut) */
+const SUBJECT_MAX = 120;
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
 
 export interface NotifyDeps {
@@ -101,22 +105,43 @@ export function handleNotifyOperations(bus: OperationBus, d: NotifyDeps): void {
       const page = await tx.notify.mine(before, limit + 1, input.unreadOnly === true);
       const shown = page.slice(0, limit);
       const all = await tx.notify.deliveries(shown.map(n => n.id));
-      const notifications = shown.map(n => ({
-        id: n.id,
-        tenantId: n.tenantId,
-        kind: n.kind,
-        params: n.params,
-        createdAt: iso(n.createdAt),
-        ...(n.readAt !== null ? { readAt: iso(n.readAt) } : {}),
-        deliveries: all
-          .filter(x => x.notificationId === n.id)
-          .map(x => ({
-            channel: x.channel,
-            status: x.status,
-            dueAt: iso(x.dueAt),
-            ...(x.sentAt !== null ? { sentAt: iso(x.sentAt) } : {}),
-          })),
-      }));
+      // what each is about (R2-S3-06): the titles of the assignments and classes named, read as the person (each once)
+      const titles = new Map<string, string>();
+      for (const n of shown) {
+        const about = notificationSubjectOf(n.kind, n.params);
+        if (!about) continue;
+        const k = 'assignmentId' in about ? `a:${about.assignmentId}` : `c:${about.classId}`;
+        if (titles.has(k)) continue;
+        const title =
+          'assignmentId' in about ? (await tx.assign.get(about.assignmentId))?.title : (await tx.classroom.space(about.classId))?.title;
+        titles.set(k, title ? title.slice(0, SUBJECT_MAX) : '');
+      }
+      const subjectOf = (n: Notification): string | null => {
+        const about = notificationSubjectOf(n.kind, n.params);
+        return about ? titles.get('assignmentId' in about ? `a:${about.assignmentId}` : `c:${about.classId}`) || null : null;
+      };
+      const notifications = shown.map(n => {
+        const subject = subjectOf(n);
+        const link = notificationLink(n.kind, n.params, n.createdBy === ctx.principal.id);
+        return {
+          id: n.id,
+          tenantId: n.tenantId,
+          kind: n.kind,
+          params: n.params,
+          ...(subject ? { subject } : {}),
+          ...(link ? { link } : {}),
+          createdAt: iso(n.createdAt),
+          ...(n.readAt !== null ? { readAt: iso(n.readAt) } : {}),
+          deliveries: all
+            .filter(x => x.notificationId === n.id)
+            .map(x => ({
+              channel: x.channel,
+              status: x.status,
+              dueAt: iso(x.dueAt),
+              ...(x.sentAt !== null ? { sentAt: iso(x.sentAt) } : {}),
+            })),
+        };
+      });
       const last = shown.at(-1);
       return ok({
         data: {
@@ -203,6 +228,13 @@ export function handleNotifyOperations(bus: OperationBus, d: NotifyDeps): void {
       return ok({ data: { devices: (await tx.notify.pushSubscriptions()).length }, events: [ev.id] });
     });
   });
+
+  bus.handle('comm.get_push_state', async (input: { endpoint: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const s = await tx.notify.pushState(input.endpoint);
+      return ok({ data: { subscribed: s.subscribed, accountMatches: s.mine } });
+    }),
+  );
 
   bus.handle('comm.unsubscribe_push', async (input: { endpoint: string }, ctx) => {
     const person = ctx.principal.id;

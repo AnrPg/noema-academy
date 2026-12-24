@@ -1225,7 +1225,7 @@
       }
     },
     "data_answer_given": {
-      "description": "An answer to an exercise (item: the exercise id). ok: right or wrong; firstTry: the first try of this round; conf: how sure the learner said they were. Attempt v2 (ADR 025, optional, for the signals and the evidence): choice: the option chosen (its index, or an id); ms: the time to answer; hints: the highest hint level used (H1–H5) before answering; changes: how often the answer was changed; mode: where it was answered; probe: a diagnostic question (no teaching move before it).",
+      "description": "An answer to an exercise (item: the exercise id). ok: right or wrong; firstTry: the first try of this round; conf: how sure the learner said they were. Attempt v2 (ADR 025, optional, for the signals and the evidence): choice: the option chosen (its index, or an id); ms: the time to answer; hints: the highest hint level used (H1–H5) before answering; changes: how often the answer was changed; mode: where it was answered; probe: a diagnostic question (no teaching move before it). options: how many options the exercise offered, sent with choice, so an option nobody chose can be told from one that is not there.",
       "type": "object",
       "required": ["ok"],
       "additionalProperties": false,
@@ -1238,6 +1238,11 @@
         },
         "conf": {
           "enum": ["sure", "think", "guess"]
+        },
+        "options": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 100
         },
         "choice": {
           "oneOf": [

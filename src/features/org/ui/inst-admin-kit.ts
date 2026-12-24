@@ -5,21 +5,24 @@
  * (iam.list_members; never an id on screen).
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
-import { adoptInstCss, errorText, InstScreen } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, errorText, InstCommand, InstScreen } from '../../../ui/screens/inst/kit.ts';
 
 export class AdminScreen extends InstScreen {
-  static override properties = { ...InstScreen.properties, busy: { state: true }, failure: { state: true } };
-  /** the action now running ('' none) */
-  declare busy: string;
-  declare failure: unknown;
-  /** the action that failed last */
-  #failedAt = '';
-  #keys = new Map<string, string>();
+  /** one key per action and input, one command at a time, the failure's words (kit.ts InstCommand, R2-S3-05) */
+  #cmd = new InstCommand(this);
 
-  constructor() {
-    super();
-    this.busy = '';
-    this.failure = null;
+  /** the action now running ('' none) */
+  get busy(): string {
+    return this.#cmd.busy;
+  }
+
+  /** the last failure (the error itself, e.g. to read its code); set by a screen that refuses before sending */
+  get failure(): unknown {
+    return this.#cmd.failed ? (this.#cmd.failed.error ?? this.#cmd.failed.text) : null;
+  }
+  set failure(e: unknown) {
+    if (e === null || e === undefined) this.#cmd.clear();
+    else this.#cmd.fail(this.#cmd.last, errorText(this.i18n, e), e);
   }
 
   override connectedCallback(): void {
@@ -32,30 +35,13 @@ export class AdminScreen extends InstScreen {
    * retry after a lost answer never runs it twice. → its answer, or undefined (the failure is shown by failed()).
    */
   protected async act<T>(name: string, input: unknown, run: (key: string) => Promise<T>): Promise<T | undefined> {
-    if (this.busy) return undefined;
-    const id = name + '\u001f' + JSON.stringify(input);
-    let key = this.#keys.get(id);
-    if (!key) this.#keys.set(id, (key = crypto.randomUUID()));
-    this.busy = name;
-    this.failure = null;
-    this.#failedAt = name;
-    try {
-      const v = await run(key);
-      this.#keys.delete(id);
-      return v;
-    } catch (e) {
-      this.failure = e;
-      return undefined;
-    } finally {
-      this.busy = '';
-    }
+    const r = await this.#cmd.attempt(name, input, run);
+    return r.ok ? r.value : undefined;
   }
 
   /** the last command's failure, in the interface language (never the server's English); `of`: only that action's */
   protected failed(...of: readonly string[]): TemplateResult | typeof nothing {
-    return this.failure && (!of.length || of.includes(this.#failedAt))
-      ? html`<p class="ia-err" role="alert">${errorText(this.i18n, this.failure)}</p>`
-      : nothing;
+    return this.#cmd.failure(...of);
   }
 
   protected toast(key: string, params?: Record<string, string | number>): void {
@@ -169,5 +155,39 @@ export const ADMIN_CSS = css`
     display: flex;
     align-items: center;
     cursor: pointer;
+  }
+  .ia-admin details > summary h2 {
+    font-size: 1.05rem;
+  }
+  .ia-admin .am-part[open] {
+    gap: 10px;
+  }
+  .ia-admin .am-filter input[type='search'] {
+    flex: 1 1 10em;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid var(--ia-line);
+    border-radius: 10px;
+    background: var(--ia-paper);
+    color: var(--ia-ink);
+    font: inherit;
+  }
+  .ia-admin .am-filter select,
+  .ia-admin .am-manage select {
+    min-height: 44px;
+    max-width: 100%;
+  }
+  .ia-admin .am-row {
+    padding-block: 8px;
+  }
+  .ia-admin .am-manage > summary {
+    min-height: 32px;
+    color: var(--ia-ink2);
+    font-size: 0.9rem;
+  }
+  .ia-admin .am-manage[open] {
+    display: grid;
+    gap: 8px;
   }
 `;

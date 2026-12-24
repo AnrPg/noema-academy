@@ -64,6 +64,13 @@ describe('view-model helpers', () => {
     assert.equal(toMinor('1,234.50', 'EUR', 'en'), 123450);
     assert.equal(toMinor('1 234,5', 'EUR', 'fr'), 123450);
     assert.equal(toMinor('1.234', 'KWD', 'en'), 1234);
+    // R2-S3-09: the locale's group sign before three digits groups; a grouped amount is an amount
+    assert.equal(toMinor('1,234', 'KWD', 'en'), 1234000);
+    assert.equal(toMinor('1,000', 'JPY', 'en'), 1000);
+    assert.equal(toMinor('1.000', 'JPY', 'de'), 1000);
+    assert.equal(toMinor('1.000', 'EUR', 'de'), 100000);
+    assert.equal(toMinor('1,234,567', 'EUR', 'en'), 123456700);
+    assert.ok(Number.isNaN(toMinor('1.5.5', 'EUR', 'en')));
     assert.ok(Number.isNaN(toMinor('100.5', 'JPY')), 'yen has no decimals');
     assert.ok(Number.isNaN(toMinor('1.005', 'EUR')), 'a cent is the least');
     assert.equal(new Date(weekStart(Date.UTC(2027, 1, 4, 12))).getDay(), 1);
@@ -201,6 +208,17 @@ describe('the tutor', () => {
     await until(() => /free times? in the next 7 days/.test(text(el)));
   });
 
+  test('the weekly hours that cannot be read: an error with Try again, and no Save over them', async () => {
+    const c = await ctx(DEMO.teacher);
+    const ops = {
+      ...c.ops,
+      tutorGetAvailability: () => Promise.reject(Object.assign(new Error('down'), { code: 'dependency.unavailable' })),
+    };
+    const el = await mountInstScreen('tutor.hours', { ...c, ops: ops });
+    await until(() => el.querySelector('.ia-error'));
+    assert.equal(el.querySelector('form'), null);
+  });
+
   test('the calendar: this week, free times, a lesson booked from a free time', async () => {
     const at = Date.parse(
       (await fake.client(DEMO.teacher).tutorGetClient({ tenantId: demo.practice.id, clientId: demo.clientId })).bookings?.find(
@@ -235,8 +253,10 @@ describe('the learner and the guardian', () => {
     assert.doesNotMatch(text(link), /No name yet|[0-9a-f]{8}-[0-9a-f]{4}-/);
     assert.match(text(link), /Next lesson/, 'S3-05: the next lesson, no notification needed');
     document.body.replaceChildren();
+    assert.match(text(link), /With Nikos Georgiou/, 'S3-02: named by the tutor, never by the tutor’s label of the learner');
     const page = await mountInstScreen('tutor.lessons', await ctx(ana, { clientId: demo.clientId }));
     await until(() => page.querySelector('h1'));
+    await until(() => /Lessons with Nikos Georgiou/.test(page.querySelector('h1')?.textContent ?? ''));
     assert.doesNotMatch(text(page), /Notes|Likes geometry/);
     assert.match(text(page), /Pick a free time|No free time/);
     const rep = await until(() => page.querySelector<HTMLAnchorElement>('a.ia-item'));

@@ -60,3 +60,11 @@ context (C19), additive and hidden when a tenant is switched off.
   id and title), since a guardian reads no class otherwise.
 - The board and the dashboards read the person's standing in all classes at once (`ClassroomStore.standings`), not
   two queries per class; `class.list_spaces` does the same.
+- Phase 2 review, round 2 (R2-S2-02, R2-S2-15): the window bounds the rows read, not only the assignments. An
+  assignment is read when the learner's own due time can fall in the window (the assignment's, an extension's, a
+  variant's extra days), when an asked-again version is due in it, or when work handed in waits for its grade; of
+  those, a row is returned only when its learner's own due time is in the window or their work waits for its grade.
+  Work handed in and graded long ago no longer keeps its assignment, and its roster, on every read (`032_features_r2.sql`).
+- Phase 2 review, round 2 (R2-S2-09): excused work is no longer dropped without a trace. It is listed with `excused:
+  true` (its kind says where it would stand) and counted apart, under `counts.excused`, never under open, late or
+  missing; every item says whether it is excused.

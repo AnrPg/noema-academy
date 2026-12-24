@@ -741,7 +741,7 @@ Example (learner): Next week
 
 ## `tutor.get_availability`
 
-A tutor’s weekly hours and cancellation policy as saved (yours, without a tutor): any member of the tenant reads them. When none are saved yet (`saved` false), the tenant’s settings give the lesson’s length, the free time to cancel and the time zone, with no window.
+A tutor’s weekly hours and cancellation policy as saved (yours, without a tutor): any member of the tenant reads them. When none are saved yet (`saved` false), the tenant’s settings give the lesson’s length, the free time to cancel and the time zone, with no window. `defaults` always holds the policy and time zone a new week starts from (from the tenant’s settings), saved or not.
 
 | | |
 |---|---|
@@ -863,6 +863,57 @@ Output:
     },
     "saved": {
       "type": "boolean"
+    },
+    "defaults": {
+      "type": "object",
+      "properties": {
+        "timeZone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_+/-]+$"
+        },
+        "lessonMinutes": {
+          "type": "integer",
+          "minimum": 15,
+          "maximum": 240
+        },
+        "bufferMinutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120
+        },
+        "noticeHours": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 168
+        },
+        "horizonDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "freeCancelHours": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 168
+        },
+        "lateCancelPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "timeZone",
+        "lessonMinutes",
+        "bufferMinutes",
+        "noticeHours",
+        "horizonDays",
+        "freeCancelHours",
+        "lateCancelPercent"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -876,7 +927,8 @@ Output:
     "horizonDays",
     "freeCancelHours",
     "lateCancelPercent",
-    "saved"
+    "saved",
+    "defaults"
   ],
   "additionalProperties": false
 }

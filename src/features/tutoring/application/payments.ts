@@ -317,7 +317,9 @@ export function handlePaymentOperations(bus: OperationBus, d: PaymentsDeps): voi
         amount: input.amount,
         currency: input.currency,
         method: input.method,
-        reference: input.reference ?? id,
+        // always the entry's id, so a retry is recognisable whatever the caller wrote (R2-S2-06); the caller's own
+        // reference (a bank-transfer note) is kept on the entry, never sent to a vendor
+        reference: id,
       });
       return d.transact(person, async tx => {
         const run = await ownClient(tx, ctx, now, 'tutor.record_payment', input.tenantId, input.clientId);
@@ -343,60 +345,85 @@ export function handlePaymentOperations(bus: OperationBus, d: PaymentsDeps): voi
     },
   );
 
+  /**
+   * Work under one key runs one at a time in this process (R2-S2-06). It holds while the API runs one replica (ADR
+   * 043); a second replica needs the intent rows of TD-15 instead.
+   */
+  const running = new Map<string, Promise<unknown>>();
+  const serially = <T>(key: string, work: () => Promise<T>): Promise<T> => {
+    const before = running.get(key) ?? Promise.resolve();
+    const mine = before.then(work, work);
+    const tail = mine.catch(() => undefined);
+    running.set(key, tail);
+    void tail.then(() => {
+      if (running.get(key) === tail) running.delete(key);
+    });
+    return mine;
+  };
+
   bus.handle(
     'tutor.refund',
     async (input: { tenantId: string; clientId: string; paymentId: string; amount?: number; description?: string }, ctx) => {
-      const person = ctx.principal.id;
-      const now = d.now();
-      const id = entryId(ctx, 'tutor.refund');
-      /** what may still be given back of the payment, checked before the provider is called and again before it is written */
-      const check = async (tx: TenancyTx) => {
-        const run = await ownClient(tx, ctx, now, 'tutor.refund', input.tenantId, input.clientId);
-        if ('error' in run) return { error: run.error } as const;
-        const entries = await tx.ledger.entries(run.client.id);
-        const done = entries.find(e => e.id === id);
-        if (done) return { done } as const;
-        const pay = entries.find(e => e.id === input.paymentId && e.kind === 'payment');
-        if (!pay) return { error: noPayment(input.paymentId) } as const;
-        const left = refundable(pay, entries);
-        if (left === 0) return { error: rule('refunded', 'this payment is given back already') } as const;
-        const amount = input.amount ?? left;
-        if (amount > left) return { error: rule('too_much', 'a refund is never more than was paid') } as const;
-        const provider = d.providers.get(pay.provider);
-        if (!provider) return { error: rule('provider', `no payment provider ${pay.provider}`) } as const;
-        return { client: run.client, pay, amount, provider } as const;
-      };
-      const first = await d.transact(person, async tx => {
-        const c = await check(tx);
-        return 'error' in c ? err(c.error) : ok(c);
-      });
-      if (!first.ok) return first;
-      if ('done' in first.value) return replay(first.value.done);
-      const { client: c, pay, amount, provider } = first.value;
-      const r = await provider.refund({ tenantId: c.tenantId, paymentRef: pay.providerRef, amount, currency: pay.currency, reference: id });
-      return d.transact(person, async tx => {
-        const again = await check(tx);
-        if ('error' in again) return err(again.error);
-        if ('done' in again) return replay(again.done);
-        if (again.amount < amount) return err(rule('too_much', 'a refund is never more than was paid'));
-        const s = settle(r);
-        if ('error' in s) {
-          await audited(tx, ctx, now, c.tenantId, 'tutor.refund', pay.id, ['declined']);
-          return err(s.error);
-        }
-        if ('pending' in s) return pending(tx, ctx, now, 'tutor.refund', c, provider.id, s.pending);
-        const back = {
-          ...entry(c, person, now, { kind: 'refund', category: pay.category, amount, currency: pay.currency, paymentId: pay.id }),
-          id,
-          provider: provider.id,
-          providerRef: s.settled.ref,
-          description: input.description ?? '',
-        };
-        const ev = await recorded(tx, ctx, now, 'tutor.refund', back, 'noema.tutor.RefundRecorded.v1', [pay.id]);
-        return ok({ data: { status: 'settled', entry: entryView(back) }, events: [ev.id] });
-      });
+      // refunds of one payment run one after the other (R2-S2-06): the second checks what is left only once the first
+      // is written, so two refunds never both reach the vendor for the same money
+      return serially(`${input.tenantId}|${input.paymentId}`, () => refund(input, ctx));
     },
   );
+
+  const refund = async (
+    input: { tenantId: string; clientId: string; paymentId: string; amount?: number; description?: string },
+    ctx: CallContext,
+  ) => {
+    const person = ctx.principal.id;
+    const now = d.now();
+    const id = entryId(ctx, 'tutor.refund');
+    /** what may still be given back of the payment, checked before the provider is called and again before it is written */
+    const check = async (tx: TenancyTx) => {
+      const run = await ownClient(tx, ctx, now, 'tutor.refund', input.tenantId, input.clientId);
+      if ('error' in run) return { error: run.error } as const;
+      const entries = await tx.ledger.entries(run.client.id);
+      const done = entries.find(e => e.id === id);
+      if (done) return { done } as const;
+      const pay = entries.find(e => e.id === input.paymentId && e.kind === 'payment');
+      if (!pay) return { error: noPayment(input.paymentId) } as const;
+      const left = refundable(pay, entries);
+      if (left === 0) return { error: rule('refunded', 'this payment is given back already') } as const;
+      const amount = input.amount ?? left;
+      if (amount > left) return { error: rule('too_much', 'a refund is never more than was paid') } as const;
+      const provider = d.providers.get(pay.provider);
+      if (!provider) return { error: rule('provider', `no payment provider ${pay.provider}`) } as const;
+      return { client: run.client, pay, amount, provider } as const;
+    };
+    const first = await d.transact(person, async tx => {
+      const c = await check(tx);
+      return 'error' in c ? err(c.error) : ok(c);
+    });
+    if (!first.ok) return first;
+    if ('done' in first.value) return replay(first.value.done);
+    const { client: c, pay, amount, provider } = first.value;
+    const r = await provider.refund({ tenantId: c.tenantId, paymentRef: pay.providerRef, amount, currency: pay.currency, reference: id });
+    return d.transact(person, async tx => {
+      const again = await check(tx);
+      if ('error' in again) return err(again.error);
+      if ('done' in again) return replay(again.done);
+      if (again.amount < amount) return err(rule('too_much', 'a refund is never more than was paid'));
+      const s = settle(r);
+      if ('error' in s) {
+        await audited(tx, ctx, now, c.tenantId, 'tutor.refund', pay.id, ['declined']);
+        return err(s.error);
+      }
+      if ('pending' in s) return pending(tx, ctx, now, 'tutor.refund', c, provider.id, s.pending);
+      const back = {
+        ...entry(c, person, now, { kind: 'refund', category: pay.category, amount, currency: pay.currency, paymentId: pay.id }),
+        id,
+        provider: provider.id,
+        providerRef: s.settled.ref,
+        description: input.description ?? '',
+      };
+      const ev = await recorded(tx, ctx, now, 'tutor.refund', back, 'noema.tutor.RefundRecorded.v1', [pay.id]);
+      return ok({ data: { status: 'settled', entry: entryView(back) }, events: [ev.id] });
+    });
+  };
 
   bus.handle('tutor.get_balance', async (input: { tenantId: string; clientId: string }, ctx) =>
     d.transact(ctx.principal.id, async tx => {

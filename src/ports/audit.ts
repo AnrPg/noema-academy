@@ -29,6 +29,8 @@ export interface AuditStore {
   search(tenantId: string, q: AuditQuery): Promise<readonly AuditEntry[]>;
   /** The tenant's newest anchor (a manager of it; null otherwise, or none yet). */
   latestAnchor(tenantId: string): Promise<AuditAnchor | null>;
+  /** The tenant's anchors in sequence order (a manager of it; [] otherwise). */
+  anchors(tenantId: string): Promise<readonly AuditAnchor[]>;
 }
 
 /**

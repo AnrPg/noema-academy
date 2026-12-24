@@ -69,15 +69,19 @@ export const AUDIT_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'audit.verify_chain',
     context: 'C21',
     summary:
-      'Check a tenant’s audit log end to end: every entry follows the one before, none is missing, and each hash matches its fields. Names the first entry where the chain breaks. The chain’s newest anchor, signed by the worker with a key the database never sees, shows a chain rewritten inside the database too (problem anchor). Only its owner or an admin.',
+      'Check a tenant’s audit log end to end: every entry follows the one before, none is missing, and each hash matches its fields. Names the first entry where the chain breaks. Each anchor, signed by the worker with a key the database never sees, shows a chain rewritten inside the database too (problem anchor), and an entry whose anchor never came or came hours late shows anchors removed to hide one (problem unanchored). Only its owner or an admin. A long chain is checked in parts: while the answer has next, call again with afterSeq = next.',
     audiences: ['admin', 'teacher', 'service'],
-    input: obj({ tenantId: TENANT_ID }, ['tenantId']),
+    input: obj({ tenantId: TENANT_ID, afterSeq: int({ minimum: 1 }) }, ['tenantId']),
     output: obj(
       {
         ok: bool(),
         checked: int({ minimum: 0 }),
         head: HASH,
-        broken: obj({ seq: int({ minimum: 1 }), problem: oneOf(['hash', 'link', 'gap', 'tenant', 'anchor']) }, ['seq', 'problem']),
+        next: int({ minimum: 1 }),
+        broken: obj({ seq: int({ minimum: 1 }), problem: oneOf(['hash', 'link', 'gap', 'tenant', 'anchor', 'unanchored']) }, [
+          'seq',
+          'problem',
+        ]),
         // the newest anchor of the chain, signed outside the database (S1-09): whether the chain still holds there
         anchor: obj({ seq: int({ minimum: 1 }), at: str(), ok: bool() }, ['seq', 'at', 'ok']),
       },

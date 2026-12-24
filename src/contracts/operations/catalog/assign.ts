@@ -542,7 +542,7 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'assign.get_due_for',
     context: 'C7',
     summary:
-      'What a learner has to hand in, in the tenant, the soonest due first: published assignments addressed to them in classes they are in, with their own due time, items and phase (closed ones only with includeClosed). The learner themselves; a teacher for the classes they run; a manager.',
+      'What a learner has to hand in, in the tenant, the soonest due first: published assignments addressed to them in classes they are in, with their own due time, items and phase (closed ones only with includeClosed). The learner themselves; a teacher for the classes they run; a manager. Work due more than 60 days ago is left out, as on the pending-work board; with includeClosed, the 500 newest.',
     audiences: ['admin', 'teacher', 'learner', 'agent'],
     input: obj({ tenantId: TENANT_ID, learnerId: PERSON, includeClosed: bool() }, ['tenantId']),
     output: obj({ learnerId: PERSON, assignments: arr(assignment) }, ['learnerId', 'assignments']),
@@ -671,7 +671,7 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'assign.list_submissions',
     context: 'C7',
     summary:
-      'Where each learner of an assignment stands: no work, started or handed in, with the time that counted and which clock gave it, offline, late and the penalty. A teacher of the class or a manager.',
+      'Where each learner of an assignment stands: no work, started or handed in, with the time that counted and which clock gave it, offline, late and the penalty. A teacher of the class or a manager. excused: the teacher excused the learner from it.',
     audiences: ['admin', 'teacher', 'agent'],
     input: ref,
     output: obj(
@@ -682,6 +682,7 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
             {
               learnerId: PERSON,
               status: oneOf(['none', 'started', 'submitted']),
+              excused: bool(),
               dueAt: WHEN,
               submissionId: SUBMISSION_ID,
               groupId: str({ pattern: GROUP_ID_PATTERN }),
@@ -693,7 +694,7 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
               late: bool(),
               penalty: int({ minimum: 0, maximum: 100 }),
             },
-            ['learnerId', 'status'],
+            ['learnerId', 'status', 'excused'],
           ),
         ),
       },

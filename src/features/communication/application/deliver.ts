@@ -9,6 +9,7 @@ import { MAX_ATTEMPTS, RETRY_MS, type NotifyKind } from '../../../contracts/noti
 import type { DeliveryQueue, DeliveryWork } from '../../../ports/notify.ts';
 import { MailError, type Mail, type Mailer } from '../../../ports/mailer.ts';
 import type { Pusher } from '../../../ports/pusher.ts';
+import { notificationLink } from '../domain/links.ts';
 
 /** locale → key → message (i18n/<component>/<locale>.arb, without the @ entries) */
 export type Catalogs = Readonly<Record<string, Readonly<Record<string, string>>>>;
@@ -51,7 +52,8 @@ export function notificationPush(catalogs: Catalogs, w: DeliveryWork, siteUrl: s
   return JSON.stringify({
     title: k('subject'),
     body: k('body'),
-    url: `${siteUrl.replace(/\/+$/, '')}/#/notifications`,
+    // the item itself when the notification names one (R2-S3-06), else the page of notifications
+    url: `${siteUrl.replace(/\/+$/, '')}/${notificationLink(w.kind, w.params) ?? '#/notifications'}`,
     tag: w.notificationId,
   });
 }

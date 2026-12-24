@@ -36,7 +36,7 @@ export type InstTenantKind = NonNullable<InstTenant['kind']>;
 
 /**
  * The names of the people of the tenant now chosen (iam.get_people, docs/adr/054 §Names): a screen reads the names of the
- * people it shows (`load`, batched by 200, kept per tenant and person while the area lives) and draws `name(id)`; a person
+ * people it shows (`load`, batched by 50, kept per tenant and person while the area lives) and draws `name(id)`; a person
  * the server does not name to the caller (not visible to them, or no name yet) has none. A screen never draws an id.
  */
 export interface InstPeople {
@@ -45,6 +45,10 @@ export interface InstPeople {
   name(id: string): string | null;
   /** keeps a name the person just set (iam.set_display_name), without a new read */
   set(id: string, name: string): void;
+  /** how many people's names could not be read (a failed iam.get_people): the area offers Try again */
+  failed(): number;
+  /** reads the names that failed again */
+  retry(): Promise<void>;
 }
 
 /** What every screen gets from the area when it is mounted (its `ctx` property). */

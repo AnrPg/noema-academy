@@ -68,23 +68,31 @@ export interface ServerDeps {
    * human oversight follows the token, not the path it came by (S1-07, docs/adr/024).
    */
   readonly agentClients?: ReadonlySet<string>;
+  /**
+   * The OAuth clients that are the app's own (NOEMA_PERSON_CLIENTS). A token that names any other client is an agent's
+   * (R2-S1-16: oversight fails closed; the app's own sign-in tokens name no client at all).
+   */
+  readonly personClients?: ReadonlySet<string>;
   /** Runs a call with the caller's kind known to the audit log's adapters (S1-08: an agent's entries say so). */
   readonly asCaller?: <T>(kind: Principal['kind'], run: () => Promise<T>) => Promise<T>;
 }
 
 /** A caller without a token. */
 export const ANONYMOUS: Principal = Object.freeze({ id: 'anonymous', kind: 'learner', scopes: Object.freeze([]) });
+/** The rate-limit counter of a caller, the same on every path (R2-S1-18: MCP's tools/list counts with the calls). */
+export const rateKey = (p: Principal): string => (p === ANONYMOUS ? 'anonymous' : `p:${p.id}`);
 
 /** The principal of an Authorization header; no header → ANONYMOUS; a bad token → auth.not_signed_in / auth.session_expired. */
 /**
  * Who calls. A call over MCP is made by an agent (an AI client acting for the token's person), so human oversight
  * applies to it (docs/adr/024); over HTTP it is the person's own app. A service_role token is a service.
  * A token issued to an agent's OAuth client (agentClients), or one that carries the scope `agent`, is an agent's on
- * HTTP too (S1-07): an agent cannot leave oversight behind by calling the HTTP path with its token.
+ * HTTP too (S1-07): an agent cannot leave oversight behind by calling the HTTP path with its token. Any OAuth client
+ * that is not one of the app's own (personClients) counts as an agent's (R2-S1-16).
  */
 export async function principalOf(
   header: string | null,
-  d: Pick<ServerDeps, 'verifier' | 'defaultScopes' | 'agentClients'>,
+  d: Pick<ServerDeps, 'verifier' | 'defaultScopes' | 'agentClients' | 'personClients'>,
   transport: 'http' | 'mcp',
 ): AsyncResult<Principal> {
   if (!header) return ok(ANONYMOUS);
@@ -95,8 +103,15 @@ export async function principalOf(
   if (!v.ok) return v;
   const t = v.value;
   const scopes = t.scopes.length ? t.scopes : d.defaultScopes(t);
-  const agent = transport === 'mcp' || t.scopes.includes('agent') || (t.client !== undefined && d.agentClients?.has(t.client) === true);
-  return ok({ id: t.subject, kind: t.role === 'service_role' ? 'service' : agent ? 'agent' : 'learner', scopes });
+  // an OAuth client that is not the app's own is an agent's, listed or not (R2-S1-16: fails closed)
+  const client = t.client;
+  const agentClient = client !== undefined && (d.agentClients?.has(client) === true || d.personClients?.has(client) !== true);
+  const agent = transport === 'mcp' || t.scopes.includes('agent') || agentClient;
+  const service = t.role === 'service_role';
+  // only a service_role key speaks as the platform's service (R2-S1-01): no person's token may name itself so
+  if (!service && t.subject.startsWith('service:'))
+    return err(new NoemaError('auth.not_signed_in', 'not a person’s subject', { status: 401 }));
+  return ok({ id: t.subject, kind: service ? 'service' : agent ? 'agent' : 'learner', scopes });
 }
 
 /** The operations this server serves on a transport (declared for it and handled by the bus), by name. */
@@ -149,7 +164,7 @@ export async function invoke(d: ServerDeps, c: Invocation): Promise<Invoked> {
     },
   });
   const cost = c.op.capabilities.costClass === 'high' ? 10 : c.op.capabilities.costClass === 'medium' ? 3 : 1;
-  const rate = await d.limiter.take(c.principal === ANONYMOUS ? 'anonymous' : `p:${c.principal.id}`, cost);
+  const rate = await d.limiter.take(rateKey(c.principal), cost);
   let result: Result<OperationResult>;
   if (!rate.allowed)
     result = err(

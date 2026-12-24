@@ -4,7 +4,7 @@ Generated from the operation registry. Do not edit.
 
 ## `org.create_tenant`
 
-Create a tenant (a tutor’s practice, a centre, a school or a university) with its kind’s defaults; the caller becomes its owner. A person may create a tutor’s practice (up to 30 people); the other kinds are created by the platform.
+Create a tenant (a tutor’s practice, a centre, a school or a university) with its kind’s defaults; the caller becomes its owner. A person may create a tutor’s practice (up to 30 people); the other kinds are created by the platform. The platform’s service names the person who owns the new tenant (ownerId) and never becomes a member itself.
 
 | | |
 |---|---|
@@ -15,7 +15,7 @@ Create a tenant (a tutor’s practice, a centre, a school or a university) with 
 | MCP | `noema_org_create_tenant` |
 | Scopes | `org:write` |
 | Emits | `TenantCreated` |
-| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
 | Runs | server |
 
 Input:
@@ -41,6 +41,11 @@ Input:
     "country": {
       "type": "string",
       "pattern": "^[A-Za-z]{2}$"
+    },
+    "ownerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
     }
   },
   "required": [
@@ -135,6 +140,12 @@ Example (teacher): A school needs the platform
 
 ```json
 {"kind":"school","name":"Lyceum","country":"GR"}
+```
+
+Example (service): The platform opens a school for its head teacher
+
+```json
+{"kind":"school","name":"Lyceum","country":"GR","ownerId":"p_head"}
 ```
 
 ## `org.get_settings`

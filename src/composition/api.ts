@@ -79,6 +79,8 @@ export interface ApiEnv {
   readonly SUPABASE_JWKS_URL?: string;
   /** the legacy HS256 secret of a self-hosted Supabase (JWT_SECRET) */
   readonly SUPABASE_JWT_SECRET?: string;
+  /** the SHA-256 digests (hex, comma-separated) of the project's opaque secret keys, `sb_secret_…` (review S1-03) */
+  readonly NOEMA_SERVICE_KEY_SHA256?: string;
   readonly SUPABASE_JWT_ISSUER?: string;
   readonly SUPABASE_JWT_AUDIENCE?: string;
   /** the OTLP/HTTP endpoint (Grafana Cloud's gateway) — none: telemetry is filtered and discarded */
@@ -99,6 +101,10 @@ export interface ApiEnv {
   readonly NOEMA_STORAGE_SERVICE_KEY?: string;
   /** comma-separated OAuth client ids of agents (MCP clients): their tokens are agents' on HTTP too (docs/adr/024) */
   readonly NOEMA_AGENT_CLIENTS?: string;
+  /** comma-separated OAuth client ids of the app's own clients; a token of any other client is an agent's (R2-S1-16) */
+  readonly NOEMA_PERSON_CLIENTS?: string;
+  /** since when every audit entry must be anchored (ISO time; R2-S1-04): audit.verify_chain reports an entry anchored late */
+  readonly NOEMA_AUDIT_ANCHORED_SINCE?: string;
   /** the key the worker signs the audit chains' anchors with; the API checks them with it (S1-09, docs/adr/023) */
   readonly NOEMA_AUDIT_ANCHOR_KEY?: string;
   /** the public bucket of published packs (https://<project>.supabase.co/storage/v1/object/public/noema-public): the server
@@ -252,7 +258,11 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   };
   // the kind of the caller of the operation running now, for the audit log's actor kind (S1-08)
   const callers = new AsyncLocalStorage<Principal['kind']>();
-  const via = (): 'person' | 'agent' => (callers.getStore() === 'agent' ? 'agent' : 'person');
+  // (a service's own calls say service: R2-S1-12)
+  const via = (): 'person' | 'agent' | 'service' => {
+    const kind = callers.getStore();
+    return kind === 'agent' || kind === 'service' ? kind : 'person';
+  };
   let bus = parts.bus;
   if (!bus) {
     // tenants and memberships (I1-TEN): row-level security in Postgres, the same rules in memory
@@ -273,7 +283,13 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // members, their roles, relations and names (S1-04, S3-02)
     handleMemberOperations(own, { transact: tenancy, now, newId });
     // the audit log (X1-AUD)
-    handleAuditOperations(own, { transact: tenancy, now, anchorKey: env.NOEMA_AUDIT_ANCHOR_KEY || null });
+    const anchoredSince = env.NOEMA_AUDIT_ANCHORED_SINCE ? Date.parse(env.NOEMA_AUDIT_ANCHORED_SINCE) : Number.NaN;
+    handleAuditOperations(own, {
+      transact: tenancy,
+      now,
+      anchorKey: env.NOEMA_AUDIT_ANCHOR_KEY || null,
+      anchoredSince: Number.isFinite(anchoredSince) ? anchoredSince : null,
+    });
     // the oversight queue for the screens (UI-2)
     handleOversightOperations(own, { transact: tenancy, now, newId });
     // consents and the DPA (I1-CONS)
@@ -349,9 +365,10 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   const verifier =
     parts.verifier !== undefined
       ? parts.verifier
-      : env.SUPABASE_JWKS_URL || env.SUPABASE_JWT_SECRET
+      : env.SUPABASE_JWKS_URL || env.SUPABASE_JWT_SECRET || env.NOEMA_SERVICE_KEY_SHA256
         ? jwtVerifier({
             ...(env.SUPABASE_JWKS_URL ? { jwksUrl: env.SUPABASE_JWKS_URL } : {}),
+            ...(env.NOEMA_SERVICE_KEY_SHA256 ? { serviceKeyDigests: env.NOEMA_SERVICE_KEY_SHA256.split(',') } : {}),
             ...(env.SUPABASE_JWT_SECRET ? { hsSecret: env.SUPABASE_JWT_SECRET } : {}),
             ...(env.SUPABASE_JWT_ISSUER ? { issuer: env.SUPABASE_JWT_ISSUER } : {}),
             ...(env.SUPABASE_JWT_AUDIENCE ? { audience: env.SUPABASE_JWT_AUDIENCE } : {}),
@@ -383,6 +400,12 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       .map(s => s.trim())
       .filter(Boolean),
   );
+  const personClients = new Set(
+    (env.NOEMA_PERSON_CLIENTS ?? '')
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean),
+  );
   const deps: ServerDeps = {
     registry,
     bus,
@@ -394,6 +417,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     defaultScopes,
     version,
     agentClients,
+    personClients,
     asCaller: (kind, run) => callers.run(kind, run),
   };
   const allowedOrigins = (env.NOEMA_API_ORIGINS ?? '')

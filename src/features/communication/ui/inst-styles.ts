@@ -70,6 +70,18 @@ export const NOTIFY_CSS = css`
   .ia-notify .nt-unread .nt-title {
     font-weight: 600;
   }
+  .ia-notify .nt-open {
+    color: inherit;
+    text-underline-offset: 3px;
+  }
+  .ia-notify .nt-open:focus-visible {
+    outline: 2px solid var(--ia-acc);
+    outline-offset: 2px;
+  }
+  .ia-notify .nt-about {
+    display: block;
+    color: var(--ia-ink);
+  }
   .ia-notify .nt-kinds {
     display: grid;
     gap: 0;

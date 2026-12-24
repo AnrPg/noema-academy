@@ -97,7 +97,7 @@
   "inst.assign.peer.noneYet": "Отзывов на твою работу пока нет.",
   "inst.assign.peer.classmate": "Одноклассник",
   "inst.assign.work.title": "Сданные работы",
-  "inst.assign.work.count": "{n, plural, one {Сдал # из {all}} few {Сдали # из {all}} many {Сдали # из {all}} other {Сдали # из {all}}}",
+  "inst.assign.work.count": "{n, plural, one {Сдано: # из {all}} few {Сдано: # из {all}} many {Сдано: # из {all}} other {Сдано: # из {all}}}",
   "inst.assign.work.empty": "Это задание никому не назначено.",
   "inst.assign.state.none": "Не начато",
   "inst.assign.state.started": "Начато",
@@ -165,5 +165,6 @@
   "inst.assign.media.not": "Не сейчас",
   "inst.assign.media.exif": "Фото могут показывать, где они сделаны.",
   "inst.assign.media.exifTip": "Файл фото может хранить место и время съёмки (данные EXIF). Отключи геолокацию для камеры или отправь снимок экрана, если не хочешь ими делиться.",
-  "inst.assign.excused": "Освобождение"
+  "inst.assign.excused": "Освобождение",
+  "inst.assign.media.text": "Фото, записи и видео с тобой в работах и на занятиях хранятся и видны твоим учителям."
 }

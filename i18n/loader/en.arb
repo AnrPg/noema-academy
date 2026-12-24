@@ -2727,5 +2727,9 @@
   "loader.cloud.google": "Continue with Google",
   "@loader.cloud.google": {
     "description": "Button on the sign-in / create-account form: signs in with a Google account (shown only when the server allows Google sign-in). \"Google\" is a brand name, never translated."
+  },
+  "loader.signout.unsent": "{n, plural, one {# hand-in has} other {# hand-ins have}} not been sent from this device yet. If you sign out now, {n, plural, one {it is} other {they are}} deleted from it. Sign out anyway?",
+  "@loader.signout.unsent": {
+    "description": "Question before signing out when work for the institutions area is still waiting on this device to be sent (no network). OK signs out and deletes it; Cancel stays signed in so it can be sent."
   }
 }

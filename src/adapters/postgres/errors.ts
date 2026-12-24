@@ -3,14 +3,18 @@
  * client can act on, never a 500. The message names no table or constraint (it may reach the caller); the SQLSTATE goes
  * in params.sqlstate (five characters, no personal data) for the server's log.
  *
- *   23505 unique · 40001 serialization · 40P01 deadlock → state.stale_revision (retryable: someone changed it meanwhile)
+ *   40001 serialization · 40P01 deadlock → state.stale_revision (retryable: someone changed it meanwhile)
+ *   23505 unique → input.constraint (rule unique, not retryable: the same insert clashes again; phase-2 review R2-S1-09)
  *   23514 check · 23502 not null · 23503 foreign key · 22xxx data → input.constraint (params.rule)
+ *   a rule a trigger names (RAISE … CONSTRAINT, one of NAMED_RULES) → input.constraint with that rule (R2-S1-02)
  *   42501 insufficient privilege (RLS, the triggers' refusals) → auth.forbidden (params.action 'db', reason)
  *   anything else → internal.unexpected (the message stays only in the log)
  */
 import { NoemaError } from '../../kernel/errors.ts';
 
 const SQLSTATE = /^[0-9A-Z]{5}$/;
+/** the rules a trigger of ours raises by name (the names are ours, never a table's: safe to tell the caller) */
+const NAMED_RULES: ReadonlySet<string> = new Set(['last_owner']);
 
 /** The SQLSTATE of a driver error, or null. */
 export const sqlstateOf = (thrown: unknown): string | null => {
@@ -28,8 +32,12 @@ export function fromPg(thrown: unknown): NoemaError {
     cause: thrown,
     retryable,
   });
-  if (state === '23505' || state === '40001' || state === '40P01')
+  if (state === '40001' || state === '40P01')
     return new NoemaError('state.stale_revision', 'someone changed this meanwhile; read it again and retry', opts({}, true));
+  if (state === '23505') return new NoemaError('input.constraint', 'it exists already', opts({ rule: 'unique' }));
+  const named = (thrown as { constraint?: unknown }).constraint;
+  if (state === '23514' && typeof named === 'string' && NAMED_RULES.has(named))
+    return new NoemaError('input.constraint', 'a rule of the data refuses this change', opts({ rule: named }));
   if (state === '23514') return new NoemaError('input.constraint', 'a rule of the data refuses this change', opts({ rule: 'check' }));
   if (state === '23502') return new NoemaError('input.constraint', 'a required value is missing', opts({ rule: 'required' }));
   if (state === '23503') return new NoemaError('input.constraint', 'it names something that does not exist', opts({ rule: 'reference' }));

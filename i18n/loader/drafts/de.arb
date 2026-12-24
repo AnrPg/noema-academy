@@ -7,5 +7,6 @@
   "loader.pwa.updateReady": "Eine neue Version ist bereit.",
   "loader.pwa.reload": "Neu laden",
   "loader.pwa.later": "Später",
-  "loader.cloud.google": "Mit Google fortfahren"
+  "loader.cloud.google": "Mit Google fortfahren",
+  "loader.signout.unsent": "{n, plural, one {# Abgabe wurde} other {# Abgaben wurden}} von diesem Gerät noch nicht gesendet. Wenn du dich jetzt abmeldest, {n, plural, one {wird sie} other {werden sie}} gelöscht. Trotzdem abmelden?"
 }

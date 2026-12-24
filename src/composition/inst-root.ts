@@ -4,7 +4,8 @@
  * (src/adapters/http-ops/transport.ts) with the page's fetch and the session's token, defines the area's elements and the
  * screens of every area (src/composition/inst-screens.ts), and hands the door (src/composition/inst-door.ts) its mount.
  */
-import { BODY_QUERIES, createClient, OPERATION_KINDS, type NoemaOpsClient, type Transport } from '../contracts/generated/ops-sdk.ts';
+import { BODY_QUERIES, createClient, type NoemaOpsClient, type Transport } from '../contracts/generated/ops-sdk.ts';
+import { kindOfOp, withAgreedOps } from './inst-agreed.ts';
 import { httpOpsTransport } from '../adapters/http-ops/transport.ts';
 import { noemaI18n } from '../adapters/browser/i18n.ts';
 import { systemClock } from '../adapters/browser/clock.ts';
@@ -28,7 +29,8 @@ export function pageTransport(deps: InstPageDeps, win: Window): Transport & { cl
     baseUrl: deps.apiUrl ?? '',
     fetch: req => win.fetch(req),
     token: () => deps.token(),
-    kindOf: op => OPERATION_KINDS[op],
+    who: () => deps.person(),
+    kindOf: kindOfOp,
     inBody: op => BODY_QUERIES.has(op),
     newKey: () => win.crypto.randomUUID(),
     locale: () => deps.locale(),
@@ -57,7 +59,7 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
       }
       if (deps.apiUrl && client?.url !== deps.apiUrl) {
         const transport: Transport & { clear?(): void } = (o.transport ?? (d => pageTransport(d, win)))(deps);
-        client = { url: deps.apiUrl, ops: createClient(transport), transport };
+        client = { url: deps.apiUrl, ops: withAgreedOps(createClient(transport), transport), transport };
       }
       const who = deps.person();
       // a new account (or a new sign-in): the area reads the memberships again, and no answer kept for the last one is reused

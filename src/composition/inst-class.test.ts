@@ -186,9 +186,17 @@ describe('the screens', () => {
     fill(forms[0] as HTMLFormElement, { body: 'Test on Friday.' });
     submit(forms[0] ?? null);
     await until(() => /Test on Friday/.test(text(el)));
-    fill(el.querySelectorAll('form')[1] as HTMLFormElement, { roadmapId: 'cgeometry02', title: 'Geometry' });
+    fill(el.querySelectorAll('form')[1] as HTMLFormElement, {
+      roadmapId: 'https://example.org/#/roadmap/shared/cgeometry02',
+      title: 'Geometry',
+    });
     submit(el.querySelectorAll('form')[1] ?? null);
     await until(() => /Geometry/.test(text(el)));
+    const sp = await fake.client(DEMO.teacher).classGetSpace({ tenantId: demo.school.id, classId: demo.classId });
+    assert.ok(
+      sp.roadmaps.some(r => r.roadmapId === 'cgeometry02'),
+      'the code is taken from the pasted share link',
+    );
     document.body.replaceChildren();
     const me = await ctxOf(DEMO.learners[2] ?? '', { classId: demo.classId });
     const mine = await mountInstScreen('class.space', me.ctx);
@@ -270,6 +278,26 @@ describe('the screens', () => {
     assert.match(text(ana), /7 times/);
   });
 
+  test('the class picture names items and options by the server’s title and label when it gives them (agreed contract)', async () => {
+    const { ctx } = await ctxOf(DEMO.teacher, { classId: demo.classId });
+    const ops = ctx.ops;
+    const titled = <T>(x: T): T =>
+      JSON.parse(
+        JSON.stringify(x)
+          .replaceAll('"item":"q2"', '"item":"q2","title":"Halves and quarters"')
+          .replaceAll('"choice":"1"', '"choice":"1","label":"2/8"'),
+      ) as T;
+    const wrapped = Object.create(ops) as typeof ops;
+    wrapped.reportGetClassInsight = async i => titled(await ops.reportGetClassInsight(i));
+    wrapped.reportGetClassMisconceptionMap = async i => titled(await ops.reportGetClassMisconceptionMap(i));
+    const el = await mountInstScreen('class.picture', { ...ctx, ops: wrapped });
+    await until(() => el.querySelector('#ic-knows'));
+    const t = text(el);
+    assert.match(t, /Halves and quarters/);
+    assert.doesNotMatch(t, /maths-s01 · q2/);
+    assert.match(t, /B \(2\/8\)/);
+  });
+
   test('the class picture: four questions, the map with the device’s tags, a lesson planned for a group', async () => {
     const stop = provideOptionTags(document.body, () =>
       Promise.resolve([{ subject: 'maths-s01', item: 'q2', choice: '1', misconception: 'add-denominators' }]),
@@ -284,7 +312,7 @@ describe('the screens', () => {
     assert.match(t, /option B \(5 learners\)/);
     assert.match(t, /Ana P/);
     assert.doesNotMatch(t, /[0-9a-f]{8}-[0-9a-f]{4}-/, 'no id on the picture (S3-02)');
-    assert.match(t, /add-denominators/);
+    assert.match(t, /add denominators/, 'a tag in words (S3-18)');
     assert.match(t, /rows are hidden to protect privacy/);
     const again = el.querySelector('#ic-again')?.closest('section') as Element;
     button(again, /Plan a lesson/).click();
