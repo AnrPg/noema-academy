@@ -1,12 +1,18 @@
 /* Gate of UI-3's pedagogy catalogue (docs/adr/055, 054): its home, an axis, a term with its correction form and the
    person's proposals, and search — in a real browser over noema-api in memory (tests/inst_harness.js: the demo school,
-   with release 1.1.0 imported as the platform operator does, src/composition/inst-pedagogy-seed.ts).
+   with release 1.2.0 imported as the platform operator does, src/composition/inst-pedagogy-seed.ts).
      1 · a teacher at 320 px: the home (four families, 20 axes), an axis (cards, a chip), a term (tabs, the ⋮, a correction
          proposed and listed under My proposals), search (suggestions, ↓ and Enter opens a term; Show all groups by axis;
          a filter alone); nothing scrolls sideways and axe finds no serious or critical violation (WCAG 2.2 AA) on each;
      2 · the same screens at 1280 px;
      3 · the Teaching page's tile opens the catalogue; a learner opens a term from its link (everyone may read it);
-     4 · the screens' words in en, el, ru, de, fr: translated (no key, not the English).
+     4 · the screens' words in en, el, ru, de, fr: translated (no key, not the English); in de (a language the release
+         has whole in 1.2.0), no text stands in for another language and no note shows;
+     5 · round 1 (S3-06, S3-14, S3-09): an axis card's line is a whole sentence (never cut at ; or inside a quotation) and
+         shows no markdown, a summary draws its strong words; the search's words and filters, the term's tab and an
+         axis's chip are in the address (Back from a term shows the same results, a link opens the same tab); a malformed
+         or unknown id says it is not in the catalogue, an outage says so, both with Try again;
+     6 · a release whose term lacks its German texts: in de they show in English with lang="en", and a quiet note says so.
    Usage: node tests/inst_catalog.js [prepared-repo-dir]   SHOTS=<dir>: screenshots at 320 and 1280 px (device scale 2) */
 const path = require('path'), fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -157,6 +163,11 @@ async function walk(browser, url, fake, person, width) {
     const home = await words('noema-inst-catalog-home h1, noema-inst-catalog-home h2, noema-inst-catalog-home .pc-to-search span');
     await go(page, C + '/term/revised-bloom-taxonomy');
     await page.waitForSelector('noema-inst-catalog-term noema-tabs', { timeout: 20000 }).catch(() => null);
+    {
+      const note = await page.$eval('noema-inst-catalog-term .pc-fallback', e => e.dataset.langs).catch(() => null);
+      const foreign = await page.$$eval('noema-inst-catalog-term h1 [lang], noema-inst-catalog-term .pc-summary [lang], noema-inst-catalog-term .pc-facts [lang]', es => es.map(e => e.getAttribute('lang')));
+      ok(note === null && !foreign.some(l => l !== lang), `${lang}: every text in the reader's language, no note (${note})`);
+    }
     await page.click('noema-inst-catalog-term .pc-fix > summary');
     const term = await words('noema-inst-catalog-term .pc-fix label > span, noema-inst-catalog-term .pc-fix label[for], noema-inst-catalog-term .pc-fix summary span, noema-inst-catalog-term .pc-mine summary span, noema-inst-catalog-term .pc-send span, noema-inst-catalog-term .pc-dl dt');
     const tabs = await page.evaluate(() => [...(document.querySelector('noema-inst-catalog-term noema-tabs')?.shadowRoot?.querySelectorAll('[role="tab"]') ?? [])].map(t => t.textContent.trim().replace(/\s*\d+$/, '')));
@@ -169,6 +180,103 @@ async function walk(browser, url, fake, person, width) {
     const SAME = new Set(['Name', 'Evidence', 'Filter', 'Optional', 'Release', 'Question']);
     const same = lang === 'en' ? [] : all.filter((w, i) => english && w === english[i] && !SAME.has(w));
     ok(!keyLike.length && !same.length && all.length > 25, `${lang}: ${all.length} labels translated${keyLike.length || same.length ? ' — not: ' + [...keyLike, ...same].join(', ') : ''}`);
+    await ctx.close();
+  }
+
+  console.log('— 5 · lines, addresses and failures (round 1)');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 720 } });
+    const page = await openInst(ctx, url, { fake, person: demo.people.teacher, hash: C + '/axis/technique' });
+    await page.waitForSelector('noema-inst-catalog-axis .pc-term', { timeout: 20000 }).catch(() => null);
+    const line = id => page.$eval(`noema-inst-catalog-axis .pc-term[data-term="${id}"] .pc-line`, e => e.textContent.trim()).catch(() => '');
+    const clar = await line('clarification-request');
+    ok(/\("Sorry\? What do you mean\?"\)/.test(clar) && /\.$/.test(clar), `a line keeps its quotation whole and ends at a sentence (${clar})`);
+    const back = await line('back-translation');
+    ok(/original\.$/.test(back), `a line is not cut at ; (${back})`);
+    const lines = await page.$$eval('noema-inst-catalog-axis .pc-line', es => es.map(e => e.textContent));
+    ok(lines.length > 20 && !lines.some(t => /\*\*/.test(t)), `no card line shows markdown (${lines.length} lines)`);
+    // a chip goes into the address
+    const chip = await page.$('noema-inst-catalog-axis .pc-chip:not([data-sub="all"])');
+    const sub = chip ? await chip.getAttribute('data-sub') : '';
+    if (chip) await chip.click();
+    ok(!!sub && (await page.evaluate(sb => location.hash.includes('sub=' + sb), sub)), `the axis's chip is in the address (sub=${sub})`);
+    // a summary's **strong** words are drawn, not shown as stars
+    await go(page, C + '/term/articulatory-demonstration');
+    await page.waitForSelector('noema-inst-catalog-term .pc-summary', { timeout: 20000 }).catch(() => null);
+    const sum = await page.$eval('noema-inst-catalog-term .pc-summary', e => ({ text: e.textContent, strong: e.querySelectorAll('strong').length })).catch(() => ({ text: '', strong: 0 }));
+    ok(sum.strong > 0 && !/\*\*/.test(sum.text), `a summary draws its strong words (${sum.strong} <strong>, no **)`);
+    // the term's tab is in the address, and a link with it opens that tab
+    const tabs = await page.$$('noema-inst-catalog-term noema-tabs [role="tab"]');
+    if (tabs[1]) await tabs[1].click();
+    await wait(200);
+    ok(await page.evaluate(() => /[?&]tab=needs\b/.test(location.hash)), 'a tab chosen is in the address (?tab=needs)');
+    const tabHash = await page.evaluate(() => location.hash);
+    await go(page, C);
+    await page.waitForSelector('noema-inst-catalog-home .pc-axis', { timeout: 20000 }).catch(() => null);
+    await go(page, tabHash);
+    await page.waitForFunction(() => document.querySelector('noema-inst-catalog-term h1')?.textContent.trim().length > 0, null, { timeout: 20000 }).catch(() => null);
+    await wait(300);
+    const sel = await page.$$eval('noema-inst-catalog-term noema-tabs [role="tab"]', ts => ts.findIndex(t => t.getAttribute('aria-selected') === 'true')).catch(() => -1);
+    ok(sel === 1, `the address opens the same tab (tab ${sel})`);
+    // search: words and filters in the address; Back from a term shows the same results
+    await go(page, C + '/search');
+    await page.waitForSelector('noema-inst-catalog-search .pc-q', { timeout: 20000 }).catch(() => null);
+    await page.fill('noema-inst-catalog-search .pc-q', 'retriev');
+    await page.click('noema-inst-catalog-search .pc-all');
+    await page.waitForSelector('noema-inst-catalog-search .pc-hit', { timeout: 10000 }).catch(() => null);
+    await page.click('noema-inst-catalog-search .pc-filter-fold > summary');
+    await page.selectOption('noema-inst-catalog-search .pc-f-family', 'learner');
+    await wait(600);
+    const hash = await page.evaluate(() => location.hash);
+    ok(/[?&]q=retriev\b/.test(hash) && /[?&]family=learner\b/.test(hash), `the words and the filter are in the address (${hash})`);
+    const hits = await page.$$eval('noema-inst-catalog-search .pc-hit', es => es.map(e => e.dataset.term));
+    if (hits[0]) await page.click(`noema-inst-catalog-search .pc-hit[data-term="${hits[0]}"]`);
+    await page.waitForSelector('noema-inst-catalog-term h1', { timeout: 10000 }).catch(() => null);
+    await page.goBack();
+    await page.waitForFunction(() => document.querySelectorAll('noema-inst-catalog-search .pc-hit').length > 0, null, { timeout: 10000 }).catch(() => null);
+    const again = await page.$$eval('noema-inst-catalog-search .pc-hit', es => es.map(e => e.dataset.term));
+    const box = await page.$eval('noema-inst-catalog-search .pc-q', e => e.value).catch(() => '');
+    const fam = await page.$eval('noema-inst-catalog-search .pc-f-family', e => e.value).catch(() => '');
+    ok(hits.length > 0 && again.join() === hits.join() && box === 'retriev' && fam === 'learner', `Back from a term shows the same results (${again.length} hits, "${box}", ${fam})`);
+    // failures: a malformed id, an unknown one, an outage — each with Try again
+    for (const [to, tag, what] of [
+      [C + '/axis/no-such-axis', 'noema-inst-catalog-axis', 'a malformed axis'],
+      [C + '/term/no-such-term', 'noema-inst-catalog-term', 'an unknown term'],
+    ]) {
+      await go(page, to);
+      const f = await page.waitForSelector(`${tag} .pc-failed`, { timeout: 20000 }).then(e => e.getAttribute('data-failure'), () => '');
+      const retry = !!(await page.$(`${tag} .pc-failed .pc-retry`));
+      const home = !!(await page.$(`${tag} .pc-failed .pc-to-home`));
+      const text = await page.$eval(`${tag} .pc-failed p`, e => e.textContent).catch(() => '');
+      ok(f === 'missing' && retry && home && !/form/i.test(text), `${what}: not in the catalogue, with Try again and the way home (${f}: ${text})`);
+    }
+    await page.route(/\/v1\/pedagogy\/get-axis/, r => r.fulfill({ status: 503, body: 'down' }));
+    await go(page, C + '/axis/technique');
+    const off = await page.waitForSelector('noema-inst-catalog-axis .pc-failed', { timeout: 30000 }).then(e => e.getAttribute('data-failure'), () => '');
+    ok(off === 'offline' && !!(await page.$('noema-inst-catalog-axis .pc-failed .pc-retry')), `an outage says the catalogue cannot be reached, with Try again (${off})`);
+    await page.unroute(/\/v1\/pedagogy\/get-axis/);
+    await page.click('noema-inst-catalog-axis .pc-failed .pc-retry');
+    ok(!!(await page.waitForSelector('noema-inst-catalog-axis .pc-term', { timeout: 20000 }).catch(() => null)), 'Try again reads it once the server answers');
+    await ctx.close();
+  }
+
+  console.log('— 6 · a text not in the reader’s language');
+  {
+    const r = JSON.parse(fs.readFileSync(path.join(ROOT, 'library/pedagogy/1.2.0.json'), 'utf8'));
+    const t = r.terms.find(x => x.id === 'revised-bloom-taxonomy');
+    delete t.name.de;
+    delete t.summary.de;
+    r.version = '99.0.0';
+    await fake.client('pedagogy-operator', true).pedagogyImportRelease({ release: r });
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 720 } });
+    const page = await openInst(ctx, url, { fake, person: demo.people.teacher, hash: C + '/term/revised-bloom-taxonomy', lang: 'de' });
+    await page.waitForSelector('noema-inst-catalog-term .pc-summary', { timeout: 20000 }).catch(() => null);
+    const note = await page.$eval('noema-inst-catalog-term .pc-fallback', e => ({ langs: e.dataset.langs, text: e.textContent.trim() })).catch(() => null);
+    const h1 = await page.$eval('noema-inst-catalog-term h1 [lang]', e => e.getAttribute('lang')).catch(() => '');
+    const sum = await page.$eval('noema-inst-catalog-term .pc-summary [lang]', e => e.getAttribute('lang')).catch(() => '');
+    ok(h1 === 'en' && sum === 'en', `de: the name and the summary in English carry lang="en" (${h1}, ${sum})`);
+    ok(!!note && note.langs === 'en' && /Englisch/.test(note.text), `de: a quiet note names the language that stands in (${note && note.text})`);
+    await axe(page, 'de: the term with a note');
     await ctx.close();
   }
 

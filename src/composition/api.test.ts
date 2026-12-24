@@ -19,7 +19,11 @@ import { RECORDS_COLLECTION } from '../adapters/local/decision-records.ts';
 import { makeEvent, type EventDraft, type LearningEvent } from '../features/study/domain/events/index.ts';
 import type { TokenVerifier } from '../ports/auth.ts';
 import { createApi, otlpHeaders, PERSON_SCOPES } from './api.ts';
-import { drainMs } from './api-node.ts';
+import { drainMs, toRequest } from './api-node.ts';
+import { bodyLimit, bodyLimitsOf, DEFAULT_BODY_LIMITS, readBody } from '../interfaces/body.ts';
+import { MAX_JSON_BYTES } from '../kernel/bytes.ts';
+import { createServer, request as httpRequest } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { learnerLoopBus, type LearnerLoopDevice } from './learner-loop.ts';
 
 const NOW = Date.UTC(2026, 11, 22, 9);
@@ -84,11 +88,18 @@ function loopBus(): OperationBus {
   return bus;
 }
 
-function api(o: { bus?: OperationBus; limit?: number; origins?: string } = {}) {
+/** small body limits, so a test sends a few MiB: a person 1 MiB (the API's tests were written for it), the service 2 MiB */
+const SMALL_BODIES = {
+  NOEMA_MAX_ANONYMOUS_BODY_BYTES: String(1 << 19),
+  NOEMA_MAX_BODY_BYTES: String(1 << 20),
+  NOEMA_MAX_SERVICE_BODY_BYTES: String(2 << 20),
+};
+
+function api(o: { bus?: OperationBus; limit?: number; origins?: string; env?: Record<string, string> } = {}) {
   let n = 0;
   const tracer = memoryTracer(() => NOW);
   const a = createApi(
-    { NOEMA_API_VERSION: '1.2.3', NOEMA_API_ORIGINS: o.origins ?? 'https://app.test' },
+    { NOEMA_API_VERSION: '1.2.3', NOEMA_API_ORIGINS: o.origins ?? 'https://app.test', ...SMALL_BODIES, ...o.env },
     {
       verifier,
       tracer,
@@ -554,6 +565,136 @@ test('byte limits: a body of multi-byte characters is measured in bytes (HTTP an
   assert.equal((await a.fetch(get('/v1/ops/search', { q: pad }))).status, 413);
   const viaMcp = await a.fetch(rpc('tools/call', { name: 'noema_ops_search', arguments: { q: pad } }));
   assert.equal(viaMcp.status, 413);
+});
+
+test('body limits: anonymous 1 MiB, a person 250 MiB, the service 500 MiB by default; the environment changes them', () => {
+  const MiB = 1 << 20;
+  assert.deepEqual(DEFAULT_BODY_LIMITS, { anonymous: MiB, person: 250 * MiB, service: 500 * MiB });
+  const d = bodyLimitsOf({});
+  assert.deepEqual([d.anonymous, d.person, d.service, d.byOperation?.size], [MiB, 250 * MiB, 500 * MiB, 0]);
+  const e = bodyLimitsOf({
+    NOEMA_MAX_BODY_BYTES: '1000',
+    NOEMA_MAX_SERVICE_BODY_BYTES: '99999999999',
+    NOEMA_MAX_ANONYMOUS_BODY_BYTES: '-3',
+    NOEMA_OPERATION_BODY_BYTES: 'pedagogy.import_release=5000, nonsense, x.y=0',
+  });
+  assert.equal(e.person, 1000);
+  assert.equal(e.service, MAX_JSON_BYTES, 'no limit passes what one JSON text can be');
+  assert.equal(e.anonymous, MiB, 'a value that is not a number of bytes keeps the default');
+  assert.deepEqual([...(e.byOperation ?? new Map<string, number>())], [['pedagogy.import_release', 5000]]);
+  const reg = defaultRegistry();
+  const imp = reg.list().find(op => op.name === 'pedagogy.import_release');
+  const quiet = reg.list().find(op => op.name === 'pedagogy.propose_correction');
+  assert.ok(imp && quiet);
+  const svc = { id: 'svc', kind: 'service' as const, scopes: ['pedagogy:import'] };
+  const person = { id: 'me', kind: 'teacher' as const, scopes: ['pedagogy:read'] };
+  assert.equal(bodyLimit(d, null), MiB);
+  assert.equal(bodyLimit(d, person, imp), 250 * MiB, 'a person keeps their own limit, even on a service-only operation');
+  assert.equal(bodyLimit(d, svc, quiet), 500 * MiB);
+  assert.equal(bodyLimit(d, svc, imp), MAX_JSON_BYTES, 'the import’s own limit, for the service holding its scope');
+  assert.equal(bodyLimit(d, { ...svc, scopes: ['ops:read'] }, imp), 500 * MiB, 'not without the scope');
+  assert.equal(bodyLimit(e, svc, imp), 5000, 'the environment replaces the operation’s own');
+  // only service-only operations declare a body of their own
+  for (const op of reg.list()) if (op.capabilities.maxBodyBytes !== undefined) assert.deepEqual(op.audiences, ['service'], op.name);
+});
+
+test('body limits over HTTP and MCP: by caller, and a catalogue release past the service’s (docs/adr/055)', async () => {
+  const MiB = 1 << 20;
+  const { a } = api({ env: { NOEMA_OPERATION_BODY_BYTES: `pedagogy.import_release=${String(3 * MiB)}` } });
+  const as = (token: string | null, path: string, b: unknown): Request =>
+    new Request(`${BASE}${path}`, {
+      method: 'POST',
+      headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), 'content-type': 'application/json' },
+      body: JSON.stringify(b),
+    });
+  const pad = (n: number): string => 'x'.repeat(n);
+  const quiet = '/v1/pedagogy/propose-correction';
+  const imp = '/v1/pedagogy/import-release';
+  assert.equal((await a.fetch(as(null, quiet, { pad: pad(MiB * 0.75) }))).status, 413, 'anonymous: 512 KiB');
+  const person = await a.fetch(as('me', quiet, { on: true, pad: pad(1.5 * MiB) }));
+  assert.equal(person.status, 413, 'a person: 1 MiB here');
+  assert.equal((await body(person))['code'], 'input.invalid', 'the 413 keeps its problem shape');
+  assert.notEqual((await a.fetch(as('svc', quiet, { on: true, pad: pad(1.5 * MiB) }))).status, 413, 'the service: 2 MiB');
+  assert.equal((await a.fetch(as('svc', quiet, { on: true, pad: pad(2.5 * MiB) }))).status, 413);
+  assert.notEqual((await a.fetch(as('svc', imp, { release: { pad: pad(2.5 * MiB) } }))).status, 413, 'the import: its own 3 MiB');
+  assert.notEqual((await a.fetch(as('svc', `${imp}/`, { release: { pad: pad(2.5 * MiB) } }))).status, 413);
+  assert.equal((await a.fetch(as('svc', imp, { release: { pad: pad(3.5 * MiB) } }))).status, 413);
+  assert.equal((await a.fetch(as('me', imp, { release: { pad: pad(1.5 * MiB) } }))).status, 413, 'a person keeps 1 MiB there');
+  // MCP: the same limits, the service's own tool named by Mcp-Name
+  const big = pad(1.5 * MiB);
+  assert.equal((await a.fetch(rpc('tools/call', { name: 'noema_ops_search', arguments: { q: big } }))).status, 413);
+  const svcCall = await a.fetch(rpc('tools/call', { name: 'noema_ops_search', arguments: { q: big } }, { authorization: 'Bearer svc' }));
+  assert.notEqual(svcCall.status, 413);
+});
+
+test('a body is counted as it arrives: chunks without a length, a length over the limit refused before it is read', async () => {
+  const seen = { pulled: 0, cancelled: false };
+  const peek = (): { readonly pulled: number; readonly cancelled: boolean } => ({ ...seen });
+  const chunked = (n: number, size: number): ReadableStream<Uint8Array> =>
+    new ReadableStream<Uint8Array>({
+      pull(c) {
+        if (seen.pulled++ >= n) c.close();
+        else c.enqueue(new Uint8Array(size).fill(0x20));
+      },
+      cancel() {
+        seen.cancelled = true;
+      },
+    });
+  const req = (stream: ReadableStream<Uint8Array>, headers: Record<string, string> = {}): Request =>
+    new Request(`${BASE}/x`, { method: 'POST', headers, body: stream, duplex: 'half' } as RequestInit);
+  assert.equal((await readBody(req(chunked(4, 100)), 1000))?.byteLength, 400);
+  Object.assign(seen, { pulled: 0 });
+  assert.equal(await readBody(req(chunked(100, 100)), 1000), null);
+  assert.ok(peek().cancelled && peek().pulled < 20, 'a body past its limit stops being read');
+  Object.assign(seen, { pulled: 0, cancelled: false });
+  assert.equal(await readBody(req(chunked(100, 100), { 'content-length': '10000' }), 1000), null);
+  assert.ok(peek().cancelled && peek().pulled <= 1, 'a declared length over the limit: refused before it is read');
+});
+
+test('api-node streams a body to the API and drains a refused one, so the 413 reaches the client', async () => {
+  const { a } = api();
+  const server = createServer((req, res) => {
+    const { request, discard } = toRequest(req, 'http://localhost');
+    void a
+      .fetch(request)
+      .then(async r => {
+        res.writeHead(r.status, { 'content-type': r.headers.get('content-type') ?? 'text/plain' });
+        res.end(Buffer.from(await r.arrayBuffer()));
+      })
+      .finally(discard);
+  });
+  await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+  const port = (server.address() as AddressInfo).port;
+  const send = (chunks: number, size: number, token = 'me'): Promise<number> =>
+    new Promise((done, fail) => {
+      const r = httpRequest(
+        {
+          port,
+          host: '127.0.0.1',
+          method: 'POST',
+          path: '/v1/pedagogy/propose-correction',
+          headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        },
+        res => {
+          res.resume();
+          res.on('end', () => {
+            done(res.statusCode ?? 0);
+          });
+        },
+      );
+      r.on('error', fail);
+      r.write('{"on":true,"pad":"');
+      for (let i = 0; i < chunks; i++) r.write('x'.repeat(size));
+      r.end('"}');
+    });
+  try {
+    assert.notEqual(await send(4, 64 * 1024), 413, 'a chunked body under the limit is read whole');
+    assert.equal(await send(40, 64 * 1024), 413, 'a person’s 2.5 MiB: 413, written before the socket closes');
+    assert.equal(await send(1, 10, 'nobody'), 401, 'a body nobody reads is thrown away');
+  } finally {
+    server.closeAllConnections();
+    await new Promise(done => server.close(done));
+  }
 });
 
 test('MCP 2026-07-28: a tool call without Mcp-Name is refused before it runs', async () => {

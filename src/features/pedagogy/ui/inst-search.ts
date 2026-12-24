@@ -4,17 +4,20 @@
  * it as the person types (↑ ↓ choose, Enter opens the one chosen); Enter without a choice, or Show all, lists every match
  * grouped by axis, with how many there are. The terms opened lately on this tab are offered while the box is empty.
  * Filters fold under the box: family, axis, evidence (or none rated) and field of teaching, which narrow both the
- * suggestions and the results; with a filter and no words, the results are every term it lets through. `?q=` starts
- * with words. Data: pedagogy.search_terms, pedagogy.list_axes (the axes and fields of the filters).
+ * suggestions and the results; with a filter and no words, the results are every term it lets through. The words and
+ * the filters of the results shown live in the address (`?q=&family=&axis=&evidence=&field=`, replacing the history
+ * entry), so Back from a term, Forward and a shared link show the same results. Data: pedagogy.search_terms, pedagogy.list_axes (the axes and fields of the filters).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PedagogyListAxesOutput, PedagogySearchTermsInput, PedagogySearchTermsOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
-import { instError, instLoading, InstLoad } from '../../../ui/screens/inst/kit.ts';
+import { instLoading, InstLoad } from '../../../ui/screens/inst/kit.ts';
 import { btn, CatalogScreen, EVIDENCE, FAMILIES } from './inst-base.ts';
 
 type Hit = PedagogySearchTermsOutput['hits'][number];
 type Filters = Pick<PedagogySearchTermsInput, 'family' | 'axis' | 'evidence' | 'field'>;
+/** the filters, as the address names them */
+const FILTER_KEYS = ['family', 'axis', 'evidence', 'field'] as const satisfies readonly (keyof Filters)[];
 
 /** how many suggestions show under the box */
 export const SUGGESTIONS = 6;
@@ -39,22 +42,40 @@ export class CatalogSearch extends CatalogScreen {
   #results: Results = { kind: 'none' };
   #timer: ReturnType<typeof setTimeout> | undefined;
   #run = 0;
-  #started = false;
+  /** the address's query the words and filters were last read from (JSON); null: none read yet */
+  #from: string | null = null;
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     clearTimeout(this.#timer);
   }
 
+  /** an address (the first, Back, Forward, a link): its words and filters, and their results */
   override updated(): void {
     const c = this.ctx;
-    if (!c || this.#started) return;
-    this.#started = true;
-    const q = (c.query['q'] ?? '').trim();
-    if (q) {
-      this.#q = q;
-      void this.#all();
+    if (!c) return;
+    const key = JSON.stringify(c.query);
+    if (key === this.#from) return;
+    const first = this.#from === null;
+    this.#from = key;
+    if (first && key === '{}') return; // a bare address: nothing to read (and what the person typed meanwhile stays)
+    this.#q = (c.query['q'] ?? '').trim().slice(0, 120);
+    const f: Record<string, string> = {};
+    for (const k of FILTER_KEYS) {
+      const v = c.query[k];
+      if (v) f[k] = v;
     }
+    this.#filters = f;
+    if (this.#q || this.#hasFilter) void this.#all();
+    else {
+      this.#results = { kind: 'none' };
+      this.requestUpdate();
+    }
+  }
+
+  /** the words and filters of the results shown, in the address */
+  #keep(): void {
+    this.keepInAddress('catalog.search', { q: this.#q.trim() || undefined, ...this.#filters });
   }
 
   get #hasFilter(): boolean {
@@ -104,6 +125,7 @@ export class CatalogSearch extends CatalogScreen {
     ++this.#run;
     this.#open = false;
     this.#active = -1;
+    this.#keep();
     if (!this.#q.trim() && !this.#hasFilter) {
       this.#results = { kind: 'none' };
       this.requestUpdate();
@@ -164,8 +186,15 @@ export class CatalogSearch extends CatalogScreen {
     if (!this.ctx) return html``;
     return html`<section class="ia-page ia-cat pc-search-page">
       <h1>${this.t('inst.pedagogy.cat.search.title')}</h1>
-      ${this.#box()} ${this.#meta.render(this.i18n, m => this.#filtersFold(m))} ${this.#resultsPart()}
+      ${this.#withNote()}
     </section>`;
+  }
+
+  #withNote(): TemplateResult {
+    const { body, note } = this.withNote(
+      () => html`${this.#box()} ${this.loaded(this.#meta, m => this.#filtersFold(m))} ${this.#resultsPart()}`,
+    );
+    return html`${body}${note}`;
   }
 
   #box(): TemplateResult {
@@ -324,7 +353,7 @@ export class CatalogSearch extends CatalogScreen {
     const r = this.#results;
     if (r.kind === 'none') return html``;
     if (r.kind === 'loading') return instLoading((k, p) => this.t(k, p));
-    if (r.kind === 'error') return instError(this.i18n, r.error, () => void this.#all());
+    if (r.kind === 'error') return this.failed(r.error, () => void this.#all());
     const c = this.ctx;
     const v = r.value;
     const axes = this.#meta.value?.axes ?? [];

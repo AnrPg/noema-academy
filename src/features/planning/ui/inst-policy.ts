@@ -109,6 +109,12 @@ export class TeachPolicy extends PlanScreen {
     return this.#cat?.termName(id, this.i18n.locale()) ?? id;
   }
 
+  /** why the selector left something out, in words (inst.pedagogy.reason.<code>; every REASON_CODES has its words) */
+  #reason(code: string): string {
+    const k = 'inst.pedagogy.reason.' + code;
+    return this.i18n.has(k) ? this.t(k) : code.replace(/_/g, ' ');
+  }
+
   /** a rule in words: its label when the app has one, else its code read as words */
   #rule(code: string): string {
     const k = 'inst.pedagogy.rule.' + code;
@@ -142,7 +148,9 @@ export class TeachPolicy extends PlanScreen {
     return html`<section class="ia-page ia-plan">
       ${
         this.failed
-          ? html`<p class="ia-state ia-error" role="alert">${this.t('inst.plan.notFound')}</p>`
+          ? this.readFailure(this.failed, 'inst.plan.notFound', () => {
+              if (this.#cat) void this.#load(c, this.#cat);
+            })
           : !p || !v
             ? html`<div class="ia-state" role="status">${this.t('inst.state.loading')}</div>`
             : this.#page(c, p, v)
@@ -173,7 +181,7 @@ export class TeachPolicy extends PlanScreen {
             <p class="ia-muted">
               ${this.t('inst.plan.policy.keptLine', {
                 what: r.rule ? this.#rule(r.rule) : r.term ? this.#term(r.term) : '',
-                why: this.i18n.has('inst.pedagogy.reason.' + r.code) ? this.t('inst.pedagogy.reason.' + r.code) : r.code,
+                why: this.#reason(r.code),
               })}
             </p>
           </div>`,
@@ -223,6 +231,17 @@ export class TeachPolicy extends PlanScreen {
       <li>
         ${this.t('inst.plan.policy.levelLine', { level: this.t('inst.pedagogy.level.' + mv.level), n })} ${instTip(k => this.t(k), levels)}
       </li>
+      ${why.rejected
+        .filter(r => r.term === m.term || r.rule === m.rule)
+        .map(
+          r =>
+            html`<li class="lp-why-out" data-code=${r.code}>
+              ${this.t('inst.pedagogy.rejectedLine', {
+                what: r.rule ? this.#rule(r.rule) : r.term ? this.#term(r.term) : '',
+                why: this.#reason(r.code),
+              })}
+            </li>`,
+        )}
     </ul>`;
   }
 

@@ -3,8 +3,8 @@
  * seed picks one of its variants) and offers teaching moves (the seed orders them, so the best is never always first).
  * A move tells what happens next and leads to the next beat. The result scores each of the scenario's criteria from the
  * moves chosen, against the best and the worst move of every beat met: 0 … 10 000. A criterion that no beat met tells
- * apart (every move of them had the same effect on it) was not measured on this path: it shows 10 000 but stays out of
- * the total, so it inflates nothing.
+ * apart (every move of them had the same effect on it) was not measured on this path: it has no score in the result
+ * and stays out of the total, so it inflates nothing.
  * Pure and deterministic: no clock and no random source but the seed; the state is folded from the seed and the actions every time.
  */
 import {

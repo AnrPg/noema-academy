@@ -160,8 +160,8 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/ANSWER_LEAKS.md` | 46,040 | 11,510 | not shipped to agents (repository docs) | 236 | 138 |  |
 | `docs/TOOL_TASKS.md` | 40,916 | 10,229 | not shipped to agents (repository docs) | 300 | 162 |  |
 | `docs/CLAUDE_CONNECTOR.md` | 32,763 | 8,190 | not shipped to agents (repository docs) | 183 | 94 |  |
-| `docs/TECH_DEBT.md` | 25,714 | 6,428 | not shipped to agents (repository docs) | 150 | 96 |  |
-| `docs/API_SERVER.md` | 24,575 | 6,143 | not shipped to agents (repository docs) | 145 | 83 |  |
+| `docs/TECH_DEBT.md` | 27,289 | 6,822 | not shipped to agents (repository docs) | 158 | 103 |  |
+| `docs/API_SERVER.md` | 25,913 | 6,478 | not shipped to agents (repository docs) | 152 | 88 |  |
 | `docs/TUTOR_MODE.md` | 19,226 | 4,806 | not shipped to agents (repository docs) | 133 | 79 |  |
 | `docs/SYNC.md` | 17,935 | 4,483 | not shipped to agents (repository docs) | 128 | 74 |  |
 | `docs/SEARCH.md` | 12,563 | 3,140 | not shipped to agents (repository docs) | 90 | 37 |  |
@@ -169,7 +169,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/RAG.md` | 11,327 | 2,831 | not shipped to agents (repository docs) | 91 | 28 |  |
 | `docs/LESSON_UPDATES.md` | 10,097 | 2,524 | not shipped to agents (repository docs) | 76 | 37 |  |
 | `docs/VAULT.md` | 10,044 | 2,511 | not shipped to agents (repository docs) | 75 | 38 |  |
-| `docs/PEDAGOGY.md` | 8,381 | 2,095 | not shipped to agents (repository docs) | 63 | 36 |  |
+| `docs/PEDAGOGY.md` | 9,935 | 2,483 | not shipped to agents (repository docs) | 71 | 46 |  |
 | `docs/language-packs-status.md` | 8,206 | 2,051 | not shipped to agents (repository docs) | 69 | 21 |  |
 | `docs/CONVERSATIONS.md` | 8,087 | 2,021 | not shipped to agents (repository docs) | 79 | 25 |  |
 | `docs/BOOKMARKS.md` | 7,925 | 1,981 | not shipped to agents (repository docs) | 61 | 29 |  |

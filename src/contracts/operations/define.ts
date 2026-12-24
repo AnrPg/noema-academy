@@ -32,6 +32,8 @@ interface Change extends Common {
   readonly emits: readonly string[];
   readonly idempotent?: boolean;
   readonly expectedRevision?: boolean;
+  /** a service-only command's larger body limit (capabilities.maxBodyBytes, docs/adr/055) */
+  readonly maxBodyBytes?: number;
 }
 
 const area = (name: string): string => name.split('.')[0] ?? name;
@@ -90,6 +92,7 @@ export const command = (c: Change): OperationDescriptor =>
       timeoutMs: c.timeoutMs ?? 5000,
       costClass: c.costClass ?? 'low',
       consistency: 'strong' as const,
+      ...(c.maxBodyBytes !== undefined ? { maxBodyBytes: c.maxBodyBytes } : {}),
     },
     ...(c.expectedRevision ? { concurrency: { expectedRevision: true } } : {}),
   });

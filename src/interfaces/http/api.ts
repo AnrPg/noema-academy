@@ -14,6 +14,7 @@ import { sha256Hex, utf8Length, utf8Text } from '../../kernel/bytes.ts';
 import { NoemaError } from '../../kernel/errors.ts';
 import { toProblem } from '../../kernel/failure.ts';
 import { httpMethod, httpPath, inputInUrl } from '../../contracts/operations/transport.ts';
+import { bodyLimit, DEFAULT_BODY_LIMITS, readBody, type BodyLimits } from '../body.ts';
 import type { OperationDescriptor } from '../../contracts/operations/descriptor.ts';
 import { TOOL_CREDENTIAL_LIM, decodeToolCredential } from '../../contracts/tool-task.ts';
 import { TOOL_CREDENTIAL_OPERATIONS } from '../../contracts/operations/catalog/tools.ts';
@@ -23,8 +24,8 @@ import { correlationOf, IDEMPOTENCY_KEY_PATTERN, invoke, principalOf, served, ty
 export interface HttpOptions {
   /** origins allowed to call from a browser ('*' = any) */
   readonly allowedOrigins: readonly string[];
-  /** default 1 MiB */
-  readonly maxBodyBytes?: number;
+  /** how much a body may carry, by caller (src/interfaces/body.ts; default DEFAULT_BODY_LIMITS) */
+  readonly bodyLimits?: BodyLimits;
   /** readiness: the database and the queue answer */
   readonly ready?: () => Promise<boolean>;
 }
@@ -69,7 +70,7 @@ export function deprecationHeaders(op: OperationDescriptor): Record<string, stri
 }
 
 export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
-  const maxBody = o.maxBodyBytes ?? 1 << 20;
+  const limits = o.bodyLimits ?? DEFAULT_BODY_LIMITS;
   const ops = served(d, 'http');
   const byPath = new Map<string, OperationDescriptor>();
   for (const op of ops.values()) byPath.set(httpPath(op), op);
@@ -96,7 +97,7 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
     });
   };
 
-  const readInput = async (req: Request, op: OperationDescriptor, url: URL): Promise<unknown> => {
+  const readInput = async (req: Request, op: OperationDescriptor, url: URL, maxBody: number): Promise<unknown> => {
     if (inputInUrl(op)) {
       const raw = url.searchParams.get('input');
       if (raw === null) return {};
@@ -104,13 +105,9 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
         throw new NoemaError('input.invalid', 'input too large', { status: 413, params: { path: '/', rule: 'maxBytes' } });
       return JSON.parse(raw) as unknown;
     }
-    const declared = Number(req.headers.get('content-length') ?? '0');
-    if (declared > maxBody)
-      throw new NoemaError('input.invalid', 'body too large', { status: 413, params: { path: '/', rule: 'maxBytes' } });
-    // the limit is in bytes: measured on the raw body, before it is decoded
-    const bytes = new Uint8Array(await req.arrayBuffer());
-    if (bytes.byteLength > maxBody)
-      throw new NoemaError('input.invalid', 'body too large', { status: 413, params: { path: '/', rule: 'maxBytes' } });
+    // the limit is in bytes: counted on the raw body as it arrives, before it is decoded, and kept once
+    const bytes = await readBody(req, maxBody);
+    if (bytes === null) throw new NoemaError('input.invalid', 'body too large', { status: 413, params: { path: '/', rule: 'maxBytes' } });
     const text = utf8Text(bytes);
     if (!text.trim()) return {};
     const type = req.headers.get('content-type') ?? '';
@@ -169,7 +166,8 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
 
       let input: unknown;
       try {
-        input = await readInput(req, op, url);
+        // the caller's limit: a person's, the service's, or a service-only operation's own (src/interfaces/body.ts)
+        input = await readInput(req, op, url, bodyLimit(limits, who.value, op));
       } catch (thrown) {
         const e =
           thrown instanceof NoemaError

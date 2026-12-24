@@ -20,7 +20,7 @@ export class TrainingProfile extends TrainScreen {
     const practise = linkBtn(this.t('inst.tdev.profile.practise'), 'play', c.href('training.practice', {}, { kind: 'diagnosis' }), true);
     return html`<section class="ia-page ia-training it-profile">
       ${this.head(this.t('inst.tdev.profile.title'))}
-      ${this.#data.render(this.i18n, p => {
+      ${this.show(this.#data, p => {
         if (!p.diagnoses) return html`${muted(this.t('inst.tdev.profile.none'))}${row(practise)}`;
         return html`${muted(this.t('inst.tdev.profile.from', { n: p.diagnoses }))}
           <ul class="ia-list">

@@ -62,7 +62,7 @@ export class TrainingPractice extends TrainScreen {
     const kind = kindOf(c.query['kind']);
     return html`<section class="ia-page ia-training it-practice">
       ${this.head(this.t('inst.tdev.practice.title'))} ${this.#kinds(c, kind)}
-      ${this.#data.render(this.i18n, d => {
+      ${this.show(this.#data, d => {
         const list = d.scenarios.filter(s => !kind || s.engine === KINDS[kind]);
         return list.length
           ? html`<ul class="ia-list">

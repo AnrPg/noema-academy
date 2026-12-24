@@ -6,6 +6,9 @@
  * (plan.set_pedagogy per axis: the required axes first, the rest folded; a restricted axis offers only its terms), with
  * what the class picture suggests (pedagogy.suggest_from_class_data: suggestions only, nothing is applied by itself).
  * The step numbers are buttons: any step opens at any time. A myth is never offered; the server refuses one with its reason.
+ * Step 1 never changes the plan by itself (phase-3 review S3-10): picking another template shows what it would add and
+ * take out, and only "Use this template" applies it (plan.apply_template); Next, Back and the step numbers only move,
+ * and leaving step 1 forgets a template picked but not used.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { AXIS_IDS } from '../../../contracts/pedagogy.ts';
@@ -74,6 +77,7 @@ export class TeachPedagogy extends PlanScreen {
   async #load(c: InstContext): Promise<void> {
     const cat = this.#cat;
     if (!cat) return;
+    this.failed = null;
     try {
       const plan = await c.ops.planGetLessonPlan({ tenantId: c.tenant.id, planId: c.params['planId'] ?? '' });
       this.plan = plan;
@@ -137,9 +141,34 @@ export class TeachPedagogy extends PlanScreen {
     return true;
   }
 
-  async #go(to: number): Promise<void> {
-    if (to > 0 && this.step === 0 && !(await this.#apply())) return;
+  /** moves to a step; a template picked on step 1 but not used is forgotten (it changes nothing by itself) */
+  #go(to: number): void {
+    if (this.step === 0 && to !== 0) this.pick = this.plan?.pedagogy?.template ?? '';
     this.step = Math.max(0, Math.min(STEPS.length - 1, to));
+  }
+
+  /** a template other than the plan's is picked on step 1 */
+  get #changing(): boolean {
+    return !!this.plan && this.plan.status === 'draft' && !!this.pick && this.pick !== (this.plan.pedagogy?.template ?? '');
+  }
+
+  /** what using the picked template would do to the plan's terms: added (its locked terms) and taken out */
+  #preview(p: Plan, t: Template): { readonly added: readonly string[]; readonly dropped: readonly string[] } {
+    const added: string[] = [],
+      dropped: string[] = [];
+    for (const r of t.rules) {
+      const had = p.pedagogy?.terms[r.axis] ?? [];
+      if (r.mode === 'locked') {
+        for (const x of r.terms) if (!had.includes(x)) added.push(this.#termName(r.axis, x));
+        for (const x of had) if (!r.terms.includes(x)) dropped.push(this.#termName(r.axis, x));
+      } else for (const x of had) if (!r.terms.includes(x)) dropped.push(this.#termName(r.axis, x));
+    }
+    return { added, dropped };
+  }
+
+  /** "Use this template": applies it, then moves on to what it fixes */
+  async #use(): Promise<void> {
+    if (await this.#apply()) this.step = 1;
   }
 
   async #set(axis: AxisId, terms: readonly string[]): Promise<void> {
@@ -190,7 +219,7 @@ export class TeachPedagogy extends PlanScreen {
     return html`<section class="ia-page ia-plan lp-pedpage">
       ${
         this.failed
-          ? html`<p class="ia-state ia-error" role="alert">${this.t('inst.plan.notFound')}</p>`
+          ? this.readFailure(this.failed, 'inst.plan.notFound', () => void this.#load(c))
           : !p
             ? html`<div class="ia-state" role="status">${this.t('inst.state.loading')}</div>`
             : html`<div class="ia-head">
@@ -207,7 +236,9 @@ export class TeachPedagogy extends PlanScreen {
                           type="button"
                           class="lp-step"
                           aria-current=${this.step === i ? 'step' : nothing}
-                          @click=${() => void this.#go(i)}
+                          @click=${() => {
+                            this.#go(i);
+                          }}
                         >
                           <b>${i + 1}</b><span>${this.t('inst.plan.ped.step.' + s)}</span>
                         </button>
@@ -218,14 +249,32 @@ export class TeachPedagogy extends PlanScreen {
                 <div class="lp-stepbody">${[this.#step1(), this.#step2(p), this.#step3(p)][this.step]}</div>
                 ${this.errOf('template', 'variant')}
                 <div class="ia-actions lp-stepnav">
-                  ${this.step > 0 ? btn(this.t('inst.plan.back'), 'prev', () => void this.#go(this.step - 1)) : nothing}
                   ${
-                    this.step < STEPS.length - 1
-                      ? btn(this.t('inst.plan.next'), 'forward', () => void this.#go(this.step + 1), {
+                    this.step > 0
+                      ? btn(this.t('inst.plan.back'), 'prev', () => {
+                          this.#go(this.step - 1);
+                        })
+                      : nothing
+                  }
+                  ${
+                    this.step === 0 && this.#changing
+                      ? btn(this.t('inst.plan.ped.use'), 'check', () => void this.#use(), {
                           main: true,
-                          cls: 'lp-next',
+                          cls: 'lp-use',
                           disabled: !!this.busy,
                         })
+                      : nothing
+                  }
+                  ${
+                    this.step < STEPS.length - 1
+                      ? btn(
+                          this.t(this.step === 0 && this.#changing ? 'inst.plan.ped.skip' : 'inst.plan.next'),
+                          'forward',
+                          () => {
+                            this.#go(this.step + 1);
+                          },
+                          { main: !(this.step === 0 && this.#changing), cls: 'lp-next', disabled: !!this.busy },
+                        )
                       : html`<a class="ia-btn lp-main lp-done" href=${c.href('teach.plan', { planId: p.id }, { tab: 'check' })}
                           >${icon('check')}<span>${this.t('inst.plan.ped.done')}</span></a
                         >`
@@ -293,7 +342,21 @@ export class TeachPedagogy extends PlanScreen {
             : nothing
         }
       </div>
-      ${!q && rest.length > FIRST ? html`<p class="ia-muted">${this.t('inst.plan.ped.more', { n: rest.length - FIRST })}</p>` : nothing}`;
+      ${!q && rest.length > FIRST ? html`<p class="ia-muted">${this.t('inst.plan.ped.more', { n: rest.length - FIRST })}</p>` : nothing}
+      ${this.#changing && this.plan && this.#template ? this.#previewCard(this.plan, this.#template) : nothing}`;
+  }
+
+  /** before a template is used: what it adds and takes out of the plan's terms */
+  #previewCard(p: Plan, t: Template): TemplateResult {
+    const { added, dropped } = this.#preview(p, t);
+    const name = this.#name(t.name, t.id);
+    return html`<div class="ia-card lp-preview" role="status">
+      <p><b>${this.t(p.pedagogy?.template ? 'inst.plan.ped.useInstead' : 'inst.plan.ped.useAsk', { name })}</b></p>
+      ${added.length ? html`<p>${this.t('inst.plan.ped.willAdd', { terms: added.join(', ') })}</p>` : nothing}
+      ${dropped.length ? html`<p>${this.t('inst.plan.ped.willDrop', { terms: dropped.join(', ') })}</p>` : nothing}
+      ${!added.length && !dropped.length ? html`<p class="ia-muted">${this.t('inst.plan.ped.willKeep')}</p>` : nothing}
+      ${p.pedagogy?.variants.length ? html`<p class="ia-muted">${this.t('inst.plan.ped.willForget')}</p>` : nothing}
+    </div>`;
   }
 
   #step2(p: Plan): TemplateResult {

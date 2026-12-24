@@ -29,7 +29,8 @@ nothing produced by AI reaching a learner.
   views, result and debrief, and that other seeds give other runs.
 - **Scenarios are data** (`src/features/teacher-dev/domain/scenarios.json`, format `noema.tdev-scenarios/1`): a few short
   ones (3–6 minutes) — silence after a question (wait time), a retrieval warm-up, a predict–observe–explain lesson on
-  falling bodies, and two diagnoses — each naming terms of the pedagogy catalogue (`library/pedagogy/1.0.0.json`), with
+  falling bodies, graded help for one stuck learner (scaffolding: the least help first, faded, then checked; phase-3
+  review round 2, S2-R2-05), and two diagnoses — each naming terms of the pedagogy catalogue (`library/pedagogy/1.0.0.json`), with
   every text in en, el, ru, de and fr. `scenarioProblems` checks them (texts in five languages, ids, effects within
   −2 … 2, beats that only move forward, catalogue terms, the misconception libraries by `checkErrorTags`); the domain
   test and the gate run it. A scenario carries a version; a run keeps the version it began with, and a run whose
@@ -114,8 +115,24 @@ nothing produced by AI reaching a learner.
   rehearsal phase by phase with numbered buttons that open any phase at any time and a clock per phase (Start / Pause;
   at the end each phase's minutes planned and spent), the short simulations (choices, then the map) and the
   diagnosis, profile and suggestions screens of docs/adr/063. Every screen shows "Only you".
-- **The rehearsal's clock is the screen's alone**: the minutes a teacher spends in each phase are counted on the device
-  while the screen is open and are not sent or kept anywhere (practice is not recorded); "Run again" starts it over.
+- **The rehearsal's clock is the device's alone**: the minutes a teacher spends in each phase are counted on the device
+  and never sent (practice is not recorded). The run — the step shown, the seconds per phase and since when a running
+  clock runs (wall-clock time) — is kept for the browser tab's session in `sessionStorage`, under the person, the tenant
+  and the rehearsal (`noema-inst:tdev-run:<person>:<tenant>:<rehearsal>`), so a teacher who looks at another screen and
+  comes back finds the phase and the times where they were, a running clock still running (review S3-13). The server
+  keeps no place for it, by choice: a timed run is practice, not evidence. The training home offers a run kept and not
+  finished under Continue; closing the tab forgets it, and "Run again" starts it over.
+- On the map of a run, each branch folds to its move and marks, and its Replay sits on the folded line (review S3-20).
+  A criterion the path never measured has no score (round 2 S2-R2-10): the map draws no bar for it and names it once,
+  "not measured on this path", out of the total. The seed is not shown (a number that means nothing to a teacher);
+  the line says a replay gives the same learners.
+- **Errors and the switch** (review S3-09): a link that names no run or rehearsal of the teacher's (`state.not_found`,
+  or an id refused as `input.invalid`) says so in those words; an outage says the server cannot be reached; every error
+  state has Try again, and so has a command's failure (the same action again, or a fresh read after a
+  `state.stale_revision`). Every training screen reads `org.get_features` with its data: while `tdev` is off — or as
+  soon as an operation answers `switched_off` — it shows one quiet line ("Your institution has switched training off
+  for now", with an ⓘ that nothing is lost) instead of its content or an error. A rehearsal whose plan cannot be read
+  because lesson planning (`plan`) is off says so and still offers its simulations.
 
 ## Consequences
 

@@ -14,40 +14,58 @@ import { streamProxy } from './api-stream.ts';
 import { MIN_SECRET_CHARS } from '../adapters/runner-http/signature.ts';
 import { refuseUpgrade } from '../adapters/websocket/websocket.ts';
 
-const MAX_BODY = 1 << 20;
 /** what all the headers of one request may take (Node's default is 16 KB): a tool check carries the learner's key in
     Noema-Tool-Credential, up to TOOL_CREDENTIAL_LIM.header (14.5 KB with every field at its largest: a delegated Entra
     token and an AWS SSO session token, review U18), beside a Supabase JWT in Authorization and the browser's own headers */
 export const MAX_HEADER_BYTES = 32 * 1024;
 
-/** The web Request of a Node request, or null when its body passes MAX_BODY (answered 413, never dispatched). */
-async function toRequest(req: IncomingMessage, origin: string): Promise<Request | null> {
+/**
+ * The web Request of a Node request, its body streamed, never buffered here: the HTTP API and the MCP endpoint count it as
+ * it arrives and keep it once, against the caller's limit (src/interfaces/body.ts). A body they refuse (413) or never
+ * read (an unknown path, a refused token) is read to its end and thrown away rather than the stream destroyed, which
+ * would close the socket before the answer is written (the ingress caps how much a client can send).
+ */
+export function toRequest(req: IncomingMessage, origin: string): { readonly request: Request; readonly discard: () => void } {
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
   const method = req.method ?? 'GET';
-  let body: Uint8Array<ArrayBuffer> | null = null;
-  if (method !== 'GET' && method !== 'HEAD') {
-    const chunks: Buffer[] = [];
-    let size = 0;
-    for await (const chunk of req) {
-      const b = chunk as Buffer;
-      size += b.length;
-      // a body too large (chunked, or lying about its length) is refused whole: no prefix of it reaches a handler. The
-      // rest is read and thrown away rather than the stream destroyed, which would close the socket before the 413 is
-      // written (the ingress caps how much a client can send)
-      if (size <= MAX_BODY) chunks.push(b);
-    }
-    if (size > MAX_BODY) return null;
-    body = new Uint8Array(Buffer.concat(chunks));
-  }
-  return new Request(new URL(req.url ?? '/', origin), { method, headers, ...(body ? { body } : {}) });
-}
-
-const tooLarge = (): Response =>
-  new Response(
-    JSON.stringify({ type: 'about:blank', title: 'input.invalid', status: 413, code: 'input.invalid', detail: 'body too large' }),
-    { status: 413, headers: { 'content-type': 'application/problem+json', connection: 'close' } },
+  const url = new URL(req.url ?? '/', origin);
+  let open = true;
+  const discard = (): void => {
+    if (!open) return;
+    open = false;
+    req.removeAllListeners('data');
+    req.resume();
+  };
+  if (method === 'GET' || method === 'HEAD') return { request: new Request(url, { method, headers }), discard };
+  const body = new ReadableStream<Uint8Array>(
+    {
+      start(c) {
+        req.on('data', (b: Buffer) => {
+          if (!open) return;
+          c.enqueue(new Uint8Array(b.buffer, b.byteOffset, b.byteLength));
+          if ((c.desiredSize ?? 0) <= 0) req.pause();
+        });
+        req.once('end', () => {
+          if (open) c.close();
+          open = false;
+        });
+        req.once('error', e => {
+          if (open) c.error(e);
+          open = false;
+        });
+        req.pause();
+      },
+      pull() {
+        req.resume();
+      },
+      cancel: discard,
+    },
+    { highWaterMark: 1 },
   );
+  // a streamed body needs duplex 'half' (Fetch); the DOM types do not name it yet
+  return { request: new Request(url, { method, headers, body, duplex: 'half' } as RequestInit), discard };
+}
 
 async function send(res: ServerResponse, r: Response): Promise<void> {
   res.statusCode = r.status;
@@ -69,16 +87,20 @@ export function startApi(env: ApiEnv & { readonly PORT?: string; readonly NOEMA_
   const port = Number(env.PORT ?? '8787');
   const origin = `http://localhost:${String(port)}`;
   const server = createServer({ maxHeaderSize: MAX_HEADER_BYTES }, (req, res) => {
-    toRequest(req, origin)
-      .then(r => (r ? api.fetch(r) : tooLarge()))
+    const { request, discard } = toRequest(req, origin);
+    api
+      .fetch(request)
       .then(r => send(res, r))
       .catch((e: unknown) => {
         api.tracer.log('error', 'noema.api.unhandled', { 'error.type': e instanceof Error ? e.name : 'unknown' });
         if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/problem+json' });
         res.end(JSON.stringify({ type: 'about:blank', title: 'Internal error', status: 500, code: 'internal.unexpected' }));
-      });
+      })
+      .finally(discard);
   });
   server.keepAliveTimeout = 65_000;
+  // a 500 MiB body (the service's limit, docs/adr/029) may take longer than Node's 300 s to arrive
+  server.requestTimeout = 600_000;
   // the terminals of workspaces: the browser's WebSocket joined to the runner's (docs/adr/072 "Phase 4b")
   const terminal = terminalProxy({
     tickets: api.tickets,

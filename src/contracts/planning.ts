@@ -28,6 +28,8 @@ export const MAX_PLAN_TEXT = 4000;
 export const MAX_PLAN_MINUTES = 600;
 export const MAX_PHASES = 20;
 export const MAX_PHASE_ITEMS = 60;
+/** an exercise's name in a plan (its title or the start of its question, as the plan gives it) */
+export const MAX_ITEM_TITLE = 200;
 export const MAX_PLAN_OUTCOMES = 50;
 export const MAX_TERMS_PER_AXIS = 12;
 export const MAX_VARIANTS = 20;
@@ -106,6 +108,8 @@ export interface DimValues {
 export interface PlanItem {
   readonly subject: string;
   readonly item: string;
+  /** the exercise's name as the plan gives it (the packs live on the devices: the server knows ids only) */
+  readonly title?: string;
   readonly dims: readonly DimValues[];
 }
 

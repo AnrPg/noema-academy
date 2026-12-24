@@ -6,6 +6,9 @@
 let ENC: TextEncoder | null = null;
 let DEC: TextDecoder | null = null;
 
+/** V8's longest string (String::kMaxLength on 64 bits): a body of more bytes cannot be decoded into one JSON text */
+export const MAX_JSON_BYTES = 536_870_888;
+
 /** the UTF-8 bytes of a text */
 export const utf8Bytes = (text: string): Uint8Array => (ENC ??= new TextEncoder()).encode(text);
 /** the length of a text in UTF-8 bytes */

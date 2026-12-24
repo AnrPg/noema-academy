@@ -174,3 +174,16 @@ test('who trains: an active owner, admin or teacher; the switch off refuses', ()
   assert.equal(mayTrain('t', { ...tenant, status: 'suspended' }, m(['teacher']), true, false), null);
   assert.equal(mayTrain('x', tenant, m(['teacher']), true, false), 'not_member');
 });
+
+test('“learners need help” sends the teacher to a scenario that trains scaffolding (round 2 S2-R2-05)', () => {
+  const out = trainingSuggestions(
+    [{ stuck: 0, commonWrong: 0, reteach: 0, needHelp: 1 }],
+    progressOf([], SCENARIOS),
+    diagnosticProfileOf([]),
+    SCENARIOS,
+  );
+  const help = out.find(s => s.code === 'learners_need_help');
+  assert.ok(help && help.scenarios.length > 0);
+  for (const id of help.scenarios) assert.ok(SCENARIOS.find(s => s.id === id)?.terms.includes('scaffolding'), id);
+  assert.deepEqual(help.scenarios, ['graded-help']);
+});

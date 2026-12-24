@@ -2,15 +2,30 @@
  * #/inst/teaching/plans/:planId/draft — reviewing Claude's draft of a lesson plan (docs/adr/061; phase 3 choice B "Your
  * plan beside the draft"): part by part (title, minutes, each phase, the outcomes, each axis of the pedagogy) what you
  * have — your plan of the same class, or another you pick — beside what Claude proposes, with Take or Keep mine per part.
+ * A part where Claude proposes nothing keeps yours and asks nothing; where you have nothing, the choice is "Add Claude's"
+ * or "Leave out"; "Take all" and "Keep all mine" decide every part at once (phase-3 review S3-07).
  * Save (once every part is decided) writes the result into the draft (plan.update_lesson_plan, plan.set_pedagogy), which
- * keeps its mark; nothing reaches the learners until a person publishes it (the plan's page: "Approve and publish").
+ * keeps its mark; nothing reaches the learners until a person publishes it (the plan's page: "Approve and publish", which
+ * opens only once the review was saved here, or found nothing to decide: S3-01).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PlanGetDraftOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { personName } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { btn, CatalogWords, kindOf, phasesInput, planTerms, PlanScreen, type AxisId, type Phase, type Plan } from './inst-plan-kit.ts';
+import {
+  btn,
+  CatalogWords,
+  ExerciseNames,
+  kindOf,
+  markDraftReviewed,
+  phasesInput,
+  planTerms,
+  PlanScreen,
+  type AxisId,
+  type Phase,
+  type Plan,
+} from './inst-plan-kit.ts';
 
 type Draft = PlanGetDraftOutput;
 type Choice = 'take' | 'mine';
@@ -66,8 +81,11 @@ export class TeachDraft extends PlanScreen {
     void this.#load(c);
   }
 
+  #names = new ExerciseNames();
+
   async #load(c: InstContext): Promise<void> {
     const tenantId = c.tenant.id;
+    this.failed = null;
     try {
       const [draft, plans, outcomes] = await Promise.all([
         c.ops.planGetDraft({ tenantId, planId: c.params['planId'] ?? '' }),
@@ -84,6 +102,7 @@ export class TeachDraft extends PlanScreen {
         .filter(p => p.classId === draft.plan.classId)
         .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
       this.base = (same.find(p => draft.plan.reteachId && p.reteachId === draft.plan.reteachId) ?? same[0])?.id ?? '';
+      this.#names = new ExerciseNames().add([draft.plan, ...plans]);
       this.draft = draft;
       await c.people.load([draft.review.approvedBy]);
       const cat = this.#cat;
@@ -103,8 +122,12 @@ export class TeachDraft extends PlanScreen {
 
   #phase(ph: Phase | undefined): string {
     if (!ph) return NONE;
-    const n = ph.items?.length ?? 0;
-    return [`${ph.title} · ${this.t('inst.plan.minutes', { n: ph.minutes })}`, ph.text ?? '', n ? this.t('inst.plan.items', { n }) : '']
+    const items = (ph.items ?? []).map(x => this.#names.name(x));
+    return [
+      `${ph.title} · ${this.t('inst.plan.minutes', { n: ph.minutes })}`,
+      ph.text ?? '',
+      items.length ? `${this.t('inst.plan.items', { n: items.length })}: ${items.join(', ')}` : '',
+    ]
       .filter(Boolean)
       .join(' — ');
   }
@@ -136,21 +159,22 @@ export class TeachDraft extends PlanScreen {
     parts.push({ id: 'outcomes', label: this.t('inst.plan.tab.outcomes'), yours: outs(m), proposed: outs(d) });
     const axes = [...new Set([...planTerms(d), ...(m ? planTerms(m) : [])].map(t => t.axis))];
     for (const a of axes) parts.push({ id: 'axis:' + a, label: cat?.axisName(a, loc) ?? a, yours: terms(m, a), proposed: terms(d, a) });
-    // a part where both say the same needs no decision
-    return parts.filter(p => p.yours !== p.proposed);
+    // a part where both say the same needs no decision, nor one where Claude proposes nothing (yours stays: S3-07)
+    return parts.filter(p => p.yours !== p.proposed && p.proposed !== NONE);
   }
 
   async #save(d: Plan, parts: readonly Part[]): Promise<void> {
     const c = this.ctx;
     if (!c) return;
     const m = this.#mine;
-    const keep = (id: string): boolean => this.choices.get(id) === 'mine';
+    // a part not asked (Claude proposes nothing there) keeps yours
+    const asked = new Set(parts.map(p => p.id));
+    const keep = (id: string): boolean => this.choices.get(id) === 'mine' || !asked.has(id);
     const phases: Phase[] = [];
     const n = Math.max(d.phases.length, m?.phases.length ?? 0);
     for (let i = 0; i < n; i++) {
       const id = 'phase:' + String(i);
-      const has = parts.some(p => p.id === id);
-      const ph = has && keep(id) ? m?.phases[i] : d.phases[i];
+      const ph = keep(id) && m?.phases[i] ? m.phases[i] : d.phases[i];
       if (ph) phases.push(ph);
     }
     const input = {
@@ -164,19 +188,32 @@ export class TeachDraft extends PlanScreen {
     };
     let plan = await this.command('save', input, key => c.ops.planUpdateLessonPlan(input, { idempotencyKey: key }));
     if (!plan) return;
-    for (const p of parts) {
-      if (!p.id.startsWith('axis:') || !keep(p.id)) continue;
-      const axis = p.id.slice(5) as AxisId;
+    // the axes where yours stays: those you kept, and those where Claude proposes nothing while you have terms
+    const axes = new Set([...parts.map(p => p.id), ...(m ? planTerms(m).map(t => 'axis:' + t.axis) : [])]);
+    for (const id of axes) {
+      if (!id.startsWith('axis:') || !keep(id) || !m) continue;
+      const axis = id.slice(5) as AxisId;
       const cur: Plan = plan;
-      const sp = { tenantId: c.tenant.id, planId: cur.id, revision: cur.revision, axis, terms: [...(m?.pedagogy?.terms[axis] ?? [])] };
+      const mine: readonly string[] = m.pedagogy?.terms[axis] ?? [];
+      const now: readonly string[] = cur.pedagogy?.terms[axis] ?? [];
+      if (mine.length === now.length && mine.every(t => now.includes(t))) continue;
+      const sp = { tenantId: c.tenant.id, planId: cur.id, revision: cur.revision, axis, terms: [...mine] };
       const next: Plan | null = await this.command('save', sp, key => c.ops.planSetPedagogy(sp, { idempotencyKey: key }));
       if (!next) break;
       plan = next;
     }
     this.draft = this.draft ? { ...this.draft, plan } : null;
-    this.choices = new Map();
+    // what was taken stays taken: those parts still differ from your plan, and are decided
+    this.choices = new Map([...this.choices].filter(([, v]) => v === 'take'));
     this.saved = true;
+    markDraftReviewed(c, d.id);
     c.toast(this.t('inst.plan.ai.saved'));
+  }
+
+  /** every part at once: all Claude's, or all yours */
+  #all(parts: readonly Part[], v: Choice): void {
+    this.choices = new Map(parts.map(p => [p.id, v]));
+    this.saved = false;
   }
 
   override render(): TemplateResult {
@@ -186,7 +223,7 @@ export class TeachDraft extends PlanScreen {
     return html`<section class="ia-page ia-plan">
       ${
         this.failed
-          ? html`<p class="ia-state ia-error" role="alert">${this.t('inst.plan.ai.none')}</p>`
+          ? this.readFailure(this.failed, 'inst.plan.ai.none', () => void this.#load(c))
           : !d
             ? html`<div class="ia-state" role="status">${this.t('inst.state.loading')}</div>`
             : this.#page(c, d)
@@ -199,6 +236,8 @@ export class TeachDraft extends PlanScreen {
     const parts = this.#parts(p, this.#mine);
     const decided = parts.every(x => this.choices.has(x.id));
     const done = d.review.status === 'approved' || kindOf(p) !== 'ai';
+    // nothing to decide: the review is done by reading it
+    if (!done && !parts.length) markDraftReviewed(c, p.id);
     return html`<div class="ia-head">
         <h1>${this.t('inst.plan.ai.title')}</h1>
         <span class="ia-pill lp-ai">${icon('spark')}${this.t('inst.plan.status.ai')}</span>
@@ -229,6 +268,28 @@ export class TeachDraft extends PlanScreen {
           ${this.plans.map(x => html`<option value=${x.id} ?selected=${x.id === this.base}>${x.title}</option>`)}
         </select></label
       >
+      ${
+        done || !parts.length
+          ? nothing
+          : html`<div class="ia-actions lp-allparts" role="group" aria-label=${this.t('inst.plan.ai.allParts')}>
+              ${btn(
+                this.t('inst.plan.ai.takeAll'),
+                'check',
+                () => {
+                  this.#all(parts, 'take');
+                },
+                { cls: 'lp-sm lp-takeall' },
+              )}
+              ${btn(
+                this.t('inst.plan.ai.keepAll'),
+                'close',
+                () => {
+                  this.#all(parts, 'mine');
+                },
+                { cls: 'lp-sm lp-keepall' },
+              )}
+            </div>`
+      }
       <ul class="ia-list lp-parts">
         ${parts.map(x => this.#part(x, done))}
       </ul>
@@ -240,7 +301,7 @@ export class TeachDraft extends PlanScreen {
             : btn(this.t('inst.plan.save'), 'check', () => void this.#save(p, parts), {
                 main: true,
                 cls: 'lp-savedraft',
-                disabled: !decided || !!this.busy,
+                disabled: !decided || this.saved || !!this.busy,
               })
         }
         <a
@@ -256,11 +317,12 @@ export class TeachDraft extends PlanScreen {
     const ch = this.choices.get(x.id);
     const set = (v: Choice): void => {
       this.choices = new Map(this.choices).set(x.id, v);
+      this.saved = false;
     };
     return html`<li class="ia-card lp-part" data-part=${x.id}>
       <span class="lp-split"
-        ><b>${x.label}</b
-        ><span class="ia-pill ${ch === 'take' ? 'lp-ok' : ch === 'mine' ? '' : 'lp-warn'}"
+        ><h2>${x.label}</h2>
+        <span class="ia-pill ${ch === 'take' ? 'lp-ok' : ch === 'mine' ? '' : 'lp-warn'}"
           >${this.t(ch === 'take' ? 'inst.plan.ai.taken' : ch === 'mine' ? 'inst.plan.ai.kept' : 'inst.plan.ai.waits')}</span
         ></span
       >
@@ -286,7 +348,7 @@ export class TeachDraft extends PlanScreen {
                   set('take');
                 }}
               >
-                ${icon('check')}<span>${this.t('inst.plan.ai.take')}</span>
+                ${icon('check')}<span>${this.t(x.yours === NONE ? 'inst.plan.ai.add' : 'inst.plan.ai.take')}</span>
               </button>
               <button
                 type="button"

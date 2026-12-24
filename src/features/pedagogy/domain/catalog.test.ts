@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { sampleRelease } from '../../../ports/contract/pedagogy.contract.ts';
 import type { PedagogyRelease } from '../../../contracts/pedagogy.ts';
-import { canonicalJson, compareVersions, firstLine, indexRelease, itemSchema, releaseHash, releaseProblems, searchKey } from './catalog.ts';
+import { canonicalJson, compareVersions, indexRelease, itemSchema, releaseHash, releaseProblems, searchKey } from './catalog.ts';
 import { releaseWarnings } from './release-warnings.ts';
 import { UNRATED } from '../../../contracts/pedagogy.ts';
 
@@ -63,7 +63,7 @@ test('versions order by number, not by text', () => {
   assert.equal(compareVersions('0.9.9', '1.0.0'), -1);
 });
 
-test('a release’s warnings name what its readers lack: a language of a name, an English summary (review S2-06)', () => {
+test('a release’s warnings name what its readers lack: a language of a name or of a summary (review S2-06, round 2 S2-R2-03)', () => {
   const r = rich();
   const w = releaseWarnings(r);
   assert.deepEqual(releaseProblems(r), []);
@@ -74,12 +74,18 @@ test('a release’s warnings name what its readers lack: a language of a name, a
     fields: r.fields.map(f => ({ ...f, name: full(f.name) })),
     axes: r.axes.map(a => ({ ...a, name: full(a.name), question: full(a.question) })),
     templates: r.templates.map(t => ({ ...t, name: full(t.name) })),
-    terms: r.terms.map(t => ({ ...t, name: full(t.name), summary: { en: 'x' } })),
+    terms: r.terms.map(t => ({ ...t, name: full(t.name), summary: full({ en: 'x' }) })),
     dimensions: r.dimensions.map(d => ({ ...d, name: full(d.name), values: d.values.map(v => ({ ...v, name: full(v.name) })) })),
   };
   assert.deepEqual(releaseWarnings(done), []);
   const noEn = { ...done, terms: done.terms.map((t, i) => (i === 0 ? { ...t, summary: { el: 'Ιδέα' } } : t)) };
   assert.deepEqual(releaseWarnings(noEn), ['1 term(s) have no English summary']);
+  const enOnly = { ...done, terms: done.terms.map((t, i) => (i === 0 ? { ...t, summary: { en: 'x', el: 'χ' } } : t)) };
+  assert.deepEqual(releaseWarnings(enOnly), [
+    '1 term(s) have no ru summary',
+    '1 term(s) have no de summary',
+    '1 term(s) have no fr summary',
+  ]);
 });
 
 test('a sound release has no problem; the 20 axes, the sub-axis and every reference are checked', () => {
@@ -176,13 +182,6 @@ test('search by filters alone: family, evidence (or none rated), in the axes’ 
   );
   assert.equal(i.search(undefined, { limit: 1 }).hits.length, 1);
   assert.equal(i.search(undefined, { limit: 1 }).total, r.terms.length);
-});
-
-test('a term’s line: its first sentence, cut at a word', () => {
-  assert.equal(firstLine('One thing. Another thing.'), 'One thing.');
-  assert.equal(firstLine('  No   stop at all  '), 'No stop at all');
-  const long = firstLine('word '.repeat(80), 40);
-  assert.ok(long.length <= 40 && long.endsWith('…'), long);
 });
 
 test('the item schema comes from the chosen terms: required if any requires, values both allow, every coverage rule', () => {
