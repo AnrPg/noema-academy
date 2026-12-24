@@ -296,7 +296,9 @@ async function desktop(browser, base) {
   t = await text(p, '.tt-live');
   ok(/0 of 3 checks pass/.test(t) || /Does not hold/.test(t), 'an empty account: the conditions do not hold');
   ok(!/The user alice exists/.test(t), 'the watched step’s check is not in the list');
-  ok(/found/.test(t) && /want/.test(t), 'each condition says found · want');
+  ok(/found/.test(t), 'each condition says what was found');
+  const wants = await p.evaluate(() => [...document.querySelectorAll('.tt-live li.bad')].map(li => !!li.querySelector('.want')));
+  ok(wants.includes(true) && wants.includes(false), 'what a condition wants shows only after a hint of its step (the bucket’s, not the others’) — ' + JSON.stringify(wants));
   const live = await p.evaluate(() => [...document.querySelectorAll('.tt-fs [aria-live]')].map(e => e.className + '|' + e.getAttribute('aria-live')));
   ok(live.length === 1 && /tt-announce\|polite/.test(live[0]), 'one aria-live region in the task (T8) — ' + live.join(', '));
   await p.waitForFunction(() => /Score/.test(document.querySelector('.tt-announce')?.textContent || ''), null, { timeout: 3000 }).catch(() => {});

@@ -103,6 +103,9 @@ export interface ResultView {
   readonly manage?: () => void;
   /** the id of the verdict's heading (the runtime moves the focus there after a check) */
   readonly headingId?: string;
+  /** whether a failed condition may show what the task wants: only once a hint of a step that closes it was taken (the owner's
+      pick, 2026-12-24: the hint's ×0.85 keeps its meaning); without it, every condition shows it */
+  readonly wantShown?: (checkId: string) => boolean;
 }
 
 /** the result of one check */
@@ -162,7 +165,7 @@ export function resultList(
             { class: 'o' },
             gap || found === null ? null : [t('engine.act.tool.foundLabel'), ' '],
             found === null ? null : h('span', { class: gap ? 'why' : 'mono' }, found),
-            r.ok || gap
+            r.ok || gap || (v.wantShown && !v.wantShown(r.id))
               ? null
               : [found === null ? '' : ' · ', t('engine.act.tool.wantLabel'), ' ', h('span', { class: 'mono want' }, wantOf(t, a))],
             ' ',

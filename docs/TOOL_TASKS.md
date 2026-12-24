@@ -429,3 +429,5 @@ Settings, unlink; screenshots at 320 px and on a desktop).
 - **Where the linked tools are.** The page is **Settings › Accounts** (`#/me/tools`, docs/UI_MAP.md), the owner's pick of an
   own item; the sentences above that say "Settings › Data and sync › Linked tools" name where it was before. Its code is in
   build/tools.js, loaded by build/runtimes.js.
+
+**What a failed condition wants (owner's pick, 2026-12-24):** a failed condition shows what was found, and what the task wants only once the learner has taken a hint of a step that closes it, so a hint's ×0.85 keeps its meaning.

@@ -736,6 +736,8 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
             where: whereWords(),
             hintsUsed: Object.values(st.hints).reduce((a, b) => a + b, 0),
             attempts: st.attempts,
+            // what a failed condition wants shows only after a hint of a step that closes it (the owner's pick, 2026-12-24)
+            wantShown: id => task.steps.some(s => s.checks.includes(id) && (st.hints[s.id] ?? 0) > 0),
             ...(st.last.partial ? { partial: st.last.partial } : {}),
             ...(manageTools
               ? {
