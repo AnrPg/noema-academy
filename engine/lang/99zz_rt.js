@@ -19,8 +19,16 @@ window.NoemaLangUI.rt = Object.freeze({
   // 14_screens.js
   scopeLangs, langAspects, langTools, KNOWN_STATES, courseLang, planFor, COURSE_PORT, screenHash, screenFailed, screenHost,
   screenEl, screenPart,
+  // 30_vocab.js (kept for 99z_frame.js)
+  studySheet,
   // 50_session.js
   nodePlan, runSession, addProfiles,
+  // 75_vocab2.js (kept for 50_session.js)
+  DEEP_LABEL,
+  // 80_poly.js (until its port)
+  polyWordExtras,
+  // 90_script.js (until its port)
+  needTranslit, marksSettings, scriptInput,
   // 99_qa.js (until its port)
   qaPartsDistractors,
 });

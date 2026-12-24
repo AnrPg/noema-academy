@@ -74,7 +74,7 @@ function fake(): { rt: LegacyLangRuntime; reviews: string[]; saved: () => number
     gloss: (_c: string, id: string) => (id === 'w2' ? 'apple' : id),
     shuffle: <T>(a: readonly T[]) => [...a],
     LT: (k: string, p?: Record<string, unknown>) => k + (p ? JSON.stringify(p) : ''),
-  } satisfies LegacyLangRuntime;
+  } as unknown as LegacyLangRuntime; // a fake of the members drills.ts reads (each group augments the runtime with its own)
   return { rt, reviews, saved: () => saves, went };
 }
 

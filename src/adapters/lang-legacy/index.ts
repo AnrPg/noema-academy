@@ -9,6 +9,7 @@ import type { CoursePort } from '../../ports/lang-screens/course.ts';
 import type { LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
 import { legacyDrills } from './drills.ts';
 import { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
+import { legacyWords } from './words.ts';
 
 export { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
 
@@ -25,7 +26,7 @@ export function legacyLangPorts(rt: LegacyLangRuntime): LangScreenPorts {
     },
     ...legacyDrills(rt),
   });
-  const ports: LangScreenPorts = Object.freeze({ course });
+  const ports: LangScreenPorts = Object.freeze({ course, words: Object.freeze(legacyWords(rt)) });
   made.set(rt, ports);
   return ports;
 }

@@ -289,36 +289,6 @@ export interface PartsDrill {
   readonly items: readonly PartsItem[];
 }
 
-/** The peculiarities of a language (D18). Texts with foreign runs come as the course draws them (their words link). */
-export interface PeculiarPage {
-  readonly lang: CourseLang;
-  readonly rail: RailModel | null;
-  /** the course has a catalogue of phenomena */
-  readonly catalogue: boolean;
-  readonly nNew: number;
-  readonly nFam: number;
-  /** the learner's languages the familiar ones come from, as a list */
-  readonly from: string;
-  readonly filter: 'all' | 'new' | 'familiar';
-  readonly areas: readonly {
-    readonly area: string;
-    readonly label: string;
-    readonly n: string;
-    readonly items: readonly {
-      readonly id: string;
-      readonly title: string;
-      readonly lacks: boolean;
-      readonly isNew: boolean;
-      /** the learner's languages it is familiar from, as a list ('' : not familiar) */
-      readonly familiarFrom: string;
-      readonly what: readonly Node[];
-      readonly examples: readonly { readonly text: readonly Node[]; readonly translit: string; readonly note: string }[];
-      readonly notes: readonly Node[];
-      readonly when: string;
-    }[];
-  }[];
-}
-
 /** A lesson's page below its head; the course's own parts (grammar cards, the overview, word tiles) come as nodes. */
 export interface LessonPage {
   readonly lang: CourseLang;
@@ -353,25 +323,10 @@ export interface RunResult {
   }[];
 }
 
-/** A meaning in one language of the course: its words, the parameters of the first, an example. */
-export interface CompareRow {
-  readonly code: string;
-  readonly flag: string;
-  readonly label: string;
-  /** the language has no word for it: what it uses instead (null: it has words) */
-  readonly absent: string | null;
-  readonly words: readonly { readonly lemma: string; readonly lex: string }[];
-  /** the first word's parameters, as the course draws them */
-  readonly params: Node | string;
-  readonly example: { readonly text: string; readonly tr: string } | null;
-}
-
 export interface CoursePort extends WordPort {
   /** the view's actions for the frame's ⋮ (main's calm style: one primary action on the page, the rest there); a view
       calls it when it draws, and they last until the next view */
   menu(acts: readonly ViewAct[]): void;
-  /** a meaning in every language studied */
-  compare(concept: string): readonly CompareRow[];
   /** "In other languages" under a word (null: one language only) */
   others(concept: string): { readonly open: boolean; readonly bridges: Node | null; readonly fullHref: string } | null;
   setOthersOpen(open: boolean): void;
@@ -379,9 +334,6 @@ export interface CoursePort extends WordPort {
   lessonPage(node: string): LessonPage | null;
   /** ✕ stops a running lesson: back to its page */
   stopRun(node: string): void;
-  /** the peculiarities of a language (null: not a language of the course) */
-  peculiar(code: string): PeculiarPage | null;
-  setPeculiarFilter(f: 'all' | 'new' | 'familiar'): void;
   /** back where the learner came from (else the course's home) */
   back(): void;
   /** the course is drawn inside the app's frame (its ← and crumbs are the frame's) */

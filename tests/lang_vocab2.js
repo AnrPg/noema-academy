@@ -217,8 +217,10 @@ if (fs.existsSync(path.join(PILOT, 'course.json'))) {
 
   // ---------- the word card → 🏋️ practise this word ----------
   await open('#/w/de/' + encodeURIComponent(wid));
-  ok(await page.locator('.lx-card .lx-deepbtn').count() === 1, 'the word card has “🏋️ Practise this word”');
-  await page.click('.lx-card .lx-deepbtn'); await page.waitForSelector('.lx-stage .lx-deep', { timeout: 30000 });
+  // P2: the word's page draws the frame's look: “Practise this word” is an action of the frame's ⋮ (FR.viewActs), not a button on the card
+  await page.waitForFunction(() => (NoemaLangUI.FR.viewActs || []).some(a => /Practise this word/.test(a.label)), null, { timeout: 30000 }).catch(() => { });
+  ok(await page.evaluate(() => (NoemaLangUI.FR.viewActs || []).filter(a => /Practise this word/.test(a.label)).length) === 1 && await page.locator('.lx-card .lx-deepbtn').count() === 0, 'the word’s page offers “🏋️ Practise this word” in the ⋮');
+  await page.evaluate(() => NoemaLangUI.FR.viewActs.find(a => /Practise this word/.test(a.label)).run()); await page.waitForSelector('.lx-stage .lx-deep', { timeout: 30000 });
   ok(/#\/deep\/de\//.test(await page.evaluate(() => location.hash)), 'it opens #/deep/de/<word>');
   const types = await page.$$eval('.lx-deeptypes [data-type]', b => b.map(x => x.dataset.type));
   ok(types.length >= 4, 'the types its data allows: ' + types.join(', '));
