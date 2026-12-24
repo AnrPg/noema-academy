@@ -139,7 +139,8 @@ export class LanguageProgress {
     const keys = kv.keys(pre + 's:lang:');
     if (!keys.ok) return keys;
     const byCourse = new Map<string, Array<readonly [string, unknown]>>();
-    const unknown: string[] = [];
+    const unknown: string[] = [],
+      unreadable: string[] = [];
     for (const full of keys.value) {
       const s = splitKey(full.slice(pre.length));
       if (!s) {
@@ -147,7 +148,11 @@ export class LanguageProgress {
         continue;
       }
       const t = kv.get(full);
-      if (!t.ok || t.value === null) continue;
+      if (!t.ok) {
+        unreadable.push(full.slice(pre.length)); // it stays in the KV: a later run moves it
+        continue;
+      }
+      if (t.value === null) continue; // deleted since the keys were listed
       let value: unknown;
       try {
         value = JSON.parse(t.value) as unknown;
@@ -174,6 +179,14 @@ export class LanguageProgress {
       drafts.push(...p.drafts);
       unknown.push(...p.unknown.map(k => `s:lang:${course}:${k}`), ...p.skipped.map(k => `s:lang:${course}:${k}`));
     }
+    if (unreadable.length)
+      this.#d.errors.report(
+        new NoemaError('storage.failed', 'language records that could not be read: ' + unreadable.slice(0, 10).join(', ')),
+        {
+          where: 'languages.migrate.read',
+          severity: 'warning',
+        },
+      );
     if (unknown.length)
       this.#d.errors.report(new NoemaError('storage.corrupt', 'language records left in the KV only: ' + unknown.slice(0, 10).join(', ')), {
         where: 'languages.migrate',

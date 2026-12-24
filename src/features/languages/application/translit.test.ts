@@ -70,3 +70,34 @@ describe('translit service: the vowel marks', () => {
     assert.equal(svc.plain(C, {}, 'he', 'שָׁלוֹם'), 'שָׁלוֹם');
   });
 });
+
+describe('needs: only "unknown language" means no stage (P1-R1-07)', () => {
+  const C = miniCourse(),
+    L = miniLearner(C);
+  test('a language the course does not have: false; any other failure is not hidden', () => {
+    const unknownLang = translitService({
+      core: () => ({
+        ...LANG,
+        needsTranslit: () => {
+          throw new TypeError('unknown language xx');
+        },
+      }),
+    });
+    assert.equal(unknownLang.needs(C, L, 'xx'), false);
+    const broken = translitService({
+      core: () => ({
+        ...LANG,
+        needsTranslit: () => {
+          throw new Error('a bug');
+        },
+      }),
+    });
+    assert.throws(() => broken.needs(C, L, 'he'), /a bug/);
+    const notLoaded = translitService({
+      core: () => {
+        throw new Error('the language runtime is not loaded (NoemaLang)');
+      },
+    });
+    assert.throws(() => notLoaded.needs(C, L, 'he'), /not loaded/);
+  });
+});

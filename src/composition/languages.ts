@@ -66,6 +66,7 @@ export function pageCourses(r: Resolver, g: LangGlobals = globalThis as LangGlob
     kv,
     clock: r.get(CLOCK),
     progress: () => (r.has(LANG_PROGRESS) ? r.get(LANG_PROGRESS) : null),
+    errors: r.get(ERRORS),
     library: () => g.NOEMA_REGISTRY?.languages ?? [],
     putSettings: (acc, patch) => {
       if (g.NoemaThemes?.putSettings) {

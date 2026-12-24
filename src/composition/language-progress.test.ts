@@ -13,6 +13,7 @@ import { NoemaError } from '../kernel/errors.ts';
 import { err } from '../kernel/result.ts';
 import type { I18n } from '../ports/i18n.ts';
 import type { Notifier } from '../ports/notifier.ts';
+import type { KeyValueStore } from '../ports/storage.ts';
 import { LearningLog } from '../features/study/application/learning-log.ts';
 import { deviceClock } from '../features/sync/application/device.ts';
 
@@ -243,4 +244,18 @@ test('a settings record imported late never rolls back what the learner set on t
   value(A.kv.set('noema1:anr:meta:base', JSON.stringify({ 's:lang:poly:settings': new Date(T0 + 150_000).toISOString() })));
   value(await A.progress.migrate('anr'));
   assert.deepEqual(A.progress.records('poly')['settings'], newer);
+});
+
+test('a KV record that cannot be read is reported and stays for a later run (P1-R1-07)', async () => {
+  const A = device('dA');
+  for (const [k, v] of Object.entries(RECORDS)) value(A.kv.set(`noema1:anr:s:lang:poly:${k}`, JSON.stringify(v)));
+  value(await A.log.open('anr'));
+  const bad = 'noema1:anr:s:lang:poly:lang:de:fn:fn.case';
+  const kv: KeyValueStore = { ...A.kv, get: k => (k === bad ? err(new NoemaError('storage.failed', 'read')) : A.kv.get(k)) };
+  const P = new LanguageProgress({ log: A.log, kv, errors: A.errors });
+  assert.equal(value(await P.open('anr')).migrated, Object.keys(RECORDS).length - 1);
+  assert.ok(A.errors.journal().some(e => e.where === 'languages.migrate.read' && e.message.includes('lang:de:fn:fn.case')));
+  assert.equal(P.records('poly')['lang:de:fn:fn.case'], undefined);
+  const again = new LanguageProgress({ log: A.log, kv: A.kv, errors: A.errors });
+  assert.equal(value(await again.open('anr')).migrated, 1, 'readable again: moved then');
 });
