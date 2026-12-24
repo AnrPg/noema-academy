@@ -108,6 +108,7 @@ export function popMenu(
               onclick: (e: Event) => {
                 e.stopPropagation();
                 closePops();
+                anchor.focus({ preventScroll: true }); // a dialog the item opens gives focus back to the ⋮ button, not to the removed item
                 if (it.href) kit.go(it.href);
                 else it.run?.(e);
               },

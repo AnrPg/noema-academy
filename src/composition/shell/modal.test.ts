@@ -1,11 +1,13 @@
-/* An overlay of the older screens made modal (modal.ts): a dialog named by its heading, focus moved in and kept there,
-   Escape closes a closable one only (a menu open inside closes first), focus goes back to the opener. In a real browser:
-   tests/a11y.js and every suite that opens a dialog. */
+/* An overlay of the older screens made modal (modal.ts): a dialog named by its heading (or its data-dialog-name), focus
+   moved in, the rest of the page inert while it is the top layer (kit controls in shadow roots stay reachable: the
+   browser keeps Tab inside), Escape closes a closable one only (a menu open inside closes first), focus goes back to the
+   opener. In a real browser: tests/a11y.js (Tab walks) and every suite that opens a dialog. */
 import '../../ui/test/dom.ts';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { openOverlay, openOverlays } from '../../ui/core/overlays.ts';
-import { makeModal, tabbables } from './modal.ts';
+import { holdModal, topModal } from '../../ui/core/modal-layers.ts';
+import { makeModal } from './modal.ts';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -15,11 +17,6 @@ const wait = (ms = 5): Promise<void> =>
   new Promise(r => {
     setTimeout(r, ms);
   });
-const tab = (shift = false): KeyboardEvent => {
-  const e = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: shift, bubbles: true, cancelable: true });
-  (document.activeElement ?? document.body).dispatchEvent(e);
-  return e;
-};
 const esc = (): void => {
   (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 };
@@ -47,38 +44,97 @@ function open(
   return { o, box, close, closed: () => closed };
 }
 
-test('a dialog named by its heading, focus moved into it, Tab and Shift+Tab wrap inside it', async () => {
-  const opener = document.createElement('button');
-  document.body.append(opener);
+const inert = (e: Element | null | undefined): boolean => !!e?.hasAttribute('inert');
+
+test('a dialog named by its heading, focus moved into it, the rest of the page inert while it is open', async () => {
+  const app = document.createElement('main'),
+    opener = document.createElement('button'),
+    toasts = Object.assign(document.createElement('div'), { className: 'toasts' }),
+    gone = document.createElement('aside');
+  gone.setAttribute('inert', ''); // made inert by someone else: left alone
+  app.append(opener);
+  document.body.append(app, toasts, gone);
   opener.focus();
-  const { box } = open();
+  const d = open();
+  const { box } = d;
   assert.equal(box.getAttribute('role'), 'dialog');
   assert.equal(box.getAttribute('aria-modal'), 'true');
   const h = box.querySelector('h1');
   assert.ok(h?.id && box.getAttribute('aria-labelledby') === h.id, 'named by its heading');
+  assert.ok(inert(app), 'the page under it is inert: Tab, clicks and screen readers stay in the dialog');
+  assert.ok(!inert(d.o) && !inert(toasts), 'not the dialog, not the toasts');
   await wait();
   assert.equal(document.activeElement, box, 'focus moved into the dialog');
-  assert.deepEqual(
-    tabbables(box).map(e => e.id || e.tagName),
-    ['a', 'SUMMARY', 'b'],
-    'a button inside a closed <details> is not reached',
-  );
-  assert.ok(tab().defaultPrevented);
-  assert.equal(document.activeElement.id, 'a', 'Tab from the box: the first control');
-  (box.querySelector('#b') as HTMLElement).focus();
-  assert.ok(tab().defaultPrevented);
-  assert.equal(document.activeElement.id, 'a', 'Tab on the last control wraps to the first');
-  assert.ok(tab(true).defaultPrevented);
-  assert.equal(document.activeElement.id, 'b', 'Shift+Tab on the first wraps to the last');
-  (box.querySelector('summary') as HTMLElement).focus();
-  assert.equal(tab().defaultPrevented, false, 'in the middle the browser moves focus');
-  const tip = document.createElement('span');
-  box.append(tip);
-  const rm = openOverlay({ host: tip, lightDismiss: true, close: () => undefined });
-  (box.querySelector('#b') as HTMLElement).focus();
-  assert.ok(tab().defaultPrevented, 'a tip open inside it does not take the keyboard from the dialog');
-  assert.equal(document.activeElement.id, 'a');
-  rm();
+  d.close();
+  assert.ok(!inert(app), 'closed: the page is usable again');
+  assert.ok(inert(gone), 'what someone else made inert stays inert');
+  assert.equal(document.activeElement, opener, 'focus is back on the opener');
+});
+
+test('a control inside a shadow root of the dialog is inside it: the focus it took is kept', async () => {
+  const d = open(true, '<h1>Title</h1><span id="host"></span>');
+  const host = d.box.querySelector('#host') as HTMLElement;
+  const root = host.attachShadow({ mode: 'open' });
+  const btn = document.createElement('button');
+  root.append(btn);
+  btn.focus();
+  await wait();
+  assert.equal(root.activeElement, btn, 'the kit button keeps the focus (not taken over by the box)');
+  assert.ok(!inert(d.o) && !inert(host));
+});
+
+test('data-dialog-name names the dialog when its heading says something else', async () => {
+  const { box } = open(true, '<h1>Data engineer</h1><div></div>');
+  box.querySelector('div')?.setAttribute('data-dialog-name', 'Settings: Data engineer');
+  await wait();
+  assert.equal(box.getAttribute('aria-label'), 'Settings: Data engineer');
+  assert.equal(box.getAttribute('aria-labelledby'), null);
+});
+
+test('a layer opened on top (the file viewer, another dialog) takes over; closing it gives the dialog back', async () => {
+  const d = open();
+  await wait();
+  const viewer = document.createElement('div');
+  document.body.append(viewer);
+  const leave = openOverlay({ host: viewer, lightDismiss: false, close: () => undefined }),
+    letGo = holdModal(viewer);
+  assert.equal(topModal(), viewer);
+  assert.ok(inert(d.o), 'the dialog under the viewer is inert: Tab cannot go under it');
+  esc();
+  assert.equal(d.closed(), 0, 'Escape belongs to the viewer, not to the dialog under it');
+  letGo();
+  leave();
+  viewer.remove();
+  assert.ok(!inert(d.o) && topModal() === d.o, 'the dialog is the top layer again');
+  esc();
+  assert.equal(d.closed(), 1);
+});
+
+test('a cover ("in use on another device") stays on top of a dialog opened while it is shown, toasts included', async () => {
+  const toasts = Object.assign(document.createElement('div'), { className: 'toasts' }),
+    cover = document.createElement('div');
+  document.body.append(toasts, cover);
+  const letGo = holdModal(cover, { everything: true });
+  assert.ok(inert(toasts), 'nothing under a cover is used, not even a toast');
+  const d = open();
+  await wait();
+  assert.equal(topModal(), cover, 'the dialog opened meanwhile waits under the cover');
+  assert.ok(inert(d.o) && !inert(cover));
+  assert.notEqual(document.activeElement, d.box, 'and does not take the focus');
+  letGo();
+  assert.equal(topModal(), d.o, 'the cover gone: the dialog is the top layer');
+  assert.ok(!inert(d.o) && !inert(toasts));
+});
+
+test('a dialog removed by other code without closing lets go of the page', async () => {
+  const app = document.createElement('main');
+  document.body.append(app);
+  const d = open();
+  assert.ok(inert(app));
+  d.o.remove();
+  await wait();
+  assert.ok(!inert(app), 'the page is usable again');
+  assert.equal(topModal(), null);
 });
 
 test('a heading drawn later (a Lit dialog) still names it', async () => {

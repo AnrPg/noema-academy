@@ -12,7 +12,8 @@
 @keyframes inusePulse{to{box-shadow:0 0 0 14px transparent}}
 @media (prefers-reduced-motion:reduce){.noema-inuse-dot{animation:none}}
 .noema-ovbox{width:min(760px,100%);max-height:92vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:26px;box-shadow:0 40px 90px -30px rgba(0,0,0,.45);animation:pop .4s cubic-bezier(.2,.9,.3,1.2)}
-.noema-ovbox:focus{outline:none}
+.noema-ovbox .noema-langtag,.noema-ovbox .nb-tag{opacity:.8}   /* on a dialog's grey chips the faded tag needs more ink (4.5:1) */
+.noema-ovbox:focus{outline:none} /* a dialog box focused as a whole (tabindex=-1) shows no ring and keeps its corners (95_shell.css leaves it out) */
 .noema-ovhead{display:flex;gap:14px;align-items:center;margin-bottom:18px}
 .noema-ovhead h1{font-size:26px}
 .noema-ovhead p{margin:2px 0 0}
@@ -278,7 +279,7 @@ kbd{font:600 12px var(--mono,monospace);padding:1px 6px;border-radius:6px;border
 .cm-linkchip button{border:0;background:transparent;cursor:pointer;font-size:12px;padding:2px 6px;border-radius:99px;color:inherit}.cm-linkchip button:hover{background:var(--card)}
 .cm-chedit{display:grid;gap:8px;padding-inline-start:24px;margin:6px 0}.cm-chrow::marker{font-weight:800;color:var(--violet-ink)}
 .cm-maptext{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.35;white-space:pre-wrap;overflow-y:auto;min-height:180px}
-.cm-detect{margin:6px 0;font-weight:700;color:var(--green,#16a34a)}
+.cm-detect{margin:6px 0;font-weight:700;color:color-mix(in srgb,var(--green,#16a34a) 70%,var(--ink))}   /* darkened toward the ink: 4.5:1 on the card in light and dark */
 .cm-preview{max-height:260px;overflow:auto;margin:6px 0;padding-inline-start:28px;border:1px solid var(--line);border-radius:12px;padding-top:6px;padding-bottom:6px}.cm-preview li{margin:2px 0;overflow-wrap:anywhere}
 .cm-filetable{width:100%;border-collapse:collapse;margin-top:8px}.cm-filetable td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere}.cm-filetable td:nth-child(2){width:46%}.cm-filetable select{width:100%}
 .cm-matlist{list-style:none;padding:0;margin:4px 0;display:grid;gap:4px}.cm-matlist li{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -366,7 +367,7 @@ kbd{font:600 12px var(--mono,monospace);padding:1px 6px;border-radius:6px;border
 .cm-attachwarn{display:block;margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--warn-bg);font-size:14px;line-height:1.45}
 .cm-attachshared{margin-top:6px;font-weight:600}
 .cm-attachchips{max-height:42vh;overflow:auto;margin:8px 0}
-.cm-attachchip .o{opacity:.75;font-weight:500}
+.cm-attachchip .o{color:var(--ink2);font-weight:500}   /* ink2, not a faded ink3: 4.5:1 on the chip */
 .cm-attachlist{display:grid;gap:6px;margin:10px 0;padding-inline-start:22px;max-height:48vh;overflow:auto}
 .cm-attachlist li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px;align-items:center}
 .cm-attachstep{font-weight:700;font-size:14px;overflow-wrap:anywhere}

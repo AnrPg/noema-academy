@@ -22,6 +22,7 @@ import { CHARACTER_GROUPS, isCharacter, type CharacterGroup, type World } from '
 import { medals } from '../features/shell/domain/progress.ts';
 import { provideServices, type UiServices } from '../ui/core/services.ts';
 import { defineUi } from '../ui/index.ts';
+import { holdModal } from '../ui/core/modal-layers.ts';
 import type { PickerAccount, PickerData } from '../ui/screens/shell/account-picker.ts';
 import { defineShell } from '../ui/screens/shell/index.ts';
 import { defineRoadmapsUi, provideRoadmapsData } from '../features/roadmaps/ui/index.ts';
@@ -311,7 +312,8 @@ export function createApp(win: Window = window): App {
   /* ---------------- "in use on another device" (NoemaCore.sync.lease, src/features/sync) ----------------
      Shown while another tab or device is being used right now. Nothing is saved here meanwhile, so the two can never undo
      each other's progress; "Use here" pauses the other one and brings in what it did. */
-  let inUse: HTMLElement | null = null;
+  let inUse: HTMLElement | null = null,
+    releaseInUse: (() => void) | null = null;
   function showInUse(holder: { sameDevice?: boolean; os?: string; br?: string } | null, unsynced: boolean): void {
     const where = holder?.sameDevice
       ? N.tr('inuse.otherTab')
@@ -335,12 +337,8 @@ export function createApp(win: Window = window): App {
     };
     if (!inUse) {
       inUse = h('div', { class: 'noema-overlay noema-inuse-ov', role: 'dialog', 'aria-modal': 'true' });
-      for (const x of [...document.body.children] as HTMLElement[])
-        if (!x.inert) {
-          x.inert = true; // keys and taps can't reach the app underneath
-          x.dataset['inuseInert'] = '1';
-        }
       document.body.append(inUse);
+      releaseInUse = holdModal(inUse, { everything: true }); // keys and taps can't reach the app underneath (an open dialog included)
     }
     inUse.replaceChildren(cover);
   }
@@ -348,10 +346,8 @@ export function createApp(win: Window = window): App {
     if (!inUse) return;
     const o = inUse;
     inUse = null;
-    document.querySelectorAll<HTMLElement>('[data-inuse-inert]').forEach(x => {
-      x.inert = false;
-      delete x.dataset['inuseInert'];
-    });
+    releaseInUse?.();
+    releaseInUse = null;
     o.classList.add('out');
     setTimeout(() => {
       o.remove();
