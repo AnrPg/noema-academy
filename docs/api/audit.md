@@ -602,7 +602,7 @@ Example (learner): Erase me
 
 ## `audit.request_export`
 
-Export what the server holds about a person in the tenant as one JSON document (noema.export/v1; GDPR art. 15, 20): memberships, relations, consents, the under-age mark, guardian requests and erasures. The person themselves, or a guardian of a learner under the age of consent. A job: its result is the document.
+Export what the server holds about a person in the tenant as one JSON document (noema.export/v2; GDPR art. 15, 20): memberships, relations, consents, the under-age mark, guardian requests and erasures, and under parts what every other context holds about them (notifications, enrolments and sharing, class posts, assignments, submissions with their versions, grades and comments, peer reviews, tutoring, gradebook entries and reteach groups). The person themselves, or a guardian of a learner under the age of consent. A job: its result is the document.
 
 | | |
 |---|---|
@@ -670,6 +670,78 @@ Example (learner): Download my data
 
 ```json
 {"tenantId":"tn_abc123","subjectId":"p_learner"}
+```
+
+## `audit.resume_erasure`
+
+Run an open erasure again from where it stopped (a step that failed for good, for example while the database was away). Steps already done are not repeated. The person who asked, or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C21 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/audit/resume-erasure` |
+| MCP | — |
+| Scopes | `audit:write` |
+| Emits | `ErasureRequested` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^er_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "requestId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "pattern": "^er_[A-Za-z0-9_-]{6,64}$"
+    },
+    "status": {
+      "enum": [
+        "requested",
+        "running",
+        "done",
+        "failed"
+      ]
+    }
+  },
+  "required": [
+    "requestId",
+    "status"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Try again
+
+```json
+{"tenantId":"tn_abc123","requestId":"er_abc123"}
 ```
 
 ## `audit.search`
@@ -755,6 +827,7 @@ Output:
           "actorKind": {
             "enum": [
               "person",
+              "agent",
               "service"
             ]
           },

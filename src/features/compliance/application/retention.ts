@@ -237,6 +237,31 @@ export function handleRetentionOperations(bus: OperationBus, d: RetentionDeps): 
     });
   });
 
+  // an open request whose saga stopped (its message buried): the same event again; steps already done are kept (S1-13)
+  bus.handle('audit.resume_erasure', async (input: { tenantId: string; requestId: string }, ctx) => {
+    const person = ctx.principal.id;
+    const now = d.now();
+    return d.transact(person, async tx => {
+      const r = await tx.retention.erasure(input.requestId);
+      if (!r || r.tenantId !== input.tenantId)
+        return err(new NoemaError('state.not_found', `no erasure ${input.requestId}`, { params: { entity: 'erasure' } }));
+      if (r.status !== 'requested' && r.status !== 'running')
+        return err(new NoemaError('input.constraint', `erasure ${r.id} is ${r.status}`, { params: { rule: 'closed' } }));
+      await audited(tx, ctx, now, r.tenantId, 'audit.resume_erasure', r.id, []);
+      const e = cloudEvent(
+        d.newId,
+        now,
+        'noema.audit.ErasureRequested.v1',
+        r.id,
+        r.tenantId,
+        { requestId: r.id, tenantId: r.tenantId, requestedBy: r.requestedBy },
+        ctx.correlationId,
+      );
+      await tx.outbox.append([e]);
+      return ok({ data: { requestId: r.id, status: r.status }, events: [e.id] });
+    });
+  });
+
   bus.handle('audit.request_export', async (input: { tenantId: string; subjectId: string }, ctx) => {
     const person = ctx.principal.id;
     const now = d.now();
@@ -311,7 +336,8 @@ export function erasureSaga(d: {
           },
           now,
         );
-        if (!entry) throw new Error(`erasure ${r.id}: the audit entry was refused`);
+        // the person who asked holds no membership any more (demoted, removed): the fact is recorded by service:erasure
+        if (!entry && !(await tx.retention.completionEntry(id, e.correlationid ?? null, now))) throw new Closed();
         if (!(await tx.retention.eraseStep(id, last, now)) || !(await tx.retention.finishErasure(id, now))) throw new Closed();
         await tx.outbox.append([
           cloudEvent(
@@ -347,6 +373,8 @@ export function exportJob(d: { readonly transact: TenancyUnitOfWork; readonly no
       ]);
       // the subject's membership and every relation naming them (a guardian may not read these row by row)
       const record = await tx.retention.subjectRecord(input.tenantId, input.subjectId);
+      // what every other context holds about the subject (S1-12), with the same rule of who may read it
+      const parts = await tx.retention.exportParts(input.tenantId, input.subjectId);
       return {
         format: EXPORT_FORMAT,
         tenantId: input.tenantId,
@@ -374,6 +402,7 @@ export function exportJob(d: { readonly transact: TenancyUnitOfWork; readonly no
           purposes: r.purposes,
           requestedAt: iso(r.requestedAt),
         })),
+        parts: parts ?? {},
       };
     });
   };

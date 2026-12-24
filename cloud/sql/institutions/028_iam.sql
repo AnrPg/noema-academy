@@ -153,15 +153,35 @@ create table if not exists inst.security_events (
 );
 create index if not exists security_events_hour on inst.security_events (hour_ms);
 
+-- the chain's one writer (no grant to the API's role): the next entry of a tenant's chain, by the given actor
+create or replace function inst.audit_write(p_tenant text, p_actor text, p_kind text, p_action text, p_target text,
+                                            p_outcome text, p_reasons text[], p_correlation text, p_at bigint)
+  returns setof inst.audit_log
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+declare
+  v_seq    bigint;
+  v_prev   text;
+  v_hash   text;
+begin
+  -- one appender per tenant at a time, so the chain has no forks
+  perform pg_advisory_xact_lock(hashtextextended('inst.audit_log:' || p_tenant, 0));
+  select l.seq, l.hash into v_seq, v_prev from inst.audit_log l where l.tenant_id = p_tenant order by l.seq desc limit 1;
+  v_seq := coalesce(v_seq, 0) + 1;
+  v_prev := coalesce(v_prev, repeat('0', 64));
+  v_hash := encode(sha256(convert_to(inst.audit_canonical(v_prev, p_tenant, v_seq, p_at, p_actor, p_kind, p_action, p_target,
+              p_outcome, coalesce(p_reasons, '{}'), p_correlation), 'UTF8')), 'hex');
+  return query insert into inst.audit_log (tenant_id, seq, at_ms, actor_id, actor_kind, action, target, outcome, reasons, correlation_id, prev_hash, hash)
+    values (p_tenant, v_seq, p_at, p_actor, p_kind, p_action, p_target, p_outcome, coalesce(p_reasons, '{}'), p_correlation, v_prev, v_hash)
+    returning *;
+end $$;
+revoke all on function inst.audit_write(text, text, text, text, text, text, text[], text, bigint) from public;
+
 create or replace function inst.audit_append(p_tenant text, p_action text, p_target text, p_outcome text, p_reasons text[],
                                              p_correlation text, p_at bigint) returns setof inst.audit_log
   language plpgsql security definer set search_path = inst, pg_temp as $$
 declare
   v_person text := inst.current_person();
   v_kind   text := case when current_setting('noema.via', true) = 'agent' then 'agent' else 'person' end;
-  v_seq    bigint;
-  v_prev   text;
-  v_hash   text;
 begin
   if v_person is null or not exists (select 1 from inst.tenants where id = p_tenant) then return; end if;
   if not inst.person_holds(p_tenant) then
@@ -172,18 +192,26 @@ begin
     end if;
     return;
   end if;
-  -- one appender per tenant at a time, so the chain has no forks
-  perform pg_advisory_xact_lock(hashtextextended('inst.audit_log:' || p_tenant, 0));
-  select l.seq, l.hash into v_seq, v_prev from inst.audit_log l where l.tenant_id = p_tenant order by l.seq desc limit 1;
-  v_seq := coalesce(v_seq, 0) + 1;
-  v_prev := coalesce(v_prev, repeat('0', 64));
-  v_hash := encode(sha256(convert_to(inst.audit_canonical(v_prev, p_tenant, v_seq, p_at, v_person, v_kind, p_action, p_target,
-              p_outcome, coalesce(p_reasons, '{}'), p_correlation), 'UTF8')), 'hex');
-  return query insert into inst.audit_log (tenant_id, seq, at_ms, actor_id, actor_kind, action, target, outcome, reasons, correlation_id, prev_hash, hash)
-    values (p_tenant, v_seq, p_at, v_person, v_kind, p_action, p_target, p_outcome, coalesce(p_reasons, '{}'), p_correlation, v_prev, v_hash)
-    returning *;
+  return query select * from inst.audit_write(p_tenant, v_person, v_kind, p_action, p_target, p_outcome, p_reasons, p_correlation, p_at);
 end $$;
 revoke all on function inst.audit_append(text, text, text, text, text[], text, bigint) from public;
+
+-- the end of an erasure is a fact about the request (phase-2 review S1-13): when the person who asked holds no
+-- membership any more (a manager demoted or removed meanwhile), the saga records it as service:erasure, so the request
+-- still closes. Only for an open request of the person the saga runs as.
+create or replace function inst.erasure_audit(p_request text, p_correlation text, p_at bigint) returns boolean
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+declare
+  r inst.erasure_requests;
+begin
+  select * into r from inst.erasure_requests where id = p_request;
+  if not found or r.requested_by is distinct from inst.current_person() or r.status not in ('requested', 'running') then
+    return false;
+  end if;
+  perform inst.audit_write(r.tenant_id, 'service:erasure', 'service', 'audit.erasure_completed', r.id, 'ok', '{}', p_correlation, p_at);
+  return true;
+end $$;
+revoke all on function inst.erasure_audit(text, text, bigint) from public;
 
 create or replace function inst.security_events_sweep(p_now bigint) returns bigint
   language plpgsql security definer set search_path = inst, pg_temp as $$
@@ -199,11 +227,64 @@ revoke all on function inst.security_events_sweep(bigint) from public;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'noema_app') then
     execute 'grant select, insert, update on inst.worker_leases to noema_app';
-    execute 'grant execute on function inst.audit_append(text, text, text, text, text[], text, bigint), inst.security_events_sweep(bigint) to noema_app';
+    execute 'grant execute on function inst.audit_append(text, text, text, text, text[], text, bigint), inst.security_events_sweep(bigint), inst.erasure_audit(text, text, bigint) to noema_app';
     execute 'grant execute on function inst.taught_classes(text), inst.visible_people(text), inst.member_directory(text, text, bigint, text, integer), inst.people_names(text, text[]), inst.set_display_name(text, text, bigint) to noema_app';
     -- memberships: the API changes roles and statuses (row-level security: managers; the guard: owners for the role owner)
     -- and names only through inst.set_display_name
     execute 'revoke update on inst.memberships from noema_app';
     execute 'grant update (roles, status, updated_at) on inst.memberships to noema_app';
+  end if;
+end $$;
+
+-- ── export, every context (phase-2 review S1-12; EXPORT_PARTS in src/contracts/retention.ts) ────────────────────────
+-- What the tenant holds about the subject, part by part, for the same callers as inst.export_subject (the subject, or a
+-- guardian of a learner marked under age). A part is the rows that are about the subject; what would tell them about
+-- someone else is left out: an anonymous reviewer, the other learners named by an assignment or a reteach group, and a
+-- device's push keys.
+create or replace function inst.export_parts(p_tenant text, p_subject text) returns jsonb
+  language plpgsql stable security definer set search_path = inst, pg_temp as $$
+declare
+  out  jsonb := '{}';
+  part record;
+  v    jsonb;
+begin
+  if inst.export_subject(p_tenant, p_subject) is null then return null; end if;
+  for part in select * from (values
+    ('notify_prefs',          'select to_jsonb(t) from inst.notify_prefs t where t.person_id = $2'),
+    ('push_devices',          'select jsonb_build_object(''created_at'', t.created_at) from inst.push_subscriptions t where t.person_id = $2'),
+    ('notifications',         'select to_jsonb(t) from inst.notifications t where t.tenant_id = $1 and t.person_id = $2'),
+    ('enrolments',            'select to_jsonb(t) from inst.enrolments t where t.tenant_id = $1 and t.person_id = $2'),
+    ('share_contracts',       'select to_jsonb(t) from inst.share_contracts t where t.tenant_id = $1 and t.person_id = $2'),
+    ('shared_events',         'select to_jsonb(t) from inst.shared_events t where t.tenant_id = $1 and t.person_id = $2'),
+    ('class_posts',           'select to_jsonb(t) from inst.class_posts t where t.tenant_id = $1 and t.author_id = $2'),
+    ('assignments',           'select to_jsonb(t) || jsonb_build_object(''learners'', jsonb_build_array($2)) from inst.assignments t where t.tenant_id = $1 and $2 = any(coalesce(t.learners, ''{}''))'),
+    ('assignment_variants',   'select to_jsonb(t) from inst.assignment_variants t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('assignment_extensions', 'select to_jsonb(t) from inst.assignment_extensions t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('assignment_groups',     'select to_jsonb(t) from inst.assignment_groups t where t.tenant_id = $1 and $2 = any(t.members)'),
+    ('submissions',           'select to_jsonb(t) from inst.submissions t where t.tenant_id = $1 and (t.learner_id = $2 or $2 = any(coalesce(t.members, ''{}'')))'),
+    ('submission_parts',      'select to_jsonb(t) from inst.submission_parts t where t.tenant_id = $1 and (t.learner_id = $2 or $2 = any(coalesce(t.members, ''{}'')))'),
+    ('submission_versions',   'select to_jsonb(t) from inst.submission_versions t where t.tenant_id = $1 and (t.learner_id = $2 or $2 = any(coalesce(t.members, ''{}'')))'),
+    ('submission_grades',     'select to_jsonb(t) from inst.submission_grades t where t.tenant_id = $1 and (t.learner_id = $2 or $2 = any(coalesce(t.members, ''{}'')))'),
+    ('submission_comments',   'select to_jsonb(t) from inst.submission_comments t where t.tenant_id = $1 and (t.learner_id = $2 or $2 = any(coalesce(t.members, ''{}'')))'),
+    ('peer_reviews_written',  'select to_jsonb(t) from inst.peer_reviews t where t.tenant_id = $1 and t.reviewer_id = $2'),
+    ('peer_reviews_received', 'select case when t.anonymous then to_jsonb(t) - ''reviewer_id'' else to_jsonb(t) end from inst.peer_reviews t where t.tenant_id = $1 and $2 = any(t.authors) and t.status = ''submitted'''),
+    ('tutor_clients',         'select to_jsonb(t) from inst.tutor_clients t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('tutor_client_notes',    'select to_jsonb(n) from inst.tutor_client_notes n join inst.tutor_clients c on c.tenant_id = n.tenant_id and c.id = n.client_id where n.tenant_id = $1 and c.learner_id = $2'),
+    ('tutor_bookings',        'select to_jsonb(t) from inst.tutor_bookings t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('tutor_packages',        'select to_jsonb(t) from inst.tutor_packages t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('tutor_ledger',          'select to_jsonb(t) from inst.tutor_ledger t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('tutor_reports',         'select to_jsonb(t) from inst.tutor_reports t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('grade_entries',         'select to_jsonb(t) from inst.grade_entries t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('class_reteach',         'select to_jsonb(t) || jsonb_build_object(''learners'', jsonb_build_array($2)) from inst.class_reteach t where t.tenant_id = $1 and $2 = any(t.learners)')
+  ) as p(name, q) loop
+    execute format('select coalesce(jsonb_agg(r), ''[]''::jsonb) from (%s) as x(r)', part.q) into v using p_tenant, p_subject;
+    out := out || jsonb_build_object(part.name, v);
+  end loop;
+  return out;
+end $$;
+revoke all on function inst.export_parts(text, text) from public;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'noema_app') then
+    execute 'grant execute on function inst.export_parts(text, text) to noema_app';
   end if;
 end $$;

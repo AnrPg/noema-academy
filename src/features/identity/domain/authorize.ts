@@ -268,5 +268,7 @@ export const SELF_OPERATIONS: readonly string[] = Object.freeze([
   // (erasure.request; src/features/compliance/domain/retention.ts)
   'audit.request_erasure',
   'audit.get_erasure',
+  // an open request that stopped (phase-2 review S1-13): whoever sees it (the person who asked, or a manager)
+  'audit.resume_erasure',
   'audit.request_export',
 ]);

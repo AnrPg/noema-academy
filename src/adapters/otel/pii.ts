@@ -42,6 +42,8 @@ export const ALLOWED: Readonly<Record<string, Check>> = Object.freeze({
   // a thrown error's evidence without its message (phase-2 review S1-14): the database's SQLSTATE and a hash of the stack
   'db.sqlstate': str(/^[0-9A-Z]{5}$/),
   'error.fingerprint': str(/^[0-9a-f]{8}$/),
+  // the consumer whose messages were buried (phase-2 review S1-13): a subscriber's id, never a person's
+  'noema.subscriber': str(/^[a-z][a-z0-9_]{0,63}$/),
 });
 
 export const allowedKey = (key: string): boolean => Object.prototype.hasOwnProperty.call(ALLOWED, key);

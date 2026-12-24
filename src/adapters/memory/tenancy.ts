@@ -9,7 +9,7 @@ import { policyOf, rowAllowed, type Relation, type RowFacts } from '../../contra
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
 import type { AccessStore, Grant, RelationTuple, ServicePrincipal } from '../../ports/access.ts';
 import type { AuditStore, OversightStore } from '../../ports/audit.ts';
-import { canonicalEntry, GENESIS, type AuditEntry, type OversightItem } from '../../contracts/audit.ts';
+import { canonicalEntry, GENESIS, type AuditEntry, type NewAuditEntry, type OversightItem } from '../../contracts/audit.ts';
 import { sha256Hex } from '../../kernel/bytes.ts';
 import {
   DPA_VERSION,
@@ -26,6 +26,7 @@ import {
   erasedId,
   type ErasureRequest,
   type ErasureStep,
+  type ExportPart,
   type RetentionPolicy,
 } from '../../contracts/retention.ts';
 import type { RetentionStore, StepResult } from '../../ports/retention.ts';
@@ -458,6 +459,28 @@ function storeFor(db: { t: Tables }, person: string): TenancyStore {
   };
 }
 
+/** as inst.audit_write: the next entry of a tenant's chain, by the given actor */
+function chainWrite(db: { t: Tables }, actorId: string, actorKind: AuditEntry['actorKind'], e: NewAuditEntry, at: number): AuditEntry {
+  const chain = db.t.audit.get(e.tenantId) ?? [];
+  const last = chain.at(-1);
+  const base = {
+    tenantId: e.tenantId,
+    action: e.action,
+    target: e.target,
+    outcome: e.outcome,
+    reasons: [...e.reasons],
+    correlationId: e.correlationId,
+    seq: (last?.seq ?? 0) + 1,
+    at,
+    actorId,
+    actorKind,
+    prevHash: last?.hash ?? GENESIS,
+  };
+  const entry: AuditEntry = { ...base, hash: sha256Hex(canonicalEntry(base)) };
+  db.t.audit.set(e.tenantId, [...chain, entry]);
+  return entry;
+}
+
 function auditFor(db: { t: Tables }, person: string, via: 'person' | 'agent' = 'person'): AuditStore {
   const f = factsFor(db, person);
   const p = policyOf('audit_log');
@@ -473,24 +496,7 @@ function auditFor(db: { t: Tables }, person: string, via: 'person' | 'agent' = '
         }
         return Promise.resolve(null);
       }
-      const chain = db.t.audit.get(e.tenantId) ?? [];
-      const last = chain.at(-1);
-      const base = {
-        tenantId: e.tenantId,
-        action: e.action,
-        target: e.target,
-        outcome: e.outcome,
-        reasons: [...e.reasons],
-        correlationId: e.correlationId,
-        seq: (last?.seq ?? 0) + 1,
-        at,
-        actorId: person,
-        actorKind: via,
-        prevHash: last?.hash ?? GENESIS,
-      };
-      const entry: AuditEntry = { ...base, hash: sha256Hex(canonicalEntry(base)) };
-      db.t.audit.set(e.tenantId, [...chain, entry]);
-      return Promise.resolve(entry);
+      return Promise.resolve(chainWrite(db, person, via, e, at));
     },
     search(tenantId, q) {
       const rows = (db.t.audit.get(tenantId) ?? []).filter(
@@ -673,6 +679,16 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
   const count = <T>(list: T[], gone: (x: T) => boolean): [T[], number] => {
     const kept = list.filter(x => !gone(x));
     return [kept, list.length - kept.length];
+  };
+  // as inst.export_subject: the subject, or a guardian of a learner marked under age, while an active member
+  const mayRead = (tenantId: string, subjectId: string): boolean => {
+    const mine = db.t.members.get(key(tenantId, person));
+    if (!mine || mine.status !== 'active') return false;
+    const guardian =
+      db.t.relations.some(
+        x => x.tenantId === tenantId && x.subjectId === person && x.relation === 'guardian_of' && x.objectId === subjectId,
+      ) && db.t.underAge.has(key(tenantId, subjectId));
+    return person === subjectId || guardian;
   };
   return {
     policies(tenantId) {
@@ -1162,6 +1178,21 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       const out: StepResult = { erased, anonymised, retained };
       return Promise.resolve(out);
     },
+    completionEntry(id, correlationId, at) {
+      // as inst.erasure_audit
+      const r = db.t.erasures.get(id);
+      if (!r || r.requestedBy !== person || (r.status !== 'requested' && r.status !== 'running')) return Promise.resolve(false);
+      const e = {
+        tenantId: r.tenantId,
+        action: 'audit.erasure_completed',
+        target: r.id,
+        outcome: 'ok' as const,
+        reasons: [],
+        correlationId,
+      };
+      chainWrite(db, 'service:erasure', 'service', e, at);
+      return Promise.resolve(true);
+    },
     finishErasure(id, at) {
       const r = db.t.erasures.get(id);
       const all = ERASURE_CONTEXTS.every(c => db.t.steps.some(s => s.requestId === id && s.context === c));
@@ -1177,14 +1208,57 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       });
       return Promise.resolve(true);
     },
+    exportParts(tenantId, subjectId) {
+      // as inst.export_parts
+      if (!mayRead(tenantId, subjectId)) return Promise.resolve(null);
+      const s = subjectId;
+      const t = db.t;
+      const rows = <T extends object>(list: Iterable<T>, keep: (x: T) => boolean): Record<string, unknown>[] =>
+        [...list].filter(keep).map(x => ({ ...x }) as Record<string, unknown>);
+      const inT = (x: { tenantId: string }): boolean => x.tenantId === tenantId;
+      const learnerOrMember = (x: { tenantId: string; learnerId: string; members?: readonly string[] | null }): boolean =>
+        inT(x) && (x.learnerId === s || (x.members ?? []).includes(s));
+      const clients = [...t.tutorClients.values()].filter(c => inT(c) && c.learnerId === s);
+      const theirs = new Set([...t.submissions.values()].filter(learnerOrMember).map(x => x.id));
+      const prefs = t.notifyPrefs.get(s);
+      const out: Record<ExportPart, Record<string, unknown>[]> = {
+        notify_prefs: prefs ? [{ ...prefs }] : [],
+        push_devices: t.pushSubs.filter(x => x.personId === s).map(x => ({ createdAt: x.createdAt })),
+        notifications: rows(t.notifications, x => inT(x) && x.personId === s),
+        enrolments: rows(t.enrolments, x => inT(x) && x.personId === s),
+        share_contracts: rows(t.shareContracts.values(), x => inT(x) && x.personId === s),
+        shared_events: rows(t.sharedEvents, x => inT(x) && x.personId === s),
+        class_posts: rows(t.posts, x => inT(x) && x.authorId === s),
+        assignments: [...t.assignments.values()].filter(x => inT(x) && (x.learners ?? []).includes(s)).map(x => ({ ...x, learners: [s] })),
+        assignment_variants: rows(t.variants, x => inT(x) && x.learnerId === s),
+        assignment_extensions: rows(t.extensions, x => inT(x) && x.learnerId === s),
+        assignment_groups: rows(t.groups, x => inT(x) && x.members.includes(s)),
+        submissions: rows(t.submissions.values(), learnerOrMember),
+        // the rows of the subject's submissions (in Postgres each row names its learner and group as the submission does)
+        submission_parts: rows(t.parts, x => theirs.has(x.submissionId)),
+        submission_versions: rows(t.versions, x => theirs.has(x.submissionId)),
+        submission_grades: rows(t.grades, x => theirs.has(x.submissionId)),
+        submission_comments: rows(t.comments, x => theirs.has(x.submissionId)),
+        peer_reviews_written: rows(t.peerReviews, x => inT(x) && x.reviewerId === s),
+        peer_reviews_received: t.peerReviews
+          .filter(x => inT(x) && x.authors.includes(s) && x.status === 'submitted')
+          .map(x => {
+            const { reviewerId, ...rest } = x;
+            return x.anonymous ? { ...rest } : { ...rest, reviewerId };
+          }),
+        tutor_clients: clients.map(c => ({ ...c })),
+        tutor_client_notes: rows(t.tutorNotes, n => inT(n) && clients.some(c => c.id === n.clientId)),
+        tutor_bookings: rows(t.tutorBookings.values(), x => inT(x) && x.learnerId === s),
+        tutor_packages: rows(t.tutorPackages, x => inT(x) && x.learnerId === s),
+        tutor_ledger: rows(t.tutorLedger, x => inT(x) && x.learnerId === s),
+        tutor_reports: rows(t.tutorReports, x => inT(x) && x.learnerId === s),
+        grade_entries: rows(t.gradeEntries, x => inT(x) && x.learnerId === s),
+        class_reteach: t.classReteach.filter(x => inT(x) && x.learners.includes(s)).map(x => ({ ...x, learners: [s] })),
+      };
+      return Promise.resolve(out);
+    },
     subjectRecord(tenantId, subjectId) {
-      const mine = db.t.members.get(key(tenantId, person));
-      if (!mine || mine.status !== 'active') return Promise.resolve(null);
-      const guardian =
-        db.t.relations.some(
-          x => x.tenantId === tenantId && x.subjectId === person && x.relation === 'guardian_of' && x.objectId === subjectId,
-        ) && db.t.underAge.has(key(tenantId, subjectId));
-      if (person !== subjectId && !guardian) return Promise.resolve(null);
+      if (!mayRead(tenantId, subjectId)) return Promise.resolve(null);
       const m = db.t.members.get(key(tenantId, subjectId));
       return Promise.resolve({
         membership: m ? { roles: [...m.roles], status: m.status, since: m.createdAt } : null,

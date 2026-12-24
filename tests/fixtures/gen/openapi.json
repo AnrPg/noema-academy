@@ -12906,7 +12906,7 @@
     "/v1/audit/request-export": {
       "post": {
         "operationId": "audit.request_export",
-        "summary": "Export what the server holds about a person in the tenant as one JSON document (noema.export/v1; GDPR art. 15, 20): memberships, relations, consents, the under-age mark, guardian requests and erasures. The person themselves, or a guardian of a learner under the age of consent. A job: its result is the document.",
+        "summary": "Export what the server holds about a person in the tenant as one JSON document (noema.export/v2; GDPR art. 15, 20): memberships, relations, consents, the under-age mark, guardian requests and erasures, and under parts what every other context holds about them (notifications, enrolments and sharing, class posts, assignments, submissions with their versions, grades and comments, peer reviews, tutoring, gradebook entries and reteach groups). The person themselves, or a guardian of a learner under the age of consent. A job: its result is the document.",
         "tags": [
           "audit"
         ],
@@ -13086,6 +13086,199 @@
         }
       }
     },
+    "/v1/audit/resume-erasure": {
+      "post": {
+        "operationId": "audit.resume_erasure",
+        "summary": "Run an open erasure again from where it stopped (a step that failed for good, for example while the database was away). Steps already done are not repeated. The person who asked, or a manager.",
+        "tags": [
+          "audit"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C21",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "ErasureRequested"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "audit:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "pattern": "^er_[A-Za-z0-9_-]{6,64}$"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "requestId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string",
+                          "pattern": "^er_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "status": {
+                          "enum": [
+                            "requested",
+                            "running",
+                            "done",
+                            "failed"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "requestId",
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/audit/search": {
       "get": {
         "operationId": "audit.search",
@@ -13190,6 +13383,7 @@
                               "actorKind": {
                                 "enum": [
                                   "person",
+                                  "agent",
                                   "service"
                                 ]
                               },

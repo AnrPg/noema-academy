@@ -5,7 +5,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ERASURE_CONTEXTS, erasedId, type ErasureRequest } from '../../contracts/retention.ts';
+import { ERASURE_CONTEXTS, EXPORT_PARTS, erasedId, type ErasureRequest } from '../../contracts/retention.ts';
 import type { Consent } from '../../contracts/consent.ts';
 import type { Role } from '../../contracts/tenancy.ts';
 import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
@@ -155,6 +155,28 @@ export function retentionContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(await run('t', tx => tx.retention.steps('er_000001')), []);
     });
 
+    test('S1-13: a manager who left before the end: the completion is recorded by service:erasure, only for their open request', async () => {
+      const run = await practice();
+      assert.equal(await run('a', tx => tx.retention.requestErasure(ask('er_000001', 'k', 'a'))), true);
+      assert.equal(await run('o', tx => tx.tenancy.endMembership(TN, 'a', T0 + 1)), true);
+      const own = await run('a', tx =>
+        tx.audit.append(
+          { tenantId: TN, action: 'audit.erasure_completed', target: 'er_000001', outcome: 'ok', reasons: [], correlationId: null },
+          T0 + 2,
+        ),
+      );
+      assert.equal(own, null, 'their own entry is refused');
+      assert.equal(await run('l', tx => tx.retention.completionEntry('er_000001', null, T0 + 2)), false, 'not someone else’s request');
+      assert.equal(await run('a', tx => tx.retention.completionEntry('er_000001', 'c1', T0 + 2)), true);
+      const entry = (await run('o', tx => tx.audit.search(TN, { limit: 100 }))).find(e => e.action === 'audit.erasure_completed');
+      assert.deepEqual(
+        [entry?.actorId, entry?.actorKind, entry?.target, entry?.correlationId],
+        ['service:erasure', 'service', 'er_000001', 'c1'],
+      );
+      const chain = await run('o', tx => tx.audit.search(TN, { limit: 100 }));
+      for (let i = 1; i < chain.length; i++) assert.equal(chain[i]?.prevHash, chain[i - 1]?.hash, 'one chain');
+    });
+
     test('an erased manager: what they did stays under an id linked to nobody, services they sponsored stop', async () => {
       const run = await practice();
       await run('a', tx =>
@@ -196,6 +218,26 @@ export function retentionContract(name: string, make: TenancyFactory): void {
           `${who}: every relation naming the learner`,
         );
       }
+    });
+
+    test('S1-12: every part of an export, for the subject or a guardian of a marked learner; a device without its keys', async () => {
+      const run = await practice();
+      await run('l', tx =>
+        tx.notify.subscribePush(
+          { endpoint: 'https://fcm.googleapis.com/fcm/send/devx1', p256dh: 'B' + 'A'.repeat(86), auth: 'a'.repeat(22), createdAt: T0 },
+          5,
+        ),
+      );
+      const mine = await run('l', tx => tx.retention.exportParts(TN, 'l'));
+      assert.ok(mine);
+      assert.deepEqual(Object.keys(mine).sort(), [...EXPORT_PARTS].sort());
+      assert.deepEqual(mine.push_devices, [{ createdAt: T0 }], 'no endpoint, no keys');
+      assert.deepEqual(mine.notifications, []);
+      assert.equal(await run('t', tx => tx.retention.exportParts(TN, 'l')), null, 'a teacher may not');
+      assert.equal(await run('g', tx => tx.retention.exportParts(TN, 'l')), null, 'nor a guardian of an unmarked learner');
+      assert.equal(await run('x', tx => tx.retention.exportParts(TN, 'x')), null, 'nor an outsider');
+      await run('o', tx => tx.consent.markUnderAge({ tenantId: TN, personId: 'l', adultOn: null, markedBy: 'o', markedAt: T0 }));
+      assert.deepEqual((await run('g', tx => tx.retention.exportParts(TN, 'l')))?.push_devices, [{ createdAt: T0 }]);
     });
 
     test('the sweep deletes what is older than its period, the tenant’s own or the default', async () => {

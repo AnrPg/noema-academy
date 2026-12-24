@@ -2507,6 +2507,7 @@
                   "actorKind": {
                     "enum": [
                       "person",
+                      "agent",
                       "service"
                     ]
                   },

@@ -172,5 +172,47 @@ export interface ErasureStep {
     request, linked to nobody. */
 export const erasedId = (requestId: string): string => `erased:${requestId}`;
 
-/** The format of an export document. */
-export const EXPORT_FORMAT = 'noema.export/v1';
+/** The format of an export document (v2: every context's part, phase-2 review S1-12). */
+export const EXPORT_FORMAT = 'noema.export/v2';
+
+/**
+ * The parts of an export (GDPR art. 15, 20) besides the membership, relations and consents: what each context holds
+ * about the subject (inst.export_parts in cloud/sql/institutions/028_iam.sql; tests/erasure_columns.py checks that every
+ * table the erasure step names is a part here or explained). What would tell the subject about someone else is left out:
+ * an anonymous reviewer, the other learners named by an assignment or a reteach group, a device's push keys.
+ */
+export const EXPORT_PARTS = [
+  // C11 notifications
+  'notify_prefs',
+  'push_devices',
+  'notifications',
+  // C10 enrolment and sharing
+  'enrolments',
+  'share_contracts',
+  'shared_events',
+  // C12 classroom
+  'class_posts',
+  // C13–C17 assignments (those that name the subject), submissions, feedback, groups, peer review
+  'assignments',
+  'assignment_variants',
+  'assignment_extensions',
+  'assignment_groups',
+  'submissions',
+  'submission_parts',
+  'submission_versions',
+  'submission_grades',
+  'submission_comments',
+  'peer_reviews_written',
+  'peer_reviews_received',
+  // C19–C21 tutoring
+  'tutor_clients',
+  'tutor_client_notes',
+  'tutor_bookings',
+  'tutor_packages',
+  'tutor_ledger',
+  'tutor_reports',
+  // C22 gradebook, C24 class insight
+  'grade_entries',
+  'class_reteach',
+] as const;
+export type ExportPart = (typeof EXPORT_PARTS)[number];

@@ -91,6 +91,8 @@ export function createWorker(d: WorkerDeps): Worker {
         const c = await consume({ queue: d.queue, inbox: d.inbox, now: d.now }, id, h);
         consumed += c.handled;
         metric('noema.dispatch.buried', c.buried, 'platform.consume');
+        // a buried message is work that will not happen by itself (an erasure stays open): an error, for the alerts
+        if (c.buried) d.tracer.log('error', 'noema.dispatch.buried', { 'noema.subscriber': id, 'noema.events': c.buried });
       }
       return { dispatched: r.messages, consumed };
     },

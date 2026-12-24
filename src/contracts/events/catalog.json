@@ -872,7 +872,7 @@
       "name": "ErasureRequested",
       "type": "noema.audit.ErasureRequested.v1",
       "context": "C21",
-      "from": ["audit.request_erasure"],
+      "from": ["audit.request_erasure", "audit.resume_erasure"],
       "process": false,
       "codes": ["Μ2"],
       "privacy": "ids_only",
