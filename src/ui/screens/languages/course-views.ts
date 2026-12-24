@@ -96,6 +96,10 @@ const SCRIPT_SPEECH_VIEWS: Readonly<Record<string, CourseView>> = {
     el.port = P.speech;
     el.code = r.arg ?? '';
     el.aspect = r.arg2 ?? '';
+    return el;
+  },
+};
+
 /** #/fn/<id>/<code> a function's page, #/grammar/<code> the 📐 lane, #/lesson/<id> a lesson's page, and the run on screen
     (a session, a lesson's step, practice: no address of its own, the course shows it as the view "run") — lang-gram.ts,
     lang-lesson.ts, lang-run.ts. */
@@ -189,8 +193,6 @@ export const COURSE_VIEWS: Readonly<Record<string, CourseView>> = {
   ...POLYPROD_VIEWS,
   ...SCRIPT_SPEECH_VIEWS,
   ...WORD_VIEWS,
-export const COURSE_VIEWS: Readonly<Record<string, CourseView>> = {
-  ...DRILL_VIEWS,
   ...LESSON_VIEWS,
 };
 
