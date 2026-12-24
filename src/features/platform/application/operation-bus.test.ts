@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { defaultRegistry } from '../../../contracts/operations/index.ts';
 import { ok } from '../../../kernel/result.ts';
+import { NoemaError } from '../../../kernel/errors.ts';
 import { createOperationBus, type CallContext, type CallGuard } from './operation-bus.ts';
 
 const OP = 'platform.set_setting';
@@ -71,4 +72,31 @@ test('S1-02: receipts expire after their time and the oldest go first when the c
   assert.equal(calls, 5, 'a, the least recently used, went out when c came in');
   await b.call(OP, INPUT, ctx('c'));
   assert.equal(calls, 5, 'c is still kept');
+});
+
+test('S1-25: the guard hears of a run that failed (an error or a throw), never of one that succeeded', async () => {
+  const heard: string[] = [];
+  const guard: CallGuard = {
+    before: () => Promise.resolve(ok(undefined)),
+    after: () => Promise.resolve(),
+    failed: (_d, _i, _c, e) => {
+      heard.push(e.code);
+      return Promise.reject(new Error('the guard’s own trouble does not change the answer'));
+    },
+  };
+  const b = bus({ guard });
+  let calls = 0;
+  b.handle(OP, () => {
+    calls++;
+    if (calls === 1) throw new Error('db down');
+    if (calls === 2) return Promise.resolve({ ok: false as const, error: new NoemaError('state.stale_revision', 'changed') });
+    return Promise.resolve(ok({ data: null, events: ['e'] }));
+  });
+  const codes = [];
+  for (const k of ['a', 'b', 'c']) {
+    const r = await b.call(OP, INPUT, ctx(k));
+    codes.push(r.ok ? 'ok' : r.error.code);
+  }
+  assert.deepEqual(codes, ['internal.unexpected', 'state.stale_revision', 'ok']);
+  assert.deepEqual(heard, ['internal.unexpected', 'state.stale_revision']);
 });

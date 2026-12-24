@@ -148,6 +148,20 @@ export function auditContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('t', tx => tx.oversight.use('ov_item0001')), true);
       assert.equal(await run('t', tx => tx.oversight.use('ov_item0001')), false);
       assert.equal(await run('t', tx => tx.oversight.findOwn('tn_audit01', 'grade.lock_period', 'a'.repeat(64))), null);
+      // S1-25: a failed run gives its approval back, to its requester only, unless the call has another open item
+      assert.equal(await run('o', tx => tx.oversight.restore('ov_item0001')), false);
+      assert.equal(await run('t', tx => tx.oversight.restore('ov_item0001')), true);
+      assert.equal((await run('t', tx => tx.oversight.findOwn('tn_audit01', 'grade.lock_period', 'a'.repeat(64))))?.status, 'approved');
+      assert.equal(await run('t', tx => tx.oversight.restore('ov_item0001')), false, 'only a used one');
+      assert.equal(await run('t', tx => tx.oversight.use('ov_item0001')), true);
+      await run('t', tx => tx.oversight.enqueue(item('ov_item0002', 'tn_audit01', 't')));
+      assert.equal(await run('t', tx => tx.oversight.restore('ov_item0001')), false, 'the call is open again elsewhere');
+      // and a rejection is found, newest first, by its requester only
+      assert.equal(await run('t', tx => tx.oversight.lastRejected('tn_audit01', 'grade.lock_period', 'a'.repeat(64))), null);
+      assert.equal(await run('o', tx => tx.oversight.decide('tn_audit01', 'ov_item0002', 'rejected', T0 + 7)), true);
+      const no = await run('t', tx => tx.oversight.lastRejected('tn_audit01', 'grade.lock_period', 'a'.repeat(64)));
+      assert.deepEqual([no?.id, no?.decidedAt], ['ov_item0002', T0 + 7]);
+      assert.equal(await run('o', tx => tx.oversight.lastRejected('tn_audit01', 'grade.lock_period', 'a'.repeat(64))), null);
     });
   });
 }

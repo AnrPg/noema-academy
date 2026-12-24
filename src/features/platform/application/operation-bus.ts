@@ -63,6 +63,8 @@ export interface CallGuard {
   /** An error stops the call with it (it is not kept as the key's answer). */
   before(d: OperationDescriptor, input: unknown, ctx: CallContext): AsyncResult<void>;
   after(d: OperationDescriptor, input: unknown, ctx: CallContext, result: OperationResult): Promise<void>;
+  /** The call was let through but its handler failed (an error, or a throw): undo what `before` spent. Never fails the call. */
+  failed?(d: OperationDescriptor, input: unknown, ctx: CallContext, error: NoemaError): Promise<void>;
 }
 
 export function createOperationBus(deps: {
@@ -139,8 +141,21 @@ export function createOperationBus(deps: {
           const allowed = await deps.guard.before(d, input, ctx);
           if (!allowed.ok) return allowed;
         }
-        const out: Result<HandlerOutput> = await handler(input as never, ctx);
-        if (!out.ok) return out;
+        // a failed run gives back what the guard spent (an approval: phase-2 review S1-25)
+        const failed = async (e: NoemaError): Promise<void> => {
+          await deps.guard?.failed?.(d, input, ctx, e).catch(() => undefined);
+        };
+        let out: Result<HandlerOutput>;
+        try {
+          out = await handler(input as never, ctx);
+        } catch (thrown) {
+          await failed(NoemaError.from(thrown));
+          throw thrown;
+        }
+        if (!out.ok) {
+          await failed(out.error);
+          return out;
+        }
         const events = out.value.events ?? [];
         if (d.kind !== 'query' && events.length === 0)
           return err(new NoemaError('invariant.failed', `invariant failed: ${name} emitted no event`));

@@ -29,9 +29,10 @@ const ok = (cond, what) => {
   const { handleAuditOperations, oversightGuard, decideOversight } = await src('features/compliance/application/audit.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
+  const { NoemaError } = await src('kernel/errors.ts');
   const { ok: okR } = await src('kernel/result.ts');
 
-  const now = Date.UTC(2026, 11, 23, 10);
+  let now = Date.UTC(2026, 11, 23, 10);
   let n = 0;
   const outbox = memoryOutbox(() => now);
   const store = memoryTenancy(outbox);
@@ -44,7 +45,7 @@ const ok = (cond, what) => {
       context: 'C2',
       summary: 'A test operation that needs a person to approve it.',
       audiences: ['admin', 'agent'],
-      input: obj({ tenantId: str() }, ['tenantId']),
+      input: obj({ tenantId: str(), note: str(), boom: { type: 'boolean' } }, ['tenantId']),
       output: obj({ locked: { type: 'boolean' } }, ['locked']),
       emits: ['TenantUpdated'],
       risk: { aiActHighRisk: false, humanOversight: 'approve' },
@@ -58,7 +59,15 @@ const ok = (cond, what) => {
   handleAccessOperations(own, deps);
   handleAuditOperations(own, deps);
   let ran = 0;
-  own.handle('org.lock_test', async () => (ran++, okR({ data: { locked: true }, events: ['ev-lock'] })));
+  let failNext = false;
+  own.handle('org.lock_test', async input => {
+    if (failNext) {
+      failNext = false;
+      return { ok: false, error: new NoemaError('state.stale_revision', 'changed meanwhile', { params: { entity: 'tenant' } }) };
+    }
+    if (input.boom) throw new Error('boom');
+    return (ran++, okR({ data: { locked: true }, events: ['ev-lock'] }));
+  });
   const bus = own;
   const SC = ['org:read', 'org:write', 'iam:read', 'iam:write', 'audit:read'];
   const who = (id, kind = 'teacher') => ({ principal: { id, kind, scopes: SC }, correlationId: 'corr-' + id });
@@ -157,6 +166,23 @@ const ok = (cond, what) => {
   const third = await bus.call('org.lock_test', { tenantId: id }, agent);
   ok(code(await decideOversight(deps, who('o'), 'tn_elsewhere', third.error.params.itemId, 'approved')) !== 'ok', 'an item is decided only in its own tenant');
   ok(code(await bus.call('org.lock_test', { tenantId: id }, { principal: { id: 'svc', kind: 'service', scopes: SC } })) === 'human.approval_required' && ran === 3, 'a service’s call waits, without a queue of its own');
+  // S1-25: an approved call whose run fails keeps its approval; a rejected call is not queued again at once
+  const f1 = await bus.call('org.lock_test', { tenantId: id, note: 'f' }, agent);
+  await decideOversight(deps, who('o'), id, f1.error.params.itemId, 'approved');
+  failNext = true;
+  ok(code(await bus.call('org.lock_test', { tenantId: id, note: 'f' }, agent)) === 'state.stale_revision', 'the approved run fails');
+  ok(code(await bus.call('org.lock_test', { tenantId: id, note: 'f' }, agent)) === 'ok' && ran === 4, 'its approval was given back: the retry runs');
+  const b1 = await bus.call('org.lock_test', { tenantId: id, boom: true }, agent);
+  await decideOversight(deps, who('o'), id, b1.error.params.itemId, 'approved');
+  ok(code(await bus.call('org.lock_test', { tenantId: id, boom: true }, agent)) === 'internal.unexpected', 'a run that throws');
+  const b2 = await bus.call('org.lock_test', { tenantId: id, boom: true }, agent);
+  ok(code(b2) === 'internal.unexpected', 'keeps its approval too (it runs again)');
+  const r1 = await bus.call('org.lock_test', { tenantId: id, note: 'r' }, agent);
+  await decideOversight(deps, who('o'), id, r1.error.params.itemId, 'rejected');
+  const r2 = await bus.call('org.lock_test', { tenantId: id, note: 'r' }, agent);
+  ok(code(r2) === 'auth.forbidden' && r2.error.params.reason === 'oversight_rejected' && r2.error.params.itemId === r1.error.params.itemId, 'rejected: the same call is refused, naming the rejection, and queues nothing');
+  now += 25 * 3_600_000;
+  ok(code(await bus.call('org.lock_test', { tenantId: id, note: 'r' }, agent)) === 'human.approval_required', 'a day later it may be asked again');
   const log = (await bus.call('audit.search', { tenantId: id, limit: 500, afterSeq: v.checked }, who('o'))).value.data.entries.map(e => `${e.action}:${e.outcome}`);
   ok(log.includes('org.lock_test:queued') && log.includes('oversight.decide:ok') && log.includes('oversight.decide:denied'), 'queueing and deciding are audited: ' + log.join(' '));
   ok((await bus.call('audit.verify_chain', { tenantId: id }, who('o'))).value.data.ok, 'and the chain still holds');

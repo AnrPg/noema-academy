@@ -338,3 +338,23 @@ end $$;
 drop trigger if exists share_contracts_forward on inst.share_contracts;
 create trigger share_contracts_forward before update on inst.share_contracts for each row
   execute function inst.share_contract_forward();
+
+-- ── oversight: an approval whose run failed is given back (phase-2 review S1-25) ────────────────────────────────────
+-- used → approved, for the person who used it, unless the same call has another open item by now
+create or replace function inst.oversight_restore(p_id text) returns boolean
+  language sql security definer set search_path = inst, pg_temp as $$
+  with u as (update inst.oversight_items o set status = 'approved'
+              where o.id = p_id and o.requested_by = inst.current_person() and o.status = 'used'
+                and not exists (select 1 from inst.oversight_items x
+                                 where x.id <> o.id and x.kind = 'approve' and x.tenant_id = o.tenant_id
+                                   and x.requested_by = o.requested_by and x.operation = o.operation
+                                   and x.input_hash = o.input_hash and x.status in ('pending', 'approved'))
+              returning 1)
+  select exists (select 1 from u)
+$$;
+revoke all on function inst.oversight_restore(text) from public;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'noema_app') then
+    execute 'grant execute on function inst.oversight_restore(text) to noema_app';
+  end if;
+end $$;

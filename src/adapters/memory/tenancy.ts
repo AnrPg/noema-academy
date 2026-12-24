@@ -544,6 +544,38 @@ function oversightFor(db: { t: Tables }, person: string): OversightStore {
       db.t.oversight.set(id, { ...i, status: 'used' });
       return Promise.resolve(true);
     },
+    restore(id) {
+      // as inst.oversight_restore
+      const i = db.t.oversight.get(id);
+      if (!i || i.requestedBy !== person || i.status !== 'used') return Promise.resolve(false);
+      const open = [...db.t.oversight.values()].some(
+        x =>
+          x.id !== id &&
+          x.kind === 'approve' &&
+          x.tenantId === i.tenantId &&
+          x.requestedBy === i.requestedBy &&
+          x.operation === i.operation &&
+          x.inputHash === i.inputHash &&
+          (x.status === 'pending' || x.status === 'approved'),
+      );
+      if (open) return Promise.resolve(false);
+      db.t.oversight.set(id, { ...i, status: 'approved' });
+      return Promise.resolve(true);
+    },
+    lastRejected(tenantId, operation, inputHash) {
+      const mine = [...db.t.oversight.values()]
+        .filter(
+          i =>
+            i.tenantId === tenantId &&
+            i.operation === operation &&
+            i.inputHash === inputHash &&
+            i.requestedBy === person &&
+            i.status === 'rejected' &&
+            sees(i),
+        )
+        .sort((a, b) => (b.decidedAt ?? 0) - (a.decidedAt ?? 0));
+      return Promise.resolve(mine[0] ?? null);
+    },
     decide(tenantId, id, status, at) {
       const i = db.t.oversight.get(id);
       if (!i || i.tenantId !== tenantId || !p.update || !rowAllowed(p.update, row(i), f)) return Promise.resolve(false);

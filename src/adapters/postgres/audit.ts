@@ -128,6 +128,19 @@ export function pgOversightStore(tx: SqlClient): OversightStore {
       const rows = await tx.query<{ used: boolean }>('select inst.oversight_use($1) as used', [id]);
       return rows[0]?.used === true;
     },
+    async restore(id) {
+      const rows = await tx.query<{ ok: boolean }>('select inst.oversight_restore($1) as ok', [id]);
+      return rows[0]?.ok === true;
+    },
+    async lastRejected(tenantId, operation, inputHash) {
+      const rows = await tx.query<ItemRow>(
+        `select ${ITEM_COLUMNS} from inst.oversight_items
+          where tenant_id = $1 and operation = $2 and input_hash = $3 and requested_by = inst.current_person() and status = 'rejected'
+          order by decided_at desc nulls last limit 1`,
+        [tenantId, operation, inputHash],
+      );
+      return rows[0] ? itemOf(rows[0]) : null;
+    },
     async decide(tenantId, id, status, at) {
       const rows = await tx.query(
         `update inst.oversight_items set status = $3, decided_by = inst.current_person(), decided_at = $4

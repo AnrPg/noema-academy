@@ -39,6 +39,13 @@ export interface OversightStore {
   findOwn(tenantId: string, operation: string, inputHash: string): Promise<OversightItem | null>;
   /** Mark the caller's approved item used (it allows one run). False: not theirs, or not approved. */
   use(id: string): Promise<boolean>;
+  /**
+   * Give back an approval whose run failed (used → approved), the caller's own; false otherwise, or when the same call
+   * has another open item by now (phase-2 review S1-25).
+   */
+  restore(id: string): Promise<boolean>;
+  /** The caller's newest rejected item for this call (null: none), so a rejected call is not queued again at once. */
+  lastRejected(tenantId: string, operation: string, inputHash: string): Promise<OversightItem | null>;
   /** A manager approves or rejects a pending item of this tenant (false: none they may decide). */
   decide(tenantId: string, id: string, status: 'approved' | 'rejected', at: number): Promise<boolean>;
   /** The pending items of a tenant (its managers see all of them; anyone else only their own). */

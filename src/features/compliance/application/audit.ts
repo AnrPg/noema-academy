@@ -125,6 +125,9 @@ const waiting = (operation: string, itemId: string | null, why: string): NoemaEr
 
 const AUTOMATED: ReadonlySet<string> = new Set(['agent', 'service']);
 
+/** how long a manager's rejection stands before the same call may be queued again (phase-2 review S1-25) */
+export const REJECTION_COOL_OFF_MS = 24 * 3_600_000;
+
 /**
  * Human oversight as the server bus's guard (docs/adr/024): it runs after the bus checked the scopes and the input and
  * answered replays of an idempotency key, so a retry of an approved call gets its receipt and an invalid call queues
@@ -158,7 +161,15 @@ export function oversightGuard(d: OversightDeps): CallGuard {
     decidedAt: null,
     resultRef,
   });
+  // the approval a call spent, given back when its run fails (S1-25)
+  const spent = new WeakMap<object, { readonly id: string; readonly person: string }>();
   return {
+    async failed(_desc, _input, ctx) {
+      const s = spent.get(ctx);
+      if (!s) return;
+      spent.delete(ctx);
+      await d.transact(s.person, tx => tx.oversight.restore(s.id));
+    },
     async before(desc, input, ctx) {
       const kind = oversightOf(desc, ctx.principal.kind);
       if (!kind) return ok(undefined);
@@ -173,12 +184,26 @@ export function oversightGuard(d: OversightDeps): CallGuard {
         const own = await tx.oversight.findOwn(tenantId, desc.name, hash);
         if (own?.status === 'approved' && (await tx.oversight.use(own.id))) return { run: true as const, id: own.id };
         if (own?.status === 'pending') return { run: false as const, id: own.id };
+        // a manager said no: the same call is not queued again until the cooling-off ends
+        const no = await tx.oversight.lastRejected(tenantId, desc.name, hash);
+        if (no?.decidedAt != null && d.now() - no.decidedAt < REJECTION_COOL_OFF_MS)
+          return { run: false as const, id: no.id, rejected: true as const };
         const item = newItem(tenantId, 'approve', desc, hash, person, null);
         await tx.oversight.enqueue(item);
         await record(tx, ctx, d.now(), { tenantId, action: desc.name, target: item.id, outcome: 'queued', reasons: ['approve'] });
         return { run: false as const, id: item.id };
       });
-      return decided.run ? ok(undefined) : err(waiting(desc.name, decided.id, 'approve'));
+      if (decided.run) {
+        spent.set(ctx, { id: decided.id, person });
+        return ok(undefined);
+      }
+      if ('rejected' in decided)
+        return err(
+          new NoemaError('auth.forbidden', `${desc.name}: a manager rejected this call; it is not queued again for a day`, {
+            params: { action: desc.name, reason: 'oversight_rejected', itemId: decided.id },
+          }),
+        );
+      return err(waiting(desc.name, decided.id, 'approve'));
     },
     async after(desc, input, ctx, result) {
       const tenantId = tenantOf(input);
