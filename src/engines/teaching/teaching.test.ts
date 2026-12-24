@@ -93,14 +93,16 @@ test('dialogue@1: the debrief maps every branch of each beat met, in the order t
     steps: { chose: { id: string }; options: { id: string; feedback: string; tone: string }[] }[];
   };
   assert.equal(d.steps.length, 2);
+  const first = d.steps[0];
+  assert.ok(first, 'the run has a first step');
   assert.deepEqual(
-    d.steps[0]?.options.map(o => o.id),
+    first.options.map(o => o.id),
     view.options.map(o => o.id),
   );
-  const tones = Object.fromEntries((d.steps[0]?.options ?? []).map(o => [o.id, o.tone]));
+  const tones = Object.fromEntries(first.options.map(o => [o.id, o.tone]));
   assert.deepEqual(tones, { o0: 'best', o1: 'weak', o2: 'weak' }, 'the best move, and moves that do not help');
-  assert.equal(d.steps[0]?.chose.id, 'o2');
-  assert.equal(d.steps[0]?.options.find(o => o.id === 'o1')?.feedback, 'after 1', 'a branch not taken says what it leads to');
+  assert.equal(first.chose.id, 'o2');
+  assert.equal(first.options.find(o => o.id === 'o1')?.feedback, 'after 1', 'a branch not taken says what it leads to');
 });
 
 const item = (id: string, answer: number) => ({

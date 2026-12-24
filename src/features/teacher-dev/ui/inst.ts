@@ -1,9 +1,34 @@
 /**
- * The institutions area's screens of "training" (docs/adr/054, phase 3): teacher training (docs/adr/062, 063). They have no nav entry of their own:
- * they open from the Teaching page's tiles (./teaching.ts) and name a Teaching screen (e.g. 'teach.home') as their
- * parent, so the nav's Teaching entry stays current. Paths start with 'teaching/training'; ids with 'training.'; tags with
- * 'noema-inst-training-'. src/composition/inst-screens.ts already lists this module; the elements are ./inst-elements.ts.
+ * The institutions area's screens of "training" (docs/adr/054, phase 3): teacher training (docs/adr/062, 063), the
+ * teacher's own and private. They have no nav entry of their own: they open from the Teaching page's tile (./teaching.ts)
+ * and the training home names the Teaching page ('teach.home') as its parent, so the nav's Teaching entry stays current.
+ * Paths start with 'teaching/training'; ids with 'training.'; tags with 'noema-inst-training-'.
+ * src/composition/inst-screens.ts already lists this module; the elements are ./inst-elements.ts.
+ *
+ * Who trains: owners, admins and teachers (the server refuses a learner, a guardian and staff, docs/adr/062).
  */
 import type { InstScreenDef } from '../../../ui/screens/inst/registry.ts';
 
-export const TRAINING_SCREENS: readonly InstScreenDef[] = [];
+const TRAIN = ['owner', 'admin', 'teacher'] as const;
+
+/** a screen of the area: training.<name> at #/inst/teaching/training[/<path>], element noema-inst-training-<name> */
+const screen = (name: string, path: string, title: string, parent: string): InstScreenDef => ({
+  id: 'training.' + name,
+  area: 'training',
+  path: path ? 'teaching/training/' + path : 'teaching/training',
+  tag: 'noema-inst-training-' + name,
+  title: 'inst.tdev.' + title,
+  roles: TRAIN,
+  parent,
+});
+
+export const TRAINING_SCREENS: readonly InstScreenDef[] = [
+  screen('home', '', 'home.title', 'teach.home'),
+  screen('rehearse', 'rehearse', 'rh.title', 'training.home'),
+  screen('rehearsal', 'rehearsal/:rehearsalId', 'rh.one', 'training.rehearse'),
+  screen('practice', 'practice', 'practice.title', 'training.home'),
+  screen('sim', 'sim/:simulationId', 'sim.title', 'training.practice'),
+  screen('diagnose', 'diagnose/:simulationId', 'diag.title', 'training.practice'),
+  screen('profile', 'profile', 'profile.title', 'training.home'),
+  screen('suggestions', 'suggestions', 'sug.title', 'training.home'),
+];

@@ -220,7 +220,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
         if (input.planId !== undefined && plan?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
         const title = (input.title?.trim() || plan?.title.trim() || '').slice(0, MAX_REHEARSAL_TITLE);
         if (!title) return err(rule('title', 'a rehearsal has a title'));
-        const planTerms = plan ? Object.values(plan.pedagogy.terms).flatMap(t => t ?? []) : [];
+        const planTerms = plan ? Object.values(plan.pedagogy.terms).flat() : [];
         const terms = [...new Set(input.terms ?? planTerms)].slice(0, MAX_REHEARSAL_TERMS);
         const id = safeId('rh_', d.newId());
         const r: Rehearsal = {
