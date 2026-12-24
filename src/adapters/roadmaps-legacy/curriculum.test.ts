@@ -80,3 +80,23 @@ test("this device's keys go straight to its store, never through Noema.kv (which
   assert.deepEqual(synced, []);
   assert.deepEqual([...store.keys()], ['noema-device:curgen:paused']);
 });
+
+test("the library's cards are read as text (a description that is not text never breaks an attach); a job is checked", async () => {
+  const g: CurriculumGlobals = {
+    Noema: {
+      subjectsFor: () =>
+        Promise.resolve([
+          { id: 'phys', title: 'Physics', description: { en: 'Motion' }, version: 3 },
+          { id: 'bio', kind: 'pack' },
+        ]),
+    },
+    NoemaClaude: { jobs: () => Promise.resolve([{ nope: 1 }]) } as unknown as CurriculumGlobals['NoemaClaude'],
+  };
+  const P = legacyCurriculumPorts(() => g);
+  const list = await P.library.subjectsFor('a');
+  assert.equal(list[0]?.description, '{"en":"Motion"}');
+  assert.equal(list[0]?.version, null);
+  assert.equal(list[1]?.title, undefined);
+  assert.equal(list[1]?.kind, 'pack');
+  await assert.rejects(P.claude.jobs('a'), /not a job/);
+});

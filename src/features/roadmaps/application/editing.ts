@@ -23,6 +23,7 @@ import {
 } from '../domain/editing.ts';
 import { NoemaError } from '../../../kernel/errors.ts';
 import type { PlanResult } from '../domain/curriculum.ts';
+import { asText } from '../domain/texts.ts';
 import { planBatch } from '../domain/work.ts';
 import { ROLES, type MaterialFile, type Roadmap, type Step } from '../domain/model.ts';
 import type { CurriculumCore, CurriculumInternals } from './curriculum.ts';
@@ -195,8 +196,8 @@ export function createEditing(C: CurriculumCore, inner: CurriculumInternals, dep
       id: subjectId,
       status: 'ready',
       assigned: { from, at },
-      title: meta.title || pack.subject?.title || subjectId,
-      description: (meta.description || pack.subject?.description || '').slice(0, 400),
+      title: asText(meta.title || pack.subject?.title) || subjectId,
+      description: asText(meta.description || pack.subject?.description).slice(0, 400), // a card's words may be anything: text
       version: pack.version || meta.version || null,
       sections: s.sections,
       exercises: s.exercises,

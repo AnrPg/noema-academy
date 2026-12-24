@@ -9,7 +9,9 @@
  * runs, a vm's window in the node suites. Nothing is touched when this module is imported. A later phase replaces this
  * adapter (the scripts become ports of their own); the feature never changes for it.
  */
-import type { Severity } from '../../kernel/errors.ts';
+import { NoemaError, type Severity } from '../../kernel/errors.ts';
+import type { SubjectMeta } from '../../features/roadmaps/application/curriculum-ports.ts';
+import { asText } from '../../features/roadmaps/domain/texts.ts';
 
 type Fn = (...a: never[]) => unknown;
 type Rec = Record<string, unknown>;
@@ -101,7 +103,26 @@ export interface LegacyJob {
   [k: string]: unknown;
 }
 
-const missing = (name: string): Error => new Error(`${name} is not loaded`);
+const missing = (name: string): NoemaError => new NoemaError('dependency.unavailable', `${name} is not loaded`);
+
+/** A card of the library as the picker reads it: its words are text, whatever the card holds (a newer connector's, a mistake). */
+export function subjectMeta(r: { id: unknown } & Rec): SubjectMeta {
+  const text = (k: string): Partial<Record<string, string>> => (r[k] === undefined || r[k] === null ? {} : { [k]: asText(r[k]) });
+  return {
+    ...r,
+    id: asText(r.id),
+    ...text('kind'),
+    ...text('title'),
+    ...text('description'),
+    version: typeof r['version'] === 'string' ? r['version'] : null,
+  };
+}
+/** A skill job as NoemaClaude keeps it: an object with its id (the same object, which the store keeps by identity). */
+function asJob(x: unknown): LegacyJob {
+  if (!x || typeof x !== 'object' || typeof (x as { id?: unknown }).id !== 'string')
+    throw new NoemaError('invariant.failed', 'NoemaClaude answered with something that is not a job');
+  return x as LegacyJob;
+}
 
 /** An ICU message of the English catalog with its parameters, without the i18n runtime (the connector, node). */
 function formatEnglish(g: CurriculumGlobals, k: string, p: object | undefined, report: (e: unknown) => void): string {
@@ -152,8 +173,6 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals) {
       throw missing('Noema');
     })();
   const shareOf = () => page().NoemaCurShare;
-  /** A skill job as NoemaClaude keeps it (an object with its id and budget). */
-  const asJob = (x: unknown): LegacyJob => x as LegacyJob;
 
   return {
     kv: {
@@ -275,7 +294,7 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals) {
         const N = noema(); // 📦 an attached subject may be a library one
         return N.loadSubject ? N.loadSubject(acc, id) : N.getPackById ? N.getPackById(acc, id) : null;
       },
-      subjectsFor: async (acc: string | null) => (await page().Noema?.subjectsFor?.(acc)) ?? [],
+      subjectsFor: async (acc: string | null): Promise<SubjectMeta[]> => ((await page().Noema?.subjectsFor?.(acc)) ?? []).map(subjectMeta),
       deleteSubject: (o: object): Promise<unknown> => noema().deleteSubject?.(o) ?? Promise.resolve(null),
       notice: (text: string): void => {
         const N = page().Noema;

@@ -8,7 +8,7 @@ import { err, ok } from '../../../kernel/result.ts';
 import type { JsonObject } from '../../../ports/roadmap-world.ts';
 import type { AuditResult, BuildingRoadmap, DagResult, ExpandResult, PlanResult } from '../domain/curriculum.ts';
 import { isSubjectPack } from '../domain/editing.ts';
-import { addChapters, chaptersProblems, checkLanguages, setLanguages, type ChaptersEntry } from '../domain/chapters.ts';
+import { addChapters, chaptersProblems, checkLanguages, setLanguages } from '../domain/chapters.ts';
 import { claimExpired, claimKey, CLAIM, LEASE, leaseOf, WAIT } from '../domain/claims.ts';
 import { downloadsOf as downloads } from '../domain/work.ts';
 import { packId } from '../domain/graph.ts';
@@ -26,6 +26,10 @@ import {
   propose as proposeIn,
   proposeProblems,
   readyForApp,
+  asChaptersEntry,
+  asExtendEntry,
+  asLinkEntry,
+  asRestructureEntry,
   type Entry,
   type ExtendEntry,
   type LinkEntry,
@@ -96,6 +100,8 @@ interface AppState {
   buildAt: number;
 }
 
+/** The refusal of an entry that has not the shape of its kind (JSON from the cloud): it waits like a refused one. */
+const NOT_SHAPE = 'not an entry of its kind';
 /** The steps a task plans ([] for a map task). */
 const idsOf = (t: AnswerTask): readonly string[] => (t.kind === 'plan' ? t.ids : []);
 
@@ -337,9 +343,9 @@ export function createJobs(deps: JobsDeps) {
             }
           } else if (e.kind === 'extend') {
             // 🌱 Claude added a new part to the Roadmap, joined to steps already on it
-            const x = e as unknown as ExtendEntry;
-            const errs = extendProblems(c, x);
-            if (!errs.length) {
+            const x = asExtendEntry(e);
+            const errs = x ? extendProblems(c, x) : [NOT_SHAPE];
+            if (x && !errs.length) {
               extend(c, x);
               C().save(acc, c);
               n++;
@@ -350,9 +356,9 @@ export function createJobs(deps: JobsDeps) {
             }
           } else if (e.kind === 'link') {
             // 🔗 Claude linked steps already on the map (a prepared step keeps its subject and progress)
-            const x = e as unknown as LinkEntry;
-            const errs = linkProblems(c, x);
-            if (!errs.length) {
+            const x = asLinkEntry(e);
+            const errs = x ? linkProblems(c, x) : [NOT_SHAPE];
+            if (x && !errs.length) {
               const lr = link(c, x);
               C().save(acc, c);
               n++;
@@ -363,9 +369,9 @@ export function createJobs(deps: JobsDeps) {
             }
           } else if (e.kind === 'restructure') {
             // 🪜 Claude proposes a new arrangement by level: it waits for the learner's decision (App.decide)
-            const x = e as unknown as RestructureEntry;
-            const errs = proposeProblems(c, x);
-            if (!errs.length) {
+            const x = asRestructureEntry(e);
+            const errs = x ? proposeProblems(c, x) : [NOT_SHAPE];
+            if (x && !errs.length) {
               propose(c, x);
               C().save(acc, c);
               n++;
@@ -376,9 +382,9 @@ export function createJobs(deps: JobsDeps) {
             }
           } else if (e.kind === 'chapters') {
             // 📑 Claude added chapters to a step (a prepared one too: its subject, links and progress stay)
-            const x = e as unknown as ChaptersEntry;
-            const errs = chaptersProblems(c, x);
-            if (!errs.length) {
+            const x = asChaptersEntry(e);
+            const errs = x ? chaptersProblems(c, x) : [NOT_SHAPE];
+            if (x && !errs.length) {
               const added = addChapters(c, x.nid, x.chapters, Date.parse(x.at) || now());
               logApp(c, '📑 ' + rt('roadmap.jobs.chaptersAdded', { step: c.nodes[x.nid]?.title || x.nid, n: added.length }));
               C().save(acc, c);
