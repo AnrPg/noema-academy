@@ -310,3 +310,31 @@ test('predictions: compared with the last answers since the lesson; under 5 lear
   assert.deepEqual(calibration([o, { status: 'waiting', learners: 0 }]), { compared: 1, meanGapBp: 4667, biasBp: 4667, close: 0 });
   assert.equal(calibration([]), null);
 });
+
+test('a subject prediction counts learners who get it, over the subject or its prefix, with a range over learners', () => {
+  const p: ClassPrediction = {
+    id: 'pr_bbbbbb',
+    tenantId: 'tn_x',
+    classId: 'cl_x',
+    madeBy: 't',
+    lessonRef: null,
+    subject: 'phys',
+    item: null,
+    predictedBp: 2000,
+    from: 1000,
+    recordedAt: 900,
+  };
+  const L = ['a', 'b', 'c', 'd', 'e'];
+  // a: 20 right; b–e: one wrong each — 20 of 24 answers right, 1 learner of 5 gets it
+  const ev = [
+    ...Array.from({ length: 20 }, (_, i) => answer('a', 'w' + String(i), true, 2000 + i, i + 1)),
+    ...L.slice(1).map((l, i) => answer(l, 'w0', false, 3000 + i, 100 + i)),
+  ];
+  const o = compare(p, ev, L);
+  assert.equal(o.status, 'compared');
+  assert.equal(o.learners, 5);
+  assert.equal(o.actualBp, 2000);
+  assert.deepEqual(compare({ ...p, subject: 'phys-s01' }, ev, L), o, 'the exact subject: the same');
+  assert.ok(o.range[1] - o.range[0] > 4000, 'five learners: a wide range');
+  assert.equal(compare({ ...p, subject: 'chem' }, ev, L).status, 'waiting');
+});

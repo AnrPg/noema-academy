@@ -161,6 +161,7 @@ const outcome = obj(
     range: arr(BP, { minItems: 2, maxItems: 2 }),
     gapBp: int({ minimum: -10_000, maximum: 10_000 }),
     close: bool(),
+    cut: bool(),
   },
   ['status', 'learners'],
 );
@@ -364,7 +365,8 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
     context: 'C5',
     summary:
       'Before a lesson, a teacher of the class predicts how many of the class will get a subject or an exercise (basis points): a set of one to five questions of the lesson at once, each once (a question of the lesson already predicted is refused, rule predicted). After it, plan.list_class_predictions compares each prediction with the class’s shared answers. Private: only that teacher reads it, never a manager; never a grade.',
-    description: 'One event ClassPredictionRecorded per prediction of the set; the set is kept whole or not at all.',
+    description:
+      'One event ClassPredictionRecorded per prediction of the set; the set is kept whole or not at all. A prediction is made before its lesson: from lies at most 15 minutes before now (rule from_past). A subject’s prediction counts learners: the share of the class’s learners whose share right on the subject’s exercises (the subject named exactly or by its prefix) reaches 80 %.',
     audiences: ['teacher'],
     input: obj(
       {

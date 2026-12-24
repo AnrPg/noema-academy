@@ -6,8 +6,13 @@
  *    one to five questions of the lesson at once, each question of a lesson once (the set is kept whole or not at all). The
  *    prediction is theirs alone: row-level security lets only its author read it (no manager, no co-teacher), and no
  *    other operation reads it. It is never a grade and never reaches a learner.
+ *  · A prediction is made before its lesson: its `from` is never more than `PREDICTION_SLACK_MS` before it is recorded
+ *    (rule `from_past`), so no window is "predicted" whose answers the class picture already shows.
  *  · Listing compares each with the answers the class's learners shared since the lesson began (docs/adr/018, 047),
- *    k-anonymous: fewer than 5 learners leaves it waiting. The comparison is worked out each time; nothing is stored.
+ *    k-anonymous: fewer than 5 learners leaves it waiting. The answers are read per class, subject and start, so one old
+ *    prediction never widens the others' window; when a read hits the cap (MAX_INSIGHT_EVENTS, newest kept) the window is
+ *    incomplete and the prediction waits, `cut`, rather than being compared on part of it. The comparison is worked out
+ *    each time; nothing is stored.
  *  · A refusal is audited; the event carries ids only.
  */
 import { NoemaError } from '../../../../kernel/errors.ts';
@@ -19,6 +24,9 @@ import type { TenancyTx, TenancyUnitOfWork } from '../../../../ports/tenancy.ts'
 import { audited } from '../../../identity/application/access.ts';
 import type { CallContext, OperationBus } from '../../../platform/application/operation-bus.ts';
 import { calibration, compare, mayPredict, mayReadOwnPredictions, type Outcome } from '../../domain/policy/prediction.ts';
+
+/** how far before its recording a prediction's lesson may have begun (a teacher who records it as the lesson starts) */
+export const PREDICTION_SLACK_MS = 15 * 60_000;
 
 export interface PredictionDeps {
   readonly transact: TenancyUnitOfWork;
@@ -64,6 +72,8 @@ export function handlePredictionOperations(bus: OperationBus, d: PredictionDeps)
       const now = d.now();
       const from = input.from !== undefined ? Date.parse(input.from) : now;
       if (!Number.isFinite(from)) return err(rule('from', 'from is a time'));
+      if (from < now - PREDICTION_SLACK_MS)
+        return err(rule('from_past', 'a prediction is made before its lesson: from may not lie in the past'));
       // each question of the set once
       const key = (q: { subject: string; item?: string | null }): string => `${q.subject}\u0000${q.item ?? ''}`;
       if (new Set(input.predictions.map(key)).size !== input.predictions.length)
@@ -149,22 +159,35 @@ export function handlePredictionOperations(bus: OperationBus, d: PredictionDeps)
           Math.min(input.limit ?? 50, MAX_PREDICTIONS_LISTED),
           input.lessonRef ?? null,
         );
-        // each class's learners and answers read once, as row-level security lets this teacher read them
-        const classes = new Map<string, { learners: string[]; events: Awaited<ReturnType<TenancyTx['insight']['answers']>> }>();
+        // each class's learners once, and its answers once per subject and start, as row-level security lets this
+        // teacher read them: a prediction's window is its own, never widened by an older one
+        type Events = Awaited<ReturnType<TenancyTx['insight']['answers']>>;
+        const learnersOf = new Map<string, string[]>();
         for (const classId of new Set(mine.map(p => p.classId))) {
-          const from = Math.min(...mine.filter(p => p.classId === classId).map(p => p.from));
-          const [members, events] = await Promise.all([
-            tx.classroom.members(classId),
-            tx.insight.answers(input.tenantId, classId, { subject: null, from, limit: MAX_INSIGHT_EVENTS }),
-          ]);
-          classes.set(classId, {
-            learners: [...new Set(members.filter(e => e.role === 'learner').map(e => e.personId))].sort(),
-            events,
+          const members = await tx.classroom.members(classId);
+          learnersOf.set(classId, [...new Set(members.filter(e => e.role === 'learner').map(e => e.personId))].sort());
+        }
+        const windows = new Map<string, { events: Events; cut: boolean }>();
+        const windowKey = (p: ClassPrediction): string => `${p.classId}\u0000${p.subject}\u0000${String(p.from)}`;
+        for (const p of mine) {
+          const w = windowKey(p);
+          if (windows.has(w)) continue;
+          const events = await tx.insight.answers(input.tenantId, p.classId, {
+            subject: p.subject,
+            from: p.from,
+            limit: MAX_INSIGHT_EVENTS,
           });
+          windows.set(w, { events, cut: events.length >= MAX_INSIGHT_EVENTS });
         }
         const items = mine.map(p => {
-          const c = classes.get(p.classId);
-          const outcome: Outcome = c ? compare(p, c.events, c.learners) : { status: 'waiting', learners: 0 };
+          const learners = learnersOf.get(p.classId);
+          const w = windows.get(windowKey(p));
+          const outcome: Outcome =
+            !learners || !w
+              ? { status: 'waiting', learners: 0 }
+              : w.cut
+                ? { status: 'waiting', learners: 0, cut: true }
+                : compare(p, w.events, learners);
           return { prediction: predictionView(p), outcome };
         });
         const cal = calibration(items.map(x => x.outcome));

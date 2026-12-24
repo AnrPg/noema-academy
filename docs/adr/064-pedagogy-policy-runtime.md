@@ -76,9 +76,17 @@ before a lesson and to see afterwards how close they were.
   Before a lesson a teacher of the class predicts, in basis points, how many of the class will get an exercise or a
   subject, from a time on (default: now), optionally naming the lesson by its opaque id. Afterwards the list compares
   each with the class's shared answers since then, read as row-level security lets that teacher read them (ADR 018):
-  for an exercise, each enrolled learner's last answer; for a subject, the class picture's share right (ADR 047). It
-  waits while fewer than 5 learners answered (k = 5), then gives the share right, its Wilson range, the gap and whether
-  it was close (within 10 points), and a calibration over the compared predictions (mean gap, bias). **Private:** only
+  for an exercise, each enrolled learner's last answer; for a subject the share of **learners** who get it — a learner's share right on the
+  subject's exercises (each exercise's last answer, plus the answers their daily totals count) at or above the class
+  picture's "known" line, 80 % (`GETS_IT_BP` = `KNOWN_BP`) — with the Wilson range over learners (changed 2026-12-24, review S2-04: it was the class picture's subject cell, which weighs answers, so one learner who answered a lot decided it and its range was far too narrow). A subject is matched
+  exactly or by its prefix (`phys` covers `phys-s01`), as share terms and the class picture match it (review S2-05).
+  It waits while fewer than 5 learners answered (k = 5), then gives the share right, its Wilson range, the gap and
+  whether it was close (within 10 points), and a calibration over the compared predictions (mean gap, bias). The
+  answers are read per class, subject and start (one old prediction never widens the others' window); when a read
+  reaches the cap (`MAX_INSIGHT_EVENTS`, the newest kept) the window is incomplete, and the prediction waits with
+  `cut: true` instead of being compared on part of it (review S2-09). A prediction is made before its lesson: its start
+  lies at most 15 minutes before it is recorded (`PREDICTION_SLACK_MS`, rule `from_past`, review S2-14), so no window
+  is "predicted" whose answers the class picture already shows. **Private:** only
   the teacher who predicted reads their predictions — no co-teacher, no manager, no learner (the table's policy is
   `self`); they are never a grade and are never changed. The event `ClassPredictionRecorded` names ids only. A new
   query, `plan.list_class_predictions` (scope `plan:read`, new for persons), was needed for the comparison: the plan

@@ -236,13 +236,49 @@ const ok = (cond, what) => {
   const raw = await store.transact('o', tx => tx.predictions.mine(tenantId, null, 100));
   ok(raw.length === 0, 'the store itself shows the owner none (row-level security)');
   const up = await predict('u', { item: 'q1', predictedBp: 5000 });
-  const uOther = await predictSet('u', [{ subject: 'phys-s01', predictedBp: 5000 }], {}, other);
+  const uOther = await predictSet('u', [{ subject: 'phys-s01', predictedBp: 5000 }], { from: new Date(now).toISOString() }, other);
   ok(code(uOther) === 'ok' && code(up) !== 'ok', 'u predicts for their own class');
   const uList = (await list('u')).value?.data;
   ok(uList?.items.length === 1 && uList.items[0].prediction.classId === other, 'u reads only their own');
   ok((await list('t')).value?.data.items.length === 4, 't still reads their four');
   ok((await list('t', { lessonRef: 'lp_week1' })).value?.data.items.length === 4, 'one lesson’s predictions');
   ok((await list('t', { lessonRef: 'lp_other' })).value?.data.items.length === 0, 'another lesson has none');
+
+  // a prediction is made before its lesson: a start in the past is refused (review S2-14)
+  ok(
+    why(await predictSet('t', [{ subject: 'phys-s01', item: 'q7', predictedBp: 5000 }], { from: new Date(now - 16 * 60_000).toISOString() })) === 'from_past',
+    'a lesson that began more than 15 minutes ago is not predicted any more (from_past)',
+  );
+  ok(
+    code(await predictSet('t', [{ subject: 'phys-s01', item: 'q7', predictedBp: 5000 }], { from: new Date(now - 5 * 60_000).toISOString(), lessonRef: 'lp_now' })) === 'ok',
+    'recorded as the lesson starts (5 minutes in): accepted',
+  );
+
+  // a subject prediction counts learners, not answers, and a subject named by its prefix is compared (review S2-04, S2-05)
+  now = D(4, 9);
+  const week2 = await predictSet(
+    't',
+    [
+      { subject: 'phys', predictedBp: 2000 },
+      { subject: 'phys-s02', predictedBp: 2000 },
+    ],
+    { lessonRef: 'lp_week2', from: new Date(D(5)).toISOString() },
+  );
+  ok(code(week2) === 'ok', 't predicts two in ten will get physics, by the prefix and by the exact subject');
+  now = D(6, 9);
+  // a answers twenty exercises right; b–f each answer one wrong: 20 of 25 answers right, but 1 learner of 6 gets it
+  await send('a', Array.from({ length: 20 }, (_, i) => answer('phys-s02', 'w' + i, true, 0, D(5) + 10 + i)));
+  for (const [i, p] of ['b', 'c', 'd', 'e', 'f'].entries()) await send(p, [answer('phys-s02', 'w0', false, 1, D(5) + 100 + i)]);
+  const w2 = (await list('t', { lessonRef: 'lp_week2' })).value?.data.items ?? [];
+  const bySubject = sub => w2.find(x => x.prediction.subject === sub)?.outcome;
+  const exact = bySubject('phys-s02');
+  ok(
+    exact?.status === 'compared' && exact.learners === 6 && exact.actualBp === 1667 && exact.close === true,
+    'one learner of six gets it (1667), not 80 % of the answers: ' + JSON.stringify(exact),
+  );
+  ok(exact?.range && exact.range[1] - exact.range[0] > 4000, 'its range is over six learners, so it is wide: ' + JSON.stringify(exact?.range));
+  const prefix = bySubject('phys');
+  ok(prefix?.status === 'compared' && prefix.learners === 6 && prefix.actualBp === 1667, 'the prefix phys covers phys-s02 and is compared, not left waiting');
 
   console.log(fails ? `❌ teacher_prediction: ${fails} failed, ${passes} passed` : `✅ teacher_prediction: all ${passes} passed`);
   process.exit(fails ? 1 : 0);
