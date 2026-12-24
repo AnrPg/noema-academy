@@ -126,16 +126,38 @@ const ok = (cond, what) => {
     ok(code(r) === 'ok', `${p} shares ${events.length}`);
   };
   // before the lesson (1 February): t predicts; nobody else may predict for t's class
-  const predict = (asker, b) =>
-    call('plan.record_class_prediction', { tenantId, classId, subject: 'phys-s01', from: '2027-02-02T00:00:00Z', ...b }, asker);
-  const p1 = await predict('t', { item: 'q1', predictedBp: 9000, lessonRef: 'lp_week1' });
+  // one question (or a set of up to five) at a time; `one` is the answer's first prediction
+  const predictSet = (asker, qs, more = {}, cls = classId) =>
+    call('plan.record_class_prediction', { tenantId, classId: cls, from: '2027-02-02T00:00:00Z', predictions: qs, ...more }, asker);
+  const predict = (asker, { lessonRef, ...q }) =>
+    predictSet(asker, [{ subject: 'phys-s01', ...q }], lessonRef ? { lessonRef } : {});
+  const one = r => (r.ok ? { ...r, value: { ...r.value, data: r.value.data.predictions[0] } } : r);
+  const p1 = one(await predict('t', { item: 'q1', predictedBp: 9000, lessonRef: 'lp_week1' }));
   ok(code(p1) === 'ok' && /^pr_/.test(p1.value.data.id) && p1.value.data.lessonRef === 'lp_week1', 't predicts nine in ten get q1');
-  const p2 = await predict('t', { item: 'q2', predictedBp: 7000 });
-  const p3 = await predict('t', { item: 'q3', predictedBp: 5000 });
-  const p4 = await predict('t', { predictedBp: 6000 });
+  // a set of the lesson's questions at once: q2, q3 and the whole subject
+  const set = await predictSet(
+    't',
+    [
+      { subject: 'phys-s01', item: 'q2', predictedBp: 7000 },
+      { subject: 'phys-s01', item: 'q3', predictedBp: 5000 },
+      { subject: 'phys-s01', predictedBp: 6000 },
+    ],
+    { lessonRef: 'lp_week1' },
+  );
+  ok(code(set) === 'ok' && set.value.data.predictions.length === 3, 't predicts q2, q3 and the whole subject in one set');
+  const [p2, p3, p4] = (set.value?.data.predictions ?? []).map(data => ({ ok: true, value: { data } }));
   ok(
-    [p2, p3, p4].every(r => code(r) === 'ok'),
-    't predicts q2, q3 and the whole subject',
+    why(await predictSet('t', [{ subject: 'phys-s01', item: 'q2', predictedBp: 1000 }], { lessonRef: 'lp_week1' })) === 'predicted',
+    'a question of the lesson is predicted once (never changed)',
+  );
+  ok(
+    why(await predictSet('t', [{ subject: 'phys-s01', item: 'q9', predictedBp: 1000 }, { subject: 'phys-s01', item: 'q9', predictedBp: 2000 }])) ===
+      'predicted',
+    'a question twice in one set is refused',
+  );
+  ok(
+    code(await predictSet('t', Array.from({ length: 6 }, (_, i) => ({ subject: 'phys-s01', item: 'x' + i, predictedBp: 1000 })))) !== 'ok',
+    'at most five questions in a set',
   );
   const byU = await predict('u', { item: 'q1', predictedBp: 1000 });
   ok(
@@ -149,7 +171,7 @@ const ok = (cond, what) => {
   ok(code(await predict('a', { item: 'q1', predictedBp: 1000 })) === 'auth.forbidden', 'a learner does not predict');
   ok(code(await predict('z', { item: 'q1', predictedBp: 1000 })) === 'state.not_found', 'an outsider: not found');
   ok(
-    code(await call('plan.record_class_prediction', { tenantId, classId: 'cl_nosuchclass', subject: 'phys-s01', predictedBp: 1 }, 't')) ===
+    code(await predictSet('t', [{ subject: 'phys-s01', predictedBp: 1 }], {}, 'cl_nosuchclass')) ===
       'state.not_found',
     'an unknown class: not found',
   );
@@ -214,11 +236,13 @@ const ok = (cond, what) => {
   const raw = await store.transact('o', tx => tx.predictions.mine(tenantId, null, 100));
   ok(raw.length === 0, 'the store itself shows the owner none (row-level security)');
   const up = await predict('u', { item: 'q1', predictedBp: 5000 });
-  const uOther = await call('plan.record_class_prediction', { tenantId, classId: other, subject: 'phys-s01', predictedBp: 5000 }, 'u');
+  const uOther = await predictSet('u', [{ subject: 'phys-s01', predictedBp: 5000 }], {}, other);
   ok(code(uOther) === 'ok' && code(up) !== 'ok', 'u predicts for their own class');
   const uList = (await list('u')).value?.data;
   ok(uList?.items.length === 1 && uList.items[0].prediction.classId === other, 'u reads only their own');
   ok((await list('t')).value?.data.items.length === 4, 't still reads their four');
+  ok((await list('t', { lessonRef: 'lp_week1' })).value?.data.items.length === 4, 'one lesson’s predictions');
+  ok((await list('t', { lessonRef: 'lp_other' })).value?.data.items.length === 0, 'another lesson has none');
 
   console.log(fails ? `❌ teacher_prediction: ${fails} failed, ${passes} passed` : `✅ teacher_prediction: all ${passes} passed`);
   process.exit(fails ? 1 : 0);

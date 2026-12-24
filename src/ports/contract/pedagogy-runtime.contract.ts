@@ -153,6 +153,17 @@ export function pedagogyRuntimeContract(name: string, make: TenancyFactory): voi
       );
       assert.deepEqual(await run('t', tx => tx.predictions.mine(TN, null, 1)), [prediction('pr_second001', 't', 'cl_tclass1', T0 + 30)]);
       assert.deepEqual(await run('t', tx => tx.predictions.mine(TN, 'cl_uclass1', 10)), [], 'one class');
+      await run('t', tx => tx.predictions.record({ ...prediction('pr_lesson002', 't', 'cl_tclass1', T0 + 40), lessonRef: 'lp_week2' }));
+      assert.deepEqual(
+        (await run('t', tx => tx.predictions.mine(TN, null, 10, 'lp_week1'))).map(p => p.id),
+        ['pr_second001', 'pr_first0001'],
+        'one lesson',
+      );
+      assert.deepEqual(
+        (await run('t', tx => tx.predictions.mine(TN, 'cl_tclass1', 10, 'lp_week2'))).map(p => p.id),
+        ['pr_lesson002'],
+        'one class and one lesson',
+      );
       assert.deepEqual(await run('o', tx => tx.predictions.mine(TN, null, 10)), [], 'a manager reads none of them');
       assert.deepEqual(
         (await run('u', tx => tx.predictions.mine(TN, null, 10))).map(p => p.id),

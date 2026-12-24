@@ -75,6 +75,14 @@ before a lesson and to see afterwards how close they were.
   `self`); they are never a grade and are never changed. The event `ClassPredictionRecorded` names ids only. A new
   query, `plan.list_class_predictions` (scope `plan:read`, new for persons), was needed for the comparison: the plan
   named only the command.
+- **A lesson's set of predictions (UI-3, 2026-12-24).** The owner chose both "one table" and "one question, then the
+  answer, with 3 or 5 questions a lesson" for the prediction screen, so `plan.record_class_prediction` takes a set:
+  `predictions`, one to five questions (`MAX_PREDICTION_SET`), each a subject and optionally an exercise with its basis
+  points, for one class, lesson and start time. The set is kept whole or not at all, with one `ClassPredictionRecorded`
+  per prediction. A question is in a set once, and a question of a lesson (`lessonRef`) is predicted once: a second
+  prediction of it is refused (rule `predicted`), since a prediction is never changed and a later one would no longer be
+  made before the lesson. `plan.list_class_predictions` may name one lesson (`lessonRef`); the port's
+  `PredictionStore.mine` takes it in every adapter (memory, Postgres) and the contract tests check it.
 - **Where the code lives.** The plan names `src/engines/learning/pedagogy`; the dependency rule (ADR 002, ADR 010, ESLint
   boundaries) lets a feature's application layer import no engine. So the runtime is
   `src/features/planning/domain/policy/` (bindings, selector, prediction, access) and
