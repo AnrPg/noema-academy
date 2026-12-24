@@ -5,9 +5,6 @@
  * 'notify'; nav order 60–69.
  */
 import type { InstScreenDef } from '../../../ui/screens/inst/registry.ts';
-import { NotifyHooks } from './inst-hooks.ts';
-import { NotifyInbox } from './inst-inbox.ts';
-import { NotifySettings } from './inst-settings.ts';
 
 const EVERYONE = ['owner', 'admin', 'teacher', 'staff', 'learner', 'guardian'] as const;
 
@@ -17,7 +14,6 @@ export const NOTIFY_SCREENS: readonly InstScreenDef[] = [
     area: 'notify',
     path: 'notify',
     tag: 'noema-inst-notify-inbox',
-    element: NotifyInbox,
     title: 'inst.notify.inbox.title',
     roles: EVERYONE,
     nav: {
@@ -36,7 +32,6 @@ export const NOTIFY_SCREENS: readonly InstScreenDef[] = [
     area: 'notify',
     path: 'notify/settings',
     tag: 'noema-inst-notify-settings',
-    element: NotifySettings,
     title: 'inst.notify.settings.title',
     roles: EVERYONE,
     parent: 'notify.inbox',
@@ -46,7 +41,6 @@ export const NOTIFY_SCREENS: readonly InstScreenDef[] = [
     area: 'notify',
     path: 'notify/hooks',
     tag: 'noema-inst-notify-hooks',
-    element: NotifyHooks,
     title: 'inst.notify.hooks.title',
     roles: ['owner', 'admin'],
     nav: { label: 'inst.notify.hooks.nav', icon: 'link', order: 61, sub: 'inst.notify.hooks.navSub' },

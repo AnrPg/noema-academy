@@ -73,8 +73,8 @@ const SCREENS = [
     ok((await fake.client(owner).orgGetSettings({ tenantId: demo.school.id })).lessonMinutes === 50, 'the settings are saved');
     // an invitation made
     await go(page, '#/inst/admin/members', 'noema-inst-admin-members form');
-    await page.click('noema-inst-admin-members form button[type=submit]');
-    ok(await page.waitForSelector('noema-inst-admin-members .ia-item code', { timeout: 10000 }).then(() => true, () => false), 'an invitation is made and its code shown');
+    await page.click('noema-inst-admin-members form:has(#am-role) button[type=submit]');
+    ok(await page.waitForSelector('noema-inst-admin-members [aria-live] .ia-item code', { timeout: 10000 }).then(() => true, () => false), 'an invitation is made and its code shown');
     ok(await noSideways(page), 'the invitation’s link wraps (no sideways scroll)');
     // the audit chain checked
     await go(page, '#/inst/admin/audit', 'noema-inst-admin-audit .ia-item');
@@ -98,7 +98,7 @@ const SCREENS = [
     ok(admin.length === 1 && /admin\/me$/.test(admin[0]), `the learner sees only “My data” of the admin area (${admin.join(', ')})`);
     ok(await page.waitForSelector('noema-inst-admin-me .ia-item .ia-actions button', { timeout: 20000 }).then(() => true, () => false), 'their consents are listed');
     await page.click('noema-inst-admin-me .ia-item .ia-actions button');
-    ok(await page.waitForSelector('noema-inst-admin-me [aria-pressed="true"]', { timeout: 10000 }).then(() => true, () => false), 'a consent is given');
+    ok(await page.waitForSelector('noema-inst-admin-me [data-consent="given"]', { timeout: 10000 }).then(() => true, () => false), 'a consent is given');
     ok(await noSideways(page), 'nothing scrolls sideways');
     await axe(page, 'my data, 320 px');
     ok(!(await go(page, '#/inst/admin/settings', 'noema-inst-admin-settings form')), 'the settings are not the learner’s');
@@ -122,7 +122,8 @@ const SCREENS = [
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
     const page = await openInst(ctx, url, { fake, person: owner, hash: '#/inst/admin', lang });
     await page.waitForSelector('noema-inst-area nav a', { timeout: 20000 }).catch(() => null);
-    const nav = await page.$$eval('noema-inst-area nav a', as => as.filter(a => /#\/inst\/admin/.test(a.getAttribute('href') || '')).map(a => a.textContent.trim()));
+    // the area's screens: the second row of the nav (the first holds one entry per area: phase-2 review S3-03)
+    const nav = await page.$$eval('noema-inst-area nav.ia-sub a', as => as.filter(a => /#\/inst\/admin/.test(a.getAttribute('href') || '')).map(a => a.textContent.trim()));
     const heads = [];
     for (const [p, sel] of SCREENS) {
       await go(page, '#/inst/' + p, sel);

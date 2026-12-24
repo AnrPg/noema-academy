@@ -6,7 +6,7 @@
  * (the browser's clock) and the server's agree.
  */
 import type { Role } from '../contracts/tenancy.ts';
-import { DEMO, type DemoSchool, type FakeInstitutions } from './inst-fake.ts';
+import { DEMO, DEMO_NAMES, type DemoSchool, type FakeInstitutions } from './inst-fake.ts';
 
 const DAY = 86_400_000;
 const iso = (t: number): string => new Date(t).toISOString();
@@ -35,6 +35,10 @@ export async function seedTutoring(fake: FakeInstitutions, demo: DemoSchool): Pr
     );
   await member(ben, 'learner');
   await member(DEMO.guardian, 'guardian');
+  for (const p of [ben, DEMO.guardian]) {
+    const displayName = DEMO_NAMES[p];
+    if (displayName) await fake.client(p).iamSetDisplayName({ tenantId: practice, displayName });
+  }
   await fake.store.transact(DEMO.teacher, tx =>
     tx.access.addRelation({
       tenantId: practice,

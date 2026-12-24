@@ -32,9 +32,9 @@
   "@inst.tutor.clients.learner": {
     "description": "Field: the learner's account in the institution."
   },
-  "inst.tutor.clients.learnerTip": "The learner must be a member of this institution. Learners of your classes are suggested as you type.",
+  "inst.tutor.clients.learnerTip": "The members of this institution who learn here, by name.",
   "@inst.tutor.clients.learnerTip": {
-    "description": "Tooltip of the learner field."
+    "description": "Tip beside the learner picker when a tutor adds a client"
   },
   "inst.tutor.clients.name": "Name you use",
   "@inst.tutor.clients.name": {
@@ -620,9 +620,9 @@
   "@inst.tutor.mine.navSub": {
     "description": "One line under that nav entry on the overview."
   },
-  "inst.tutor.mine.empty": "Your lessons show here after your tutor’s first reminder or report.",
+  "inst.tutor.mine.empty": "No private lessons yet.",
   "@inst.tutor.mine.empty": {
-    "description": "No private lessons found yet."
+    "description": "Empty list of a learner's/guardian's private lessons"
   },
   "inst.tutor.mine.next": "Next lesson: {date}",
   "@inst.tutor.mine.next": {
@@ -747,5 +747,17 @@
   "inst.tutor.err.which": "Choose a report or a client.",
   "@inst.tutor.err.which": {
     "description": "Report refused: neither a report nor a client named."
+  },
+  "inst.tutor.mine.tutor": "With {tutor}",
+  "@inst.tutor.mine.tutor": {
+    "description": "Who teaches a private lesson; {tutor} is the tutor's name"
+  },
+  "inst.tutor.ledger.new": "New entry",
+  "@inst.tutor.ledger.new": {
+    "description": "Opens the one form for a new ledger entry"
+  },
+  "inst.tutor.ledger.kind": "Kind",
+  "@inst.tutor.ledger.kind": {
+    "description": "Label of the switch: charge, payment, refund or package"
   }
 }

@@ -72,7 +72,10 @@ async function pickTenant(page, name) {
     ok(await page.$$eval('noema-inst-area nav a', as => as.some(a => a.getAttribute('href') === '#/inst/tutor')), 'the nav has Tutoring');
     await check(page, '#/inst/tutor', 'noema-inst-tutor-clients .ia-list a', 'clients');
     // add a client
-    await page.fill('noema-inst-tutor-clients input[name="learner"]', extra.newLearner);
+    // S3-13 / S3-02: the learner is picked by name from the tenant's learners, read when the form opens
+    await page.$eval('noema-inst-tutor-clients details', d => { d.open = true; });
+    await page.waitForSelector(`noema-inst-tutor-clients select[name="learner"] option[value="${extra.newLearner}"]`, { state: 'attached', timeout: 10000 });
+    await page.selectOption('noema-inst-tutor-clients select[name="learner"]', extra.newLearner);
     await page.fill('noema-inst-tutor-clients input[name="name"]', 'Ben');
     await page.click('noema-inst-tutor-clients form button');
     ok(await page.waitForSelector('noema-inst-tutor-client h1', { timeout: 10000 }).then(e => e.textContent(), () => '') === 'Ben', 'adding a client opens their page');
@@ -99,7 +102,10 @@ async function pickTenant(page, name) {
 
     await check(page, `#/inst/tutor/client/${C}/ledger`, 'noema-inst-tutor-ledger h1', 'ledger');
     const before = (await ops.tutorGetBalance({ tenantId: P, clientId: C })).entries.length;
-    const pay = 'noema-inst-tutor-ledger details:nth-of-type(2) form';
+    // S3-19: one New entry form, its kind switched
+    await page.$eval('noema-inst-tutor-ledger details.tt-new', d => { d.open = true; });
+    await page.selectOption('noema-inst-tutor-ledger select[name="kind"]', 'payment');
+    const pay = 'noema-inst-tutor-ledger form.tt-payment';
     await page.fill(pay + ' input[name="amount"]', '20');
     await page.click(pay + ' button.tt-main');
     await wait(800);

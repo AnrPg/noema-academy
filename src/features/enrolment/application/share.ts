@@ -18,6 +18,8 @@ import { sha256Hex } from '../../../kernel/bytes.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import {
   covers,
+  EXPORT_PAGE,
+  MAX_EXPORT_PAGE,
   shareState,
   type ShareableType,
   type ShareContract,
@@ -59,6 +61,7 @@ interface Outgoing {
 const DAY = 86_400_000;
 const iso = (t: number): string => new Date(t).toISOString();
 const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
+const EVENT_ID = /^[A-Za-z0-9_-]{1,100}$/;
 const AGGREGATE_ID = /^agg:(\d{4}-\d{2}-\d{2}):([A-Za-z0-9_.:-]*):([a-z_.]+)$/;
 const count = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 
@@ -398,50 +401,85 @@ export function handleShareOperations(bus: OperationBus, d: ShareDeps): void {
     });
   });
 
-  /** everything the server holds of the person's learning in a tenant */
+  /** what the server holds of the person's learning in a tenant: their enrolments and contracts, and each contract's
+   *  totals, read once for all contracts (S2-16) */
   const holding = async (tx: TenancyTx, tenantId: string) => {
     const [enrolments, contracts] = await Promise.all([tx.enrolment.myEnrolments(tenantId), tx.share.mine(tenantId)]);
-    const events: SharedEvent[] = [];
-    for (const c of contracts) {
-      let after: { hlc: string; eventId: string } | null = null;
-      for (;;) {
-        const page = await tx.share.events(c.id, after, 500);
-        events.push(...page);
-        const last = page.at(-1);
-        if (page.length < 500 || !last) break;
-        after = { hlc: last.hlc, eventId: last.eventId };
-      }
-    }
-    return { enrolments, contracts, events };
+    const totals = await tx.share.totalsOf(contracts.map(c => c.id));
+    return { enrolments, contracts, totals };
   };
+  const counted = (totals: ReadonlyMap<string, readonly ShareTotals[]>): number =>
+    [...totals.values()].reduce((n, t) => n + t.reduce((m, x) => m + x.count, 0), 0);
 
   bus.handle('enrol.portability_preview', async (input: { tenantId: string }, ctx) =>
     d.transact(ctx.principal.id, async tx => {
       if (!(await tx.tenancy.myMembership(input.tenantId))) return err(noTenant());
+      // counted, not read (S2-16): the totals already hold how many events each contract let through
       const h = await holding(tx, input.tenantId);
       return ok({
-        data: { enrolments: h.enrolments.length, contracts: h.contracts.length, sharedEvents: h.events.length, logStaysOnDevice: true },
+        data: { enrolments: h.enrolments.length, contracts: h.contracts.length, sharedEvents: counted(h.totals), logStaysOnDevice: true },
       });
     }),
   );
 
-  bus.handle('enrol.export_my_learning', async (input: { tenantId: string }, ctx) => {
+  /**
+   * The export in pages (S2-34): every page is a whole document of the same shape (the enrolments and the contracts, and
+   * up to `limit` events); the events run through the contracts in the order of their ids, each contract's in time
+   * order, and `next` names where the following page starts. The first page (no cursor) is audited and told once.
+   */
+  bus.handle('enrol.export_my_learning', async (input: { tenantId: string; cursor?: string; limit?: number }, ctx) => {
     const person = ctx.principal.id;
     const now = d.now();
     return d.transact(person, async tx => {
       if (!(await tx.tenancy.myMembership(input.tenantId))) return err(noTenant());
       const h = await holding(tx, input.tenantId);
-      const contracts = await Promise.all(h.contracts.map(async c => view(c, await stateOf(tx, c, now), await tx.share.totals(c.id))));
-      await audited(tx, ctx, now, input.tenantId, 'enrol.export_my_learning', person, [String(h.events.length)]);
-      const ev = event(
-        ctx,
-        'noema.enrol.LearningExportRequested.v1',
-        person,
-        input.tenantId,
-        { tenantId: input.tenantId, personId: person },
-        d.newId(),
-      );
-      await tx.outbox.append([ev]);
+      const order = [...h.contracts].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      const limit = Math.min(input.limit ?? EXPORT_PAGE, MAX_EXPORT_PAGE);
+      // the cursor: <the export's event id>|<contract id>|<stamp>|<event id> of the last event given (none of the first
+      // three holds "|"); every page's receipt names the export's one event
+      let at = 0;
+      let after: { hlc: string; eventId: string } | null = null;
+      let told: string | null = null;
+      if (input.cursor !== undefined) {
+        const [exportEvent = '', contractId = '', hlc = '', ...rest] = input.cursor.split('|');
+        at = order.findIndex(c => c.id === contractId);
+        if (at < 0 || !EVENT_ID.test(exportEvent) || hlc === '' || rest.length === 0)
+          return err(new NoemaError('input.invalid', 'not a cursor of this export', { params: { field: 'cursor' } }));
+        told = exportEvent;
+        after = { hlc, eventId: rest.join('|') };
+      }
+      const events: SharedEvent[] = [];
+      let more = false;
+      for (; at < order.length; at++) {
+        const c = order[at];
+        if (!c) break;
+        const page = await tx.share.events(c.id, after, limit - events.length + 1);
+        after = null;
+        const room = limit - events.length;
+        events.push(...page.slice(0, room));
+        // one more than room: a page that is full asks the following contracts for one event, to know if there is more
+        if (page.length > room) {
+          more = true;
+          break;
+        }
+      }
+      const states = await Promise.all(h.contracts.map(c => stateOf(tx, c, now)));
+      const contracts = h.contracts.map((c, i) => view(c, states[i] ?? 'ended', h.totals.get(c.id) ?? []));
+      if (told === null) {
+        await audited(tx, ctx, now, input.tenantId, 'enrol.export_my_learning', person, [String(counted(h.totals))]);
+        const ev = event(
+          ctx,
+          'noema.enrol.LearningExportRequested.v1',
+          person,
+          input.tenantId,
+          { tenantId: input.tenantId, personId: person },
+          safeId('ev_', d.newId()),
+        );
+        await tx.outbox.append([ev]);
+        told = ev.id;
+      }
+      const last = events.at(-1);
+      const next = more && last ? `${told}|${last.contractId}|${last.hlc}|${last.eventId}` : undefined;
       return ok({
         data: {
           tenantId: input.tenantId,
@@ -454,9 +492,10 @@ export function handleShareOperations(bus: OperationBus, d: ShareDeps): void {
             ...(e.until !== null ? { until: iso(e.until) } : {}),
           })),
           contracts,
-          events: h.events.map(sharedView),
+          events: events.map(sharedView),
+          ...(next !== undefined ? { next } : {}),
         },
-        events: [ev.id],
+        events: [told],
       });
     });
   });

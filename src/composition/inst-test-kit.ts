@@ -15,6 +15,7 @@ import { catalogI18n } from '../adapters/memory/i18n.ts';
 import { provideServices, type UiServices } from '../ui/core/services.ts';
 import { defineInst, type InstContext } from '../ui/screens/inst/index.ts';
 import { instScreens } from './inst-screens.ts';
+import { INST_ELEMENTS } from './inst-elements.ts';
 
 const I18N = fileURLToPath(new URL('../../i18n/', import.meta.url));
 export const INST_LOCALES = ['en', 'el', 'ru', 'de', 'fr'] as const;
@@ -54,7 +55,7 @@ export async function mountInstScreen(
   services: UiServices = instServices(),
 ): Promise<HTMLElement & { ctx: InstContext | null; updateComplete?: Promise<unknown> }> {
   const registry = instScreens();
-  defineInst(customElements, registry.screens);
+  defineInst(customElements, registry.screens, ...Object.values(INST_ELEMENTS));
   const def = registry.get(screenId);
   if (!def) throw new Error(`no institution screen ${screenId}`);
   const host = document.createElement('div');

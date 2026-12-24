@@ -1,6 +1,6 @@
 inst.role.*   # inst.role.<role>: the role pills (src/ui/screens/inst/home.ts)
 inst.kind.*   # inst.kind.<kind>: the tenant kind pill (home.ts)
-inst.home.role.*   # what each role finds (home.ts)
 inst.err.*    # inst.err.<server error code> (src/ui/screens/inst/kit.ts errorText)
 inst.tab      # NoemaI18n.t in src/composition/inst-door.ts
 inst.tabSub
+inst.area.*   # inst.area.<area>: the nav entry of an area with several entries (area.ts)

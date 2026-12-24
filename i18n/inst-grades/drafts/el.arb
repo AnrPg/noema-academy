@@ -9,7 +9,7 @@
   "inst.grades.dash.tenant": "Όλο το ίδρυμα",
   "inst.grades.dash.teaching": "Τάξεις που διδάσκεις",
   "inst.grades.dash.own": "Οι τάξεις σου",
-  "inst.grades.dash.ward": "Μαθητής/τρια {learner}",
+  "inst.grades.dash.ward": "{learner}",
   "inst.grades.dash.wardEmpty": "Δεν υπάρχουν ακόμα βαθμοί ή εργασίες για αυτόν τον μαθητή.",
   "inst.grades.dash.empty": "Δεν υπάρχει ακόμα τίποτα εδώ.",
   "inst.grades.tile.final": "Τελικός βαθμός",
@@ -172,5 +172,18 @@
   "inst.grades.err.scale_range": "Το μέγιστο πρέπει να είναι πάνω από το ελάχιστο.",
   "inst.grades.err.scale_pass": "Η βάση πρέπει να είναι μία από τις τιμές της κλίμακας.",
   "inst.grades.err.scale_bands": "Οι ζώνες θέλουν διαφορετικές ετικέτες και ποσοστά, μία από το 0.",
-  "inst.grades.tile.link": "Άνοιξε την πηγή του «{name}»: {value}"
+  "inst.grades.tile.link": "Άνοιξε την πηγή του «{name}»: {value}",
+  "inst.grades.aClass": "Μια τάξη",
+  "inst.grades.board.mine.toGrade": "Περιμένουν βαθμό: {n}",
+  "inst.grades.board.mine.open": "Για παράδοση: {n}",
+  "inst.grades.board.mine.late": "Καθυστερημένες: {n}",
+  "inst.grades.board.mine.missing": "Δεν παραδόθηκαν: {n}",
+  "inst.grades.board.mineKind.to_grade": "Περιμένει βαθμό",
+  "inst.grades.board.mineKind.open": "Για παράδοση",
+  "inst.grades.board.mineKind.late": "Καθυστερεί",
+  "inst.grades.board.mineKind.missing": "Δεν παραδόθηκε",
+  "inst.grades.tile.mine.to_grade": "Περιμένουν βαθμό",
+  "inst.grades.tile.mine.open": "Για παράδοση",
+  "inst.grades.tile.mine.late": "Καθυστερημένες",
+  "inst.grades.tile.mine.missing": "Δεν παραδόθηκαν"
 }

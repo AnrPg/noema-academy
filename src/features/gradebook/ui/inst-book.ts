@@ -72,7 +72,7 @@ export class GradesBook extends GradesScreen {
                         l =>
                           html`<tr data-learner=${l.learnerId}>
                             <th scope="row">
-                              <a href=${c.href('grades.learner', { classId, learnerId: l.learnerId })}>${l.learnerId}</a>
+                              <a href=${c.href('grades.learner', { classId, learnerId: l.learnerId })}>${this.who(l.learnerId)}</a>
                             </th>
                             ${cats.map(k => {
                               const m = l.categories.find(x => x.key === k.key);

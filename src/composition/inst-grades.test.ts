@@ -126,7 +126,11 @@ describe('the screens', () => {
     const learners = card.querySelector('[data-key="learners"] a.gr-num');
     assert.equal(learners?.textContent, '6');
     assert.equal(learners.getAttribute('href'), `#/inst/grades/class/${demo.classId}`);
-    assert.ok(card.querySelector('[data-key="mean_final"] .gr-bar'), 'a share has its pale bar');
+    assert.ok(card.querySelector('[data-key="passing"] .gr-bar'), 'a share has its pale bar');
+    // S3-11: a grade is written in the class's scale (0–20 here), as the gradebook writes it, never as a percent
+    const mean = card.querySelector('[data-key="mean_final"] .gr-num')?.textContent ?? '';
+    assert.match(mean, /^\d+\.\d$/, mean);
+    assert.equal(card.querySelector('[data-key="mean_final"] .gr-bar'), null);
     assert.ok(el.querySelector('a[href="#/inst/grades/quality"]'), 'a teacher reaches content quality');
   });
 
@@ -135,12 +139,16 @@ describe('the screens', () => {
     const el = await mountInstScreen('grades.dashboard', await fake.context(ana, demo.school.id));
     const own = await until(() => el.querySelector('.gr-own [data-key="final"] a.gr-num'));
     assert.equal(own.getAttribute('href'), `#/inst/grades/class/${demo.classId}/learner/${ana}`);
+    assert.equal(own.textContent, '12.0', 'S3-11: the final grade in the class scale, as on the gradebook');
+    assert.doesNotMatch(el.textContent, /To grade|%/, 'S3-12: a learner reads their own words');
+    assert.equal(el.querySelector('.gr-own [data-key="outcomes_mastered"]'), null, 'S3-12: 0 of 0 says nothing: left out');
     assert.equal(el.querySelector('.gr-teaching'), null);
     assert.equal(el.querySelector('a[href="#/inst/grades/quality"]'), null);
     document.body.replaceChildren();
     const g = await mountInstScreen('grades.dashboard', await fake.context(DEMO.guardian, demo.school.id));
     const ward = await until(() => g.querySelector(`.gr-ward[data-learner="${ana}"]`));
     assert.ok(ward.querySelector('[data-key="final"]'));
+    assert.equal(ward.querySelector('h2')?.textContent, 'Ana Pappa', 'S3-02: the ward by name');
     assert.equal(g.querySelector('.gr-own'), null);
   });
 
@@ -156,6 +164,8 @@ describe('the screens', () => {
     });
     assert.equal(rows.length, 6);
     assert.match(el.querySelector(`tr[data-learner="${DEMO.learners[0] ?? ''}"]`)?.textContent ?? '', /12/);
+    assert.match(el.querySelector(`tr[data-learner="${DEMO.learners[0] ?? ''}"] a`)?.textContent ?? '', /Ana Pappa/, 'S3-02: names');
+    assert.doesNotMatch(el.textContent, /[0-9a-f]{8}-[0-9a-f]{4}-/, 'no raw id');
     assert.match(el.querySelector('h1')?.textContent ?? '', /Βαθμολόγιο/);
   });
 

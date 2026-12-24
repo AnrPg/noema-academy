@@ -8,7 +8,7 @@
   "inst.tutor.clients.addGo": "Добавить",
   "inst.tutor.clients.added": "Ученик добавлен",
   "inst.tutor.clients.learner": "Аккаунт ученика",
-  "inst.tutor.clients.learnerTip": "Ученик должен быть участником этого учреждения. Пока ты печатаешь, предлагаются ученики твоих классов.",
+  "inst.tutor.clients.learnerTip": "Участники этой организации, которые здесь учатся, по имени.",
   "inst.tutor.clients.name": "Как ты его называешь",
   "inst.tutor.clients.payer": "Кто платит",
   "inst.tutor.clients.guardian": "Аккаунт родителя",
@@ -155,7 +155,7 @@
   "inst.tutor.mine.title": "Мои частные уроки",
   "inst.tutor.mine.nav": "Частные уроки",
   "inst.tutor.mine.navSub": "Твои уроки с репетитором, баланс и отчёты",
-  "inst.tutor.mine.empty": "Твои уроки появятся здесь после первого напоминания или отчёта репетитора.",
+  "inst.tutor.mine.empty": "Частных уроков пока нет.",
   "inst.tutor.mine.next": "Следующий урок: {date}",
   "inst.tutor.err.taken": "В это время уже есть другой урок. Выбери другое время.",
   "inst.tutor.err.not_offered": "Это время уже занято. Выбери другое.",
@@ -186,5 +186,8 @@
   "inst.tutor.err.refunded": "Эта оплата уже возвращена.",
   "inst.tutor.err.too_much": "Возврат не может превышать остаток оплаты.",
   "inst.tutor.err.erasing": "Твои данные в этом учреждении удаляются.",
-  "inst.tutor.err.which": "Выбери отчёт или ученика."
+  "inst.tutor.err.which": "Выбери отчёт или ученика.",
+  "inst.tutor.mine.tutor": "Преподаватель: {tutor}",
+  "inst.tutor.ledger.new": "Новая запись",
+  "inst.tutor.ledger.kind": "Вид"
 }

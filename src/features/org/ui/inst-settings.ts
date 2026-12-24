@@ -128,7 +128,7 @@ export class AdminSettings extends AdminScreen {
               html`<textarea id="as-subjects" name="subjects" .value=${s.subjects.join('\n')}></textarea>`,
               this.t('inst.admin.settings.subjectsTip', { max: ORG_LIMITS.maxSubjects }),
             )}
-            ${this.problem ? html`<p class="ia-admin-err" role="alert">${this.t('inst.admin.settings.problem.' + this.problem)}</p>` : ''}
+            ${this.problem ? html`<p class="ia-err" role="alert">${this.t('inst.admin.settings.problem.' + this.problem)}</p>` : ''}
             ${this.failed()}
             <div class="ia-actions">
               <button class="ia-btn ia-main" type="submit" ?disabled=${!!this.busy}>

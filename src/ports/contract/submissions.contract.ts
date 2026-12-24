@@ -62,6 +62,13 @@ export function submissionsContract(name: string, make: TenancyFactory): void {
       return run;
     }
 
+    test('two starts at once (a double tap): one starts, the other answers false, neither fails (S2-06)', async () => {
+      const run = await published();
+      const s = submission('sb_subm0003', 'as_subm0001', 'l');
+      const twice = await Promise.all([run('l', tx => tx.submit.start(s)), run('l', tx => tx.submit.start({ ...s, id: 'sb_subm0004' }))]);
+      assert.deepEqual([...twice].sort(), [false, true]);
+    });
+
     test('a learner starts their own submission, once, only for what was published to them', async () => {
       const run = await published();
       const s = submission('sb_subm0001', 'as_subm0001', 'l');
