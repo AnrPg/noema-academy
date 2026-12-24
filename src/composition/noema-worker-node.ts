@@ -36,6 +36,13 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const url = env['NOEMA_DATABASE_URL'];
   if (!url) throw new Error('NOEMA_DATABASE_URL is not set');
   const sql = pgClient(url, { application: 'noema-worker' });
+  // a worker that cannot reach its database says so on stderr and stops, so the pod restarts visibly instead of looping in
+  // silence (no telemetry is configured then, or it cannot say much); the address is never printed (S1-16)
+  void sql.query('select 1').catch((e: unknown) => {
+    const n = NoemaError.from(e);
+    process.stderr.write(`noema-worker: the database does not answer (${n.code}${n.params['sqlstate'] ? ` ${String(n.params['sqlstate'])}` : ''})\n`);
+    process.exit(1);
+  });
   const endpoint = env['OTEL_EXPORTER_OTLP_ENDPOINT'];
   const tracer = endpoint
     ? createTracer({
