@@ -199,7 +199,7 @@ export function createHost(core: HostCore) {
   /* ---------- worlds and pages ---------- */
   const WORLDS: Record<string, World> = {};
   const PAGES: Record<string, PageFn> = {};
-  /** the pages of the open subject an area registers (the study area's: engine/app/study.js) */
+  /** the pages of the open subject an area registers (the study area's: src/composition/study-area.ts) */
   const SUBJECT_PAGES = new Set<string>();
   /** a page of the open subject: drawn once its engine is there, in the subject's language, under its top bar */
   const isSubjectPage = (k: string): boolean => ENGINE_ROUTES.has(k) || SUBJECT_PAGES.has(k);

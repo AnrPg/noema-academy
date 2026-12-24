@@ -167,6 +167,7 @@ the engine's modals):
   `src/features/viewer`, `src/features/bridges` and `src/features/translation` (domain + application with unit tests, Lit
   screens in light DOM) — `NoemaCore.viewer` (the lazy piece `build/viewer.js`), `NoemaCore.bridges` / `NoemaShell.bridge`,
   `NoemaCore.mt` / `NoemaShell.mt`; the three old files are deleted.
+- **TD-13 A/B ✅ closed for the library and the community (2026-12-24):** `engine/app/library.js`, `engine/app/community.js` and `engine/app/study.js` are replaced by `src/features/library`, `src/features/community` and `src/features/study` (domain + application with unit tests, Lit in light DOM with the same classes) wired by `src/composition/{library,community,study}-area.ts`; the three old files are deleted.
 Each keeps its features and the CSS classes the suites read; the old code is deleted. Postponed to save the owner's
 weekly usage; start only when the owner says so (suggested split: three helpers along the three items).
 

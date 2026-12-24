@@ -261,7 +261,7 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
     });
     // the learner's "storage is full" warning (loader.storage.full, assertive live region), throttled by the reporter.
     // The diagnostics' own writes (the journal, the counters) are left out: reporting them would report again, forever.
-    // The copies that come back by themselves (a cloud account's subjects: engine/app/library.js freeDeviceSpace) make room
+    // The copies that come back by themselves (a cloud account's subjects: src/composition/library-area.ts freeDeviceSpace) make room
     // first, so the next write fits; the learner is still told, since the write that failed is not saved by that.
     let freeing = false;
     r.get(STORAGE).onFull(e => {

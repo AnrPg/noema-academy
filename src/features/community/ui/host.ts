@@ -187,7 +187,7 @@ export interface CommunityHost {
   translateBar(scope: HTMLElement): HTMLElement | null;
   /** the share dialog's data and calls (engine/cloud.js) */
   share: ShareHost;
-  /** 🔔 what the bell's sharing rows do (the older Notes: engine/app/community.js) */
+  /** 🔔 what the bell's sharing rows do (the Notes: src/features/community/application/notes.ts) */
   notes: NotesHost;
   /** how long ago, in the learner's words ("5 minutes ago") */
   ago(at: string | number): string;
