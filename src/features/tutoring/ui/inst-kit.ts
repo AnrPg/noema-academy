@@ -35,10 +35,35 @@ export const digits = (currency: string): number => {
 /** minor units (cents) in the locale's way of writing money */
 export const money = (i18n: I18n, minor: number, currency: string): string =>
   i18n.format.number(minor / 10 ** digits(currency), { style: 'currency', currency });
-/** a typed amount ("25.5") → minor units; NaN when it is no amount */
-export const toMinor = (v: string, currency: string): number => {
-  const n = Number(v.replace(',', '.'));
-  return v.trim() && Number.isFinite(n) && n >= 0 ? Math.round(n * 10 ** digits(currency)) : NaN;
+/** the parts of 12 345.6 written the locale's way ([] for a locale Intl does not know: the defaults then) */
+const numberParts = (locale: string): Intl.NumberFormatPart[] => {
+  try {
+    return new Intl.NumberFormat(locale).formatToParts(12345.6);
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * a typed amount → minor units; NaN when it is no amount. Written the locale's way ("1.234,50" in German, "1,234.50" in
+ * English: its group separators are dropped), or with one "." or "," as the decimal mark ("25,5"); never more decimals
+ * than the currency has (a JPY amount with cents, or a KWD one with four, is refused rather than rounded: S3-25).
+ */
+export const toMinor = (v: string, currency: string, locale = 'en'): number => {
+  let group = ',',
+    decimal = '.';
+  for (const p of numberParts(locale)) {
+    if (p.type === 'group') group = p.value;
+    if (p.type === 'decimal') decimal = p.value;
+  }
+  let x = v.trim().replace(/[\s\u00a0\u202f']/g, '');
+  if (x.includes(decimal) && decimal !== group) x = x.split(group).join('').replace(decimal, '.');
+  else if ((x.match(/[.,]/g) ?? []).length === 1) x = x.replace(',', '.');
+  else x = x.split(group).join('');
+  if (!/^\d+(\.\d+)?$/.test(x)) return NaN;
+  const n = digits(currency);
+  if ((x.split('.')[1] ?? '').length > n) return NaN;
+  return Math.round(Number(x) * 10 ** n);
 };
 
 const pad = (n: number): string => String(n).padStart(2, '0');
@@ -113,6 +138,7 @@ export class TutorScreen extends InstScreen {
    * same thing and forgotten on success; → its answer, or undefined when it was refused (the words show at `at`).
    */
   async command<T>(at: string, input: unknown, call: (key: string) => Promise<T>, done?: string): Promise<T | undefined> {
+    if (this.busy) return undefined; // one command at a time: a second press while one runs does nothing (S3-15)
     const id = at + JSON.stringify(input);
     const key = this.#keys.get(id) ?? globalThis.crypto.randomUUID();
     this.#keys.set(id, key);
@@ -133,7 +159,7 @@ export class TutorScreen extends InstScreen {
 
   /** the refusal of the action `at`, where it was asked */
   said(at: string): TemplateResult | typeof nothing {
-    return this.problem?.at === at ? html`<p class="tt-problem" role="alert">${this.problem.text}</p>` : nothing;
+    return this.problem?.at === at ? html`<p class="ia-err tt-problem" role="alert">${this.problem.text}</p>` : nothing;
   }
 
   /** a figure: its label above, the value large */

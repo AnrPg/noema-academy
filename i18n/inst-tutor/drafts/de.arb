@@ -8,7 +8,7 @@
   "inst.tutor.clients.addGo": "Hinzufügen",
   "inst.tutor.clients.added": "Kunde hinzugefügt",
   "inst.tutor.clients.learner": "Konto des Lernenden",
-  "inst.tutor.clients.learnerTip": "Der Lernende muss Mitglied dieser Einrichtung sein. Beim Tippen werden Lernende deiner Klassen vorgeschlagen.",
+  "inst.tutor.clients.learnerTip": "Die Mitglieder dieser Einrichtung, die hier lernen, mit Namen.",
   "inst.tutor.clients.name": "Name, den du verwendest",
   "inst.tutor.clients.payer": "Wer zahlt",
   "inst.tutor.clients.guardian": "Konto des Erziehungsberechtigten",
@@ -155,7 +155,7 @@
   "inst.tutor.mine.title": "Meine Privatstunden",
   "inst.tutor.mine.nav": "Privatstunden",
   "inst.tutor.mine.navSub": "Deine Stunden bei einer Lehrkraft, Kontostand und Berichte",
-  "inst.tutor.mine.empty": "Deine Stunden erscheinen hier nach der ersten Erinnerung oder dem ersten Bericht deiner Lehrkraft.",
+  "inst.tutor.mine.empty": "Noch keine Privatstunden.",
   "inst.tutor.mine.next": "Nächste Stunde: {date}",
   "inst.tutor.err.taken": "Zu dieser Zeit gibt es schon eine andere Stunde. Wähle eine andere Zeit.",
   "inst.tutor.err.not_offered": "Diese Zeit ist nicht mehr frei. Wähle eine andere.",
@@ -186,5 +186,8 @@
   "inst.tutor.err.refunded": "Diese Zahlung wurde schon erstattet.",
   "inst.tutor.err.too_much": "Eine Erstattung kann nicht mehr sein als der Rest der Zahlung.",
   "inst.tutor.err.erasing": "Deine Daten in dieser Einrichtung werden gelöscht.",
-  "inst.tutor.err.which": "Wähle einen Bericht oder einen Kunden."
+  "inst.tutor.err.which": "Wähle einen Bericht oder einen Kunden.",
+  "inst.tutor.mine.tutor": "Mit {tutor}",
+  "inst.tutor.ledger.new": "Neuer Eintrag",
+  "inst.tutor.ledger.kind": "Art"
 }
