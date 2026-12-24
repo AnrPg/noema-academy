@@ -7,7 +7,8 @@
  *
  * The owner's layout (phase 3 choices, "C · The learner’s sheet"): the learner's sheet of questions — the answers looked
  * at so far, the others with "See the answer" while probes are left —, then the diagnosis in three short parts and Submit;
- * after it, the result with the four criteria as bars and what each answer told apart.
+ * after it, the result with the four criteria as bars and what each answer told apart. The learner may have the right
+ * idea (the hidden model NO_MISCONCEPTION): it is one of the options and the result names it in words.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { TdevGetSimulationViewOutput } from '../../../contracts/generated/ops-sdk.ts';
@@ -53,6 +54,13 @@ export class TrainingDiagnose extends TrainScreen {
   });
   #sim: Sim | null = null;
 
+  protected override get goneText(): string {
+    return this.t('inst.tdev.err.runGone');
+  }
+  protected override reloadData(): void {
+    void this.#data.reload();
+  }
+
   #hypothesis(v: DiagnosisView, id: string): string {
     const h = v.hypotheses?.find(x => x.id === id);
     return id === NO_MISCONCEPTION || !h?.text ? this.t('inst.tdev.diag.none') : h.text;
@@ -64,11 +72,15 @@ export class TrainingDiagnose extends TrainScreen {
   }
 
   async #probe(c: InstContext, sim: Sim, item: string): Promise<void> {
-    const next = await this.run('probe', { id: sim.id, item }, idempotencyKey =>
-      c.ops.tdevAct(
-        { tenantId: c.tenant.id, simulationId: sim.id, choice: item, expectedRevision: sim.revision, locale: this.locale },
-        { idempotencyKey },
-      ),
+    const next = await this.run(
+      'probe',
+      { id: sim.id, item },
+      idempotencyKey =>
+        c.ops.tdevAct(
+          { tenantId: c.tenant.id, simulationId: sim.id, choice: item, expectedRevision: sim.revision, locale: this.locale },
+          { idempotencyKey },
+        ),
+      () => void this.#probe(c, sim, item),
     );
     if (!next) return;
     this.#sim = next;
@@ -93,7 +105,15 @@ export class TrainingDiagnose extends TrainScreen {
       ...(failure ? { failure } : {}),
       locale: this.locale,
     };
-    const done = await this.run('submit', input, idempotencyKey => c.ops.tdevSubmitDiagnosis(input, { idempotencyKey }));
+    const form = e.target as HTMLFormElement;
+    const done = await this.run(
+      'submit',
+      input,
+      idempotencyKey => c.ops.tdevSubmitDiagnosis(input, { idempotencyKey }),
+      () => {
+        form.requestSubmit();
+      },
+    );
     if (!done) return;
     this.#sim = done;
     this.requestUpdate();
@@ -214,7 +234,16 @@ export class TrainingDiagnose extends TrainScreen {
           <span class=${right ? 'ia-pill it-tone-best' : 'ia-pill it-tone-weak'}
             >${this.t(right ? 'inst.tdev.diag.right' : 'inst.tdev.diag.missed')}</span
           >
-          ${d.hidden ? html`<span>${this.t('inst.tdev.diag.hidden')} <b>${d.hidden.wrong}</b></span>` : nothing}
+          ${
+            d.hidden
+              ? html`<span
+                  >${this.t('inst.tdev.diag.hidden')}
+                  <b class="it-hidden"
+                    >${d.hidden.id === NO_MISCONCEPTION || !d.hidden.wrong ? this.t('inst.tdev.diag.none') : d.hidden.wrong}</b
+                  ></span
+                >`
+              : nothing
+          }
         </p>
         ${d.hidden ? muted(this.t('inst.tdev.diag.rightIdea', { idea: d.hidden.right })) : nothing}
         ${DIAGNOSTIC_CRITERIA.map(k =>
@@ -258,13 +287,17 @@ export class TrainingDiagnose extends TrainScreen {
     const c = this.ctx;
     if (!c) return html``;
     return html`<section class="ia-page ia-training it-diagnose">
-      ${this.#data.render(this.i18n, read => {
-        const sim = this.#sim ?? read;
-        const v = sim.view as unknown as DiagnosisView;
-        return html`${this.head(this.t('inst.tdev.diag.title'), v.title)}
-        ${v.concept ? muted(this.t('inst.tdev.diag.concept', { concept: v.concept })) : nothing}
-        ${sim.status === 'completed' ? this.#result(c, sim, v) : html`${this.#sheet(c, sim, v)}${this.#form(c, sim, v)}`}`;
-      })}
+      ${this.show(
+        this.#data,
+        read => {
+          const sim = this.#sim ?? read;
+          const v = sim.view as unknown as DiagnosisView;
+          return html`${this.head(this.t('inst.tdev.diag.title'), v.title)}
+          ${v.concept ? muted(this.t('inst.tdev.diag.concept', { concept: v.concept })) : nothing}
+          ${sim.status === 'completed' ? this.#result(c, sim, v) : html`${this.#sheet(c, sim, v)}${this.#form(c, sim, v)}`}`;
+        },
+        this.t('inst.tdev.diag.title'),
+      )}
     </section>`;
   }
 }
