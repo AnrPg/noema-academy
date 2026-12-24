@@ -207,6 +207,7 @@ export function createGeneration(C: CurriculumCore, inner: CurriculumInternals, 
           : { status: 'failed', error: e instanceof Error ? e.message : String(e), errorInfo: errInfo(e), failedAt: clock.now() },
       );
       if (!stopped && shared()) SH.release(acc, c, nid); // 👥 free for the others again
+      if (!stopped) unqueue(k); // a request that failed is not tried again at once (every half second): the learner asks again, or the 30-minute back-off
       say((stopped ? '⏸️ ' : '⚠️ ') + errW(e));
     } finally {
       clock.clearInterval(hb);
