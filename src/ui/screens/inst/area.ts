@@ -834,7 +834,7 @@ export class NoemaInstArea extends InstScreen {
                 e =>
                   html`<li>
                     <a href=${reg.href(e.id)} aria-current=${e === subAt ? 'page' : nothing} data-screen=${e.id}
-                      ><span>${this.t(e.nav?.label ?? e.title)}</span>${badge([e])}</a
+                      ><span>${this.t(e.nav?.tab ?? e.nav?.label ?? e.title)}</span>${badge([e])}</a
                     >
                   </li>`,
               )}

@@ -12,7 +12,8 @@
  *
  * Spaces (docs/adr/073): with two spaces or more (My learning, a staff workspace, a school space, Family…) the space's
  * name leads the top bar and opens the switcher (shell-space); on phones it stands where the crumbs stood. On phones a
- * space with more than five sections shows four and "More" (shell-more), which lists the rest.
+ * space with more than five sections shows four and "More" (shell-more), which lists the rest; while one of the rest is
+ * open, "More" shows that section's icon and name (still opening the list), so the bar says where the person is.
  */
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
@@ -152,6 +153,10 @@ export class NoemaShellFrame extends ShellElement {
     tabs?.style.setProperty('--n', String(n > PHONE_TABS ? PHONE_TABS : n));
   }
 
+  #tabIcon(t: FrameTab): TemplateResult {
+    return t.text ? html`<span class="ns-tx">${t.icon}</span>` : this.icon(t.icon);
+  }
+
   #tab(t: FrameTab, i: number): TemplateResult {
     const people = t.key === 'people';
     const n = t.badge ?? 0;
@@ -170,7 +175,7 @@ export class NoemaShellFrame extends ShellElement {
       data-href=${t.href}
       @click=${() => this.emit('shell-go', t.href)}
     >
-      <span class="i2">${t.text ? html`<span class="ns-tx">${t.icon}</span>` : this.icon(t.icon)}</span><span class="lb">${t.label}</span>${
+      <span class="i2">${this.#tabIcon(t)}</span><span class="lb">${t.label}</span>${
         people
           ? html`<span class="bellbadge" style=${n ? '' : 'display:none'}>${n || ''}</span>`
           : n
@@ -193,6 +198,8 @@ export class NoemaShellFrame extends ShellElement {
     const space = m.space;
     const over = m.tabs.length > PHONE_TABS;
     const overOn = over && m.tabs.slice(PHONE_TABS - 1).some(t => t.key === m.tab);
+    // the section open under "More" takes its place, with its icon and name, so a phone shows where the person is
+    const moreOn = overOn ? m.tabs.find(t => t.key === m.tab) : undefined;
     return html`
       <div class="ns-land" aria-hidden="true">${unsafeHTML(art?.land(ch) ?? '')}</div>
       ${p?.preview ?? nothing}
@@ -277,12 +284,14 @@ export class NoemaShellFrame extends ShellElement {
                 aria-haspopup="menu"
                 aria-expanded="false"
                 title=${this.L('moreTabs')}
+                aria-label=${moreOn ? this.L('moreTabsOn', { label: moreOn.label }) : nothing}
                 @click=${(e: Event) => {
                   e.stopPropagation();
                   this.emit('shell-more', { anchor: e.currentTarget, keys: m.tabs.slice(PHONE_TABS - 1).map(t => t.key) });
                 }}
               >
-                <span class="i2">${this.icon('dots')}</span><span class="lb">${this.L('moreTabs')}</span>${
+                <span class="i2">${moreOn ? this.#tabIcon(moreOn) : this.icon('dots')}</span
+                ><span class="lb">${moreOn ? moreOn.label : this.L('moreTabs')}</span>${
                   m.tabs.slice(PHONE_TABS - 1).some(t => (t.badge ?? 0) > 0) ? html`<i class="ns-dot" aria-hidden="true"></i>` : nothing
                 }
               </button>`

@@ -1,9 +1,9 @@
 /* Gate of the lesson-planning screens of UI-3 (docs/adr/054 §Teaching, 060, 061, 064): the Teaching page and lesson
    plans in a real browser over noema-api in memory (tests/inst_harness.js), on the plan demo
    (src/composition/inst-plan-seed.ts).
-     1 · a teacher at 320 px: the Teaching page (under More), my lesson plans (a filter, a new plan), the editor (four
-         tabs; the check with a fix that opens the phases), the three steps of the pedagogy (any step at any time), outcomes
-         and coverage (framework first), Claude's draft beside the plan (Take / Keep mine on every part, then Save), a set
+     1 · a teacher at 320 px: the Teaching page (the Teaching section's Overview), my lesson plans (a filter, a new
+         plan), the editor (four tabs; the check with a fix that opens the phases), the three steps of the pedagogy (any
+         step at any time), outcomes and coverage (framework first), Claude's draft beside the plan (Take / Keep mine on every part, then Save), a set
          of three predictions one at a time and the table after the lesson, the policy with "Why this?" and the coverage
          fold — each fits (nothing scrolls sideways) and axe finds no serious or critical violation (WCAG 2.2 AA);
      2 · the same screens at 1280 px: drawn, axe;
@@ -14,7 +14,18 @@
          (S3-15); exercises by name and picked by name (S3-03); Claude's draft reviewed before it can be published, and
          every publish asking first and saying it is final (S3-01); the draft review's Take all and its headings (S3-07,
          S3-18); another template used only by "Use this template" (S3-10); a wrong address saying "not found" with Try
-         again on every planning screen (S3-09); the list's date said to be the last change (S3-19).
+         again on every planning screen (S3-09); the list's date said to be the last change (S3-19);
+     5 · the Teaching section of the workspace (ADR 073) at 320 and 1280 px: every Teaching screen (plans, editor,
+         pedagogy, predictions, policy, draft review, outcomes, catalogue home/axis/term/search, training
+         home/rehearse/practice/profile/suggestions) keeps the section selected in the rail or the foot bar ("More"
+         standing for it on a phone), its four sub-tabs with Overview first and its own current, one heading and no bar
+         of its own; the tiles never repeat their number and the outcomes tile counts what it opens (S3-11); a manager's
+         plans open on their own, All in the school with each author, and another teacher's draft by Claude is not
+         theirs to publish, on the screen and on the server (S3-08).
+     6 · the dead ends of a plan (S3-05) at 320 px: the title and minutes changed in the editor's head (each checked with
+         its own message), Duplicate (its title in the person's language, the class), Archive and Unarchive (the list's
+         Archived filter), Delete draft asking first and naming what is lost, and "Archive <the plan compared>" after a
+         draft review is saved; in Greek too.
    Usage: node tests/inst_phase3_plan.js [prepared-repo-dir]   SHOTS=<dir>: screenshots at 320 and 1280 px (scale 2) */
 const path = require('path'), fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -74,7 +85,7 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
     const ctx = await sized(320);
     const page = await openInst(ctx, url, { fake, person: P.teacher, hash: '#/inst' });
     await check(page, '#/inst/teaching', 'noema-inst-teach-home .lp-tile', 'the Teaching page');
-    ok(/1 draft by Claude to review/.test(await text(page)), 'the Teaching page: Claude’s draft waits for review');
+    ok(/(^|\s)1\s*draft by Claude to review/.test(await text(page)), 'the Teaching page: Claude’s draft waits for review');
 
     await check(page, '#/inst/teaching/plans', 'noema-inst-teach-plans [data-kind]', 'my lesson plans');
     ok(/Fractions 1.*Published/.test(await text(page)), 'each plan with its status');
@@ -340,6 +351,249 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await page.click(`${ed} .ia-error .lp-retry`);
     ok(await until(page, s => !!document.querySelector(s), `${ed} #lp-phases`), 'S3-09: Try again opens the plan once the server answers');
+    await ctx.close();
+  }
+
+  console.log('— 5 · the Teaching section of the workspace (ADR 073), S3-08 and S3-11, 320 and 1280 px');
+  {
+    const T = fake.client(P.teacher);
+    const ai3 = (await T.planDraftWithAi({ tenantId: demo.school.id, classId: demo.classId, title: 'Shell (Claude)', minutes: 45, outcomes: [],
+      phases: [{ title: 'Warm-up', minutes: 15, items: [{ subject: 'maths-s01', item: 'q2', title: 'Compare 3/8 and 5/8', dims: [] }] }, { title: 'Practice', minutes: 30 }] })).plan;
+    const pl = plan(demo.draft.id);
+    const SCREENS = [
+      ['overview', '#/inst/teaching', 'noema-inst-teach-home .lp-tile', 'teach.home'],
+      ['plans', '#/inst/teaching/plans', 'noema-inst-teach-plans [data-kind]', 'teach.plans'],
+      ['editor', pl, 'noema-inst-teach-plan #lp-phases', 'teach.plans'],
+      ['pedagogy', pl + '/pedagogy', 'noema-inst-teach-pedagogy input[name="template"]', 'teach.plans'],
+      ['predictions', pl + '/predict', 'noema-inst-teach-predict h1', 'teach.plans'],
+      ['policy', pl + '/policy', 'noema-inst-teach-policy h1', 'teach.plans'],
+      ['draft-review', plan(ai3.id) + '/draft', 'noema-inst-teach-draft h1', 'teach.plans'],
+      ['outcomes', '#/inst/teaching/outcomes', 'noema-inst-teach-outcomes [data-outcome]', 'teach.plans'],
+      ['catalogue', '#/inst/teaching/catalog', 'noema-inst-catalog-home h1', 'catalog.home'],
+      ['catalogue-axis', '#/inst/teaching/catalog/axis/technique', 'noema-inst-catalog-axis h1', 'catalog.home'],
+      ['catalogue-term', '#/inst/teaching/catalog/term/predict-observe-explain', 'noema-inst-catalog-term h1', 'catalog.home'],
+      ['catalogue-search', '#/inst/teaching/catalog/search', 'noema-inst-catalog-search h1', 'catalog.home'],
+      ['training', '#/inst/teaching/training', 'noema-inst-training-home h1', 'training.home'],
+      ['training-rehearse', '#/inst/teaching/training/rehearse', 'noema-inst-training-rehearse h1', 'training.home'],
+      ['training-practice', '#/inst/teaching/training/practice', 'noema-inst-training-practice h1', 'training.home'],
+      ['training-profile', '#/inst/teaching/training/profile', 'noema-inst-training-profile h1', 'training.home'],
+      ['training-suggestions', '#/inst/teaching/training/suggestions', 'noema-inst-training-suggestions h1', 'training.home'],
+    ];
+    for (const w of [320, 1280]) {
+      width = w;
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: P.teacher, hash: '#/inst' });
+      const bad = [];
+      for (const [name, hash, sel, sub] of SCREENS) {
+        if (!(await go(page, hash, sel))) { bad.push(`${name}: not drawn`); continue; }
+        await wait(400);
+        const f = await page.evaluate(() => {
+          const shown = el => !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
+          const on = [...document.querySelectorAll('.ns-tabs .ns-tab.on')].filter(shown);
+          const subs = [...document.querySelectorAll('noema-inst-area nav.ia-sub')];
+          return {
+            // the section selected where the person sees it: its own tab (the rail, the foot bar) or "More" standing for it
+            on: on.map(t => (t.classList.contains('ns-moretab') ? 'more:' : '') + (t.dataset.tab ?? '') + ':' + (t.querySelector('.lb')?.textContent ?? '').trim()),
+            subs: subs.length,
+            subVisible: subs.every(shown),
+            links: subs[0] ? [...subs[0].querySelectorAll('a')].map(a => a.dataset.screen) : [],
+            current: subs[0] ? [...subs[0].querySelectorAll('a[aria-current="page"]')].map(a => a.dataset.screen) : [],
+            h1: [...document.querySelectorAll('noema-inst-area h1')].filter(shown).length,
+            ownBars: document.querySelectorAll('noema-inst-area .ia-title, noema-inst-area nav.ia-top, noema-inst-area .ia-tenant-pick, noema-inst-area nav.ia-foot').length,
+            bars: [...document.querySelectorAll('.ns-tabs')].filter(shown).length,
+          };
+        });
+        const sectionOn = f.on.length === 1 && (f.on[0] === 'inst:teaching:Teaching' || (w < 760 && f.on[0] === 'more::Teaching'));
+        const subsOk = f.subs === 1 && f.subVisible && f.links.join(',') === 'teach.home,teach.plans,catalog.home,training.home' && f.current.join() === sub;
+        if (!sectionOn || !subsOk || f.h1 !== 1 || f.ownBars || f.bars !== 1) bad.push(`${name}: ${JSON.stringify(f)}`);
+        await shot(page, `${w}-section-${name}`);
+      }
+      ok(!bad.length, `${w} px: every Teaching screen has the Teaching section selected in the ${w < 760 ? 'foot bar' : 'rail'}, its four sub-tabs (Overview first) with its own current, one heading and no bar of its own${bad.length ? ' — ' + bad.join(' | ') : ''}`);
+      if (w === 320) {
+        await go(page, '#/inst/teaching', 'noema-inst-teach-home .lp-tile');
+        const more = await page.evaluate(() => {
+          const m = document.querySelector('.ns-moretab');
+          return m ? { on: m.classList.contains('on'), label: m.querySelector('.lb')?.textContent.trim(), name: m.getAttribute('aria-label') } : null;
+        });
+        ok(!!more && more.on && more.label === 'Teaching' && /^Teaching, more sections$/.test(more.name || ''), `320 px: past five sections, “More” shows the open section (${JSON.stringify(more)})`);
+        const sub = await page.$eval('noema-inst-area nav.ia-sub a[data-screen="teach.home"]', a => a.textContent.trim());
+        ok(sub === 'Overview', `the Teaching page is the section’s “Overview” sub-tab (${sub})`);
+        // S3-11: each tile’s number once, its words below without it
+        const tiles = await page.$$eval('noema-inst-teach-home .lp-tile', ts => ts.map(t => ({ id: t.dataset.tile, n: t.querySelector('b')?.textContent.trim() ?? '', words: t.querySelector('span:last-child')?.textContent.trim() ?? '' })));
+        ok(tiles.length > 0 && tiles.every(t => !/\d/.test(t.words)), `S3-11: no tile repeats its number in its words (${tiles.map(t => `${t.n} | ${t.words}`).join(' · ')})`);
+        const outcomes = tiles.find(t => t.id === 'teach.outcomes');
+        if (outcomes) {
+          await page.click('noema-inst-teach-home a[data-tile="teach.outcomes"]');
+          ok(await until(page, () => document.querySelectorAll('noema-inst-teach-outcomes [data-outcome]').length > 0), 'S3-11: the outcomes tile opens the outcomes');
+          const notYet = await page.$$eval('noema-inst-teach-outcomes [data-covered="false"]', l => l.length);
+          ok(String(notYet) === outcomes.n, `S3-11: the outcomes tile counts what its screen shows (${outcomes.n} on the tile, ${notYet} not yet on “All outcomes”)`);
+        } else ok(false, 'S3-11: the outcomes tile is shown');
+      }
+      await ctx.close();
+    }
+
+    // S3-08: a manager's own plans first, all in the school by choice, each by someone else with its author;
+    // another teacher's draft by Claude is not theirs to publish
+    width = 320;
+    const ctx = await sized(320);
+    const page = await openInst(ctx, url, { fake, person: P.owner, hash: '#/inst' });
+    ok(await go(page, '#/inst/teaching', 'noema-inst-teach-home a[data-tile="teach.plans"]'), 'S3-08: the owner’s Teaching page');
+    await wait(800);
+    ok(!(await page.$('noema-inst-teach-home a[data-tile="teach.review"]')) && !(await page.$('noema-inst-teach-home a[data-tile="teach.plans"] b')), 'S3-08: the owner’s tiles count only their own plans (none): no teacher’s draft “to review”');
+    ok(await go(page, '#/inst/teaching/plans', 'noema-inst-teach-plans [data-whose="mine"][aria-pressed="true"]'), 'S3-08: the plans open on Mine');
+    ok(!(await page.$('noema-inst-teach-plans [data-kind]')) && /You have no plans yet/.test(await text(page)), 'S3-08: none of the teacher’s plans among the owner’s');
+    await page.click('noema-inst-teach-plans [data-whose="all"]');
+    ok(await until(page, () => document.querySelectorAll('noema-inst-teach-plans [data-kind]').length > 3), 'S3-08: “All in the school” shows the teacher’s plans');
+    const lines = await page.$$eval('noema-inst-teach-plans [data-kind] .ia-muted', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+    ok(lines.every(l => / · by .+$/.test(l)), `S3-08: each names its author (${lines[0]})`);
+    await axe(page, 'S3-08: all in the school');
+    await shot(page, '320-owner-plans-all');
+    const ed = 'noema-inst-teach-plan';
+    ok(await go(page, plan(ai3.id), `${ed} .lp-notyours`), 'S3-08: the teacher’s draft by Claude opens for the owner with a line on who publishes it');
+    ok(!(await page.$(`${ed} .lp-publish`)), 'S3-08: … and no Approve and publish');
+    await shot(page, '320-owner-ai-draft');
+    const O = fake.client(P.owner);
+    const refused = await O.planPublishLessonPlan({ tenantId: demo.school.id, planId: ai3.id, revision: ai3.revision }).then(() => null, e => e);
+    ok(refused?.code === 'auth.forbidden' && refused?.params?.reason === 'ai_draft_author', `S3-08: the server refuses the owner’s publish (${refused?.code} ${refused?.params?.reason})`);
+    await ctx.close();
+    // the new words in five languages: the filter, the author, the line on who publishes, the sub-tab and “More”
+    const english = {};
+    for (const lang of ['en', 'el', 'ru', 'de', 'fr']) {
+      const lc = await sized(320);
+      const lp = await openInst(lc, url, { fake, person: P.owner, hash: '#/inst', lang });
+      const words = [];
+      if (await go(lp, '#/inst/teaching/plans?whose=all', 'noema-inst-teach-plans [data-kind]')) {
+        await wait(500);
+        words.push(...(await lp.$$eval('noema-inst-teach-plans [data-whose]', b => b.map(x => x.textContent.trim()))));
+        words.push(await lp.$eval('noema-inst-teach-plans [data-kind] .ia-muted', x => x.textContent.split(' · ').pop().replace(/\s+/g, ' ').trim().split(' ')[0]));
+      }
+      if (await go(lp, plan(ai3.id), 'noema-inst-teach-plan .lp-notyours')) words.push(await text(lp, 'noema-inst-teach-plan .lp-notyours'));
+      words.push(await lp.$eval('noema-inst-area nav.ia-sub a[data-screen="teach.home"]', a => a.textContent.trim()).catch(() => ''));
+      words.push(await lp.$eval('.ns-moretab', m => m.getAttribute('aria-label') ?? '').catch(() => ''));
+      if (lang === 'en') Object.assign(english, words);
+      const keyLike = words.filter(w => !w || /\binst\.|\bsh\./.test(w));
+      const same = lang === 'en' ? [] : words.filter((w, i) => w === english[i] && !/Claude/.test(w));
+      ok(words.length === 6 && !keyLike.length && !same.length, `${lang}: the plans’ filter and author, who publishes Claude’s draft, “Overview” and “More”: ${words.map(w => w.trim()).join(' | ')}`);
+      await lc.close();
+    }
+  }
+
+  console.log('— 6 · the dead ends of a plan (S3-05), a teacher at 320 px');
+  {
+    width = 320;
+    fake.setNow(fake.now() + 60_000);
+    const T = fake.client(P.teacher);
+    const ed = 'noema-inst-teach-plan';
+    const base = await T.planCreateLessonPlan({ tenantId: demo.school.id, classId: demo.classId, title: 'Dead ends', minutes: 45,
+      phases: [{ title: 'Start', minutes: 20 }, { title: 'Practise', minutes: 25 }], outcomes: [demo.outcomes['FR.1']] });
+    const ctx = await sized(320);
+    const page = await openInst(ctx, url, { fake, person: P.teacher, hash: '#/inst' });
+    const menu = async cls => { await page.click(`${ed} .ia-head .ia-menu-w > button`); await page.click(`${ed} .ia-menu-list .${cls}`); };
+
+    // the head: title and minutes, each checked as typed
+    ok(await go(page, plan(base.id), `${ed} .lp-headedit`), 'S3-05: a draft offers to change its title and minutes');
+    await page.click(`${ed} .lp-headedit`);
+    ok(await until(page, s => !!document.querySelector(s), `${ed} .lp-headform`), 'S3-05: … in place, under the head');
+    await page.fill(`${ed} .lp-headform input[name="title"]`, '   ');
+    await page.fill(`${ed} .lp-headform input[name="minutes"]`, '0');
+    ok(await page.$eval(`${ed} .lp-headform input[name="title"]`, e => e.getAttribute('aria-invalid') === 'true' && !!document.getElementById(e.getAttribute('aria-describedby') || '-')), 'S3-05: an empty title is marked invalid, with its message');
+    ok(await page.$eval(`${ed} .lp-headform input[name="minutes"]`, e => e.getAttribute('aria-invalid') === 'true' && /Whole minutes from 1 to 600/.test(document.getElementById(e.getAttribute('aria-describedby') || '-')?.textContent || '')), 'S3-05: minutes 0 are marked invalid: “Whole minutes from 1 to 600.”');
+    ok(await noSideways(page), 'S3-05: the head form fits');
+    await axe(page, 'the head form with its messages');
+    await shot(page, '320-s305-head');
+    await page.click(`${ed} .lp-savehead`);
+    ok(await until(page, s => /Give the plan a title and whole minutes first/.test(document.querySelector(s)?.textContent || ''), ed), 'S3-05: Save says what to fix and sends nothing');
+    await page.fill(`${ed} .lp-headform input[name="title"]`, 'Dead ends, fixed');
+    await page.fill(`${ed} .lp-headform input[name="minutes"]`, '50');
+    await page.click(`${ed} .lp-savehead`);
+    ok(await until(page, s => !document.querySelector(s) && /Dead ends, fixed/.test(document.querySelector('noema-inst-teach-plan h1')?.textContent || ''), `${ed} .lp-headform`), 'S3-05: saved: the head says the new title');
+    let got = await T.planGetLessonPlan({ tenantId: demo.school.id, planId: base.id });
+    ok(got.title === 'Dead ends, fixed' && got.minutes === 50, 'S3-05: … and the server has the title and 50 minutes');
+
+    // Duplicate
+    await menu('lp-mcopy');
+    ok(await until(page, s => !!document.querySelector(s), `${ed} .lp-copyform`), 'S3-05: Duplicate opens its form in place');
+    ok(await page.$eval(`${ed} .lp-copyform input[name="title"]`, e => e.value) === 'Dead ends, fixed (copy)', 'S3-05: the copy’s title is “… (copy)”');
+    ok(await until(page, s => [...(document.querySelector(s)?.options || [])].some(o => /Maths B/.test(o.textContent)), `${ed} .lp-copyform select`), 'S3-05: … for a class the teacher teaches');
+    ok(await noSideways(page), 'S3-05: the copy form fits');
+    await axe(page, 'the copy form');
+    await shot(page, '320-s305-copy');
+    await page.click(`${ed} .lp-makecopy`);
+    ok(await until(page, (s, id) => !!document.querySelector(s) && !location.hash.includes(id), `${ed} h1`, base.id) && await until(page, s => /\(copy\)/.test(document.querySelector(s)?.textContent || ''), `${ed} h1`), 'S3-05: the copy opens in the editor');
+    const copyId = await page.evaluate(() => location.hash.split('/').pop().split('?')[0]);
+    got = await T.planGetLessonPlan({ tenantId: demo.school.id, planId: copyId });
+    ok(got.status === 'draft' && got.phases.length === 2 && got.outcomes.length === 1 && got.minutes === 50 && !got.aiDrafted, 'S3-05: a new draft with the phases, outcomes and minutes');
+
+    // Archive, the list's Archived filter, Unarchive
+    await menu('lp-marchive');
+    ok(await until(page, s => !!document.querySelector(s), `${ed} .lp-archivednote`), 'S3-05: Archive: the plan says it is archived, with Unarchive');
+    ok(!(await page.$(`${ed} .lp-headedit`)) && !(await page.$(`${ed} .lp-publish`)), 'S3-05: an archived draft is not changed nor published');
+    await axe(page, 'an archived plan');
+    await shot(page, '320-s305-archived');
+    ok(await go(page, '#/inst/teaching/plans', 'noema-inst-teach-plans [data-show="archived"]'), 'S3-05: the list has an Archived filter');
+    ok(!(await page.$$eval('noema-inst-teach-plans .lp-plans li a', as => as.map(a => a.getAttribute('href')))).some(h => h.includes(copyId)), 'S3-05: the archived plan is out of All');
+    await page.click('noema-inst-teach-plans [data-show="archived"]');
+    ok(await until(page, id => [...document.querySelectorAll('noema-inst-teach-plans [data-archived="true"] a')].some(a => a.getAttribute('href').includes(id)), copyId), 'S3-05: … and under Archived');
+    ok(await noSideways(page), 'S3-05: the Archived filter fits');
+    await axe(page, 'the list under Archived');
+    ok(await go(page, plan(copyId), `${ed} .lp-unarchive`), 'S3-05: the archived plan opens');
+    await page.click(`${ed} .lp-unarchive`);
+    ok(await until(page, s => !document.querySelector(s) && !!document.querySelector('noema-inst-teach-plan .lp-headedit'), `${ed} .lp-archivednote`), 'S3-05: Unarchive: a draft that changes again');
+
+    // Delete draft: asks first, naming what is lost
+    await menu('lp-mdelete');
+    ok(await until(page, s => !!document.querySelector(s), `${ed} .lp-deleteask`), 'S3-05: Delete draft asks first, in place');
+    const asked = await text(page, `${ed} .lp-deleteask`);
+    ok(/Delete “Dead ends, fixed \(copy\)” for good\?/.test(asked) && /2 phases, 1 outcome and its pedagogy/.test(asked) && /can’t be undone/.test(asked), 'S3-05: … naming the plan and what is lost: ' + asked.trim().slice(0, 160));
+    ok(await noSideways(page), 'S3-05: the question fits');
+    await axe(page, 'the delete question');
+    await shot(page, '320-s305-delete');
+    await page.click(`${ed} .lp-deleteask button:has-text("Keep it")`);
+    ok(await until(page, s => !document.querySelector(s), `${ed} .lp-deleteask`), 'S3-05: “Keep it” deletes nothing');
+    await menu('lp-mdelete');
+    await page.click(`${ed} .lp-confirmdelete`);
+    ok(await page.waitForSelector('noema-inst-teach-plans [data-kind]', { timeout: 15000 }).then(() => true, () => false), 'S3-05: deleted, the list opens');
+    ok(await T.planGetLessonPlan({ tenantId: demo.school.id, planId: copyId }).then(() => false, e => e.code === 'state.not_found'), 'S3-05: … and the draft is gone on the server');
+    // a published plan: archived, never deleted
+    ok(await go(page, plan(demo.published.id), `${ed} .ia-head`), 'a published plan opens');
+    await page.click(`${ed} .ia-head .ia-menu-w > button`);
+    ok(!(await page.$(`${ed} .ia-menu-list .lp-mdelete`)) && !!(await page.$(`${ed} .ia-menu-list .lp-marchive`)) && !!(await page.$(`${ed} .ia-menu-list .lp-mcopy`)), 'S3-05: a published plan offers Duplicate and Archive, never Delete');
+    await page.keyboard.press('Escape');
+
+    // after a draft review is saved: "Archive <the plan it was compared with>"
+    const mineB = await T.planCreateLessonPlan({ tenantId: demo.school.id, classId: demo.classId, title: 'Mine to compare', minutes: 45, phases: [{ title: 'Mine', minutes: 45 }] });
+    const ai3 = (await T.planDraftWithAi({ tenantId: demo.school.id, classId: demo.classId, title: 'Mine to compare (Claude)', minutes: 40, outcomes: [],
+      phases: [{ title: 'Warm-up', minutes: 15 }, { title: 'Practice', minutes: 25 }] })).plan;
+    ok(await go(page, plan(ai3.id) + '/draft', 'noema-inst-teach-draft .lp-part'), 'Claude’s draft beside the plan');
+    await page.selectOption('noema-inst-teach-draft .lp-base select', mineB.id);
+    await page.click('noema-inst-teach-draft .lp-takeall');
+    await page.click('noema-inst-teach-draft .lp-savedraft');
+    ok(await until(page, () => !!document.querySelector('noema-inst-teach-draft .lp-shelvebtn')), 'S3-05: once saved, the review offers to archive the plan compared');
+    ok(/Archive “Mine to compare”/.test(await text(page, 'noema-inst-teach-draft .lp-shelve')), 'S3-05: … naming it');
+    ok(await noSideways(page), 'S3-05: the offer fits');
+    await axe(page, 'the draft review with the archive offer');
+    await shot(page, '320-s305-shelve');
+    await page.click('noema-inst-teach-draft .lp-shelvebtn');
+    ok(await until(page, () => !!document.querySelector('noema-inst-teach-draft .lp-shelved')), 'S3-05: archived, it says so');
+    ok(!!(await T.planGetLessonPlan({ tenantId: demo.school.id, planId: mineB.id })).archivedAt, 'S3-05: … on the server');
+    await ctx.close();
+  }
+  { // the new words in Greek: nothing left in English
+    fake.setNow(fake.now() + 60_000);
+    const T = fake.client(P.teacher);
+    const g = await T.planCreateLessonPlan({ tenantId: demo.school.id, classId: demo.classId, title: 'Dead ends el', minutes: 45, phases: [{ title: 'Start', minutes: 45 }] });
+    const ctx = await sized(1280);
+    const page = await openInst(ctx, url, { fake, person: P.teacher, lang: 'el' });
+    const ed = 'noema-inst-teach-plan';
+    ok(await go(page, plan(g.id), `${ed} .lp-headedit`), 'el: the editor opens');
+    await page.click(`${ed} .lp-headedit`);
+    await page.click(`${ed} .ia-head .ia-menu-w > button`);
+    const menuWords = await page.$$eval(`${ed} .ia-menu-list span`, s => s.map(x => x.textContent.trim()));
+    await page.keyboard.press('Escape');
+    await page.click(`${ed} .ia-head .ia-menu-w > button`);
+    await page.click(`${ed} .ia-menu-list .lp-mdelete`);
+    const words = [await text(page, `${ed} .lp-headform`), await text(page, `${ed} .lp-deleteask`), ...menuWords].join(' | ');
+    ok(/Αντίγραφο/.test(words) && /Αρχειοθέτηση/.test(words) && /Διαγραφή προσχεδίου/.test(words) && /οριστικά/.test(words) && !/Duplicate|Archive|Delete|for good|Change title/.test(words), 'el: the head, the menu and the delete question in Greek');
     await ctx.close();
   }
 

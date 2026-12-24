@@ -234,3 +234,5 @@ export interface ScriptPort extends WordPort, TypingPort {
   }[];
   setMarkLevel(code: string, level: string): void;
 }
+/** What ⚙️ the vowel marks (noema-lang-mark-levels) needs: the settings page draws it without the rest of the script port. */
+export type MarkLevelsPort = Pick<ScriptPort, 'markLevels' | 'setMarkLevel'>;

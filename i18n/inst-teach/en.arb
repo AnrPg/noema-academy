@@ -6,7 +6,7 @@
   },
   "inst.teach.nav": "Teaching",
   "@inst.teach.nav": {
-    "description": "Nav entry (under More on a phone) of the Teaching page. One word."
+    "description": "Name of the Teaching page where it is listed among a space's screens (the overview's “All sections”). One word."
   },
   "inst.teach.navSub": "Lesson plans, catalogue, training",
   "@inst.teach.navSub": {
@@ -20,16 +20,20 @@
   "@inst.teach.empty": {
     "description": "Teaching page when the person sees no section of it."
   },
-  "inst.teach.tile.plans": "{n, plural, =0 {Lesson plans} one {Lesson plans · # draft} other {Lesson plans · # drafts}}",
+  "inst.teach.tile.plans": "{n, plural, =0 {Lesson plans} one {Lesson plans · draft} other {Lesson plans · drafts}}",
   "@inst.teach.tile.plans": {
-    "description": "Tile: lesson plans, with the drafts count."
+    "description": "Tile: lesson plans (a way in); after the big number of the person's own drafts, the word for them (no number: the tile shows it)."
   },
-  "inst.teach.tile.review": "{n, plural, one {# draft by Claude to review} other {# drafts by Claude to review}}",
+  "inst.teach.tile.review": "{n, plural, one {draft by Claude to review} other {drafts by Claude to review}}",
   "@inst.teach.tile.review": {
-    "description": "Tile: Claude’s drafts to review."
+    "description": "Tile: the person's own drafts by Claude to review, below their number (the label does not repeat it)."
   },
-  "inst.teach.tile.outcomes": "{n, plural, one {# outcome not covered} other {# outcomes not covered}}",
+  "inst.teach.tile.outcomes": "{n, plural, one {outcome not covered} other {outcomes not covered}}",
   "@inst.teach.tile.outcomes": {
-    "description": "Tile: outcomes not covered yet."
+    "description": "Tile: outcomes not covered yet, below their number (the label does not repeat it)."
+  },
+  "inst.teach.tab": "Overview",
+  "@inst.teach.tab": {
+    "description": "The Teaching page as the first sub-tab of the workspace's Teaching section (the section itself is called Teaching): its overview of what waits. One short word."
   }
 }

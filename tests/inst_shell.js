@@ -2,9 +2,9 @@
    (tests/inst_harness.js: the demo school of src/composition/inst-fake.ts).
      1 · the flag off (the default): no tab, #/inst opens Today, build/inst.js is never loaded — no trace of the area;
      2 · the flag on, a teacher in two tenants, at 320 px: the spaces (docs/adr/073) — the switcher on the space's name,
-         the space's sections as the frame's tabs (at most five on a phone, the rest under More), the home, nothing
-         scrolls sideways, axe finds no serious or critical violation (WCAG 2.2 AA), the switch shows the other tenant and
-         is remembered after a reload; the same at desktop width;
+         the space's sections as the frame's tabs (at most five on a phone, the rest under More, which shows the open
+         one's name), the home, nothing scrolls sideways, axe finds no serious or critical violation (WCAG 2.2 AA), the
+         switch shows the other tenant and is remembered after a reload; the same at desktop width;
      3 · signed out: the area says to sign in;
      4 · every section's tab and the switcher's words in en, el, ru, de, fr: translated (no key, not the English);
      5 · people by name (phase-2 review S3-30, R2-S3-15): the owner, the teacher (school and practice), the learner (school
@@ -88,6 +88,22 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
         await shot(page, `inst-more-${vp.width}`);
         await page.keyboard.press('Escape');
         ok(await page.evaluate(() => !document.querySelector('.ns-pop.ns-fixpop')), 'Escape closes More');
+        // a section under More, open: "More" shows its icon and name, marked, and still opens the list (ADR 073 §Phones)
+        const over = await page.evaluate(() => {
+          const t = document.querySelector('.ns-tabs .ns-tab.ns-over');
+          return t ? { href: t.dataset.href, label: t.querySelector('.lb')?.textContent.trim() } : null;
+        });
+        if (over) {
+          await page.evaluate(h => { location.hash = h; }, over.href);
+          const shows = await page.waitForFunction(l => {
+            const m = document.querySelector('.ns-moretab.on');
+            return !!m && m.querySelector('.lb')?.textContent.trim() === l && (m.getAttribute('aria-label') || '').startsWith(l + ', ');
+          }, over.label, { timeout: 10000 }).then(() => true, () => false);
+          ok(shows, `a section under More, open (${over.label}): More shows its name, marked as current`);
+          await shot(page, `inst-more-on-${vp.width}`);
+          await page.evaluate(() => { location.hash = '#/inst'; });
+          await page.waitForSelector('noema-inst-home h1', { timeout: 20000 }).catch(() => null);
+        }
       }
     } else ok(frame.shown >= frame.all && !frame.more, 'a desktop shows every section on the rail, no More');
     const options = await tenantOptions(page);

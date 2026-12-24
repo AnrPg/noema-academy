@@ -13,7 +13,7 @@ import type { AsyncResult } from '../../kernel/result.ts';
 import type { Unsubscribe } from '../../ports/common.ts';
 import type { Recording, RecordingClip, SpeechCapabilities, SpeechFailure, VoiceInfo } from '../../ports/speech.ts';
 import type { LegacyCourse, LegacyLearner } from './runtime.ts';
-import { reportError, type ScriptRuntime } from './script.ts';
+import { courseEl, reportError, type ScriptRuntime } from './script.ts';
 
 /** A bank sentence (the members the adapter reads). */
 interface LegacySentence {
@@ -347,3 +347,20 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
     },
   };
 }
+
+/** The item types of the speech exercises (§6.8): noema-lang-speech-ex draws and records them. */
+export const SPEECH_TYPES = ['listen_pick', 'listen_tone', 'dictation', 'listen_meaning', 'shadowing', 'speak'] as const;
+
+/** The speech exercises as widgets of the older runtime (45_grammar.js exItem → WIDGETS[type]: the 🎧 lane's sets run by
+    85_prod.js runProd and the exercises' legacy task draw them, until those have their ports). Formerly registered by
+    engine/lang/98_speech.js. */
+export function registerSpeechWidgets(widgets: Record<string, unknown>, doc: Document, port: SpeechPort): void {
+  for (const type of SPEECH_TYPES)
+    widgets[type] = (it: unknown, done: (ok: boolean) => void): HTMLElement =>
+      courseEl(doc, 'noema-lang-speech-ex', { port, item: it }, done);
+}
+
+/** The session's listening and speaking step (§7.5 step 6): up to two items, in today's languages that have a voice.
+    Formerly engine/lang/98_speech.js sessionSpeechItems. */
+export const sessionSpeechSteps = (port: SpeechPort, day: number): { kind: 'item'; it: SpeechItem; lang: string }[] =>
+  port.sessionItems(day).map(it => ({ kind: 'item', it, lang: it.lang }));

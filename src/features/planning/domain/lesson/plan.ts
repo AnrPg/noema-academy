@@ -44,6 +44,16 @@ export function mayEditPlan(asker: string, m: Membership, plan: LessonPlan, teac
   return plan.classId !== null ? teacherOfClass : plan.madeBy === asker;
 }
 
+/**
+ * Publish Claude's draft (an AI-marked plan, docs/adr/061; phase-3 review S3-08): besides mayEditPlan, only its author or
+ * a teacher of its class now. A manager who neither wrote it nor teaches the class may read and change it, not approve it
+ * for learners: another teacher's AI draft is not one tap away from their class.
+ */
+export function mayPublishPlan(asker: string, m: Membership, plan: LessonPlan, teacherOfClass: boolean): boolean {
+  if (!mayEditPlan(asker, m, plan, teacherOfClass)) return false;
+  return plan.aiRef === null || plan.madeBy === asker || (plan.classId !== null && teacherOfClass);
+}
+
 /** Discard a draft (phase-3 review S1-11): a manager, or its author while they may change it. */
 export function mayDiscardPlan(asker: string, m: Membership, plan: LessonPlan, teacherOfClass: boolean): boolean {
   return holds(m, MANAGERS) || (plan.madeBy === asker && mayEditPlan(asker, m, plan, teacherOfClass));

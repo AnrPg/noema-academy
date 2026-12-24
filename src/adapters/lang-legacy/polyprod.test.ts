@@ -5,9 +5,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { legacyPolyProd } from './polyprod.ts';
+import { legacyPolyEx } from './polyprod-ex.ts';
 import type { ExercisePort } from '../../ports/lang-screens/exercises.ts';
 import type { LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyUiState } from './runtime.ts';
-import type { PolyItem } from '../../ports/lang-screens/polyprod.ts';
+import type { PolyExModel, PolyItem } from '../../ports/lang-screens/polyprod.ts';
 
 const lang = (dir: string, extra: Record<string, unknown> = {}) => ({
   lex: {} as Record<string, { lemma: string; senses?: string[] }>,
@@ -23,6 +24,8 @@ const lang = (dir: string, extra: Record<string, unknown> = {}) => ({
 interface FakeAi {
   reader?: { title: string; sentences: { text: string; gloss: string }[] };
   tutor?: (history: readonly { role: string; text: string }[]) => { reply: string; target: string[] };
+  /** the AI's answer to an open answer (a verdict, a rubric) */
+  judge?: (task: Record<string, unknown>) => Record<string, unknown>;
 }
 
 function fake(o: { ai?: FakeAi } = {}) {
@@ -132,6 +135,19 @@ function fake(o: { ai?: FakeAi } = {}) {
     registerItems: () => [],
     dialogueItems: () => [],
     numberItems: () => [{ type: 'number', lang: 'de', lex: ['de:Haus'] }],
+    knownLinks: (_C: unknown, _c: string, lex: string) =>
+      lex === 'de:Haus' ? [{ code: 'tr', kind: 'falseFriend', word: 'hava', note: 'Not ים.' }] : [],
+    typedAnswer: (_C: unknown, _c: string, st: { text: string }, typed: string) =>
+      typed === st.text ? { ok: true, how: 'exact' } : typed === 'Das Haus' ? { ok: true, how: 'variant' } : { ok: false, how: null },
+    composeCheck: (_C: unknown, c: string, text: string, it: { required: string[] }) => ({
+      ...N.checkText(null, c, text),
+      used: it.required.filter(l => text.includes(l === 'de:Haus' ? 'Haus' : 'Kaffee')),
+      missing: it.required.filter(l => !text.includes(l === 'de:Haus' ? 'Haus' : 'Kaffee')),
+      sentences: text.split('.').filter(Boolean).length,
+    }),
+    checkBuilt: (_C: unknown, _c: string, it: { answers: string[] }, built: string[]) => built.join(' ') === it.answers[0],
+    joinTokens: (t: readonly { t: string }[]) => t.map(x => x.t).join(' '),
+    stripMarks: (_c: string, t: string) => t,
     clockItems: () => [],
     dateItems: () => [],
   };
@@ -210,11 +226,40 @@ function fake(o: { ai?: FakeAi } = {}) {
       const r = ai.tutor(history.map(m => ({ role: m.role, text: m.text })));
       return Promise.resolve({ ...r, check: r.target.map(check), provider: 'gemini' });
     },
+    judge: (_acc: string, _C: unknown, _L: unknown, _c: string, task: Record<string, unknown>) => {
+      log.push('judge ' + String(task['kind']) + ' ' + String(task['answer']));
+      return ai?.judge ? Promise.resolve({ data: ai.judge(task), provider: 'gemini' }) : noKey();
+    },
   };
   const win = {
     NoemaCore: { storage: { kv: { set: (k: string, v: string) => log.push(`kv ${k}=${v}`) } }, languages: { claude } },
   } as unknown as Window;
-  return { P: legacyPolyProd(rt as unknown as LegacyLangRuntime, win, {} as ExercisePort), rt, log, went, met, saves: () => saves };
+  const built: unknown[] = [];
+  const base = {
+    exercise: (spec: unknown) => {
+      built.push(spec);
+      return { task: 'tiles', kind: 'translate', lang: 'de', cls: 'lx-exbuild', lines: [] } as unknown as ReturnType<
+        ExercisePort['exercise']
+      >;
+    },
+  };
+  const exOf = legacyPolyEx(rt as unknown as LegacyLangRuntime, win, base);
+  const ex = (it: Record<string, unknown>): PolyExModel => {
+    const m = exOf(it);
+    if (!m) throw new Error('not an item of this group: ' + String(it['type']));
+    return m as PolyExModel;
+  };
+  return {
+    P: legacyPolyProd(rt as unknown as LegacyLangRuntime, win, {} as ExercisePort),
+    ex,
+    exOf,
+    built,
+    rt,
+    log,
+    went,
+    met,
+    saves: () => saves,
+  };
 }
 
 describe('legacy adapter · polyglot and production', () => {
@@ -398,5 +443,251 @@ describe('legacy adapter · polyglot and production', () => {
     const { P, log } = fake();
     P.saveKey('K');
     assert.deepEqual(log, ['kv noema-device:geminiKey:a=K']);
+  });
+  test('a word card across your languages: its bridges and the linked words; a grammar point strip over every language', () => {
+    const { P } = fake();
+    const m = P.wordBridges('de', 'de:Haus');
+    assert.ok(m);
+    assert.equal(m.n, '2');
+    assert.deepEqual(
+      m.bridges.map(b => [b.kind, b.word.lex, b.via]),
+      [['cognate', 'he:bayit', ['lang.poly.via.root']]],
+    );
+    assert.deepEqual(
+      m.known.map(x => [x.code, x.word, x.badge, x.dir]),
+      [['tr', 'hava', '⚠️ lang.poly.bridge.falseFriend', 'ltr']],
+    );
+    assert.deepEqual(m.known[0]?.note, ['Not ', { code: 'he', text: 'ים', course: true }, '.'], 'a run of a course script in the note');
+    assert.equal(P.wordBridges('he', 'he:bayit'), null, 'no bridge, no linked word: nothing');
+    const st = P.fnStrip('fn.plural');
+    assert.ok(st?.strip);
+    assert.equal(st.n, 1);
+    assert.deepEqual(st.strip.status, ['✓ lang.poly.ownForm', '≈ periphrastic']);
+    assert.deepEqual(P.comparedLangs(), ['de', 'he']);
+  });
+  test('exercises: only the items of this group; 🔤 which language hides the colours until the answer', () => {
+    const { ex, exOf, met } = fake();
+    assert.equal(exOf({ type: 'build', lang: 'de' }), null, 'another group draws it');
+    const m = ex({
+      type: 'which_language',
+      lang: 'he',
+      sentence: 'x',
+      unknown: ['he:bayit'],
+      options: ['de', 'he'],
+      answer: 'he',
+      lex: 'he:bayit',
+      gloss: 'Houses.',
+      pair: true,
+    });
+    assert.equal(m.w, 'choice');
+    assert.equal(m.kind, 'which', 'no kind of its own: the widget’s');
+    assert.ok(m.prompt?.hide);
+    const tok = (m.prompt.text[0] as unknown as { sent: { tokens: { kind: string; fresh?: boolean }[] } }).sent.tokens[0];
+    assert.deepEqual([tok?.kind, tok?.fresh], ['word', true], 'the sentence word by word, 🆕 marked');
+    assert.deepEqual(
+      m.options.map(o => [o.value, o.ok]),
+      [
+        ['de', false],
+        ['he', true],
+      ],
+    );
+    assert.equal(m.fb.text[0], '🇮🇱 Hebrew');
+    assert.deepEqual(m.fb.note, ['⇄ lang.poly.pairNote']);
+    assert.deepEqual(met, [], 'a sentence shown is not a word met: the run notes the words of its items');
+  });
+  test('exercises: 🌉 false friends and bridges', () => {
+    const { ex } = fake();
+    const ff = ex({
+      type: 'cognate_bridge',
+      kind: 'false_friend',
+      lang: 'de',
+      pairs: [{ a: { lang: 'de', lex: 'de:Kaffee' }, b: { lang: 'he', lex: 'he:bayit' } }],
+      answer: 0,
+      why: 'Not the same.',
+    });
+    assert.ok(ff.w === 'choice' && ff.options[0]?.ok && ff.fb.list?.length === 1);
+    const b = ex({
+      type: 'cognate_bridge',
+      kind: 'related',
+      lang: 'he',
+      from: 'de',
+      lex: 'de:Haus',
+      options: ['he:bayit'],
+      answer: 'he:bayit',
+      bridge: 'cognate',
+    });
+    assert.ok(b.w === 'choice');
+    assert.deepEqual(b.prompt?.note, ['house'], 'the word asked about, glossed');
+    assert.deepEqual(b.fb.text[2], { span: 'lx-badge ctx', text: ['🌉 lang.poly.bridge.cognate'] });
+    const k = ex({
+      type: 'cognate_bridge',
+      kind: 'known',
+      lang: 'he',
+      other: { code: 'ar', word: 'بيت' },
+      options: ['he:bayit'],
+      answer: 'he:bayit',
+    });
+    assert.ok(
+      k.w === 'choice' && k.prompt?.text[1] && (k.prompt.text[1] as { dir: string }).dir === 'rtl',
+      'the other language’s word: its direction',
+    );
+  });
+  test('exercises: 🔀 tiles in another language, 🧷 the words that say the same, ⚖️ a rule', () => {
+    const { ex, met } = fake();
+    const p = ex({
+      type: 'parallel_translate',
+      lang: 'de',
+      from: 'he',
+      source: 'x',
+      unknownFrom: ['he:bayit'],
+      unknown: ['de:Kaffee'],
+      sentence: 's1',
+      gloss: 'The house.',
+      tiles: ['Haus', 'Das'],
+      size: 2,
+      punct: '.',
+      answers: ['Das Haus'],
+    });
+    assert.ok(p.w === 'parallel');
+    assert.deepEqual(met, ['he|he:bayit', 'de|de:Kaffee'], 'the words met before they were taught');
+    assert.equal(p.check(['Das', 'Haus']), true);
+    assert.equal(p.text(['Das', 'Haus'], true), 'Das Haus.');
+    assert.deepEqual(
+      p.fresh.map(f => f.lemma),
+      ['Kaffee'],
+    );
+    const a = ex({
+      type: 'parallel_align',
+      lang: 'de',
+      langs: ['de', 'he'],
+      sentences: { de: 's1', he: 'x' },
+      rows: [{ pivot: 1, hits: { he: [0] }, gloss: 'house' }],
+      gloss: 'The house.',
+    });
+    assert.ok(a.w === 'align');
+    assert.deepEqual(
+      a.langLines[0]?.toks.map(t => [t.t, t.space]),
+      [
+        ['Das', false],
+        ['Haus', true],
+        ['.', false],
+      ],
+    );
+    assert.equal(a.rows[0]?.ask, 'lang.poly.alignStep{"i":1,"n":1,"word":"Haus","langs":"Hebrew"}');
+    assert.deepEqual(
+      a.rows.flatMap(r => r.shown.map(x => x.flag)),
+      ['🇩🇪', '🇮🇱'],
+    );
+    const c = ex({
+      type: 'compare_rule',
+      kind: 'whose',
+      lang: 'de',
+      langs: ['de', 'he'],
+      statements: [{ text: 'Has ים', holds: ['he'] }],
+      title: 'Plural',
+      why: '',
+    });
+    assert.ok(c.w === 'compare' && c.q.startsWith('lang.poly.whoseAsk') && c.statements[0]?.holds[0] === 'he' && c.langs.length === 2);
+  });
+  test('exercises: ✍️ a typed translation — the stored data decide and review, the rest goes to the AI', async () => {
+    const { ex, log, built } = fake({
+      ai: {
+        judge: () => ({ verdict: 'acceptable', feedback: 'Fine', mistakes: [{ wrong: 'haus', right: 'Haus' }], corrected: 'Haus Kaffee' }),
+      },
+    });
+    const it = { type: 'translate', lang: 'de', sentence: 's1', gloss: 'The house.', answers: ['Das Haus.'], unknown: [] };
+    const t = ex(it);
+    assert.ok(t.w === 'typed' && t.mode === 'translate');
+    assert.deepEqual(t.box.answer('Das Haus.'), { how: 'exact', shown: 'Das Haus.' });
+    assert.ok(log.includes('review de de:Haus p good'), 'a production review of the words known');
+    assert.deepEqual(t.box.answer('Das Haus'), { how: 'variant', shown: 'Das Haus.' }, 'a variant: the stored sentence shown');
+    assert.equal(t.box.answer('Ein Haus'), null);
+    assert.equal(t.box.ref, 'Das Haus.');
+    assert.equal(t.box.vocab, null);
+    const v = await t.box.judge('Ein Haus');
+    assert.ok('verdict' in v);
+    if (!('verdict' in v)) return;
+    assert.equal(v.verdict, 'acceptable');
+    assert.deepEqual(v.mistakes, [{ wrong: 'haus', right: 'Haus', why: '' }]);
+    assert.deepEqual(
+      v.corrected?.note.unlearned.map(u => u.lemma),
+      ['Kaffee'],
+      'the AI text checked against the course',
+    );
+    assert.ok(log.includes('judge translate Ein Haus'));
+    const tiles = ex({ ...it, mode: 'tiles' });
+    assert.ok(tiles.w === 'tiles');
+    assert.deepEqual(
+      built,
+      [{ kind: 'item', it: { ...it, mode: 'tiles', type: 'build', kind: 'translate' } }],
+      'the tiles: a build exercise',
+    );
+    assert.equal(tiles.typed().w, 'typed');
+  });
+  test('exercises: no key — the AI says so; ➕ an open rewrite checks the learner’s words', async () => {
+    const { ex } = fake();
+    const r = ex({
+      type: 'rewrite',
+      kind: 'expand',
+      lang: 'de',
+      sentence: 's1',
+      sourceGloss: 'The house.',
+      constraint: 'Add a word',
+      answers: [],
+    });
+    assert.ok(r.w === 'typed' && r.mode === 'rewrite');
+    assert.equal(r.box.ref, null, 'no stored answer');
+    assert.equal(r.box.answer('Das Haus Kaffee'), null);
+    assert.deepEqual(r.box.vocab?.('Haus Schnitzel').note.unknown, ['Schnitzel']);
+    assert.ok(
+      r.head.some(l => l.cls === 'tiny'),
+      'labelled: an open answer',
+    );
+    assert.equal(r.box.ai.ready(), false);
+    assert.deepEqual(await r.box.judge('x'), { error: 'no key', key: true });
+  });
+  test('exercises: 📝 guided writing — the required words, the rubric with its corrections inline', async () => {
+    const { ex } = fake({
+      ai: {
+        judge: () => ({
+          aspects: { grammar: { score: 4 }, vocabulary: { score: 3 }, spelling: { score: 2 }, cohesion: { score: 3 } },
+          corrections: [{ from: 'haus', to: 'Haus', why: 'a noun' }],
+          corrected: 'Das Haus.',
+        }),
+      },
+    });
+    const m = ex({ type: 'compose', lang: 'de', prompt: 'Write', required: ['de:Haus', 'de:Kaffee'] });
+    assert.ok(m.w === 'compose');
+    const c = m.check('Ein Haus.');
+    assert.deepEqual([c.used, c.missing, c.sentences], [['de:Haus'], ['de:Kaffee'], 1]);
+    const g = await m.grade('Ein haus hier');
+    assert.ok('aspects' in g);
+    if (!('aspects' in g)) return;
+    assert.deepEqual(g.marked, ['Ein ', { from: 'haus', to: 'Haus', why: 'a noun' }, ' hier']);
+    assert.equal(g.pass, true, 'the aspects average 3');
+    assert.deepEqual(
+      g.aspects.map(a => a.score),
+      [4, 3, 2, 3],
+    );
+  });
+  test('exercises: numbers, the clock, questions on a text', () => {
+    const { ex, met } = fake();
+    const n = ex({
+      type: 'number',
+      kind: 'word2digits',
+      lang: 'de',
+      prompt: 'zwei',
+      options: ['2', '3'],
+      answer: '2',
+      unknown: ['de:Kaffee'],
+    });
+    assert.ok(n.w === 'choice' && n.cls === 'lx-exchoose lx-ex-number');
+    assert.deepEqual(n.options[0]?.label, [{ span: 'lx-digits', text: ['2'] }]);
+    assert.deepEqual(met, ['de|de:Kaffee']);
+    const k = ex({ type: 'clock', kind: 'sentence2time', lang: 'de', sentence: 's1', options: ['3:15'], answer: '3:15' });
+    assert.ok(k.w === 'choice');
+    assert.deepEqual(k.options[0]?.label, [{ clock: { h: 3, m: 15 }, digits: '3:15' }]);
+    const q = ex({ type: 'readq', lang: 'de', prompt: 'Where?', text: ['s1'], options: ['a'], answer: 'a' });
+    assert.ok(q.w === 'choice' && q.reader?.rows.length === 1 && q.ask?.[0] === 'Where?');
   });
 });

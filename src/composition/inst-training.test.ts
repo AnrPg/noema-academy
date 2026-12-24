@@ -127,7 +127,7 @@ describe('the screens', () => {
     for (const s of TRAINING_SCREENS) {
       assert.ok(s.id.startsWith('training.') && s.path.startsWith('teaching/training'), s.id);
       assert.deepEqual([...s.roles], ['owner', 'admin', 'teacher'], s.id);
-      assert.equal(s.nav, undefined, `${s.id}: no nav entry (the Teaching line under More is the way in)`);
+      assert.equal(s.nav, undefined, `${s.id}: no nav entry (the Teaching section's sub-tab Training is the way in)`);
     }
     assert.equal(TRAINING_SCREENS.find(s => s.id === 'training.home')?.parent, 'teach.home');
   });

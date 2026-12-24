@@ -39,7 +39,7 @@ test suites run that way. `tests/shell.js` checks the new homes.
 | B9–B10 source filter banner | Unchanged, on every page while a filter is on |
 | B11 step banner (🗺️ Map) | The subject page's one header: a small "Station of …" line above the title (opens the map), the bar counts the station's mastery |
 | N1–N7 🔔 contents | Unchanged rows, in a sheet |
-| N8 🔔 news | What arrives (a step ready, a subject attached, a new part, links added, inbox results: `Noema.notice`) is a short toast while at most 2 are on screen; a 3rd moves them all, and the rest of that burst, into 🔔 as rows with ✕ and **Clear all** (kept on this device, the UI root (src/composition/ui-root.ts) and the areas (src/composition/*-area.ts, engine/app/languages.js) Notices; tests/notices.js) |
+| N8 🔔 news | What arrives (a step ready, a subject attached, a new part, links added, inbox results: `Noema.notice`) is a short toast while at most 2 are on screen; a 3rd moves them all, and the rest of that burst, into 🔔 as rows with ✕ and **Clear all** (kept on this device, the UI root (src/composition/ui-root.ts) and the areas (src/composition/*-area.ts, src/composition/shell/languages.ts) Notices; tests/notices.js) |
 
 ## 2. A subject (`#/subject`, was `#/`)
 | Old | New home |
@@ -301,6 +301,8 @@ The sub-lists below name each area's screens and their paths (relative to `#/ins
 `tests/inst_grades.js` is this area's gate.
 
 ### Teaching (`#/inst/teaching…`, docs/adr/054 §Phase 3, 060, 061, 064; owner, admin, teacher)
+The workspace's **Teaching** section (docs/adr/073): its sub-tabs are Overview (the Teaching page), Lesson plans, Pedagogy
+catalogue and Training; every screen below keeps the section selected and its sub-tabs on top.
 | Screen | What it does |
 |---|---|
 | **Teaching** (`teaching`) | Tiles of what waits: lesson plans, Claude's drafts to review, outcomes not covered; the catalogue and training add theirs |
@@ -311,6 +313,15 @@ The sub-lists below name each area's screens and their paths (relative to `#/ins
 | **Predict and compare** (`…/predict`) | Your share per exercise before the lesson, the class's after it; one at a time in sets of three or five |
 | **Pedagogy policy** (`…/policy`) | What the plan's pedagogy makes the app do, "Why this?" per move, what each term does |
 | **Outcomes and coverage** (`teaching/outcomes`) | A framework's outcomes, covered or not, with a fix; import a framework |
+
+Lesson plans open on the person's own (Mine), as the Overview's tiles count them; owners and admins can show All in the
+school, and a plan by someone else names its author (phase-3 review S3-08).
+
+The dead ends of a plan (phase-3 review S3-05, docs/adr/060): on a draft, the lesson plan's head changes its title and
+minutes in place. Its ⋮ menu offers Duplicate (a new draft titled "… (copy)", for a class you teach), Archive or
+Unarchive (a draft or a published plan), and Delete draft (only a draft never published, after a question in place that
+names what is lost). The lesson plans list has an Archived filter: archived plans are out of every other filter, the
+counts and the coverage. Once Claude's draft review is saved, it offers to archive the plan it was compared with.
 
 `tests/inst_phase3_plan.js` is the gate of the lesson-planning screens.
 
@@ -395,7 +406,8 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 `tests/stream_frame.js` checks it at 320 px and on desktop, and Settings › Advanced.
 
 ### Pedagogy catalogue (`#/inst/teaching/catalog…`, every member; docs/adr/055)
-Opened from its tile on the Teaching page (under More); no nav entry of its own.
+Opened from its tile on the Teaching page (under More); no nav entry of its own. It is also the Teaching section's
+sub-tab Pedagogy catalogue (docs/adr/073); "under More" holds only on a phone whose space has more than five sections.
 | Screen | What it does |
 |---|---|
 | **Catalogue** (`teaching/catalog`) | The release and its number of terms (ⓘ: a release never changes); a heading per family of axes, each axis a row with its number, name and terms; Search |

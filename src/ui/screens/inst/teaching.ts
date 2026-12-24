@@ -1,17 +1,19 @@
 /**
- * THE TEACHING PAGE'S TILES (docs/adr/054 §Teaching, phase 3 choice C "One Teaching page under More"): lesson plans, the
- * pedagogy catalogue and teacher training open from one page, #/inst/teaching (src/features/planning/ui/inst-teaching.ts),
- * whose tiles each say what waits there and open their screen. A feature lists its tiles in its own module and the page's
- * list (src/features/planning/ui/inst-teaching-tiles.ts) names that module once:
+ * THE TEACHING PAGE'S TILES (docs/adr/054 §Teaching, 073): the Teaching section of a workspace opens on its overview,
+ * #/inst/teaching (src/features/planning/ui/inst-teaching.ts), whose tiles each say what waits in lesson plans, the
+ * pedagogy catalogue and teacher training and open their screen. A feature lists its tiles in its own module and the
+ * page's list (src/features/planning/ui/inst-teaching-tiles.ts) names that module once:
  *
  *   export const CATALOG_TILES: readonly TeachingTile[] = [
  *     { id: 'catalog.terms', screen: 'catalog.home', label: 'inst.pedagogy.tile.terms', icon: 'book', order: 20, always: true,
  *       count: async ctx => (await ctx.ops.pedagogySearchTerms({ q: '' })).total },
  *   ];
  *
- * A tile shows its number (count) big and its words (label, an i18n key with {n}) below; without a number, its icon.
- * A tile marked `always` is a section's way in and stays when its number is 0 or cannot be read; any other tile of
- * nothing is left out (as the overview's). The server still checks every operation the screen behind it calls.
+ * A tile shows its number (count) big and its words (label, an i18n key with {n}: its plural, never the number again —
+ * phase-3 review S3-11) below; without a number, or with 0, its icon. A tile marked `always` is a section's way in and
+ * stays when its number is 0 or cannot be read; any other tile of nothing is left out (as the overview's). A count is of
+ * what the screen it opens shows (its query says how it opens). The server still checks every operation the screen
+ * behind it calls.
  */
 import type { Role } from '../../../contracts/tenancy.ts';
 import type { Query } from '../../router/routes.ts';

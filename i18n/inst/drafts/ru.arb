@@ -147,5 +147,6 @@
   "inst.term.lesson": "Урок",
   "inst.term.lesson.university": "Лекция",
   "inst.term.lessons": "Уроки",
-  "inst.term.lessons.university": "Лекции"
+  "inst.term.lessons.university": "Лекции",
+  "inst.err.auth.forbidden.ai_draft_author": "Опубликовать этот черновик может только тот, кто попросил его у Claude, или преподаватель его класса."
 }

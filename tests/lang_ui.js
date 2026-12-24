@@ -162,9 +162,10 @@ async function answer(page, right) {
   await page.waitForFunction(n => [...document.querySelectorAll('img.lx-pic')].filter(i => i.complete && i.naturalWidth > 0).length >= n, nPics, { timeout: 8000 }).catch(() => { });   // the pictures load over the network (slower on CI)
   const shown = await page.evaluate(() => [...document.querySelectorAll('img.lx-pic')].filter(i => i.complete && i.naturalWidth > 0).length);
   ok(nPics >= 5 && shown === nPics, `the concepts with a picture show it on the field map (${shown} of ${nPics}); the others keep their emoji`);
-  const pic = await page.evaluate(() => { const U = NoemaLangUI.UI, id = U.C.lang.de.byConcept['veg.tomato'][0]; let got = null;
-    const box = NoemaLangUI.ex.exPicture('de', id, ok => { got = ok; }); document.body.append(box);
-    const right = [...box.querySelectorAll('.lx-opt')].find(b => b.innerText.includes(U.C.lang.de.lex[id].lemma)); right.click(); const r = { got, img: !!box.querySelector('img.lx-pic'), n: box.querySelectorAll('.lx-opt').length }; box.remove(); return r; });
+  const pic = await page.evaluate(async () => { const U = NoemaLangUI.UI, id = U.C.lang.de.byConcept['veg.tomato'][0], P = NoemaShell.area5.now().langPorts().exercises; let got = null;
+    const box = Object.assign(document.createElement('noema-lang-ex'), { port: P, model: P.exercise({ kind: 'pic', lang: 'de', lex: id }) }); box.addEventListener('lang-ex-done', e => { got = e.detail.ok; }); document.body.append(box);
+    await box.updateComplete; await Promise.all([...box.querySelectorAll('noema-lang-word')].map(w => w.updateComplete));
+    const right = [...box.querySelectorAll('.lx-opt')].find(b => b.innerText.includes(U.C.lang.de.lex[id].lemma)); right.click(); await box.updateComplete; const r = { got, img: !!box.querySelector('img.lx-pic'), n: box.querySelectorAll('.lx-opt').length }; box.remove(); return r; });
   ok(pic.got === true && pic.img && pic.n === 4, 'picture → word: the picture of the tomato, four German words to choose from');
 
   // ---------- 🧩 sorting a field into its groups ----------

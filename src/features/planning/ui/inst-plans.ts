@@ -1,38 +1,56 @@
 /**
  * #/inst/teaching/plans — my lesson plans (docs/adr/060, 061; phase 3 choice A "List with status"): one line per plan —
  * its title and a pill (Draft, Claude's draft, Published), below its class, minutes and when it last changed — newest
- * change first, filtered by status (All · Draft · Claude's draft · Published; ?show= keeps the filter in the address).
+ * change first, filtered by status (All · Draft · Claude's draft · Published; ?show= keeps the filter in the address);
+ * archived plans are out of every filter but their own, Archived (phase-3 review S3-05).
  * New opens a short form (title, class, minutes) that makes the draft (plan.create_lesson_plan) and opens it.
+ *
+ * Whose (phase-3 review S3-08): the list opens on the person's own plans (Mine), as the Teaching page's tiles count them;
+ * an owner or admin may show every plan of the institution ("All in the school", the word by its kind), a teacher the
+ * plans of their classes by others ("All in my classes", only when there are some); ?whose=all opens on all. A plan the
+ * person did not write names its author (iam.get_people's display name, else "by another teacher").
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { InstLoad } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { btn, kindOf, PlanScreen, type PlanKind, formText } from './inst-plan-kit.ts';
 
-const SHOWS = ['all', 'draft', 'ai', 'published'] as const;
+const SHOWS = ['all', 'draft', 'ai', 'published', 'archived'] as const;
 type Show = (typeof SHOWS)[number];
+const WHOSE = ['mine', 'all'] as const;
+type Whose = (typeof WHOSE)[number];
 
 async function load(ctx: InstContext) {
   const tenantId = ctx.tenant.id;
-  const [plans, classes] = await Promise.all([
+  const [plans, archived, classes] = await Promise.all([
     ctx.ops.planListLessonPlans({ tenantId, limit: 200 }).then(r => r.plans),
+    ctx.ops.planListLessonPlans({ tenantId, archived: true, limit: 200 }).then(
+      r => r.plans,
+      () => [],
+    ),
     ctx.ops.classListSpaces({ tenantId }).then(
       r => r.spaces,
       () => [],
     ),
   ]);
-  return { plans, classes, names: new Map(classes.map(c => [c.id, c.title])) };
+  // the authors of the plans the person did not write (names that cannot be read stay unnamed)
+  await ctx.people
+    .load([...new Set([...plans, ...archived].map(p => p.madeBy).filter(id => id !== undefined && id !== ctx.person))])
+    .catch(() => undefined);
+  return { plans, archived, classes, names: new Map(classes.map(c => [c.id, c.title])) };
 }
 
 export class TeachPlans extends PlanScreen {
-  static override properties = { ...PlanScreen.properties, show: { state: true }, adding: { state: true } };
+  static override properties = { ...PlanScreen.properties, show: { state: true }, whose: { state: true }, adding: { state: true } };
   declare show: Show;
+  declare whose: Whose;
   declare adding: boolean;
   #data = new InstLoad(this, load);
 
   constructor() {
     super();
     this.show = 'all';
+    this.whose = 'mine';
     this.adding = false;
   }
 
@@ -40,6 +58,7 @@ export class TeachPlans extends PlanScreen {
     if (ch.has('ctx') && this.ctx) {
       const q = this.ctx.query['show'];
       this.show = (SHOWS as readonly string[]).includes(q ?? '') ? (q as Show) : 'all';
+      this.whose = this.ctx.query['whose'] === 'all' ? 'all' : 'mine';
       this.adding = this.ctx.query['new'] === '1';
     }
   }
@@ -102,10 +121,47 @@ export class TeachPlans extends PlanScreen {
     </form>`;
   }
 
+  /** Mine · All in the school (managers) or All in my classes (a teacher whose classes have others' plans) */
+  #whose(c: InstContext, others: number): TemplateResult | typeof nothing {
+    const manager = c.can('owner', 'admin');
+    if (!manager && !others) return nothing;
+    const kind = c.tenant.kind ?? 'school';
+    return html`<div class="lp-filter lp-whose" role="group" aria-label=${this.t('inst.plan.list.whose')}>
+      ${WHOSE.map(
+        w =>
+          html`<button
+            type="button"
+            class="ia-btn lp-sm"
+            data-whose=${w}
+            aria-pressed=${String(this.whose === w)}
+            @click=${() => {
+              this.whose = w;
+            }}
+          >
+            ${this.t(w === 'mine' ? 'inst.plan.list.whose.mine' : manager ? 'inst.plan.list.whose.all' : 'inst.plan.list.whose.classes', { kind })}
+          </button>`,
+      )}
+    </div>`;
+  }
+
+  /** who wrote a plan the person did not write: their name, else "another teacher" */
+  #author(c: InstContext, madeBy: string): string {
+    const name = c.people.name(madeBy);
+    return name ? this.t('inst.plan.list.by', { name }) : this.t('inst.plan.list.byOther', { kind: c.tenant.kind ?? 'school' });
+  }
+
   #list(c: InstContext, d: Awaited<ReturnType<typeof load>>): TemplateResult {
-    const by = (k: PlanKind): number => d.plans.filter(p => kindOf(p) === k).length;
-    const shown = d.plans.filter(p => this.show === 'all' || kindOf(p) === this.show);
-    return html`<div class="lp-filter" role="group" aria-label=${this.t('inst.plan.list.filter')}>
+    const mine = d.plans.filter(p => p.madeBy === c.person);
+    const others = d.plans.length - mine.length;
+    const plans = this.whose === 'mine' ? mine : d.plans;
+    const archived = this.whose === 'mine' ? d.archived.filter(p => p.madeBy === c.person) : d.archived;
+    const by = (k: PlanKind): number => plans.filter(p => kindOf(p) === k).length;
+    const shown = this.show === 'archived' ? archived : plans.filter(p => this.show === 'all' || kindOf(p) === this.show);
+    const count = (s: Show): number => (s === 'all' ? plans.length : s === 'archived' ? archived.length : by(s));
+    const empty =
+      plans.length || archived.length ? 'inst.plan.list.noneShown' : others ? 'inst.plan.list.noneMine' : 'inst.plan.list.empty';
+    return html`${this.#whose(c, others)}
+      <div class="lp-filter" role="group" aria-label=${this.t('inst.plan.list.filter')}>
         ${SHOWS.map(
           s =>
             html`<button
@@ -117,7 +173,7 @@ export class TeachPlans extends PlanScreen {
                 this.show = s;
               }}
             >
-              ${this.t('inst.plan.list.show.' + s, { n: s === 'all' ? d.plans.length : by(s) })}
+              ${this.t('inst.plan.list.show.' + s, { n: count(s) })}
             </button>`,
         )}
       </div>
@@ -132,8 +188,10 @@ export class TeachPlans extends PlanScreen {
                   p.updatedAt
                     ? this.t('inst.plan.list.changed', { date: this.i18n.format.date(p.updatedAt, { day: 'numeric', month: 'short' }) })
                     : '',
+                  // someone else's plan names its author (S3-08)
+                  p.madeBy && p.madeBy !== c.person ? this.#author(c, p.madeBy) : '',
                 ].filter(Boolean);
-                return html`<li data-kind=${kindOf(p)}>
+                return html`<li data-kind=${kindOf(p)} data-archived=${p.archivedAt ? 'true' : nothing}>
                   <a class="ia-item" href=${c.href(kindOf(p) === 'ai' ? 'teach.draft' : 'teach.plan', { planId: p.id })}
                     ><span class="lp-split"><b>${p.title}</b>${this.statusPill(p)}</span
                     ><span class="ia-muted">${line.join(' · ')}</span></a
@@ -141,7 +199,7 @@ export class TeachPlans extends PlanScreen {
                 </li>`;
               })}
             </ul>`
-          : html`<p class="ia-state">${this.t(d.plans.length ? 'inst.plan.list.noneShown' : 'inst.plan.list.empty')}</p>`
+          : html`<p class="ia-state">${this.t(empty)}</p>`
       }`;
   }
 }

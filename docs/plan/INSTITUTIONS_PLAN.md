@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 362 λειτουργίες API/MCP, 214 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 366 λειτουργίες API/MCP, 218 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1270,8 +1270,8 @@ flowchart TB
 - Προαπαιτεί: `PD1-CAT`.
 - Contexts: C5, C17. ADR: 010. Μοτίβα: Specification, Template method.
 - Αρχεία: `src/features/planning/lesson`.
-- Λειτουργίες (13): `pedagogy.suggest_from_class_data`, `plan.apply_template`, `plan.check_dimensions`, `plan.check_lesson_plan`, `plan.create_lesson_plan`, `plan.declare_variant`, `plan.define_outcome`, `plan.discard_draft`, `plan.get_outcome_coverage`, `plan.import_framework`, `plan.map_outcome`, `plan.publish_lesson_plan`, `plan.set_pedagogy`.
-- Γεγονότα (9): `FrameworkImported`, `LessonPlanCreated`, `LessonPlanDiscarded`, `LessonPlanPublished`, `OutcomeDefined`, `OutcomeMapped`, `PedagogySet`, `PedagogyTemplateApplied`, `PedagogyVariantDeclared`.
+- Λειτουργίες (17): `pedagogy.suggest_from_class_data`, `plan.apply_template`, `plan.archive_lesson_plan`, `plan.check_dimensions`, `plan.check_lesson_plan`, `plan.create_lesson_plan`, `plan.declare_variant`, `plan.define_outcome`, `plan.delete_draft`, `plan.discard_draft`, `plan.duplicate_lesson_plan`, `plan.get_outcome_coverage`, `plan.import_framework`, `plan.map_outcome`, `plan.publish_lesson_plan`, `plan.set_pedagogy`, `plan.unarchive_lesson_plan`.
+- Γεγονότα (13): `FrameworkImported`, `LessonPlanArchived`, `LessonPlanCreated`, `LessonPlanDeleted`, `LessonPlanDiscarded`, `LessonPlanDuplicated`, `LessonPlanPublished`, `LessonPlanUnarchived`, `OutcomeDefined`, `OutcomeMapped`, `PedagogySet`, `PedagogyTemplateApplied`, `PedagogyVariantDeclared`.
 - Παραδοτέα: LearningOutcome, ταξινομίες στόχων (objective-taxonomy); LessonPlan (φάσεις, χρόνος, στόχοι, παιδαγωγική ανά άξονα); Πρότυπα, πρότυπο «Αυτομελέτη noema», DimensionCheck.
 - Αποδοχή: Ένα σχέδιο με όρο που απαιτεί διάσταση χωρίς κάλυψη δείχνει σαφές μήνυμα.
 - Πύλη: tests/dimension_check.js

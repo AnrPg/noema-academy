@@ -56,9 +56,9 @@
   "@inst.tdev.suggestion.first_steps": {
     "description": "A private training suggestion for a teacher who has not trained yet."
   },
-  "inst.tdev.tile": "{n, plural, =0 {Training} one {# training suggestion} other {# training suggestions}}",
+  "inst.tdev.tile": "{n, plural, =0 {Training} one {training suggestion} other {training suggestions}}",
   "@inst.tdev.tile": {
-    "description": "Tile of training on the Teaching page; n = training suggestions for the teacher."
+    "description": "Teaching page tile of training: the word below the number of the teacher's training suggestions (the label does not repeat it); 0: the tile's name."
   },
   "inst.tdev.private": "Only you",
   "@inst.tdev.private": {

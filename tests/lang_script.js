@@ -379,14 +379,14 @@ console.log('— 3 · the app');
   for (const ch of it.answer) { if ('äöüßÄÖÜ'.includes(ch)) await page.click(`.lx-stage .lx-kbd-de .lx-key[data-key="${ch}"]`); else await page.keyboard.type(ch); }
   await page.keyboard.press('Enter'); await wait(80);
   ok(await page.locator('.lx-fb.ok').count() === 1, `spell (de): ${it.answer} typed${/[äöüß]/i.test(it.answer) ? ' with the umlaut buttons' : ''}`);
-  const umlaut = await page.evaluate(async () => { const box = NoemaLangUI.script.scriptInput('de', {}); document.body.append(box.el); await box.el.updateComplete; box.input.focus(); box.el.querySelector('[data-key="ö"]').click(); const v = box.input.value; box.el.remove(); return v; });
+  const umlaut = await page.evaluate(async () => { const box = NoemaLangUI.rt.scriptInput('de', {}); document.body.append(box.el); await box.el.updateComplete; box.input.focus(); box.el.querySelector('[data-key="ö"]').click(); const v = box.input.value; box.el.remove(); return v; });
   ok(umlaut === 'ö', 'the ö button types ö at the caret');
   for (const c of ['ar', 'he', 'zh', 'de']) { await drill(c, 'spell'); if (await over() > 1) { ok(false, `spell ${c} fits the phone`); } }
   ok(true, 'spelling fits the phone in all four languages');
 
   // the production exercise: typing in every script, ar/he only once the letters are known
   const prod = async c => page.evaluate(async c2 => { const U = NoemaLangUI.UI, id = Object.keys(U.C.lang[c2].lex).find(x => (U.C.lang[c2].lex[x].senses || []).length);
-    const box = NoemaLangUI.ex.exProduce(c2, id, () => { }); document.body.append(box); await box.querySelector('noema-lang-typein')?.updateComplete; const r2 = { input: !!box.querySelector('.lx-input'), kbd: !!box.querySelector('.lx-kbd'), py: !!box.querySelector('.lx-pyin'), de: !!box.querySelector('.lx-kbd-de') }; box.remove(); return r2; }, c);
+    const P = NoemaShell.area5.now().langPorts().exercises, box = Object.assign(document.createElement('noema-lang-ex'), { port: P, model: P.exercise({ kind: 'prod', lang: c2, lex: id }) }); document.body.append(box); await box.updateComplete; await box.querySelector('noema-lang-typein')?.updateComplete; const r2 = { input: !!box.querySelector('.lx-input'), kbd: !!box.querySelector('.lx-kbd'), py: !!box.querySelector('.lx-pyin'), de: !!box.querySelector('.lx-kbd-de') }; box.remove(); return r2; }, c);
   const pAr = await prod('ar'), pZh = await prod('zh'), pDe = await prod('de');
   ok(!pAr.input && pZh.py && pDe.de, 'produce: Arabic with tiles while the letters are learned; Chinese with pinyin input; German with the umlaut buttons');
   await page.evaluate(() => { const { C, L } = NoemaLangUI.UI, M = NoemaLang.scriptModule(C, 'ar'), d = NoemaLang.dayNumber(); for (const k of M.order) for (const t of ['r', 'p']) { NoemaLang.reviewGlyph(C, L, 'ar', k, t, 'good', d); NoemaLang.reviewGlyph(C, L, 'ar', k, t, 'good', d + 1); } NoemaLangUI.save(true); return NoemaCore.learning.flush(); });
@@ -415,7 +415,7 @@ console.log('— 3 · the app');
   // the daily session: a few script items from the second day on
   await page.evaluate(() => { const { C, L } = NoemaLangUI.UI, d = NoemaLang.dayNumber() - 1; for (const c of ['he', 'zh']) for (const id of C.lang[c].byNode['fd.01'].slice(0, 4)) NoemaLang.introduce(C, L, c, id, d); NoemaLangUI.save(true); return NoemaCore.learning.flush(); });
   await open('#/');
-  const steps = await page.evaluate(() => NoemaLangUI.script.scriptSessionSteps().map(s => s.lang + ':' + (s.intro ? 'intro' : s.it.type)));
+  const steps = await page.evaluate(() => NoemaLangUI.rt.scriptSessionSteps().map(s => s.lang + ':' + (s.intro ? 'intro' : s.it.type)));
   ok(steps.some(s => s.startsWith('he:')) && steps.some(s => s.startsWith('zh:')) && !steps.some(s => s.startsWith('ar:')), 'session: script items for Hebrew and Chinese (met yesterday), none for Arabic (complete): ' + steps.join(' '));
   await page.click('.lx-go'); await wait(200);
   let sawScript = 0;

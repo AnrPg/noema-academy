@@ -496,6 +496,21 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         },
       ],
     },
+    // a draft never published is deleted by those who may change it (041_plan_archive.sql: only a draft; phase-3 review
+    // S3-05); the use case narrows it to its author or a manager, as discarding
+    delete: {
+      all: [
+        { member: { tenant: 'tenant_id', roles: TUTORS } },
+        { is: { column: 'status', value: 'draft' } },
+        {
+          any: [
+            { all: [{ self: 'made_by' }, { isNull: 'class_id' }] },
+            { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+            manager('tenant_id'),
+          ],
+        },
+      ],
+    },
   },
   // pedagogy at run time (LX-PED, docs/adr/064): every member reads the tenant's draft bindings and published policies;
   // its owner and admins save and publish, in their own name; a published policy is never changed

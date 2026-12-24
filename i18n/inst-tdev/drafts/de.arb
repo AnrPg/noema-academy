@@ -14,7 +14,7 @@
   "inst.tdev.suggestion.diagnostic_reconstruction": "Sag vorher, was die lernende Person als Nächstes antwortet: Übe noch eine Diagnose",
   "inst.tdev.suggestion.diagnostic_assessment": "Beurteile, welche Fragen zwei Vorstellungen unterscheiden: Übe noch eine Diagnose",
   "inst.tdev.suggestion.first_steps": "Beginne mit zwei kurzen Simulationen: einem Unterrichtsmoment und einer Diagnose",
-  "inst.tdev.tile": "{n, plural, =0 {Training} one {# Trainingsvorschlag} other {# Trainingsvorschläge}}",
+  "inst.tdev.tile": "{n, plural, =0 {Training} one {Trainingsvorschlag} other {Trainingsvorschläge}}",
   "inst.tdev.private": "Nur du",
   "inst.tdev.private.tip": "Nur du siehst das. Nichts davon geht an deine Schule, an Lernende oder an sonst jemanden.",
   "inst.tdev.err.gone": "Das gibt es hier nicht. Der Link ist vielleicht falsch oder veraltet.",

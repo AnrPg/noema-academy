@@ -194,10 +194,12 @@ div.lx-md > :last-child {
   unicode-bidi: isolate;
 }
 .lx-list li > .lx-md,
+.lx-list li > noema-lang-md > .lx-md,
 .lx-feeling > .lx-md {
   display: inline;
 }
 .lx-list li > div.lx-md,
+.lx-list li > noema-lang-md > div.lx-md,
 .lx-feeling > div.lx-md {
   display: block;
   margin-top: 2px;

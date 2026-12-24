@@ -11,8 +11,8 @@
  * It records nothing: the run that shows it does. Its markup keeps the course sheet's classes (.lx-ex, .lx-q, .lx-prompt,
  * .lx-opts / .lx-opt with keys 1–9 — the run's keyboard presses `.lx-opts:not([data-done]) .lx-opt` —, .lx-slot,
  * .lx-tiles / .lx-tile1, .lx-sel, .lx-pword, .lx-check / .lx-reveal, .lx-fb ok|bad, .lx-next). A task another group adds
- * (`x-…`) is drawn by the element it names with defineExTask(task, tag): that element gets `.port` and `.model` and
- * dispatches the same `lang-ex-done` event.
+ * (`x-…`) is drawn by the element it names with defineExTask(task, tag): that element gets `.port`, `.model` and `.data`
+ * and dispatches the same `lang-ex-done` event.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { NoemaScreen } from '../screen.ts';
@@ -37,7 +37,7 @@ import type { WordPort } from './course-port.ts';
 
 /** The element that draws a task a group added (`x-…` → its tag). */
 const OWN_TASKS = new Map<string, string>();
-/** Registers the element of an added task: it gets `.port` and `.model`, and reports with the `lang-ex-done` event. */
+/** Registers the element of an added task: it gets `.port`, `.model` and `.data` (its box's marks), and reports with the `lang-ex-done` event. */
 export function defineExTask(task: `x-${string}`, tag: string): void {
   OWN_TASKS.set(task, tag);
 }
@@ -136,6 +136,8 @@ export class NoemaLangEx extends NoemaScreen {
   // proofread
   #at: number | null = null;
   #legacy: Node | null = null;
+  /** the element of an added task (made once per model: it keeps its state while this one redraws) */
+  #own: HTMLElement | null = null;
   #reported = false;
 
   constructor() {
@@ -180,6 +182,7 @@ export class NoemaLangEx extends NoemaScreen {
             this.#mainDone(ok);
           })
         : null;
+    this.#own = m?.task.startsWith('x-') ? this.#ownOf(m) : null;
     this.#legacy =
       m?.task === 'legacy'
         ? m.make(ok => {
@@ -627,11 +630,16 @@ export class NoemaLangEx extends NoemaScreen {
       case 'legacy':
         return nothing;
     }
+    return this.#own ?? nothing;
+  }
+
+  #ownOf(m: ExModel): HTMLElement | null {
     const tag = OWN_TASKS.get(m.task);
-    if (!tag) return nothing;
-    const el = this.ownerDocument.createElement(tag) as HTMLElement & { port: unknown; model: unknown };
+    if (!tag) return null;
+    const el = this.ownerDocument.createElement(tag) as HTMLElement & { port: unknown; model: unknown; data: unknown };
     el.port = this.port;
     el.model = m;
+    el.data = this.data;
     return el;
   }
 

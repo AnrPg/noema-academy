@@ -4082,5 +4082,14 @@
   "sh.tabN": "{label}, {n} new",
   "@sh.tabN": {
     "description": "Screen-reader name of a tab with a count of new things (e.g. unread messages): {label} the tab, {n} the count."
+  },
+  "sh.moreTabsOn": "{label}, more sections",
+  "@sh.moreTabsOn": {
+    "description": "Accessible name of the phone's last bottom tab while a section listed under it is open: the tab shows that section ({label}: its name) and still opens the list of the other sections.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
   }
 }

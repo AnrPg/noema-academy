@@ -99,7 +99,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `src/connector/tools/create_roadmap.ts` | 115 | 28 | with each answer of the tool | 1 | 1 |  |
 | `src/connector/tools/link_roadmap_steps.ts` | 99 | 24 | with each answer of the tool | 1 | 1 |  |
 | `src/connector/tools/save_roadmap_translation.ts` | 83 | 20 | with each answer of the tool | 1 | 1 |  |
-| `docs/LANGUAGES.md` | 249,133 | 62,283 | when the agent reads it (skill references/, connector guide) | 1,195 | 694 | L.package (§10.2), L.task |
+| `docs/LANGUAGES.md` | 249,685 | 62,421 | when the agent reads it (skill references/, connector guide) | 1,195 | 694 | L.package (§10.2), L.task |
 | `tools/CONTENT_SPEC.md` | 86,270 | 21,567 | when the agent reads it (skill references/, connector guide) | 567 | 395 | map, write, ontology (Q11), glossary (Q11), translate (Packs in several languages) |
 | `docs/CURRICULUM.md` | 55,589 | 13,897 | when the agent reads it (skill references/, connector guide) | 323 | 190 | shape, dag, audit, expand, plan, next, import |
 | `docs/library/law.md` | 49,597 | 12,399 | when the agent reads it (skill references/, connector guide) | 629 | 173 |  |
@@ -154,16 +154,16 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/INTERACTIVE_SIMEXPR.md` | 7,031 | 1,757 | when the agent reads it (skill references/, connector guide) | 69 | 31 |  |
 | `tools/lang_sources/AGENT_BRIEF.md` | 6,492 | 1,623 | when the agent reads it (skill references/, connector guide) | 40 | 29 |  |
 | `src/connector/prompts.ts` | 9,623 | 2,405 | when the learner picks the prompt | 46 | 35 |  |
-| `docs/ARCHITECTURE.md` | 81,019 | 20,254 | not shipped to agents (repository docs) | 476 | 215 |  |
-| `docs/i18n.md` | 63,200 | 15,800 | not shipped to agents (repository docs) | 440 | 261 |  |
-| `docs/UI_MAP.md` | 46,952 | 11,738 | not shipped to agents (repository docs) | 359 | 150 |  |
+| `docs/ARCHITECTURE.md` | 81,063 | 20,265 | not shipped to agents (repository docs) | 476 | 215 |  |
+| `docs/i18n.md` | 63,266 | 15,816 | not shipped to agents (repository docs) | 440 | 261 |  |
+| `docs/UI_MAP.md` | 48,115 | 12,028 | not shipped to agents (repository docs) | 367 | 155 |  |
 | `docs/ANSWER_LEAKS.md` | 46,040 | 11,510 | not shipped to agents (repository docs) | 236 | 138 |  |
 | `docs/TOOL_TASKS.md` | 42,566 | 10,641 | not shipped to agents (repository docs) | 308 | 167 |  |
-| `docs/CLAUDE_CONNECTOR.md` | 32,763 | 8,190 | not shipped to agents (repository docs) | 183 | 94 |  |
-| `docs/TECH_DEBT.md` | 27,289 | 6,822 | not shipped to agents (repository docs) | 158 | 103 |  |
+| `docs/CLAUDE_CONNECTOR.md` | 32,774 | 8,193 | not shipped to agents (repository docs) | 183 | 94 |  |
+| `docs/TECH_DEBT.md` | 28,559 | 7,139 | not shipped to agents (repository docs) | 161 | 104 |  |
 | `docs/API_SERVER.md` | 25,913 | 6,478 | not shipped to agents (repository docs) | 152 | 88 |  |
 | `docs/TUTOR_MODE.md` | 19,226 | 4,806 | not shipped to agents (repository docs) | 133 | 79 |  |
-| `docs/SYNC.md` | 17,935 | 4,483 | not shipped to agents (repository docs) | 128 | 74 |  |
+| `docs/SYNC.md` | 17,957 | 4,489 | not shipped to agents (repository docs) | 128 | 74 |  |
 | `docs/SEARCH.md` | 12,563 | 3,140 | not shipped to agents (repository docs) | 90 | 37 |  |
 | `docs/CONNECTOR_RULES.md` | 11,920 | 2,980 | not shipped to agents (repository docs) | 27 | 17 |  |
 | `docs/RAG.md` | 11,327 | 2,831 | not shipped to agents (repository docs) | 91 | 28 |  |
@@ -177,8 +177,8 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/SOURCES.md` | 7,215 | 1,803 | not shipped to agents (repository docs) | 63 | 26 |  |
 | `docs/REPORTS.md` | 7,011 | 1,752 | not shipped to agents (repository docs) | 47 | 13 |  |
 | `docs/SOCIAL.md` | 6,183 | 1,545 | not shipped to agents (repository docs) | 52 | 25 |  |
-| `docs/NEW_FRAME_AND_LANGUAGES.md` | 6,080 | 1,520 | not shipped to agents (repository docs) | 56 | 21 |  |
-| `docs/SHELF_AND_LANGUAGES.md` | 5,180 | 1,295 | not shipped to agents (repository docs) | 36 | 20 |  |
+| `docs/NEW_FRAME_AND_LANGUAGES.md` | 6,154 | 1,538 | not shipped to agents (repository docs) | 56 | 21 |  |
+| `docs/SHELF_AND_LANGUAGES.md` | 5,312 | 1,328 | not shipped to agents (repository docs) | 36 | 20 |  |
 | `docs/WORD_PARAMETERS_PLAN.md` | 4,738 | 1,184 | not shipped to agents (repository docs) | 46 | 6 |  |
 | `docs/TUTORING.md` | 4,121 | 1,030 | not shipped to agents (repository docs) | 26 | 16 |  |
 | `docs/PROFILE.md` | 2,969 | 742 | not shipped to agents (repository docs) | 29 | 14 |  |

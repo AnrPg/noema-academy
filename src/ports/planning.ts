@@ -36,6 +36,8 @@ export interface PlanKey {
 export interface PlanQuery {
   readonly classId?: string;
   readonly status?: PlanStatus;
+  /** true: only the archived plans; absent or false: only those not archived (phase-3 review S3-05) */
+  readonly archived?: boolean;
   /** only the plans after this one in the order (a page's cursor; phase-3 review S1-06) */
   readonly after?: PlanKey;
   readonly limit: number;
@@ -62,11 +64,14 @@ export interface LessonPlanStore {
   createPlan(p: LessonPlan): Promise<void>;
   /** A plan the person may read, or null. */
   plan(id: string): Promise<LessonPlan | null>;
-  /** Plans the person may read in a tenant, the newest change first; discarded ones only when `status` asks for them. */
+  /**
+   * Plans the person may read in a tenant, the newest change first; discarded ones only when `status` asks for them,
+   * archived ones only when `archived` does.
+   */
   plans(tenantId: string, q: PlanQuery): Promise<readonly LessonPlan[]>;
   /**
    * How many plans the person may read serve each of the outcomes named (a plan's `outcomes`), published and drafts,
-   * optionally one class's; counted by the store, not by reading the plans (phase-3 review S1-13). Outcomes no plan
+   * never archived ones (S3-05), optionally one class's; counted by the store, not by reading the plans (phase-3 review S1-13). Outcomes no plan
    * serves are left out.
    */
   coverage(
@@ -75,7 +80,7 @@ export interface LessonPlanStore {
     q: { readonly classId?: string },
   ): Promise<readonly { readonly outcomeId: string; readonly published: number; readonly drafts: number }[]>;
   /**
-   * Of the items named, those a published plan the person may read places in one of its phases (optionally one
+   * Of the items named, those a published plan the person may read, not archived (S3-05), places in one of its phases (optionally one
    * class's plans): an item mapped to an outcome is taught only then (review S2-13). Found by the store, not by
    * reading the plans (phase-3 review S1-13).
    */
@@ -97,4 +102,14 @@ export interface LessonPlanStore {
    * pending review item as rejected by the person who asks. False: not a draft, moved on or not allowed.
    */
   discardPlan(id: string, at: number, expectedRevision: number): Promise<boolean>;
+  /**
+   * Archive a draft or a published plan (`at`), or unarchive it (null) (phase-3 review S3-05): nothing else about it
+   * changes, its revision neither. False: no such plan the person may change, discarded, or already so.
+   */
+  setArchived(id: string, at: number | null): Promise<boolean>;
+  /**
+   * Delete a draft that was never published, from the revision read (S3-05). An AI draft settles its own pending review
+   * item as rejected by the person who asks, as discarding does; `at` is the time kept in memory (Postgres: its clock). False: not a draft, moved on or not allowed.
+   */
+  deletePlan(id: string, at: number, expectedRevision: number): Promise<boolean>;
 }

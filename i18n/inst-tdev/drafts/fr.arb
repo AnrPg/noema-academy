@@ -14,7 +14,7 @@
   "inst.tdev.suggestion.diagnostic_reconstruction": "Prévois ce que l’élève répondrait ensuite : entraîne-toi à un autre diagnostic",
   "inst.tdev.suggestion.diagnostic_assessment": "Juge quelles questions distinguent deux idées : entraîne-toi à un autre diagnostic",
   "inst.tdev.suggestion.first_steps": "Commence par deux courtes simulations : un moment de classe et un diagnostic",
-  "inst.tdev.tile": "{n, plural, =0 {Entraînement} one {# suggestion d’entraînement} many {# suggestions d’entraînement} other {# suggestions d’entraînement}}",
+  "inst.tdev.tile": "{n, plural, =0 {Entraînement} one {suggestion d’entraînement} many {suggestions d’entraînement} other {suggestions d’entraînement}}",
   "inst.tdev.private": "Toi seul",
   "inst.tdev.private.tip": "Toi seul vois ceci. Rien d’ici ne va à ton école, à un apprenant ni à personne d’autre.",
   "inst.tdev.err.gone": "Ce n’est pas ici. Le lien est peut-être faux ou périmé.",

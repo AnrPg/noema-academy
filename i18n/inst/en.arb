@@ -591,5 +591,9 @@
   "inst.term.lessons.university": "Lectures",
   "@inst.term.lessons.university": {
     "description": "Word for \"lessons\" in an institution of kind university (inst.kind.university); an institution may change it."
+  },
+  "inst.err.auth.forbidden.ai_draft_author": "Only the person who asked Claude for this draft, or a teacher of its class, can publish it.",
+  "@inst.err.auth.forbidden.ai_draft_author": {
+    "description": "Server refusal auth.forbidden, reason ai_draft_author: a manager tried to publish another teacher's draft by Claude (ADR 061)."
   }
 }
