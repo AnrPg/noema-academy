@@ -220,6 +220,8 @@ interface DirHandle {
 }
 
 export function createCore(core0: NoemaCoreBridge) {
+  /** the conversation store (src/composition/conversations.ts) */
+  const convos = (): Convos | null => (core0 as unknown as { conversations?: Convos }).conversations ?? null;
   const W = legacy;
   const core = phase2(core0);
   const CFG: Json = { ...APP_DEFAULTS, ...(W().NOEMA_CONFIG ?? {}) };
@@ -387,7 +389,7 @@ export function createCore(core0: NoemaCoreBridge) {
         }
       }
       const packs = ((await areas().importedPacks?.(acc)) ?? []).map(p => ({ id: p.subject.id, pack: p }));
-      const C = W().NoemaConvos;
+      const C = convos();
       const conversations = C ? await C.list(acc, { includeDeleted: true }).catch(() => []) : [];
       const events = await core.learning.eventsOf(acc); // the learning log (noema.events/v1): answers, reviews, XP, settings…
       return {
@@ -517,13 +519,13 @@ export function createCore(core0: NoemaCoreBridge) {
         account: targetAcc,
       });
       if (targetAcc === core.learning.account()) await core.learning.migrate(); // another profile's: when it is opened
-      const C = W().NoemaConvos;
+      const C = convos();
       if (C) {
         if (mode === 'replace') await C.clear(targetAcc);
         const a = getAccount(targetAcc) ?? { id: targetAcc, kind: 'local' };
         for (const r of obj.conversations ?? [])
           await C.put(targetAcc, { ...(r as Json), account: { id: a.id, kind: a.kind } }, { keepUpdatedAt: true });
-        // v1 backups / old kv conversations are converted on the next start (NoemaConvos.migrateLegacy)
+        // v1 backups / old kv conversations are converted on the next start (NoemaCore.conversations.migrateLegacy)
         if (mode === 'replace') kv.delete(`${P}${targetAcc}:meta:convosMigrated`);
       }
       if (targetAcc === KV.acc) KV.sealed = targetAcc; // every caller reloads (or switches profile) next
@@ -589,7 +591,7 @@ export function createCore(core0: NoemaCoreBridge) {
         await w.write(JSON.stringify(obj, null, 1));
         await w.close();
       }
-      const C = W().NoemaConvos;
+      const C = convos();
       if (C) {
         await C.writeToFolder(acc, hd, { all: force && !jget<number>(`${P}${acc}:meta:convosFolderSeeded`, 0) });
         jset(`${P}${acc}:meta:convosFolderSeeded`, 1);
@@ -614,7 +616,7 @@ export function createCore(core0: NoemaCoreBridge) {
         Math.max(1, Number(CFG['autoBackupMinutes']) || 5) * 60e3,
       );
       // conversations are written to the folder within ~20 s of any change (independently of the 5-minute backup)
-      const C = W().NoemaConvos;
+      const C = convos();
       if (C && !this.convoHook) {
         this.convoHook = true;
         let t = 0;
@@ -654,7 +656,7 @@ export function createCore(core0: NoemaCoreBridge) {
       KV,
       idb: IDB,
       indexedDB: () => (globalThis as { indexedDB?: IDBFactory }).indexedDB,
-      convoSchema: () => W().NoemaConvos?.SCHEMA ?? 'noema.conversation/v1',
+      convoSchema: () => convos()?.SCHEMA ?? 'noema.conversation/v1',
       learning: core.learning,
       carried: () => {
         toast(tr('loader.legacy.carriedOver'));
@@ -670,9 +672,9 @@ export function createCore(core0: NoemaCoreBridge) {
     node: null as unknown,
     backgroundEngine: false,
     switching: false,
-    /** engine/convos.js (it loads after the root) */
+    /** the conversation store (NoemaCore.conversations, window.NoemaConvos) */
     get convos(): Convos | null {
-      return W().NoemaConvos ?? null;
+      return convos() ?? null;
     },
     preloadedConvos: [] as unknown[],
     boot: {} as AreaBoot,

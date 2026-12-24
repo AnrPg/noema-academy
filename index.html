@@ -29,23 +29,19 @@
 <script src="engine/vendor/purify.min.js"></script>
 <script src="engine/vendor/intl-messageformat.iife.js"></script>
 <script src="engine/i18n/en.js"></script>
-<script src="engine/i18n.js"></script>
-<!-- the UI root (src/composition/ui.ts → build/ui.js), after the words (engine/i18n.js) -->
+<!-- the UI root (src/composition/ui.ts → build/ui.js), after the words (engine/i18n/en.js; the runtime is build/app.js) -->
 <script src="build/ui.js"></script>
 <script src="engine/art.js"></script>
-<script src="engine/convos.js"></script>
 <script src="engine/cloud.js"></script>
 <script src="engine/imglib.js"></script>
 <script src="engine/claude.js"></script>
 <script src="engine/srcfiles.js"></script>
 <script src="engine/src/43_xapi.js"></script><!-- NoemaXAPI: the shell's "My subjects" ⋮ exports the learning record (xAPI) and the cmi5 package -->
 <script src="engine/llm.js"></script>
-<script src="engine/wordlink.js"></script><!-- 文A: the one place that finds a dictionary's words in a page (docs/BRIDGE.md) -->
 <script src="engine/packgen.js"></script>
 <!-- 5. the areas of the app on the frame (their pages, their parts of Noema and of the start) and the character's reactions -->
 <script src="engine/app/languages.js"></script>
 <script src="engine/react.js"></script>
-<script src="engine/authoring.js" defer></script>
 <script src="build/pwa.js" defer></script><!-- the service worker (offline after the first visit) and "update ready" -->
 </body>
 </html>

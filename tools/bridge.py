@@ -34,7 +34,7 @@ The same functions build the library's bridges (tools/build.py) and run in the s
 import os, sys, json, re, glob, unicodedata
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-# ---------- text: the same folding, words and ids as the app (src/features/search fold, src/features/catalog ids, engine/wordlink.js) ----------
+# ---------- text: the same folding, words and ids as the app (src/features/search fold, src/features/catalog ids, src/features/bridges/domain/words.ts) ----------
 def fold(s):
     out = []
     for ch in str(s or ''):
@@ -216,7 +216,7 @@ def sections(pack, chapters=None):
 AR = re.compile('^[\u0600-\u06FF]')
 ELISION = re.compile("^(?:l|d|j|m|n|s|t|c|qu|jusqu|lorsqu|puisqu)['’](.{2,})$", re.S)
 def readings(f):
-    """engine/wordlink.js readings(): a folded word, then without the clitics Arabic writes onto it (و ف · ب ل ك · ال, لل)
+    """src/features/bridges/domain/words.ts readings(): a folded word, then without the clitics Arabic writes onto it (و ف · ب ل ك · ال, لل)
     or without a French elision (l' d' qu' …)."""
     if f.endswith("'s") and len(f) > 3: return [f, f[:-2]]   # an English possessive: "today's" is a form of "today"
     el = ELISION.match(f)   # a French elision: "l'hélicase" → hélicase

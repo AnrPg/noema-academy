@@ -123,7 +123,7 @@ async function mockGemini(ctx) {
   ok(await page.$$eval('main details.accsec', d => d.length) === 9, 'help lists 9 setup guides');
   await page.screenshot({ path: SHOTS + '/a3c_help.png' });
   await page.evaluate(() => { location.hash = '#/subject'; }); await wait(400);
-  // menus in the learner's language (engine/i18n.js): ⚙️ Settings → Language of the menus
+  // menus in the learner's language (the i18n runtime, NoemaI18n): ⚙️ Settings → Language of the menus
   ok(await page.evaluate(async () => { await Promise.all(['el', 'ru', 'fr'].map(l => NoemaI18n.load(l))); const B = NoemaI18n.catalogs, en = Object.keys(B.en.m); return ['el', 'ru', 'fr'].every(l => en.every(k => B[l].m[k] || (B[l].d || {})[k])); }), 'every menu string is translated (or drafted) in el, ru and fr');
   // the engine's settings view (Me › Settings), drawn on its own: the language of the menus, then Save
   const setUiLang = async v => { await page.evaluate(v => { const b = h('div', { class: 'accbody' }); document.body.append(b); ACC_VIEWS.settings(b, () => b.remove()); const sel = $('select[aria-label="' + t('set.uiLang') + '"]', b); sel.value = v; $('[data-act="save-settings"]', b).click(); }, v); await wait(1200); };

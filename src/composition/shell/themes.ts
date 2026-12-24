@@ -45,7 +45,7 @@ export interface ThemesHost {
   write(key: string, value: string): void;
   config(): CharacterConfig;
   now(): number;
-  /** the app's i18n runtime (engine/i18n.js), when it is there */
+  /** the app's i18n runtime (src/features/i18n/application/runtime.ts), when it is there */
   i18n(): I18nRuntime | null;
   /** the session's storage of the try ({ m, until }) */
   readonly session: { get(): unknown; set(p: Preview | null): void };
@@ -53,7 +53,7 @@ export interface ThemesHost {
   setInterval(f: () => void, ms: number): () => void;
 }
 
-/** What the themes use of engine/i18n.js (NoemaI18n): a message in a given locale, and the locale a preference means. */
+/** What the themes use of the i18n runtime (NoemaI18n): a message in a given locale, and the locale a preference means. */
 export interface I18nRuntime {
   t(key: string, params: undefined, locale: string): string;
   /** the offered locale for a language tag, or null */

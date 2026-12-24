@@ -514,6 +514,22 @@ The mascot's help in lessons and exercises is `src/features/tutor` (formerly `en
   before the study area, which gets its `TutorPort` and `AiPort` from it. Me › Conversations is in `build/ui.js`
   (`src/composition/conversations-window.ts`: `NoemaShell.convos` / `goConvo`). `window.NoemaTutor` gives the mounted
   tutor (`current()`: `session`, `ai`, `port`, …) and its markdown (`md`); the browser suites look in through it.
+- **Since P4 (2026-12, ADR 060)** the store itself is typed `src` code: the record's rules are `domain/record.ts`, the store
+  `application/conversation-store.ts` (the DocumentStore, KeyValueStore and `ConversationFolder` ports; the folder's adapter
+  `adapters/browser/conversation-folder.ts`), composed as `NoemaCore.conversations` (`src/composition/conversations.ts`) and
+  published as `window.NoemaConvos` for the older scripts; `engine/convos.js` is deleted.
+
+### 6.8 The interface language, word linking and the content contract (P4, ADR 060)
+
+- The i18n runtime: `src/features/i18n/domain/locales.ts` (the locales, chains, flags, matching, drafts, bidi isolation) and
+  `src/features/i18n/application/runtime.ts` (catalogs, ICU, Intl helpers, the locale switch) over the `I18nHost` port
+  (`src/adapters/browser/i18n-host.ts`). `build/app.js` makes it (`src/composition/browser.ts`, token `I18N_RUNTIME`) and
+  publishes `window.NoemaI18n`; the catalogs are still `engine/i18n/<locale>.js`. `engine/i18n.js` is deleted.
+- 文A word linking: `src/features/bridges/domain/words.ts` (finding words; `NoemaCore.bridges.wordlink`) and
+  `src/features/bridges/ui/words.ts` (wrapping them in the page). `engine/wordlink.js` is deleted.
+- The content contract for packs generated in the browser: the lazy piece `build/authoring.js`
+  (`src/composition/authoring-piece.ts`, `NoemaCore.authoring.spec()`), bundled from `tools/CONTENT_SPEC.md` and
+  `docs/VISUAL.md`; the generated `engine/authoring.js` is gone.
 
 ## 7. Patterns
 

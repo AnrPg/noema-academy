@@ -2,7 +2,7 @@
  * The entry of build/author.js (tools/esbuild.mjs, kind "lazy"): the activity author (#/author; docs/activities-dev/authoring_ui.md)
  * — its domain and application (src/features/author), its screens (src/ui/screens/author: noema-schema-form, noema-author) —
  * wired to what the page has: the engine library and the content checks (window.NoemaCore), the words (the I18n port over
- * engine/i18n.js), the shipped schemas and reference activities (engine/activity_author_schemas.js) and, for the preview, the
+ * the i18n runtime), the shipped schemas and reference activities (engine/activity_author_schemas.js) and, for the preview, the
  * app's sim-spec@1 runtime (ACT, engine/src/32_activities.js: its entry points are called, never moved). The page runs the
  * piece the first time #/author opens (src/composition/shell/author-page.ts); it hands over self.__noemaAuthorPiece.
  */

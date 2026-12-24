@@ -74,7 +74,7 @@ export interface Convos {
   onChange(f: (acc: string) => void): void;
   writeToFolder(acc: string, h: unknown, o?: { all: boolean }): Promise<unknown>;
 }
-/** the i18n runtime (engine/i18n.js) */
+/** the i18n runtime (src/features/i18n/application/runtime.ts) */
 export interface I18nRuntime {
   readonly ready: Promise<unknown>;
   readonly LOCALES: readonly { tag: string; name: string; pseudo?: boolean; dir?: string }[];
@@ -144,7 +144,6 @@ export interface LegacyWindow {
   NoemaI18n?: I18nRuntime;
   NoemaArt?: ArtApi;
   NoemaCloud?: Cloud;
-  NoemaConvos?: Convos;
   NoemaReact?: { big(k: string, text?: string): unknown; dayStart(acc: string): void };
   NoemaLang?: { SUPPORTED_NATIVES?: readonly string[] };
   NoemaLangUI?: { titleOf?(id: string): string };

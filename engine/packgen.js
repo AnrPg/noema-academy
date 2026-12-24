@@ -86,9 +86,9 @@ window.NoemaPackGen = (() => {
   let SPEC = null;
   async function spec() {
     if (SPEC) return SPEC;
-    if (window.NOEMA_AUTHORING) return (SPEC = window.NOEMA_AUTHORING);
-    try { await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'engine/authoring.js'; sc.onload = res; sc.onerror = rej; document.head.append(sc); }); SPEC = window.NOEMA_AUTHORING; } catch (e) { }
-    return SPEC || (SPEC = { content: '', visual: '' });
+    // the contract's texts: build/authoring.js, loaded on first use (NoemaCore.authoring, src/composition/authoring-door.ts)
+    try { SPEC = await NoemaCore.authoring.spec(); } catch (e) { NoemaCore.errors.report(e, { where: 'packgen.spec', severity: 'warning' }); }   // the prompt goes without the contract's texts
+    return SPEC || { content: '', visual: '' };
   }
   const DIAGRAM_KIT = `## Diagrams you draw (the app renders them; DO NOT write SVG)
 Each chapter has "diagrams": 0–2 objects — only a diagram with real teaching value (how parts connect, an order, a cycle, a comparison the text alone cannot show); none is better than a decorative one — { "id": "lowercase-id", "kind": "flow|cycle|hub|layers|tree|compare", "title": "short", "alt": "what the picture shows", "caption": "one line", "items": [ { "id": "lowercase_id", "label": "2–5 words", "note": "one teaching sentence" , "parent": "item id (tree only)", "group": 0 or 1 (compare only) } ], "groups": ["left heading", "right heading"] (compare only), "links": [["from item id", "to item id", "optional label"]] (hub/layers/compare only) }.

@@ -1,6 +1,6 @@
 /**
  * The engine's half of the ⚑ locator over the older scripts (engine/src: the open subject, its pack and locateItem; the
- * build; the character; the catalogs of engine/i18n.js), and the last errors of the page, kept from the start (a report
+ * build; the character; the catalogs of the i18n runtime), and the last errors of the page, kept from the start (a report
  * about something broken says what failed). The share dialog's cloud calls are sharing-host.ts.
  */
 import type { ReportContext } from '../features/community/ui/host.ts';

@@ -73,10 +73,6 @@ export interface LibraryGlobals {
   };
   NoemaSrcFiles?: SourceFiles & { put?: Fn };
   NoemaClaude?: { fillWebPictures(p: Pack): Promise<{ embedded?: boolean }> };
-  NoemaConvos?: {
-    migrateLegacy(acc: string, subs: unknown): Promise<unknown>;
-    list(acc: string, o: { subject?: string; includeDeleted: boolean }): Promise<unknown[]>;
-  };
   NoemaXAPI?: XapiWriter;
   NoemaReact?: { dayStart(acc: string): void };
   NoemaThemes?: { putSettings(o: Json): void; world?(): string };
@@ -101,6 +97,11 @@ export interface LibraryGlobals {
 }
 
 /** The parts of window.Noema the library reads and writes. */
+/** the conversation store as the loader uses it (NoemaCore.conversations) */
+type ConvoStore = {
+  migrateLegacy(acc: string, subs: unknown): Promise<unknown>;
+  list(acc: string, o: { subject?: string; includeDeleted: boolean }): Promise<unknown[]>;
+};
 export type LibraryNoema = NoemaCoreObject &
   NoemaAreas & {
     app?: Json;
@@ -619,7 +620,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
     if (!background) N.setCurrent(acc.id, meta.id);
     if (N.migrate.quest(acc.id, meta.id)) await C.learning.migrate(); // Databricks Quest's progress, once its pack is opened (src/composition/shell/migrate.ts)
     N.jset(`noema1:${acc.id}:meta:sessions`, (N.jget<number>(`noema1:${acc.id}:meta:sessions`, 0) || 0) + 1);
-    const Cv = G().NoemaConvos;
+    const Cv = (core() as unknown as { conversations?: ConvoStore }).conversations; // NoemaCore.conversations (src/features/tutor)
     if (Cv) {
       await Cv.migrateLegacy(acc.id, subs).catch((e: unknown) => {
         report(e, 'loader.convos.migrate');

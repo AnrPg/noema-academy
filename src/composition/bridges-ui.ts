@@ -1,11 +1,12 @@
 /**
  * NoemaShell.bridge (build/ui.js): 文A the screens of the language help (src/features/bridges/ui) over NoemaCore.bridges
- * (src/composition/bridges.ts), the word-linking core (engine/wordlink.js) and the open subject:
+ * (src/composition/bridges.ts), the word-linking core (src/features/bridges/ui/words.ts) and the open subject:
  *
  *   section({ sid, body, head }) · tag(subject, acc) · menuItem() · panel(acc)
  */
 import { noemaI18n } from '../adapters/browser/i18n.ts';
 import { bridgeUi, type BridgeUi } from '../features/bridges/ui/help.ts';
+import { wordLinker } from '../features/bridges/ui/words.ts';
 import type { BridgeGlobals } from './bridges.ts';
 
 /** NoemaShell.bridge: the screens over NoemaCore.bridges, the word-linking core and the open subject. */
@@ -26,7 +27,7 @@ export function pageBridgeUi(g: BridgeGlobals = globalThis as BridgeGlobals): Br
   const ui = bridgeUi({
     bridges,
     i18n,
-    words: () => g.NoemaWordlink ?? null,
+    words: () => wordLinker,
     open: () => {
       const N = g.Noema;
       return N?.subject && N.pack ? { subject: N.subject, pack: N.pack, meta: N.subjectMeta ?? null } : null;

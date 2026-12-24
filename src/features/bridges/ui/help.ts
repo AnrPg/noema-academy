@@ -4,7 +4,7 @@
  *
  *   ui.section({ sid, body, head })   a section's theory after the study page drew it: the 文A button in its head, the first-time
  *                                     card (native language, then A2 / B1 / B2), “Before you read”, the words linked and glossed
- *                                     by the word-linking core (engine/wordlink.js; never in exercises, code or maths)
+ *                                     by the word-linking core (./words.ts; never in exercises, code or maths)
  *   ui.tag(subject, acc)              the badge of a subject in a list: 文A RU +2 (the learner's language first)
  *   ui.menuItem()                     the ⋮ entry of the open subject's section (null when it has no help)
  *   ui.panel(acc, { onChange })       on/off, the native language and the level
@@ -29,26 +29,14 @@ import {
   type Bridge,
   type Entry,
   type HelpLevel,
-  type Pick,
   type Prepared,
   type Sense,
 } from '../domain/help.ts';
 import { base } from '../domain/lookup.ts';
+import type { wordLinker } from './words.ts';
 
-/** The word-linking core (engine/wordlink.js, NoemaWordlink). */
-export interface WordLinker {
-  index(entries: readonly Entry[]): unknown;
-  decorate(
-    root: Element,
-    idx: unknown,
-    o: {
-      pick(e: Entry, ctx: { block: Element; blockText?: string; offset: number; form: string }): Pick | null;
-      skip: string;
-    },
-  ): number;
-  undecorate(root: Element): void;
-  fold(s: string): string;
-}
+/** The word-linking core (./words.ts): the composition hands it over, a test may leave it out. */
+export type WordLinker = typeof wordLinker;
 /** the open subject: its list entry, its pack, its metadata */
 export interface OpenSubject {
   readonly subject: SubjectRow & { readonly kind?: string };

@@ -74,7 +74,7 @@ export interface MessageRecord {
   readonly meta?: TurnMeta;
 }
 
-/** The canonical record (engine/convos.js normalize() gives every field its default). */
+/** The canonical record (./record.ts normalizeRecord() gives every field its default). */
 export interface ConversationRecord {
   readonly schema?: string;
   readonly id: string;

@@ -1,5 +1,5 @@
 /**
- * The ConversationStore port over the page's conversation store (engine/convos.js, window.NoemaConvos): IndexedDB store
+ * The ConversationStore port over the page's conversation store (NoemaCore.conversations: src/features/tutor/application/conversation-store.ts): IndexedDB store
  * "convos" (key "<account>|<id>"), then the backup folder and the cloud in the background (engine/cloud.js follows its
  * onChange). Its records are the canonical noema.conversation/v1 objects, normalised on every put, so a record written by
  * an older version or another app is read and saved again without loss. The store is looked up at each call: it loads
@@ -8,7 +8,7 @@
 import type { Unsubscribe } from '../../ports/common.ts';
 import type { ConversationStore, StoredConversation } from '../../ports/conversations.ts';
 
-/** engine/convos.js's surface (the parts the port needs) */
+/** the store's surface (the parts the port needs) */
 export interface PageConvos {
   newId(at?: number): string;
   list(acc: string, o?: { subject?: string | null; includeDeleted?: boolean }): Promise<StoredConversation[]>;
@@ -18,7 +18,7 @@ export interface PageConvos {
   onChange(f: (acc: string, rec: StoredConversation) => void): void;
 }
 
-const missing = (): Promise<never> => Promise.reject(new Error('the conversation store (engine/convos.js) is not loaded'));
+const missing = (): Promise<never> => Promise.reject(new Error('the conversation store (NoemaCore.conversations) is not loaded'));
 
 export function pageConversationStore(page: () => PageConvos | null | undefined): ConversationStore {
   let n = 0;

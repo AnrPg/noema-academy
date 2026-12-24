@@ -1,7 +1,7 @@
 /**
  * The tutor of the open subject (in build/study.js, the lazy piece of the study area: the tutor is only ever used with a
  * subject open): the session over the ports — the AI (the Gemini key in ⚙️ Settings, else a Claude key on this device,
- * else the copy fallback), the conversation store (engine/convos.js) and the I18n port — the drawer's screens
+ * else the copy fallback), the conversation store (NoemaCore.conversations) and the I18n port — the drawer's screens
  * (src/features/tutor/ui), and the two ports the study area sees (TutorPort, AiPort: src/features/study/ui/parts.ts).
  *
  *   NoemaCore.studyUi.tutor(pageHost) → { session, jobs, port, ai, md, gemini, chatLangs, chatLangIs, resumeAsked, … }
@@ -103,7 +103,7 @@ const FALLBACK_MODELS = [GEMINI_DEFAULT_MODEL, 'gemini-2.5-flash', 'gemini-2.0-f
 /** mount the tutor of the open subject (once per page: a page holds one subject) */
 export function mountTutor(host: TutorPageHost, i18n: I18n): TutorUi {
   defineTutorUi();
-  const store = pageConversationStore(() => W().NoemaConvos);
+  const store = pageConversationStore(() => W().NoemaCore?.conversations);
   // fetch is read at each call, so a test's routes and a later polyfill apply
   const fetchOf = (u: string, init: RequestInit): Promise<Response> => fetch(u, init);
   const settings = (): TutorSettings => host.settings();

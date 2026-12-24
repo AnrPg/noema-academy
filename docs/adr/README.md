@@ -68,3 +68,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [062](062-teacher-rehearsal-and-simulations.md) | Teacher training: rehearsals, short simulations from a seed, and the teacher's own progress | accepted |
 | [063](063-diagnostic-competence-and-training-suggestions.md) | Diagnostic competence: virtual learners with a hidden misconception, four criteria, and private suggestions | accepted |
 | [064](064-pedagogy-policy-runtime.md) | Pedagogy policies at run time with the teacher: bindings per tenant, coverage per term, seven priority levels, reason codes; teacher predictions | accepted |
+| [060](060-text-runtimes-in-the-core.md) | The interface language, the conversations, word linking and the content contract in typed `src` | accepted |

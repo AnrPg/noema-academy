@@ -1,6 +1,6 @@
 /**
  * THE APP'S UI ROOT (phase 3; src/composition/ui.ts is its entry, built to build/ui.js and loaded right after
- * build/app.js and engine/i18n.js): it publishes the phase bridge's UI half — window.Noema (the app's core for the
+ * build/app.js (with the i18n runtime)): it publishes the phase bridge's UI half — window.Noema (the app's core for the
  * older screens), window.NoemaThemes (the character on the page) and window.NoemaShell (the frame's host) — dresses the
  * page in the learner's character at once, hands NoemaCore.notify the kit's toaster, and, once the page has loaded,
  * starts the app: who is learning, the account's language, the frame and its router, the subject's engine.

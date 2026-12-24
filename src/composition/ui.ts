@@ -1,6 +1,6 @@
 /**
  * The entry of build/ui.js (tools/esbuild.mjs, kind "page"): the app's UI root (ui-root.ts). index.html loads it right
- * after build/app.js and engine/i18n.js, before every older script, so window.Noema,
+ * after build/app.js (with the i18n runtime), before every older script, so window.Noema,
  * window.NoemaThemes and window.NoemaShell exist when they load; the app starts once the page has loaded. The only
  * module with a side effect on import; tests import ui-root.ts instead.
  */
@@ -16,6 +16,9 @@ page['NoemaThemes'] = app.themes;
 page['NoemaShell'] = app.shell;
 // the Roadmap dialogs by their older name, while engine/app/*.js call them so (NoemaShell.roadmaps)
 page['NoemaCurMap'] = app.shell.roadmaps;
+// the conversation store (NoemaCore.conversations, src/composition/conversations.ts) under its older name, for engine/cloud.js,
+// engine/langui.js and engine/lang/85_prod.js
+page['NoemaConvos'] = (page['NoemaCore'] as { conversations?: unknown } | undefined)?.conversations;
 // the tutor of the open subject (build/study.js: NoemaCore.studyUi.tutor, mounted by engine/src/40_views.js), and Me ›
 // Conversations in the frame
 const i18n = noemaI18n();
