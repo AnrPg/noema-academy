@@ -22,6 +22,7 @@ import { legacyLangPortsOf, legacyRuntime } from '../adapters/lang-legacy/index.
 import { claudePageOf, legacyNewCourse } from '../adapters/lang-legacy/claude.ts';
 import type { CourseRoute, LangScreenPorts } from '../ports/lang-screens/views.ts';
 import { mountCourseView } from '../ui/screens/languages/course-views.ts';
+import { watchScripts } from '../ui/screens/languages/autolang.ts';
 import { i18nRuntime } from './page-core.ts';
 
 /** What the older page knows and the screens need: the profile, the open course, the frame's navigation. */
@@ -90,8 +91,27 @@ export function langActivities(o: LangActivitiesOptions = {}): ScreensApi {
     provided.add(host);
     provideServices(host, services);
   };
+  let page = false;
+  /** The open course's ports; the first time, the page's 🔊 (noema-lang-speakers: one for the page, it decorates what the
+      course draws) and the observer that marks foreign script in every view (autolang.ts). */
+  const coursePorts = (): LangScreenPorts => {
+    const P = legacyLangPortsOf(win);
+    if (page) return P;
+    page = true;
+    const doc = win.document;
+    if (!doc.querySelector('noema-lang-speakers')) {
+      const sp = doc.createElement('noema-lang-speakers') as HTMLElement & { port: LangScreenPorts['speech'] };
+      sp.port = P.speech;
+      doc.body.append(sp);
+    }
+    watchScripts(doc, () => {
+      const C = legacyRuntime(win).UI.C;
+      return C ? { has: code => !!C.lang[code] } : null;
+    });
+    return P;
+  };
   const ports = (ctx: ScreenContext): Area5Ports => ({
-    course: () => (ctx.course ? legacyLangPortsOf(win).course : null), // the open course: the legacy adapter over its runtime
+    course: () => (ctx.course ? coursePorts().course : null), // the open course: the legacy adapter over its runtime
     languages: () => {
       const svc = core().languages;
       if (!svc) throw new Error('this build has no NoemaCore.languages');
@@ -115,8 +135,8 @@ export function langActivities(o: LangActivitiesOptions = {}): ScreensApi {
     },
     view(route: CourseRoute, host: HTMLElement): boolean {
       provide(host);
-      return mountCourseView(route, host, legacyLangPortsOf(win));
+      return mountCourseView(route, host, coursePorts());
     },
-    langPorts: () => legacyLangPortsOf(win),
+    langPorts: coursePorts,
   };
 }

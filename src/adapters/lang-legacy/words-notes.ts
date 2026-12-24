@@ -78,7 +78,9 @@ export interface NotesTools {
   /** wordsIn: the Arabic, Hebrew, Chinese runs of a course text */
   rich(text: string): Rich;
   md(text: string, forLang?: string | null): Md;
-  notes(notes: readonly unknown[] | undefined, page: string | null, seeAlso?: readonly unknown[]): NotesModel;
+  notes(notes: readonly unknown[] | undefined, page: string | null, seeAlso?: readonly unknown[], fid?: string | null): NotesModel;
+  /** a contrastFor result (sorted for the learner) as the sections; fid: the function its seeAlso links point to */
+  contrast(r: RawContrast, fid?: string | null): NotesModel;
   /** a language's own name (its endonym), else its name in the UI language */
   endonym(code: string): string;
 }
@@ -178,7 +180,17 @@ export function notesTools(rt: LegacyLangRuntime): NotesTools {
         : null,
     };
   };
-  const notes = (list: readonly unknown[] | undefined, page: string | null, seeAlso: readonly unknown[] = []): NotesModel => {
+  const contrast = (r: RawContrast, fid: string | null = null): NotesModel => ({
+    yours: (r.yours ?? []).map(g => group(g, 'yours', fid)),
+    learning: (r.learning ?? []).map(g => group(g, 'learning', fid)),
+    others: (r.others ?? []).map(g => group(g, 'others', fid)),
+  });
+  const notes = (
+    list: readonly unknown[] | undefined,
+    page: string | null,
+    seeAlso: readonly unknown[] = [],
+    fid: string | null = null,
+  ): NotesModel => {
     const native = rt.nativeL();
     if (!native) return { yours: [], learning: [], others: [] }; // §2.2: no comparison until the native language is known
     const r = rt.N.contrastFor(list ?? [], native, {
@@ -187,11 +199,7 @@ export function notesTools(rt: LegacyLangRuntime): NotesTools {
       page,
       seeAlso,
     });
-    return {
-      yours: (r.yours ?? []).map(g => group(g, 'yours', null)),
-      learning: (r.learning ?? []).map(g => group(g, 'learning', null)),
-      others: (r.others ?? []).map(g => group(g, 'others', null)),
-    };
+    return contrast(r, fid);
   };
-  return { runs, rich, md, notes, endonym };
+  return { runs, rich, md, notes, contrast, endonym };
 }

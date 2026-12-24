@@ -75,7 +75,7 @@ Work now continues on `main` (or on short-lived branches merged back), under the
   are shown as ⏳ and never offered).
 * **Additive code.** Language code lives in its own files (`engine/langcore.js`, `engine/lang/*`, `tools/*lang*`,
   `library/languages/`, `tests/lang*`). Other files are touched only at registration points (the build lists,
-  `index.html`, the subject picker, the boot and the frame's `registerWorld('lang', …)` in `engine/app/languages.js`, two small
+  `index.html`, the subject picker, the boot and the frame's `registerWorld('lang', …)` in `src/composition/shell/languages.ts`, two small
   hooks in the frame (src/composition/shell/host.ts) — §8 *Inside the frame*), and only for courses with `kind: "language"`; ordinary subjects and
   curricula take exactly the same code paths as before.
 * **Own storage namespace.** Learner state lives only in `…:s:lang:<course>:*` keys (§5.6); no existing key changes format.
@@ -951,7 +951,7 @@ Input: due reviews (per language), next batches of open nodes, one trainable fun
 
 ## 8. User interface
 
-* **Inside the frame** (2026-10-09, docs/NEW_FRAME_AND_LANGUAGES.md; `engine/app/languages.js` registers `NoemaShell.registerWorld('lang', { page, route, create, menu, today })`):
+* **Inside the frame** (2026-10-09, docs/NEW_FRAME_AND_LANGUAGES.md; `src/composition/shell/languages.ts` registers `NoemaShell.registerWorld('lang', { page, route, create, menu, today })`):
   * **The Languages tab** (`#/lang`, icon 文A, shown for "Languages" or "Both"): one row per course — the library's (`REG.languages`)
     and the learner's own account courses (P8, `a:langcourse:<id>`) — with its flags, languages, words met, the reviews due today
     and the next lesson; a bar for the words met; each row's ⋮: Start / Continue · Course settings · ✨ Through Claude. **+ New language**
@@ -1229,7 +1229,7 @@ private storage; the app adds the language to the course by itself. D1–D29 app
   skill specialised for that course and language — the steps in order, the batches with their node ids, the toolkit and
   course file URLs, the upload tools — so Claude can do it from one sentence even without the skill; the prompt
   **"Add a language to my course"** (`add_language`) starts it.
-* **The app** (`engine/lang/95_claude.js`, the loader's `langMeta`): when a course opens (library or account), the
+* **The app** (`src/features/languages/application/course-jobs.ts`, `NoemaCore.languages.courseJobs`; the loader's `langMeta` in `src/composition/shell/languages.ts`): when a course opens (library or account), the
   learner's package records for it (`a:langpack:<course>:*`) are read, each package is taken from the device's IndexedDB
   cache (keyed by the record's `at`) or else from the private storage, and applied with `langApplyPackage` before the
   learner's refill patch; the language then is a language of the course like the others — a lane in ⫴ parallel lanes, a
@@ -1270,8 +1270,8 @@ private storage; the app adds the language to the course by itself. D1–D29 app
 |---|---|
 | `tools/langlib.py`, `tests/fixtures/lang-vectors.json` | the shared helpers in Python (cells, vowel marks, pinyin, joining tokens) and the vectors both twins must pass |
 | `engine/langcore.js` | pure module (no DOM; also runs in Node and in the connector): loading the course packs, state machine, SM-2 two-track scheduler, gating, known sets, form index, tokenizer/segmenter, feasibility, bank selection, session planner, script utilities (strip marks, positional forms, pinyin numbers ↔ marks, transliteration) |
-| `engine/lang/*.js`, `engine/lang/lang.css` → `engine/langui.js`, `engine/langui.css` (built) | the language-course UI, a bundle of its own, loaded **instead of** `engine.js` when a language course is open (so the subject engine is untouched): `00_base` (helpers, word rendering, storage), `10_shell` (top bar, routes, home, vocabulary map), `20_cards` (node page, flag card, compare, word card), `30_vocab` (field map, name-them-all, settings), `40_ex` (exercises), `50_session` (the session runner); later `60_grammar`, `70_script`, `80_input` … |
-| `engine/lang/97_frame.css`, `engine/lang/99z_frame.js`, `engine/app/languages.js` (*language courses inside the frame*) | the course inside the new frame (§8): the Languages tab, `#/lang/<course>/…`, Today's card, the ⋮ |
+| `engine/lang/*.js`, `engine/lang/lang.css` → `engine/langui.js`, `engine/langui.css` (built) | the language-course UI, a bundle of its own, loaded **instead of** `engine.js` when a language course is open (so the subject engine is untouched): `00_base` (helpers, word rendering, storage), `10_shell` (top bar, routes, home, vocabulary map), `20_cards` (node page, flag card, compare, word card), the field map, name-them-all and settings (`src/ui/screens/languages/lang-words.ts`, `lang-vocab.ts` over `src/adapters/lang-legacy/words-vocab.ts`), `40_ex` (exercises), `50_session` (the session runner); later `60_grammar`, `70_script`, `80_input` … |
+| `engine/lang/97_frame.css`, `engine/lang/99z_frame.js`, `src/composition/shell/languages.ts` (*language courses inside the frame*) | the course inside the new frame (§8): the Languages tab, `#/lang/<course>/…`, Today's card, the ⋮ |
 | `library/languages/<id>/course.pack.js` (built) | the whole course as one script (`window.NOEMA_LANGPACKS[id]`); the registry lists it under `languages` |
 | `tools/validate_lang.py`, `tools/lang_refcheck.py`, `src/contracts/schemas/noema.lang.v1.schema.json` | validation |
 | `src/features/languages/domain/` (`validate.ts`, `validate-*.ts`, `script-check.ts`, `langlib.ts`, `package-plan.ts`), `src/composition/noema-tools-lang.ts` | the one source of the checks and helpers the Python tools run (2026-12-24): `validate_lang.py`, `langlib.py`, `lang_script.py check` and `lang_course.py plan` / `add_package` are shims that hand their arguments to this TypeScript through `tools/noema_core.py` and `build/noema-tools.cjs` (operations `lang.*`), with the same messages and exit codes; the lint of `tools/lang_facade.py` still runs in Python after it |
@@ -1338,7 +1338,7 @@ above (`src/features/languages/domain`): its functions keep their names and resu
   in Make Me a Hanzi) — built and checked by `tools/lang_script.py`, checked by `validate_lang.py`; `langcore` P4 section (script module,
   letter clusters and positional forms, script stage and its storage `lang:<L>:script` merged like words in `src/features/sync/domain/kv-merge.ts`, the seven
   generators, `scriptItems` / `scriptSession`, vowel-mark fading, tone sandhi, pinyin parsing and candidates, typed-answer check with a
-  letter-level diff, stroke matching); `engine/lang/90_script.js` + `.css` (the 🔤 lane, a widget per type, the letter / character
+  letter-level diff, stroke matching); `engine/lang/90_script.js` + `src/ui/screens/languages/css/90_script.css` (the 🔤 lane, a widget per type, the letter / character
   card, keyboards and pinyin input used by every typed answer, fading in `word()` and sentences, the session step); tokenizer fixes
   of §13.1 (Hebrew prefix spellings and וָ, Arabic لِلْـ, Chinese segmentation that keeps the bank's splits); `tests/lang_script.js`.
 
@@ -1368,9 +1368,10 @@ above (`src/features/languages/domain`): its functions keep their names and resu
 - New-course flow, task kinds in the app queue and the connector, skill guide, refcheck in the toolkit, night queueing of nodes.
 - ✔ Connector and app-queue tests like the curriculum ones.
 - Done (§10.1): `engine/langcore.js` (P8 section: account course skeleton, task queue, task texts, `checkLangAnswer`,
-  `applyLangAnswer`, inbox merge, the parallel order in JS, refill requests, night queue), `engine/lang/95_claude.js` +
-  `95_claude.css` (✨ new course dialog, `#/claude` queue page, ▶ key runner, 📋 copy / paste, 💬 connector message, inbox
-  poll, refill card on the function page, comparison tables, account course storage), hooks in `engine/app/languages.js` (the
+  `applyLangAnswer`, inbox merge, the parallel order in JS, refill requests, night queue), `src/features/languages/application/course-jobs.ts`
+  (`NoemaCore.languages.courseJobs`), `src/adapters/browser/lang-courses.ts`, `src/adapters/lang-legacy/claude.ts`,
+  `src/ui/screens/languages/lang-claude.ts` + `src/ui/screens/languages/css/95_claude.css` (✨ new course dialog, `#/claude` queue page, ▶ key runner, 📋 copy / paste, 💬 connector message, inbox
+  poll, refill card on the function page, comparison tables, account course storage), hooks in `src/composition/shell/languages.ts` (the
   🌍 overlay lists account courses and offers ✨; account courses open from the device or the cloud), `src/features/sync/domain/kv-keys.ts`
   (`a:langin:` / `a:langclaim:` stay in the cloud), connector tools `noema_lang_courses` · `noema_lang_task` ·
   `noema_lang_submit` (`src/connector`, langcore bundled by `tools/connector_bundle.mjs`), `tools/lang_course.py` (course ↔
@@ -1383,14 +1384,14 @@ above (`src/features/languages/domain`): its functions keep their names and resu
 - Done: `engine/langcore.js` section “P9 — Listening and speaking” — `speechTag`, `pickVoice` / `voicesFor`, `soundKey` /
   `homophones`, `spokenTones`, `speechItems` and the generators `GEN.listen_pick | listen_tone | dictation | listen_meaning |
   shadowing | speak`, `checkDictation`, `checkSpoken`, `speechRecord`, `speechPlan` (§7.5 step 6), `setSpeechCaps`;
-  `engine/lang/98_speech.js` + `98_speech.css` (the speech services with a no-voice notice, the 🔊 buttons, the widgets, the
+  `engine/lang/98_speech.js` + `src/ui/screens/languages/css/98_speech.css` (the speech services with a no-voice notice, the 🔊 buttons, the widgets, the
   🎧 lane `#/listen/<lang>`, the settings, auto-play in the intro, the session step: one line in `50_session.js`); the ids in
   the validator and the task checks; `tests/lang_speech.js`.
 - Left out: pronunciation scoring beyond the transcript (no phonetic data: an `ipa` parameter is not declared yet), minimal
   pairs (no data), audio files of real speakers.
 **QA — the whole language part, end to end** — ✅ 2026-10-09
 - Every lane, view and exercise type of §6–§10 walked through in the built app (Playwright) as a brand-new learner, a learner with the foundations in two languages and some vegetables, and a learner with all four languages and the core open, on 1280 and 390 px: answers right and wrong, progress recorded and shown, the next step offered, no page / console error, nothing sideways, lang / dir, texts a learner understands, keyboard.
-- Fixed: the home organized (`engine/lang/99_qa.js` / `99_qa.css`: the order above, §8); a new learner's big button starts lesson S00 instead of “nothing due”; the end of a lesson and of a session offers ▶ the next lesson; a lesson check below 80 % in a lesson passed before says so (“passed before (best …)”) instead of “✔ passed”; 🏋️ deepening no longer shows the word above the question (it was the answer of the gap, confusable, nuance, register, idiom and origin items); 🔁 principal parts take their wrong options from the same word (der / die / das + the noun, plural / genitive / du / er patterns, the word's other forms) and hide the pinyin when it is asked; graded texts are titled by their first sentence (not “THING or PERSON is ADJECTIVE”); every Arabic / Hebrew / Chinese run in a text the app writes gets lang + dir (one observer); every language code has its name (✨ dialog: Portuguese, Korean …); the 🎓 drawer takes the focus, so Esc closes it without a key too; long chips wrap on phones; “1 point”.
+- Fixed: the home organized (`engine/lang/99_qa.js` / `src/ui/screens/languages/css/99_qa.css`: the order above, §8); a new learner's big button starts lesson S00 instead of “nothing due”; the end of a lesson and of a session offers ▶ the next lesson; a lesson check below 80 % in a lesson passed before says so (“passed before (best …)”) instead of “✔ passed”; 🏋️ deepening no longer shows the word above the question (it was the answer of the gap, confusable, nuance, register, idiom and origin items); 🔁 principal parts take their wrong options from the same word (der / die / das + the noun, plural / genitive / du / er patterns, the word's other forms) and hide the pinyin when it is asked; graded texts are titled by their first sentence (not “THING or PERSON is ADJECTIVE”); every Arabic / Hebrew / Chinese run in a text the app writes gets lang + dir (one observer); every language code has its name (✨ dialog: Portuguese, Korean …); the 🎓 drawer takes the focus, so Esc closes it without a key too; long chips wrap on phones; “1 point”.
 - Tests: `tests/lang_walkthrough.js` (regressions of the above + every route for the three learners on both widths); `tests/lang_ui.js` / `tests/lang_poly.js` read the map's states from the chips' tooltips; `tests/lang_grammar.js` gives its session plan a day (the session extras come only with the daily plan).
 
 **P9 — Listening and speaking** (later): speech synthesis for words and sentences, dictation, shadowing; then speech recognition.

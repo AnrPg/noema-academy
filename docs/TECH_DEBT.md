@@ -161,6 +161,17 @@ P2's pattern: the views' ports in `src/ports/lang-screens/`, one legacy adapter 
 runtime (`window.NoemaLangUI.rt`, engine/lang/99zz_rt.js), the Lit views by address in
 `src/ui/screens/languages/course-views.ts` (served before the old VIEWS); first moved: 🧩 sorting and 🔁 principal parts
 (engine/lang/35_drills.js deleted).
+**2026-12-24 (P2, waves 1 and 2):** every course screen is a Lit screen in `src/ui/screens/languages/*`, served through
+`course-views.ts` and reaching the old runtime only through the legacy adapter `src/adapters/lang-legacy` (`legacyLangPorts`,
+`index.ts`). What P2 replaced: `engine/app/languages.js` by `src/composition/shell/languages.ts` (the Languages tab, the
+course chooser, the `lang` world, the course's boot); `engine/lang/95_claude.js` by
+`src/features/languages/application/course-jobs.ts` (`NoemaCore.languages.courseJobs`), `src/adapters/browser/lang-courses.ts`,
+`src/adapters/lang-legacy/claude.ts` and `src/ui/screens/languages/lang-claude.ts`; `engine/lang/35_drills.js` by
+`src/adapters/lang-legacy/drills.ts` and `lang-drills.ts`; `engine/lang/30_vocab.js` and `46_notes.js` (wave 2) by the words
+adapters (`src/adapters/lang-legacy/words*.ts`) and the elements `noema-lang-notes`, `noema-lang-md` and `noema-lang-runs` of
+`lang-card.ts`; the course's sheets by `src/ui/screens/languages/css/` (same file names, `tools/build.py` sorts by them).
+Still open: the old runtime base (`00_base`, `10_shell`, `14_screens`, `99z_frame` and the names `99zz_rt.js` hands over),
+which the adapter reads until it moves to `src`; TD-12 stays open until it does.
 **2026-12-24 (P1):** the rules are TypeScript — `engine/langcore.js` is deleted; the runtime is `src/features/languages/domain`
 (the app's lazy piece `build/langcore.js` through `NoemaCore.languages.runtime()`, Node's `build/langcore-node.cjs`, the
 connector's own copy), held to the old file's recorded outputs by `tools/lang_golden.mjs`.

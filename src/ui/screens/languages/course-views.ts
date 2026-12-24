@@ -137,10 +137,11 @@ const LESSON_VIEWS: Readonly<Record<string, CourseView>> = {
 
 /** The words (group "words"): a node, a concept, a word, the field map, name them all, settings, peculiarities, depth. */
 const WORD_VIEWS: Readonly<Record<string, CourseView>> = {
+  /** a node that is a lesson is drawn by its own page */
   node: (r, P, doc) =>
     r.arg && P.words.node(r.arg)
       ? Object.assign(make(doc, 'noema-lang-node', NoemaLangNode), { words: P.words, port: P.course, node: r.arg })
-      : null,
+      : (LESSON_VIEWS['lesson']?.(r, P, doc) ?? null),
   c: (r, P, doc) =>
     r.arg && P.words.concept(r.arg)
       ? Object.assign(make(doc, 'noema-lang-concept', NoemaLangConcept), { words: P.words, port: P.course, concept: r.arg })

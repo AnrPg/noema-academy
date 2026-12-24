@@ -328,7 +328,7 @@ export interface SettingsModel {
   readonly batch: number;
   readonly minutes: { readonly value: number; readonly def: number };
   readonly toggles: { readonly marks: boolean; readonly translit: boolean; readonly pinyin: boolean };
-  /** the vowel marks per language (engine/lang/90_script.js marksSettings until its port) */
+  /** the vowel marks per language (noema-lang-mark-levels: src/adapters/lang-legacy/script.ts markLevelsEl) */
   readonly marks: Node | null;
   readonly explainName: string;
 }
@@ -535,10 +535,18 @@ export interface WordsPort {
   setAiNotes(on: boolean): void;
   /** “Which languages do you want to study?” at any time (a sheet) */
   studyAll(): void;
+  /** D19: the home asks for the native language (not known yet, not put off, the course has its world data) */
+  askNative(): boolean;
+  /** D19: “Later” — the home does not ask again */
+  nativeLater(): void;
   peculiar(code: string): PeculiarPage | null;
   setPeculiarFilter(f: 'all' | 'new' | 'familiar'): void;
-  /** the comparison notes of a place (R1) */
-  notes(notes: readonly unknown[] | undefined, code: string | null): NotesModel;
+  /** the comparison notes of a place (R1); seeAlso: links to the same point in other course languages, fid: their function */
+  notes(notes: readonly unknown[] | undefined, code: string | null, seeAlso?: readonly unknown[], fid?: string | null): NotesModel;
+  /** comparison notes already sorted for the learner (langcore contrastFor: the notes Claude just wrote), as the sections */
+  contrast(sorted: unknown, fid?: string | null): NotesModel;
+  /** a mixed text: every run of another script in its language (forLang: the language the text speaks about) */
+  runs(text: string, forLang?: string | null): Rich;
   /** a text in the Markdown subset (R2), its foreign runs found */
   md(text: string, forLang?: string | null): Md;
   /** the runs of a mixed text: Arabic, Hebrew, Chinese runs as words of their language */
@@ -563,6 +571,10 @@ export interface WordsPort {
   noteNew(code: string, lex: readonly string[]): void;
   /** stores the learner at once */
   saveNow(): void;
+  /** a kind of depth item with its sign and name, “🌳 Word family” (null: not a kind) */
+  deepLabel(kind: string): string | null;
+  /** 🏋️ deepen on a node or lesson page: how many of its words met in this language have depth data */
+  deepenCount(node: string, code: string): number;
   /** the word profiles have loaded (they arrive after the course opens) */
   profilesReady(code: string): boolean;
   /** a course address as the address bar holds it (links inside the course) */

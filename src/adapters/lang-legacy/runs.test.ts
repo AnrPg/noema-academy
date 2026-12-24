@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { ExercisePort } from '../../ports/lang-screens/exercises.ts';
 import type { RunStep } from '../../ports/lang-screens/runs.ts';
-import { legacyRuns, stepLabel } from './runs.ts';
+import { legacyRuns, showRunOn, stepLabel, type RunsExtras } from './runs.ts';
 import type { LegacyLangRuntime } from './runtime.ts';
 
 /** A small course: one lesson (S03) with one concept in German, one grammar point; a fake langcore that logs its records. */
-function fake(o: { readonly lessonDone?: readonly boolean[] } = {}) {
+function fake(o: { readonly lessonDone?: readonly boolean[]; readonly speech?: boolean; readonly script?: boolean } = {}) {
   const log: string[] = [],
     went: string[] = [];
   let shown = 0,
@@ -58,12 +58,8 @@ function fake(o: { readonly lessonDone?: readonly boolean[] } = {}) {
     innerHash: () => '#/grammar/de',
     STATE_LABEL: {},
     scopeLangs: () => ['de'],
-    showRun: () => {
-      shown++;
-    },
     todayLangs: () => ['de'],
-    sessionSpeechItems: () => [],
-    scriptSessionSteps: () => [],
+    scriptSessionSteps: () => (o.script ? [{ kind: 'script', lang: 'de', lex: null, it: null, intro: 'ä' }] : []),
     sessionDeep: () => [],
     DEEP_LABEL: {},
     activeLangs: () => ['de'],
@@ -71,7 +67,18 @@ function fake(o: { readonly lessonDone?: readonly boolean[] } = {}) {
     shuffle: <T>(a: readonly T[]) => [...a],
   } as unknown as LegacyLangRuntime;
   const ex = { exercise: (spec: object) => ({ task: 'x-fake', spec }) } as unknown as ExercisePort;
-  return { rt, ex, log, went, UI, shown: () => shown, saves: () => saves };
+  const extras: RunsExtras = {
+    show: () => {
+      shown++;
+    },
+    speechSteps: day => (o.speech ? [{ kind: 'item', lang: 'de', it: { type: 'listen_pick', kind: 'listen', lang: 'de', day } }] : []),
+    scriptStep: (a, done) => {
+      log.push(`script step ${String(a.intro)}`);
+      done(true);
+      return { nodeType: 1 } as Node;
+    },
+  };
+  return { rt, ex, extras, log, went, UI, shown: () => shown, saves: () => saves };
 }
 const ex1 = (s: RunStep) => (s.t === 'ex' ? s : assert.fail('an exercise expected, got ' + s.t));
 
@@ -84,7 +91,7 @@ describe('legacy adapter · runs', () => {
 
   test('practice: every answer recorded with practiceFunction, a wrong one asked once more, the summary per function', () => {
     const f = fake();
-    const runs = legacyRuns(f.rt, f.ex).port;
+    const runs = legacyRuns(f.rt, f.ex, f.extras).port;
     runs.practiseFn('de', 'fn.art');
     assert.equal(f.shown(), 1, 'the run is shown');
     const run = runs.current();
@@ -111,7 +118,7 @@ describe('legacy adapter · runs', () => {
 
   test('a lesson: its first open step introduces the words with "Got it" (introduce), then the result offers the next step', () => {
     const f = fake();
-    const runs = legacyRuns(f.rt, f.ex).port;
+    const runs = legacyRuns(f.rt, f.ex, f.extras).port;
     runs.lesson('n1', ['de']);
     const run = runs.current();
     assert.ok(run);
@@ -129,7 +136,7 @@ describe('legacy adapter · runs', () => {
 
   test('a lesson’s theory: the points to read, then the step is recorded as read in every language', () => {
     const f = fake({ lessonDone: [true, true, false, false] });
-    const runs = legacyRuns(f.rt, f.ex).port;
+    const runs = legacyRuns(f.rt, f.ex, f.extras).port;
     runs.lesson('n1', ['de']);
     const run = runs.current();
     assert.ok(run);
@@ -140,7 +147,7 @@ describe('legacy adapter · runs', () => {
 
   test('a session with nothing to do goes home; the session’s grammar step comes from the plan', () => {
     const f = fake();
-    const runs = legacyRuns(f.rt, f.ex).port;
+    const runs = legacyRuns(f.rt, f.ex, f.extras).port;
     runs.session({ day: 100, steps: [] });
     assert.deepEqual(f.went, ['#/']);
     assert.equal(runs.current(), null);
@@ -150,7 +157,7 @@ describe('legacy adapter · runs', () => {
 
   test('a session: reviews recorded as reviews (recognition / production), a wrong one asked again', () => {
     const f = fake();
-    const runs = legacyRuns(f.rt, f.ex).port;
+    const runs = legacyRuns(f.rt, f.ex, f.extras).port;
     runs.session({ steps: [{ kind: 'review', items: [{ lang: 'de', lex: 'w1', track: 'p' }] }] });
     const run = runs.current();
     assert.ok(run);
@@ -161,5 +168,50 @@ describe('legacy adapter · runs', () => {
     run.answer(true);
     assert.equal(run.next().t, 'end');
     assert.deepEqual(f.log, ['review de w1 p again', 'review de w1 p good']);
+  });
+  test('the run on screen: the main area emptied and given the view "run"; no run to show: the home', () => {
+    const calls: string[] = [];
+    const main = { replaceChildren: () => calls.push('emptied') };
+    const page = (shows: boolean) =>
+      ({
+        document: { querySelector: (sel: string) => (sel === '.lx-main' ? main : null) },
+        scrollTo: () => calls.push('top'),
+        NoemaShell: {
+          area5: {
+            now: () => ({
+              view: (r: { name: string }, host: unknown) => {
+                calls.push(`view ${r.name} ${host === main ? 'main' : '?'}`);
+                return shows;
+              },
+            }),
+          },
+        },
+      }) as unknown as Window;
+    const went: string[] = [];
+    const rt = { go: (h: string) => went.push(h) };
+    showRunOn(page(true), rt);
+    assert.deepEqual(calls, ['emptied', 'top', 'view run main']);
+    assert.deepEqual(went, []);
+    showRunOn(page(false), rt);
+    assert.deepEqual(went, ['#/'], "nothing to show: the course's home");
+    const bare = { document: { querySelector: () => null } } as unknown as Window;
+    assert.throws(() => {
+      showRunOn(bare, rt);
+    }, /main area/);
+  });
+
+  test("the day's session: the speech group's listening step and the script group's letters join the queue", () => {
+    const f = fake({ speech: true, script: true });
+    const runs = legacyRuns(f.rt, f.ex, f.extras).port;
+    runs.session({ day: 100, steps: [] });
+    const run = runs.current();
+    assert.ok(run, 'the session runs');
+    const s1 = ex1(run.next());
+    assert.deepEqual((s1.model as unknown as { spec: { it: { type: string } } }).spec.it.type, 'listen_pick', 'the listening item first');
+    const s2 = ex1(run.next());
+    assert.deepEqual(s2.data, { kind: 'script' });
+    const m2 = s2.model.task === 'legacy' ? s2.model : assert.fail('the letters are drawn by their own element');
+    m2.make(() => undefined);
+    assert.ok(f.log.includes('script step ä'), 'the letter is drawn by the script group');
   });
 });
