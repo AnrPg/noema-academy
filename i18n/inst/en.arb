@@ -255,5 +255,21 @@
   "inst.people.pick": "Choose a person",
   "@inst.people.pick": {
     "description": "First, empty option of a list of people"
+  },
+  "inst.area.admin.tutor": "My practice",
+  "@inst.area.admin.tutor": {
+    "description": "Nav entry of the administration area in a one-tutor practice (tenant kind tutor): its settings, people and data."
+  },
+  "inst.people.lost": "Some names could not be loaded.",
+  "@inst.people.lost": {
+    "description": "Line above a screen when the names of some people could not be read from the server; a Try again button follows."
+  },
+  "inst.people.more": "Showing the first {n, number}. Search by name to find the others.",
+  "@inst.people.more": {
+    "description": "Under a list or picker of people when the institution has more members than are listed; {n} is how many are shown."
+  },
+  "inst.people.search": "Search by name",
+  "@inst.people.search": {
+    "description": "Label of the field that searches the institution's people by name."
   }
 }

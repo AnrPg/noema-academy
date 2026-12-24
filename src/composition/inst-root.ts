@@ -28,6 +28,7 @@ export function pageTransport(deps: InstPageDeps, win: Window): Transport & { cl
     baseUrl: deps.apiUrl ?? '',
     fetch: req => win.fetch(req),
     token: () => deps.token(),
+    who: () => deps.person(),
     kindOf: op => OPERATION_KINDS[op],
     inBody: op => BODY_QUERIES.has(op),
     newKey: () => win.crypto.randomUUID(),

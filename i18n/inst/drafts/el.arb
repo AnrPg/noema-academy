@@ -63,5 +63,9 @@
   "inst.err.input.constraint.title": "Δώσε έναν τίτλο.",
   "inst.err.input.constraint.lock_future": "Μια περίοδος κλειδώνει όταν τελειώσει: διάλεξε χρόνο πριν από τώρα.",
   "inst.err.input.constraint.decisions": "Κάθε πρόταση αποφασίζεται μία φορά.",
-  "inst.people.pick": "Διάλεξε άτομο"
+  "inst.people.pick": "Διάλεξε άτομο",
+  "inst.area.admin.tutor": "Ο χώρος μου",
+  "inst.people.lost": "Κάποια ονόματα δεν φορτώθηκαν.",
+  "inst.people.more": "Εμφανίζονται οι πρώτοι {n, number}. Αναζήτησε με όνομα για τους υπόλοιπους.",
+  "inst.people.search": "Αναζήτηση με όνομα"
 }

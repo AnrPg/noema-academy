@@ -3,7 +3,8 @@
  * (src/contracts/generated/ops-sdk.ts, createClient) calls `call(operation, input, { idempotencyKey })` and this adapter
  *
  *   · sends a query as GET /v1/<area>/<verb>?input=<JSON> and keeps its answer with its ETag (If-None-Match: a 304 answers
- *     from the copy kept), per token, in memory only;
+ *     from the copy kept), per person (`who`, else the token), in memory only; a 304 with no copy kept (an intermediary's)
+ *     is asked once more, past every cache;
  *   · sends a command or a job as POST with an Idempotency-Key — the caller's, or a new UUID — kept for its own retries, so a
  *     retried command runs once;
  *   · retries what may be retried (no answer at all, 429, 502, 503, 504) at most `retries` times, waiting Retry-After or a
@@ -11,8 +12,8 @@
  *   · signs every call with the Supabase session's access token (Bearer), asked for anew before each call (it refreshes);
  *   · turns an RFC 9457 problem (application/problem+json) into a NoemaError with the server's code and params, so the UI
  *     shows its words in the interface language (docs/i18n.md §6), and no answer into dependency.unavailable;
- *   · hands back the envelope's `data` (the SDK's output type); the rest of the envelope (receipt, reasons, nextActions)
- *     through `lastEnvelope` for a screen that needs it.
+ *   · hands back the envelope's `data` (the SDK's output type); `callWithEnvelope` hands back the rest of that call's
+ *     envelope too (receipt, reasons, nextActions) — per call, never another call's (S3-22).
  * Nothing here knows a screen or a feature: it is the HTTP edge of the SDK's Transport port.
  */
 import type { Transport } from '../../contracts/generated/ops-sdk.ts';
@@ -26,8 +27,11 @@ export interface HttpOpsSettings {
   readonly baseUrl: string;
   /** the page's fetch (a test passes the in-memory API's own) */
   readonly fetch: (req: Request) => Promise<Response>;
-  /** the signed-in person's access token (refreshed when needed), or null: the call goes unsigned */
+  /** the signed-in person's access token (refreshed when needed), or null: the call goes unsigned; a throw (the refresh
+   *  failed for a passing reason) is retried like no answer, and the call is never sent unsigned */
   readonly token: () => Promise<string | null>;
+  /** whose answers are kept (the signed-in person's id): a refreshed token keeps their copies (S3-22); absent: the token */
+  readonly who?: () => string | null;
   /** query | command | job of an operation (OPERATION_KINDS of the generated SDK) */
   readonly kindOf: (operation: string) => OperationKind | undefined;
   /** a query whose input is a secret, sent as POST with the input in the body and never kept (BODY_QUERIES of the SDK) */
@@ -54,8 +58,12 @@ export interface OpsEnvelope {
 }
 
 export interface HttpOpsTransport extends Transport {
-  /** the envelope of the last answer (without its data) */
-  lastEnvelope(): OpsEnvelope | null;
+  /** a call's data and the rest of its own envelope */
+  callWithEnvelope<T>(
+    operation: string,
+    input: unknown,
+    options?: { readonly idempotencyKey?: string },
+  ): Promise<{ readonly data: T; readonly envelope: OpsEnvelope }>;
   /** forgets every kept query (sign-out, another account) */
   clear(): void;
 }
@@ -76,9 +84,8 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
   const sleep = s.sleep ?? ((ms: number): Promise<void> => new Promise(r => setTimeout(r, ms)));
   const retries = Math.max(0, s.retries ?? 2);
   const cacheSize = Math.max(0, s.cacheSize ?? 200);
-  /** token + url → the answer's ETag and its body */
+  /** person (else token) + url → the answer's ETag and its body */
   const cache = new Map<string, { readonly etag: string; readonly body: Record<string, unknown> }>();
-  let last: OpsEnvelope | null = null;
 
   const keep = (key: string, etag: string, body: Record<string, unknown>): void => {
     if (!cacheSize) return;
@@ -118,7 +125,11 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
     return Number.isFinite(after) && after > 0 ? Math.min(after, 30) * 1000 : 250 * 2 ** attempt;
   };
 
-  async function call<T>(operation: string, input: unknown, options?: { readonly idempotencyKey?: string }): Promise<T> {
+  async function callWithEnvelope<T>(
+    operation: string,
+    input: unknown,
+    options?: { readonly idempotencyKey?: string },
+  ): Promise<{ readonly data: T; readonly envelope: OpsEnvelope }> {
     const kind = s.kindOf(operation);
     if (!kind) throw new NoemaError('ops.unknown', `unknown operation ${operation}`, { params: { operation } });
     const query = kind === 'query';
@@ -127,10 +138,22 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
     const url = base + opPath(operation) + (inUrl ? `?input=${encodeURIComponent(JSON.stringify(input ?? {}))}` : '');
     // one key for every try of this command: the server runs it once, however often it is sent
     const idem = query ? null : (options?.idempotencyKey ?? s.newKey());
+    /** a 304 came with no copy kept: asked once more without a validator, past every cache */
+    let reload = false;
     for (let attempt = 0; ; attempt++) {
-      const token = await s.token();
-      const ck = `${token ?? ''} ${url}`;
-      const kept = inUrl ? cache.get(ck) : undefined;
+      let token: string | null;
+      try {
+        token = await s.token();
+      } catch (e) {
+        // the session could not be refreshed for a passing reason: tried again like no answer, never sent unsigned (S3-17)
+        if (attempt < retries) {
+          await sleep(waitFor(null, attempt));
+          continue;
+        }
+        throw unavailable(operation, e);
+      }
+      const ck = `${s.who?.() ?? token ?? ''} ${url}`;
+      const kept = inUrl && !reload ? cache.get(ck) : undefined;
       const headers: Record<string, string> = { accept: 'application/json, application/problem+json' };
       if (token) headers['authorization'] = `Bearer ${token}`;
       if (idem) headers['idempotency-key'] = idem;
@@ -141,7 +164,12 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
       let r: Response | null = null;
       try {
         r = await s.fetch(
-          new Request(url, { method: inUrl ? 'GET' : 'POST', headers, ...(inUrl ? {} : { body: JSON.stringify(input ?? {}) }) }),
+          new Request(url, {
+            method: inUrl ? 'GET' : 'POST',
+            headers,
+            ...(inUrl ? {} : { body: JSON.stringify(input ?? {}) }),
+            ...(reload ? { cache: 'reload' as const } : {}),
+          }),
         );
       } catch (e) {
         if (attempt < retries) {
@@ -153,6 +181,11 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
       if (RETRY_STATUS.has(r.status) && attempt < retries) {
         await r.body?.cancel().catch(() => undefined);
         await sleep(waitFor(r, attempt));
+        continue;
+      }
+      if (r.status === 304 && !kept && inUrl && !reload) {
+        reload = true; // nothing kept to answer from (evicted, or an intermediary's 304): once more, fresh
+        attempt--;
         continue;
       }
       let body: Record<string, unknown>;
@@ -171,14 +204,14 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
         if (inUrl && etag) keep(ck, etag, body);
       }
       const { data, ...rest } = body;
-      last = { operation, ...rest };
-      return data as T;
+      return { data: data as T, envelope: { operation, ...rest } };
     }
   }
 
   return {
-    call,
-    lastEnvelope: () => last,
+    call: async <T>(operation: string, input: unknown, options?: { readonly idempotencyKey?: string }): Promise<T> =>
+      (await callWithEnvelope<T>(operation, input, options)).data,
+    callWithEnvelope,
     clear: () => {
       cache.clear();
     },

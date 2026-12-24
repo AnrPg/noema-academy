@@ -63,5 +63,9 @@
   "inst.err.input.constraint.title": "Укажи название.",
   "inst.err.input.constraint.lock_future": "Период закрывается, когда он закончился: выбери время раньше текущего.",
   "inst.err.input.constraint.decisions": "Каждое предложение решается один раз.",
-  "inst.people.pick": "Выбери человека"
+  "inst.people.pick": "Выбери человека",
+  "inst.area.admin.tutor": "Моя практика",
+  "inst.people.lost": "Не удалось загрузить некоторые имена.",
+  "inst.people.more": "Показаны первые {n, number}. Остальных найди поиском по имени.",
+  "inst.people.search": "Поиск по имени"
 }

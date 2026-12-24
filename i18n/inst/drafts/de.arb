@@ -63,5 +63,9 @@
   "inst.err.input.constraint.title": "Gib einen Titel an.",
   "inst.err.input.constraint.lock_future": "Ein Zeitraum wird gesperrt, wenn er vorbei ist: Wähle eine Zeit vor jetzt.",
   "inst.err.input.constraint.decisions": "Jeder Vorschlag wird einmal entschieden.",
-  "inst.people.pick": "Person wählen"
+  "inst.people.pick": "Person wählen",
+  "inst.area.admin.tutor": "Meine Nachhilfe",
+  "inst.people.lost": "Einige Namen konnten nicht geladen werden.",
+  "inst.people.more": "Die ersten {n, number} werden gezeigt. Suche nach dem Namen, um die anderen zu finden.",
+  "inst.people.search": "Nach Namen suchen"
 }
