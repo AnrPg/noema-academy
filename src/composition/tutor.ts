@@ -8,6 +8,7 @@
  *       the engine page (engine/src/40_views.js tutorHost()) hands in the open subject: its course, persona, settings
  *   NoemaTutor.current()   the mounted tutor (src/composition/ui.ts; the browser suites look in through it)
  */
+import { chatRule, fieldsRule, replyLanguage } from '../features/ai/domain/reply-language.ts';
 import { claudeAI } from '../adapters/claude/index.ts';
 import { browserAttachmentStore, readFile } from '../adapters/browser/attachments.ts';
 import { pageConversationStore } from '../adapters/browser/conversations.ts';
@@ -168,16 +169,12 @@ export function mountTutor(host: TutorPageHost, i18n: I18n): TutorUi {
   const courseLang = (): string => host.subject().language || 'en';
   const chatLang = (): string => settings().chatLang ?? '';
   function language(): ReplyLanguage {
-    const L = W().NoemaLLM;
-    const ui = host.uiLang();
-    const r = L?.replyLang
-      ? L.replyLang(null, chatLang(), ui)
-      : { code: chatLang() || 'en', auto: !chatLang(), name: chatLang() || 'English', address: '' };
+    const r = replyLanguage(chatLang(), host.uiLang());
     return {
       code: r.code,
       name: r.name,
-      rule: L?.chatRule ? L.chatRule(r, courseLang()) : '',
-      fields: what => (L?.fieldsRule ? L.fieldsRule(r, courseLang(), what) : ''),
+      rule: chatRule(r, courseLang()),
+      fields: what => fieldsRule(r, courseLang(), what),
     };
   }
   /** 🗣 automatic, the course's language, every UI language by its endonym, and an older choice that is none of them */

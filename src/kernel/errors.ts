@@ -92,7 +92,7 @@ export const USER_ERROR_CODES = [
   'ai.job.budget',
   'ai.job.refused',
   'ai.job.stopped',
-  // the picture service (/api/img, /api/file) and engine/claude.js pictures
+  // the picture service (/api/img, /api/file) and the pack builder's pictures (src/adapters/browser/web-pictures.ts)
   'img.method',
   'img.origin',
   'img.bad_origin',

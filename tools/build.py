@@ -351,7 +351,7 @@ def build_site(metas):
         for f in m.get('media') or []:
             dst = os.path.join(out, f); os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy(os.path.join(ROOT, f), dst)
     os.makedirs(os.path.join(out, 'engine', 'app'), exist_ok=True)
-    for f in ('engine.js', 'engine.css', 'tokens.css', 'art.js', *APP_AREAS, 'react.js', 'cloud.js', 'claude.js', 'llm.js', 'imglib.js', 'packgen.js', 'srcfiles.js', 'activity_author_schemas.js'): shutil.copy(os.path.join(ENGINE, f), os.path.join(out, 'engine', f))   # (the activity author's schemas and references load on #/author, with build/author.js)
+    for f in ('engine.js', 'engine.css', 'tokens.css', 'art.js', *APP_AREAS, 'cloud.js', 'imglib.js', 'packgen.js', 'srcfiles.js', 'activity_author_schemas.js'): shutil.copy(os.path.join(ENGINE, f), os.path.join(out, 'engine', f))   # (the activity author's schemas and references load on #/author, with build/author.js)
     os.makedirs(os.path.join(out, 'engine', 'src'), exist_ok=True)
     for f in PAGE_SRC: shutil.copy(os.path.join(ENGINE, 'src', f), os.path.join(out, 'engine', 'src', f))   # NoemaXAPI for the shell's ⋮
     # the TypeScript bundles of the page (build/: npm run build) with their source maps — build/app.js holds the engine library
@@ -634,7 +634,7 @@ def public_config():
 # curriculum; pictures; language courses): src/connector/engine/sources.ts lists them and tools/connector_bundle.mjs bundles
 # each as its text. The data contracts and the engine library are ES modules the connector's composition root hands them.
 # (the language courses' runtime is TypeScript: src/composition/connector.ts hands it over as NoemaLang, src/composition/langcore-api.ts)
-CONNECTOR_ENGINE = ('engine/llm.js', 'engine/imglib.js')
+CONNECTOR_ENGINE = ('engine/imglib.js',)
 
 def connector_engine_files():
     """The engine files src/connector/engine/sources.ts loads (LEGACY_SOURCES, in order)."""

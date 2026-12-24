@@ -24,6 +24,31 @@ const connectorClock: ServiceClock = {
   setInterval: noTimers,
   clearInterval: () => undefined,
 };
+import { NoemaError } from '../../kernel/errors.ts';
+import { checkJson } from '../../features/ai/domain/json-check.ts';
+import { parseJsonText } from '../../features/ai/domain/json-text.ts';
+import { chatRule, fieldsRule, langLabel, replyLanguage, sameLang } from '../../features/ai/domain/reply-language.ts';
+
+/** NoemaLLM as the files read it on the server (src/features/ai): the answers' checks and the reply language; no AI keys
+    here (the learner's Claude does the AI work through the tools), so nothing is picked and json() refuses. */
+export function connectorLlm() {
+  return Object.freeze({
+    parseJSON(raw: unknown): unknown {
+      const r = parseJsonText(raw);
+      if (r.ok) return r.value;
+      throw r.error;
+    },
+    check: checkJson,
+    langLabel,
+    replyLang: (_acc?: string | null, pref?: string | null, ui?: string) => replyLanguage(pref ?? '', ui ?? 'en'),
+    chatRule,
+    fieldsRule,
+    sameLang,
+    available: () => ({ claude: false, gemini: false }),
+    pick: (): null => null,
+    json: (): Promise<never> => Promise.reject(new NoemaError('ai.no_key.any', 'Add a Claude API key or a Gemini key first.')), // i18n-ignore (the catalog's English words)
+  });
+}
 
 /** A module the files must have made (its type is the one api.ts declares for it). */
 function need(scope: LegacyScope, name: string): unknown {
@@ -64,7 +89,7 @@ export function engineFrom(
     share = shareBasics(() => clock.now(), words?.t),
     curImport = createImport(deps),
     sourcePlan = createSourcePlan(deps);
-  s = runLegacy([...sources], { ...provide, NoemaCore: Object.freeze({ ...core, content }) });
+  s = runLegacy([...sources], { NoemaLLM: connectorLlm(), ...provide, NoemaCore: Object.freeze({ ...core, content }) });
   // the services' types are the Roadmap's (src/features/roadmaps/domain/model.ts); api.ts names what the tools use of them
   return {
     content,

@@ -93,7 +93,7 @@ export interface FramePort {
 export interface FeedbackPort {
   beep(kind: 'ok' | 'bad' | 'win' | 'tap'): void;
   confetti(n?: number): void;
-  /** a big reaction of the character (rare: engine/react.js decides): goal, level, chapter, boss, bosswin, node, perfect, gym, timer, timerwin */
+  /** a big reaction of the character (rare: src/features/shell/domain/reactions.ts decides): goal, level, chapter, boss, bosswin, node, perfect, gym, timer, timerwin */
   big(kind: string): void;
   /** the small reaction to an answer */
   answered(ok: boolean, o: { readonly hard: boolean }): void;

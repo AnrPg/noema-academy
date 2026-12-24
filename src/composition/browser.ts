@@ -35,7 +35,7 @@ import { createLazyEngines, type EnginesPiece } from '../engines/lazy.ts';
 import { createRuntimeLibrary, lazyRuntimePlugins, type RuntimesPiece } from '../runtimes/library.ts';
 import { NoemaError } from '../kernel/errors.ts';
 import type { AiFactory } from '../ports/ai.ts';
-import { pieceLoader } from './pieces.ts';
+import { PACK_BUILDER_PIECE_KEY, pieceLoader } from './pieces.ts';
 import { buildBridge, type BridgeExtension, type NoemaCoreBridge } from './bridge.ts';
 import { Container, token, type Registration } from './container.ts';
 import { lazyContentChecks, type LazyContentChecks } from '../features/content/application/lazy.ts';
@@ -53,6 +53,8 @@ import { APP_SHARED, APP_SHARED_KEY } from './app-shared.ts';
 import { registerRoadmapServices, ROADMAP_CURRICULUM, ROADMAP_EVENTS, ROADMAP_SERVICES, roadmapsSurface } from './roadmaps.ts';
 import { bridgesBridge } from './bridges.ts';
 import { mtBridge } from './translation.ts';
+import { aiBridge, packBuilderNeeds, PACK_BUILDER_PIECE, publishAiGlobals, registerAi, type AiBridge } from './ai.ts';
+import type { PackBuilderPage, PackBuilderPiece } from './pack-builder-root.ts';
 import { VIEWER_PIECE, VIEWER_PIECE_KEY, viewerBridge } from './viewer-door.ts';
 import { conversationsBridge } from './conversations.ts';
 import { AUTHORING_PIECE, AUTHORING_PIECE_KEY, authoringBridge, type AuthoringSpec } from './authoring-door.ts';
@@ -89,6 +91,8 @@ export const APP_REGISTRATIONS: readonly Registration[] = [
   ...STUDY_REGISTRATIONS,
   // local-first sync (src/features/sync, docs/SYNC.md): the outbox, the settings registers, the loop and the lease
   registerSync,
+  // the learner's own AI (src/features/ai): keys, models, JSON answers, research
+  registerAi,
 ];
 /** Helpers append the names they add to window.NoemaCore here (a core name is refused). */
 export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
@@ -130,6 +134,9 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   authoringBridge,
   // the conversations with the AI (src/features/tutor: noema.conversation/v1 records in IndexedDB, the backup folder); also window.NoemaConvos
   conversationsBridge,
+  // the learner's own AI (src/features/ai, src/features/pack-builder): NoemaCore.ai.llm and .claude, also window.NoemaLLM and
+  // window.NoemaClaude for the older scripts (src/composition/ai.ts)
+  aiBridge,
   // the content checks (src/features/content): the pack, chapter, quality, translation, bridge and activity rules — the
   // generator (engine/packgen.js), the library, the activity runtimes and the author. Their code comes with the contracts'
   // validators (build/contracts.js, src/features/content/application/lazy.ts): every caller runs after
@@ -255,6 +262,24 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   c.register(STUDY_PIECE, () => pieceLoader<StudyPiece>(script, 'study', '__noemaStudyPiece'));
   // 👁 the file viewer (src/features/viewer): build/viewer.js, on build/ui.js's Lit, loaded the first time a file is opened or read
   c.register(VIEWER_PIECE, () => pieceLoader<ViewerPiece>(script, 'viewer', VIEWER_PIECE_KEY));
+  // "Create with Claude" (src/features/pack-builder): build/pack-builder.js, loaded the first time a job is made, run or listed
+  c.register(PACK_BUILDER_PIECE, r => {
+    const load = pieceLoader<{ packBuilderPiece(p: PackBuilderPage): PackBuilderPiece }>(script, 'pack-builder', PACK_BUILDER_PIECE_KEY);
+    let made: Promise<PackBuilderPiece> | null = null;
+    const g = globalThis as {
+      NoemaImgLib?: ReturnType<PackBuilderPage['imgLib']>;
+      NoemaSrcFiles?: ReturnType<PackBuilderPage['srcFiles']>;
+    };
+    return () =>
+      (made ??= load()
+        .then(m =>
+          m.packBuilderPiece({ ...packBuilderNeeds(r), fetch: fetchOf(), imgLib: () => g.NoemaImgLib, srcFiles: () => g.NoemaSrcFiles }),
+        )
+        .catch((e: unknown) => {
+          made = null; // tried again next time
+          throw e;
+        }));
+  });
   // the content contract's texts: build/authoring.js, loaded the first time a pack is generated in the browser
   c.register(AUTHORING_PIECE, () => pieceLoader<AuthoringSpec>(script, 'authoring', AUTHORING_PIECE_KEY));
   c.register(LEARNER_PIECE, () => pieceLoader<LearnerPiece>(script, 'learner', LEARNER_PIECE_KEY));
@@ -395,5 +420,6 @@ export function start(page: PageLike & object = globalThis as PageLike & object)
   // the interface language under its older name, for the older scripts (engine/lang, langcore, cloud.js …)
   const p = page as { NoemaI18n?: I18nRuntime };
   p.NoemaI18n ??= container.get(I18N_RUNTIME);
+  publishAiGlobals(page, (core as unknown as { ai: AiBridge }).ai);
   return core;
 }

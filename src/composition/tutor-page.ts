@@ -20,11 +20,6 @@ export interface PageGlobals {
     conversations?: PageConvos & { toMarkdown?: (r: unknown, o: unknown) => string; KIND_NAME?: Record<string, string> };
   };
   NoemaClaude?: { Key: { get(acc: string): string } };
-  NoemaLLM?: {
-    replyLang(acc: null, pref: string, ui: string): { code: string; auto: boolean; name: string; address: string };
-    chatRule(r: unknown, content: string): string;
-    fieldsRule(r: unknown, content: string, what: string): string;
-  };
   NoemaI18n?: {
     LOCALES?: readonly { tag: string; name: string; pseudo?: boolean }[];
     t(k: string, p?: unknown): string;

@@ -59,6 +59,8 @@ export interface ChatRequest {
   /** Ask for one JSON value as the text (JSON mode); with `jsonSchema`, matching it where the vendor can enforce it. */
   readonly json?: boolean;
   readonly jsonSchema?: { readonly [key: string]: Json };
+  /** Ground the answer in a web search (Gemini: Google Search; Claude: its web search tool); the pages come back as `sources`. */
+  readonly webSearch?: boolean;
   readonly signal?: AbortSignal;
   /** Streams the answer; without it the adapter may still stream internally (long answers never time out). */
   readonly onDelta?: (delta: StreamDelta) => void;
@@ -88,6 +90,13 @@ export interface ChatResponse {
   readonly toolCalls: readonly ToolCall[];
   readonly stop: StopReason;
   readonly usage: Usage;
+  /** The pages a web-grounded answer used (`webSearch`), when the vendor reports them. */
+  readonly sources?: readonly WebSource[];
+}
+
+export interface WebSource {
+  readonly title: string;
+  readonly url: string;
 }
 
 export interface ModelInfo {

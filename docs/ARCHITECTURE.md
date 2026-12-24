@@ -214,6 +214,11 @@ NoemaCore.bridges                       文A the bridges' lookup and service (sr
                                         NoemaShell.bridge (build/ui.js: section · tag · menuItem · panel)
 NoemaCore.viewer                        👁 the file viewer (src/features/viewer): kindOf · KINDS · youtube at once; open ·
                                         extract · jszip · loadZip run the lazy piece build/viewer.js
+NoemaCore.ai                            the learner's own AI keys (src/features/ai, src/composition/ai.ts): .llm (available ·
+                                        pick · json · research · check · parseJSON · replyLang · chatRule · fieldsRule …) and
+                                        .claude ("Create with Claude", src/features/pack-builder: Key · models · cost · create ·
+                                        run · answer · jobs …, the job code in the lazy piece build/pack-builder.js); the
+                                        older scripts reach them as window.NoemaLLM and window.NoemaClaude
 ```
 
 **The learning log.** What the learner does is an event (`noema.events/v1`,
@@ -298,6 +303,7 @@ screens: about 240 KB). Pieces of kind `lazy` stay out of it:
 | `build/author.js` | `src/composition/author.ts` | the activity author (`src/features/author`, `src/ui/screens/author`: `noema-schema-form`, `noema-author`; about 115 KB) | the first time `#/author` opens (`src/composition/shell/author-page.ts`, after the engines, the schema kernel and the content checks) |
 | `build/learner.js` | `src/composition/learner-piece.ts` | the learning loop and the learning helpers' operations (`src/composition/learner-loop.ts`: `learn.*`, `agents.*` over the log, the decision records and the packs; about 205 KB) | the first time Today or Progress asks (`NoemaCore.learner.call`, `src/composition/learner-door.ts`) |
 | `build/roadmap-services.js` | `src/composition/roadmap-services-piece.ts` | 📥 importing a map, 📚 From your sources and 👥 the owner's and the invitations' side of sharing (`src/features/roadmaps/application` `import.ts`, `source-plan.ts`, `share-owner.ts` and their domain; about 70 KB) | the first time one of them is used: an operation of `NoemaCore.roadmaps.import`, `.sourcePlan` or `.share` that returns a promise loads it, the others answer after `NoemaCore.roadmaps.ready()` (`src/composition/roadmap-services-door.ts`; the Roadmap dialogs' door awaits it) |
+| `build/pack-builder.js` | `src/composition/pack-builder.ts` | "Create with Claude" (`src/features/pack-builder`: the prompts, the job loop; the Claude code agent `src/adapters/claude/agent.ts`, the web pictures `src/adapters/browser/web-pictures.ts`, the jobs' IndexedDB store `src/adapters/browser/job-store.ts`; about 38 KB) | the first time a job is made, run or listed (`NoemaCore.ai.claude`, `src/composition/ai.ts`) |
 | `build/viewer.js` | `src/composition/viewer.ts` | 👁 the file viewer (`src/features/viewer`: the readers, the vendor libraries' loader `src/adapters/browser/viewer-libs.ts`, the screen) on `build/ui.js`'s Lit (about 38 KB) | the first time a file is opened or read (`NoemaCore.viewer.open` / `extract`) |
 
 The learning log checks every event it reads or makes, and it opens before the first screen: its contract
