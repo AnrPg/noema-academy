@@ -16,6 +16,10 @@
  *   NOEMA_RUNNER_IMAGES            per-language image references, "lang=ref,lang=ref" (local and test images); a
  *                                  workspace image is "ws-<id>=ref" (ws-workspace=noema-run-workspace:dev)
  *   NOEMA_RUNNER_MAX_WORKSPACES    terminal workspaces at once (default 20)
+ *   desktops (phase 4c):        NOEMA_RUNNER_DOCKER_DESKTOP_NETWORK (docker: the internal network of the TURN server a
+ *                               desktop joins; unset: no WebRTC, KasmVNC only), NOEMA_RUNNER_DESKTOP_WEBRTC=1 (kubernetes: the
+ *                               namespace has cloud/runner/k8s/components/turn, so a desktop labelled noema.run/net=stream is
+ *                               reachable by the TURN server)
  *   docker:     NOEMA_RUNNER_DOCKER_SOCKET (default /var/run/docker.sock), NOEMA_RUNNER_DOCKER_RUNTIME (runsc for gVisor)
  *   kubernetes: NOEMA_RUNNER_NAMESPACE (default: the pod's own), NOEMA_RUNNER_RUNTIME_CLASS (default gvisor; empty = none),
  *               NOEMA_RUNNER_KUBECONFIG (outside the cluster: k3d), NOEMA_RUNNER_K8S_SPLIT_STREAMS=1 (Kubernetes ≥ 1.32
@@ -63,6 +67,8 @@ export interface RunnerEnv {
   readonly NOEMA_RUNNER_K8S_SPLIT_STREAMS?: string;
   readonly NOEMA_RUNNER_IMAGE_PULL_SECRET?: string;
   readonly NOEMA_RUNNER_MAX_WORKSPACES?: string;
+  readonly NOEMA_RUNNER_DOCKER_DESKTOP_NETWORK?: string;
+  readonly NOEMA_RUNNER_DESKTOP_WEBRTC?: string;
   readonly KUBERNETES_SERVICE_HOST?: string;
   readonly KUBERNETES_SERVICE_PORT?: string;
 }
@@ -124,8 +130,16 @@ export function workspacesFrom(env: RunnerEnv, now: () => number): Workspaces {
   return dockerWorkspaces({
     ...(env.NOEMA_RUNNER_DOCKER_SOCKET ? { socketPath: env.NOEMA_RUNNER_DOCKER_SOCKET } : {}),
     runtime: env.NOEMA_RUNNER_DOCKER_RUNTIME ?? '',
+    ...(env.NOEMA_RUNNER_DOCKER_DESKTOP_NETWORK ? { desktopNetwork: env.NOEMA_RUNNER_DOCKER_DESKTOP_NETWORK } : {}),
     now,
   });
+}
+
+/** a desktop can be put where the TURN server reaches it (Selkies' WebRTC), phase 4c */
+export function streamNetworkFrom(env: RunnerEnv): boolean {
+  return (env.NOEMA_RUNNER_BACKEND ?? 'docker') === 'kubernetes'
+    ? env.NOEMA_RUNNER_DESKTOP_WEBRTC === '1'
+    : /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/.test(env.NOEMA_RUNNER_DOCKER_DESKTOP_NETWORK ?? '');
 }
 
 /** the sandboxes of NOEMA_RUNNER_BACKEND */
@@ -170,7 +184,7 @@ export interface RunnerService {
   readonly runner: ServerCodeRunner;
   readonly workspaces: WorkspaceManager;
   handle(req: IncomingMessage, res: ServerResponse): void;
-  /** a WebSocket upgrade (the terminal of a workspace) */
+  /** a WebSocket upgrade (the terminal of a workspace, a desktop's stream) */
   upgrade(req: IncomingMessage, socket: Duplex, head: Buffer): void;
   /** no new run is taken from now on */
   drain(): void;
@@ -224,6 +238,7 @@ export function createRunnerService(env: RunnerEnv, parts: RunnerParts = {}): Ru
         .slice(0, 20),
     newNonce: () => randomBytes(16).toString('hex'),
     max: count(env.NOEMA_RUNNER_MAX_WORKSPACES, 20, 1000),
+    streamNetwork: streamNetworkFrom(env),
     report: (what, e) => {
       log('warn', 'noema.runner.workspace_' + what, { 'error.code': e.code, message: e.message.slice(0, 200) });
     },

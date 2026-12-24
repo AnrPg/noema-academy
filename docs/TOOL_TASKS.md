@@ -454,3 +454,32 @@ cost); it needs the network and a signed-in learner.
   `NOEMA_TEST_WORKSPACE_IMAGE`), `src/composition/workspace-manager.test.ts`, `src/composition/workspace-terminal.test.ts`,
   `tests/runner_workspace.js` (Docker and gVisor for real) and `tests/terminal_tasks.js` (the screen at 320 px and on
   desktop, with a fake WebSocket).
+
+## 20. Streamed programs (`desktop@1`)
+
+A task with `"tool": "desktop@1"` is done in a program with windows (Blender, an office suite, a desktop) running on our
+server runner and streamed to the browser (docs/adr/072 "The screens"). Like `terminal@1`, its only environment is
+`workspace` (observed through our API, no credential, no cost); it needs the network and a signed-in learner.
+
+- **`workspace`**: `image` (`desktop`, the default: the runner's images of kind desktop, `DESKTOP_IMAGE_IDS` in `src/contracts/streams.ts`), `files`
+  and `cwd` as for `terminal@1`. A step's `command` is refused: there is no terminal to paste it into.
+- **The paths** a check reads: `files.path`, `files.type`, `files.size`.
+- **Two streams.** Selkies (WebRTC: the picture as video, input over the data channel) is fast and smooth, but some networks
+  block it; KasmVNC (RFB over an ordinary WebSocket, drawn by noVNC, `@novnc/novnc` 1.7.0, MPL-2.0, pinned, in its own lazy
+  piece `build/vnc.js`, loaded only when it is needed) works on strict networks and is a little slower.
+- **Auto** (the default) tries Selkies first and takes it if it is connected and shows a first picture within 8 s; otherwise
+  it takes KasmVNC and says so with the toast "Switched to a compatible stream". After a fallback the screen stays with
+  KasmVNC for that task. Settings › Advanced › Streamed programs (the setting `streamMode`) forces one kind; **Test my
+  connection** there tries each kind and says which works and what Auto will use (`src/runtimes/tool-task/stream-policy.ts`).
+- **The operations** the browser calls (`src/composition/stream-gateway.ts`): `code.open_workspace {kind: 'desktop',
+  activityId, image, files, cwd?, workspaceId?}` → `{workspaceId, streams}`; `code.stream_ticket {workspaceId, purpose}` →
+  `{path, ticket}` (a one-time ticket, in the stream's address on the API); `code.stream_ice` → `{iceServers,
+  iceTransportPolicy}` (relay: only through our TURN server); `code.close_workspace`; `code.stream_test {purpose}` → `{path,
+  ticket}` for Test my connection (a small test desktop of the learner's own).
+- **The screen** (`src/runtimes/tool-task/desktop.ts`, owner's pick 4 B): the picture fills the screen under the folded step;
+  a floating pill shows the state, the delay in ms with signal bars, and on hover the kind, Full screen and ⋮ (Reconnect,
+  Restart workspace…, Stream settings). A lost stream reconnects by itself after 3 s. On a phone the stream is view only.
+- **The check** runs the runner's probe in the learner's workspace (scope: its id), as for `terminal@1`.
+- **Tests:** `src/composition/stream-policy.test.ts` (the auto policy's timing on a manual clock, a forced kind, Test my
+  connection, the setting) and `tests/stream_frame.js` (the screen and Settings › Advanced in a browser: a refused Selkies
+  and the fallback to a tiny RFB server, Selkies over WebRTC with a peer page, 320 px view only).

@@ -99,6 +99,12 @@ The owner picked them from the mockups (question 1 A, question 2 B); they follow
   online-only (`requiresNetwork: true`).
 - Details: docs/INTERACTIVE_CODE.md "The server runner: the screens", docs/UI_MAP.md "Code workshop".
 
+**Streamed programs (owner's picks 4 B and 5 A, added 2026-12-24).** A `desktop@1` task shows the program's picture under
+the folded step, with a floating pill over it (the state, the delay in ms and signal bars, Full screen, ⋮). Auto tries
+Selkies first and falls back to KasmVNC with a toast, "Switched to a compatible stream"; on a phone the stream is view
+only. Settings › Advanced, the last item of Settings, holds the choice Auto · Selkies · KasmVNC and Test my connection.
+Details: docs/TOOL_TASKS.md §20, docs/UI_MAP.md.
+
 ## Phase 4b: terminal workspaces (added 2026-12-24)
 
 The owner picked the screen from the mockups (question 3 C, "Terminal first, the step folded"). A workspace is a small Linux
@@ -150,6 +156,70 @@ browser; a tool task (`terminal@1`, docs/TOOL_TASKS.md §19) is checked by readi
   the home itself "dubious"; the learner owns the machine, so they can write a history or a state the probe reads as theirs
   (the check is practice, not an exam); the image workflow does not build the workspace image yet; a real k3d run is not
   tested yet (the Kubernetes adapter passes the contract on the fake API server).
+
+## Phase 4c: streamed programs (added 2026-12-24)
+
+The owner chose Selkies first (WebRTC) with an automatic fallback to KasmVNC, and Settings › Advanced: Auto · Selkies ·
+KasmVNC (questions 4 B and 5 A, with a "Test my connection" button). A `desktop@1` task runs a GUI program in a workspace of
+kind `desktop` and streams its picture to the browser.
+
+- **The image** `cloud/runner/images/desktop/` (Debian trixie-slim, pinned by digest): KasmVNC 1.4.3 (GPL-2.0, the trixie
+  `.deb` of Kasm's build artefacts, pinned by sha256) is the X display `:1` itself (`Xkasmvnc`, software rendering), with
+  its WebSocket on `127.0.0.1:6901` (`/websockify`, no login, an Origin header required); openbox (every window maximised);
+  the demo program xterm (`NOEMA_DESKTOP_APP`); Selkies 2.3.1 (MPL-2.0, the PyPI wheel, pinned by sha256) on
+  `127.0.0.1:8080` in `--mode webrtc`, capturing `:1`, its signalling WebSocket at `/api/webrtc/signaling` and its media on
+  one UDP port, 59000 (its UDP mux). The main process `noema-desktop` copies the task's files like the terminal workspace,
+  starts both and writes `/tmp/noema-desktop/ready` when both answer; a streamer that dies is started again (5 times). User
+  65532 (with a passwd entry: dbus asks), a read-only root, a writable home and `/tmp`, no apt or dpkg left.
+- **Selkies is no longer GStreamer.** Selkies 2.x is one Rust executable (with pixelflux for capture and encoding, the web
+  client embedded); its default transport is a WebSocket of JPEG/H.264 frames, WebRTC is `--mode webrtc`. Its defaults
+  hand a browser Google's STUN and a public TURN server (`/api/turn`); the image gives it an RTC file of no ICE servers
+  (`{"iceServers":[]}`), so the desktop is no TURN client and holds no credentials. Its signalling, as its own web client
+  speaks it: `HELLO client <JSON {client_type: "controller", display_id: "primary", …}>` → `HELLO`, `SESSION server` →
+  `SESSION_OK <server peer>`, then `<server peer> {"sdp": {"type": "offer", …}}` and `{"ice": …}` lines; the browser answers
+  `<server peer> {"sdp": …}`. The older protocol (`HELLO <n> <base64>`) is refused ("Invalid JSON metadata").
+- **Under gVisor** (runsc, the run's seals): KasmVNC runs (RFB 3.8, security None, ServerInit 1280×800, framebuffer
+  updates), Selkies runs (X11 capture, the software H.264 encoder, an SDP offer whose candidates are the desktop's address
+  on UDP 59000). Two things were needed: a desktop keeps its loopback (Docker's `NetworkDisabled` takes it under gVisor, so
+  a desktop has `NetworkMode none` or the stream network, never `NetworkDisabled`), and `/tmp/.X11-unix` is made at start
+  (the tmpfs hides the image's). `Xkasmvnc` needs `-publicIP 127.0.0.1` (it asks a STUN server otherwise and dies without
+  network). KasmVNC also opens UDP 6901 on every address (no option turns it off); on the stream network the NetworkPolicy
+  lets only UDP 59000 in.
+- **Streams through the runner, no ingress to a pod:** `Workspaces.tunnel(id, port)` is a byte stream to a port of the
+  sandbox's loopback, an exec of `socat STDIO TCP:127.0.0.1:<port>` (Docker: a non-TTY exec with stdin; Kubernetes: channel 0
+  in, 1 out, `v5` close on 255); every adapter and the contract have it. The runner's route `GET
+  /v1/workspaces/<id>/stream/<selkies|kasmvnc>` (signed) makes the WebSocket handshake inside the tunnel (with KasmVNC's
+  Origin and the browser's sub-protocols, `binary` for KasmVNC) and answers the browser's handshake with the protocol the
+  program chose; then the bytes are joined. The API's proxy `GET /v1/workspaces/stream/<kind>?ticket=…`
+  (`src/composition/api-stream.ts`) is the terminal's: Origin, the ticket, two streams per person, the runner first (a closed
+  workspace is 410 before any 101).
+- **Tickets have a purpose**: `terminal` (as before, not written in the ticket), `selkies` or `kasmvnc`; a ticket of one
+  purpose does not open another (`workspace.ticket`, why `purpose`), checked before it is used up.
+- **Media over TURN only.** The browser's peer connection is `iceTransportPolicy: relay` with the API's TURN server; the
+  desktop answers from UDP 59000 and the TURN server relays to it. coturn 4.19.2 (BSD-3-Clause, pinned by digest),
+  `cloud/runner/k8s/components/turn/`: `use-auth-secret` with a static secret (the TURN REST scheme: user
+  `<expiry>:<label>`, password base64 HMAC-SHA1 of the user), the relay ports 49152–49407, every peer denied but the pod
+  network (`allowed-peer-ip`), no multicast, quotas; a NetworkPolicy lets desktops labelled `noema.run/net=stream` take UDP
+  59000 from the TURN server only and reach nothing but its relay ports. The API mints the credentials
+  (`src/adapters/turn/rest.ts`, `NOEMA_TURN_SECRET` of at least 32 characters, `NOEMA_TURN_URLS`), good 10 minutes, labelled
+  by a short owner key, never the person's id.
+- **Operations** (scope `code:write`): `code.open_workspace` with `kind: desktop` answers the workspace and its `streams`
+  (`selkies` first when the API has TURN and the runner a stream network, then `kasmvnc`; no ticket); `code.stream_ticket`
+  (`workspaceId`, `purpose`) the one-time ticket and the stream's path; `code.stream_ice` the ICE servers (an empty list
+  without TURN); `code.stream_test`, "Test my connection", a desktop of its own (activity `stream-connection-test`, 10
+  minutes at most, apart from the learner's one workspace) with a ticket. Events `StreamTicketIssued` and
+  `TurnCredentialsIssued` (ids only). No new error codes: `input.invalid`, `workspace.ticket`, `workspace.closed`,
+  `runner.busy`.
+- **The desktop's limits** (`WORKSPACE_IMAGES.desktop`): 2 CPUs, 2 GB, 256 processes, a home of 512 MB, `/dev/shm` 256 MB.
+  While a stream is open the workspace counts as used (input over WebRTC does not pass the runner), up to its 2 hours.
+- **Tests:** `src/composition/desktop-streams.test.ts` (open, streams, tickets of each purpose, the proxy's frames and
+  refusals, TURN credentials against RFC 2202's HMAC-SHA1 vector, Test my connection, the idle rule, the handshake inside a
+  tunnel); `tests/runner_desktop.js` on Docker with gVisor: the image, coturn on an internal network, the desktop through the
+  API, the whole RFB handshake and a framebuffer update, Selkies' signalling up to its SDP offer, the TURN credentials
+  against coturn (relayed to a desktop's range, refused with a wrong password and for 8.8.8.8), no DNS and no TCP out.
+- **Limits of this step:** the WebRTC media end to end (a browser's DTLS/SRTP through the TURN server to UDP 59000) is not
+  tested by a program yet, only its parts (the offer's candidates, the relay); one runner replica as in 4b; the image is
+  917 MB on disk (226 MB compressed), mostly KasmVNC's and Selkies' libraries; there is no `blender` image yet.
 
 ## Consequences
 

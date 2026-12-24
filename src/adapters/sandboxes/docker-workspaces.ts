@@ -11,7 +11,11 @@
  *           tcp): with a TTY the stream is raw bytes both ways; resize is POST /exec/{id}/resize
  *   exec    the same without a TTY: the multiplexed stream (8-byte frames) demultiplexed, each stream cut at maxBytes; the
  *           exit code from GET /exec/{id}/json; past timeoutMs the stream is dropped and the answer is timedOut
+ *   tunnel  an exec without a TTY of `socat STDIO TCP:127.0.0.1:<port>` (phase 4c, a desktop's streamers): what is written
+ *           goes to the exec's stdin as it is, its stdout comes back demultiplexed
  *   remove  DELETE …?force=1&v=1; list: the runner's label and the workspace kind
+ * A desktop (spec.network "stream") joins NOEMA_RUNNER_DOCKER_DESKTOP_NETWORK, an internal network of the TURN server
+ * (docker network create --internal); without that setting it has no network either.
  */
 import { request, type ClientRequest, type IncomingMessage } from 'node:http';
 import type { Socket } from 'node:net';
@@ -21,12 +25,15 @@ import { SANDBOX_LABEL } from '../../ports/sandboxes.ts';
 import {
   WORKSPACE_KIND,
   WORKSPACE_KIND_LABEL,
+  WORKSPACE_NET_LABEL,
+  type ByteStream,
   type ExecResult,
   type TerminalStream,
   type Workspaces,
   type WorkspaceSpec,
 } from '../../ports/workspaces.ts';
-import { TERMINAL_COMMAND, WORKSPACE_HOME, WORKSPACE_ID_RE, WORKSPACE_KEEPALIVE } from '../../contracts/workspaces.ts';
+import { TERMINAL_COMMAND, WORKSPACE_HOME, WORKSPACE_ID_RE, WORKSPACE_KEEPALIVE, readyCommand } from '../../contracts/workspaces.ts';
+import { tunnelCommand } from '../../contracts/desktops.ts';
 import { Demux } from './docker.ts';
 import { tarOf } from './tar.ts';
 
@@ -37,6 +44,8 @@ export interface DockerWorkspaceOptions {
   readonly now: () => number;
   /** how long create waits for the workspace to be ready (default 30 s) */
   readonly readyMs?: number;
+  /** the network a desktop with network "stream" joins (an internal network with the TURN server); empty: none */
+  readonly desktopNetwork?: string;
 }
 
 interface Answer {
@@ -149,9 +158,10 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
     tty: boolean,
     env: Readonly<Record<string, string>>,
     size?: readonly [number, number],
+    stdin = tty,
   ): AsyncResult<string> {
     const made = await step('exec', 'POST', `/containers/${WS_NAME(id)}/exec`, [201], {
-      AttachStdin: tty,
+      AttachStdin: stdin,
       AttachStdout: true,
       AttachStderr: true,
       Tty: tty,
@@ -242,11 +252,12 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
       if (!WORKSPACE_ID_RE.test(spec.id)) return err(new NoemaError('invariant.failed', `bad workspace id ${spec.id}`));
       const name = WS_NAME(spec.id);
       const mb = (n: number): number => Math.round(n) * 1024 * 1024;
+      const net = spec.network === 'stream' && o.desktopNetwork ? o.desktopNetwork : '';
       const made = await step('create', 'POST', `/containers/create?name=${name}`, [201], {
         Image: spec.image,
         User: USER,
         WorkingDir: WORKSPACE_HOME,
-        Entrypoint: WORKSPACE_KEEPALIVE,
+        Entrypoint: spec.command ?? WORKSPACE_KEEPALIVE,
         Cmd: [],
         Env: Object.entries({ HOME: WORKSPACE_HOME, TERM: 'xterm-256color', LANG: 'C.UTF-8', ...(spec.env ?? {}) }).map(
           ([k, v]) => `${k}=${v}`,
@@ -256,13 +267,17 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
           [SANDBOX_LABEL.id]: spec.id,
           [SANDBOX_LABEL.deadline]: String(spec.deadlineAt),
           [WORKSPACE_KIND_LABEL]: WORKSPACE_KIND,
+          [WORKSPACE_NET_LABEL]: net ? 'stream' : 'none',
         },
-        NetworkDisabled: true,
+        // NetworkDisabled takes the loopback too (gVisor then has no 127.0.0.1): an image's own main process (a desktop's
+        // streamers) listens there for the runner's tunnel, so it keeps NetworkMode none with its loopback
+        NetworkDisabled: !net && !spec.command,
         Tty: false,
         OpenStdin: false,
         HostConfig: {
           ...(o.runtime ? { Runtime: o.runtime } : {}),
-          NetworkMode: 'none',
+          NetworkMode: net || 'none',
+          ...(spec.shmMb ? { ShmSize: mb(spec.shmMb) } : {}),
           Memory: mb(spec.limits.memoryMb),
           MemorySwap: mb(spec.limits.memoryMb),
           NanoCpus: Math.round(spec.limits.cpus * 1e9),
@@ -293,16 +308,14 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
       const go = await step('start', 'POST', `/containers/${name}/start`, [204, 304]);
       if (!go.ok) return go;
       const startedAt = o.now();
-      // ready when the keep-alive has copied the files (it makes ~/.noema/history last)
-      const ready = await exec(
-        spec.id,
-        [
-          '/bin/sh',
-          '-c',
-          `i=0; while [ ! -e ${WORKSPACE_HOME}/.noema/history ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done; [ -e ${WORKSPACE_HOME}/.noema/history ]`,
-        ],
-        { timeoutMs: o.readyMs ?? 30_000, maxBytes: 4096 },
-      );
+      // ready when the keep-alive has copied the files (it makes ~/.noema/history last), or the image's own ready file
+      const ready = await exec(spec.id, readyCommand(spec.readyPath ?? `${WORKSPACE_HOME}/.noema/history`), {
+        timeoutMs: o.readyMs ?? 30_000,
+        maxBytes: 4096,
+      });
+      if (!ready.ok || ready.value.exitCode !== 0)
+        // a workspace that never got ready is no one's: it goes at once, not at its deadline's sweep
+        await step('remove', 'DELETE', `/containers/${name}?force=1&v=1`, [204, 404]);
       if (!ready.ok) return ready;
       if (ready.value.exitCode !== 0)
         return err(
@@ -356,6 +369,51 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
     },
 
     exec,
+
+    async tunnel(id, port) {
+      if (!Number.isInteger(port) || port < 1 || port > 65535)
+        return err(new NoemaError('invariant.failed', `bad tunnel port ${String(port)}`));
+      const e = await makeExec(id, tunnelCommand(port), false, {}, undefined, true);
+      if (!e.ok) return e;
+      let socket: Socket;
+      try {
+        socket = await startExec(e.value, false);
+      } catch (er) {
+        return err(failed('tunnel', er));
+      }
+      const data: ((b: Uint8Array) => void)[] = [];
+      const ends: (() => void)[] = [];
+      let ended = false;
+      const end = (): void => {
+        if (ended) return;
+        ended = true;
+        socket.destroy();
+        for (const l of ends) l();
+      };
+      const demux = new Demux((s, p) => {
+        if (s === 1) for (const l of data) l(new Uint8Array(p));
+      });
+      socket.on('data', (c: Buffer) => {
+        demux.push(c);
+      });
+      socket.on('end', end);
+      socket.on('close', end);
+      socket.on('error', end);
+      const t: ByteStream = {
+        write: b => {
+          if (!ended) socket.write(b);
+        },
+        onData: l => {
+          data.push(l);
+        },
+        onEnd: l => {
+          if (ended) l();
+          else ends.push(l);
+        },
+        close: end,
+      };
+      return ok(t);
+    },
 
     async remove(id) {
       const r = await step('remove', 'DELETE', `/containers/${WS_NAME(id)}?force=1&v=1`, [204, 404]);

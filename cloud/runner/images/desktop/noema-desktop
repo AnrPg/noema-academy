@@ -1,0 +1,83 @@
+#!/bin/bash
+# noema-desktop (docs/adr/072 "Phase 4c"): the main process of a GUI workspace. It copies the task's files from /in into
+# the home (as the terminal workspace's keep-alive does), then starts one X display and the two streamers on it:
+#
+#   :1     Xkasmvnc, KasmVNC's X server (software rendering), with KasmVNC's WebSocket on 127.0.0.1:6901
+#   wm     openbox; the program NOEMA_DESKTOP_APP (default xterm), started again when it exits
+#   8080   Selkies on 127.0.0.1 (signalling WebSocket /api/webrtc/signaling), capturing :1; its media on ONE UDP port,
+#          59000 (its UDP mux), the only port the TURN server may reach; it is no TURN client itself and holds no
+#          credentials: its ICE servers are none (/in/.noema/rtc.json when the runner gives one), never Selkies' public
+#          defaults (Google's STUN, a public TURN)
+#
+# When both answer on their ports it writes /tmp/noema-desktop/ready, which the runner waits for. A streamer that dies
+# is started again (at most 5 times each). NOEMA_STREAMERS (default "kasmvnc selkies") names the ones to start.
+set -u
+H=${HOME:-/home/learner}
+S=/tmp/noema-desktop
+mkdir -p "$S" "$H/.noema"
+cd "$H" || exit 1
+# the task's files, without the runner's own .noema and a ConfigMap's ..data entries
+( cd /in && find -L . -mindepth 1 -maxdepth 8 \( -name '..*' -o -path ./.noema \) -prune -o -type f -print0 |
+  while IFS= read -r -d '' f; do mkdir -p "$H/$(dirname "$f")" && cat "$f" >"$H/$f"; done ) 2>/dev/null
+: >"$H/.noema/history"
+
+W=${NOEMA_DESKTOP_WIDTH:-1280}
+HT=${NOEMA_DESKTOP_HEIGHT:-800}
+STREAMERS=${NOEMA_STREAMERS:-kasmvnc selkies}
+export DISPLAY=:1 XDG_RUNTIME_DIR=$S/run XDG_CONFIG_HOME=$H/.config XDG_CACHE_HOME=/tmp/cache
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 0700 "$XDG_RUNTIME_DIR"
+# a tmpfs /tmp hides the image's own: the X server (not root) needs its socket folder
+mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix 2>/dev/null
+
+pids=()
+stop() { kill "${pids[@]}" 2>/dev/null; exit 0; }
+trap stop TERM INT
+
+# the display: KasmVNC's X server, its WebSocket on the loopback only, no login (the runner's tunnel is the only way in)
+xserver() {
+  exec /usr/bin/Xkasmvnc :1 -geometry "${W}x${HT}" -depth 24 -interface 127.0.0.1 -websocketPort 6901 -rfbport 0 \
+    -httpd /usr/share/kasmvnc/www -sslOnly 0 -DisableBasicAuth 1 -SecurityTypes None -FrameRate 30 -nolisten tcp \
+    -ac -AlwaysShared 1 -MaxIdleTime 0 -publicIP 127.0.0.1 -log '*:stderr:30' 2>"$S/xkasmvnc.log"
+}
+selkies() {
+  local rtc=$S/rtc.json
+  if [ -s /in/.noema/rtc.json ]; then cp /in/.noema/rtc.json "$rtc"; else echo '{"iceServers":[]}' >"$rtc"; fi
+  exec /opt/selkies/bin/selkies --addr 127.0.0.1 --port 8080 --mode webrtc --enable-dual-mode false \
+    --enable-basic-auth false --rtc-config-json "$rtc" --stun-host '' --audio-enabled false --microphone-enabled false \
+    --webcam-enabled false --gamepad-enabled false --file-transfers none --printing-enabled false --command-enabled false \
+    --enable-sharing false --ui-sidebar-show-apps false --apps-catalog '' --enable-resize false \
+    --webrtc-udp-mux-port 59000 \
+    >"$S/selkies.log" 2>&1
+}
+app() {
+  while :; do
+    # shellcheck disable=SC2086 # NOEMA_DESKTOP_APP is a command line of the image's own
+    $NOEMA_DESKTOP_APP >>"$S/app.log" 2>&1
+    sleep 1
+  done
+}
+listening() { (: </dev/tcp/127.0.0.1/"$1") 2>/dev/null; }
+
+xserver & pids+=($!)
+for _ in $(seq 1 100); do [ -e /tmp/.X11-unix/X1 ] && break; sleep 0.1; done
+openbox --config-file /etc/noema/openbox-rc.xml >"$S/openbox.log" 2>&1 & pids+=($!)
+app & pids+=($!)
+spid=
+case " $STREAMERS " in *" selkies "*) selkies & spid=$! pids+=($!) ;; esac
+
+for _ in $(seq 1 300); do
+  ok=1
+  case " $STREAMERS " in *" kasmvnc "*) listening 6901 || ok=0 ;; esac
+  case " $STREAMERS " in *" selkies "*) listening 8080 || ok=0 ;; esac
+  [ $ok = 1 ] && { : >"$S/ready"; break; }
+  sleep 0.1
+done
+
+restarts=0
+while :; do
+  sleep 2 & wait $!
+  if [ -n "$spid" ] && ! kill -0 "$spid" 2>/dev/null && [ $restarts -lt 5 ]; then
+    restarts=$((restarts + 1)); selkies & spid=$! pids+=($!)
+  fi
+  kill -0 "${pids[0]}" 2>/dev/null || exit 1
+done

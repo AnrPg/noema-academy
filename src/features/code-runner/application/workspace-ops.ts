@@ -5,11 +5,21 @@
  * person's owner key (a keyed hash of their id: the runner never holds the id). The ticket of the terminal's WebSocket is
  * issued only for a workspace the runner says is the person's and open. One event each, WorkspaceOpened and WorkspaceClosed
  * (ids only: never what the learner typed); the check of a terminal task is learn.check_tool_task (terminal@1).
+ *
+ * Phase 4c (docs/adr/072 "Phase 4c: streamed programs"): code.open_workspace with a desktop image (kind desktop) answers the
+ * streams the desktop serves (selkies only when this API has a TURN server, kasmvnc always) and no terminal ticket;
+ * code.stream_ticket gives a one-time ticket for one stream (its purpose: selkies or kasmvnc); code.stream_ice the ICE
+ * servers of WebRTC with TURN credentials good 10 minutes (the TURN REST scheme: src/ports/turn.ts); code.stream_test a
+ * stream of a small test desktop of its own (Settings › Advanced › Test my connection), which leaves the learner's
+ * workspace alone and closes after 10 minutes.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
-import { ownerKey, workspaceFilesProblem, type WorkspaceState } from '../../../contracts/workspaces.ts';
+import { WORKSPACE_IMAGES, ownerKey, workspaceFilesProblem, type WorkspaceState } from '../../../contracts/workspaces.ts';
+import { DESKTOP_LIM, STREAM_TEST_ACTIVITY } from '../../../contracts/desktops.ts';
+import type { StreamKind } from '../../../contracts/streams.ts';
+import type { TurnCredentials } from '../../../ports/turn.ts';
 import type { RateLimiter } from '../../../ports/rate-limit.ts';
 import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import type { WorkspaceRunner } from '../../../ports/workspaces.ts';
@@ -25,20 +35,29 @@ export interface WorkspaceOpsDeps {
   readonly newId: () => string;
   /** the new workspaces of one person (api.ts: 10 in 10 minutes) */
   readonly openLimiter?: RateLimiter;
-  /** the tickets of one person, a reconnect included (api.ts: 30 a minute) */
+  /** the tickets of one person, a reconnect included (api.ts: 30 a minute); the ICE servers count here too */
   readonly ticketLimiter?: RateLimiter;
+  /** the TURN server's credentials (phase 4c); null: no WebRTC stream is offered */
+  readonly turn?: TurnCredentials | null;
 }
 
 /** where the terminal's WebSocket is on the API */
 export const TERMINAL_PATH = '/v1/workspaces/terminal';
+/** where a desktop's streams are on the API: STREAM_PATH/<kind>?ticket=… */
+export const STREAM_PATH = '/v1/workspaces/stream';
 
 interface OpenInput {
   readonly activityId: string;
+  /** terminal or desktop: when given, the image must be of this kind (the default image of desktop is desktop) */
+  readonly kind?: 'terminal' | 'desktop';
   readonly workspaceId?: string;
   readonly image?: string;
   readonly files?: readonly { readonly path: string; readonly text: string }[];
   readonly cwd?: string;
 }
+
+const closedWorkspace = (why: string): NoemaError =>
+  new NoemaError('workspace.closed', 'This workspace has closed and its files are gone. Start a new one.', { params: { why } });
 
 const noRunner = (): NoemaError =>
   new NoemaError('runner.unavailable', 'Workspaces run on our code server, which cannot be reached right now. Try again in a moment.', {
@@ -68,8 +87,22 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
     data,
   });
 
+  /** the streams this API can serve: selkies needs a TURN server */
+  const servable = (): readonly StreamKind[] => (d.turn ? ['selkies', 'kasmvnc'] : ['kasmvnc']);
+  const ticketFor = (owner: string, state: WorkspaceState, purpose: StreamKind) => {
+    const t = d.tickets?.issue({ owner, workspace: state.id, purpose });
+    return t
+      ? { path: `${STREAM_PATH}/${purpose}?ticket=${encodeURIComponent(t.ticket)}`, ticket: t.ticket, expiresAt: t.expiresAt }
+      : null;
+  };
+
   bus.handle('code.open_workspace', async (input: OpenInput, ctx) => {
     const person = ctx.principal.id;
+    const imageId = input.image ?? (input.kind === 'desktop' ? 'desktop' : 'workspace');
+    const image = Object.prototype.hasOwnProperty.call(WORKSPACE_IMAGES, imageId) ? WORKSPACE_IMAGES[imageId] : undefined;
+    if (image && input.kind && image.kind !== input.kind)
+      return err(new NoemaError('input.invalid', `the image ${imageId} is not a ${input.kind}'s`, { params: { path: '/image' } }));
+    const desktop = image?.kind === 'desktop';
     const files: Record<string, string> = {};
     for (const [i, f] of (input.files ?? []).entries()) {
       if (Object.hasOwn(files, f.path))
@@ -103,15 +136,15 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
       const r = await d.runner.open({
         owner,
         activity: input.activityId,
-        image: input.image ?? 'workspace',
+        image: imageId,
         ...(input.files ? { files } : {}),
         ...(input.cwd !== undefined ? { cwd: input.cwd } : {}),
+        ...(desktop ? { streams: servable() } : {}),
       });
       if (!r.ok) return r;
       state = r.value;
       reused = state.startedAt < before;
     }
-    const t = d.tickets.issue({ owner, workspace: state.id });
     const ev = event(
       person,
       'noema.code.WorkspaceOpened.v1',
@@ -119,15 +152,108 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
       ctx.correlationId,
     );
     await d.transact(person, tx => tx.outbox.append([ev]));
+    if (state.kind === 'desktop') {
+      // a desktop: its streams, each opened with a ticket of its own (code.stream_ticket)
+      const streams = (state.streams ?? ['kasmvnc']).filter(k => servable().includes(k));
+      return ok({ data: { workspace: state, workspaceId: state.id, reused, streams }, events: [ev.id] });
+    }
+    const t = d.tickets.issue({ owner, workspace: state.id });
     return ok({
       data: {
         workspace: state,
+        workspaceId: state.id,
         reused,
         ticket: t.ticket,
         path: `${TERMINAL_PATH}?ticket=${encodeURIComponent(t.ticket)}`,
         expiresAt: t.expiresAt,
       },
       events: [ev.id],
+    });
+  });
+
+  bus.handle('code.stream_ticket', async (input: { readonly workspaceId: string; readonly purpose: StreamKind }, ctx) => {
+    const person = ctx.principal.id;
+    if (!d.runner || !d.tickets) return err(noRunner());
+    const over = await limited(d.ticketLimiter, `workspace_ticket:${person}`);
+    if (over) return err(over);
+    const owner = ownerKey(person);
+    const st = await d.runner.state(input.workspaceId, owner);
+    if (!st.ok) return st;
+    const offered = (st.value.streams ?? []).filter(k => servable().includes(k));
+    if (st.value.status === 'closed') return err(closedWorkspace(st.value.end ?? 'closed'));
+    if (st.value.kind !== 'desktop' || !offered.includes(input.purpose))
+      return err(
+        new NoemaError('input.invalid', `this workspace serves no ${input.purpose} stream (${offered.join(', ') || 'none'})`, {
+          params: { path: '/purpose' },
+        }),
+      );
+    const t = ticketFor(owner, st.value, input.purpose);
+    if (!t) return err(noRunner());
+    const ev = event(person, 'noema.code.StreamTicketIssued.v1', { workspaceId: st.value.id, purpose: input.purpose }, ctx.correlationId);
+    await d.transact(person, tx => tx.outbox.append([ev]));
+    return ok({ data: { ...t, purpose: input.purpose, workspaceId: st.value.id }, events: [ev.id] });
+  });
+
+  bus.handle('code.stream_ice', async (_input: Readonly<Record<string, never>>, ctx) => {
+    const person = ctx.principal.id;
+    const over = await limited(d.ticketLimiter, `workspace_ticket:${person}`);
+    if (over) return err(over);
+    const now = d.now();
+    // no TURN server: no ICE server either (and no desktop offers selkies); the label of the credentials is no person's id
+    const ice = d.turn
+      ? d.turn.mint(`b${ownerKey(person).slice(0, 16)}`, now, DESKTOP_LIM.iceMs)
+      : { iceServers: [], iceTransportPolicy: 'all' as const, expiresAt: now };
+    const ev = event(person, 'noema.code.TurnCredentialsIssued.v1', { expiresAt: ice.expiresAt }, ctx.correlationId);
+    await d.transact(person, tx => tx.outbox.append([ev]));
+    return ok({
+      data: { iceServers: ice.iceServers, iceTransportPolicy: ice.iceTransportPolicy, expiresAt: ice.expiresAt },
+      events: [ev.id],
+    });
+  });
+
+  bus.handle('code.stream_test', async (input: { readonly purpose: StreamKind }, ctx) => {
+    const person = ctx.principal.id;
+    if (!d.runner || !d.tickets) return err(noRunner());
+    if (!servable().includes(input.purpose))
+      return err(
+        new NoemaError('input.invalid', `this server serves no ${input.purpose} stream (${servable().join(', ')})`, {
+          params: { path: '/purpose' },
+        }),
+      );
+    // a test counts as a new workspace (10 in 10 minutes) and as a ticket
+    const over =
+      (await limited(d.openLimiter, `workspace_open:${person}`)) ?? (await limited(d.ticketLimiter, `workspace_ticket:${person}`));
+    if (over) return err(over);
+    const owner = ownerKey(person);
+    const before = d.now();
+    const r = await d.runner.open({
+      owner,
+      activity: STREAM_TEST_ACTIVITY,
+      image: 'desktop',
+      streams: servable(),
+      capMs: DESKTOP_LIM.testMs,
+    });
+    if (!r.ok) return r;
+    if (!(r.value.streams ?? []).includes(input.purpose))
+      return err(new NoemaError('input.invalid', `the test desktop serves no ${input.purpose} stream`, { params: { path: '/purpose' } }));
+    const t = ticketFor(owner, r.value, input.purpose);
+    if (!t) return err(noRunner());
+    const opened = event(
+      person,
+      'noema.code.WorkspaceOpened.v1',
+      { workspaceId: r.value.id, activityId: STREAM_TEST_ACTIVITY, image: r.value.image, reused: r.value.startedAt < before },
+      ctx.correlationId,
+    );
+    const issued = event(
+      person,
+      'noema.code.StreamTicketIssued.v1',
+      { workspaceId: r.value.id, purpose: input.purpose },
+      ctx.correlationId,
+    );
+    await d.transact(person, tx => tx.outbox.append([opened, issued]));
+    return ok({
+      data: { ...t, purpose: input.purpose, workspaceId: r.value.id, streams: r.value.streams ?? [] },
+      events: [opened.id, issued.id],
     });
   });
 

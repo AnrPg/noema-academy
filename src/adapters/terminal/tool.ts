@@ -16,18 +16,26 @@ import type { Tool } from '../../ports/tool.ts';
 import type { WorkspaceRunner } from '../../ports/workspaces.ts';
 import { prepareNothing, resetNothing } from '../tool-http/prepare-nothing.ts';
 
-const DESC = TOOL_CATALOG['terminal@1'] as ToolDescriptor;
+const TERMINAL = TOOL_CATALOG['terminal@1'] as ToolDescriptor;
 
-export function terminalTool(d: { readonly runner: WorkspaceRunner | null; readonly now: () => number }): Tool {
+/** desktop@1 (docs/TOOL_TASKS.md §20): a streamed desktop workspace, observed by the same probe (its files only) */
+export function desktopTool(d: { readonly runner: WorkspaceRunner | null; readonly now: () => number }): Tool {
+  return terminalTool(d, TOOL_CATALOG['desktop@1']);
+}
+
+export function terminalTool(
+  d: { readonly runner: WorkspaceRunner | null; readonly now: () => number },
+  DESC: ToolDescriptor = TERMINAL,
+): Tool {
   return {
     describe: () => DESC,
     prepare: (spec, s) => prepareNothing(DESC, spec, s),
     async observe(s) {
       if (s.environment !== 'workspace')
-        return err(new NoemaError('plugin.unknown', `terminal@1 has no environment ${s.environment}`, { params: { tool: DESC.id } }));
+        return err(new NoemaError('plugin.unknown', `${DESC.id} has no environment ${s.environment}`, { params: { tool: DESC.id } }));
       if (!s.scope || !WORKSPACE_ID_RE.test(s.scope))
-        return err(new NoemaError('input.invalid', 'terminal@1 needs the workspace to look in (scope)', { params: { path: '/scope' } }));
-      if (!s.owner) return err(new NoemaError('tool.denied', 'terminal@1 looks only in the asker’s own workspace'));
+        return err(new NoemaError('input.invalid', `${DESC.id} needs the workspace to look in (scope)`, { params: { path: '/scope' } }));
+      if (!s.owner) return err(new NoemaError('tool.denied', `${DESC.id} looks only in the asker’s own workspace`));
       if (!d.runner)
         return err(
           new NoemaError(

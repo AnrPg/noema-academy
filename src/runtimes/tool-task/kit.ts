@@ -22,6 +22,7 @@ const TILE_CLASS: Readonly<Record<string, string>> = {
   'fabric@1': 'fab',
   'foundry@1': 'fdy',
   'terminal@1': 'term',
+  'desktop@1': 'desk',
 };
 /* i18n-ignore-end */
 

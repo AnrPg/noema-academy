@@ -14,7 +14,11 @@
  *           2 stderr, 3 the exec's status, 4 resize {"Width","Height"} — then the bytes; v5 adds 255: close a stream)
  *   exec    the same without a TTY: stdout and stderr cut at maxBytes, the exit code from the status on channel 3
  *           (Success = 0; NonZeroExitCode carries it in details.causes ExitCode)
+ *   tunnel  an exec without a TTY of `socat STDIO TCP:127.0.0.1:<port>` with stdin (phase 4c, a desktop's streamers):
+ *           what is written goes on channel 0, channel 1 comes back; no Service, no ingress to the pod
  *   remove  DELETE the Pod (grace 0) and the ConfigMap; list: the runner's label and the workspace kind
+ * A desktop with network "stream" is labelled noema.run/net=stream: the NetworkPolicy "noema-runner-desktop-stream"
+ * (cloud/runner/k8s/components/turn) lets the TURN server reach its one UDP port; every other desktop is noema.run/net=none.
  */
 import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok, OK_VOID, type AsyncResult } from '../../kernel/result.ts';
@@ -22,13 +26,16 @@ import { SANDBOX_LABEL } from '../../ports/sandboxes.ts';
 import {
   WORKSPACE_KIND,
   WORKSPACE_KIND_LABEL,
+  WORKSPACE_NET_LABEL,
+  type ByteStream,
   type ExecResult,
   type TerminalStream,
   type WorkspaceInfo,
   type Workspaces,
   type WorkspaceSpec,
 } from '../../ports/workspaces.ts';
-import { TERMINAL_COMMAND, WORKSPACE_HOME, WORKSPACE_ID_RE, WORKSPACE_KEEPALIVE } from '../../contracts/workspaces.ts';
+import { TERMINAL_COMMAND, WORKSPACE_HOME, WORKSPACE_ID_RE, WORKSPACE_KEEPALIVE, readyCommand } from '../../contracts/workspaces.ts';
+import { tunnelCommand } from '../../contracts/desktops.ts';
 import { WsConn } from '../websocket/websocket.ts';
 import type { KubeAnswer, KubeHttp, KubeUpgrade } from './kube-config.ts';
 
@@ -74,13 +81,19 @@ export function workspacePodSpec(
   const memory = `${String(Math.round(spec.limits.memoryMb))}Mi`;
   const res = { cpu, memory, 'ephemeral-storage': `${String(Math.round(spec.limits.homeMb) * 2)}Mi` };
   const size = `${String(Math.round(spec.limits.homeMb))}Mi`;
+  const shm = spec.shmMb ? `${String(Math.round(spec.shmMb))}Mi` : '';
   return {
     apiVersion: 'v1',
     kind: 'Pod',
     metadata: {
       name,
       namespace: o.namespace,
-      labels: { [SANDBOX_LABEL.partOf]: SANDBOX_LABEL.partOfValue, [SANDBOX_LABEL.id]: spec.id, [WORKSPACE_KIND_LABEL]: WORKSPACE_KIND },
+      labels: {
+        [SANDBOX_LABEL.partOf]: SANDBOX_LABEL.partOfValue,
+        [SANDBOX_LABEL.id]: spec.id,
+        [WORKSPACE_KIND_LABEL]: WORKSPACE_KIND,
+        [WORKSPACE_NET_LABEL]: spec.network === 'stream' ? 'stream' : 'none',
+      },
       annotations: { [SANDBOX_LABEL.deadline]: String(spec.deadlineAt) },
     },
     spec: {
@@ -103,7 +116,7 @@ export function workspacePodSpec(
           name: 'ws',
           image: spec.image,
           imagePullPolicy: o.pullPolicy,
-          command: [...WORKSPACE_KEEPALIVE],
+          command: [...(spec.command ?? WORKSPACE_KEEPALIVE)],
           workingDir: WORKSPACE_HOME,
           env: Object.entries({ HOME: WORKSPACE_HOME, TERM: 'xterm-256color', LANG: 'C.UTF-8', ...(spec.env ?? {}) }).map(([k, v]) => ({
             name: k,
@@ -120,6 +133,7 @@ export function workspacePodSpec(
             { name: 'in', mountPath: '/in', readOnly: true },
             { name: 'home', mountPath: WORKSPACE_HOME },
             { name: 'tmp', mountPath: '/tmp' },
+            ...(shm ? [{ name: 'shm', mountPath: '/dev/shm' }] : []),
           ],
         },
       ],
@@ -127,6 +141,7 @@ export function workspacePodSpec(
         { name: 'in', configMap: { name, defaultMode: 0o444, items: paths.map((p, i) => ({ key: `f${String(i)}`, path: p })) } },
         { name: 'home', emptyDir: { sizeLimit: size } },
         { name: 'tmp', emptyDir: { sizeLimit: size } },
+        ...(shm ? [{ name: 'shm', emptyDir: { medium: 'Memory', sizeLimit: shm } }] : []),
       ],
     },
   };
@@ -190,8 +205,8 @@ export function kubernetesWorkspaces(o: KubeWorkspaceOptions): Workspaces {
   }
 
   /** a WebSocket of pods/exec for this command */
-  async function openExec(id: string, argv: readonly string[], tty: boolean): AsyncResult<{ conn: WsConn; v5: boolean }> {
-    const q = new URLSearchParams({ container: 'ws', stdin: String(tty), stdout: 'true', stderr: String(!tty), tty: String(tty) });
+  async function openExec(id: string, argv: readonly string[], tty: boolean, stdin = tty): AsyncResult<{ conn: WsConn; v5: boolean }> {
+    const q = new URLSearchParams({ container: 'ws', stdin: String(stdin), stdout: 'true', stderr: String(!tty), tty: String(tty) });
     for (const a of argv) q.append('command', a);
     let r;
     try {
@@ -335,15 +350,10 @@ export function kubernetesWorkspaces(o: KubeWorkspaceOptions): Workspaces {
           );
         await sleep(pollMs);
       }
-      const ready = await exec(
-        spec.id,
-        [
-          '/bin/sh',
-          '-c',
-          `i=0; while [ ! -e ${WORKSPACE_HOME}/.noema/history ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done; [ -e ${WORKSPACE_HOME}/.noema/history ]`,
-        ],
-        { timeoutMs: 30_000, maxBytes: 4096 },
-      );
+      const ready = await exec(spec.id, readyCommand(spec.readyPath ?? `${WORKSPACE_HOME}/.noema/history`), {
+        timeoutMs: 30_000,
+        maxBytes: 4096,
+      });
       if (!ready.ok) return ready;
       if (ready.value.exitCode !== 0)
         return err(
@@ -404,6 +414,46 @@ export function kubernetesWorkspaces(o: KubeWorkspaceOptions): Workspaces {
     },
 
     exec,
+
+    async tunnel(id, port) {
+      if (!Number.isInteger(port) || port < 1 || port > 65535)
+        return err(new NoemaError('invariant.failed', `bad tunnel port ${String(port)}`));
+      const opened = await openExec(id, tunnelCommand(port), false, true);
+      if (!opened.ok) return opened;
+      const { conn, v5 } = opened.value;
+      const data: ((b: Uint8Array) => void)[] = [];
+      const ends: (() => void)[] = [];
+      let ended = false;
+      conn.onMessage(m => {
+        if (m.kind !== 'binary' || !m.bytes.length) return;
+        if (m.bytes[0] === 1) for (const l of data) l(new Uint8Array(m.bytes.subarray(1)));
+      });
+      conn.onClose(() => {
+        ended = true;
+        for (const l of ends) l();
+      });
+      const t: ByteStream = {
+        write: b => {
+          if (ended) return;
+          const f = Buffer.alloc(b.length + 1);
+          f[0] = 0;
+          f.set(b, 1);
+          conn.sendBinary(f);
+        },
+        onData: l => {
+          data.push(l);
+        },
+        onEnd: l => {
+          if (ended) l();
+          else ends.push(l);
+        },
+        close: () => {
+          if (v5 && !ended) conn.sendBinary(Buffer.from([255, 0]));
+          conn.close(1000);
+        },
+      };
+      return ok(t);
+    },
 
     async remove(id) {
       const body = { kind: 'DeleteOptions', apiVersion: 'v1', gracePeriodSeconds: 0, propagationPolicy: 'Background' };

@@ -14,7 +14,7 @@ import { PATTERN_LIM, compilePattern } from './tool-pattern.ts';
 export const TOOL_TASK = 'tool-task@1';
 
 /** where the learner does the task: a local emulator (LocalStack), their own real account, a free account of the vendor, or
-    a terminal workspace of our server runner (terminal@1, docs/adr/072 "Phase 4b") */
+    a workspace of our server runner (a terminal: terminal@1, docs/adr/072 "Phase 4b"; a streamed desktop: desktop@1) */
 export type ToolEnvironment = 'localstack' | 'real' | 'free-account' | 'workspace';
 export const TOOL_ENVIRONMENTS: readonly ToolEnvironment[] = ['localstack', 'real', 'free-account', 'workspace'];
 
@@ -65,6 +65,9 @@ export interface ToolDescriptor {
   /** the tool is a terminal workspace of the server runner (terminal@1): its `scope` is the learner's own workspace id, which
       the server checks is theirs (the session's `owner`), and the task's "workspace" names its image and files */
   readonly workspace?: boolean;
+  /** the workspace is a desktop whose program is streamed as a picture (desktop@1: Selkies or KasmVNC, docs/TOOL_TASKS.md
+      §20); its task's "workspace.image" is one of DESKTOP_IMAGE_IDS (src/contracts/streams.ts) */
+  readonly desktop?: boolean;
 }
 
 /** every tool a pack may name (tool-task@1 "tool"); src/composition/tools.ts registers an adapter for each, and a test
@@ -237,6 +240,22 @@ export const TOOL_CATALOG: Readonly<Record<string, ToolDescriptor>> = Object.fre
       'git.repos.untracked',
       'git.repos.clean',
     ]),
+  }),
+  // a desktop workspace (docs/TOOL_TASKS.md §20): a program with windows (Blender; later Wireshark…) on our server runner,
+  // streamed into the task as a picture; observed like terminal@1, by the runner's read-only probe of the files it saved
+  'desktop@1': Object.freeze({
+    id: 'desktop@1',
+    channel: 'C',
+    environments: Object.freeze([
+      Object.freeze({ id: 'workspace' as const, where: 'api' as const, cost: 'none' as const, credential: false }),
+    ]),
+    observes: Object.freeze(['files']),
+    prepares: Object.freeze([]),
+    apiHosts: Object.freeze([]),
+    scopePattern: '^[a-z0-9]{20}$',
+    workspace: true,
+    desktop: true,
+    paths: Object.freeze(['files.path', 'files.type', 'files.size']),
   }),
 });
 

@@ -2,7 +2,7 @@
 # Build the noema-run-<lang> images (cloud/runner/images) and run each under gVisor the way the runner does: no network,
 # read-only root filesystem, user 65532, no capabilities, the job read-only at /in, tmpfs /work and /tmp.
 #
-#   tools/runner_images_test.sh                 # all images: go rust java c-cpp ruby php bash r
+#   tools/runner_images_test.sh                 # all images: go rust java c-cpp ruby php bash r workspace
 #   tools/runner_images_test.sh go java         # some
 #   NOEMA_RUN_RUNTIME=runc tools/runner_images_test.sh    # without gVisor (a machine without runsc)
 #   NOEMA_RUN_NO_BUILD=1 tools/runner_images_test.sh      # test images that are already built
@@ -10,6 +10,9 @@
 # Cases per language: hello world, stdin echo, a compile error (phase compile; for ruby, php, bash and r, which have no
 # compile step, a syntax error: phase run, non-zero), a runtime error (exit code 7), args
 # (a JSON array, quoting and UTF-8); for go also a refused .args and a /in laid out like a Kubernetes ConfigMap volume.
+# The workspace image (a terminal workspace, not noema-run) is started as the runner starts a workspace (its keep-alive
+# entry; tmpfs /home/learner owned by 65532) and checked with docker exec: bash, git (init, commit, log), a non-root home
+# that is writable, a read-only root, no curl or wget, no network.
 # Behind a TLS-intercepting proxy (HTTPS_PROXY set and NOEMA_BUILD_CA a CA bundle, default /root/.ccr/ca-bundle.crt
 # when it exists) the builds that download packages get --network host, the proxy and the CA as a build secret.
 set -euo pipefail
@@ -18,7 +21,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CTX=$ROOT/cloud/runner/images
 TAG=${NOEMA_RUN_TAG:-dev}
 RUNTIME=${NOEMA_RUN_RUNTIME:-runsc}
-IMAGES=${*:-go rust java c-cpp ruby php bash r}
+IMAGES=${*:-go rust java c-cpp ruby php bash r workspace}
 WORKDIR=$(mktemp -d /tmp/noema-run-test.XXXXXX)
 trap 'rm -rf "$WORKDIR"' EXIT
 
@@ -27,11 +30,12 @@ ms() { echo $(($(date +%s%N) / 1000000)); }
 # ---- docker ---------------------------------------------------------------------------------------------------------
 if ! docker ps >/dev/null 2>&1; then
   echo "docker does not answer: starting dockerd"
+  # shellcheck disable=SC2024 # the log is ours to write
   (sudo -n dockerd >/tmp/dockerd.log 2>&1 &)
   for _ in $(seq 1 30); do docker ps >/dev/null 2>&1 && break; sleep 1; done
   docker ps >/dev/null 2>&1 || { echo "dockerd did not start (see /tmp/dockerd.log)"; exit 1; }
 fi
-if [ "$RUNTIME" != runc ] && ! docker info --format '{{json .Runtimes}}' | grep -q "\"$RUNTIME\""; then
+if [ "$RUNTIME" != runc ] && ! grep -q "\"$RUNTIME\"" <<<"$(docker info --format '{{json .Runtimes}}')"; then
   echo "docker has no runtime $RUNTIME (docker info: Runtimes); NOEMA_RUN_RUNTIME=runc runs without gVisor"; exit 1
 fi
 
@@ -54,6 +58,7 @@ fi
 
 # ---- the cases ------------------------------------------------------------------------------------------------------
 # src <lang> <case>: the program of a case on stdout; main file name in MAIN
+# shellcheck disable=SC2016 # the programs' own $ (Ruby, PHP, bash), not this shell's
 src() {
   case $1 in
     go)
@@ -171,7 +176,7 @@ run_case() {
   exit_code=$(printf '%s' "$last" | sed -n 's/.*"exitCode":\([0-9]*\).*/\1/p')
   cms=$(printf '%s' "$last" | sed -n 's/.*"compileMs":\([0-9]*\).*/\1/p')
   rms=$(printf '%s' "$last" | sed -n 's/.*"runMs":\([0-9]*\).*/\1/p')
-  if [ $ok = 1 ] && ! printf '%s' "$last" | grep -Eq '^NOEMA-RESULT \{"phase":"(compile|run)","exitCode":[0-9]+,"compileMs":[0-9]+,"runMs":[0-9]+\}$'; then
+  if [ $ok = 1 ] && ! grep -Eq '^NOEMA-RESULT \{"phase":"(compile|run)","exitCode":[0-9]+,"compileMs":[0-9]+,"runMs":[0-9]+\}$' <<<"$last"; then
     ok=0; why="the result line is not in the contract's form: $last"
   fi
   [ $ok = 1 ] && [ "$phase" != "$want_phase" ] && { ok=0; why="phase $phase, want $want_phase"; }
@@ -197,7 +202,43 @@ run_case() {
   fi
 }
 
+# ---- the workspace image ----------------------------------------------------------------------------------------------
+# ws_check <label> <command run by bash in the workspace> <stdout it must print>
+ws_check() {
+  local label=$1 cmd=$2 want=$3 out t0 wall
+  t0=$(ms)
+  out=$(docker exec -u 65532:65532 -w /home/learner -e HOME=/home/learner "$WS_ID" /bin/bash -c "$cmd" 2>&1) || true
+  wall=$(($(ms) - t0))
+  if [ "$out" = "$want" ]; then
+    PASS=$((PASS + 1)); ROWS+=("$(printf '%-7s %-10s PASS  wallMs=%s' workspace "$label" "$wall")")
+  else
+    FAIL=$((FAIL + 1)); ROWS+=("$(printf '%-7s %-10s FAIL  got %s' workspace "$label" "$(printf '%s' "$out" | head -c 300 | tr '\n' '|')")")
+  fi
+}
+# shellcheck disable=SC2016 # the commands run in the workspace's bash, not here
+ws_cases() {
+  local t0
+  t0=$(ms)
+  # as the runner's docker adapter starts a workspace (src/adapters/sandboxes/docker-workspaces.ts), with the image's own
+  # entry (it waits); the home is a tmpfs owned by the learner
+  WS_ID=$(docker run -d ${RUNTIME:+--runtime=$RUNTIME} --network none --read-only \
+    --tmpfs /home/learner:rw,exec,nosuid,nodev,size=64m,uid=65532,gid=65532,mode=0755 --tmpfs /tmp:rw,exec,nosuid,nodev,size=64m,mode=1777 \
+    --user 65532:65532 --cap-drop ALL --security-opt no-new-privileges --memory 512m --pids-limit 128 \
+    "noema-run-workspace:$TAG")
+  for _ in $(seq 1 50); do [ "$(docker inspect -f '{{.State.Running}}' "$WS_ID")" = true ] && break; sleep 0.1; done
+  ROWS+=("$(printf '%-7s %-10s ----  started in %s ms' workspace start $(($(ms) - t0)))")
+  ws_check bash 'echo "$BASH_VERSION" | grep -Eq "^5\." && echo ok' ok
+  ws_check user 'echo "$(id -u):$(id -g) $HOME $(stat -c %u /home/learner)"' '65532:65532 /home/learner 65532'
+  ws_check home 'echo hi >~/f && cat ~/f && { touch /etc/x 2>/dev/null && echo ROOT-WRITABLE || echo root-ro; }' "$(printf 'hi\nroot-ro')"
+  ws_check git 'mkdir -p ~/p && cd ~/p && git init -q && echo a >a && git add a && git commit -q -m first && git log --format="%s %an %ae" && git branch --show-current' \
+    "$(printf 'first Learner learner@workspace.invalid\nmain')"
+  ws_check tools 'for t in less nano tree diff gawk sed grep find; do command -v $t >/dev/null || echo "no $t"; done; echo ok' ok
+  ws_check no-net 'for t in curl wget nc apk; do command -v $t >/dev/null && echo "has $t"; done; (exec 3<>/dev/tcp/1.1.1.1/443) 2>/dev/null && echo NET || echo no-net' no-net
+  docker rm -f "$WS_ID" >/dev/null
+}
+
 for img in $IMAGES; do
+  if [ "$img" = workspace ]; then ws_cases; continue; fi
   case $img in
     c-cpp) langs="c cpp" ;;
     *) langs=$img ;;

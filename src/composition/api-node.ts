@@ -9,7 +9,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { Duplex } from 'node:stream';
 import { createApi, type ApiEnv } from './api.ts';
 import { terminalProxy } from './api-terminal.ts';
-import { runnerTerminal } from '../adapters/runner-http/workspaces-http.ts';
+import { runnerStream, runnerTerminal } from '../adapters/runner-http/workspaces-http.ts';
+import { streamProxy } from './api-stream.ts';
 import { MIN_SECRET_CHARS } from '../adapters/runner-http/signature.ts';
 import { refuseUpgrade } from '../adapters/websocket/websocket.ts';
 
@@ -93,8 +94,21 @@ export function startApi(env: ApiEnv & { readonly PORT?: string; readonly NOEMA_
       api.tracer.log('warn', event, attrs);
     },
   });
+  // the streams of desktops (docs/adr/072 "Phase 4c"): the same way, with a ticket of the stream's own kind
+  const runnerSet = !!env.NOEMA_RUNNER_URL && !!env.NOEMA_RUNNER_SECRET && env.NOEMA_RUNNER_SECRET.length >= MIN_SECRET_CHARS;
+  const streams = streamProxy({
+    tickets: api.tickets,
+    connect: runnerSet ? runnerStream({ url: env.NOEMA_RUNNER_URL ?? '', secret: env.NOEMA_RUNNER_SECRET ?? '', now: Date.now }) : null,
+    origins: (env.NOEMA_API_ORIGINS ?? '')
+      .split(',')
+      .map(x => x.trim())
+      .filter(Boolean),
+    log: (event, attrs) => {
+      api.tracer.log('warn', event, attrs);
+    },
+  });
   server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
-    if (!terminal(req, socket, head)) refuseUpgrade(socket, 404, 'no such route', 'state.not_found');
+    if (!terminal(req, socket, head) && !streams(req, socket, head)) refuseUpgrade(socket, 404, 'no such route', 'state.not_found');
   });
   // telemetry leaves at least every 10 s, however little traffic there is
   const ticker = setInterval(() => void api.tracer.flush(), 10_000);
