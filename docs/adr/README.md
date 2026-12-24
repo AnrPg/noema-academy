@@ -72,6 +72,6 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [066](066-learners-ai-and-pack-builder.md) | The learner's own AI and the pack builder behind ports (engine/llm.js, claude.js, react.js retired) | accepted |
 | [067](067-art-and-images-ported.md) | The characters' pictures and the picture finder in TypeScript (engine/art.js, engine/imglib.js retired) | accepted |
 | [068](068-cloud-files-and-packgen-in-src.md) | The account's cloud, the subject's files and the browser's pack generator in typed code | accepted |
-| [069](069-open-subject-page.md) | The open subject's page in TypeScript, reached by the older engine through one declared scope | accepted |
+| [069](069-open-subject-page.md) | The open subject's page in TypeScript, reached through the study bridge | accepted |
 | [070](070-activity-core-in-src.md) | The activity core in src: a feature with ports, the page's names kept through the bridge, its sheets at their old place | accepted |
-| [071](071-subject-engine-and-account-pages.md) | The open subject's engine names from TypeScript, and the account pages as a lazy piece | accepted |
+| [071](071-subject-engine-and-account-pages.md) | The open subject's engine in TypeScript, held by the study bridge, and the account pages as a lazy piece | accepted |

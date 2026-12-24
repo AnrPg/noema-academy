@@ -105,9 +105,10 @@ window.S = { settings: { theme: 'dark' } };
 window.Noema = { account: { id: 'acc-1' },
   kv: { get: function (k) { return k in KV ? KV[k] : null; }, set: function (k, v) { KV[k] = String(v); }, accountKey: function (n) { return 'noema1:acc-1:a:' + n; } },
   subject: { id: 'aws-course' }, subjectMeta: { id: 'aws-course', publicFrom: '${PUBLISHER}', publicId: 'aws-basics' }, pack: { version: '1.3.0' } };
-window.NoemaCore = { cloud: { token: function () { return Promise.resolve('tok-1'); } } };</script>
+</script>
 <script>${js('engine/vendor/intl-messageformat.iife.js')}</script>
 <script>${js('build/app.js')}</script>
+<script>NoemaCore.cloud.token = function () { return Promise.resolve('tok-1'); };</script>
 <script>${js('engine/i18n/en.js')}</script>
 <script>${ACTP_SRC}
 window.ACTP = ACTP;</script>
