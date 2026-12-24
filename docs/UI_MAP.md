@@ -316,6 +316,12 @@ catalogue and Training; every screen below keeps the section selected and its su
 Lesson plans open on the person's own (Mine), as the Overview's tiles count them; owners and admins can show All in the
 school, and a plan by someone else names its author (phase-3 review S3-08).
 
+The dead ends of a plan (phase-3 review S3-05, docs/adr/060): on a draft, the lesson plan's head changes its title and
+minutes in place. Its ⋮ menu offers Duplicate (a new draft titled "… (copy)", for a class you teach), Archive or
+Unarchive (a draft or a published plan), and Delete draft (only a draft never published, after a question in place that
+names what is lost). The lesson plans list has an Archived filter: archived plans are out of every other filter, the
+counts and the coverage. Once Claude's draft review is saved, it offers to archive the plan it was compared with.
+
 `tests/inst_phase3_plan.js` is the gate of the lesson-planning screens.
 
 ### Notifications (`#/inst/notify…`, docs/adr/033, 034)

@@ -1,7 +1,8 @@
 /**
  * #/inst/teaching/plans — my lesson plans (docs/adr/060, 061; phase 3 choice A "List with status"): one line per plan —
  * its title and a pill (Draft, Claude's draft, Published), below its class, minutes and when it last changed — newest
- * change first, filtered by status (All · Draft · Claude's draft · Published; ?show= keeps the filter in the address).
+ * change first, filtered by status (All · Draft · Claude's draft · Published; ?show= keeps the filter in the address);
+ * archived plans are out of every filter but their own, Archived (phase-3 review S3-05).
  * New opens a short form (title, class, minutes) that makes the draft (plan.create_lesson_plan) and opens it.
  *
  * Whose (phase-3 review S3-08): the list opens on the person's own plans (Mine), as the Teaching page's tiles count them;
@@ -14,23 +15,27 @@ import { InstLoad } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { btn, kindOf, PlanScreen, type PlanKind, formText } from './inst-plan-kit.ts';
 
-const SHOWS = ['all', 'draft', 'ai', 'published'] as const;
+const SHOWS = ['all', 'draft', 'ai', 'published', 'archived'] as const;
 type Show = (typeof SHOWS)[number];
 const WHOSE = ['mine', 'all'] as const;
 type Whose = (typeof WHOSE)[number];
 
 async function load(ctx: InstContext) {
   const tenantId = ctx.tenant.id;
-  const [plans, classes] = await Promise.all([
+  const [plans, archived, classes] = await Promise.all([
     ctx.ops.planListLessonPlans({ tenantId, limit: 200 }).then(r => r.plans),
+    ctx.ops.planListLessonPlans({ tenantId, archived: true, limit: 200 }).then(
+      r => r.plans,
+      () => [],
+    ),
     ctx.ops.classListSpaces({ tenantId }).then(
       r => r.spaces,
       () => [],
     ),
   ]);
   // the authors of the plans the person did not write (names that cannot be read stay unnamed)
-  await ctx.people.load([...new Set(plans.map(p => p.madeBy).filter(id => id !== undefined && id !== ctx.person))]).catch(() => undefined);
-  return { plans, classes, names: new Map(classes.map(c => [c.id, c.title])) };
+  await ctx.people.load([...new Set([...plans, ...archived].map(p => p.madeBy).filter(id => id !== undefined && id !== ctx.person))]).catch(() => undefined);
+  return { plans, archived, classes, names: new Map(classes.map(c => [c.id, c.title])) };
 }
 
 export class TeachPlans extends PlanScreen {
@@ -147,9 +152,11 @@ export class TeachPlans extends PlanScreen {
     const mine = d.plans.filter(p => p.madeBy === c.person);
     const others = d.plans.length - mine.length;
     const plans = this.whose === 'mine' ? mine : d.plans;
+    const archived = this.whose === 'mine' ? d.archived.filter(p => p.madeBy === c.person) : d.archived;
     const by = (k: PlanKind): number => plans.filter(p => kindOf(p) === k).length;
-    const shown = plans.filter(p => this.show === 'all' || kindOf(p) === this.show);
-    const empty = plans.length ? 'inst.plan.list.noneShown' : others ? 'inst.plan.list.noneMine' : 'inst.plan.list.empty';
+    const shown = this.show === 'archived' ? archived : plans.filter(p => this.show === 'all' || kindOf(p) === this.show);
+    const count = (s: Show): number => (s === 'all' ? plans.length : s === 'archived' ? archived.length : by(s));
+    const empty = plans.length || archived.length ? 'inst.plan.list.noneShown' : others ? 'inst.plan.list.noneMine' : 'inst.plan.list.empty';
     return html`${this.#whose(c, others)}
       <div class="lp-filter" role="group" aria-label=${this.t('inst.plan.list.filter')}>
         ${SHOWS.map(
@@ -163,7 +170,7 @@ export class TeachPlans extends PlanScreen {
                 this.show = s;
               }}
             >
-              ${this.t('inst.plan.list.show.' + s, { n: s === 'all' ? plans.length : by(s) })}
+              ${this.t('inst.plan.list.show.' + s, { n: count(s) })}
             </button>`,
         )}
       </div>
@@ -181,7 +188,7 @@ export class TeachPlans extends PlanScreen {
                   // someone else's plan names its author (S3-08)
                   p.madeBy && p.madeBy !== c.person ? this.#author(c, p.madeBy) : '',
                 ].filter(Boolean);
-                return html`<li data-kind=${kindOf(p)}>
+                return html`<li data-kind=${kindOf(p)} data-archived=${p.archivedAt ? 'true' : nothing}>
                   <a class="ia-item" href=${c.href(kindOf(p) === 'ai' ? 'teach.draft' : 'teach.plan', { planId: p.id })}
                     ><span class="lp-split"><b>${p.title}</b>${this.statusPill(p)}</span
                     ><span class="ia-muted">${line.join(' · ')}</span></a

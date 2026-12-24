@@ -143,6 +143,7 @@ export const planView = (p: LessonPlan): Record<string, unknown> => ({
   revision: p.revision,
   ...(p.publishedBy !== null ? { publishedBy: p.publishedBy } : {}),
   ...(p.publishedAt !== null ? { publishedAt: iso(p.publishedAt) } : {}),
+  ...(p.archivedAt ? { archivedAt: iso(p.archivedAt) } : {}),
 });
 
 export const outcomeView = (o: LearningOutcome): Record<string, unknown> => ({
@@ -251,6 +252,8 @@ export interface MakeHow {
   readonly pedagogy?: (i: CatalogIndex) => PlanPedagogy | NoemaError;
   /** answer the lesson plan check of the plan made */
   readonly check?: boolean;
+  /** more of the event's data (a copy names the plan it copies) */
+  readonly data?: Readonly<Record<string, unknown>>;
 }
 
 /** What the AI draft's operations (docs/adr/061, application/draft.ts) build on, so that nothing is done twice. */
@@ -385,6 +388,8 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     }
     if (p.status === 'discarded') return { error: rule('discarded', 'a discarded plan never changes') } as const;
     if (p.status !== 'draft') return { error: rule('published', 'a published plan never changes') } as const;
+    // an archived plan is put aside: unarchived first, it changes again (phase-3 review S3-05)
+    if (p.archivedAt) return { error: rule('archived', 'an archived plan does not change: unarchive it first') } as const;
     if (p.revision !== input.revision) return { error: stale(p.id, p.revision) } as const;
     const busy = await writable(tx, ctx, now, action, input.tenantId, p.id);
     if (busy) return { error: busy } as const;
@@ -765,7 +770,11 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       };
       await tx.plans.createPlan(p);
       await audited(tx, ctx, now, p.tenantId, how.action, p.id, p.aiRef !== null ? ['ai_draft'] : []);
-      const e = event(ctx, how.event, p.id, p.tenantId, { planId: p.id, ...(p.classId !== null ? { classId: p.classId } : {}) });
+      const e = event(ctx, how.event, p.id, p.tenantId, {
+        planId: p.id,
+        ...(p.classId !== null ? { classId: p.classId } : {}),
+        ...how.data,
+      });
       await tx.outbox.append([e]);
       const made = (await tx.plans.plan(p.id)) ?? p;
       const findings = how.check ? await checkOf(tx, made, { at: i, latest: latest ?? notFound('pedagogy_release') }) : [];
@@ -834,7 +843,10 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
 
   bus.handle(
     'plan.list_lesson_plans',
-    async (input: { tenantId: string; classId?: string; status?: LessonPlan['status']; cursor?: string; limit?: number }, ctx) => {
+    async (
+      input: { tenantId: string; classId?: string; status?: LessonPlan['status']; archived?: boolean; cursor?: string; limit?: number },
+      ctx,
+    ) => {
       const after = input.cursor !== undefined ? readPlanCursor(input.cursor) : undefined;
       if (after === null)
         return err(new NoemaError('input.invalid', 'not a cursor of plan.list_lesson_plans', { params: { path: '/cursor' } }));
@@ -848,6 +860,7 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
         const rows = await tx.plans.plans(input.tenantId, {
           ...(input.classId !== undefined ? { classId: input.classId } : {}),
           ...(status !== undefined ? { status } : {}),
+          ...(input.archived === true ? { archived: true } : {}),
           ...(after ? { after } : {}),
           limit: limit + 1,
         });
@@ -1108,6 +1121,123 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       await tx.outbox.append([e]);
       return ok({ data: { plan: planView(discarded), already: false }, events: [e.id] });
     });
+  });
+
+  /* ---------- archive, delete, duplicate (phase-3 review S3-05) ---------- */
+
+  /** archive (`on`) or unarchive a draft or a published plan: nothing else about it changes, its revision neither */
+  const archiving = (action: 'plan.archive_lesson_plan' | 'plan.unarchive_lesson_plan', on: boolean) => {
+    bus.handle(action, async (input: { tenantId: string; planId: string }, ctx) => {
+      const now = d.now();
+      return d.transact(ctx.principal.id, async tx => {
+        const g = await gate(tx, ctx, now, action, input.tenantId, mayPlan, input.planId);
+        if ('error' in g) return err(g.error);
+        const p = await tx.plans.plan(input.planId);
+        if (p?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
+        if (!mayEditPlan(ctx.principal.id, g.m, p, await teaches(tx, p.tenantId, p.classId))) {
+          await denied(tx, ctx, now, input.tenantId, action, p.id, 'not_allowed');
+          return err(refusal(action, 'not_allowed'));
+        }
+        if (p.status === 'discarded') return err(rule('discarded', 'a discarded plan is not archived'));
+        // already so: nothing changes, nothing is announced
+        if (!!p.archivedAt === on) return ok({ data: { plan: planView(p), already: true }, noop: true });
+        const busy = await writable(tx, ctx, now, action, input.tenantId, p.id);
+        if (busy) return err(busy);
+        if (!(await tx.plans.setArchived(p.id, on ? now : null))) return err(stale(p.id, p.revision));
+        const after = (await tx.plans.plan(p.id)) ?? { ...p, archivedAt: on ? now : null };
+        await audited(tx, ctx, now, p.tenantId, action, p.id, [p.status]);
+        const e = event(ctx, on ? 'LessonPlanArchived' : 'LessonPlanUnarchived', p.id, p.tenantId, { planId: p.id, status: p.status });
+        await tx.outbox.append([e]);
+        return ok({ data: { plan: planView(after), already: false }, events: [e.id] });
+      });
+    });
+  };
+  archiving('plan.archive_lesson_plan', true);
+  archiving('plan.unarchive_lesson_plan', false);
+
+  bus.handle('plan.delete_draft', async (input: { tenantId: string; planId: string; revision: number }, ctx) => {
+    const now = d.now();
+    return d.transact(ctx.principal.id, async tx => {
+      // deleting is a person's decision, as discarding is: an agent's or a service's call is refused
+      if (automated(ctx)) {
+        await denied(tx, ctx, now, input.tenantId, 'plan.delete_draft', input.planId, 'person_deletes');
+        return err(
+          new NoemaError('auth.forbidden', 'a person deletes a lesson plan', {
+            params: { action: 'plan.delete_draft', reason: 'person_deletes' },
+          }),
+        );
+      }
+      const g = await gate(tx, ctx, now, 'plan.delete_draft', input.tenantId, mayPlan, input.planId);
+      if ('error' in g) return err(g.error);
+      const p = await tx.plans.plan(input.planId);
+      if (p?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
+      if (!mayDiscardPlan(ctx.principal.id, g.m, p, await teaches(tx, p.tenantId, p.classId))) {
+        await denied(tx, ctx, now, input.tenantId, 'plan.delete_draft', p.id, 'not_allowed');
+        return err(refusal('plan.delete_draft', 'not_allowed'));
+      }
+      // a published plan never changes (docs/adr/060): it is archived, never deleted; a discarded one stays as a record
+      if (p.status === 'published') return err(rule('published', 'a published plan is never deleted: archive it'));
+      if (p.status === 'discarded') return err(rule('discarded', 'a discarded plan stays as a record'));
+      if (p.revision !== input.revision) return err(stale(p.id, p.revision));
+      const busy = await writable(tx, ctx, now, 'plan.delete_draft', input.tenantId, p.id);
+      if (busy) return err(busy);
+      // the store settles an AI draft's pending review item as rejected by this person (041; the memory adapter alike)
+      if (!(await tx.plans.deletePlan(p.id, now, p.revision))) return err(stale(p.id, p.revision));
+      await audited(tx, ctx, now, p.tenantId, 'plan.delete_draft', p.id, p.aiRef !== null ? ['ai_draft_rejected'] : []);
+      const e = event(ctx, 'LessonPlanDeleted', p.id, p.tenantId, { planId: p.id }, `ev_plan_deleted_${p.id}`);
+      await tx.outbox.append([e]);
+      return ok({ data: { planId: p.id, deleted: true }, events: [e.id] });
+    });
+  });
+
+  bus.handle('plan.duplicate_lesson_plan', async (input: { tenantId: string; planId: string; title: string; classId?: string }, ctx) => {
+    const now = d.now();
+    const found = await d.transact(ctx.principal.id, async tx => {
+      const g = await gate(tx, ctx, now, 'plan.duplicate_lesson_plan', input.tenantId, mayPlan, input.planId);
+      if ('error' in g) return { error: g.error } as const;
+      const p = await tx.plans.plan(input.planId);
+      if (p?.tenantId !== input.tenantId) return { error: notFound('lesson_plan', input.planId) } as const;
+      // a manager's rejection of Claude's draft is not undone by copying it (docs/adr/061)
+      if (p.aiRejected) {
+        await denied(tx, ctx, now, input.tenantId, 'plan.duplicate_lesson_plan', p.id, 'ai_draft_rejected');
+        return { error: rule('ai_draft_rejected', 'a manager rejected this AI draft: it is not copied') } as const;
+      }
+      return { plan: p } as const;
+    });
+    if ('error' in found) return err(found.error);
+    const src = found.plan;
+    const classId = input.classId ?? src.classId ?? undefined;
+    // the copy keeps the phases, outcomes and pedagogy; never the source's AI mark or review, nor its reteaching lesson
+    const r = await makePlan(
+      {
+        tenantId: input.tenantId,
+        ...(classId !== undefined ? { classId } : {}),
+        title: input.title,
+        ...(src.subject !== null ? { subject: src.subject } : {}),
+        minutes: src.minutes,
+        outcomes: src.outcomes,
+        phases: src.phases.map(ph => ({
+          title: ph.title,
+          minutes: ph.minutes,
+          ...(ph.text !== null ? { text: ph.text } : {}),
+          outcomes: ph.outcomes,
+          items: ph.items,
+        })),
+        release: src.release,
+      },
+      ctx,
+      {
+        action: 'plan.duplicate_lesson_plan',
+        event: 'LessonPlanDuplicated',
+        ai: false,
+        pedagogy: () => src.pedagogy,
+        data: { from: src.id },
+      },
+    );
+    if (!r.ok) return r;
+    // an agent's copy is its writing: marked, and waits for review as a plan it makes does (docs/adr/061)
+    const review = automated(ctx) && r.value.plan.aiRef !== null ? { oversightRef: r.value.plan.aiRef } : {};
+    return ok({ data: planView(r.value.plan), events: r.value.events, ...review });
   });
 
   /* ---------- suggestions from the class picture ---------- */

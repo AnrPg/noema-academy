@@ -83,6 +83,15 @@ structure is decided by fixed rules. Lesson plans (ADR 060) already refuse an ag
 - **No new table:** a draft is a lesson plan with its mark; the review is the oversight queue's item and the plan's
   publishing. No DecisionRecord of ADR 024 is made: those record a learning agent's choices on the learner's device;
   here the decision is the teacher's, recorded in the audit log and the queue.
+- **A copy, a deletion and the plan compared (changed 2026-12-24, phase-3 review S3-05).** A person's copy of a plan
+  (`plan.duplicate_lesson_plan`, docs/adr/060) is theirs: it never carries the source's AI mark, its review items or
+  its reteaching lesson, so a copy of Claude's draft is a new plan of the person's that they publish as their own; an
+  agent's copy is its writing, marked with the copy's own ref and queued for review (the operation is one of
+  `PLAN_REVIEW_OPERATIONS` and `inst.plan_review_operations()`). A draft a manager rejected is not copied
+  (`ai_draft_rejected`), so a rejection is not undone by a copy. Deleting an AI draft (`plan.delete_draft`) settles its
+  maker's pending review items as rejected by the person, as discarding does (`041_plan_archive.sql`). Once the review
+  of Claude's draft is saved, its screen offers in place to archive the person's plan it was compared with ("Archive
+  <title>", `plan.archive_lesson_plan`), so the two do not both stay in the lists, the Teaching tiles and the coverage.
 
 ## Consequences
 
