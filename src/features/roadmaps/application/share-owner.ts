@@ -3,12 +3,12 @@
    joins or declines. createShare (share.ts) hands them its kit — the same helpers as its own operations — so the app can
    load them with build/roadmap-services.js, off the start path (review L-2); the connector's and the node suites' services
    have them at once. Errors are thrown, with readable text (window.NoemaCurShare's API). */
-import type { CurApi, JsonObject } from '../../../ports/roadmap-world.ts';
+import type { JsonObject } from '../../../ports/roadmap-world.ts';
 import type { Roadmap, SharedFile } from '../domain/model.ts';
 import { BUCKET, TABLES as T, duplicate, isMember, type MapRecord, type StepRow } from '../domain/share.ts';
 import type { Translate, TextParams } from '../domain/texts.ts';
 import type { ErrorCode, NoemaError } from '../../../kernel/errors.ts';
-import { plainErr } from './services.ts';
+import { logged, plainErr, type RestCall } from './services.ts';
 import type { ShareCore } from './share.ts';
 import { asRec, asRoadmap, enc, one, rowsOf, sharedOf, type MemberRow, type SharedRow } from './share-rows.ts';
 import type { RoadmapWorld } from '../../../ports/roadmap-world.ts';
@@ -20,7 +20,7 @@ export interface ShareKit {
   C: () => CurriculumApi;
   W: RoadmapWorld;
   CL: () => NonNullable<ReturnType<RoadmapWorld['cloud']>>;
-  api: CurApi;
+  api: RestCall;
   rt: Translate;
   refuse: (code: ErrorCode, key: string, params?: TextParams) => NoemaError;
   errW: (e: unknown) => string;
@@ -146,9 +146,7 @@ export function shareOwnerOps(k: ShareKit) {
       }
       for (const f of Object.values(row?.meta?.files ?? {})) paths.push(...CL().partPaths(f.path, f.chunks || 0));
       for (let i = 0; i < paths.length; i += 100)
-        await CL()
-          .deleteObjects(BUCKET, paths.slice(i, i + 100))
-          .catch(quiet('roadmap.share.unpublish'));
+        logged(await CL().deleteObjects(BUCKET, paths.slice(i, i + 100)), quiet('roadmap.share.unpublish'));
       await api(`${T.cur}?id=eq.${enc(cid)}`, { method: 'DELETE' }); // i18n-ignore (REST queries)
       const c = C().get(acc, cid);
       if (c) {
@@ -198,7 +196,7 @@ export function shareOwnerOps(k: ShareKit) {
         ...(r.path ? CL().partPaths(r.path, Number(m['chunks']) || 0) : []),
         ...((m['filePaths'] as string[] | undefined) ?? []),
       ];
-      if (paths.length) await CL().deleteObjects(BUCKET, paths).catch(quiet('roadmap.share.removeStep'));
+      if (paths.length) logged(await CL().deleteObjects(BUCKET, paths), quiet('roadmap.share.removeStep'));
       await api(one(cid, nid), { method: 'DELETE' });
       await k.refresh(acc, cid);
     },
@@ -223,37 +221,9 @@ export function shareOwnerOps(k: ShareKit) {
       }
       return list;
     },
-    /** Invitations waiting for me → [{ curriculum, title, owner_name, message, meta, … }] */
-    async invites(): Promise<JsonObject[]> {
-      const em = (W.cloud()?.user()?.email ?? '').toLowerCase();
-      if (!em) return [];
-      const inv = rowsOf<MemberRow>(await api(`${T.mem}?select=*&email=eq.${enc(em)}&status=eq.pending`)); // i18n-ignore (REST queries)
-      if (!inv.length) return [];
-      const curs = rowsOf<SharedRow>(
-        await api(
-          `${T.cur}?select=id,owner,owner_name,title,description,language,meta,updated_at&id=in.(${inv.map(x => enc(x.curriculum)).join(',')})`,
-        ),
-      ); // i18n-ignore (REST queries)
-      return inv
-        .map(i => {
-          const c = curs.find(x => x.id === i.curriculum);
-          return c
-            ? {
-                ...i,
-                title: c.title,
-                owner_name: c.owner_name,
-                owner: c.owner,
-                description: c.description,
-                language: c.language,
-                meta: c.meta ?? {},
-              }
-            : null;
-        })
-        .filter((x): x is NonNullable<typeof x> => x !== null);
-    },
     /** Join (an invitation, or a public curriculum) → this person's copy of the map; their progress is their own.
       viaRoom: shared in a conversation or study group (docs/SOCIAL.md). */
-    async join(acc: string, cid: string, { viaRoom = false }: { viaRoom?: boolean } = {}): Promise<Roadmap | null> {
+    async join(acc: string, cid: string, { viaRoom = false }: { viaRoom?: boolean } = {}): Promise<Roadmap> {
       need(acc);
       const row = rowsOf<SharedRow>(await api(`${T.cur}?select=*&id=eq.${enc(cid)}`))[0]; // i18n-ignore (REST queries)
       if (!row) throw refuse('state.not_found', 'roadmap.share.gone');
@@ -311,7 +281,7 @@ export function shareOwnerOps(k: ShareKit) {
       save(acc, c);
       emit();
       await k.refresh(acc, cid).catch(quiet('roadmap.share.join'));
-      return C().get(acc, cid);
+      return C().get(acc, cid) ?? c; // the copy as refresh left it (saved just above, so always there)
     },
     async decline(cid: string): Promise<void> {
       const em = (CL().user()?.email ?? '').toLowerCase();

@@ -5,9 +5,11 @@
  * counts as the Progress page (src/composition/ui-root.ts); the treasures are src/features/shell/domain/progress.ts.
  * docs/PROFILE.md.
  */
+import type { Roadmap } from '../features/roadmaps/domain/model.ts';
 import type { MyPage, ProfileCard, ProfileHost } from '../features/community/ui/host.ts';
 import { medals } from '../features/shell/domain/progress.ts';
 import { call, obj, str, type Any } from './community-host.ts';
+import { roadmapBuilder } from './roadmaps-logic.ts';
 
 interface Win {
   readonly [name: string]: unknown;
@@ -19,7 +21,7 @@ export function oldAppProfile(win: Win): ProfileHost {
   const g = (name: string): Any | null => obj(win[name]);
   const N = (): Any | null => g('Noema');
   const core = (): Any | null => g('NoemaCore');
-  const CU = (): Any | null => g('NoemaCurriculum');
+  const CU = () => roadmapBuilder(win);
   const acc = (): string => str(obj(N()?.['account'])?.['id']) || str(obj(N()?.['kv'])?.['acc']);
   const key = (): string => `noema1:${acc()}:a:mypage`;
   const me = (): string | null => {
@@ -62,15 +64,16 @@ export function oldAppProfile(win: Win): ProfileHost {
       fcN += keys(x['fc']);
       boss += keys(x['boss']);
     }
-    const rms = call<Any[]>(CU(), 'list', a) ?? [];
-    const summary = (c: Any): Any | null => obj(call<unknown>(CU(), 'summary', a, c));
+    const C = CU();
+    const rms = C?.list(a) ?? [];
+    const summary = (c: Roadmap): { mastered: number; pct: number } | null => C?.summary(a, c) ?? null;
     const out: { -readonly [k in keyof ProfileCard]: ProfileCard[k] } = {};
     if (show.progress) {
       const lv = obj(call<unknown>(obj(obj(core()?.['study'])?.['xp']), 'level', xp));
       out.progress = { level: num(lv?.['lv']), xp, streak: sn, chapters: done };
     }
     if (show.achievements) {
-      const mastered = rms.reduce((m, c) => m + (c['status'] === 'ready' ? num(summary(c)?.['mastered']) : 0), 0);
+      const mastered = rms.reduce((m, c) => m + (c.status === 'ready' ? num(summary(c)?.mastered) : 0), 0);
       out.achievements = medals({ mastered, fcN, sn, boss, xp })
         .filter(m => m.found)
         .map(m => m.id);
@@ -88,14 +91,14 @@ export function oldAppProfile(win: Win): ProfileHost {
       const pct = (s: Any): number => num(call<unknown>(app, 'subjectPct', s));
       out.topics = [
         ...rms
-          .filter(c => keys(c['nodes']))
+          .filter(c => keys(c.nodes))
           .map(c => ({
             kind: 'roadmap' as const,
-            title: str(c['title']) || str(c['goal']),
-            pct: Math.round(num(summary(c)?.['pct']) * 100),
+            title: str(c.title) || str(c.goal),
+            pct: Math.round(num(summary(c)?.pct) * 100),
           })),
         ...subs
-          .filter(s => !isLang(s) && !(call<unknown[]>(CU(), 'stepsOf', a, s['id']) ?? []).length && pct(s) > 0)
+          .filter(s => !isLang(s) && !(C?.stepsOf(a, str(s['id'])) ?? []).length && pct(s) > 0)
           .map(s => ({
             kind: 'subject' as const,
             title: str(s['title']),

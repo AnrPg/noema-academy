@@ -22,6 +22,7 @@ import { CHARACTER_GROUPS, isCharacter, type CharacterGroup, type World } from '
 import { medals } from '../features/shell/domain/progress.ts';
 import { provideServices, type UiServices } from '../ui/core/services.ts';
 import { defineUi } from '../ui/index.ts';
+import { holdModal } from '../ui/core/modal-layers.ts';
 import type { PickerAccount, PickerData } from '../ui/screens/shell/account-picker.ts';
 import { defineShell } from '../ui/screens/shell/index.ts';
 import { defineRoadmapsUi, provideRoadmapsData } from '../features/roadmaps/ui/index.ts';
@@ -40,6 +41,7 @@ import { createHost, type Host, type HostCore, type Recent } from './shell/host.
 import { P, jsonOf, putJson, type Account } from './shell/kv.ts';
 import { phase2, settingsCopy } from './shell/learning.ts';
 import { learningProgressData, nextStepData, type LearnerUiDeps } from './shell/learner-ui.ts';
+import { roadmapBuilder } from './roadmaps-logic.ts';
 import { legacy, type AreaBoot, type NoemaAreas, type SubjectMeta } from './shell/legacy.ts';
 import { createThemes, type Themes } from './shell/themes.ts';
 import { roadmapDialogsDoor } from './roadmap-dialogs-door.ts';
@@ -312,7 +314,8 @@ export function createApp(win: Window = window): App {
   /* ---------------- "in use on another device" (NoemaCore.sync.lease, src/features/sync) ----------------
      Shown while another tab or device is being used right now. Nothing is saved here meanwhile, so the two can never undo
      each other's progress; "Use here" pauses the other one and brings in what it did. */
-  let inUse: HTMLElement | null = null;
+  let inUse: HTMLElement | null = null,
+    releaseInUse: (() => void) | null = null;
   function showInUse(holder: { sameDevice?: boolean; os?: string; br?: string } | null, unsynced: boolean): void {
     const where = holder?.sameDevice
       ? N.tr('inuse.otherTab')
@@ -336,12 +339,8 @@ export function createApp(win: Window = window): App {
     };
     if (!inUse) {
       inUse = h('div', { class: 'noema-overlay noema-inuse-ov', role: 'dialog', 'aria-modal': 'true' });
-      for (const x of [...document.body.children] as HTMLElement[])
-        if (!x.inert) {
-          x.inert = true; // keys and taps can't reach the app underneath
-          x.dataset['inuseInert'] = '1';
-        }
       document.body.append(inUse);
+      releaseInUse = holdModal(inUse, { everything: true }); // keys and taps can't reach the app underneath (an open dialog included)
     }
     inUse.replaceChildren(cover);
   }
@@ -349,10 +348,8 @@ export function createApp(win: Window = window): App {
     if (!inUse) return;
     const o = inUse;
     inUse = null;
-    document.querySelectorAll<HTMLElement>('[data-inuse-inert]').forEach(x => {
-      x.inert = false;
-      delete x.dataset['inuseInert'];
-    });
+    releaseInUse?.();
+    releaseInUse = null;
     o.classList.add('out');
     setTimeout(() => {
       o.remove();
@@ -447,7 +444,7 @@ export function createApp(win: Window = window): App {
       async model(): Promise<TodayModel> {
         const subs = await subjects();
         const byId = Object.fromEntries(subs.map(s => [s.id, s]));
-        const CU = W().NoemaCurriculum;
+        const CU = roadmapBuilder(W());
         const a = acc();
         let rec: Recent[] = shell.recent().filter(r => byId[r.subj] && fits(byId[r.subj] as SubjectMeta));
         const open = N.subject;
@@ -469,7 +466,7 @@ export function createApp(win: Window = window): App {
             chapter: r0.chNum ? { n: r0.chNum, of: r0.chOf ?? 0 } : null,
             section: r0.secNum ? { n: r0.secNum, of: r0.secOf ?? 0 } : null,
             start: !r0.sid,
-            step: rm && r0.node ? rm.nodes?.[r0.node]?.title || r0.node : null,
+            step: rm && r0.node ? rm.nodes[r0.node]?.title || r0.node : null,
             open: () => {
               shell.open(r0.subj, r0.sid ? '#/s/' + r0.sid : '#/subject');
             },
@@ -482,7 +479,7 @@ export function createApp(win: Window = window): App {
             curs = all.filter(c => !hid.includes('map:' + c.id));
           const c = curs[0];
           if (c) {
-            const nx = CU.nextUp?.(a, c)[0];
+            const nx = CU.nextUp(a, c)[0];
             firstMap = {
               hideId: 'map:' + c.id,
               icon: 'map',
@@ -626,7 +623,7 @@ export function createApp(win: Window = window): App {
       cw = jsonOf<{ week?: string; base?: number } | null>(core.storage.kv, ck, null);
     const base = cw?.week === wk ? (cw.base ?? done) : done;
     if (cw?.week !== wk) putJson(core.storage.kv, ck, { week: wk, base: done });
-    const CU = W().NoemaCurriculum;
+    const CU = roadmapBuilder(W());
     const mastered = (CU?.list(acc()) ?? []).reduce((n, c) => n + (c.status === 'ready' ? (CU?.summary(acc(), c).mastered ?? 0) : 0), 0);
     const med = medals({ mastered, fcN, sn, boss, xp: st.xp });
     // a new treasure: a celebration

@@ -31,3 +31,19 @@ test('the import and From your sources facades: async loads, now needs ready()',
   assert.equal(typeof T.sourcePlan.COURSE_MAX, 'number');
   assert.ok(Object.isFrozen(T.import) && Object.isFrozen(T.sourcePlan));
 });
+
+test('a failed load of the piece is said, and the next call tries again (review L2-6)', async () => {
+  let loads = 0;
+  const piece: RoadmapServicesPiece = { createImport, createSourcePlan, shareOwnerOps };
+  const T = lazyRoadmapTools(() => (++loads === 1 ? Promise.reject(new Error('offline')) : Promise.resolve(piece)), deps);
+  await assert.rejects(T.ready(), /offline/);
+  assert.throws(
+    () => T.import.parse('A'),
+    (e: unknown) => (e as { code?: string }).code === 'dependency.unavailable',
+  );
+  await T.ready();
+  assert.equal(loads, 2, 'loaded again');
+  assert.deepEqual(T.import.parse('- A\n- B'), createImport(deps).parse('- A\n- B'), 'and answers at once');
+  await T.ready();
+  assert.equal(loads, 2, 'and kept');
+});

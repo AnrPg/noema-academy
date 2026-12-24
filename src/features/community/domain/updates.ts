@@ -39,6 +39,27 @@ export interface SubjectUpdate {
   readonly [key: string]: unknown;
 }
 
+/** A stored card read as a PublicCard: the fields of the right type, the others left out (null: no card, or no id). */
+export function publicCardOf(m: Readonly<Record<string, unknown>> | null): PublicCard | null {
+  if (!m || typeof m['id'] !== 'string') return null;
+  const str = (k: string): { [key: string]: string } => (typeof m[k] === 'string' ? { [k]: m[k] } : {});
+  const orNull = (k: string): { [key: string]: string | null } => {
+    const v = m[k];
+    return typeof v === 'string' || v === null ? { [k]: v } : {};
+  };
+  const card: PublicCard = {
+    id: m['id'],
+    ...str('title'),
+    ...str('publicFrom'),
+    ...str('publicOwner'),
+    ...str('publicId'),
+    ...str('publicSkip'),
+    ...orNull('version'),
+    ...orNull('publicAt'),
+  };
+  return card;
+}
+
 /** The cards of subjects taken from Explore, by the ids their rows have. */
 export const publicCards = (cards: readonly (PublicCard | null)[]): PublicCard[] =>
   cards.filter((m): m is PublicCard => !!m?.id && !!m.publicFrom);

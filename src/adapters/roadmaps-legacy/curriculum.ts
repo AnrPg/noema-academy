@@ -11,6 +11,7 @@
  */
 import { NoemaError, type Severity } from '../../kernel/errors.ts';
 import { accountRecordKey } from '../../ports/storage.ts';
+import { asText } from '../../kernel/text.ts';
 
 type Fn = (...a: never[]) => unknown;
 type Rec = Record<string, unknown>;
@@ -23,13 +24,6 @@ export interface SubjectMeta {
   version?: string | null;
   [k: string]: unknown;
 }
-/** A value as text, as the older code read it: '' for null or undefined, JSON for an object (as the domain's asText). */
-const asText = (x: unknown): string => {
-  if (typeof x === 'string') return x;
-  if (x == null) return '';
-  if (typeof x === 'number' || typeof x === 'boolean' || typeof x === 'bigint') return x.toString();
-  return typeof x === 'object' ? JSON.stringify(x) : ''; // a function or a symbol: no text
-};
 /** What the AI used (NoemaLLM's counts). */
 interface Usage {
   input?: number;
@@ -326,7 +320,11 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals, o: { share?
       subjectsFor: async (acc: string | null): Promise<SubjectMeta[]> => ((await page().Noema?.subjectsFor?.(acc)) ?? []).map(subjectMeta),
       deleteSubject: (o: object): Promise<unknown> => noema().deleteSubject?.(o) ?? Promise.resolve(null),
       unlinkFromStep: (acc: string | null, id: string, step?: { roadmap: string; node: string | null }): void => {
-        if (acc) page().Noema?.unlinkFromStep?.(acc, id, step);
+        if (!acc) return;
+        const N = page().Noema;
+        // without build/ui.js's library (a node suite, a page whose ui.js failed) the card keeps naming the step: said (L2-11)
+        if (N?.unlinkFromStep) N.unlinkFromStep(acc, id, step);
+        else report('roadmaps.unlink', missing('Noema.unlinkFromStep'), 'warning');
       },
       notice: (text: string): void => {
         const N = page().Noema;

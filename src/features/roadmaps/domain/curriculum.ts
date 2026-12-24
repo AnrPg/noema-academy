@@ -10,6 +10,10 @@ import { PART } from './model.ts';
 import { planLocked } from './work.ts';
 import { err, ok, type Result } from '../../../kernel/result.ts';
 import { NoemaError } from '../../../kernel/errors.ts';
+import type { BuildingRoadmap } from './building.ts';
+
+/* the record as the builder holds it: building.ts (small, so the screens' bundle can fill it without the builder) */
+export { asBuilding, type BuildingRoadmap, type Usage } from './building.ts';
 
 export const CURRICULUM_FORMAT = 'noema.curriculum/v1';
 
@@ -29,28 +33,6 @@ export interface NewRoadmap {
   model?: string;
   prefetch?: number;
   nodeBudget?: number;
-}
-
-export interface Usage {
-  input: number;
-  output: number;
-  cacheRead: number;
-  cacheWrite: number;
-}
-
-/** A Roadmap as the builder holds it: the record with the fields the four agents fill. */
-export interface BuildingRoadmap extends Roadmap {
-  goal: string;
-  title: string;
-  stage: string;
-  status: string;
-  log?: { t: number; m: string; via?: string }[];
-  usage?: Usage;
-  goalId: string | null;
-  synthesisId?: string | null;
-  bottlenecks?: { node: string; why: string }[];
-  coveragePlan?: string[];
-  audit?: unknown[];
 }
 
 /** A new, empty Roadmap (stage 'dag': the first agent runs next). id: 'c' + uid. */

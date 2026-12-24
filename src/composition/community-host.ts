@@ -1,7 +1,7 @@
 /**
  * The community screens' host (src/features/community/ui/host.ts) over the app of today: the older scripts' globals
- * (window.Noema of engine/loader.js, NoemaShell, NoemaCloud, NoemaCurriculum, NoemaConvos, NoemaThemes, NoemaShell.mt …),
- * read when a screen asks, never at load. This is the one file of the community area that knows those names; the
+ * (window.Noema of engine/loader.js, NoemaShell, NoemaCloud, NoemaConvos, NoemaThemes, NoemaShell.mt …) and the Roadmap logic
+ * (NoemaCore.roadmaps, by its own types: roadmaps-logic.ts), read when a screen asks, never at load. This is the one file of the community area that knows those names; the
  * phase-3 shell gives the screens a host over its own services instead.
  */
 import { isCloudAccount } from '../ports/auth.ts';
@@ -9,7 +9,6 @@ import type {
   CommunityHost,
   HostAccount,
   HostPack,
-  HostRoadmap,
   HostSearchSource,
   HostSession,
   HostSubject,
@@ -19,6 +18,8 @@ import type {
   ShareHost,
 } from '../features/community/ui/host.ts';
 import type { MessageParams } from '../ports/i18n.ts';
+import { publicView } from './roadmaps-ui-views.ts';
+import { roadmapBuilder, roadmapShare, type RoadmapBuilder, type RoadmapShare } from './roadmaps-logic.ts';
 
 /* The globals as these calls use them (loosely typed: they are plain scripts). */
 type Fn = (...a: never[]) => unknown;
@@ -62,7 +63,12 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
   const g = (name: string): Any | null => obj(win[name]);
   const N = (): Any | null => g('Noema');
   const S = (): Any | null => g('NoemaShell');
-  const CU = (): Any | null => g('NoemaCurriculum');
+  const CU = (): RoadmapBuilder | undefined => roadmapBuilder(win);
+  const SH = (): RoadmapShare => {
+    const v = roadmapShare(win);
+    if (!v) throw new Error('NoemaCore.roadmaps.share is not available here');
+    return v;
+  };
   const acc = (): string | null => str(obj(N()?.['account'])?.['id']) || str(obj(N()?.['kv'])?.['acc']) || null;
   const world = (): 'know' | 'lang' | 'both' => {
     const w = call<string>(obj(g('NoemaThemes')), 'world');
@@ -105,12 +111,12 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
             return { kind: 'pack', data: p, meta: s };
           },
         });
-      for (const c of call<Any[]>(CU(), 'list', a) ?? [])
+      for (const c of CU()?.list(a) ?? [])
         out.push({
-          key: 'cur:' + str(c['id']),
-          label: str(c['title']) || str(c['goal']) || str(c['id']),
-          sig: str(c['updated']),
-          input: () => Promise.resolve({ kind: 'curriculum', data: call<unknown>(CU(), 'get', a, c['id']) ?? c }),
+          key: 'cur:' + c.id,
+          label: str(c.title) || str(c.goal) || c.id,
+          sig: str(c.updated),
+          input: () => Promise.resolve({ kind: 'curriculum', data: CU()?.get(a, c.id) ?? c }),
         });
     }
     if (w !== 'know' && fn(n, 'langCourses')) {
@@ -229,13 +235,13 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
       if (!S()?.['engine']) return null;
       return str(obj(N()?.['subject'])?.['id']) || null;
     },
-    roadmaps: () => call<HostRoadmap[]>(CU(), 'list', acc()) ?? [],
-    roadmap: id => call<HostRoadmap | null>(CU(), 'get', acc(), id) ?? null,
+    roadmaps: () => CU()?.list(acc()) ?? [],
+    roadmap: id => CU()?.get(acc(), id) ?? null,
     publishRoadmap: async (id, o) => {
-      await need<Promise<unknown>>(g('NoemaCurShare'), 'publish', acc(), id, { isPublic: o.isPublic });
+      await SH().publish(acc() ?? '', id, { isPublic: o.isPublic });
     },
     joinRoadmap: async (id, o) => {
-      await need<Promise<unknown>>(g('NoemaCurShare'), 'join', acc(), id, { viaRoom: o.viaRoom });
+      await SH().join(acc() ?? '', id, { viaRoom: o.viaRoom });
     },
     fromSources: files => {
       call(N(), 'fromSources', acc(), { files: [...files] });
@@ -258,9 +264,9 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
     // the learning log's fold (null: no progress, or another account)
     subjectStatus: id => obj(call<unknown>(obj(g('NoemaCore'))?.['learning'], 'progressOf', acc(), id)) ?? null,
     roadmapPacks: id => {
-      const c = obj(call<unknown>(CU(), 'get', acc(), id));
-      return Object.values(obj(c?.['nodes']) ?? {})
-        .map(n => str(obj(obj(n)?.['pack'])?.['id']))
+      const c = CU()?.get(acc(), id);
+      return Object.values(c?.nodes ?? {})
+        .map(n => n.pack?.id ?? '')
         .filter(Boolean);
     },
     openConversation: id => {
@@ -280,20 +286,24 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
     publicRoadmaps: async () => {
       const a = acc() ?? '',
         me = str(obj(obj(call<unknown>(g('NoemaCloud'), 'session'))?.['user'])?.['id']);
-      const rows = ((await call<Promise<Any[] | null>>(g('NoemaCurShare'), 'explore')) ?? []).map(obj).filter(x => x !== null);
-      return rows.map((x): PublicItem => {
-        const have = obj(call<unknown>(CU(), 'get', a, x['id'])),
-          meta = obj(x['meta']),
-          counts = obj(meta?.['counts']);
-        const domain = call<string>(CU(), 'domainOf', { title: x['title'], description: x['description'], domain: meta?.['domain'] });
-        return {
-          ...(x as unknown as PublicItem),
-          ...(domain ? { domain } : {}),
-          steps: Number(counts?.['steps']) || 0,
-          prepared: Number(x['prepared']) || 0,
-          have: !!have,
-          own: (!!have && obj(have['shared'])?.['role'] !== 'member') || (!!me && me === str(x['owner'])),
-        };
+      const C = CU();
+      return (await SH().explore()).flatMap((x): PublicItem[] => {
+        const v = publicView(x);
+        if (!v) return []; // a row without its id cannot be opened
+        const have = C?.get(a, v.id),
+          { language, ...meta } = x.meta ?? {};
+        const domain = C?.domainOf({ title: x.title, description: x.description, domain: meta['domain'] });
+        return [
+          {
+            ...v,
+            ...(x.published_at ? { published_at: x.published_at } : {}),
+            ...(x.version === undefined ? {} : { version: x.version }),
+            ...(x.meta ? { meta: { ...meta, ...(typeof language === 'string' ? { language } : {}) } } : {}),
+            ...(domain ? { domain } : {}),
+            have: !!have,
+            own: (!!have && have.shared?.role !== 'member') || (!!me && me === x.owner),
+          },
+        ];
       });
     },
     // open it: its map when it is on this device already, otherwise join it first (that needs a cloud account)
@@ -302,20 +312,19 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
         open = (): void => {
           host.go('#/map/' + encodeURIComponent(item.id));
         };
-      if (call<unknown>(CU(), 'get', a, item.id)) {
+      if (CU()?.get(a, item.id)) {
         open();
         return;
       }
       if (!isCloudAccount(a, obj(obj(call<unknown>(g('NoemaCloud'), 'session'))?.['user'])))
         throw new Error(host.word('sh.joinNeedsCloud'));
-      const c = obj(await need<Promise<unknown>>(g('NoemaCurShare'), 'join', a, item.id));
-      const title = str(c?.['title']) || str(c?.['goal']);
+      const c = await SH().join(a, item.id);
+      const title = str(c.title) || str(c.goal);
       call(N(), 'toast', host.word('sh.joinedRm', { title }), 4000);
       open();
     },
     domains: () => {
-      const d = CU()?.['DOMAINS'];
-      return Array.isArray(d) ? d.map(str) : [];
+      return [...(CU()?.DOMAINS ?? [])];
     },
     langTag: item => {
       const t = call<unknown>(N(), 'langTag', item);

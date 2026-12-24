@@ -10,6 +10,15 @@ export function textOf(x: unknown): string {
   return String(x);
 }
 
+/** A value as text, as the older code read it: '' for null or undefined, JSON for an object (the Roadmaps' records and the
+    older scripts' answers). */
+export const asText = (x: unknown): string => {
+  if (typeof x === 'string') return x;
+  if (x == null) return '';
+  if (typeof x === 'number' || typeof x === 'boolean' || typeof x === 'bigint') return x.toString();
+  return typeof x === 'object' ? JSON.stringify(x) : ''; // a function or a symbol: no text
+};
+
 /** Lower-case latin letters and digits joined by "-", at most 30 (accents dropped; may be empty): ids of profiles and packs. */
 export const slugify = (s: string): string =>
   s

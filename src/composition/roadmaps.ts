@@ -134,11 +134,7 @@ export function legacyCurriculum(
 }
 
 /** The app's surface: the domain, the services over the learning log and the Roadmap builder. */
-export function roadmapsSurface(
-  log: RoadmapEventLog,
-  curriculum: CurriculumApi,
-  services: AppRoadmapServices,
-): Readonly<Record<string, unknown>> {
+export function roadmapsSurface(log: RoadmapEventLog, curriculum: CurriculumApi, services: AppRoadmapServices) {
   const levels = createLevelService(log);
   return Object.freeze({
     ...domain,
@@ -157,3 +153,6 @@ export function roadmapsSurface(
     ready: services.ready,
   });
 }
+
+/** NoemaCore.roadmaps as the app publishes it: the type the typed areas read it by (src/composition/roadmaps-logic.ts). */
+export type RoadmapsSurface = ReturnType<typeof roadmapsSurface>;

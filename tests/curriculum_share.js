@@ -122,7 +122,7 @@ const closeAll = p => p.evaluate(() => document.querySelectorAll('.noema-overlay
   await B.p.click('.cm-node[data-id="atoms"]'); await wait(300);
   await B.p.click('.cm-panel noema-button:has-text("Study this step")');
   ok(await until(() => B.p.evaluate(() => !!document.querySelector('.subjhead.station .subjkicker')), 8000), '…and it opens as his subject, with the curriculum banner');
-  ok(!!S.kv[bob]['a:packmeta:' + atomsId] && !!S.files[`${bob}/packs/${atomsId}.json`], 'it is his own copy now (his cloud), under the same subject id as Anna’s');
+  ok(await until(() => !!S.kv[bob]['a:packmeta:' + atomsId] && !!S.files[`${bob}/packs/${atomsId}.json`], 8000), 'it is his own copy now (his cloud), under the same subject id as Anna’s');
   await B.p.evaluate(({ cid }) => NoemaCurriculum.setMastered(Noema.account.id, NoemaCurriculum.get(Noema.account.id, cid), 'atoms', 'test', { score: 0.9 }), { cid });
   await wait(4000);
   ok(!!S.kv[bob]['a:curprog:' + cid] && !S.kv[anna]['a:curprog:' + cid], 'his progress is his own (his account) — Anna’s is untouched');
