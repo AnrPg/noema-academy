@@ -113,16 +113,22 @@ export function speechService(d: SpeechDeps): SpeechService {
     const now = port.voices();
     if (now.length || !port.capabilities().synth) return Promise.resolve(now);
     return new Promise(resolve => {
-      let over = false;
+      // declared before the listener is added: a port may call it at once (P1-R1-14)
+      const st: { over: boolean; off: (() => void) | null; timer: ReturnType<typeof d.clock.setTimeout> | null } = {
+        over: false,
+        off: null,
+        timer: null,
+      };
       const end = (): void => {
-        if (over) return;
-        over = true;
-        off();
-        d.clock.clearTimeout(timer);
+        if (st.over) return;
+        st.over = true;
+        st.off?.();
+        if (st.timer !== null) d.clock.clearTimeout(st.timer);
         resolve(port.voices());
       };
-      const off = port.onVoicesChanged(end);
-      const timer = d.clock.setTimeout(end, ms);
+      st.off = port.onVoicesChanged(end);
+      if (st.over) st.off();
+      else st.timer = d.clock.setTimeout(end, ms);
     });
   }
 

@@ -13,5 +13,6 @@ export * from './notifier.ts';
 export type * from './lifecycle.ts';
 export type * from './viewer.ts';
 export type * from './attachments.ts';
+export type * from './device-secrets.ts';
 export type * from './settings.ts';
 export type * from './records.ts';

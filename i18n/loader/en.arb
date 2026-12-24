@@ -2708,6 +2708,10 @@
       }
     }
   },
+  "loader.languages.unavailable": "Your language courses' progress could not be read from this device's learning log. This device shows the copy saved on it and keeps saving there; the next start tries again.",
+  "@loader.languages.unavailable": {
+    "description": "Error notice at start when the language courses' progress could not be opened on the learning log (ADR 053): the device then reads and writes the copy of the progress it keeps itself (nothing is lost), and the next start of the app tries again."
+  },
   "loader.pwa.updateReady": "A new version is ready.",
   "@loader.pwa.updateReady": {
     "description": "A note at the bottom of the screen when the website has a newer version than this open tab (the offline copy was updated). Short."

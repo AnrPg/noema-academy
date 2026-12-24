@@ -136,6 +136,20 @@ test('signed out: no Authorization; a 401 without a problem body is auth.not_sig
   assert.equal(seen[0]?.headers.get('authorization'), null);
 });
 
+test('a command with headers of its own (the tool key): sent on every try, never on a query', async () => {
+  const { t, seen } = setup([() => new Response(null, { status: 503 }), () => envelope({ ok: true })]);
+  assert.deepEqual(await t.callWith('assign.publish', { a: 1 }, { headers: { 'noema-tool-credential': 'abc' } }), { ok: true });
+  assert.deepEqual(
+    seen.map(r => r.headers.get('noema-tool-credential')),
+    ['abc', 'abc'],
+  );
+  assert.equal(seen[1]?.headers.get('accept'), 'application/json, application/problem+json', 'its own headers cannot replace ours');
+  await assert.rejects(
+    t.callWith('report.get_x', {}, { headers: { x: '1' } }),
+    (e: unknown) => e instanceof NoemaError && e.code === 'input.constraint',
+  );
+});
+
 test('S3-22: the copies are kept per person, so a refreshed token still sends the ETag', async () => {
   let tok = 'tok1';
   const { t, seen } = setup([() => envelope({ n: 1 }), () => new Response(null, { status: 304 })], {

@@ -199,6 +199,59 @@ task for another tool is refused. Otherwise (an unpublished or local pack, no `N
 `pack: unreadable`) it grades the device's list, answering `assertionsFrom: "device"`. Both go through the same validation.
 Institution packs given through assignments are not read yet (they do not live in the public bucket).
 
+### The screens: the owner's picks 1 C, 2 C, 3 B, 4 A (added 2026-12-24)
+
+The owner chose among the mockups of the tool-task screens (`mockups/tool-tasks/index.html`):
+
+1. **C · Full-screen task mode with a step rail.** The card in the lesson shows the tool, the title, the number of steps, the
+   chosen place and the last result, with "Start task". The task then takes the whole screen (a modal dialog: focus kept inside,
+   Esc and "Back to the lesson" return to the card): a rail of the steps (left from 700 px, across the top on phones, the
+   check as its last stop) and one step at a time. A hint lowers the score ×0.85; the button's tooltip says how many are left and
+   the score's tooltip shows the sum. The ⋮ menu changes the place, opens Linked tools and starts over.
+2. **C · Linking both inline and in Settings.** The first time a task needs the learner's own account it shows a two-step
+   helper inside the task (1 get the key, with the vendor's steps; 2 paste and test). The key is kept only when a test call
+   succeeds. Afterwards **Settings › Data and sync › Linked tools** (`#/me/tools`, `#/me/tools/<tool>`) lists AWS, Databricks,
+   Fabric and Foundry with the masked key, host, scope, tenant, expiry when the token says it, last use and the tasks that used
+   it; each can be tested again, replaced or unlinked (asked first). The row sits in Data and sync because Settings has no
+   accounts section; no other control moved. It shows when tool-task@1 is switched on; the page answers its address always.
+3. **B · LocalStack or my AWS, chosen once per course.** The first AWS task of a course asks where its AWS tasks run:
+   LocalStack (recommended; it says how many of the course's tasks run fully there, counted from the pack's tasks) or the
+   learner's own account (it lists the authors' cost notes, never a figure of its own). The choice is kept per subject in the
+   account setting `toolPlaces` and changed from the task's ⋮ or in Settings. On LocalStack a step that `needs` a real account
+   is **watched**: its text and its `expected` result are shown, it is not graded and its checks leave the score.
+4. **A · The result as a list of conditions.** Each check with ✓ or ✗, "found … · want …", the API call it read in a tooltip,
+   a score bar and a dot per attempt (at most 20 kept with the state). The result is in an `aria-live` region.
+
+**Contract:** a step may carry `expected` (a key: what the step's result looks like), only beside `needs`. The validator
+refuses `expected` without `needs`. Nothing else changes in tool-task@1.
+
+**The device's secrets: the `DeviceSecrets` port.** The app had no store for device secrets (only digests through
+`crypto.subtle`), so a new port `src/ports/device-secrets.ts` (`put`, `get`, `remove`, `names`) has two adapters: memory (tests)
+and browser (`src/adapters/browser/device-secrets.ts`). The browser adapter keeps one AES-GCM-256 key made with WebCrypto as
+**non-extractable** in IndexedDB (`noema-device-secrets`, store `key`) and every secret as `{iv, data}` with a fresh 12-byte IV
+(store `secrets`). A secret that cannot be decrypted (the key was cleared) reads as absent. The contract
+(`src/ports/contract/device-secrets.contract.ts`) runs on both and checks that the raw store never holds the plain text.
+Secrets are never synced to the account kv and never logged.
+
+**Linked tools: `ToolLinks`** (`src/ports/tool.ts`, made by `src/composition/tool-links.ts`). One record per account and tool
+on the device (`<account>|tool:<tool>`): the credential, the **host, the scope and the Fabric tenant** (inside an `entra-client`
+credential) stored with it, when it was linked, when it expires (a JWT's `exp`), its last use and the tasks that used it.
+A remote check sends host and scope in the input and the key only in `Noema-Tool-Credential`. This closes the open point
+"where the device keeps the learner's host and scope". Unlink removes the record. The screens see `ToolLinkInfo` only, never the
+secret. The HTTP transport gained `callWith(kind, input, {headers})` for the header; a query cannot carry headers, and a
+caller's header cannot replace `accept`, `authorization` or the idempotency key.
+
+**Where LocalStack is.** An open decision of the owner. For now a setting under Linked tools › AWS gives the address
+(default `http://localhost:4566`, kept per account on the device), and a tool that does not answer says "LocalStack does not
+answer at <address>. Is LocalStack running?". A LocalStack pod in the learner's cluster workspace is left for PR 4.
+
+**Wiring.** `src/composition/tool-tasks-device.ts` builds the gateway and the links of a device. `src/composition/tools-piece.ts`
+does it once per page in `build/runtimes.js`, wraps the tool-task@1 plugin so its host carries `tools` and `toolLinks`, and
+lends the settings view to the shell's `#/me/tools` (`src/composition/shell/tools-page.ts`). `RuntimeHost` gained
+`toolLinks?` and `subject?()`. An API environment needs no adapter on the device (only device environments do), so the gateway
+works for Databricks, Fabric and Foundry with only the remote call. The runtime stays opt-in until the owner accepts the
+screens.
+
 ## Consequences
 
 - A new tool is a descriptor in `TOOL_CATALOG`, an adapter that passes the tool contract and a line in `TOOL_ADAPTERS`; packs
@@ -214,3 +267,6 @@ Institution packs given through assignments are not read yet (they do not live i
   type `FOLDER` and the 404 of a dataset never built are assumptions).
 - Open: where the device keeps the learner's host and scope beside the encrypted key (the account-linking screen); the
   institution packs' tool tasks (read through the assignment, not the public bucket); other Foundry domains (government stacks).
+- The screens (added 2026-12-24) follow the owner's picks 1 C, 2 C, 3 B, 4 A. Still open: where LocalStack runs (the device's
+  address for now; a pod in the cluster workspace in PR 4); whether the authors' cost notes should carry a number so they can be
+  summed (they are listed now); a learner who changes device links again there (keys never leave the device).
