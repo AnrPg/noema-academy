@@ -132,6 +132,8 @@ export function setProgressHook(h: ProgressHook | null): void {
 export const progressHook = (): ProgressHook | null => hook;
 
 /* ---------- spaced repetition (SM-2, day granularity), two tracks per item ---------- */
+/** A track scheduled by FSRS-6 (ADR 053: it carries the memory s, d); its streak counts days with a right answer. */
+const byDays = (t: Track): boolean => typeof t['s'] === 'number';
 const GRADE: Readonly<Record<string, number>> = { true: 4, false: 1, again: 1, hard: 3, good: 4, easy: 5 };
 /** A grade: true / false, again | hard | good | easy, or 0–5. */
 export type Grade = boolean | string | number;
@@ -139,6 +141,13 @@ export function sm2(t: Partial<Track> | null | undefined, grade: Grade, day: num
   const q = typeof grade === 'number' ? grade : GRADE[String(grade)];
   if (q == null) throw new Error('unknown grade ' + String(grade));
   const s: Track = { reps: 0, ivl: 0, ease: 2.5, lapses: 0, streak: 0, due: day, ...(t || {}) };
+  if (t && byDays(t as Track)) {
+    // a track FSRS-6 scheduled (the progress closed now, ADR 053): its ease is derived from the FSRS difficulty (3.19 for a
+    // new word answered good) and would stretch SM-2's intervals; SM-2 takes it back as its own track (P1-R1-10)
+    s.ease = Math.min(Math.max(s.ease, 1.3), 2.5);
+    delete s['s'];
+    delete s['d'];
+  }
   if (q < 3) {
     s.reps = 0;
     s.ivl = 1;
@@ -193,8 +202,6 @@ export function review(C: Course, L: Learner, code: string, lexId: string, track
 /* ---------- states (always derived from the tracks — nothing to drift) ---------- */
 export const ITEM_STATES = ['locked', 'ready', 'seen', 'learning', 'known_r', 'known_p', 'mastered'];
 export const rank = (s: string | undefined): number => ITEM_STATES.indexOf(String(s));
-/** A track scheduled by FSRS-6 (ADR 053: it carries the memory s, d); its streak counts days with a right answer. */
-const byDays = (t: Track): boolean => typeof t['s'] === 'number';
 /**
  * Known on this track (§5.1: learning → known_r, known_r → known_p). SM-2 (no hook): an interval of 3 days or more and the
  * last 2 answers right. FSRS-6 (ADR 053, on purpose): right on 2 days in a row — a word is known only after a right answer

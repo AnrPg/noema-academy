@@ -79,7 +79,9 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   parameter is TECH_DEBT TD-12's last item); `review`, `introduce`, `recordCheck`, `recordStep`, `practiceFunction`, `reviewGlyph`, `introduceGlyph`
   hand it each change (a word or letter met only once, a step only the first time, an answer without a separate
   `introduce`). For an answer the hook returns the track to keep; `null` (or no hook: Node, the connector, the parity harness)
-  leaves SM-2 to schedule in L alone, so `sm2` stays the default and the parity harness is unchanged.
+  leaves SM-2 to schedule in L alone, so `sm2` stays the default and the parity harness is unchanged. (2026-12-24, review P1-R1-10: `sm2` takes
+  an FSRS track — one with `s` — back as an SM-2 track: `s` and `d` dropped, its derived ease clamped to 1.3–2.5, so a page
+  that falls back does not stretch the intervals by FSRS's ease.)
 - **In the page.** `src/composition/languages.ts` registers `LanguageProgress` (token `languages.progress`) and exposes
   `NoemaCore.languages.progress` (open, isOpen, records — a copy —, saveSettings, migrate, onChange, live, hook); called as
   `progress(acc, course)` it stays the courses service's progress of a course (the Languages tab, Today).

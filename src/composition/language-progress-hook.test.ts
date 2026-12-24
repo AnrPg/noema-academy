@@ -406,3 +406,12 @@ test('noemaLang({ hook }) is where a root hands the hook over; another root of t
     setProgressHook(null);
   }
 });
+
+test('SM-2 takes an FSRS track back without its derived ease (the progress closed meanwhile, P1-R1-10)', () => {
+  const fsrs = { reps: 1, lapses: 0, streak: 1, ease: 3.192, ivl: 2, due: 102, last: 100, s: 2.3065, d: 2.1181 };
+  const t = N.sm2(fsrs, 'good', 102);
+  assert.equal(t.ease, 2.5, 'the ease clamped to SM-2’s start');
+  assert.equal(t.ivl, 3, 'reps 2: SM-2’s 3 days, not 2 × 3.19');
+  assert.ok(!('s' in t) && !('d' in t), 'an SM-2 track again (its states by SM-2’s rule)');
+  assert.equal(N.sm2({ ...fsrs, s: undefined, d: undefined, ease: 2.7 }, 'good', 102).ease, 2.7, 'an SM-2 track keeps its ease');
+});
