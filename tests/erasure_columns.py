@@ -25,6 +25,7 @@ EXPLAINED = {
     ('submission_grades', 'members'): 'the format() loop over the group tables removes the person',
     ('submission_comments', 'members'): 'the format() loop over the group tables removes the person',
     ('pedagogy_releases', 'imported_by'): 'a platform operator (a service), never a member',
+    ('pedagogy_corrections', 'decided_by'): 'the import that carries the decision, run by a platform operator (a service), never a member',
 }
 fails = 0
 def ok(c, m):

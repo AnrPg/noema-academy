@@ -514,7 +514,7 @@ try:
     items = '[{"item": "q1", "n": 5, "p": 6000, "d": -2000, "median_ms": 8000, "helped": 0, "options": [], "flags": ["negative_discrimination"], "voided": false}]'
     psql("select count(*) from inst.item_stats_answers('tn_b', null, 'math')")
     # an answer arriving after the class's answers were read (S2-14): the class stays due after its save
-    psql("insert into inst.shared_events (tenant_id, contract_id, enrolment_id, person_id, class_id, event_id, type, subject, item, day, hlc, detail, data, received_at) values ('tn_b', 'sc_zshare1', 'en_zc', 'z', 'cl_bclass1', 'ev_qual02', 'answer.given', 'math', 'q1', '2026-12-23', '000000000000030-00000-d', 'raw', '{\"ok\": false, \"choice\": 1}', 30)", 'z')
+    psql("insert into inst.shared_events (tenant_id, contract_id, enrolment_id, person_id, class_id, event_id, type, subject, item, day, hlc, detail, data, received_at) values ('tn_b', 'sc_zshare1', 'en_zc', 'z', 'cl_bclass1', 'ev_qual02', 'answer.given', 'math', 'q1', '2026-12-23', '000000000000030-00000-d', 'raw', '{\"ok\": false, \"choice\": 1}', 30)")  # a fixture: the contract has ended since (S1-20)
     psql(f"select inst.item_stats_save('tn_b', 'cl_bclass1', 'math', '{{\"learners\": 5, \"answers\": 5, \"hidden\": 0, \"rounds\": 1, \"through\": 40, \"computed_at\": 50}}', '{items}')")
     ok(sorted(psql("select coalesce(class_id, '*') || '|' || subject from inst.item_stats_due(10)")) == ['*|math', 'cl_bclass1|math'], 'an answer that came after the read (even with an older time) keeps its scopes due (S2-14)')
     ok(psql("select count(*) from inst.item_stats_dirty", 'b', expect_error=True) or psql("select count(*) from inst.item_stats_dirty", 'b') == ['0'], 'nobody reads the worker’s marks')
