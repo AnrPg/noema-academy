@@ -34,7 +34,9 @@ async function load(ctx: InstContext) {
     ),
   ]);
   // the authors of the plans the person did not write (names that cannot be read stay unnamed)
-  await ctx.people.load([...new Set([...plans, ...archived].map(p => p.madeBy).filter(id => id !== undefined && id !== ctx.person))]).catch(() => undefined);
+  await ctx.people
+    .load([...new Set([...plans, ...archived].map(p => p.madeBy).filter(id => id !== undefined && id !== ctx.person))])
+    .catch(() => undefined);
   return { plans, archived, classes, names: new Map(classes.map(c => [c.id, c.title])) };
 }
 
@@ -156,7 +158,8 @@ export class TeachPlans extends PlanScreen {
     const by = (k: PlanKind): number => plans.filter(p => kindOf(p) === k).length;
     const shown = this.show === 'archived' ? archived : plans.filter(p => this.show === 'all' || kindOf(p) === this.show);
     const count = (s: Show): number => (s === 'all' ? plans.length : s === 'archived' ? archived.length : by(s));
-    const empty = plans.length || archived.length ? 'inst.plan.list.noneShown' : others ? 'inst.plan.list.noneMine' : 'inst.plan.list.empty';
+    const empty =
+      plans.length || archived.length ? 'inst.plan.list.noneShown' : others ? 'inst.plan.list.noneMine' : 'inst.plan.list.empty';
     return html`${this.#whose(c, others)}
       <div class="lp-filter" role="group" aria-label=${this.t('inst.plan.list.filter')}>
         ${SHOWS.map(
