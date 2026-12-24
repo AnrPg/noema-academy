@@ -10,7 +10,7 @@
  * as a backup (the application never deletes them).
  */
 import { contentId, makeEvent, type EventDraft } from '../../study/domain/events/index.ts';
-import { courseSubject, isObj } from './progress.ts';
+import { courseSubject, isObj, settingChanges } from './progress.ts';
 
 /** A record's key after `s:lang:<course>:` → what it is. */
 export type RecordKind =
@@ -47,15 +47,17 @@ export interface MigrationPlan {
 
 const PROBE = { id: 'probe-00000000', hlc: '000000000000000-00000-probe', day: '2000-01-01', device: 'probe', account: 'probe' };
 
-/** A course's stored records ([key after `s:lang:<course>:`, parsed value]) → the events that carry them. `newer(key)`: the
-    settings or prefs record was written after the learner last set them on the log (the caller knows the rows' times) —
-    recorded as the learner's own (origin app), so it wins; otherwise an import (origin migration), which the fold keeps
-    under what the log holds (P1-R1-06). */
+/** A course's stored records ([key after `s:lang:<course>:`, parsed value]) → the events that carry them. A settings or
+    prefs record is an import (origin migration), which the fold keeps under what the log holds (P1-R1-06). When
+    `newer(key)` — it was written after the learner last set them on the log (the caller knows the rows' times) — it is
+    also the learner's own: the fields in which it differs from `current(key)` (what the log holds now) are recorded as
+    the learner's changes (origin app, one per field as the app records them, P1-R2-02), so they win, and the import
+    beside them lets a later run know the record (P1-R2-03). */
 export function languageMigration(
   account: string,
   course: string,
   records: ReadonlyArray<readonly [string, unknown]>,
-  o: { readonly newer?: (key: 'settings' | 'prefs') => boolean } = {},
+  o: { readonly newer?: (key: 'settings' | 'prefs') => boolean; readonly current?: (key: 'settings' | 'prefs') => unknown } = {},
 ): MigrationPlan {
   const plan: MigrationPlan = { drafts: [], carries: [], unknown: [], skipped: [] };
   const subject = courseSubject(course);
@@ -74,13 +76,13 @@ export function languageMigration(
     }
     if (r.kind === 'setting') {
       if (value === undefined || value === null) continue;
-      if (o.newer?.(r.key)) {
-        const id = contentId('lmig', [account, course, 'setting', r.key, value, 'own']);
-        add({ type: 'setting.changed', subject, data: { key: r.key, value }, id, origin: 'app' }, k, 'setting:' + r.key, value);
-        continue;
-      }
       const id = contentId('lmig', [account, course, 'setting', r.key, value]);
       add({ type: 'setting.changed', subject, data: { key: r.key, value }, id, origin: 'migration' }, k, 'setting:' + r.key, value);
+      if (o.newer?.(r.key))
+        for (const data of settingChanges(r.key, o.current?.(r.key), value)) {
+          const own = contentId('lmig', [account, course, 'setting', r.key, value, 'own', data.key]);
+          add({ type: 'setting.changed', subject, data, id: own, origin: 'app' }, k, 'setting:' + r.key, value);
+        }
       continue;
     }
     if (!isObj(value)) {

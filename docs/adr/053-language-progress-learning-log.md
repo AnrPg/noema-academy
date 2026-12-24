@@ -30,6 +30,13 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   arrives late — an older app, another device, this page while the progress was closed — never rolls back a choice made on
   the log; one written after the learner's last change there (its own time: this device's write, meta:mtime, or the cloud
   copy's, meta:base) is recorded as the learner's own and wins.)
+  (2026-12-24, reviews P1-R2-02 and -03: such a newer record is recorded as an import as well as the learner's own — the
+  fields in which it differs from what the log holds, one `settings.<field>` / `prefs.<field>` each, as the app records
+  them, not a whole value — and a record whose value the log already holds as an import, in any key order, is not imported
+  again, neither as an import nor as the learner's own, even when it was stamped again (a copy to the cloud account stamps
+  every key). Compaction never forgets a course's imported settings or prefs (`setting.changed` of a `lang:` subject, origin
+  `migration`): the fold merges every import field by field under the learner's own, so they are history; the learner's own
+  stay "latest" per key. Compaction therefore changes nothing a device reads.)
 - **One fold** (`src/features/languages/domain/progress.ts` `LanguageFold`) gives back the records langcore `toKV` wrote, so the
   runtime reads `fromKV(C, records)` as before. The study fold passes `lang:` subjects over. Imports merge as `mergeLang` did
   (the later review per track, the earliest first-seen day, a check's best score and most tries, a step's earliest day, a
@@ -41,15 +48,19 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   lapses kept. Nothing changes for the learner until the next answer. The track keeps the fields the runtime reads (`ivl`,
   `streak`, `due`, `last`, `reps`, `lapses`, `ease`) and adds `s` and `d`. Grades: SM-2 quality < 3 → again, 3 → hard,
   4 → good, 5 → easy (true → good, false → again).
-- **When a word is known under FSRS-6** (2026-12-24, review P1-R1-02; the default while the owner decides — the other
-  choices are "as before (SM-2)" and "three right answers the same day"). The item states were tuned for SM-2, where two right
-  answers the same day give an interval of 3 days and make a word `known_r`; FSRS-6 with no learning steps does not grow the
-  stability the same day. On purpose, not by accident: **a word (or letter) is known on a track only after a right answer on a
-  later day than its first right one**, with no wrong answer between. An FSRS track's `streak` counts the days with a right
+- **When a word is known under FSRS-6** (2026-12-24, review P1-R1-02; **decided by the owner on 2026-12-24**, review
+  P1-R2-04). The item states were tuned for SM-2, where two right answers the same day give an interval of 3 days and make a
+  word `known_r`; FSRS-6 with no learning steps does not grow the stability the same day. On purpose, not by accident: **a
+  word (or letter) is known on a track only after a right answer on a later day than its first right one**, with no wrong
+  answer between. An FSRS track's `streak` counts the days with a right
   answer in a row (more right answers the same day count once; a wrong one: 0; an imported SM-2 streak keeps its count and its
-  last day; each distinct day counts once even when its reviews reach the log out of day order, as from another device), and `trackKnown` (lang-learner.ts) reads an FSRS track (one with `s`) as known at a streak of 2 whatever its
+  last day — its `last`, or `due − ivl` for a record without one, as `fromSm2` reads it (2026-12-24, P1-R2-05: else a right
+  answer that same day made it known) —; each distinct day counts once even when its reviews reach the log out of day order, as from another device), and `trackKnown` (lang-learner.ts) reads an FSRS track (one with `s`) as known at a streak of 2 whatever its
   interval; an SM-2 track keeps its rule (interval ≥ 3 and the last 2 answers right), so nothing changes without the log and
-  until a track's next answer. `mastered` stays an interval of 21 days. The node states (`known`, `mastered`), the known sets
+  until a track's next answer. `mastered` stays an interval of 21 days. (2026-12-24, review P1-R2-06: a track's reviews are
+  replayed in day order, then by stamp within a day — not in the log's order — so an answer that reaches the log after a
+  later day's, from another device's clock or back-dated, is scheduled on its own day, and `last` and `ivl` are measured from
+  the latest day.) The node states (`known`, `mastered`), the known sets
   R and P (production, sentence choice), D23's strict mode and the script stage follow from the item states. Tested by
   `src/composition/language-progress-hook.test.ts` (the hook over a scripted session, same day vs next day, both schedulers).
 - **Migration** (`progress-migration.ts`, `LanguageProgress.migrate`): every record becomes one event with a content id, so a run
@@ -107,6 +118,19 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   went from about 90 ms to about 1 ms) and writes no KV row; events of another device or tab (`onChange`, never the page's
   own) read the open course's learner again in place. While the progress is not open (the log could not be opened) the old
   KV path stays: the records read and written as before, `noema:remote` folding the stored copies.
+  (2026-12-24, review P1-R2-01: not "written as before". The `s:lang:` rows hold the progress as it was at the migration, so
+  a page that wrote them back from that stale copy, freshly stamped, made them win at the next good open — a track's seed
+  later than the log's reviews, a settings row newer than the learner's choice. While the progress is not open the page now
+  works on **this device's copy**: `offlineRecords(acc, course)` (the `s:lang:` rows with what it saved since,
+  `meta:langfb:s:lang:<course>:<record>`, over them) and `offlineSave` (writes only there); and **every change made then is
+  kept as the event the app would have recorded** — the hook's answers, words met, checks, steps and blocks of answers,
+  and each field of the settings or prefs that changed since the copy (a course with no stored settings record: its first
+  save only sets what later saves compare with) — in `meta:langfb:journal`, each with an id of its own. The next good open
+  records them after the migration, on top of the log: the answers after its history (FSRS goes on from it), the fields
+  over the learner's own; then it forgets the copy and the journal, in the same step as it opens, so a change kept
+  meanwhile is never left in a journal that was emptied. A journal that cannot be recorded stays for the next open (its ids
+  add nothing twice). Under `meta:`, neither the cloud sync nor a backup takes them; other devices get the events. The
+  `s:lang:` rows are never written over by this app; a row an older app writes still moves in as the import rules say.)
   (2026-12-24, review P1-R1-01: the progress is open only once the account's events were read and its old records moved in;
   when either fails `open` returns `languages.unavailable`, `isOpen` stays false — the KV path above — and the loader tells
   the learner (`loader.languages.unavailable`); the next start tries again. A later migration of an older app's rows that

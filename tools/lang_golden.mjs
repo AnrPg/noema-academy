@@ -182,7 +182,7 @@ const runs = new Map();   // section → fn → { n, h (running hash), s: [[i, l
 const inputs = new Map();   // section → { file: hash of its text }
 const inputTexts = {};   // file → text (what --from-tree freezes)
 /** An input file of the current section (its hash goes into the fixture: frozen inputs that do not hash as recorded fail). */
-function input(file, text) { if (!inputs.has(SEC)) inputs.set(SEC, {}); const rel = relOf(file); inputs.get(SEC)[rel] = sha(text).slice(0, 16); inputTexts[rel] = text; return text; }
+function input(file, text) { if (!inputs.has(SEC)) inputs.set(SEC, {}); const rel = relOf(file); inputs.get(SEC)[rel] = text === null ? 'missing' : sha(text).slice(0, 16); if (text !== null) inputTexts[rel] = text; return text; }   // a missing file: its hash differs from the recording (a problem), never a crash (P1-R2-08)
 const SAMPLE_CHARS = 4000;   // a sampled result longer than this is kept as its hash
 const sampled = i => i < 4 || (i & (i - 1)) === 0;
 function golden(fn, label, text) {
@@ -198,16 +198,22 @@ function golden(fn, label, text) {
 const sectionFile = sec => path.join(GOLDEN, (sec === '-' ? 'no-course' : path.basename(sec)) + '.json.gz');
 const digests = new Map();   // the running hash of a function's calls, read once
 const digestOf = r => { if (!digests.has(r)) digests.set(r, r.h.digest('hex')); return digests.get(r); };
-/** → the problems of the run against the fixtures (every one fails the run), the functions whose answers changed, the notes */
-function compareGolden() {
-  const problems = [], notes = [], changedFns = [];
+/** → the problems of the run against the fixtures (every one fails the run), the functions whose answers changed, the notes,
+    and the sections whose inputs changed. A section whose inputs differ is not compared — unless `evenIfInputsDiffer` (the
+    report of --record: what the new recording accepts is still said, P1-R2-07). */
+function compareGolden({ evenIfInputsDiffer = false } = {}) {
+  const problems = [], notes = [], changedFns = [], inputsChanged = [];
   for (const [sec, m] of runs) {
     const f = sectionFile(sec), what = sec === '-' ? 'the calls without a course' : sec;
     if (!fs.existsSync(f)) { problems.push(`${path.relative(ROOT, f)} is missing: record it with node tools/lang_golden.mjs --record --because "<why>"`); continue; }
     const g = JSON.parse(gunzipSync(fs.readFileSync(f)).toString('utf8')), now = inputs.get(sec) || {};
     if (!/langcore\.js/.test(g.recorded || '')) notes.push(`${what}: its fixture was recorded from the TypeScript runtime itself (${(g.history || []).map(h => `${h.at}: ${h.because}`).join('; ') || 'no reason kept'}), not from engine/langcore.js`);
     const changed = [...new Set([...Object.keys(g.inputs), ...Object.keys(now)])].filter(k => g.inputs[k] !== now[k]);
-    if (changed.length) { problems.push(`${what}: ${changed.length} input file(s) differ from the recording (${changed.slice(0, 3).join(', ')}${changed.length > 3 ? ', …' : ''}) — the frozen inputs (tests/fixtures/lang-golden/inputs.json.gz) must hash as recorded; not compared`); continue; }
+    if (changed.length) {
+      inputsChanged.push({ section: what, files: changed });
+      problems.push(`${what}: ${changed.length} input file(s) differ from the recording (${changed.slice(0, 3).join(', ')}${changed.length > 3 ? ', …' : ''}) — the frozen inputs (tests/fixtures/lang-golden/inputs.json.gz) must hash as recorded; not compared`);
+      if (!evenIfInputsDiffer) continue;
+    }
     for (const fn of [...new Set([...Object.keys(g.calls), ...m.keys()])].sort()) {
       const want = g.calls[fn], got = m.get(fn), where = `${sec === '-' ? '' : path.basename(sec) + ' · '}${fn}`;
       if (!want) { problems.push(`${where}: called ${got.n} times, not in the fixtures`); changedFns.push(where); continue; }
@@ -219,10 +225,10 @@ function compareGolden() {
       problems.push(`${where}: ${got.n} calls (fixtures ${want.n}), results differ` + (first ? ` — call #${first[0]} ${first[1]}: ${show(first[2])} ≠ ${o ? (o[1] !== first[1] ? 'call ' + o[1] : show(o[2])) : 'none'}` : ' (in a call that is not sampled)'));
     }
   }
-  return { problems, notes, changedFns };
+  return { problems, notes, changedFns, inputsChanged };
 }
 /** Records the fixtures (the reason and what changed kept in each one's history) and, from the tree, the frozen inputs. */
-function recordGolden(changedFns) {
+function recordGolden(changedFns, inputsChanged = []) {
   fs.mkdirSync(GOLDEN, { recursive: true });
   const previous = new Map();
   for (const f of fs.readdirSync(GOLDEN)) if (f.endsWith('.json.gz') && f !== path.basename(FROZEN_FILE)) {
@@ -234,7 +240,8 @@ function recordGolden(changedFns) {
   for (const [sec, m] of runs) {
     const calls = Object.fromEntries([...m.keys()].sort().map(fn => { const r = m.get(fn); return [fn, { n: r.n, h: digestOf(r), s: r.s }]; }));
     const was = previous.get(path.basename(sectionFile(sec))), mine = changedFns.filter(w => sec === '-' ? !w.includes(' · ') : w.startsWith(path.basename(sec) + ' · '));
-    const history = [...(was?.history || []), { at, because: BECAUSE, changed: mine.slice(0, 200), inputs: FROM_TREE ? 'read again from the tree' : 'frozen' }];
+    const what = sec === '-' ? 'the calls without a course' : sec, newInputs = inputsChanged.find(x => x.section === what);
+    const history = [...(was?.history || []), { at, because: BECAUSE, changed: mine.slice(0, 200), inputs: FROM_TREE ? 'read again from the tree' : 'frozen', ...(newInputs ? { inputsChanged: newInputs.files.slice(0, 200) } : {}) }];
     const body = { format: 'noema.lang-golden/v1', section: sec, recorded: PARITY ? 'engine/langcore.js (every call equal to build/langcore-node.cjs)' : 'build/langcore-node.cjs (the TypeScript runtime itself: --record --because)', inputs: inputs.get(sec) || {}, history, calls };
     const gz = gzipSync(JSON.stringify(body, null, 1), { level: 9 });
     fs.writeFileSync(sectionFile(sec), gz); bytes += gz.length;
@@ -855,7 +862,9 @@ for (const dir of COURSES) {
   for (const code of langs) {
     const without = cl(D0); without.course.languages = langs.filter(c => c !== code); delete without.langs[code];
     if (without.world) without.world.languages = without.world.languages.filter(l => l.code !== code);
-    const phen = JSON.parse(input(path.join(LIB, '_phenomena', code + '.json'), textOf(path.join(LIB, '_phenomena', code + '.json'))));
+    const phenText = input(path.join(LIB, '_phenomena', code + '.json'), textOf(path.join(LIB, '_phenomena', code + '.json')));
+    if (phenText === null) { stat('checkLangPackage').diff++; failures.push(`${name} ${code}: its phenomena file is missing from the inputs (library/languages/_phenomena/${code}.json)`); continue; }   // P1-R2-08
+    const phen = JSON.parse(phenText);
     const pkg = { format: 'noema.langpack/v1', code, course: D0.course.id, name: D0.langs[code].language.name || code, language: D0.langs[code].language, lexicon: D0.langs[code].lexicon, grammar: D0.langs[code].grammar, bank: D0.langs[code].bank,
       phenomena: phen, typology: (D0.world?.languages || []).find(l => l.code === code), checks: { validator: { errors: 0 } }, flag: '🏳', built: '2026-12-24', seeAlso: Object.fromEntries(langs.filter(c => c !== code).slice(0, 1).map(c => [c, { [Object.keys(D0.langs[c].grammar)[0]]: [{ lang: code, fn: Object.keys(D0.langs[c].grammar)[0], note: 'one line' }] }])) };
     check('checkLangPackage', `${name} ${code}`, () => [cl(without), cl(pkg), { peers: [cl(D0)] }]);
@@ -905,10 +914,11 @@ let goldenBad = 0;
 if (RECORD) {
   if (bad || surface.length || untested.length) console.log('  ✗ not recorded: the runtimes differ');
   else {
-    const { changedFns } = compareGolden();   // what this recording accepts as the new reference: said before it is written
+    const { changedFns, inputsChanged } = compareGolden({ evenIfInputsDiffer: true });   // what this recording accepts as the new reference: said before it is written
     console.log(`  --record because: ${BECAUSE}`);
+    for (const x of inputsChanged) console.log(`  ⚠ ${x.section}: ${x.files.length} input file(s) changed (${x.files.slice(0, 3).join(', ')}${x.files.length > 3 ? ', …' : ''}) — its answers compared with the old fixtures all the same`);
     console.log(changedFns.length ? `  ⚠ the answers of ${changedFns.length} function(s) change in the fixtures: ${changedFns.slice(0, 40).join(', ')}${changedFns.length > 40 ? ', …' : ''}` : '  the answers are the same as the fixtures\'');
-    recordGolden(changedFns);
+    recordGolden(changedFns, inputsChanged);
   }
 } else if (!FULL) {
   const { problems, notes } = compareGolden();

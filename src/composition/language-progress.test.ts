@@ -336,3 +336,101 @@ test('a record written with its keys in another order is not imported again; two
   assert.equal(value(a).migrated + value(b).migrated, 1);
   assert.equal(value(await A.log.events()).length, n0 + 1);
 });
+
+test('work done while the progress could not be opened is recorded on top of the log at the next open (P1-R2-01)', async () => {
+  const A = device('dA');
+  const P = 'noema1:anr:s:lang:poly:';
+  const stale = {
+    settings: { languages: ['de'], expl: 'en' },
+    node: { items: { 'de:hallo': { seen: 3, r: { reps: 2, ivl: 3, ease: 2.5, lapses: 0, streak: 2, due: 13, last: 10 } } } },
+  };
+  value(A.kv.set(P + 'settings', JSON.stringify(stale.settings)));
+  value(A.kv.set(P + 'lang:de:node:fd.00', JSON.stringify(stale.node)));
+  value(await A.log.open('anr'));
+  value(await A.progress.open('anr'));
+  // answers and a setting on the log: an FSRS history the stale KV rows know nothing of
+  const ref = { lang: 'de', kind: 'word' as const, key: 'de:hallo', node: 'fd.00', day: 0 };
+  for (const day of [13, 20, 35, 60]) value(A.progress.review('poly', { ...ref, day }, 'r', 'good'));
+  value(A.progress.saveSettings('poly', { languages: ['de'], expl: 'de' }, undefined));
+  const onLog = A.progress.records('poly');
+  await A.log.flush();
+
+  // the next start: the log cannot be read, the page works on this device's copy (the stale rows)
+  const down = new LanguageProgress({ log: failing(A.log, { events: true }), kv: A.kv, errors: A.errors });
+  assert.ok(!(await down.open('anr')).ok);
+  const L = { course: 'poly' } as Learner;
+  const hook = progressHook(
+    down,
+    x => x === L,
+    A.errors,
+    () => 'anr',
+  );
+  const copy = down.offlineRecords('anr', 'poly');
+  assert.deepEqual(copy['settings'], stale.settings, 'the page reads its copy');
+  assert.equal(hook.review(L, { ...ref, day: 70 }, 'r', 'good'), null, 'SM-2 schedules in the page');
+  hook.introduce(L, { lang: 'de', kind: 'word', key: 'de:neu', node: 'fd.00', day: 70 });
+  assert.equal(hook.review({ course: 'poly' } as Learner, { ...ref, day: 70 }, 'r', 'good'), null, 'a what-if copy: nothing kept');
+  // the page's save (langcore toKV from the stale state + the SM-2 answer, a setting changed)
+  const sm2 = {
+    items: { 'de:hallo': { seen: 3, r: { reps: 3, ivl: 8, ease: 2.5, lapses: 0, streak: 3, due: 78, last: 70 } }, 'de:neu': { seen: 70 } },
+  };
+  assert.equal(
+    value(down.offlineSave('anr', 'poly', { settings: { languages: ['de'], expl: 'en', batch: 5 }, 'lang:de:node:fd.00': sm2 })),
+    1,
+  );
+  assert.deepEqual(down.offlineRecords('anr', 'poly')['lang:de:node:fd.00'], sm2, 'a reload in the same state reads what it saved');
+  assert.deepEqual(JSON.parse(value(A.kv.get(P + 'lang:de:node:fd.00')) ?? 'null'), stale.node, 'the s:lang: rows are never written over');
+  assert.deepEqual(JSON.parse(value(A.kv.get(P + 'settings')) ?? 'null'), stale.settings);
+
+  // the next good open: the log's history stays, the answer of the fallback is on top of it, the setting changed is the field
+  A.clock.advance(5000);
+  const up = new LanguageProgress({ log: A.log, kv: A.kv, errors: A.errors });
+  value(await up.open('anr'));
+  const node = up.records('poly')['lang:de:node:fd.00'] as { items: Record<string, { seen?: number; r?: Record<string, number> }> };
+  const r = node.items['de:hallo']?.r ?? {};
+  const before = (onLog['lang:de:node:fd.00'] as typeof node).items['de:hallo']?.r ?? {};
+  assert.equal(r['last'], 70);
+  assert.equal(r['reps'], (before['reps'] ?? 0) + 1, 'one more answer on top of the log’s');
+  assert.ok(typeof r['s'] === 'number' && r['s'] > (before['s'] ?? 0), 'the FSRS memory goes on from the log’s');
+  assert.deepEqual(node.items['de:neu'], { seen: 70 });
+  assert.deepEqual(up.records('poly')['settings'], { languages: ['de'], expl: 'de', batch: 5 }, 'expl stays as set on the log');
+  assert.deepEqual(value(A.kv.keys('noema1:anr:meta:langfb:')), [], 'the kept changes and the copy are gone once recorded');
+  const n = value(await A.log.events()).length;
+  value(await new LanguageProgress({ log: A.log, kv: A.kv, errors: A.errors }).open('anr'));
+  assert.equal(value(await A.log.events()).length, n, 'a later open adds nothing');
+});
+
+test('compaction keeps the learner’s own settings and every import apart; a record already imported is not imported again (P1-R2-02, -03)', async () => {
+  const A = device('dA');
+  const P = 'noema1:anr:s:lang:poly:';
+  value(await A.log.open('anr'));
+  value(await A.progress.open('anr'));
+  value(A.progress.saveSettings('poly', { languages: ['de'], expl: 'fr' }, undefined));
+  A.clock.advance(1000);
+  value(A.progress.saveSettings('poly', { languages: ['de'], expl: 'de' }, undefined));
+  A.clock.advance(60_000);
+  // an older app on another device writes the settings later (the cloud copy's time): the learner's latest, it wins
+  value(A.kv.set(P + 'settings', JSON.stringify({ languages: ['de'], expl: 'en' })));
+  value(A.kv.set('noema1:anr:meta:base', JSON.stringify({ 's:lang:poly:settings': new Date(A.clock.now()).toISOString() })));
+  A.clock.advance(1000);
+  assert.ok(value(await A.progress.migrate('anr')).migrated > 0);
+  assert.deepEqual(A.progress.records('poly')['settings'], { languages: ['de'], expl: 'en' });
+  A.clock.advance(60_000);
+  assert.equal(value(await A.progress.migrate('anr')).migrated, 0, 'the same record again: nothing (P1-R2-03)');
+  // stamped again with a newer time and the same value (a copy to the cloud account): still nothing
+  value(A.kv.set('noema1:anr:meta:mtime', JSON.stringify({ 's:lang:poly:settings': A.clock.now() + 1000 })));
+  A.clock.advance(5000);
+  assert.equal(value(await A.progress.migrate('anr')).migrated, 0, 'a record stamped again is not a new choice');
+  // an older import arrives too (no time known): kept in the log, under the learner's whole value
+  value(A.kv.set(P + 'settings', JSON.stringify({ languages: ['de', 'zh'], expl: 'el', batch: 7 })));
+  value(A.kv.delete('noema1:anr:meta:base'));
+  value(A.kv.delete('noema1:anr:meta:mtime'));
+  assert.equal(value(await A.progress.migrate('anr')).migrated, 1);
+  const want = { languages: ['de'], expl: 'en' };
+  assert.deepEqual(A.progress.records('poly')['settings'], want);
+  value(await A.log.flush());
+  value(await A.log.compact());
+  const again = new LanguageProgress({ log: A.log, kv: A.kv, errors: A.errors });
+  value(await again.open('anr'));
+  assert.deepEqual(again.records('poly')['settings'], want, 'the same after compaction');
+});

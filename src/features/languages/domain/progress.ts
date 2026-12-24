@@ -37,6 +37,7 @@ import {
   exclusionsOf,
   isLanguageEvent,
   NO_EXCLUSIONS,
+  same,
   type Exclusions,
   type LanguageEventType,
   type LearningEvent,
@@ -129,18 +130,27 @@ interface Review {
   readonly hlc: string;
 }
 
-/** A track's schedule from its seed (an imported SM-2 state, or none) and the reviews since → the track. */
+/** The day an SM-2 track was last answered: its last, else due − ivl (as fromSm2 reads it); null: not known. */
+function lastDayOf(track: Json): number | null {
+  const due = num(track['due']);
+  return num(track['last']) ?? (due !== null ? due - (num(track['ivl']) ?? 0) : null);
+}
+
+/** A track's schedule from its seed (an imported SM-2 state, or none) and the reviews since → the track. The reviews are
+    replayed in day order, then by stamp within a day (P1-R2-06): one that reaches the log after a later day's (another
+    device's clock, a back-dated answer) is still answered on its own day, so last and ivl are measured from the latest day. */
 export function replayTrack(seed: unknown, reviews: readonly Review[], fsrs: FsrsSettings = DEFAULT_FSRS): ScheduledTrack {
   const f = scheduler({ parameters: fsrs.parameters, retention: fsrs.retention, learningSteps: [], relearningSteps: [] });
   let m = fromSm2(seed),
     streak = isObj(seed) ? nat(seed['streak']) : 0,
     day = 0;
-  // the days a right answer counted since the last wrong one (an imported streak counted its last day already); a set, so
-  // reviews that reach the log out of day order (another device's clock, a back-dated answer) count each day once too
+  // the days a right answer counted since the last wrong one (an imported streak counted its last day already — its last,
+  // or due − ivl for a record without one, P1-R2-05); a set, so each day counts once
   const okDays = new Set<number>();
-  const seedDay = streak > 0 && isObj(seed) ? num(seed['last']) : null;
+  const seedDay = streak > 0 && isObj(seed) ? lastDayOf(seed) : null;
   if (seedDay !== null) okDays.add(seedDay);
-  for (const r of reviews) {
+  const ordered = [...reviews].sort((a, b) => a.day - b.day || (a.hlc < b.hlc ? -1 : a.hlc > b.hlc ? 1 : 0));
+  for (const r of ordered) {
     const at = dayMs(r.day);
     m = f.review(m ?? newCard(at), r.rating, at);
     if (r.rating === 1) {
@@ -279,6 +289,29 @@ export function settingKeyOf(key: string): { setting: SettingKey; field: string 
   if (head !== 'settings' && head !== 'prefs') return null;
   return { setting: head, field: dot < 0 ? null : key.slice(dot + 1) || null };
 }
+/** A field of the settings or prefs that a setting.changed key can hold (<setting>.<field>, at most 61 characters). */
+const FIELD = /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,51}$/;
+/** What a setting.changed records for a change of the course's settings or prefs from `now` to `value`: one change per
+    field that changed (key <setting>.<field>; a field that went: removed), or the whole value when either is not an object
+    or a field name a key cannot hold. [] when nothing changed. The app's saves, the changes kept while the progress is
+    not open, and a newer KV record all record the same way (P1-R1-05, P1-R2-01, P1-R2-02). */
+export function settingChanges(
+  key: SettingKey,
+  now: unknown,
+  value: unknown,
+): Array<{ readonly key: string; readonly value?: unknown; readonly removed?: true }> {
+  if (same(now, value)) return [];
+  if (isObj(value) && isObj(now) && Object.keys({ ...now, ...value }).every(f => FIELD.test(f))) {
+    const out: Array<{ key: string; value?: unknown; removed?: true }> = [];
+    for (const f of Object.keys({ ...now, ...value })) {
+      if (same(now[f], value[f])) continue;
+      out.push(f in value ? { key: `${key}.${f}`, value: value[f] } : { key: `${key}.${f}`, removed: true });
+    }
+    return out;
+  }
+  return value === undefined ? [{ key, removed: true }] : [{ key, value }];
+}
+
 /** The value the runtime reads (undefined: none). */
 function settingValue(c: SettingCell): unknown {
   if (c.own?.removed) return undefined;
@@ -583,7 +616,7 @@ export class LanguageFold {
   #memo(cell: TrackCell): NonNullable<TrackCell['memo']> {
     const m = cell.memo;
     if (m && m.n === cell.reviews.length && m.seedAt === cell.seedAt && m.fsrs === this.#fsrs) return m;
-    const seedLast = isObj(cell.seed) ? num(cell.seed['last']) : null;
+    const seedLast = isObj(cell.seed) ? lastDayOf(cell.seed) : null;
     // the answers given after the imported state: a later day, or the same day once it was in the log
     const since =
       cell.seed === undefined ? cell.reviews : cell.reviews.filter(r => seedLast === null || r.day > seedLast || r.hlc > cell.seedAt);
