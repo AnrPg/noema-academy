@@ -238,13 +238,13 @@ export class LanguageProgress {
 
   /** The course's settings (L.settings) and the screens' preferences (UI.prefs): an event for each that changed → how many. */
   saveSettings(course: string, settings: unknown, prefs: unknown): Result<number> {
-    const now = this.#fold.records(course);
     let n = 0;
     for (const [key, value] of [
       ['settings', settings],
       ['prefs', prefs],
     ] as const) {
-      if (value === undefined || same(now[key], value)) continue;
+      // the stored value only (P1-R1-04: called after every answer, it must not build the course's records)
+      if (value === undefined || same(this.#fold.setting(course, key), value)) continue;
       // a copy: the runtime keeps changing its own object (L.settings, UI.prefs) in place
       const copy = JSON.parse(JSON.stringify(value)) as unknown;
       const r = this.#record({ type: 'setting.changed', subject: courseSubject(course), data: { key, value: copy } });

@@ -192,6 +192,9 @@ interface TrackCell {
   seed: unknown;
   seedAt: string;
   reviews: Review[];
+  /** The track as last read, for as long as nothing of it changed (its reviews, its seed, the FSRS settings): one answer
+      replays one track, not every track of the course. */
+  memo?: { readonly n: number; readonly seedAt: string; readonly fsrs: FsrsSettings; readonly v: unknown };
 }
 interface ItemCell {
   /** The first-seen day (null: not met yet) — a non-number from an import kept as it was. */
@@ -472,8 +475,16 @@ export class LanguageFold {
 
   /* ---------------- reading ---------------- */
 
-  /** A track as the runtime reads it: the imported state as it was while no answer followed it, else FSRS's schedule. */
+  /** A track as the runtime reads it: the imported state as it was while no answer followed it, else FSRS's schedule
+      (memoized per track: replayed only when it changed). */
   #track(cell: TrackCell): unknown {
+    const m = cell.memo;
+    if (m && m.n === cell.reviews.length && m.seedAt === cell.seedAt && m.fsrs === this.#fsrs) return m.v;
+    const v = this.#replay(cell);
+    cell.memo = { n: cell.reviews.length, seedAt: cell.seedAt, fsrs: this.#fsrs, v };
+    return v;
+  }
+  #replay(cell: TrackCell): unknown {
     const seedLast = isObj(cell.seed) ? num(cell.seed['last']) : null;
     // the answers given after the imported state: a later day, or the same day once it was in the log
     const since =
@@ -494,12 +505,18 @@ export class LanguageFold {
     return o;
   }
 
-  /** One track of an item now (undefined: never answered). */
+  /** One track of an item now (undefined: never answered) — a copy, the caller may keep it. */
   track(course: string, lang: string, kind: ItemKind, key: string, track: TrackId): unknown {
     const L = this.#courses.get(course)?.langs.get(lang),
       it = (kind === 'word' ? L?.words : L?.glyphs)?.get(key),
       cell = it?.[track];
-    return cell ? this.#track(cell) : undefined;
+    const v = cell ? this.#track(cell) : undefined;
+    return isObj(v) ? { ...v } : v;
+  }
+
+  /** The course's settings or prefs as stored (undefined: none) — without building its records. */
+  setting(course: string, key: 'settings' | 'prefs'): unknown {
+    return this.#courses.get(course)?.[key]?.value;
   }
 
   /** The course's records, as langcore toKV writes them (with prefs): `langcore.fromKV(C, records)` is the learner. */

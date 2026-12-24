@@ -83,7 +83,9 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   (`noema:remote` with `s:lang:` keys) and are migrated as they come.
 - **The course runtime.** `loadLearner()` reads `records(course)` (the fold) through `fromKV`; `save()` records the settings
   and prefs that changed (`saveSettings`, at once rather than after the old 250 ms debounce, so the write starts before a
-  quick navigation; a copy, as the runtime changes its objects in place) and writes no KV row; events of another device or tab (`onChange`, never the page's
+  quick navigation; a copy, as the runtime changes its objects in place; compared with the stored settings and prefs only,
+  and the fold replays only a track that changed — 2026-12-24, P1-R1-04: one answer on 2,000 words × 2 tracks × 30 reviews
+  went from about 90 ms to about 1 ms) and writes no KV row; events of another device or tab (`onChange`, never the page's
   own) read the open course's learner again in place. While the progress is not open (the log could not be opened) the old
   KV path stays: the records read and written as before, `noema:remote` folding the stored copies.
   (2026-12-24, review P1-R1-01: the progress is open only once the account's events were read and its old records moved in;

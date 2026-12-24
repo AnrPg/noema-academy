@@ -310,6 +310,39 @@ test('the streak of an FSRS track counts days with a right answer (ADR 053: know
   assert.equal(known({ reps: 2, ivl: 3, ease: 2.5, lapses: 0, streak: 2, due: 13, last: 10 }), 'known_r', 'SM-2: as before');
 });
 
+test('one more answer replays one track, not the course (P1-R1-04): the same records as a whole fold', () => {
+  const subject = 'lang:' + COURSE;
+  const review = (key: string, track: 'r' | 'p', day: number, i: number): LearningEvent =>
+    stamp(
+      {
+        type: 'lang.reviewed',
+        subject,
+        item: `de:word:${key}`,
+        data: { lang: 'de', kind: 'word', key, node: 'n1', track, rating: 3, day },
+      },
+      T0 + i,
+    );
+  const events: LearningEvent[] = [];
+  let i = 0;
+  for (let w = 0; w < 200; w++)
+    for (const t of ['r', 'p'] as const) for (let d = 0; d < 10; d++) events.push(review(`w${w}`, t, 10 + d * 3, i++));
+  const fold = LanguageFold.fold(events);
+  const before = fold.records(COURSE)['lang:de:node:n1'] as { items: Record<string, Json> };
+  const one = review('w7', 'r', 60, i++);
+  assert.ok(fold.apply(one));
+  const after = fold.records(COURSE)['lang:de:node:n1'] as { items: Record<string, Json> };
+  assert.equal(after.items['w8']?.['r'], before.items['w8']?.['r'], 'an unchanged track is not replayed (the same object)');
+  assert.equal(after.items['w7']?.['p'], before.items['w7']?.['p']);
+  assert.notEqual(after.items['w7']?.['r'], before.items['w7']?.['r']);
+  assert.deepEqual(fold.records(COURSE), LanguageFold.fold([...events, one]).records(COURSE), 'the same as the whole fold');
+  // a track handed to the runtime is a copy: the runtime may change it without changing the fold
+  const t = fold.track(COURSE, 'de', 'word', 'w7', 'r') as Json;
+  t['ivl'] = -1;
+  const kept = (fold.records(COURSE)['lang:de:node:n1'] as { items: Record<string, Json> }).items['w7']?.['r'] as Json;
+  assert.notEqual(kept['ivl'], -1);
+  assert.equal(fold.setting(COURSE, 'settings'), undefined);
+});
+
 test("checks, ladder steps and grammar functions follow langcore's rules; settings: the latest", () => {
   const subject = 'lang:' + COURSE;
   const evs = [
