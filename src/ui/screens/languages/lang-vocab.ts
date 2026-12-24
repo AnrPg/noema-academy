@@ -6,6 +6,7 @@
  *   <noema-lang-settings .words .port>                          #/settings
  *   <noema-lang-native .words .port .beforePick=${fn}>              D19: the native language (a profiled one, or another one
  *                                                               described by its type and family); beforePick: called first
+ *   <noema-lang-native-ask .words .port>                        D19: the home's card that asks for it once (“Later”: not again)
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { ClaudePort } from '../../../ports/lang-screens/claude.ts';
@@ -235,6 +236,38 @@ export class NoemaLangNative extends WordsElement {
         </button>
       </div>
     </div>`;
+  }
+}
+
+/** D19: the home's question “Your native language?”, asked once while it is not known (the card itself; “Later” puts it off). */
+export class NoemaLangNativeAsk extends WordsElement {
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.classList.add('lx-card', 'lx-native-ask');
+    this.dataset['ask'] = 'native';
+  }
+  override render(): TemplateResult {
+    const W = this.words;
+    if (!W) return html``;
+    return html`<b>🧭 ${this.t('lang.native.ask')}</b>
+      <p class="tiny">${this.t('lang.native.askWhy')}</p>
+      <noema-lang-native
+        .words=${W}
+        .port=${this.port}
+        .beforePick=${() => {
+          W.nativeLater();
+        }}
+      ></noema-lang-native>
+      <button
+        class="btn ghost small lx-nativelater"
+        type="button"
+        @click=${() => {
+          W.nativeLater();
+          this.remove();
+        }}
+      >
+        ${this.t('lang.native.later')}
+      </button>`;
   }
 }
 

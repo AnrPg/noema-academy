@@ -11,6 +11,9 @@
  *   <noema-lang-params .words .port code="de" .params=${langcoreParams} compact max="3"></noema-lang-params>
  *   <noema-lang-paramline .words .port code="de" lex="de:Mann"></noema-lang-paramline>   “(plural: die Männer · …)”
  *   <noema-lang-tile .words .port code="de" cid="veg.carrot"></noema-lang-tile>   a concept (or lex: a word) as a tile
+ *   <noema-lang-notes .words .port .model=${notesModel} compact></noema-lang-notes>   R1: a place's comparison notes
+ *   <noema-lang-md .words .port text="**Note** …" forLang="de" inline></noema-lang-md>   R2
+ *   <noema-lang-runs .words .port text="… كتاب …" forLang="ar"></noema-lang-runs>   a mixed text's foreign runs
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { NoemaScreen } from '../screen.ts';
@@ -18,6 +21,7 @@ import type { CoursePort } from '../../../ports/lang-screens/course.ts';
 import type {
   Badge,
   CardSection,
+  NotesModel,
   ParamForm,
   ParamLine,
   ParamRow,
@@ -26,7 +30,7 @@ import type {
   WordCardModel,
   WordsPort,
 } from '../../../ports/lang-screens/words.ts';
-import { md, MoreList, notes, plain, type NotesUi } from './lang-notes.ts';
+import { md, MoreList, notes, plain, rich, type NotesUi } from './lang-notes.ts';
 
 type T = NotesUi['t'];
 
@@ -247,6 +251,100 @@ export class NoemaLangParamLine extends WordsElement {
       W = this.words;
     if (!P || !W) return html``;
     return html`${paramLine(P, this.code, W.paramLine(this.code, this.lex))}`;
+  }
+}
+
+/**
+ * The comparison notes of a place (R1) for the course's older views and the grammar's adapter, until their ports
+ * (engine/lang/20_cards.js notesSections, contrastView): the sections, no box of its own — the host is marked
+ * `lx-notesbox`, as the sections are, for the screens that sort a page's parts by it (lang-gram.ts).
+ */
+export class NoemaLangNotes extends WordsElement {
+  static override properties = {
+    ...WordsElement.properties,
+    model: { attribute: false },
+    compact: { type: Boolean },
+    cls: { type: String },
+    tail: { attribute: false },
+  };
+  declare model: NotesModel | null;
+  declare compact: boolean;
+  declare cls: string;
+  /** an element at the end of “From your languages” */
+  declare tail: Node | null;
+  protected override get contents(): boolean {
+    return true;
+  }
+  constructor() {
+    super();
+    this.model = null;
+    this.compact = false;
+    this.cls = '';
+    this.tail = null;
+  }
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.classList.add('lx-notesbox');
+  }
+  override render(): TemplateResult {
+    const P = this.port,
+      m = this.model;
+    if (!P || !m) return html``;
+    return html`${notes(P, this.ui, m, { compact: this.compact, cls: this.cls, tail: this.tail })}`;
+  }
+}
+
+/** A text in the Markdown subset (R2) for the course's older views and the grammar's adapter (20_cards.js mdView). */
+export class NoemaLangMd extends WordsElement {
+  static override properties = {
+    ...WordsElement.properties,
+    text: { type: String },
+    forLang: { type: String },
+    inline: { type: Boolean },
+    cls: { type: String },
+  };
+  declare text: string;
+  /** the language the text speaks about (decides Japanese kanji, Persian letters …) */
+  declare forLang: string;
+  /** one plain paragraph comes as a span */
+  declare inline: boolean;
+  declare cls: string;
+  protected override get contents(): boolean {
+    return true;
+  }
+  constructor() {
+    super();
+    this.text = '';
+    this.forLang = '';
+    this.inline = false;
+    this.cls = '';
+  }
+  override render(): TemplateResult {
+    const P = this.port,
+      W = this.words;
+    if (!P || !W) return html``;
+    return html`${md(P, W.md(this.text, this.forLang || null), { inline: this.inline, cls: this.cls })}`;
+  }
+}
+
+/** A mixed text, every run of another script in its language, for the grammar's adapter (20_cards.js scriptRuns). */
+export class NoemaLangRuns extends WordsElement {
+  static override properties = { ...WordsElement.properties, text: { type: String }, forLang: { type: String } };
+  declare text: string;
+  declare forLang: string;
+  protected override get contents(): boolean {
+    return true;
+  }
+  constructor() {
+    super();
+    this.text = '';
+    this.forLang = '';
+  }
+  override render(): TemplateResult {
+    const P = this.port,
+      W = this.words;
+    if (!P || !W) return html``;
+    return html`${rich(P, W.runs(this.text, this.forLang || null), true)}`;
   }
 }
 

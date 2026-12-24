@@ -149,7 +149,7 @@ function fake(o: { native?: boolean; world?: boolean; profiles?: boolean } = {})
       speaksOf: () => [],
       contrastFor: () => ({
         yours: [{ for: 'ru', kind: 'lang', lang: 'ru', notes: [{ for: 'ru', text: 'like **ру**' }] }],
-        learning: [],
+        learning: [{ for: 'de', kind: 'lang', lang: 'de', notes: [{ for: 'de', text: 'so' }], seeAlso: [{ lang: 'de' }, { lang: 'fr' }] }],
         others: [],
       }),
       planSession: () => 'plan',
@@ -203,7 +203,12 @@ function fake(o: { native?: boolean; world?: boolean; profiles?: boolean } = {})
     applyExplanationLocale: () => log.push('locale'),
     explanationLocales: () => ['en', 'en-GB'],
     uiLangName: (l: string) => l,
-    studySheet: () => log.push('sheet'),
+    screenPart: (_v: unknown, name: string, cls: string, opts: { course: string; onDone(): void }) => {
+      log.push(`part ${name} ${cls} ${opts.course}`);
+      opts.onDone();
+      return null;
+    },
+    restudy: () => log.push('restudy'),
     marksSettings: () => null,
     scriptInput: () => {
       const input = document.createElement('input');
@@ -218,7 +223,6 @@ function fake(o: { native?: boolean; world?: boolean; profiles?: boolean } = {})
     metNew: new Map([['x', 1]]),
     noteNew: (c: string, ids: readonly string[]) => log.push(`new ${c} ${ids.join(',')}`),
     newWordsList: () => null,
-    DEEP_LABEL: { root_family: '🌳 Root family' },
   } as unknown as LegacyLangRuntime; // a fake of the members the words' modules read
   return { rt, W: legacyWords(rt), log, UI, L, acc };
 }
@@ -250,6 +254,57 @@ describe('the notes (formerly 46_notes.js)', () => {
       t: 'p',
       lines: [[{ t: 'text', runs: ['like **', { run: 'ру', lang: 'ru', course: false, dir: 'ltr' }, '**'] }]],
     });
+  });
+});
+
+describe("the notes for the older views and the grammar's adapter (formerly 46_notes.js)", () => {
+  test('a mixed text as runs; notes already sorted as the sections, their links to the same point in the other languages', () => {
+    const { W, rt } = fake({ native: true });
+    assert.deepEqual(W.runs('so 你好', 'zh'), ['so ', { run: '你好', lang: 'zh', course: false, dir: 'ltr' }]);
+    const sorted = rt.N.contrastFor([], null);
+    const m = W.contrast(sorted, 'past');
+    assert.equal(m.yours[0]?.lang, 'ru');
+    assert.deepEqual(
+      m.learning[0]?.seeAlso?.map(x => x.href),
+      ['#/fn/past/de', null], // fr: not a course language, no page
+    );
+    assert.equal(W.notes([{}], 'de', [], 'past').learning[0]?.seeAlso?.[0]?.href, '#/fn/past/de');
+    assert.equal(W.contrast({}).yours.length, 0);
+  });
+});
+
+describe("the home's question and the chooser of languages (formerly 30_vocab.js)", () => {
+  test('D19: asked while the native language is not known and the course has its world data; “Later” stores it', () => {
+    assert.equal(fake().W.askNative(), false); // no world data
+    assert.equal(fake({ native: true, world: true }).W.askNative(), false);
+    const { W, UI, log } = fake({ world: true });
+    assert.equal(W.askNative(), true);
+    W.nativeLater();
+    assert.equal(UI.prefs['nativeAsked'], true);
+    assert.deepEqual(log, ['save']);
+    assert.equal(W.askNative(), false);
+  });
+  test("D21: “Which languages?” in the frame's sheet; done, it closes and the course takes the choice", () => {
+    const { W, log } = fake();
+    const g = globalThis as { NoemaShell?: unknown };
+    const before = g.NoemaShell;
+    try {
+      g.NoemaShell = undefined;
+      assert.throws(() => {
+        W.studyAll();
+      }, /no frame/);
+      g.NoemaShell = {
+        sheet: (title: string, build: (body: unknown, close: () => void) => void) => {
+          log.push('sheet ' + title);
+          build({}, () => log.push('close'));
+          return () => undefined;
+        },
+      };
+      W.studyAll();
+      assert.deepEqual(log, ['sheet lang.study.menu', 'part study-chooser lx-studypart poly', 'close', 'restudy']);
+    } finally {
+      g.NoemaShell = before;
+    }
   });
 });
 
@@ -399,8 +454,6 @@ describe('the pages of the vocabulary (formerly 20_cards.js, 30_vocab.js)', () =
     assert.equal(f.W.settings()?.native.other, 'Klingon');
     f.W.setSpeaker('en-GB');
     assert.equal(f.L.settings['speaker'], 'en-GB');
-    f.W.studyAll();
-    assert.ok(f.log.includes('sheet'));
     assert.ok(f.log.includes('locale'));
   });
   test('the peculiarities: by area, new or familiar, the filter stored', () => {
@@ -431,13 +484,13 @@ describe('vocabulary depth (formerly 75_vocab2.js)', () => {
     const { W, log, UI } = fake({ profiles: true });
     const p = W.deepWord('de', 'de.apfel');
     assert.ok(p && !p.loading);
-    assert.deepEqual(p.types, [{ type: 'root_family', label: '🌳 Root family' }]);
+    assert.deepEqual(p.types, [{ type: 'root_family', label: '🌳 lang.deep.kind.root_family' }]);
     const set = W.deepSet(p);
     assert.equal(set.items.length, 1);
     const it = set.items[0];
     assert.ok(it);
     const v = W.deepView(it);
-    assert.equal(v.label, '🌳 Root family');
+    assert.equal(v.label, '🌳 lang.deep.kind.root_family');
     assert.deepEqual(
       v.options.map(o => o.value),
       ['a', 'b'],
@@ -455,7 +508,14 @@ describe('vocabulary depth (formerly 75_vocab2.js)', () => {
     assert.equal(p.empty, null);
     assert.deepEqual(p.title, { node: 'Food', href: '#/node/n.food' });
     const set = W.deepSet(p);
-    assert.deepEqual(set.mixed, { n: 2, kinds: ['🌳 Root family'] });
+    assert.deepEqual(set.mixed, { n: 2, kinds: ['🌳 lang.deep.kind.root_family'] });
     assert.equal(W.deepNode('nope', 'de'), null);
+  });
+  test('the kinds by their sign and name; the words met of a node that have depth data', () => {
+    const { W } = fake();
+    assert.equal(W.deepLabel('root_family'), '🌳 lang.deep.kind.root_family');
+    assert.equal(W.deepLabel('nope'), null);
+    assert.equal(W.deepLabel('toString'), null);
+    assert.equal(W.deepenCount('n.food', 'de'), 2); // Karotte (mastered, a compound), Apfel (seen, a root); not Birne (not met)
   });
 });

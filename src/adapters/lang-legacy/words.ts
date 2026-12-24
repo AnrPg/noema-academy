@@ -7,7 +7,7 @@ import type { DeepItem, WordsPort } from '../../ports/lang-screens/words.ts';
 import type { LegacyLangRuntime } from './runtime.ts';
 import { cardTools } from './words-card.ts';
 import { deepTools } from './words-deep.ts';
-import { notesTools } from './words-notes.ts';
+import { notesTools, type RawContrast } from './words-notes.ts';
 import { vocabTools } from './words-vocab.ts';
 
 interface KnowEntry {
@@ -16,6 +16,11 @@ interface KnowEntry {
   type?: string;
   family?: string;
   level?: string;
+}
+
+/** What the words need of the frame: a sheet over the course. */
+interface FrameShell {
+  sheet?(title: string, build: (body: HTMLElement, close: () => void) => void): () => void;
 }
 
 export function legacyWords(rt: LegacyLangRuntime): WordsPort {
@@ -104,15 +109,32 @@ export function legacyWords(rt: LegacyLangRuntime): WordsPort {
       settings()['aiNotes'] = on;
       rt.save();
     },
-    studyAll: () => {
-      rt.studySheet();
+    studyAll() {
+      const S = (globalThis as { NoemaShell?: FrameShell }).NoemaShell;
+      if (!S?.sheet) throw new Error('no frame on this page (NoemaShell)'); // a course always opens inside the frame
+      S.sheet(rt.LT('lang.study.menu'), (body, close) =>
+        rt.screenPart(body, 'study-chooser', 'lx-studypart', {
+          course: rt.UI.id,
+          onDone: () => {
+            close();
+            rt.restudy();
+          },
+        }),
+      );
+    },
+    askNative: () => !rt.nativeL() && !rt.UI.prefs['nativeAsked'] && !!rt.UI.C?.data.world,
+    nativeLater() {
+      rt.UI.prefs['nativeAsked'] = true;
+      rt.save();
     },
     peculiar: code => V.peculiar(code),
     setPeculiarFilter(f) {
       rt.UI.prefs['pecFilter'] = f;
       rt.save();
     },
-    notes: (notes, code) => T.notes(notes, code),
+    notes: (notes, code, seeAlso, fid) => T.notes(notes, code, seeAlso ?? [], fid ?? null),
+    contrast: (sorted, fid) => T.contrast(sorted as RawContrast, fid ?? null),
+    runs: (text, forLang) => T.runs(text, forLang ?? null),
     md: (text, forLang) => T.md(text, forLang ?? null),
     rich: (_code, text) => T.rich(text),
     deepWord: (code, lex) => D.deepWord(code, lex),
@@ -135,6 +157,8 @@ export function legacyWords(rt: LegacyLangRuntime): WordsPort {
     saveNow() {
       rt.save(true);
     },
+    deepLabel: kind => D.deepLabel(kind),
+    deepenCount: (node, code) => V.deepenCount(node, code),
     profilesReady: code => D.profilesReady(code),
     href: inner => rt.toHash(inner),
     backOr(hash) {

@@ -67,8 +67,10 @@ declare module './runtime.ts' {
     applyExplanationLocale(): void;
     explanationLocales(): string[];
     uiLangName(code: string): string;
-    /** “Which languages do you want to study?” in a sheet (30_vocab.js, kept for 99z_frame.js) */
-    studySheet(): void;
+    /** a part of a page of area 5 into a new host appended to v (14_screens.js, until its port) */
+    screenPart(v: HTMLElement, name: string, cls: string, options: Record<string, unknown>): HTMLElement;
+    /** D21: the course again with the languages the learner chose (10_shell.js, until its port) */
+    restudy(): void;
     /** the vowel marks per language (90_script.js, until its port) */
     marksSettings(): Node | null;
     /** an answer field with its keyboards (90_script.js, until its port) */

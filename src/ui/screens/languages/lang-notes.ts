@@ -135,26 +135,27 @@ function group(P: WordPort, t: T, g: NoteGroup, go: (href: string) => void): Tem
   </div>`;
 }
 
-/** The sections of the notes of one place (none when empty). compact: inside a block or a phenomenon; cls: one more class. */
+/** The sections of the notes of one place (none when empty). compact: inside a block or a phenomenon; cls: one more class;
+    tail: an element at the end of “From your languages” (the grammar page's ✨ button), which shows that section even empty. */
 export function notes(
   P: WordPort,
   ui: NotesUi,
   m: NotesModel,
-  { compact = false, cls = '' }: { compact?: boolean; cls?: string } = {},
+  { compact = false, cls = '', tail = null }: { compact?: boolean; cls?: string; tail?: Node | null } = {},
 ): TemplateResult[] {
   const { t, go } = ui;
   const k0 = `lx-notesbox lx-cmp${compact ? ' compact' : ''}${cls ? ' ' + cls : ''}`;
-  const box = (k: string, groups: readonly NoteGroup[], title: string): TemplateResult[] =>
-    groups.length
+  const box = (k: string, groups: readonly NoteGroup[], title: string, extra: Node | null = null): TemplateResult[] =>
+    groups.length || extra
       ? [
           html`<section class=${`${k0} k-${k}`} data-cmp=${k}>
             <div class="lx-cmp-title">${title}</div>
-            ${groups.map(g => group(P, t, g, go))}
+            ${groups.map(g => group(P, t, g, go))}${extra ?? nothing}
           </section>`,
         ]
       : [];
   return [
-    ...box('yours', m.yours, '🧭 ' + t('lang.gram.fromYours')),
+    ...box('yours', m.yours, '🧭 ' + t('lang.gram.fromYours'), tail),
     ...box('learning', m.learning, '🌐 ' + t('lang.gram.amongLearning')),
     ...(m.others.length
       ? [
