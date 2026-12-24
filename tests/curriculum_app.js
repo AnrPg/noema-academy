@@ -183,8 +183,9 @@ c.save()`, path.join(TF, 'membranes.pdf')]);
   await p.click(`.cm-node[data-id="${first}"]`); await wait(300);
   await p.click('.cm-panel noema-button:has-text("Review & prepare this step")'); await wait(300);
   ok(await p.locator('button:has-text("send it to my Claude app")').count() === 1, 'the review ends with “✅ Looks good — send it to my Claude app”');
-  await p.click('button:has-text("send it to my Claude app")'); await wait(500);
-  ok(await p.evaluate(([id, n]) => NoemaCurriculum.get(Noema.account.id, id).nodes[n].pack?.status, [cid, first]) === 'app' && /Waiting for your Claude app/.test(await deepText(p, '.cm-panel')), 'the step waits for the Claude app (💬), with the message to copy, “by hand” and 📥 import');
+  await p.click('button:has-text("send it to my Claude app")');
+  // the queueing is async (the step is saved, then the panel drawn again): waited for, not a fixed pause, on a busy runner
+  ok(await until(async () => await p.evaluate(([id, n]) => NoemaCurriculum.get(Noema.account.id, id).nodes[n].pack?.status, [cid, first]) === 'app' && /Waiting for your Claude app/.test(await deepText(p, '.cm-panel')), 15000), 'the step waits for the Claude app (💬), with the message to copy, “by hand” and 📥 import');
   await until(() => /"status":"app"/.test(kvOf(uid)['a:curriculum:' + cid]?.value || ''), 8000);
   await p.screenshot({ path: SHOTS + '/ca3_step.png' });
   r = await tool('noema_curriculum_task', { curriculum_id: cid });
