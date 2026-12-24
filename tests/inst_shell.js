@@ -142,7 +142,9 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
     const all = [words.tab, words.navLabel, words.tenant, ...words.nav];
     const keyLike = all.filter(w => !w || /^inst\./.test(w) || /^[a-z]+(\.[a-zA-Z]+)+$/.test(w));
     if (lang === 'en') Object.assign(english, words);
-    const same = lang === 'en' ? [] : all.filter((w, i) => w === [english.tab, english.navLabel, english.tenant, ...(english.nav || [])][i]);
+    // words the same in English and this language (French "Classes", "Messages") are translated all the same
+    const SAME = { fr: ['Classes', 'Messages'], de: [], el: [], ru: [] };
+    const same = lang === 'en' ? [] : all.filter((w, i) => w === [english.tab, english.navLabel, english.tenant, ...(english.nav || [])][i] && !SAME[lang].includes(w));
     ok(!keyLike.length && !same.length && words.nav.length > 0, `${lang}: the sections, the tabs' label and the switcher are translated (${all.join(' · ')})${keyLike.length || same.length ? ' — not: ' + [...keyLike, ...same].join(', ') : ''}`);
     await ctx.close();
   }
