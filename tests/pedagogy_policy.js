@@ -220,8 +220,10 @@ const ok = (cond, what) => {
   ok(retry.value?.data.already === true && retry.value.data.release === '1.0.0', 'S1R2-11: a retry without a release still answers the first publish: ' + why(retry));
   // the last policy published is the tenant's in force (pedagogy.policy_version at its level, S1-07, S1R2-04): publishing
   // says so (SettingChanged), the lists name it, and the preview runs on it unless a call names another or the draft
+  // round 3 S2-3-10: the policy in force is derived from the published policies; no setting is written, so no
+  // SettingChanged is announced, and the settings hold no tenant level of pedagogy.policy_version
   const setting = (await events('noema.platform.SettingChanged.v1')).filter(e => e.data.key === 'pedagogy.policy_version');
-  ok(setting.map(e => e.data.value).join() === 'school@1.0.0,school@1.1.0' && setting.every(e => e.data.level === 'tenant'), 'publishing sets pedagogy.policy_version at the tenant’s level (SettingChanged)');
+  ok(setting.length === 0 && (await events('noema.pedagogy.PedagogyPolicyPublished.v1')).length >= 2, 'publishing announces PedagogyPolicyPublished, never a SettingChanged no store holds');
   ok((await call('pedagogy.list_bindings', { tenantId }, 't')).value?.data.inForce === 'school@1.1.0', 'the tenant’s policy in force is its last published');
   const byDefault = (await call('pedagogy.preview_plan', { tenantId, choices: [] }, 't')).value?.data;
   const byDraft = (await call('pedagogy.preview_plan', { tenantId, policy: 'draft', choices: [] }, 't')).value?.data;

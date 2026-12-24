@@ -34,7 +34,9 @@ import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import {
   btn,
   CatalogWords,
+  carryDraftReviewed,
   draftReviewed,
+  editKey,
   exerciseKey,
   ExerciseNames,
   kindOf,
@@ -43,6 +45,7 @@ import {
   planItems,
   planTerms,
   PlanScreen,
+  session,
   type AxisId,
   type Phase,
   type Plan,
@@ -60,15 +63,6 @@ const TAB_ICON: Readonly<Record<Tab, IconName>> = { phases: 'list', outcomes: 't
 const minutesOf = (v: string): number => (v.trim() === '' ? NaN : Number(v));
 const minutesOk = (m: number): boolean => Number.isInteger(m) && m >= 1 && m <= MAX_PLAN_MINUTES;
 const phaseOk = (ph: Phase): boolean => !!ph.title.trim() && minutesOk(ph.minutes);
-/** the unsaved phases of a plan, kept for the tab while the person is elsewhere in the app */
-const editKey = (c: InstContext, planId: string): string => `noema.inst.plan.edit:${c.person}:${c.tenant.id}:${planId}`;
-const session = (): Storage | null => {
-  try {
-    return globalThis.sessionStorage;
-  } catch {
-    return null;
-  }
-};
 /** the codes whose fix is on another tab or screen */
 const TO_PHASES = new Set(['no_phases', 'time_over', 'time_under', 'dimension_no_items']);
 const TO_PEDAGOGY = new Set(['template_locked', 'template_restricted', 'dimension_conflict']);
@@ -99,6 +93,7 @@ export class TeachPlan extends PlanScreen {
     adding: { state: true },
     asking: { state: true },
     restored: { state: true },
+    stale: { state: true },
     another: { state: true },
     head: { state: true },
     sheet: { state: true },
@@ -119,12 +114,17 @@ export class TeachPlan extends PlanScreen {
   declare asking: boolean;
   /** the unsaved phases were brought back from before */
   declare restored: boolean;
+  /**
+   * unsaved phases made on an older revision: the plan was saved elsewhere since (the draft review, a manager, another
+   * tab). Kept aside, never dropped silently: the person keeps them, takes the saved ones or copies theirs (S3R3-02)
+   */
+  declare stale: Phase[] | null;
   /** the phase whose new exercise is given by hand (another exercise than those known) */
   declare another: number | null;
   /** the head's title and minutes as typed (null: not being changed; S3-05) */
   declare head: { title: string; minutes: string } | null;
   /** what opens in place under the head from the ⋮ menu: the copy's form or the delete's question (S3-05) */
-  declare sheet: '' | 'copy' | 'delete';
+  declare sheet: '' | 'copy' | 'copywhy' | 'delete';
   /** the classes the person teaches (where a copy may go) */
   declare classes: readonly { id: string; title: string }[];
   /** the other plans the person reads (the names they give their exercises) */
@@ -146,6 +146,7 @@ export class TeachPlan extends PlanScreen {
     this.adding = '';
     this.asking = false;
     this.restored = false;
+    this.stale = null;
     this.another = null;
     this.head = null;
     this.sheet = '';
@@ -208,26 +209,88 @@ export class TeachPlan extends PlanScreen {
         : null;
       this.#className = space?.title ?? '';
       this.#teaches = space?.teacher ?? false;
-      this.#took(plan, this.#kept(c, plan));
+      this.#took(plan, this.#kept(c, plan), false);
       void this.#exercises(c, plan);
     } catch (e) {
       this.failed = e;
     }
   }
 
-  /** the unsaved phases kept for this plan from before (only when made on the revision read) */
+  /**
+   * the unsaved phases kept for this plan from before: made on the revision read, they come back as they were; made on an
+   * older one (the plan was saved elsewhere since), they are set aside with a question, never dropped (S3R3-02)
+   */
   #kept(c: InstContext, plan: Plan): Phase[] | null {
     const raw = session()?.getItem(editKey(c, plan.id));
+    this.stale = null;
     if (!raw) return null;
     try {
       const v = JSON.parse(raw) as { revision?: unknown; phases?: unknown };
-      if (plan.status !== 'draft' || v.revision !== plan.revision || !Array.isArray(v.phases)) throw new Error('stale');
-      this.restored = true;
-      return (v.phases as Phase[]).map(ph => ({ ...ph, minutes: typeof ph.minutes === 'number' ? ph.minutes : NaN }));
+      if (!Array.isArray(v.phases)) throw new Error('not phases');
+      const phases = (v.phases as Phase[]).map(ph => ({ ...ph, minutes: typeof ph.minutes === 'number' ? ph.minutes : NaN }));
+      if (v.revision === plan.revision && plan.status === 'draft') {
+        this.restored = true;
+        return phases;
+      }
+      this.stale = phases;
+      return null;
     } catch {
       this.#keep(null);
       return null;
     }
+  }
+
+  /** the phases set aside, as text to copy elsewhere: each phase's title, minutes and text */
+  #staleText(phases: readonly Phase[]): string {
+    return phases
+      .map((ph, i) => `${String(i + 1)}. ${ph.title} (${this.t('inst.plan.minutes', { n: ph.minutes })})${ph.text ? '\n' + ph.text : ''}`)
+      .join('\n\n');
+  }
+
+  /** the plan changed since the person's unsaved phases: keep theirs (saved over it), take the saved ones, or copy theirs */
+  #staleNote(phases: Phase[]): TemplateResult {
+    const draft = this.#draft;
+    return html`<div class="lp-unsaved lp-stale" role="status">
+      ${icon('edit')}<span>${this.t(draft ? 'inst.plan.unsaved.stale' : 'inst.plan.unsaved.staleFinal')}</span>
+      ${
+        draft
+          ? btn(
+              this.t('inst.plan.unsaved.keepMine'),
+              'check',
+              () => {
+                this.stale = null;
+                this.phases = phases;
+                this.restored = true;
+                this.#keep(phases);
+                this.tab = 'phases';
+              },
+              { main: true, cls: 'lp-sm lp-keepmine' },
+            )
+          : nothing
+      }
+      ${btn(
+        this.t('inst.plan.unsaved.copy'),
+        'copy',
+        () => {
+          // no clipboard outside a secure context: the button then does nothing
+          const clip = navigator.clipboard as Clipboard | undefined;
+          void clip?.writeText(this.#staleText(phases)).then(
+            () => this.ctx?.toast(this.t('inst.plan.unsaved.copied')),
+            () => undefined,
+          );
+        },
+        { cls: 'lp-sm lp-copymine' },
+      )}
+      ${btn(
+        this.t(draft ? 'inst.plan.unsaved.takeSaved' : 'inst.plan.unsaved.discard'),
+        'undo',
+        () => {
+          this.stale = null;
+          this.#keep(null);
+        },
+        { cls: 'lp-sm lp-ghost lp-takesaved' },
+      )}
+    </div>`;
   }
 
   /** keeps (or, with null, forgets) the unsaved phases for the tab */
@@ -239,7 +302,7 @@ export class TeachPlan extends PlanScreen {
     const key = editKey(c, p?.id ?? this.#id);
     try {
       if (phases && p) session()?.setItem(key, JSON.stringify({ revision: p.revision, phases }));
-      else session()?.removeItem(key);
+      else if (!this.stale) session()?.removeItem(key);
       return true;
     } catch {
       return false;
@@ -279,7 +342,10 @@ export class TeachPlan extends PlanScreen {
    * a plan the server answered: drawn, its check read again, its terms' words read; `keep`: the unsaved phases that stay
    * (a change of the pedagogy keeps them; a save of the phases, null, forgets them)
    */
-  #took(plan: Plan, keep: Phase[] | null = null): void {
+  #took(plan: Plan, keep: Phase[] | null = null, own = true): void {
+    const c = this.ctx;
+    // the person's own change of Claude's draft they reviewed keeps the review (S3R3-11); a read of someone else's does not
+    if (own && c && this.plan) carryDraftReviewed(c, this.plan, plan);
     this.plan = plan;
     this.phases = keep;
     if (!keep) {
@@ -403,6 +469,11 @@ export class TeachPlan extends PlanScreen {
     }
   }
 
+  /** why Claude's draft is not copied yet: publish or discard it first (round 3 S3R3-01) */
+  #copyWhy(): void {
+    this.sheet = 'copywhy';
+  }
+
   #openSheet(sheet: 'copy' | 'delete'): void {
     this.sheet = sheet;
     if (sheet === 'delete') void this.updateComplete.then(() => this.querySelector<HTMLElement>('.lp-deleteask .lp-ghost')?.focus());
@@ -491,6 +562,7 @@ export class TeachPlan extends PlanScreen {
       ? html`<span class="ia-pill lp-ai">${this.#cat?.templateName(p.pedagogy.template, loc) ?? p.pedagogy.template}</span>`
       : nothing;
     const ai = kindOf(p) === 'ai';
+    const unpublishedAi = p.aiDrafted && p.status !== 'published';
     const menu = instMenu(this.t('inst.plan.more'), [
       ...(p.aiDrafted
         ? [{ label: this.t('inst.plan.ai.review'), icon: 'spark' as const, href: c.href('teach.draft', { planId: p.id }) }]
@@ -500,11 +572,22 @@ export class TeachPlan extends PlanScreen {
         : []),
       { label: this.t('inst.plan.policy.title'), icon: 'info', href: c.href('teach.policy', { planId: p.id }) },
       { label: this.t('inst.plan.outcomes.nav'), icon: 'list', href: c.href('teach.outcomes') },
-      // the dead ends of a plan (S3-05): a copy of any plan, archiving, and deleting a draft never published
-      ...(p.aiRejected
-        ? []
+      // the dead ends of a plan (S3-05): a copy of any plan, archiving, and deleting a draft never published. Claude's
+      // draft is neither copied nor archived before a person published it (round 3 S3R3-01, S2-3-14): the server refuses
+      // both (ai_draft_unpublished), and the menu says why instead of offering them
+      ...(unpublishedAi
+        ? [
+            {
+              label: this.t('inst.plan.ai.copyAfter'),
+              icon: 'info' as const,
+              cls: 'lp-mcopywhy',
+              run: () => {
+                this.#copyWhy();
+              },
+            },
+          ]
         : [{ label: this.t('inst.plan.copy.menu'), icon: 'copy' as const, cls: 'lp-mcopy', run: () => void this.#openCopy(c, p) }]),
-      ...(p.status === 'discarded'
+      ...(p.status === 'discarded' || (unpublishedAi && !p.archivedAt)
         ? []
         : [
             p.archivedAt
@@ -542,7 +625,7 @@ export class TeachPlan extends PlanScreen {
     }));
     const dirty = this.phases !== null;
     // Claude's draft is approved only once it was reviewed part by part beside the person's plan (S3-01)
-    const review = this.#draft && p.aiDrafted && !draftReviewed(c, p.id);
+    const review = this.#draft && p.aiDrafted && !draftReviewed(c, p);
     const publishWords = this.t(p.aiDrafted ? 'inst.plan.ai.approve' : 'inst.plan.publish');
     // another teacher's draft by Claude: a manager reviews and changes it, only its author or the class's teacher
     // publishes it (ADR 061, S3-08; the server refuses with ai_draft_author)
@@ -609,15 +692,18 @@ export class TeachPlan extends PlanScreen {
               ? html`<p class="ia-muted lp-why">${this.t('inst.plan.fixFirst')}</p>`
               : nothing
       }
-      ${dirty && this.#draft ? this.#unsaved() : nothing}
+      ${dirty && this.#draft ? this.#unsaved() : nothing} ${this.stale && !dirty ? this.#staleNote(this.stale) : nothing}
       ${
+        // the head says "review" once while the review waits (S3R3-14): the main button and its line; the note keeps its
+        // link only once the draft was reviewed, to go through it again
         ai && !notYours
           ? html`<p class="lp-note" role="note">
               ${icon('lock')}<span>${this.t('inst.plan.ai.note')}</span>
-              <a href=${c.href('teach.draft', { planId: p.id })}>${this.t('inst.plan.ai.review')}</a>
+              ${review ? nothing : html`<a href=${c.href('teach.draft', { planId: p.id })}>${this.t('inst.plan.ai.review')}</a>`}
             </p>`
           : nothing
       }
+      ${this.sheet === 'copywhy' && unpublishedAi ? html`<p class="lp-note lp-copywhy" role="status">${icon('info')}<span>${this.t('inst.plan.ai.copyWhy')}</span></p>` : nothing}
       <noema-tabs
         class="lp-tabs"
         compact

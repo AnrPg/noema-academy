@@ -47,7 +47,9 @@ import { checkDimensions } from '../domain/lesson/dimensions.ts';
 import { featureOn, switchedOff } from '../../org/application/features.ts';
 import { coverageOf, duplicateCodes, frameworkHash, itemKey, type FrameworkInput } from '../domain/lesson/outcomes.ts';
 import {
+  archiveRefusal,
   checkLessonPlan,
+  copyRefusal,
   hasErrors,
   mayDiscardPlan,
   mayEditPlan,
@@ -844,7 +846,15 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
   bus.handle(
     'plan.list_lesson_plans',
     async (
-      input: { tenantId: string; classId?: string; status?: LessonPlan['status']; archived?: boolean; cursor?: string; limit?: number },
+      input: {
+        tenantId: string;
+        classId?: string;
+        status?: LessonPlan['status'];
+        archived?: boolean;
+        mine?: boolean;
+        cursor?: string;
+        limit?: number;
+      },
       ctx,
     ) => {
       const after = input.cursor !== undefined ? readPlanCursor(input.cursor) : undefined;
@@ -856,11 +866,16 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
         if ('error' in g) return err(g.error);
         // someone who does not teach reads published plans only (row-level security): asked so, the store reads the
         // index of published plans instead of testing every row of the tenant (phase-3 review S1-13)
-        const status = input.status ?? (holds(g.m, ['owner', 'admin', 'teacher']) ? undefined : 'published');
+        const staff = holds(g.m, ['owner', 'admin', 'teacher']);
+        const status = input.status ?? (staff ? undefined : 'published');
+        // archiving is the staff's tidying: a learner's list keeps an archived published plan (round 3 S1R3-07)
+        const archived = input.archived === true ? true : staff ? false : null;
         const rows = await tx.plans.plans(input.tenantId, {
           ...(input.classId !== undefined ? { classId: input.classId } : {}),
           ...(status !== undefined ? { status } : {}),
-          ...(input.archived === true ? { archived: true } : {}),
+          archived,
+          // "Mine": the plans the caller made, chosen by the store, not from a page on the device (round 3 S2-3-05)
+          ...(input.mine === true ? { madeBy: ctx.principal.id } : {}),
           ...(after ? { after } : {}),
           limit: limit + 1,
         });
@@ -1138,7 +1153,15 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
           await denied(tx, ctx, now, input.tenantId, action, p.id, 'not_allowed');
           return err(refusal(action, 'not_allowed'));
         }
-        if (p.status === 'discarded') return err(rule('discarded', 'a discarded plan is not archived'));
+        // a discarded plan stays as a record; Claude's draft waits for a person's decision (publish, discard or delete),
+        // each of which settles its review item, never hidden while its item waits (round 3 S2-3-14). One archived
+        // before this rule is still brought back.
+        const no = on ? archiveRefusal(p) : p.status === 'discarded' ? 'discarded' : null;
+        if (no === 'discarded') return err(rule('discarded', 'a discarded plan is not archived'));
+        if (no) {
+          await denied(tx, ctx, now, input.tenantId, action, p.id, no);
+          return err(rule(no, 'publish, discard or delete Claude’s draft: it is not archived while its review waits'));
+        }
         // already so: nothing changes, nothing is announced
         if (!!p.archivedAt === on) return ok({ data: { plan: planView(p), already: true }, noop: true });
         const busy = await writable(tx, ctx, now, action, input.tenantId, p.id);
@@ -1170,7 +1193,11 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       const g = await gate(tx, ctx, now, 'plan.delete_draft', input.tenantId, mayPlan, input.planId);
       if ('error' in g) return err(g.error);
       const p = await tx.plans.plan(input.planId);
-      if (p?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
+      // no such draft remains for this person: a retry after a lost answer, past the idempotency receipts, answers what
+      // the first delete did (round 3 S2-3-12), as a repeated discard does; nothing is written or announced. A deleted
+      // row leaves nothing to tell a retry from an id never seen, so both answer so: neither reveals anything.
+      if (p === null) return ok({ data: { planId: input.planId, deleted: true, already: true }, noop: true });
+      if (p.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
       if (!mayDiscardPlan(ctx.principal.id, g.m, p, await teaches(tx, p.tenantId, p.classId))) {
         await denied(tx, ctx, now, input.tenantId, 'plan.delete_draft', p.id, 'not_allowed');
         return err(refusal('plan.delete_draft', 'not_allowed'));
@@ -1186,7 +1213,7 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       await audited(tx, ctx, now, p.tenantId, 'plan.delete_draft', p.id, p.aiRef !== null ? ['ai_draft_rejected'] : []);
       const e = event(ctx, 'LessonPlanDeleted', p.id, p.tenantId, { planId: p.id }, `ev_plan_deleted_${p.id}`);
       await tx.outbox.append([e]);
-      return ok({ data: { planId: p.id, deleted: true }, events: [e.id] });
+      return ok({ data: { planId: p.id, deleted: true, already: false }, events: [e.id] });
     });
   });
 
@@ -1197,17 +1224,28 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       if ('error' in g) return { error: g.error } as const;
       const p = await tx.plans.plan(input.planId);
       if (p?.tenantId !== input.tenantId) return { error: notFound('lesson_plan', input.planId) } as const;
-      // a manager's rejection of Claude's draft is not undone by copying it (docs/adr/061)
-      if (p.aiRejected) {
-        await denied(tx, ctx, now, input.tenantId, 'plan.duplicate_lesson_plan', p.id, 'ai_draft_rejected');
-        return { error: rule('ai_draft_rejected', 'a manager rejected this AI draft: it is not copied') } as const;
+      // a manager's rejection of Claude's draft is not undone by copying it, and Claude's draft is copied only once a
+      // person published it (docs/adr/061; round 3 S2-3-01..03, S1R3-04, S3R3-01). A published plan never changes, so
+      // the check cannot go stale before the copy is made.
+      const no = copyRefusal(p);
+      if (no) {
+        await denied(tx, ctx, now, input.tenantId, 'plan.duplicate_lesson_plan', p.id, no);
+        return {
+          error: rule(
+            no,
+            no === 'ai_draft_rejected'
+              ? 'a manager rejected this AI draft: it is not copied'
+              : 'publish or discard Claude’s draft first: a copy is no way around the review',
+          ),
+        } as const;
       }
       return { plan: p } as const;
     });
     if ('error' in found) return err(found.error);
     const src = found.plan;
     const classId = input.classId ?? src.classId ?? undefined;
-    // the copy keeps the phases, outcomes and pedagogy; never the source's AI mark or review, nor its reteaching lesson
+    // the copy keeps the phases, outcomes and pedagogy; never the source's review nor its reteaching lesson. Only a
+    // published plan of Claude's is copied, and it was approved by publishing: a person's copy is a plain plan of theirs
     const r = await makePlan(
       {
         tenantId: input.tenantId,
@@ -1229,8 +1267,7 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       {
         action: 'plan.duplicate_lesson_plan',
         event: 'LessonPlanDuplicated',
-        // a copy of Claude's draft not yet published stays Claude's draft: reviewed first, approved by its publisher (ADR 061)
-        ai: src.status === 'draft' && src.aiRef !== null,
+        ai: false,
         pedagogy: () => src.pedagogy,
         data: { from: src.id },
       },

@@ -36,8 +36,13 @@ export interface PlanKey {
 export interface PlanQuery {
   readonly classId?: string;
   readonly status?: PlanStatus;
-  /** true: only the archived plans; absent or false: only those not archived (phase-3 review S3-05) */
-  readonly archived?: boolean;
+  /**
+   * true: only the archived plans; absent or false: only those not archived (phase-3 review S3-05); null: both, archived
+   * or not (a learner's list: archiving is the staff's tidying and never takes a plan from its learners, round 3 S1R3-07)
+   */
+  readonly archived?: boolean | null;
+  /** only the plans this person made (the list's "Mine", counted by the store: phase-3 review round 3 S2-3-05) */
+  readonly madeBy?: string;
   /** only the plans after this one in the order (a page's cursor; phase-3 review S1-06) */
   readonly after?: PlanKey;
   readonly limit: number;
@@ -71,7 +76,7 @@ export interface LessonPlanStore {
   plans(tenantId: string, q: PlanQuery): Promise<readonly LessonPlan[]>;
   /**
    * How many plans the person may read serve each of the outcomes named (a plan's `outcomes`), published and drafts,
-   * never archived ones (S3-05), optionally one class's; counted by the store, not by reading the plans (phase-3 review S1-13). Outcomes no plan
+   * never archived drafts (S3-05) but archived published plans, which were taught (round 3 S2-3-09), optionally one class's; counted by the store, not by reading the plans (phase-3 review S1-13). Outcomes no plan
    * serves are left out.
    */
   coverage(
@@ -80,7 +85,7 @@ export interface LessonPlanStore {
     q: { readonly classId?: string },
   ): Promise<readonly { readonly outcomeId: string; readonly published: number; readonly drafts: number }[]>;
   /**
-   * Of the items named, those a published plan the person may read, not archived (S3-05), places in one of its phases (optionally one
+   * Of the items named, those a published plan the person may read, archived or not (round 3 S2-3-09), places in one of its phases (optionally one
    * class's plans): an item mapped to an outcome is taught only then (review S2-13). Found by the store, not by
    * reading the plans (phase-3 review S1-13).
    */

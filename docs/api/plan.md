@@ -763,13 +763,13 @@ Example (teacher): noema self-study
 
 ## `plan.archive_lesson_plan`
 
-Put a draft or a published plan aside: it leaves the lists of plans, their counts and the outcomes’ coverage, and shows under the list’s Archived filter. Nothing else about it changes (a published plan stays published, its learners still read it); an archived draft changes only once unarchived. By whoever may change it.
+Put a draft or a published plan aside: it leaves the teachers’ and managers’ lists of plans and their counts, and shows under the list’s Archived filter; an archived draft leaves the outcomes’ coverage. Nothing else about it changes: a published plan stays published, its learners still read and list it, and it still covers its outcomes (it was taught); an archived draft changes only once unarchived. Claude’s draft is not archived before a person decides on it (publish, discard or delete it: rule ai_draft_unpublished), so its review never waits unseen. By whoever may change it.
 
 | | |
 |---|---|
 | Kind | command |
 | Context | C5 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | HTTP | `POST /v1/plan/archive-lesson-plan` |
 | MCP | — |
 | Scopes | `plan:write` |
@@ -3039,13 +3039,13 @@ Example (teacher): Understand why bodies fall together
 
 ## `plan.delete_draft`
 
-Delete a draft lesson plan that was never published, from the revision read: its phases, outcomes and pedagogy are gone for good. A published plan is never deleted (archive it). An AI draft’s pending review item is settled as rejected by the person who deletes it. Its author or a manager; a person’s decision: an agent’s or a service’s call is refused.
+Delete a draft lesson plan that was never published, from the revision read: its phases, outcomes and pedagogy are gone for good. A published plan is never deleted (archive it). An AI draft’s pending review item is settled as rejected by the person who deletes it. Its author or a manager; a person’s decision: an agent’s or a service’s call is refused. Sent again once the draft is gone (a retry after a lost answer), it answers already: true and changes nothing.
 
 | | |
 |---|---|
 | Kind | command |
 | Context | C5 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | HTTP | `POST /v1/plan/delete-draft` |
 | MCP | — |
 | Scopes | `plan:write` |
@@ -3093,11 +3093,15 @@ Output:
     },
     "deleted": {
       "const": true
+    },
+    "already": {
+      "type": "boolean"
     }
   },
   "required": [
     "planId",
-    "deleted"
+    "deleted",
+    "already"
   ],
   "additionalProperties": false
 }
@@ -4564,13 +4568,13 @@ Example (agent): A lesson on falling bodies, drafted
 
 ## `plan.duplicate_lesson_plan`
 
-Copy a plan (a draft, a published or an archived one) into a new draft with the title given, for the same class or another the caller teaches (a manager: any): its minutes, phases, outcomes and pedagogy, in the source’s release. Never what AI wrote into the source nor its review: a person’s copy is theirs, an agent’s is marked and waits for review. A plan whose AI review a manager rejected is not copied.
+Copy a plan (a draft, a published or an archived one) into a new draft with the title given, for the same class or another the caller teaches (a manager: any): its minutes, phases, outcomes and pedagogy, in the source’s release, never its review items nor its reteaching lesson. Claude’s draft is copied only once a person published it, which approved it: one pending review, discarded or rejected is refused (rule ai_draft_unpublished, or ai_draft_rejected; publish or discard it first, a copy is no way around the review). A person’s copy is a plain plan of theirs; an agent’s copy is marked as AI-written and waits for review.
 
 | | |
 |---|---|
 | Kind | command |
 | Context | C5 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | HTTP | `POST /v1/plan/duplicate-lesson-plan` |
 | MCP | — |
 | Scopes | `plan:write` |
@@ -6875,7 +6879,7 @@ The lesson plans the caller may read in the tenant, the newest change first; opt
 |---|---|
 | Kind | query |
 | Context | C5 |
-| Version | 1.2.0 |
+| Version | 1.3.0 |
 | HTTP | `GET /v1/plan/list-lesson-plans` |
 | MCP | `noema_plan_list_lesson_plans` |
 | Scopes | `plan:read` |
@@ -6905,6 +6909,9 @@ Input:
       ]
     },
     "archived": {
+      "type": "boolean"
+    },
+    "mine": {
       "type": "boolean"
     },
     "cursor": {
@@ -9118,7 +9125,7 @@ Example (teacher): Predict, observe, explain
 
 ## `plan.unarchive_lesson_plan`
 
-Bring an archived plan back into the lists of plans, their counts and the coverage, as it was. By whoever may change it.
+Bring an archived plan back into the lists of plans and their counts (a draft: into the coverage too), as it was. By whoever may change it.
 
 | | |
 |---|---|

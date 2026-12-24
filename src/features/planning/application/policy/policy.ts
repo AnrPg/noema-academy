@@ -10,9 +10,10 @@
  *    and changes nothing. Events carry ids only.
  *  · The preview runs the selector (src/features/planning/domain/policy/selector.ts): the teacher's choices stay as they
  *    are, and the answer says so (teacherChoicesKept, checked every time). Nothing of a preview is stored.
- *  · The tenant's policy in force — the setting pedagogy.policy_version at the tenant's level — is the policy it published
- *    last, else the catalogue's defaults: publishing sets it (SettingChanged), and the preview and the explanation run
- *    on it unless the call names another policy or `draft` (docs/adr/064, phase-3 review S1-07, S1R2-04).
+ *  · The tenant's policy in force is the policy it published last, else the catalogue's defaults, derived from its
+ *    published policies (one source: no tenant level of pedagogy.policy_version in the settings, round 3 S2-3-10):
+ *    publishing puts it in force (PedagogyPolicyPublished), and the preview and the explanation run on it unless the
+ *    call names another policy or `draft` (docs/adr/064, phase-3 review S1-07, S1R2-04).
  */
 import { NoemaError } from '../../../../kernel/errors.ts';
 import { err, ok } from '../../../../kernel/result.ts';
@@ -383,22 +384,11 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
         ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
         data: { tenantId: input.tenantId, policy: id, release: p.release, complete: p.complete },
       };
-      // the published policy is the tenant's in force from now on: the setting pedagogy.policy_version at its level
-      // names it (docs/adr/064, S1R2-04); the preview and the explanation run on it
-      const setting: CloudEvent = {
-        specversion: '1.0',
-        id: d.newId(),
-        source: '/noema/pedagogy',
-        type: 'noema.platform.SettingChanged.v1',
-        subject: input.tenantId,
-        time: iso(now),
-        datacontenttype: 'application/json',
-        tenantid: input.tenantId,
-        ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
-        data: { tenantId: input.tenantId, key: 'pedagogy.policy_version', level: 'tenant', value: id },
-      };
-      await tx.outbox.append([e, setting]);
-      return ok({ data: { ...policyBrief(p), already: false }, events: [e.id, setting.id] });
+      // the published policy is the tenant's in force from now on, derived from its published policies (inForceOf), the
+      // one source of truth: PedagogyPolicyPublished says so. No SettingChanged: the settings store holds no tenant level
+      // of pedagogy.policy_version, so announcing one would tell of a change no store holds (round 3 S2-3-10, ADR 064)
+      await tx.outbox.append([e]);
+      return ok({ data: { ...policyBrief(p), already: false }, events: [e.id] });
     });
   });
 

@@ -1,6 +1,6 @@
 /**
  * #/inst/teaching/training/rehearse[?plan=<planId>] — rehearse a lesson before teaching it (docs/adr/062 §The screens):
- * one of the lesson plans the teacher may read (plan.list_lesson_plans; ?plan= puts that one first, as the plan's own
+ * one of the teacher's own lesson plans (plan.list_lesson_plans mine: round 3 S3R3-06; ?plan= puts that one first, as the plan's own
  * page links here), or a lesson named by its title alone (folded); tdev.start_rehearsal makes the rehearsal and opens
  * it. Below, the teacher's latest rehearsals (tdev.get_rehearsal), each opening again.
  */
@@ -16,11 +16,21 @@ type Rehearsal = NonNullable<TdevGetRehearsalOutput['rehearsals']>[number];
 
 export class TrainingRehearse extends TrainScreen {
   #data = new InstLoad(this, async ctx => {
-    const [plans, training] = await Promise.all([
-      ctx.ops.planListLessonPlans({ tenantId: ctx.tenant.id, limit: 50 }),
+    const wanted = ctx.query['plan'];
+    // "Your lesson plans": the person's own, chosen by the server (plan.list_lesson_plans mine; round 3 S3R3-06), and the
+    // plan the page was opened for (?plan=), whoever wrote it
+    const [plans, training, asked] = await Promise.all([
+      ctx.ops.planListLessonPlans({ tenantId: ctx.tenant.id, mine: true, limit: 50 }),
       ctx.ops.tdevGetRehearsal({ tenantId: ctx.tenant.id, locale: this.locale }),
+      wanted
+        ? ctx.ops.planGetLessonPlan({ tenantId: ctx.tenant.id, planId: wanted }).then(
+            p => p,
+            () => null,
+          )
+        : Promise.resolve(null),
     ]);
-    return { plans: plans.plans, rehearsals: training.rehearsals ?? [] };
+    const own = plans.plans.filter(p => p.id !== asked?.id);
+    return { plans: asked && asked.status !== 'discarded' ? [asked, ...own] : own, rehearsals: training.rehearsals ?? [] };
   });
 
   async #start(c: InstContext, what: string, input: { planId?: string; title?: string }): Promise<void> {
