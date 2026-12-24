@@ -52,11 +52,13 @@ export class NoemaRoadmapKeys extends RoadmapDialog {
         a.claude
           ? nothing
           : html`<div class="row">
-              <input class="noema-input" type="password" placeholder=${this.t('roadmap.map.keys.claudePh')} autocomplete="off" /><button
-                class="btn small"
-                @click=${() => void this.#useKey()}
-              >
-                ${this.t('roadmap.map.keys.useKey')}</button
+              <input
+                class="noema-input"
+                type="password"
+                placeholder=${this.t('roadmap.map.keys.claudePh')}
+                aria-label=${this.t('roadmap.map.new.aiName', { ai: 'claude' })}
+                autocomplete="off"
+              /><button class="btn small" @click=${() => void this.#useKey()}>${this.t('roadmap.map.keys.useKey')}</button
               ><span class="tiny">${this.status}</span>
             </div>`
       }

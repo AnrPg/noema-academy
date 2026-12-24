@@ -3131,5 +3131,20 @@
   "engine.workshop.ex.sqlSub.line": "Une requête dans une requête",
   "engine.act.code.openWorkshop": "Ouvrir dans l’atelier",
   "engine.act.code.openWorkshopTip": "Ouvrir une copie de ces fichiers dans l’atelier de code, pour tout essayer",
-  "engine.act.code.debug.framesHidden": "Appels non affichés : {n}"
+  "engine.act.code.debug.framesHidden": "Appels non affichés : {n}",
+  "engine.act.tool.where": "Où vous travaillez",
+  "engine.act.tool.env.localstack": "Sur cet ordinateur (LocalStack, gratuit)",
+  "engine.act.tool.env.real": "Dans mon propre compte (peut coûter de l'argent)",
+  "engine.act.tool.env.freeAccount": "Dans mon compte gratuit",
+  "engine.act.tool.hint": "Indice",
+  "engine.act.tool.check": "Vérifier mon travail",
+  "engine.act.tool.needsAccount": "Cette étape demande votre propre compte.",
+  "engine.act.tool.held": "{n} vérifications sur {total} réussies",
+  "engine.act.tool.cannotCheck": "Noema n'a pas pu vérifier votre travail cette fois. Réessayez.",
+  "engine.act.tool.noTools": "Les tâches avec outils ne sont pas disponibles ici.",
+  "engine.act.tool.unreachable": "L'outil n'a pas répondu. LocalStack est-il lancé ?",
+  "engine.act.tool.denied": "L'outil a refusé de montrer votre travail. Vérifiez les droits de votre compte.",
+  "engine.act.tool.credentialMissing": "Reliez d'abord votre compte.",
+  "engine.act.tool.unreachableAccount": "Le service de votre compte n’a pas répondu. Réessayez dans un instant.",
+  "engine.act.tool.hostRefused": "Cette adresse n’appartient pas à l’outil. Utilisez l’adresse de votre espace de travail, telle que l’outil l’affiche."
 }

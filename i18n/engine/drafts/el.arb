@@ -3131,5 +3131,20 @@
   "engine.workshop.ex.sqlSub.line": "Ένα ερώτημα μέσα σε ερώτημα",
   "engine.act.code.openWorkshop": "Άνοιγμα στο εργαστήριο",
   "engine.act.code.openWorkshopTip": "Άνοιξε ένα αντίγραφο αυτών των αρχείων στο εργαστήριο κώδικα, όπου μπορείς να δοκιμάσεις ό,τι θέλεις",
-  "engine.act.code.debug.framesHidden": "Κλήσεις που δεν φαίνονται: {n}"
+  "engine.act.code.debug.framesHidden": "Κλήσεις που δεν φαίνονται: {n}",
+  "engine.act.tool.where": "Πού δουλεύετε",
+  "engine.act.tool.env.localstack": "Σε αυτόν τον υπολογιστή (LocalStack, δωρεάν)",
+  "engine.act.tool.env.real": "Στον δικό μου λογαριασμό (μπορεί να κοστίσει)",
+  "engine.act.tool.env.freeAccount": "Στον δωρεάν λογαριασμό μου",
+  "engine.act.tool.hint": "Υπόδειξη",
+  "engine.act.tool.check": "Έλεγχος της δουλειάς μου",
+  "engine.act.tool.needsAccount": "Αυτό το βήμα χρειάζεται τον δικό σας λογαριασμό.",
+  "engine.act.tool.held": "Ισχύουν {n} από {total} ελέγχους",
+  "engine.act.tool.cannotCheck": "Το Noema δεν μπόρεσε να ελέγξει τη δουλειά σας. Δοκιμάστε ξανά.",
+  "engine.act.tool.noTools": "Οι εργασίες με εργαλεία δεν είναι διαθέσιμες εδώ.",
+  "engine.act.tool.unreachable": "Το εργαλείο δεν απάντησε. Τρέχει το LocalStack;",
+  "engine.act.tool.denied": "Το εργαλείο αρνήθηκε να δείξει τη δουλειά σας. Ελέγξτε τα δικαιώματα του λογαριασμού.",
+  "engine.act.tool.credentialMissing": "Συνδέστε πρώτα τον λογαριασμό σας.",
+  "engine.act.tool.unreachableAccount": "Η υπηρεσία του λογαριασμού σας δεν απάντησε. Δοκιμάστε ξανά σε λίγο.",
+  "engine.act.tool.hostRefused": "Αυτή η διεύθυνση δεν ανήκει στο εργαλείο. Χρησιμοποιήστε τη διεύθυνση του χώρου εργασίας σας, όπως τη δείχνει το εργαλείο."
 }

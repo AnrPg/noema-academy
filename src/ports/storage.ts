@@ -18,6 +18,9 @@
 import type { AsyncResult, Result } from '../kernel/result.ts';
 import type { Unsubscribe } from './common.ts';
 
+/** The key of an account's record in `kv` (`noema1:<account>:a:<name>`): the one place its format is written. */
+export const accountRecordKey = (account: string, name: string): string => `noema1:${account}:a:${name}`;
+
 export interface KeyValueStore {
   /** The value, or null when the key is not there. */
   get(key: string): Result<string | null>;

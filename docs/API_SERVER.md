@@ -31,6 +31,7 @@ curl localhost:8787/healthz
 | `NOEMA_PERSON_CLIENTS` | comma-separated OAuth client ids of the app's own clients: a token that names any other client is an agent's (docs/adr/024); empty, every token that names a client is an agent's |
 | `NOEMA_AUDIT_ANCHORED_SINCE` | the time (ISO 8601, e.g. `2026-12-24T00:00:00Z`) since when every audit entry must be anchored; `audit.verify_chain` reports a later entry without an anchor (docs/adr/023) |
 | `NOEMA_SERVICE_KEY_SHA256` | comma-separated SHA-256 digests (hex) of the project's opaque secret keys (`sb_secret_…`): such a key is the platform's service |
+| `NOEMA_PACKS_URL` | the public bucket of published packs (`https://<supabase>/storage/v1/object/public/noema-public`): `learn.check_tool_task` grades a published tool task with its pack's checks, not the device's (docs/adr/057); unset: the device's list, marked `assertionsFrom: "device"` |
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.
 

@@ -49,6 +49,7 @@ export class NoemaShelfDialog extends LibraryElement {
       <input
         class="noema-input noema-search"
         placeholder=${this.t('pick.search')}
+        aria-label=${this.t('pick.search').replace(/^\P{L}+/u, '')}
         .value=${this.term}
         @input=${(e: Event): void => {
           this.term = (e.target as HTMLInputElement).value;

@@ -1,41 +1,31 @@
 /* ---------- P9 — Listening and speaking (docs/LANGUAGES.md §3.9, §6.8, §7.5, §8) ----------
-   The browser's own speech services only — no server, no key: speechSynthesis (a voice per course language, the stored text sent
-   as written, normal or slow), MediaRecorder for shadowing (kept in memory, never stored or sent), SpeechRecognition where the
-   browser has it (its transcript compared with the stored forms by langcore.checkSpoken — never by an AI). A 🔊 after every word
-   card head, example and bank sentence shown (outside exercises; inside them only the intro and the feedback), the widgets of the
-   six types, the 🎧 lane (#/listen/<lang>), the settings, auto-play of new words, the session step. */
+   The browser's own speech services only — no server, no key — through NoemaCore.languages.speech
+   (src/features/languages/application/speech.ts over src/adapters/browser/speech.ts): speechSynthesis (a voice per course
+   language, the stored text sent as written, normal or slow), MediaRecorder for shadowing (kept in memory, never stored or
+   sent), SpeechRecognition where the browser has it (its transcript compared with the stored forms by langcore.checkSpoken —
+   never by an AI). Here the views: a 🔊 after every word card head, example and bank sentence shown (outside exercises; inside
+   them only the intro and the feedback), the widgets of the six types, the 🎧 lane (#/listen/<lang>), the settings, auto-play of
+   new words, the session step. */
 const SP = { voices: [], warned: {}, capsSet: false, reading: null };
+const SPS = () => NoemaCore.languages.speech;
 /* a button with no text of its own (the 🔊 / 🔇 is CSS), so it never changes the text of a sentence or a card */
-const srCtor = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
-const synthOK = () => { try { return !!(window.speechSynthesis && window.SpeechSynthesisUtterance); } catch (e) { return false; } };
-const recordOK = () => !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+const srCtor = () => SPS().capabilities().recognize;
+const synthOK = () => SPS().capabilities().synth;
+const recordOK = () => SPS().capabilities().record;
 const spPrefs = () => UI.prefs.speech || {};
-const spToday = key => spPrefs()[key] === today();
+const spToday = key => SPS().offToday(spPrefs(), key, today());
 function setSp(patch) { UI.prefs.speech = { ...spPrefs(), ...patch }; save(); pushCaps(); }
-const tagOf = c => UI.C?.lang[c] ? N.speechTag(UI.C, c) : (N.SPEECH_TAGS[c] || c);
-const voiceOf = c => N.pickVoice(SP.voices, tagOf(c), (spPrefs().voice || {})[c]);
+const tagOf = c => SPS().tag(UI.C, c);
+const voiceOf = c => SPS().voice(UI.C, c, spPrefs());
 const hasVoice = c => !!voiceOf(c);
 const langLabel = c => UI.C?.lang[c] ? info(c).name : langName(c);
 /** What this device can do, for langcore (no voice / “can't listen now” → no audio items; no recognition → speak as shadowing). */
-function speechCaps() {
-  return { listen: Object.fromEntries(UI.C.languages.map(c => [c, hasVoice(c)])), recognize: !!srCtor(), record: recordOK(), noListen: spToday('noListen'), noSpeak: spToday('noSpeak') };
-}
-function pushCaps() { if (!UI.C) return null; SP.capsSet = true; return N.setSpeechCaps(speechCaps()); }
-function refreshVoices() {
-  try { SP.voices = synthOK() ? (speechSynthesis.getVoices() || []).slice() : []; } catch (e) { SP.voices = []; }
-  pushCaps();
-}
+const speechCaps = () => SPS().caps(UI.C, spPrefs(), today());
+function pushCaps() { if (!UI.C) return null; SP.capsSet = true; return SPS().pushCaps(UI.C, spPrefs(), today()); }
+function refreshVoices() { SP.voices = SPS().voices().slice(); pushCaps(); }
 /** The device's voices; some browsers fill the list only after 'voiceschanged'. */
-function loadVoices(ms = 1200) {
-  refreshVoices();
-  if (SP.voices.length || !synthOK()) return Promise.resolve(SP.voices);
-  return new Promise(res => {
-    let over = false, retried = false; const end = () => { if (over) return; over = true; refreshVoices(); res(SP.voices); };
-    try { speechSynthesis.addEventListener('voiceschanged', end, { once: true }); } catch (e) { }
-    setTimeout(end, ms);
-  });
-}
-if (synthOK()) { try { speechSynthesis.addEventListener('voiceschanged', () => { refreshVoices(); const s = document.querySelector('.lx-speechset'); if (s && !s.contains(document.activeElement)) s.replaceWith(speechSettings()); }); speechSynthesis.getVoices(); } catch (e) { } }
+const loadVoices = (ms = 1200) => SPS().loadVoices(ms).then(() => { refreshVoices(); return SP.voices; });
+SPS().onVoicesChanged(() => { refreshVoices(); const s = document.querySelector('.lx-speechset'); if (s && !s.contains(document.activeElement)) s.replaceWith(speechSettings()); });
 
 /** No voice for a language: said once (a notice, not an error); the buttons of that language show 🔇. */
 function noVoice(c) {
@@ -43,39 +33,13 @@ function noVoice(c) {
   if (SP.warned[c]) return; SP.warned[c] = true;
   toast('🔇 ' + LT('lang.speech.noVoiceToast', { lang: langLabel(c) }));
 }
-/** Speak a stored text in language c → Promise<boolean> (false: no voice / no speech synthesis).
-    Robust against the browsers' known traps: speak() is called inside the click (Safari drops speech started after an await),
-    the utterance is kept referenced until it ends (Chrome stops firing events and goes silent when it is garbage-collected),
-    a stuck or paused queue is resumed, and speak() never follows cancel() in the same tick (Chrome then drops the new one). */
+/** Speak a stored text in language c → Promise<boolean> (false: no voice / no speech synthesis). The service calls speak() inside
+    the click (Safari), retries with the language only and without vowel marks; here: what the learner is told. */
 function say(c, text, { slow = false } = {}) {
-  if (!synthOK() || !text) { noVoice(c); return Promise.resolve(false); }
-  if (!SP.voices.length) refreshVoices();
-  const v = SP.voices.length ? voiceOf(c) : null;
-  if (SP.voices.length && !v) { noVoice(c); return Promise.resolve(false); }
-  const known = !!UI.C?.lang[c], rate = slow || spPrefs().rate === 'slow' ? N.SPEECH_RATE.slow : N.SPEECH_RATE.normal;
-  const make = (txt, voice) => { const u = new SpeechSynthesisUtterance(txt); u.lang = tagOf(c); if (voice) u.voice = voice; u.rate = rate; return u; };   // voices not listed yet (first click on some browsers): the engine picks one for the language
-  const t1 = known ? N.speechText(UI.C, c, text) : String(text), t2 = known ? N.speechPlain(UI.C, c, text) : String(text);
-  /* Attempts, each given a few seconds to start: the chosen voice, then the language only, then the text without vowel marks.
-     Chrome and Safari silently drop an utterance queued right after another (nothing fires), so a start that never comes is tried again. */
-  const tries = [[t1, v], [t1, null], [t2, null]].filter((x, i, a) => i === 0 || x[0] !== a[i - 1][0] || x[1] !== a[i - 1][1]);
-  return new Promise(res => {
-    let over = false, k = -1, timer = 0, cur = null;
-    const end = ok => { if (over) return; over = true; clearTimeout(timer); if (SP.utter === cur) SP.utter = null; res(ok); };
-    const next = code => {
-      clearTimeout(timer); k++;
-      if (k >= tries.length) { toast(LT('lang.speech.failed', { lang: langLabel(c), code: code || 'no-start' })); return end(false); }
-      const u = cur = make(tries[k][0], tries[k][1]); let started = false;
-      u.onstart = () => { started = true; clearTimeout(timer); timer = setTimeout(() => end(true), 4000 + String(text).length * 180); };   // some engines never fire 'end'
-      u.onend = () => end(true);
-      u.onerror = e => { const er = e && e.error; if (er === 'interrupted' || er === 'canceled') return end(true); u.onerror = u.onend = null; next(er); };
-      SP.utter = u;   // keep it alive until it ends
-      const go = () => { if (over || cur !== u) return; try { speechSynthesis.resume?.(); } catch (x) { } try { speechSynthesis.speak(u); } catch (x) { next('speak'); } };
-      let busy = false; try { busy = speechSynthesis.speaking || speechSynthesis.pending || speechSynthesis.paused; } catch (x) { }
-      if (busy || k) { try { speechSynthesis.cancel(); } catch (x) { } setTimeout(go, 120); } else go();
-      timer = setTimeout(() => { let sp = false; try { sp = speechSynthesis.speaking; } catch (x) { } if (!started && !sp && !over && cur === u) { u.onerror = u.onend = null; next(''); } }, 2500);   // never started: next attempt
-    };
-    next();
-    if (!SP.voices.length) loadVoices();   // for the next time
+  return SPS().say(UI.C, c, text, { slow, prefs: spPrefs() }).then(r => {
+    if (r.ok) return true;
+    if (r.reason === 'no-voice') noVoice(c); else toast(LT('lang.speech.failed', { lang: langLabel(c), code: r.code }));
+    return false;
   });
 }
 function speakerBtn(c, text) {   // the click is handled once for the whole page (below), so a 🔊 always works, even re-drawn or moved
@@ -198,27 +162,23 @@ WIDGETS.listen_meaning = (it, done) => {
       box.append(fbBoxSp(!!o.ok, spText(it), h('div', { class: 'tiny' }, it.answer), newLine(it))); done(!!o.ok); }));
   return box;
 };
-/** A recorder in memory (getUserMedia + MediaRecorder): record → stop → play yourself, or the voice and then you. */
+/** A recorder in memory (NoemaCore.languages.speech.record): record → stop → play yourself, or the voice and then you. */
 function recorderView(it) {
   const box = h('div', { class: 'lx-rec row' });
   if (!recordOK()) { box.append(h('span', { class: 'tiny lx-norec' }, '🎙️ ' + LT('lang.speech.noRecording'))); return box; }
-  let rec = null, stream = null, url = null, chunks = [];
+  let rec = null, clip = null;
   const audio = h('audio', { class: 'lx-mine', controls: true, hidden: true, 'aria-label': LT('lang.speech.yourRecording') });
-  const both = h('button', { type: 'button', class: 'btn small lx-both', hidden: true, onclick: async () => { await say(it.lang, it.say); try { audio.currentTime = 0; await audio.play(); } catch (e) { } } }, '▶ ' + LT('lang.speech.voiceThenYou'));
+  const both = h('button', { type: 'button', class: 'btn small lx-both', hidden: true, onclick: async () => { await say(it.lang, it.say); try { audio.currentTime = 0; await audio.play(); } catch (e) { console.warn('[speech] play', e); } } }, '▶ ' + LT('lang.speech.voiceThenYou'));
   const btn = h('button', { type: 'button', class: 'btn small lx-recbtn', onclick: async () => {
-    if (rec && rec.state === 'recording') { rec.stop(); return; }
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true }); chunks = [];
-      rec = new MediaRecorder(stream);
-      rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-      rec.onstop = () => {
-        try { (stream.getTracks?.() || []).forEach(t => t.stop()); } catch (e) { }
-        if (url) URL.revokeObjectURL(url);
-        url = URL.createObjectURL(new Blob(chunks, { type: chunks[0]?.type || 'audio/webm' })); audio.src = url; audio.hidden = false; both.hidden = false;
-        btn.textContent = '🎙️ ' + LT('lang.speech.recordAgain'); btn.classList.remove('on'); box.dataset.recorded = '1';
-      };
-      rec.start(); btn.textContent = '⏹ ' + LT('lang.sess.stop'); btn.classList.add('on');
-    } catch (e) { box.append(h('span', { class: 'tiny lx-norec' }, '🎙️ ' + LT('lang.speech.noMic', { err: String(e.name || e.message || e) }))); btn.disabled = true; }
+    if (rec) {
+      const r = rec; rec = null; const c2 = await r.stop();
+      clip?.release(); clip = c2; audio.src = c2.url; audio.hidden = false; both.hidden = false;
+      btn.textContent = '🎙️ ' + LT('lang.speech.recordAgain'); btn.classList.remove('on'); box.dataset.recorded = '1';
+      return;
+    }
+    const r = await SPS().record();
+    if (!r.ok) { box.append(h('span', { class: 'tiny lx-norec' }, '🎙️ ' + LT('lang.speech.noMic', { err: r.error.message }))); btn.disabled = true; return; }
+    rec = r.value; btn.textContent = '⏹ ' + LT('lang.sess.stop'); btn.classList.add('on');
   } }, '🎙️ ' + LT('lang.speech.recordYourself'));
   box.append(btn, audio, both);
   return box;
@@ -232,18 +192,8 @@ WIDGETS.shadowing = (it, done) => {
     h('div', { class: 'lx-prompt' }, spText(it)), h('div', { class: 'tiny' }, it.gloss || ''), newLine(it), player(it, { reveal: false }), recorderView(it), grade);
   return box;
 };
-/** Listen once with the browser's recognizer → Promise<[alternatives]> (rejects with the recognizer's error code). */
-function hearOnce(c) {
-  return new Promise((res, rej) => {
-    const R = srCtor(); if (!R) return rej(new Error('no-recognition'));
-    const rec = new R(); let got = null;
-    rec.lang = tagOf(c); rec.interimResults = false; rec.maxAlternatives = 5; rec.continuous = false;
-    rec.onresult = e => { const r = e.results[e.results.length - 1] || e.results[0]; got = []; for (let i = 0; i < (r?.length || 0); i++) got.push(r[i].transcript); };
-    rec.onerror = e => rej(new Error(e.error || 'error'));
-    rec.onend = () => res(got || []);
-    try { rec.start(); } catch (e) { rej(e); }
-  });
-}
+/** Listen once with the device's recognizer → Promise<[alternatives]> (rejects with the recognizer's error code). */
+const hearOnce = c => SPS().hear(UI.C, c).then(r => r.ok ? r.value.slice() : Promise.reject(new Error(r.error.code)));
 WIDGETS.speak = (it, done) => {
   if (!srCtor()) return WIDGETS.shadowing({ ...it, type: 'shadowing', from: 'speak' }, done);
   const c = it.lang, X = LX(c), box = h('div', { class: 'lx-ex lx-exspeak', 'data-kind': it.kind, 'data-type': 'speak', 'data-mode': it.mode });
@@ -263,7 +213,7 @@ WIDGETS.speak = (it, done) => {
     try {
       const alts = await hearOnce(c); mic.textContent = '🎤 ' + LT('lang.speech.speak'); mic.disabled = false;
       if (!alts.length) { out.append(h('div', { class: 'tiny lx-nothing' }, LT('lang.speech.nothingHeard'))); return; }
-      const r = N.checkSpoken(UI.C, c, it, alts); tries++;
+      const r = SPS().checkSpoken(UI.C, c, it, alts); tries++;
       out.append(heardView(r));
       if (r.ok) return end(true);
       if (tries >= 3) return end(false);
@@ -289,7 +239,7 @@ WIDGETS.speak = (it, done) => {
   exIntro = (c, lid, done) => { const box = i0(c, lid, done); if (spPrefs().autoplay && !spToday('noListen')) setTimeout(() => { if (box.isConnected && hasVoice(c)) say(c, LX(c).lex[lid].lemma); }, 150); return box; };
 }
 async function readAloud(btn, c) {
-  if (SP.reading) { SP.reading.stop = true; try { speechSynthesis.cancel(); } catch (e) { } SP.reading = null; btn.textContent = '🔊 ' + LT('lang.speech.wholeText'); return; }
+  if (SP.reading) { SP.reading.stop = true; SPS().cancel(); SP.reading = null; btn.textContent = '🔊 ' + LT('lang.speech.wholeText'); return; }
   const job = SP.reading = { stop: false }; btn.textContent = '⏹ ' + LT('lang.sess.stop');
   // each sentence once, in order: the sentence itself, or inside the span that glues a short one to its 🔊 (decorate)
   for (const el of document.querySelectorAll('.lx-reader .lx-rsent > [data-say], .lx-reader .lx-rsent > .lx-spkglue > [data-say]')) {
@@ -349,7 +299,7 @@ function speechSettings() {
   const sp = spPrefs(), box = h('div', { class: 'lx-speechset' }, h('h3', { class: 'lx-h3' }, '🎧 ' + LT('lang.view.listen')));
   if (!synthOK()) box.append(h('p', { class: 'tiny' }, '🔇 ' + LT('lang.listen.noSynth')));
   for (const c of UI.C.languages) {
-    const vs = N.voicesFor(SP.voices, tagOf(c)), cur = (sp.voice || {})[c] || '';
+    const vs = SPS().voicesFor(UI.C, c), cur = (sp.voice || {})[c] || '';
     box.append(h('label', { class: 'lx-setrow' }, info(c).flag, ' ', info(c).label, ' — ' + LT('lang.listen.voiceLabel') + ' ',
       vs.length ? h('select', { 'data-lang': c, class: 'lx-voicesel', 'aria-label': LT('lang.listen.voiceFor', { lang: info(c).name }), onchange: e => setSp({ voice: { ...(spPrefs().voice || {}), [c]: e.target.value || undefined } }) },
         h('option', { value: '' }, vs[0] ? LT('lang.listen.automaticWith', { name: vs[0].name }) : LT('lang.listen.automatic')), ...vs.map(v => h('option', { value: v.name, selected: v.name === cur ? true : null }, `${v.name} · ${v.lang}`)))

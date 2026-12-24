@@ -1,8 +1,9 @@
 /**
  * build/langcore-node.cjs — the language runtime for Node (CommonJS: `require('…/langcore-node.cjs')` is the NoemaLang object,
- * as `require('engine/langcore.js')` was): the parity harness (tools/lang_parity.mjs), the node suites and the skill's scripts.
+ * as `require('engine/langcore.js')` was, the file it replaces): the golden test (tools/lang_golden.mjs), the node suites, the
+ * tools and the skill's scripts (scripts/langcore.js).
  * Its words are English, from tools/i18n/node.js — found next to this file's folder in the repository (build/ → ../tools/i18n)
- * or beside it in the skill (scripts/i18n/node.js), as engine/langcore.js found it.
+ * or beside it in the skill (scripts/i18n/node.js), as the old file found it.
  */
 import { createRequire } from 'node:module';
 import path from 'node:path';

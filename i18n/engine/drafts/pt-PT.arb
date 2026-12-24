@@ -2097,5 +2097,20 @@
   "engine.workshop.ex.sqlSub.line": "Uma consulta dentro de outra",
   "engine.act.code.openWorkshop": "Abrir na oficina",
   "engine.act.code.openWorkshopTip": "Abre uma cópia destes ficheiros na oficina de código, onde podes experimentar o que quiseres",
-  "engine.act.code.debug.framesHidden": "Chamadas não mostradas: {n}"
+  "engine.act.code.debug.framesHidden": "Chamadas não mostradas: {n}",
+  "engine.act.tool.where": "Onde trabalha",
+  "engine.act.tool.env.localstack": "Neste computador (LocalStack, grátis)",
+  "engine.act.tool.env.real": "Na minha própria conta (pode custar dinheiro)",
+  "engine.act.tool.env.freeAccount": "Na minha conta gratuita",
+  "engine.act.tool.hint": "Dica",
+  "engine.act.tool.check": "Verificar o meu trabalho",
+  "engine.act.tool.needsAccount": "Este passo precisa da sua própria conta.",
+  "engine.act.tool.held": "{n} de {total} verificações cumpridas",
+  "engine.act.tool.cannotCheck": "O Noema não conseguiu verificar o seu trabalho desta vez. Tente de novo.",
+  "engine.act.tool.noTools": "As tarefas com ferramentas não estão disponíveis aqui.",
+  "engine.act.tool.unreachable": "A ferramenta não respondeu. O LocalStack está a correr?",
+  "engine.act.tool.denied": "A ferramenta recusou mostrar o seu trabalho. Verifique as permissões da conta.",
+  "engine.act.tool.credentialMissing": "Ligue primeiro a sua conta.",
+  "engine.act.tool.unreachableAccount": "O serviço da sua conta não respondeu. Tente novamente daqui a pouco.",
+  "engine.act.tool.hostRefused": "Este endereço não é da ferramenta. Use o endereço do seu espaço de trabalho, tal como a ferramenta o mostra."
 }

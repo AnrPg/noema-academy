@@ -2097,5 +2097,20 @@
   "engine.workshop.ex.sqlSub.line": "クエリの中のクエリ",
   "engine.act.code.openWorkshop": "工房で開く",
   "engine.act.code.openWorkshopTip": "このファイルのコピーをコード工房で開いて、自由に試せます",
-  "engine.act.code.debug.framesHidden": "表示していない呼び出し：{n}"
+  "engine.act.code.debug.framesHidden": "表示していない呼び出し：{n}",
+  "engine.act.tool.where": "作業する場所",
+  "engine.act.tool.env.localstack": "このコンピューター（LocalStack、無料）",
+  "engine.act.tool.env.real": "自分のアカウント（費用がかかる場合あり）",
+  "engine.act.tool.env.freeAccount": "自分の無料アカウント",
+  "engine.act.tool.hint": "ヒント",
+  "engine.act.tool.check": "作業を確認",
+  "engine.act.tool.needsAccount": "この手順には自分のアカウントが必要です。",
+  "engine.act.tool.held": "{total} 件中 {n} 件のチェックを満たしています",
+  "engine.act.tool.cannotCheck": "今回は作業を確認できませんでした。もう一度お試しください。",
+  "engine.act.tool.noTools": "ツール課題はここでは使えません。",
+  "engine.act.tool.unreachable": "ツールが応答しません。LocalStack は起動していますか？",
+  "engine.act.tool.denied": "ツールが作業の表示を拒否しました。アカウントの権限を確認してください。",
+  "engine.act.tool.credentialMissing": "先にアカウントを連携してください。",
+  "engine.act.tool.unreachableAccount": "アカウントのサービスが応答しませんでした。少し待ってからもう一度お試しください。",
+  "engine.act.tool.hostRefused": "このアドレスはツールのものではありません。ツールに表示されるワークスペースのアドレスを使ってください。"
 }

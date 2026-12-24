@@ -13218,5 +13218,75 @@
   "engine.act.code.debug.framesHidden": "Calls not shown: {n}",
   "@engine.act.code.debug.framesHidden": {
     "description": "Debugger: in a deep recursion only the global frame and the innermost 39 calls are drawn; this note stands for the calls left out between them. {n} = a number."
+  },
+  "engine.act.tool.where": "Where you work",
+  "@engine.act.tool.where": {
+    "description": "Accessible name of the picker of a tool task (an exercise done in real software such as AWS): where the learner works — the local emulator, their own account, a free account."
+  },
+  "engine.act.tool.env.localstack": "On this computer (LocalStack, free)",
+  "@engine.act.tool.env.localstack": {
+    "description": "Option of the tool-task environment picker: work in LocalStack, a free emulator of AWS that runs on the learner's own computer."
+  },
+  "engine.act.tool.env.real": "In my own account (may cost money)",
+  "@engine.act.tool.env.real": {
+    "description": "Option of the tool-task environment picker: work in the learner's own real account of the tool, which may charge them."
+  },
+  "engine.act.tool.env.freeAccount": "In my free account",
+  "@engine.act.tool.env.freeAccount": {
+    "description": "Option of the tool-task environment picker: work in the learner's own account on the tool's free tier."
+  },
+  "engine.act.tool.hint": "Hint",
+  "@engine.act.tool.hint": {
+    "description": "Button of a tool task: show the next hint of the current step (each hint lowers the score a little)."
+  },
+  "engine.act.tool.check": "Check my work",
+  "@engine.act.tool.check": {
+    "description": "Button of a tool task: Noema looks at the learner's work in the tool and checks it."
+  },
+  "engine.act.tool.needsAccount": "This step needs your own account.",
+  "@engine.act.tool.needsAccount": {
+    "description": "Notice of a tool task, shown before the author's note on cost, when the chosen place is the learner's own account rather than the free local emulator."
+  },
+  "engine.act.tool.held": "{n} of {total} checks hold",
+  "@engine.act.tool.held": {
+    "description": "Result line of a tool task after Check; {n} = checks that hold, {total} = all checks.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "2"
+      },
+      "total": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "engine.act.tool.cannotCheck": "Noema could not check your work this time. Try again.",
+  "@engine.act.tool.cannotCheck": {
+    "description": "Error of a tool task: the check failed for a reason not listed elsewhere."
+  },
+  "engine.act.tool.noTools": "Tool tasks are not available here.",
+  "@engine.act.tool.noTools": {
+    "description": "Error of a tool task: this version of the app cannot reach real tools, so the task cannot be done here."
+  },
+  "engine.act.tool.unreachable": "The tool did not answer. Is LocalStack running?",
+  "@engine.act.tool.unreachable": {
+    "description": "Error of a tool task: the tool (e.g. LocalStack on the learner's computer, or the AWS service) did not answer."
+  },
+  "engine.act.tool.denied": "The tool refused to show your work. Check your account's permissions.",
+  "@engine.act.tool.denied": {
+    "description": "Error of a tool task: the tool refused the read-only look Noema needs (missing permissions or a wrong key)."
+  },
+  "engine.act.tool.credentialMissing": "Link your account first.",
+  "@engine.act.tool.credentialMissing": {
+    "description": "Error of a tool task: the learner chose their own account but has not linked it to Noema on this device."
+  },
+  "engine.act.tool.unreachableAccount": "Your account’s service did not answer. Try again in a moment.",
+  "@engine.act.tool.unreachableAccount": {
+    "description": "Error of a tool task done in the learner's own account (Databricks, Microsoft Fabric, Palantir Foundry, AWS): the vendor's service did not answer or was busy; the learner can check again."
+  },
+  "engine.act.tool.hostRefused": "This address is not one of the tool’s own. Use your workspace’s address, as the tool shows it.",
+  "@engine.act.tool.hostRefused": {
+    "description": "Error of a tool task: the workspace or stack address the learner linked (e.g. a Databricks workspace URL) is not an address of that vendor, so Noema will not call it."
   }
 }

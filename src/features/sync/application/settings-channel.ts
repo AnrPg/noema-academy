@@ -14,6 +14,7 @@
  *
  * Its state is in the document collection `sync`: `reg|<account>|<record>` → field → register, `cursor|<account>|settings`.
  */
+import { accountRecordKey } from '../../../ports/storage.ts';
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type AsyncResult, type Result } from '../../../kernel/result.ts';
 import type { Json } from '../../../ports/common.ts';
@@ -48,7 +49,7 @@ export interface SyncedRecord {
 }
 export const SYNCED_RECORDS: readonly SyncedRecord[] = [{ name: 'settings', secret: ['apiKey'] }];
 
-export const recordKey = (account: string, name: string): string => `noema1:${account}:a:${name}`;
+export const recordKey = (account: string, name: string): string => accountRecordKey(account, name);
 const regsKey = (account: string, name: string): string => `reg|${account}|${name}`;
 
 export interface SettingsChannelDeps {

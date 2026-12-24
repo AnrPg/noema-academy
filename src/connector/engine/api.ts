@@ -132,7 +132,7 @@ export interface NoemaImgLib {
   previewUrl(url: string): string | null;
 }
 
-/* ---------- language courses (engine/langcore.js) ---------- */
+/* ---------- language courses (src/features/languages/domain: what the connector uses of NoemaLang) ---------- */
 export interface LangRecord {
   format?: string;
   id: string;

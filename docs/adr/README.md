@@ -60,3 +60,5 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [054](054-institution-screens.md) | The institution screens: one area behind a flag, a typed client of noema-api, a registry of screens | accepted |
 | [055](055-pedagogy-catalogue.md) | The pedagogy catalogue: 20 axes, terms that dimensionalise items, immutable releases imported through an ACL | accepted |
 | [056](056-code-workshop.md) | The code workshop (#/playground): projects on the device, a Python step-through and a SQL view | accepted |
+| [057](057-tool-tasks.md) | Tool tasks (tool-task@1) and the Tool port: the learner's work in the real software, checked by exact assertions | proposed |
+| [058](058-language-course-device-ports.md) | The language courses' speech, reading help and in-lesson Claude as ports and services | accepted |

@@ -1533,6 +1533,10 @@
   "@roadmap.map.ed.wishPh": {
     "description": "Placeholder of the wish field used when the AI re-plans the chapters."
   },
+  "roadmap.map.ed.wishLabel": "Wish for the AI",
+  "@roadmap.map.ed.wishLabel": {
+    "description": "Accessible name (aria-label) of the optional wish field for the AI that re-plans chapters (step editor, Roadmap settings); short."
+  },
   "roadmap.map.mat.allPages": "all pages",
   "@roadmap.map.mat.allPages": {
     "description": "Placeholder of the page-range field of a file (empty = all pages)."

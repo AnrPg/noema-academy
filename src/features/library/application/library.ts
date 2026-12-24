@@ -450,9 +450,22 @@ export function createLibrary(d: LibraryDeps) {
     }
   }
 
+  /** 📚 A subject made for a Roadmap step becomes a normal subject (its card no longer names the step: it is on the Shelf). The
+      library owns the cards (a:packmeta:<id>); the map editor asks it. step: only when the card names that step (node null:
+      any step of that Roadmap); none: whatever it names. */
+  function unlinkFromStep(acc: string, id: string, step?: { readonly roadmap: string; readonly node: string | null }): void {
+    const key = cardKey(acc, id),
+      m = json<Json | null>(key, null);
+    if (!isRecord(m) || (step && (m['curriculum'] !== step.roadmap || (!!step.node && m['node'] !== step.node)))) return;
+    Reflect.deleteProperty(m, 'curriculum');
+    Reflect.deleteProperty(m, 'node');
+    d.records.set(key, JSON.stringify(m));
+  }
+
   return {
     cache,
     subjectsFor,
+    unlinkFromStep,
     importedPacks,
     setOverride,
     hasOverride,

@@ -241,6 +241,7 @@ export class KeyForm implements ReactiveController {
       class="noema-input cg-key"
       type="password"
       placeholder="sk-ant-…"
+      aria-label=${i18n.t('roadmap.map.new.aiName', { ai: 'claude' })}
       autocomplete="off"
       spellcheck="false"
       .value=${this.key}

@@ -3131,5 +3131,20 @@
   "engine.workshop.ex.sqlSub.line": "Запрос внутри запроса",
   "engine.act.code.openWorkshop": "Открыть в мастерской",
   "engine.act.code.openWorkshopTip": "Открыть копию этих файлов в мастерской кода, где можно пробовать что угодно",
-  "engine.act.code.debug.framesHidden": "Скрыто вызовов: {n}"
+  "engine.act.code.debug.framesHidden": "Скрыто вызовов: {n}",
+  "engine.act.tool.where": "Где вы работаете",
+  "engine.act.tool.env.localstack": "На этом компьютере (LocalStack, бесплатно)",
+  "engine.act.tool.env.real": "В моём аккаунте (может стоить денег)",
+  "engine.act.tool.env.freeAccount": "В моём бесплатном аккаунте",
+  "engine.act.tool.hint": "Подсказка",
+  "engine.act.tool.check": "Проверить мою работу",
+  "engine.act.tool.needsAccount": "Для этого шага нужен ваш собственный аккаунт.",
+  "engine.act.tool.held": "Выполнено проверок: {n} из {total}",
+  "engine.act.tool.cannotCheck": "Noema не смогла проверить вашу работу. Попробуйте ещё раз.",
+  "engine.act.tool.noTools": "Задания с инструментами здесь недоступны.",
+  "engine.act.tool.unreachable": "Инструмент не ответил. LocalStack запущен?",
+  "engine.act.tool.denied": "Инструмент не дал посмотреть вашу работу. Проверьте права аккаунта.",
+  "engine.act.tool.credentialMissing": "Сначала подключите свой аккаунт.",
+  "engine.act.tool.unreachableAccount": "Сервис вашей учётной записи не ответил. Попробуйте ещё раз чуть позже.",
+  "engine.act.tool.hostRefused": "Этот адрес не принадлежит инструменту. Укажите адрес вашего рабочего пространства так, как его показывает инструмент."
 }

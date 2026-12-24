@@ -1,7 +1,7 @@
-/* engine/langcore.js — unit tests over the mini course (docs/LANGUAGES.md §5, §7). Usage: node tests/langcore.js */
+/* the language runtime (src/features/languages/domain, built as build/langcore-node.cjs; formerly engine/langcore.js) — unit tests over the mini course (docs/LANGUAGES.md §5, §7). Usage: node tests/langcore.js */
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const ROOT = path.join(__dirname, '..');
-const N = require(path.join(ROOT, 'engine', 'langcore.js'));
+const N = require(path.join(ROOT, 'build', 'langcore-node.cjs'));
 const MINI = path.join(__dirname, 'fixtures', 'lang-mini');
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
 const same = (a, b) => { try { assert.deepStrictEqual(a, b); return true; } catch (e) { return false; } };

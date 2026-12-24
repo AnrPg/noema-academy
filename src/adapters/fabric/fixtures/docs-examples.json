@@ -1,0 +1,116 @@
+{
+  "$comment": "HAND-BUILT from the example responses of the Microsoft Fabric REST API and Microsoft identity platform references (learn.microsoft.com, read December 2026), NOT recorded from a live tenant: the documented fields and shapes, with names fitted to a sample task (src/adapters/tool-http/fixture.test-util.ts). Re-check against a trial capacity before the tool leaves opt-in (docs/adr/057).",
+  "sources": [
+    "https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow",
+    "https://learn.microsoft.com/en-us/rest/api/fabric/core/workspaces/list-workspaces",
+    "https://learn.microsoft.com/en-us/rest/api/fabric/core/items/list-items",
+    "https://learn.microsoft.com/en-us/rest/api/fabric/lakehouse/tables/list-tables"
+  ],
+  "host": "api.fabric.microsoft.com",
+  "states": {
+    "empty": {
+      "POST login.microsoftonline.com/aaaabbbb-0000-cccc-1111-dddd2222eeee/oauth2/v2.0/token": {
+        "body": {
+          "token_type": "Bearer",
+          "expires_in": 3599,
+          "ext_expires_in": 3599,
+          "access_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.FABRIC-EXAMPLE-ACCESS-TOKEN"
+        }
+      },
+      "GET /v1/workspaces": {
+        "body": {
+          "value": [
+            {
+              "id": "fa9ad228-3e6b-44d4-b5f4-e275f337afa9",
+              "displayName": "My workspace",
+              "description": "",
+              "type": "Personal"
+            }
+          ]
+        }
+      },
+      "GET /v1/workspaces/fa9ad228-3e6b-44d4-b5f4-e275f337afa9/items": {
+        "body": {
+          "value": []
+        }
+      }
+    },
+    "done": {
+      "GET /v1/workspaces": {
+        "body": {
+          "value": [
+            {
+              "id": "fa9ad228-3e6b-44d4-b5f4-e275f337afa9",
+              "displayName": "My workspace",
+              "description": "",
+              "type": "Personal"
+            },
+            {
+              "id": "cfafbeb1-8037-4d0c-896e-a46fb27ff227",
+              "displayName": "Sales",
+              "description": "A workspace used by the sales team",
+              "type": "Workspace",
+              "capacityId": "171018af-1531-4e61-942a-74f024b7f9fd",
+              "capacityRegion": "West Europe"
+            }
+          ]
+        }
+      },
+      "GET /v1/workspaces/cfafbeb1-8037-4d0c-896e-a46fb27ff227/items": {
+        "body": {
+          "value": [
+            {
+              "id": "41ce06d1-d81b-4ea0-bc6d-2ce3dd2f8e87",
+              "displayName": "Bronze",
+              "description": "Raw orders",
+              "type": "Lakehouse",
+              "workspaceId": "cfafbeb1-8037-4d0c-896e-a46fb27ff227",
+              "folderId": null,
+              "logicalId": null
+            },
+            {
+              "id": "dddddddd-3333-4444-5555-eeeeeeeeeeee",
+              "displayName": "ingest",
+              "description": "Loads the orders",
+              "type": "Notebook",
+              "workspaceId": "cfafbeb1-8037-4d0c-896e-a46fb27ff227"
+            },
+            {
+              "id": "eeeeeeee-4444-5555-6666-ffffffffffff",
+              "displayName": "Gold",
+              "description": "",
+              "type": "Warehouse",
+              "workspaceId": "cfafbeb1-8037-4d0c-896e-a46fb27ff227"
+            },
+            {
+              "id": "ffffffff-5555-6666-7777-000000000000",
+              "displayName": "load-orders",
+              "description": "",
+              "type": "DataPipeline",
+              "workspaceId": "cfafbeb1-8037-4d0c-896e-a46fb27ff227"
+            },
+            {
+              "id": "00000000-6666-7777-8888-111111111111",
+              "displayName": "Gold",
+              "description": "",
+              "type": "SemanticModel",
+              "workspaceId": "cfafbeb1-8037-4d0c-896e-a46fb27ff227"
+            }
+          ]
+        }
+      },
+      "GET /v1/workspaces/cfafbeb1-8037-4d0c-896e-a46fb27ff227/lakehouses/41ce06d1-d81b-4ea0-bc6d-2ce3dd2f8e87/tables?maxResults=100": {
+        "body": {
+          "data": [
+            {
+              "type": "Managed",
+              "name": "orders",
+              "location": "abfss://cfafbeb1-8037-4d0c-896e-a46fb27ff227@onelake.dfs.fabric.microsoft.com/41ce06d1-d81b-4ea0-bc6d-2ce3dd2f8e87/Tables/orders",
+              "format": "Delta"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

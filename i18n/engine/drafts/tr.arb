@@ -2097,5 +2097,20 @@
   "engine.workshop.ex.sqlSub.line": "Sorgu içinde sorgu",
   "engine.act.code.openWorkshop": "Atölyede aç",
   "engine.act.code.openWorkshopTip": "Bu dosyaların bir kopyasını, istediğini deneyebileceğin kod atölyesinde aç",
-  "engine.act.code.debug.framesHidden": "Gösterilmeyen çağrılar: {n}"
+  "engine.act.code.debug.framesHidden": "Gösterilmeyen çağrılar: {n}",
+  "engine.act.tool.where": "Nerede çalışıyorsunuz",
+  "engine.act.tool.env.localstack": "Bu bilgisayarda (LocalStack, ücretsiz)",
+  "engine.act.tool.env.real": "Kendi hesabımda (ücretli olabilir)",
+  "engine.act.tool.env.freeAccount": "Ücretsiz hesabımda",
+  "engine.act.tool.hint": "İpucu",
+  "engine.act.tool.check": "Çalışmamı kontrol et",
+  "engine.act.tool.needsAccount": "Bu adım kendi hesabınızı gerektirir.",
+  "engine.act.tool.held": "{total} kontrolden {n} tanesi tuttu",
+  "engine.act.tool.cannotCheck": "Noema çalışmanızı bu kez kontrol edemedi. Tekrar deneyin.",
+  "engine.act.tool.noTools": "Araç görevleri burada kullanılamıyor.",
+  "engine.act.tool.unreachable": "Araç yanıt vermedi. LocalStack çalışıyor mu?",
+  "engine.act.tool.denied": "Araç çalışmanızı göstermeyi reddetti. Hesabınızın izinlerini kontrol edin.",
+  "engine.act.tool.credentialMissing": "Önce hesabınızı bağlayın.",
+  "engine.act.tool.unreachableAccount": "Hesabınızın hizmeti yanıt vermedi. Birazdan yeniden deneyin.",
+  "engine.act.tool.hostRefused": "Bu adres aracın kendi adreslerinden biri değil. Çalışma alanınızın adresini aracın gösterdiği gibi kullanın."
 }

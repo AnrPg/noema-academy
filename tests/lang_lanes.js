@@ -4,7 +4,7 @@
 const path = require('path'), fs = require('fs');
 const { appUrl } = require('./serve');   // the app over http, as the website serves it (tests/serve.js)
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
-const N = require(path.join(ROOT, 'engine', 'langcore.js'));
+const N = require(path.join(ROOT, 'build', 'langcore-node.cjs'));
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const load = dir => { const rd = r => { try { return JSON.parse(fs.readFileSync(path.join(dir, r), 'utf8')); } catch (e) { return null; } };
@@ -34,7 +34,7 @@ ok(secs[0] === 'foundations' && secs.includes('core') && secs.some(s => s.starts
   for (const [w, hh] of [[1280, 900], [390, 844]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: hh } }); await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, body: '' }));
     const p = await ctx.newPage(); p.on('pageerror', e => E.push(e.message)); const url = await appUrl(ROOT);
-    await p.goto(url); await p.evaluate(() => localStorage.clear());
+    await p.goto(url); await p.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
     await p.goto(url + '?account=anr&subject=lang:polyglot-semitic-zh-de'); await p.waitForFunction(() => window.NoemaLangUI?.UI?.C && document.querySelector('.lx-view'), null, { timeout: 60000 }); await wait(400);
     const btn = p.locator('.lx-tolanes:visible'); ok(await btn.count() === 1, `${w}px: ⫴ Parallel lanes next to the map`);
     await btn.click(); await p.waitForSelector('.lx-lanes2', { timeout: 20000 }); await wait(200);
@@ -60,7 +60,7 @@ ok(secs[0] === 'foundations' && secs.includes('core') && secs.some(s => s.starts
   { // Auto: dots when a lane would be narrower than a tile
     const ctx = await b.newContext({ viewport: { width: 320, height: 700 } }); await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, body: '' }));
     const p = await ctx.newPage(); p.on('pageerror', e => E.push(e.message)); const url = await appUrl(ROOT);
-    await p.goto(url); await p.evaluate(() => localStorage.clear());
+    await p.goto(url); await p.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
     await p.goto(url + '?account=anr&subject=lang:polyglot-semitic-zh-de#/lanes'); await p.waitForSelector('.lx-lanes2', { timeout: 60000 }); await wait(300);
     ok(await p.locator('.lx-lanes2.lx-ldots').count() === 1 && await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, '320px, Auto: four lanes do not fit as tiles → dots, nothing scrolls sideways');
     await ctx.close();
