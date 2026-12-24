@@ -1,7 +1,7 @@
 /* ===================== Account menu: profile, subjects, backup & restore, cloud ===================== */
 /** Collapsible section (closed by default) with an optional status pill and ⓘ tooltip. */
 function accSection(icon, title, { status = null, info = null, open = false, body }) {
-  // icon: an emoji (the older sections) or { line: '<engine/art.js key>' }, a line icon of the new frame (no emoji on new headers)
+  // icon: an emoji (the older sections) or { line: '<src/ui/art/icons.ts key>' }, a line icon of the new frame (no emoji on new headers)
   const head = icon && typeof icon === 'object' ? [h('span', { class: 'ns-svg accico', html: window.NoemaArt ? NoemaArt.svg(icon.line, 'i') : '' }), ' ', title] : [`${icon} ${title}`];
   const ti = info ? tip(info, { within: true }) : null;   // the summary is the control: the ⓘ describes it, never a control inside it
   const d = h('details', { class: 'accsec', open: open || null },

@@ -39,10 +39,18 @@
                    from build/app.js (src/composition/app-shared.ts, uiShared below with its table), so one NoemaError class.
      roadmap-dialogs.js  src/composition/roadmap-dialogs-piece.ts — 🧭 the Roadmap dialogs (src/features/roadmaps/ui/dialogs),
                    kind "lazy" on build/ui.js's Lit: NoemaShell.roadmaps (window.NoemaCurMap) loads it the first time one opens.
+     art.js        src/composition/art.ts — the characters' pictures (src/ui/art), kind "lazy": build/ui.js starts it while the page
+                   loads and the app's start waits for it before the first face (src/composition/art-door.ts, window.NoemaArt).
+     images.js     src/composition/images-piece.ts — the picture finder (src/features/images), kind "lazy": window.NoemaImgLib loads
+                   it at the first picture search in the browser (src/composition/images-door.ts).
      authoring.js  src/composition/authoring-piece.ts — the content contract's texts (tools/CONTENT_SPEC.md, docs/VISUAL.md), kind
                    "lazy": NoemaCore.authoring.spec() runs it the first time a pack is generated in the browser.
      viewer.js     src/composition/viewer.ts — 👁 the file viewer (src/features/viewer: its readers, libraries' loader and screen),
                    kind "lazy" on build/ui.js's Lit: NoemaCore.viewer loads it the first time a file is opened or read.
+     art.js        src/composition/art.ts — the characters' pictures (src/ui/art), kind "lazy": build/ui.js starts it while the page
+                   loads and the app's start waits for it before the first face (src/composition/art-door.ts, window.NoemaArt).
+     images.js     src/composition/images-piece.ts — the picture finder (src/features/images), kind "lazy": window.NoemaImgLib loads
+                   it at the first picture search in the browser (src/composition/images-door.ts).
      roadmaps-node.cjs  src/composition/roadmaps-node.ts — the Roadmaps domain and the bridges' lookup, CommonJS, for the node
                    suites that run the older Roadmap files in a vm (tests/roadmaps_core.js). Not in the site.
      engines-node.cjs  src/engines/node.ts — the engine library with every engine in hand, CommonJS, for the node suites
@@ -140,6 +148,8 @@ export const ENTRIES = [
     budgetKB: 256,
   }, // the screens of languages and activities on build/ui.js's Lit and kit; loaded on the first language page
   { name: 'authoring', in: 'src/composition/authoring-piece.ts', kind: 'lazy', out: 'authoring.js', budgetKB: 128 }, // the content contract for packs generated in the browser (tools/CONTENT_SPEC.md + docs/VISUAL.md as text, ~105 KB): NoemaCore.authoring.spec(), loaded the first time a pack is generated
+  { name: 'art', in: 'src/composition/art.ts', kind: 'lazy', out: 'art.js', budgetKB: 192 }, // the characters' pictures (src/ui/art: mascots, landscapes, glyphs, collections, line icons), from the deleted engine/art.js (198 KB): build/ui.js starts it while the page loads (src/composition/art-door.ts)
+  { name: 'images', in: 'src/composition/images-piece.ts', kind: 'lazy', out: 'images.js', budgetKB: 32 }, // the picture finder for window.NoemaImgLib's search (src/features/images), from the deleted engine/imglib.js (19 KB): loaded at the first search in the browser (src/composition/images-door.ts)
   { name: 'pack-builder', in: 'src/composition/pack-builder.ts', kind: 'lazy', out: 'pack-builder.js', budgetKB: 48 }, // "Create with Claude" (src/features/pack-builder: its prompts, the Claude agent, the web pictures, the jobs' store): loaded the first time a job is made, run or listed (NoemaCore.ai.claude)
   { name: 'viewer', in: 'src/composition/viewer.ts', kind: 'lazy', shared: 'ui', out: 'viewer.js', budgetKB: 64 },
   {

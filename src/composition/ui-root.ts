@@ -47,6 +47,8 @@ import { createThemes, type Themes } from './shell/themes.ts';
 import { roadmapDialogsDoor } from './roadmap-dialogs-door.ts';
 import { legacyRoadmapsData } from './roadmaps-ui.ts';
 import { installRoadmapsArea, type RoadmapsPublished } from './roadmaps-area.ts';
+import { artDoor } from './art-door.ts';
+import type { Art } from '../ui/art/types.ts';
 import { runtimeLocales, type I18nRuntimeLocales } from './ui-kit-root.ts';
 import { defineLibraryUi, installLibrary, type LibraryNoema } from './library-area.ts';
 import { defineCommunityArea, installCommunity } from './community-area.ts';
@@ -62,6 +64,8 @@ export interface App {
     readonly roadmaps: RoadmapDialogs;
     readonly workshop: WorkshopDoor;
   };
+  /** the pictures of the characters for the older screens (window.NoemaArt, src/composition/art-door.ts) */
+  readonly art: Art;
   start(): Promise<void>;
 }
 interface AppExtras extends Partial<RoadmapsPublished> {
@@ -89,6 +93,9 @@ export function createApp(win: Window = window): App {
     roadmaps = roadmapDialogsDoor(roadmapsData, noemaI18n(), { customElements: win.customElements }, uiScript, (e, where) => {
       core.errors.report(e, { where, severity: 'warning' });
     });
+  // the pictures of the characters (build/art.js) load from now on, beside the rest of the page; start() waits for them
+  const art = artDoor((document.currentScript as HTMLScriptElement | null)?.src);
+  art.load().catch(() => undefined); // a failure here is tried again and reported by start(), which waits for the pictures
   const N = createCore(core) as NoemaCoreObject & NoemaAreas & AppExtras;
   const session = {
     get: (): unknown => {
@@ -218,6 +225,7 @@ export function createApp(win: Window = window): App {
   /* ---------------- the frame's host ---------------- */
   const shell = createHost({
     kv: core.storage.kv,
+    art: () => art.shell(),
     themes,
     account: () => N.account,
     subject: () => N.subject,
@@ -1000,6 +1008,8 @@ export function createApp(win: Window = window): App {
   async function start(): Promise<void> {
     if (uiKit()) return;
     document.body.classList.add('noema-booting');
+    // the faces, landscapes and icons before the first element draws (the 5-minute try's bar, the pickers, the frame)
+    await art.load().catch(core.errors.catcher('loader.art', { severity: 'warning' }));
     defineUi(win.customElements);
     defineShell(win.customElements);
     defineRoadmapsUi(win.customElements);
@@ -1118,5 +1128,5 @@ export function createApp(win: Window = window): App {
   const library = installLibrary(win, N as unknown as LibraryNoema, host);
   installCommunity(win, N as unknown as LibraryNoema, host, library);
   installStudy(win, N as unknown as LibraryNoema, host);
-  return { Noema: N, themes, shell: host, start };
+  return { Noema: N, themes, shell: host, art: art.legacy, start };
 }

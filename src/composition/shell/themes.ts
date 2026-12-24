@@ -1,6 +1,6 @@
 /**
  * The character on the page (window.NoemaThemes, the phase bridge's UI half: docs/ARCHITECTURE.md §6.3). One character
- * = one theme (its token set, src/ui/tokens) and its mascot (engine/art.js); the rules are the shell's domain
+ * = one theme (its token set, src/ui/tokens) and its mascot (src/ui/art); the rules are the shell's domain
  * (src/features/shell/domain/characters.ts). This puts the character worn now on <html data-m data-tone>, keeps the
  * learner's choice in a:settings (synced), runs the 5-minute try, and tells every listener (the frame, the tutor, the
  * open screen) when it changes — also when another device or tab chose another one.

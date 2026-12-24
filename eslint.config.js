@@ -107,6 +107,9 @@ module.exports = tseslint.config(
      noUncheckedIndexedAccess types every such read as possibly undefined. `a[i]!` states that the index is in range; it is erased,
      so the JavaScript is the source's arithmetic as written (the engines compute every double bit for bit as before). ---------- */
   { files: ['src/engines/**/*.ts'], rules: { '@typescript-eslint/no-non-null-assertion': 'off' } },
+  /* ---------- the characters' pictures (src/ui/art/**): the drawings index their spots, rows and colour lists by loop counters, the
+     same way; `a[i]!` keeps each picture's markup exactly as drawn (tests: src/ui/art/art.test.ts). ---------- */
+  { files: ['src/ui/art/**/*.ts'], rules: { '@typescript-eslint/no-non-null-assertion': 'off' } },
   {
     files: PURE,
     rules: {

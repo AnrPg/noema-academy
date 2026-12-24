@@ -96,14 +96,6 @@ export interface I18nRuntime {
     percent(p: number): string;
   };
 }
-export interface ArtApi {
-  svg(k: string, cls?: string): string;
-  mascot(m: string, w?: number, h?: number): string;
-  land(m: string): string;
-  collection(m: string, n: number, fresh: number): string;
-  readonly I: Readonly<Record<string, unknown>>;
-  readonly MASCOTS: Readonly<Record<string, string>>;
-}
 
 /** what the old screens of other areas add to window.Noema (engine/app/*.js) */
 export interface NoemaAreas {
@@ -142,7 +134,6 @@ export interface LegacyWindow {
   NOEMA_REGISTRY?: { accounts?: { id: string; name: string; emoji?: string; pin?: string | null }[]; subjects?: { id: string }[] };
   DEFAULT_GEMINI_KEY?: string;
   NoemaI18n?: I18nRuntime;
-  NoemaArt?: ArtApi;
   NoemaCloud?: Cloud;
   NoemaReact?: { big(k: string, text?: string): unknown; dayStart(acc: string): void };
   NoemaLang?: { SUPPORTED_NATIVES?: readonly string[] };

@@ -198,6 +198,7 @@ the engine's modals):
 Each keeps its features and the CSS classes the suites read; the old code is deleted. Postponed to save the owner's
 weekly usage; start only when the owner says so (suggested split: three helpers along the three items).
 - **P4 (2026-12-23):** `engine/claude.js`, `engine/llm.js` and `engine/react.js` are deleted, replaced by `src/features/ai` (keys, JSON answers, the reply language: `NoemaCore.ai`, also `window.NoemaLLM` / `NoemaClaude` for the older scripts), `src/features/pack-builder` (the lazy piece `build/pack-builder.js`, the Claude agent `src/adapters/claude/agent.ts`) and the reactions in `src/features/shell` (Lit, `window.NoemaReact`; ADR 061).
+- **P4 (2026-12-23):** `engine/art.js` and `engine/imglib.js` are typed `src` code now — `src/ui/art` (the lazy piece `build/art.js`, `window.NoemaArt` kept) and `src/features/images` behind the Web port (the lazy piece `build/images.js`, `window.NoemaImgLib` kept); ADR 062.
 
 ### TD-14 · Point-in-time recovery for the database — ⏸ postponed by the owner (2026-12-22)
 Phase 2's plan (decision Δ7) proposed continuous backups of the self-hosted Supabase Postgres (pgBackRest or WAL-G:

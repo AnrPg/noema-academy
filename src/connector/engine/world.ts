@@ -1,11 +1,10 @@
 /* The world of the Roadmaps' services in the connector (src/ports/roadmap-world.ts): what the tasks, their checks and the
-   connector's tools use of it — engine/llm.js's checks (NoemaLLM, in the engine's scope) and the content rules' languages
+   connector's tools use of it — the AI's checks (src/features/ai, engine/index.ts connectorLlm) and the content rules' languages
    (NoemaCore.content). There is no learner's device here: no cloud of the app, no files, no viewer, no library, no page;
    what only the app's screens reach fails if it is ever called. */
 import { NoemaError } from '../../kernel/errors.ts';
 import { fromPromise, fromThrowable } from '../../kernel/result.ts';
 import type { LlmJsonRequest, RoadmapContent, RoadmapWorld } from '../../ports/roadmap-world.ts';
-import type { LegacyScope } from './legacy.ts';
 
 interface LlmGlobal {
   check(schema: unknown, data: unknown): string[];
@@ -22,13 +21,9 @@ interface ContentChecks {
 const wrap = (e: unknown): NoemaError => NoemaError.from(e);
 const notHere = (what: string): NoemaError => new NoemaError('dependency.unavailable', `${what} is not in the connector`);
 
-/** scope: the engine's scope (read at the call: it is filled by the files after the services are made). */
-export function connectorWorld(scope: () => LegacyScope, content: ContentChecks): RoadmapWorld {
-  const L = (): LlmGlobal => {
-    const l = scope()['NoemaLLM'] as LlmGlobal | undefined;
-    if (!l) throw notHere('engine/llm.js');
-    return l;
-  };
+/** llm: the AI's checks (no keys on the server); content: the content rules. */
+export function connectorWorld(llm: LlmGlobal, content: ContentChecks): RoadmapWorld {
+  const L = (): LlmGlobal => llm;
   return {
     cloud: () => null,
     sourceFiles: () => null,
@@ -43,17 +38,17 @@ export function connectorWorld(scope: () => LegacyScope, content: ContentChecks)
     page: () => {
       throw notHere('a page');
     },
-    // what engine/llm.js throws becomes the Result's NoemaError here, at the edge (ADR 004)
+    // what the AI's checks throw becomes the Result's NoemaError here, at the edge (ADR 004)
     llm: () => ({
       check: (s, d) => fromThrowable(() => L().check(s, d), wrap),
       parseJSON: t => fromThrowable(() => L().parseJSON(t), wrap),
-      pick: (a, p) => (scope()['NoemaLLM'] as LlmGlobal | undefined)?.pick(a, p) ?? null,
+      pick: (a, p) => L().pick(a, p) ?? null,
       json: o =>
         fromPromise(
           Promise.resolve().then(() => L().json(o)),
           wrap,
         ),
-      replyLang: () => (scope()['NoemaLLM'] as LlmGlobal | undefined)?.replyLang?.() ?? null,
+      replyLang: () => L().replyLang?.() ?? null,
     }),
     content: () => ({
       checkPack: pack => Promise.resolve(fromThrowable(() => content.checkPack(pack), wrap)),

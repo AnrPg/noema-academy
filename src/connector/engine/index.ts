@@ -1,7 +1,7 @@
-/* The engine the connector runs: the app's script files, loaded once per instance in a scope of their own, and the language
-   courses' runtime (TypeScript, src/features/languages/domain) the composition root hands over. */
-import type { EngineApi, NoemaEngineCatalog, NoemaImgLib, NoemaLang, NoemaLLM } from './api.ts';
-import { runLegacy, type LegacyScope, type LegacySource } from './legacy.ts';
+/* The engine the connector runs: the app's own typed code (the content checks, the Roadmap builder and its services, the AI's
+   checks), with the picture finder, the language courses' runtime and the data contracts and engine library the composition
+   root hands over. */
+import type { EngineApi, NoemaEngineCatalog, NoemaImgLib, NoemaLang } from './api.ts';
 import { createCurriculum } from '../../features/roadmaps/application/curriculum.ts';
 import { detachedCurriculumDeps } from '../../features/roadmaps/application/curriculum-detached.ts';
 import { contentChecks, runtimeCheckers, type EngineSource } from '../../features/content/application/index.ts';
@@ -29,7 +29,7 @@ import { checkJson } from '../../features/ai/domain/json-check.ts';
 import { parseJsonText } from '../../features/ai/domain/json-text.ts';
 import { chatRule, fieldsRule, langLabel, replyLanguage, sameLang } from '../../features/ai/domain/reply-language.ts';
 
-/** NoemaLLM as the files read it on the server (src/features/ai): the answers' checks and the reply language; no AI keys
+/** NoemaLLM as the connector reads it (src/features/ai): the answers' checks and the reply language; no AI keys
     here (the learner's Claude does the AI work through the tools), so nothing is picked and json() refuses. */
 export function connectorLlm() {
   return Object.freeze({
@@ -50,38 +50,30 @@ export function connectorLlm() {
   });
 }
 
-/** A module the files must have made (its type is the one api.ts declares for it). */
-function need(scope: LegacyScope, name: string): unknown {
-  const v = scope[name];
-  if (v == null)
-    throw new Error(`the connector's engine has no ${name} (a file of engine/ is missing from src/connector/engine/sources.ts)`);
-  return v;
-}
-
-/** The modules of the files, by the names the app knows them by. provide.NoemaCore (the contracts and the engine library of the
-    composition root) gets the content checks (NoemaCore.content, as in the app), with the typed runtimes' checkers. The
-    Roadmap builder and its services (src/features/roadmaps/application) are typed code imported here. `lang`: the language
-    courses' runtime (NoemaLang of src/composition/langcore-api.ts), used through the connector's own view of it (api.ts NoemaLang:
-    the course data as the JSON the connector reads from storage; the runtime checks its shapes itself). */
+/** The connector's engine. core (the contracts and the engine library of the composition root, its NoemaCore) gets the
+    content checks (NoemaCore.content, as in the app), with the typed runtimes' checkers. The Roadmap builder and its services
+    (src/features/roadmaps/application) are typed code imported here; the picture finder is src/features/images
+    (src/composition/images.ts). `lang`: the language courses' runtime (NoemaLang of src/composition/langcore-api.ts), used
+    through the connector's own view of it (api.ts NoemaLang: the course data as the JSON the connector reads from storage;
+    the runtime checks its shapes itself). */
 export function engineFrom(
-  sources: readonly LegacySource[],
-  provide: LegacyScope,
+  imgLib: NoemaImgLib,
+  core: { engines?: EngineSource | null | undefined },
   lang: object,
   o: { words?: ServiceTexts | undefined } = {},
 ): EngineApi {
-  let s: LegacyScope = {};
-  const core = (provide.NoemaCore ?? {}) as { engines?: EngineSource };
   if (!core.engines) throw new Error("the connector's engine needs NoemaCore.engines (the engine library) from its composition root");
   const content = contentChecks(core.engines, runtimeCheckers(RUNTIME_CHECKS));
   // the Roadmap builder (src/features/roadmaps/application): here it only computes (the connector never stores, builds or
   // prepares a Roadmap; the learner's app does), and the Roadmaps' services over it
-  const clock = connectorClock;
+  const clock = connectorClock,
+    llm = connectorLlm();
   // the words of what the connector stores and tells Claude: the app's English (the composition root's), else the keys
   const words = o.words;
   const curriculum = createCurriculum(detachedCurriculumDeps({ now: () => clock.now(), random: Math.random, words }));
   const deps = {
     curriculum: () => curriculum,
-    world: connectorWorld(() => s, content),
+    world: connectorWorld(llm, content),
     clock,
     texts: () => words,
   };
@@ -89,7 +81,6 @@ export function engineFrom(
     share = shareBasics(() => clock.now(), words?.t),
     curImport = createImport(deps),
     sourcePlan = createSourcePlan(deps);
-  s = runLegacy([...sources], { NoemaLLM: connectorLlm(), ...provide, NoemaCore: Object.freeze({ ...core, content }) });
   // the services' types are the Roadmap's (src/features/roadmaps/domain/model.ts); api.ts names what the tools use of them
   return {
     content,
@@ -98,10 +89,10 @@ export function engineFrom(
     curShare: share,
     curImport,
     sourcePlan,
-    llm: need(s, 'NoemaLLM') as NoemaLLM,
-    imgLib: need(s, 'NoemaImgLib') as NoemaImgLib,
+    llm,
+    imgLib,
     lang: lang as NoemaLang,
     // the catalogue of the engine library (src/engines/catalog.ts), on the NoemaCore the composition root provides
-    engineCatalog: (s.NoemaCore as { engines?: { catalog?: NoemaEngineCatalog } } | undefined)?.engines?.catalog ?? null,
+    engineCatalog: (core.engines as unknown as { catalog?: NoemaEngineCatalog } | null | undefined)?.catalog ?? null,
   };
 }

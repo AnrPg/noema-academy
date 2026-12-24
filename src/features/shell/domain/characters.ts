@@ -1,7 +1,7 @@
 /**
  * The characters (one character = one theme and its mascot, docs/UI_MAP.md): who is in which group of the gallery, how
  * playful each one is, the face for plain-text places, and the rule of changing one. Their look is the design tokens
- * (src/ui/tokens/characters.ts, same order), their pictures engine/art.js, their words i18n/characters/ (char.<id>.*).
+ * (src/ui/tokens/characters.ts, same order), their pictures src/ui/art, their words i18n/characters/ (char.<id>.*).
  *
  * The rule: the learner's character (a:settings.character, synced) changes freely for FREE_DAYS after the first choice,
  * then once every CHANGE_DAYS; any other can be tried for PREVIEW_MS. An organisation can fix it for everybody
