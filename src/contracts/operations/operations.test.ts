@@ -101,3 +101,24 @@ test('an operation that takes expectedRevision declares its concurrency, so If-M
   }).map(d => d.name);
   assert.deepEqual(missing, []);
 });
+
+test('the learning loop’s registry holds the learner’s and the helpers’ operations alone (phase-3 review S1-14)', async () => {
+  const { learnerRegistry } = await import('./learner-registry.ts');
+  const names = learnerRegistry()
+    .list()
+    .map(d => d.name);
+  assert.ok(names.length > 20);
+  assert.deepEqual(
+    names.filter(n => !/^(learn|agents)\./.test(n) && n !== 'library.tag_distractor'),
+    [],
+  );
+  const all = new Set(
+    defaultRegistry()
+      .list()
+      .map(d => d.name),
+  );
+  assert.ok(
+    names.every(n => all.has(n)),
+    'each is in the full registry too',
+  );
+});

@@ -107,6 +107,10 @@ nothing produced by AI reaching a learner.
 - A changed scenario needs a new version; earlier runs still replay their views but end as they are.
 - The operation registry the learner build carries grows by eleven operations: the budget of build/learner.js moved
   from 372 to 388 KB (`tools/esbuild.mjs`).
+- (Phase-3 review S1-14.) The learning loop's bus on the device now carries only its own descriptors (`learnerRegistry`,
+  `src/contracts/operations/learner-registry.ts`: learn.*, agents.*), not the whole registry, so the institutions'
+  operations (plans, training, policies) no longer reach every self-study learner: build/learner.js is about 210 KB,
+  its budget 240 KB.
 - The feature's own switch table stands in for a shared per-tenant flag store, which the settings registry does not
   have yet for the tenant level; when it comes, the switch moves there and `inst.tdev_switches` goes.
 
