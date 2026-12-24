@@ -3,7 +3,7 @@
   "inst.tutor.nav": "Nachhilfe",
   "inst.tutor.navSub": "Deine Kunden, ihre Stunden, Geld und Berichte",
   "inst.tutor.clients.title": "Deine Kunden",
-  "inst.tutor.clients.empty": "Noch keine Kunden. Füge unten den ersten hinzu.",
+  "inst.tutor.clients.empty": "Noch keine Kunden. Füge den ersten mit „Kunden hinzufügen“ hinzu.",
   "inst.tutor.clients.add": "Kunden hinzufügen",
   "inst.tutor.clients.addGo": "Hinzufügen",
   "inst.tutor.clients.added": "Kunde hinzugefügt",
@@ -191,5 +191,17 @@
   "inst.tutor.ledger.new": "Neuer Eintrag",
   "inst.tutor.ledger.kind": "Art",
   "inst.tutor.ledger.echo": "= {amount}",
-  "inst.tutor.lessons.with": "Stunden bei {tutor}"
+  "inst.tutor.lessons.with": "Stunden bei {tutor}",
+  "inst.tutor.more": "Weitere Aktionen",
+  "inst.tutor.clients.next": "Nächste: {date}",
+  "inst.tutor.clients.noNext": "Keine Stunde gebucht",
+  "inst.tutor.clients.left": "Noch {n} von {of} Stunden",
+  "inst.tutor.clients.owes": "Schuldet {amount}",
+  "inst.tutor.client.next": "Nächste Stunde",
+  "inst.tutor.client.noNext": "Keine gebucht",
+  "inst.tutor.client.money": "Geld",
+  "inst.tutor.client.reports": "Berichte",
+  "inst.tutor.calendar.days": "Wochentage",
+  "inst.tutor.calendar.freeAt": "{time} frei",
+  "inst.tutor.calendar.close": "Schließen"
 }

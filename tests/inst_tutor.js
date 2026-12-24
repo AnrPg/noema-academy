@@ -5,6 +5,7 @@
          report and its preview, the weekly hours, the calendar — with every disclosure open: nothing scrolls sideways,
          axe finds no serious or critical violation (WCAG 2.2 AA); each main action once (add a client, book a lesson,
          a clash refused and explained, cancel, record a payment, preview and send a report, save the hours, the .ics);
+     1b · the tutor at 1280 px: the week grid (seven columns, a lesson pressed, a free time booked), the client page, the cards;
      2 · the learner, at 320 px: My lessons, her page (no notes), the sent report — the same checks;
      3 · the words in en, el, ru, de, fr: each screen's title and labels translated (no key, not the English).
    Usage: node tests/inst_tutor.js [prepared-repo-dir]   SHOTS=<dir>: screenshots */
@@ -71,16 +72,28 @@ async function pickTenant(page, name) {
     await pickTenant(page, demo.practice.name);
     ok(await page.$$eval('noema-inst-area nav a', as => as.some(a => a.getAttribute('href') === '#/inst/tutor')), 'the nav has Tutoring');
     await check(page, '#/inst/tutor', 'noema-inst-tutor-clients .ia-list a', 'clients');
-    // add a client
+    // the owner's design: cards with the next lesson and the balance
+    ok(await page.waitForFunction(() => /In credit/.test(document.querySelector('noema-inst-tutor-clients .ia-list')?.textContent ?? '') && /Next: /.test(document.querySelector('noema-inst-tutor-clients .ia-list')?.textContent ?? ''), null, { timeout: 10000 }).then(() => true, () => false), 'a client card says the next lesson and the balance');
+    // add a client: "Add a client" opens the form
     // S3-13 / S3-02: the learner is picked by name from the tenant's learners, read when the form opens
-    await page.$eval('noema-inst-tutor-clients details', d => { d.open = true; });
+    await page.click('noema-inst-tutor-clients button.tt-add');
+    await check(page, '#/inst/tutor', 'noema-inst-tutor-clients form#tt-add', 'clients, add form');
     await page.waitForSelector(`noema-inst-tutor-clients select[name="learner"] option[value="${extra.newLearner}"]`, { state: 'attached', timeout: 10000 });
     await page.selectOption('noema-inst-tutor-clients select[name="learner"]', extra.newLearner);
     await page.fill('noema-inst-tutor-clients input[name="name"]', 'Ben');
-    await page.click('noema-inst-tutor-clients form button');
+    await page.click('noema-inst-tutor-clients form#tt-add button.tt-main');
     ok(await page.waitForSelector('noema-inst-tutor-client h1', { timeout: 10000 }).then(e => e.textContent(), () => '') === 'Ben', 'adding a client opens their page');
 
     await check(page, '#/inst/tutor/client/' + C, 'noema-inst-tutor-client h1', 'client page');
+    ok(await page.$$eval('noema-inst-tutor-client .tt-tile', ts => ts.length >= 2), 'the summary strip shows the next lesson and the balance');
+    // every tab: there, nothing sideways, axe
+    for (const tab of ['money', 'notes', 'reports']) {
+      await page.click(`noema-inst-tutor-client noema-tabs [role="tab"][data-id="${tab}"]`);
+      await check(page, '#/inst/tutor/client/' + C + '?tab=' + tab, `noema-inst-tutor-client section[slot="${tab}"]`, 'client page, ' + tab);
+    }
+    ok(await page.$eval('noema-inst-tutor-client', e => e.querySelector('section[slot="reports"]')?.checkVisibility() && !e.querySelector('section[slot="lessons"]')?.checkVisibility()), '?tab= opens its tab');
+    await page.click('noema-inst-tutor-client noema-tabs [role="tab"][data-id="lessons"]');
+    await openAll(page);
     const first = (await ops.tutorGetClient({ tenantId: P, clientId: C })).bookings.find(b => b.status === 'confirmed');
     const local = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
     await page.fill('form.tt-book input[name="at"]', local(Date.parse(first.startsAt)));
@@ -96,10 +109,15 @@ async function pickTenant(page, name) {
     await page.waitForFunction(() => /Cancelled/.test(document.querySelector('main')?.textContent ?? ''), null, { timeout: 10000 }).catch(() => null);
     ok((await ops.tutorGetClient({ tenantId: P, clientId: C })).bookings.some(b => b.status === 'cancelled'), 'a lesson is cancelled after a yes');
     const dl = page.waitForEvent('download', { timeout: 10000 }).catch(() => null);
-    await page.click('noema-inst-tutor-client .ia-actions button:has-text("Calendar file")');
+    await page.click('noema-inst-tutor-client noema-menu button');
+    await page.click('noema-inst-tutor-client noema-menu-item[value="ics"]');
     const file = await dl;
     ok(!!file && /\.ics$/.test(file.suggestedFilename()), `the calendar file downloads (${file?.suggestedFilename()})`);
 
+    // the Money tab's Payment received opens the ledger's payment form
+    await page.click('noema-inst-tutor-client noema-tabs [role="tab"][data-id="money"]');
+    await page.click('noema-inst-tutor-client section[slot="money"] a[href*="new=payment"]');
+    ok(await page.waitForSelector('noema-inst-tutor-ledger details.tt-new[open] form.tt-payment', { timeout: 10000 }).then(() => true, () => false), 'Payment received opens the ledger on a payment');
     await check(page, `#/inst/tutor/client/${C}/ledger`, 'noema-inst-tutor-ledger h1', 'ledger');
     const before = (await ops.tutorGetBalance({ tenantId: P, clientId: C })).entries.length;
     // S3-19: one New entry form, its kind switched
@@ -124,7 +142,34 @@ async function pickTenant(page, name) {
     ok(await page.waitForSelector('noema-inst-tutor-hours [role="status"]', { timeout: 10000 }).then(() => true, () => false), 'the hours are saved and the free times counted');
 
     const week = new Date(Date.parse(first.startsAt)); const wk = `${week.getFullYear()}-${String(week.getMonth() + 1).padStart(2, '0')}-${String(week.getDate()).padStart(2, '0')}`;
-    await check(page, '#/inst/tutor/calendar?week=' + wk, 'noema-inst-tutor-calendar .tt-day li', 'calendar');
+    // a phone: a row of days and one day below
+    await check(page, '#/inst/tutor/calendar?week=' + wk, 'noema-inst-tutor-calendar .tt-narrow .tt-day', 'calendar');
+    ok(await page.$eval('noema-inst-tutor-calendar .tt-grid', e => getComputedStyle(e).display === 'none'), 'at 320 px the week is a row of days, not the grid');
+    const day = new Date(Date.parse(first.startsAt)); day.setHours(0, 0, 0, 0);
+    await page.click(`noema-inst-tutor-calendar noema-tabs [role="tab"][data-id="${day.getTime()}"]`);
+    ok(await page.waitForSelector('noema-inst-tutor-calendar .tt-day li.ia-card', { timeout: 10000 }).then(() => true, () => false), 'a day of the row shows its lessons');
+    await ctx.close();
+  }
+
+  console.log('— 1b · the tutor, 1280 px: the week grid');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+    const page = await openInst(ctx, url, { fake, person: F.DEMO.teacher });
+    await pickTenant(page, demo.practice.name);
+    const b = (await ops.tutorGetClient({ tenantId: P, clientId: C })).bookings.find(x => x.status === 'confirmed' && Date.parse(x.startsAt) > Date.now());
+    const d = new Date(Date.parse(b.startsAt)), wk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    await check(page, '#/inst/tutor/calendar?week=' + wk, 'noema-inst-tutor-calendar .tt-grid .tt-ev', 'calendar grid');
+    ok(await page.$$eval('noema-inst-tutor-calendar .tt-grid .tt-col', cs => cs.length === 7 && new Set(cs.map(c => Math.round(c.getBoundingClientRect().top))).size === 1), 'seven columns side by side');
+    await page.click('noema-inst-tutor-calendar .tt-grid .tt-ev:not(.tt-gone)');
+    ok(await page.waitForSelector('noema-inst-tutor-calendar .tt-grid-pick li.ia-card button', { timeout: 10000 }).then(() => true, () => false), 'a lesson pressed shows with Cancel and Move');
+    const fr = await page.$('noema-inst-tutor-calendar .tt-grid .tt-fr');
+    if (fr) {
+      await fr.click();
+      ok(await page.waitForFunction(() => !!document.querySelector('noema-inst-tutor-calendar .tt-bookform input[name="at"]')?.value, null, { timeout: 10000 }).then(() => true, () => false), 'a free time opens the booking form with its time');
+      await axe(page, 'calendar booking form');
+    } else ok(true, 'no free time this week (the hours): skipped');
+    await check(page, '#/inst/tutor/client/' + C, 'noema-inst-tutor-client h1', 'client page 1280');
+    await check(page, '#/inst/tutor', 'noema-inst-tutor-clients .ia-list a', 'clients 1280');
     await ctx.close();
   }
 
@@ -145,7 +190,7 @@ async function pickTenant(page, name) {
   console.log('— 3 · the words in five languages');
   const screens = [
     ['#/inst/tutor', 'noema-inst-tutor-clients h1'],
-    ['#/inst/tutor/client/' + C, 'noema-inst-tutor-client h2'],
+    ['#/inst/tutor/client/' + C, 'noema-inst-tutor-client h1'],
     [`#/inst/tutor/client/${C}/ledger`, 'noema-inst-tutor-ledger h1'],
     ['#/inst/tutor/hours', 'noema-inst-tutor-hours h1'],
     ['#/inst/tutor/calendar', 'noema-inst-tutor-calendar h1'],
@@ -163,7 +208,7 @@ async function pickTenant(page, name) {
       const words = await page.evaluate(() => {
         const m = document.querySelector('main');
         const pick = s => [...m.querySelectorAll(s)].map(e => e.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
-        return [...pick('h1'), ...pick('h2:not(.tt-day h2)'), ...pick('.tt-label'), ...pick('summary'), ...pick('button.tt-main')];
+        return [...pick('h1'), ...pick('h2:not(.tt-day h2):not(.tt-col h2)'), ...[...m.querySelectorAll('noema-inst-tutor-client noema-tabs')].flatMap(t => [...(t.shadowRoot?.querySelectorAll('[role="tab"]') ?? [])]).map(e => e.textContent.trim()).filter(Boolean), ...pick('.tt-label'), ...pick('summary'), ...pick('button.tt-main')];
       });
       bad.push(...words.filter(w => /inst\.tutor\.|^[a-z]+(\.[a-zA-Z]+)+$/.test(w)));
       if (lang === 'en') english[hash] = words;

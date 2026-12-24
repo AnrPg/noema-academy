@@ -3,7 +3,7 @@
   "inst.tutor.nav": "Cours particuliers",
   "inst.tutor.navSub": "Tes clients, leurs cours, l’argent et les rapports",
   "inst.tutor.clients.title": "Tes clients",
-  "inst.tutor.clients.empty": "Pas encore de clients. Ajoute le premier ci-dessous.",
+  "inst.tutor.clients.empty": "Pas encore de clients. Ajoute le premier avec « Ajouter un client ».",
   "inst.tutor.clients.add": "Ajouter un client",
   "inst.tutor.clients.addGo": "Ajouter",
   "inst.tutor.clients.added": "Client ajouté",
@@ -191,5 +191,17 @@
   "inst.tutor.ledger.new": "Nouvelle écriture",
   "inst.tutor.ledger.kind": "Type",
   "inst.tutor.ledger.echo": "= {amount}",
-  "inst.tutor.lessons.with": "Cours avec {tutor}"
+  "inst.tutor.lessons.with": "Cours avec {tutor}",
+  "inst.tutor.more": "Plus d’actions",
+  "inst.tutor.clients.next": "Prochain : {date}",
+  "inst.tutor.clients.noNext": "Aucun cours réservé",
+  "inst.tutor.clients.left": "Reste {n} cours sur {of}",
+  "inst.tutor.clients.owes": "Doit {amount}",
+  "inst.tutor.client.next": "Prochain cours",
+  "inst.tutor.client.noNext": "Aucun réservé",
+  "inst.tutor.client.money": "Argent",
+  "inst.tutor.client.reports": "Rapports",
+  "inst.tutor.calendar.days": "Jours de la semaine",
+  "inst.tutor.calendar.freeAt": "{time} libre",
+  "inst.tutor.calendar.close": "Fermer"
 }
