@@ -48,8 +48,8 @@ test('a good AWS task passes', () => {
 
 test('the tool: unknown, and LocalStack first', () => {
   assert.match(
-    all({ ...good(), tool: 'blender@1' }),
-    /not a tool of the app \(aws@1, databricks@1, desktop@1, fabric@1, foundry@1, terminal@1\)/,
+    all({ ...good(), tool: 'maya@1' }),
+    /not a tool of the app \(aws@1, blender@1, databricks@1, desktop@1, fabric@1, foundry@1, terminal@1, wireshark@1\)/,
   );
   assert.match(all({ ...good(), environments: ['real', 'localstack'] }), /LocalStack comes first/);
   assert.match(all({ ...good(), environments: ['localstack', 'moon'] }), /no environment "moon"/);

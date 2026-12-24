@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { toolTaskSourceContract } from '../../ports/contract/tool-task-source.contract.ts';
 import { MAX_PACK, publicToolTasks, taskInPack, type PackResponse } from './public-tool-tasks.ts';
@@ -134,4 +135,48 @@ test('a real pack built by tools/noema_lib.py: the task is found in activities.i
   assert.equal(task.tool, 'databricks@1');
   assert.deepEqual(task.assertions, [{ id: 'w', path: 'warehouses[*]', op: 'count', min: 1 }]);
   assert.equal(task.hints, 2);
+});
+
+test('phase 5: tools/noema_lib.py builds workspace.blobs from activities/<id>/files/, and the published task reads them', () => {
+  const root = fileURLToPath(new URL('../../..', import.meta.url));
+  const py = [
+    'import json, os, sys, tempfile',
+    "sys.path.insert(0, 'tools')",
+    'import noema_lib',
+    'd = tempfile.mkdtemp()',
+    "a = os.path.join(d, 'activities', 'mug')",
+    "os.makedirs(os.path.join(a, 'files', 'tex'))",
+    "open(os.path.join(a, 'files', 'mug.blend'), 'wb').write(b'BLENDER-v502' + bytes(100))",
+    "open(os.path.join(a, 'files', 'tex', 'wood.png'), 'wb').write(b'png')",
+    "json.dump({'format': 'noema.activities/v1', 'items': [{'id': 'mug', 'runtime': 'tool-task@1'}, {'id': 'bad', 'runtime': 'tool-task@1'}]}, open(os.path.join(d, 'activities', 'activities.json'), 'w'))",
+    "json.dump({'tool': 'blender@1', 'environments': ['workspace'], 'goal': 'g', 'steps': [], 'checks': [{'id': 'm', 'path': 'blender.main', 'op': 'exists'}], 'workspace': {'image': 'blender', 'open': 'mug.blend', 'probe': {'targets': ['mug.blend']}}}, open(os.path.join(a, 'task.json'), 'w'))",
+    "b = os.path.join(d, 'activities', 'bad')",
+    "os.makedirs(os.path.join(b, 'files'))",
+    "open(os.path.join(b, 'files', 'a b.blend'), 'wb').write(b'x')",
+    "json.dump({'tool': 'blender@1', 'environments': ['workspace'], 'goal': 'g', 'steps': [], 'checks': [], 'workspace': {'image': 'blender'}}, open(os.path.join(b, 'task.json'), 'w'))",
+    'reg, probs = noema_lib.load_activities(d)',
+    "print(json.dumps({'id': 'three-d', 'activities': reg, 'probs': probs}))",
+  ].join('\n');
+  let out: string;
+  try {
+    out = execFileSync('python3', ['-c', py], { cwd: root, encoding: 'utf8' });
+  } catch {
+    return; // no python3 here
+  }
+  const pack = JSON.parse(out) as { probs: string[] };
+  assert.equal(pack.probs.length, 1);
+  assert.match(pack.probs[0] ?? '', /ERROR activity bad: .*a b\.blend: not a safe path/);
+  const task = taskInPack(pack, 'mug', 'x');
+  assert.ok(task?.workspace);
+  assert.deepEqual(task.workspace.blobs, {
+    'mug.blend': {
+      sha256: createHash('sha256')
+        .update(Buffer.concat([Buffer.from('BLENDER-v502'), Buffer.alloc(100)]))
+        .digest('hex'),
+      bytes: 112,
+    },
+    'tex/wood.png': { sha256: createHash('sha256').update('png').digest('hex'), bytes: 3 },
+  });
+  assert.equal(task.workspace.open, 'mug.blend');
+  assert.deepEqual(task.workspace.probe, { targets: ['mug.blend'] });
 });

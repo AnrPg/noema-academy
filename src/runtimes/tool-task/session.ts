@@ -87,7 +87,7 @@ export function readTask(act: Obj & { readonly id: string }): TaskModel | null {
     workspace:
       desc.workspace && w
         ? {
-            image: typeof w.image === 'string' ? w.image : desc.desktop ? 'desktop' : 'workspace',
+            image: typeof w.image === 'string' ? w.image : (desc.images?.[0] ?? (desc.desktop ? 'desktop' : 'workspace')),
             files: Object.fromEntries(Object.entries(wfiles).filter((e): e is [string, string] => typeof e[1] === 'string')),
             cwd: typeof w.cwd === 'string' && w.cwd ? w.cwd : null,
           }

@@ -13,7 +13,14 @@ const SECRET = 'test-only-runner-key-'.padEnd(40, 'k');
 
 workspaceRunnerContract('http → the runner (memory workspaces)', async () => {
   let n = 0;
-  const memory = memoryWorkspaces({ run: () => ({ exitCode: 0, stdout: '' }) });
+  // the Blender image's probe answers its one line, with the first target as main (the real probe reads the .blend)
+  const memory = memoryWorkspaces({
+    run: argv => {
+      if (argv[0] !== '/opt/noema/probe/blender') return { exitCode: 0, stdout: '' };
+      const [nonce = '', main = ''] = argv.slice(1);
+      return { exitCode: 0, stdout: `Blender 5.2\nNOEMA-PROBE ${nonce} ${JSON.stringify({ main, files: [], renders: [] })}\n` };
+    },
+  });
   const service = createRunnerService(
     { NOEMA_RUNNER_SECRET: SECRET },
     { workspaces: memory, log: () => undefined, newId: () => `id${String(++n)}` },
@@ -37,4 +44,10 @@ workspaceRunnerContract('http → the runner (memory workspaces)', async () => {
   };
 });
 
-workspaceRunnerContract('memory', () => Promise.resolve({ runner: memoryWorkspaceRunner() }));
+workspaceRunnerContract('memory', () =>
+  Promise.resolve({
+    runner: memoryWorkspaceRunner({
+      imageProbe: (_image, t) => ({ blender: { main: t?.targets[0] ?? null, files: [], renders: [] } }),
+    }),
+  }),
+);

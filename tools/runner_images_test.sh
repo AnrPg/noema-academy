@@ -2,7 +2,7 @@
 # Build the noema-run-<lang> images (cloud/runner/images) and run each under gVisor the way the runner does: no network,
 # read-only root filesystem, user 65532, no capabilities, the job read-only at /in, tmpfs /work and /tmp.
 #
-#   tools/runner_images_test.sh                 # all images: go rust java c-cpp ruby php bash r workspace desktop
+#   tools/runner_images_test.sh                 # all images: go rust java c-cpp ruby php bash r workspace desktop blender wireshark
 #   tools/runner_images_test.sh go java         # some
 #   NOEMA_RUN_RUNTIME=runc tools/runner_images_test.sh    # without gVisor (a machine without runsc)
 #   NOEMA_RUN_NO_BUILD=1 tools/runner_images_test.sh      # test images that are already built
@@ -17,6 +17,12 @@
 # desktop (its main process noema-desktop, NetworkMode none with the loopback, 2 CPUs, 2 GB, /dev/shm 256 MB) and checked
 # with docker exec: the ready file within 60 s, KasmVNC's RFB greeting through its WebSocket on 127.0.0.1:6901 (the runner's
 # tunnel goes there), Selkies' signalling port 8080 answering, user 65532, a read-only root, no network (review R3).
+# The blender and wireshark images (phase 5) are built FROM the desktop image (build arg BASE=noema-run-desktop:<tag>,
+# built first when it is not in the list) with their own folder as the context, and started as the runner starts them
+# (blender: 3 CPUs, 4 GB, 512 processes, a 2 GB home, /dev/shm 512 MB). Blender: the desktop's checks, Blender's window
+# on :1, glxinfo shows llvmpipe with OpenGL >= 4.3, `blender -b` imports bpy, the probe reads the fixture
+# tests/fixtures/blender/done-mug.blend (its line, its JSON, the learner's home unchanged), a 64x64 Cycles render in under
+# 30 s; it prints the start, window, probe and render times.
 # Behind a TLS-intercepting proxy (HTTPS_PROXY set and NOEMA_BUILD_CA a CA bundle, default /root/.ccr/ca-bundle.crt
 # when it exists) the builds that download packages get --network host, the proxy and the CA as a build secret.
 set -euo pipefail
@@ -25,7 +31,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CTX=$ROOT/cloud/runner/images
 TAG=${NOEMA_RUN_TAG:-dev}
 RUNTIME=${NOEMA_RUN_RUNTIME:-runsc}
-IMAGES=${*:-go rust java c-cpp ruby php bash r workspace desktop}
+IMAGES=${*:-go rust java c-cpp ruby php bash r workspace desktop blender wireshark}
 WORKDIR=$(mktemp -d /tmp/noema-run-test.XXXXXX)
 trap 'rm -rf "$WORKDIR"' EXIT
 
@@ -51,12 +57,23 @@ if [ -n "${HTTPS_PROXY:-}" ] && [ -s "$ca" ]; then
   build_args=(--network host --build-arg "HTTPS_PROXY=$HTTPS_PROXY" --secret "id=build-ca,src=$ca")
 fi
 if [ -z "${NOEMA_RUN_NO_BUILD:-}" ]; then
-  for img in $IMAGES; do
+  # blender and wireshark are built FROM the desktop: build it first when the list has one of them and not it
+  builds=$IMAGES
+  case " $IMAGES " in
+    *" desktop "*) ;;
+    *" blender "*|*" wireshark "*) builds="desktop $IMAGES" ;;
+  esac
+  for img in $builds; do
     echo "== build noema-run-$img:$TAG"
     t0=$(ms)
-    # the desktop's context is its own folder (its files: noema-desktop, openbox-rc.xml); the others share images/
-    ctx=$CTX; [ "$img" = desktop ] && ctx=$CTX/desktop
-    docker build -q "${build_args[@]}" -t "noema-run-$img:$TAG" -f "$CTX/$img/Dockerfile" "$ctx" >/dev/null
+    # the desktop's context is its own folder (its files: noema-desktop, openbox-rc.xml), and so are those of the
+    # programs built on it (blender, wireshark: BASE is this run's desktop); the others share images/
+    ctx=$CTX; base_args=()
+    case $img in
+      desktop) ctx=$CTX/desktop ;;
+      blender|wireshark) ctx=$CTX/$img; base_args=(--build-arg "BASE=noema-run-desktop:$TAG") ;;
+    esac
+    docker build -q "${build_args[@]}" "${base_args[@]}" -t "noema-run-$img:$TAG" -f "$CTX/$img/Dockerfile" "$ctx" >/dev/null
     BUILD_MS[$img]=$(($(ms) - t0))
     echo "   ${BUILD_MS[$img]} ms"
   done
@@ -279,9 +296,127 @@ desktop_cases() {
   WS_KIND=workspace
 }
 
+# ---- the blender image (phase 5) --------------------------------------------------------------------------------------
+# start_desktop <image> <cpus> <memory> <pids> <home size> <shm size>: as the runner starts a desktop of that image (the
+# limits of its WORKSPACE_IMAGES entry); waits for the ready file and sets WS_ID, ROWS and READY_MS
+start_desktop() {
+  local t0 ready=
+  t0=$(ms)
+  WS_ID=$(docker run -d ${RUNTIME:+--runtime=$RUNTIME} --network none --read-only \
+    --tmpfs "/home/learner:rw,exec,nosuid,nodev,size=$5,uid=65532,gid=65532,mode=0755" --tmpfs /tmp:rw,exec,nosuid,nodev,size=512m,mode=1777 \
+    --shm-size "$6" --user 65532:65532 --cap-drop ALL --security-opt no-new-privileges --memory "$3" --cpus "$2" --pids-limit "$4" \
+    -e HOME=/home/learner -e LANG=C.UTF-8 -v /in "$1")
+  START_T0=$t0
+  for _ in $(seq 1 600); do
+    if docker exec "$WS_ID" test -f /tmp/noema-desktop/ready 2>/dev/null; then ready=1; break; fi
+    [ "$(docker inspect -f '{{.State.Running}}' "$WS_ID")" = true ] || break
+    sleep 0.1
+  done
+  READY_MS=$(($(ms) - t0))
+  # the runner marks the end of its uploads (~/.noema/uploaded, phase 5 §3a); noema-desktop may wait for it to start the
+  # program
+  docker exec -u 65532:65532 "$WS_ID" sh -c 'mkdir -p /home/learner/.noema && : >/home/learner/.noema/uploaded' 2>/dev/null || true
+  if [ -n "$ready" ]; then
+    PASS=$((PASS + 1)); ROWS+=("$(printf '%-7s %-10s PASS  ready in %s ms' "$WS_KIND" ready "$READY_MS")")
+  else
+    FAIL=$((FAIL + 1)); ROWS+=("$(printf '%-7s %-10s FAIL  not ready after %s ms' "$WS_KIND" ready "$READY_MS")")
+    docker logs "$WS_ID" 2>&1 | tail -n 20
+    docker exec "$WS_ID" sh -c 'tail -n 20 /tmp/noema-desktop/*.log' 2>/dev/null || true
+  fi
+}
+# rows <label> <ok 0|1> <text>: one result row
+row() {
+  if [ "$2" = 1 ]; then PASS=$((PASS + 1)); ROWS+=("$(printf '%-7s %-10s PASS  %s' "$WS_KIND" "$1" "$3")")
+  else FAIL=$((FAIL + 1)); ROWS+=("$(printf '%-7s %-10s FAIL  %s' "$WS_KIND" "$1" "$3")"); fi
+}
+
+# shellcheck disable=SC2016 # the commands run in the desktop's bash, not here
+blender_cases() {
+  local t0 ok out wall nonce=imagetest-0123456789 fx=$ROOT/tests/fixtures/blender
+  WS_KIND=blender
+  start_desktop "noema-run-blender:$TAG" 3 4g 512 2048m 512m
+  # Blender's own window on :1 (noema-blender copied the preferences first)
+  ok=0
+  for _ in $(seq 1 600); do
+    docker exec "$WS_ID" sh -c 'xwininfo -root -tree 2>/dev/null | grep -q "Blender [0-9]"' 2>/dev/null && { ok=1; break; }
+    sleep 0.1
+  done
+  row window $ok "Blender's window on :1 $(($(ms) - START_T0)) ms after the start"
+  ws_check prefs 'test -s ~/.config/blender/5.2/config/userpref.blend && test -s ~/.config/blender/5.2/config/startup.blend && test -d ~/.noema/blender-autosave && echo ok' ok
+  ws_check app 'pgrep -f "^/opt/blender/blender --gpu-backend opengl --offline-mode --no-window-focus" >/dev/null && echo ok' ok
+  # llvmpipe on Xkasmvnc :1 under gVisor, OpenGL 4.3 or newer (core profile): what Blender's OpenGL backend needs
+  local r v
+  out=$(docker exec -u 65532:65532 "$WS_ID" glxinfo -B 2>&1) || true
+  r=$(printf '%s\n' "$out" | sed -n 's/^OpenGL renderer string: //p')
+  v=$(printf '%s\n' "$out" | sed -n 's/^ *Max core profile version: //p')
+  ok=0
+  case $r in llvmpipe*) [ "$(printf '%s\n4.3\n' "$v" | sort -V | head -n 1)" = 4.3 ] && ok=1 ;; esac
+  row gl $ok "renderer '$r', core profile $v"
+  ws_check bpy 'blender -b --factory-startup --offline-mode --python-exit-code 3 --python-expr "import bpy, sys; print(\"bpy-ok\", bpy.app.version_string.split()[0], sys.version.split()[0])" 2>/dev/null | grep "^bpy-ok" | cut -d" " -f1' bpy-ok
+  ws_check user 'echo "$(id -u):$(id -g) $HOME"' '65532:65532 /home/learner'
+  ws_check root-ro '{ touch /etc/x /opt/blender/x 2>/dev/null && echo ROOT-WRITABLE || echo root-ro; }' root-ro
+  ws_check no-net '(exec 3<>/dev/tcp/1.1.1.1/443) 2>/dev/null && echo NET || echo no-net' no-net
+  ws_check licence 'test -s /opt/blender/copyright.txt && test -d /opt/blender/license && grep -q "^Source: https://download.blender.org/source/" /opt/blender/SOURCE.txt && echo ok' ok
+  # the probe as the runner runs it (Workspaces.exec: 65532, the home, a time limit) on the fixture, put in the home as
+  # the runner's upload does (stdin, not docker cp: the home is a tmpfs inside the sandbox)
+  docker exec -i -u 65532:65532 "$WS_ID" sh -c 'cat >/home/learner/done-mug.blend' <"$fx/done-mug.blend"
+  local before after
+  before=$(docker exec -u 65532:65532 "$WS_ID" sh -c 'cd ~ && find . -path ./.noema -prune -o -path ./.config -prune -o -path ./.cache -prune -o -printf "%p %s %T@\n" | sort')
+  t0=$(ms)
+  out=$(docker exec -u 65532:65532 -w /home/learner -e HOME=/home/learner "$WS_ID" timeout 30 /opt/noema/probe/blender "$nonce" done-mug.blend nope.blend 2>&1) || true
+  wall=$(($(ms) - t0))
+  after=$(docker exec -u 65532:65532 "$WS_ID" sh -c 'cd ~ && find . -path ./.noema -prune -o -path ./.config -prune -o -path ./.cache -prune -o -printf "%p %s %T@\n" | sort')
+  ok=$(printf '%s' "$out" | NONCE=$nonce python3 -c '
+import json, os, sys
+out = sys.stdin.read()
+lines = out.split("\n")
+pre = "NOEMA-PROBE %s " % os.environ["NONCE"]
+assert len(lines) == 1 and lines[0].startswith(pre), "not one probe line: %r" % out[:300]
+d = json.loads(lines[0][len(pre):])
+assert d["main"] == "done-mug.blend" and d["renders"] == [], d.get("main")
+f, nope = d["files"]
+assert f["ok"] is True and f["version"] == "5.2" and nope["ok"] is False and nope["error"] == "missing", (f.get("error"), nope)
+mug = next(o for o in f["objects"] if o["name"] == "Mug")
+mods = {m["type"]: m for m in mug["modifiers"]}
+assert mods["SOLIDIFY"]["thickness"] == 0.05 and mods["SUBSURF"]["levels"] == 2, mods
+assert mug["materials"] == ["Glaze"] and mug["mesh"]["shadeSmooth"] is True, mug
+glaze = next(m for m in f["materials"] if m["name"] == "Glaze")
+assert glaze["principled"]["baseColor"][0] > 0.5 > glaze["principled"]["baseColor"][1], glaze
+r = f["scenes"][0]["render"]
+assert (r["engine"], r["resolutionX"], r["resolutionY"], r["fileFormat"]) == ("CYCLES", 640, 360, "PNG"), r
+print(1)' 2>&1 | tail -n 1) || true
+  [ "$before" = "$after" ] || ok="the home changed: $(diff <(echo "$before") <(echo "$after") | head -c 300 | tr '\n' '|')"
+  row probe "$([ "$ok" = 1 ] && echo 1 || echo 0)" "$([ "$ok" = 1 ] && echo "probeMs=$wall" || echo "$ok")"
+  # a 64x64 Cycles render of the fixture (its 16 samples) in under 30 s
+  t0=$(ms)
+  out=$(docker exec -u 65532:65532 -w /home/learner -e HOME=/home/learner "$WS_ID" sh -c 'timeout 60 blender -b --factory-startup --offline-mode ~/done-mug.blend -o /tmp/r/f_#### -F PNG --python-expr "import bpy; s = bpy.context.scene; s.render.resolution_x = s.render.resolution_y = 64; s.render.resolution_percentage = 100" -f 1 >/tmp/r.log 2>&1; test -s /tmp/r/f_0001.png && echo rendered || tail -n 5 /tmp/r.log' 2>&1)
+  wall=$(($(ms) - t0))
+  row render "$([ "$out" = rendered ] && [ "$wall" -lt 30000 ] && echo 1 || echo 0)" "$([ "$out" = rendered ] && echo "renderMs=$wall (64x64, Cycles, 16 samples)" || echo "$out")"
+  ROWS+=("$(printf '%-7s %-10s ----  %s' blender version "$(docker exec "$WS_ID" sh -c 'blender -b --factory-startup --python-expr "import sys; print(\"PY\", sys.version.split()[0])" 2>/dev/null | sed -n "s/^Blender \([0-9][^ ]*\).*/Blender \1/p; s/^PY /Python /p" | tr "\n" " "')")")
+  docker rm -f -v "$WS_ID" >/dev/null
+  WS_KIND=workspace
+}
+
+# ---- the wireshark image (phase 5) ------------------------------------------------------------------------------------
+# WIRESHARK-TODO: W2's checks (/tmp/w2-image-tests.sh) go here: Wireshark on :1, tshark -v, the extcap's pcap, dumpcap
+# refused on lo and eth0, the probe on the fixtures. Until then the image is only started like a desktop and checked for
+# the desktop's basics.
+# shellcheck disable=SC2016 # the commands run in the desktop's bash, not here
+wireshark_cases() {
+  WS_KIND=wireshark
+  start_desktop "noema-run-wireshark:$TAG" 2 2g 256 512m 256m
+  ws_check user 'echo "$(id -u):$(id -g) $HOME"' '65532:65532 /home/learner'
+  ws_check root-ro '{ touch /etc/x 2>/dev/null && echo ROOT-WRITABLE || echo root-ro; }' root-ro
+  ws_check no-net '(exec 3<>/dev/tcp/1.1.1.1/443) 2>/dev/null && echo NET || echo no-net' no-net
+  docker rm -f -v "$WS_ID" >/dev/null
+  WS_KIND=workspace
+}
+
 for img in $IMAGES; do
   if [ "$img" = workspace ]; then ws_cases; continue; fi
   if [ "$img" = desktop ]; then desktop_cases; continue; fi
+  if [ "$img" = blender ]; then blender_cases; continue; fi
+  if [ "$img" = wireshark ]; then wireshark_cases; continue; fi
   case $img in
     c-cpp) langs="c cpp" ;;
     *) langs=$img ;;

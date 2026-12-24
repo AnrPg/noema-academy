@@ -16147,7 +16147,9 @@
                     "enum": [
                       "workspace",
                       "bash",
-                      "desktop"
+                      "desktop",
+                      "blender",
+                      "wireshark"
                     ],
                     "description": "the workspace image the task names (default workspace; a desktop task: desktop)"
                   },
@@ -16229,7 +16231,9 @@
                               "enum": [
                                 "workspace",
                                 "bash",
-                                "desktop"
+                                "desktop",
+                                "blender",
+                                "wireshark"
                               ]
                             },
                             "activity": {
@@ -16452,7 +16456,7 @@
             }
           },
           "503": {
-            "description": "runner.busy, runner.unavailable",
+            "description": "dependency.unavailable, runner.busy, runner.unavailable",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -29863,6 +29867,16 @@
           },
           "429": {
             "description": "rate.limited",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "workspace.probe",
             "content": {
               "application/problem+json": {
                 "schema": {
