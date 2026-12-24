@@ -195,3 +195,25 @@ test('a dialog opened from another one: closing the first leaves focus alone, th
   b.close();
   assert.equal(document.activeElement, opener, 'its opener went away with the first dialog: focus back where the first came from');
 });
+
+test('an older screen’s own modal opened over a stack overlay keeps its Escape (the stack steps aside)', () => {
+  let closed = 0;
+  const host = document.createElement('div');
+  document.body.append(host);
+  const off = openOverlay({
+    host,
+    lightDismiss: false,
+    close: () => {
+      closed++;
+      off();
+    },
+  });
+  const own = document.createElement('div');
+  own.setAttribute('aria-modal', 'true');
+  document.body.append(own);
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(closed, 0, 'focus on the page, a foreign modal opened later: not the stack’s Escape');
+  own.remove();
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(closed, 1, 'without it, Escape closes the stack’s top');
+});
