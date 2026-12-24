@@ -1804,6 +1804,8 @@ export function memoryDeliveryQueue(tenancy: MemoryTenancy, email: (person: stri
         sentAt: status === 'sent' ? at : null,
         dueAt: status === 'pending' ? (retryAt ?? at) : d.dueAt,
         claimedAt: null,
+        // as inst.finish_delivery: a deferred try never started, so it gives its attempt back
+        attempts: status === 'pending' && error === 'deferred' ? d.attempts - 1 : d.attempts,
         lastError: error === null ? null : error.slice(0, 200),
       };
       return Promise.resolve(true);

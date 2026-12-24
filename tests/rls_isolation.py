@@ -326,6 +326,7 @@ try:
     claimed = psql("select notification_id || ' ' || channel || ' ' || locale || ' ' || attempts from inst.claim_deliveries(1798088400001, 10)")
     ok(claimed == ['nt_rls0001 email en 1'], 'the worker claims what is due (' + ', '.join(claimed) + ')')
     ok(psql("select inst.finish_delivery('nt_rls0001', 'email', 0, 'pending', 1798088400002, 1798088400003, 'late')") == ['f'], 'a claim taken over: the late word of the first worker changes nothing')
+    ok(psql("select inst.finish_delivery('nt_rls0001', 'email', 1, 'pending', 1798088400002, 1798088400002, 'deferred')") == ['t'] and psql("select attempts from inst.claim_deliveries(1798088400002, 10)") == ['1'], 'S1-29: a deferred try gives its attempt back (claimed again: still the first)')
     ok(psql("select inst.finish_delivery('nt_rls0001', 'email', 1, 'sent', 1798088400002, null, null)") == ['t'] and psql("select status from inst.notification_deliveries", 'z') == ['sent'], 'and records it sent; the person sees it')
     psql("update inst.notification_deliveries set status = 'pending', due_at = 1798145940000")
     ok(psql("select count(*) from inst.claim_deliveries(1798146000000, 10)") == ['0'] and psql("select due_at from inst.notification_deliveries", 'z') == ['1798174800000'], 'a retry that comes due at 23:00 in Athens waits until 07:00')

@@ -431,3 +431,26 @@ begin
   end if;
   return n = 1;
 end $$;
+
+-- ── notification deliveries: a deferred try gives its attempt back (phase-2 review S1-29) ──────────────────────────
+create or replace function inst.finish_delivery(p_notification text, p_channel text, p_attempt integer, p_status text,
+                                                p_at bigint, p_retry bigint, p_error text) returns boolean
+language plpgsql security definer set search_path = pg_catalog, inst as $$
+declare n integer;
+begin
+  if inst.current_person() is not null then
+    raise exception 'the worker''s function, not a person''s' using errcode = '42501';
+  end if;
+  if p_status not in ('sent', 'skipped', 'failed', 'pending') then raise exception 'unknown status %', p_status; end if;
+  update inst.notification_deliveries
+     set status = p_status,
+         sent_at = case when p_status = 'sent' then p_at end,
+         due_at = case when p_status = 'pending' then coalesce(p_retry, p_at) else due_at end,
+         claimed_at = null,
+         -- a try the pass deferred never started: it does not count towards the limit
+         attempts = case when p_status = 'pending' and p_error = 'deferred' then attempts - 1 else attempts end,
+         last_error = left(p_error, 200)
+   where notification_id = p_notification and channel = p_channel and status = 'sending' and attempts = p_attempt;
+  get diagnostics n = row_count;
+  return n = 1;
+end $$;
