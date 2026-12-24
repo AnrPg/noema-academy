@@ -4,7 +4,9 @@
  * comes from stored data (the bank, the lexicon). The section is ported here piece by piece; the core already needs the time and
  * the date a bank sentence names (facades keep them, computed from the master).
  */
-import type { BankSentence, Course, CourseLang, Token } from './lang-types.ts';
+import { canon, cellHas, codePoints, decapFirst, hasMarks, nfc, stripMarks } from './lang-basics.ts';
+import { tokenize } from './lang-sentences.ts';
+import type { BankSentence, Course, CourseLang, KnownIds, Lex, Token } from './lang-types.ts';
 
 export const sensesOf = (X: CourseLang, l: string | null | undefined): string[] => (l && X.lex[l]?.senses) || [];
 export const numOf = (X: CourseLang, l: string | null | undefined): number | null => {
@@ -169,4 +171,157 @@ export function dateOf(C: Course, code: string, s: BankSentence): unknown {
       new RegExp(`\\b${mg} ${D}\\b`).test(g) ||
       new RegExp(`\\b${D}\\.? ?${mg}\\b`).test(g));
   return ok ? { d: day, m } : null;
+}
+
+/* ---------- typed sentences and number words: the part of P7 that P9 (listening and speaking) checks answers with ----------
+   (sameWords, typedAnswer, numberWords, numberWord, heAnd: the rest of P7 is ported with its section) */
+const readKey = (l: string | undefined, f: string | null | undefined): string => String(l) + '|' + (f ? canon(f) : '');
+/** Does a typed text say exactly the words (lexeme + form) of a stored sentence, spelled any way the form index accepts
+    (without vowel marks, full spelling, a capital at the start …)? Word order and every form must be the same. */
+export function sameWords(C: Course, code: string, s: { tokens?: Token[] }, text: string): boolean {
+  const X = C.lang[code] as CourseLang,
+    typed = tokenize(C, code, text).filter(k => !k.p),
+    stored = flatWords(s),
+    flat: { t: string; keys: string[] }[] = [];
+  for (const k of typed) {
+    if (k.parts) k.parts.forEach(p => flat.push({ t: p.t, keys: p.matches.map(m => readKey(m.l, m.f)) }));
+    else flat.push({ t: k.t, keys: k.matches.map(m => readKey(m.l, m.f)) });
+  }
+  if (flat.length !== stored.length) return false;
+  const plain = (w: string): string => stripMarks(code, nfc(w)).toLowerCase();
+  return stored.every((k, i) => {
+    const w = flat[i] as { t: string; keys: string[] };
+    if (k.name || !k.l) return plain(w.t) === plain(k.t); // a name: the same name
+    const lx: Lex | undefined = X.lex[k.l];
+    if (hasMarks(code, w.t) && nfc(w.t) !== nfc(k.t) && !Object.values(lx?.forms || {}).some(f => nfc(f) === nfc(w.t))) return false; // vowel marks written must be right
+    if (w.keys.includes(readKey(k.l, k.f))) return true;
+    if (!k.f && w.keys.some(x => x.startsWith(String(k.l) + '|'))) return true; // an invariant word or a prefix: the same word
+    const kf = k.f,
+      cell = kf && Object.keys(lx?.forms || {}).find(c => canon(c) === canon(kf)),
+      alt = cell ? (lx?.formsAlt || {})[cell] || [] : []; // Onkel / Onkels
+    return alt.some(a => plain(a) === plain(w.t));
+  });
+}
+/** A typed answer to a sentence (translate, rewrite with a stored variant) → {ok, how: 'exact' | 'variant' | null}.
+    Accepted: the sentence, its alts, and every orthographic variant the form index reads as the same words (without vowel
+    marks, the full spelling, a capital at the start …). Anything else is not decided here: the UI may send it to the AI, labelled "AI-judged". */
+export function typedAnswer(
+  C: Course,
+  code: string,
+  s: { text: string; alts?: string[]; tokens?: Token[] },
+  text: unknown,
+  alts?: readonly string[] | null,
+): { ok: boolean; how: 'exact' | 'variant' | null } {
+  const want = [s.text, ...(s.alts || []), ...(alts || [])];
+  const typed = text == null ? '' : typeof text === 'string' ? text : nfc(text);
+  if (!typed.trim()) return { ok: false, how: null };
+  // letters as written (German nouns keep their capital), only the first letter of the answer is free; punctuation and spaces do not count
+  const norm = (t: string): string => {
+    const x = nfc(t)
+      .replace(/[\p{P}\s]+/gu, ' ')
+      .trim();
+    return C.lang[code]?.language.capitalizeFirst ? decapFirst(x) : x.toLowerCase();
+  };
+  const bare = !hasMarks(code, typed);
+  if (want.some(a => norm(a) === norm(typed) || (bare && norm(stripMarks(code, a)) === norm(typed)))) return { ok: true, how: 'exact' };
+  if (sameWords(C, code, s, typed)) return { ok: true, how: 'variant' };
+  return { ok: false, how: null };
+}
+/** The stored number words of a language: n → [lexeme ids] (only known ones when K is given). */
+export function numberWords(C: Course, code: string, K?: ReadonlySet<string> | null): Record<number, string[]> {
+  const X = C.lang[code] as CourseLang,
+    out: Record<number, string[]> = {};
+  for (const [id, x] of Object.entries(X.lex)) {
+    const n = numOf(X, id);
+    if (n == null || x.pos !== 'NUM' || (K && !K.has(id))) continue;
+    (out[n] = out[n] || []).push(id);
+  }
+  return out;
+}
+const findCell = (lx: Lex, ...tagSets: (readonly string[])[]): string | null => {
+  const f = lx.forms || {};
+  for (const tags of tagSets) {
+    const c = Object.keys(f).find(x => cellHas(x, tags) && !/(^|;)(CONST|PFX|ALT)(;|$)/.test(x));
+    if (c) return f[c] ?? null;
+  }
+  return null;
+};
+/** A number word in the form used when counting things of one gender (ar / he; MASC is the form used with masculine nouns). */
+function numberForm(C: Course, code: string, id: string, gender: string): string | null {
+  const lx = C.lang[code]?.lex[id];
+  if (!lx) return null;
+  if (!Object.keys(lx.forms || {}).length) return lx.lemma;
+  if (code === 'ar') return findCell(lx, ['NOM', gender, 'INDF'], ['NOM', gender], ['NOM', 'INDF'], ['NOM']) || lx.lemma;
+  return findCell(lx, [gender], []) || lx.lemma;
+}
+/** Hebrew וְ "and" before a word: וּ before a shva and before ב מ פ, וַ / וֶ / וָ before a hataf; null where the course has no rule (a begadkefat letter with dagesh). */
+export function heAnd(word: unknown): string | null {
+  const w = nfc(word),
+    cs = codePoints(w),
+    first = String(cs[0]),
+    marks: string[] = [];
+  for (let i = 1; i < cs.length && /\p{M}/u.test(String(cs[i])); i++) marks.push(String(cs[i]));
+  if ('\u05d1\u05d2\u05d3\u05db\u05e4\u05ea'.includes(first) && marks.includes('\u05bc')) return null;
+  if (marks.includes('\u05b0') || '\u05d1\u05de\u05e4'.includes(first)) return nfc('\u05d5\u05bc' + w);
+  if (marks.includes('\u05b2')) return nfc('\u05d5\u05b7' + w);
+  if (marks.includes('\u05b1')) return nfc('\u05d5\u05b6' + w);
+  if (marks.includes('\u05b3')) return nfc('\u05d5\u05b8' + w);
+  return nfc('\u05d5\u05b0' + w);
+}
+/** The number n in words, built from the stored number words (deterministic): 0–20, the tens, 100, 1000 as stored; 21–99 as the
+    language builds them (de einundzwanzig, zh 二十一, ar: unit + وَ + ten, he: ten + וְ + unit).
+    opts: {gender: 'MASC' | 'FEM' (ar, he), K: only known words}. → {text, lex: [ids]} or null when the course cannot say it. */
+export function numberWord(
+  C: Course,
+  code: string,
+  n: number,
+  opts: { gender?: string; K?: KnownIds | ReadonlySet<string> | null } = {},
+): { text: string; lex: string[] } | null {
+  const X = C.lang[code] as CourseLang,
+    W = numberWords(C, code),
+    g = opts.gender || 'MASC',
+    K = opts.K;
+  const lemma = (id: string): string => String(X.lex[id]?.lemma);
+  const pick = (v: number): string | null =>
+    (W[v] || []).filter(id => !(code === 'zh' && v === 2 && X.lex[id]?.lemma === '\u4e24'))[0] || null; // zh: 二 inside numbers, 两 only before a measure word
+  const ok = (ids: readonly string[]): boolean => !K || ids.every(id => K.has(id));
+  const one = (v: number): { text: string; lex: string[] } | null => {
+    const id = pick(v);
+    if (!id) return null;
+    return { text: String(code === 'ar' || code === 'he' ? numberForm(C, code, id, g) : lemma(id)), lex: [id] };
+  };
+  if (W[n]) {
+    const r = one(n);
+    return r && ok(r.lex) ? r : null;
+  }
+  if (n < 21 || n > 99) return null;
+  const u = n % 10,
+    t = n - u,
+    ui = pick(u),
+    ti = pick(t);
+  if (!ui || !ti) return null;
+  const andId = Object.keys(X.lex).find(
+    id => (X.lex[id]?.senses || []).includes('conj.and') && (code === 'de' || code === 'zh' || X.lex[id]?.prefix),
+  );
+  let text: string;
+  const lex = [ui, ti];
+  if (code === 'de') {
+    // einundzwanzig: eins loses its s
+    if (!andId) return null;
+    text = (u === 1 ? 'ein' : lemma(ui)) + lemma(andId) + lemma(ti);
+    lex.push(andId);
+  } else if (code === 'zh')
+    text = lemma(ti) + lemma(ui); // 二十 + 一
+  else if (code === 'ar') {
+    // 21 with a feminine noun is إِحْدَى وَعِشْرُونَ: not built here
+    if (!andId || (g === 'FEM' && u === 1)) return null;
+    text = String(numberForm(C, code, ui, g)) + ' ' + nfc(lemma(andId) + String(numberForm(C, code, ti, g)));
+    lex.push(andId);
+  } else if (code === 'he') {
+    const a = heAnd(numberForm(C, code, ui, g));
+    if (!andId || !a) return null;
+    text = lemma(ti) + ' ' + a;
+    lex.push(andId);
+  } else return null;
+  return ok(lex) ? { text: nfc(text), lex } : null;
 }

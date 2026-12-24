@@ -134,7 +134,8 @@ export function review(C: Course, L: Learner, code: string, lexId: string, track
 /* ---------- states (always derived from the tracks — nothing to drift) ---------- */
 export const ITEM_STATES = ['locked', 'ready', 'seen', 'learning', 'known_r', 'known_p', 'mastered'];
 export const rank = (s: string | undefined): number => ITEM_STATES.indexOf(String(s));
-const trackOk = (t: Track | undefined, minIvl: number, minStreak: number): boolean => !!t && t.ivl >= minIvl && t.streak >= minStreak;
+export const trackOk = (t: Track | undefined, minIvl: number, minStreak: number): boolean =>
+  !!t && t.ivl >= minIvl && t.streak >= minStreak;
 export function itemState(
   C: Course,
   L: Learner,
