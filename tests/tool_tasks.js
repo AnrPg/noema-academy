@@ -49,8 +49,7 @@ const PUBLISHER = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
 /* ---------- the page ---------- */
 // tool-task@1's own styles are not here: build/tools.js puts them into the page (review T22)
-const CSS = [...['engine/tokens.css', 'src/ui/styles/base.css'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')), require('./actp.js').css()].join('
-');
+const CSS = [...['engine/tokens.css', 'src/ui/styles/base.css'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')), require('./actp.js').css()].join('\n');
 const js = f => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\x21--');
 const ACTP_SRC = require('./actp.js').page();   // the app's protocol checks (src/features/activities/domain/protocol.ts)
 
