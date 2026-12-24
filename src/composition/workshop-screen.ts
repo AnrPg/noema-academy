@@ -10,6 +10,11 @@
  * What the page never does by itself: make a project (a first visit shows an empty page with New and the examples), change a
  * project's language (the language list asks: a new project in that language, or convert this one), or move the file Run starts
  * (Run starts the project's entry; "Run <file>" runs the open file once).
+ *
+ * What the page never loses (review 2, X1 and X2): typing the store refused stays in the store's memory per project (opening any
+ * project hands that copy back, and it is written once it can be); a change another device or tab made to the open project is
+ * loaded when this page holds no change of its own, else this page's version stays and the other one goes to History (with "Load
+ * the other version" and "Keep both"); a project deleted elsewhere is closed with "Keep a copy", never written back by a keystroke.
  */
 import { EXAMPLES, isSqlSetup, type Example } from '../features/workshop/domain/examples.ts';
 import {
@@ -33,6 +38,8 @@ import {
   restoreFile,
   restoreSnapshot,
   runsIn,
+  sameFiles,
+  sameProject,
   setEntry,
   setFile,
   setLanguage,
@@ -52,21 +59,38 @@ import type { MenuEntry } from './shell/dom.ts';
 
 /** how a write went: saved, refused because the account is paused (in use on another device, just restored), or no space */
 export type SaveResult = 'ok' | 'paused' | 'full';
-/** the projects on this device (the piece keeps them in the account's store: workshop-store.ts) */
+/** how a history's write went: as a save, or saved with fewer snapshots because the account's histories are full (review W3) */
+export type HistoryResult = SaveResult | 'trimmed';
+/** the projects on this device (the piece keeps them in the account's store: workshop-store.ts, one store a page load) */
 export interface WorkshopStore {
-  /** the projects (without their histories) */
+  /** the projects (without their histories); a project the store refused to write comes as it was given */
   list(): Project[];
+  /** a project: the copy the store refused to write, if there is one, else the stored one */
   get(id: string): Project | null;
-  put(p: Project): SaveResult;
+  /** the stored copy only (what another device or tab may have changed) */
+  stored(id: string): Project | null;
+  /** the project's key exists */
+  has(id: string): boolean;
+  /** writes a project; refused, the copy is kept in memory (get, unsaved, retry) unless keep is false (a project not made yet) */
+  put(p: Project, o?: { keep?: boolean }): SaveResult;
+  /** the ids of the projects with a copy the store refused (they stay until written, forgotten or removed: review X1) */
+  unsaved(): string[];
+  /** drops the refused copy of a project (it was deleted elsewhere and the page offered it as a copy) */
+  forget(id: string): void;
+  /** writes the refused copies whose projects still exist; the worst result */
+  retry(): SaveResult;
   /** a project's snapshots and the activity's files as last handed over (read only when needed) */
   history(id: string): ProjectHistory;
-  putHistory(id: string, h: ProjectHistory): SaveResult;
+  /** writes a project's history (only while the project exists), within the caps of the history (review W3) */
+  putHistory(id: string, h: ProjectHistory): HistoryResult;
   remove(id: string): void;
   /** the project open on this device (not synced) */
   current(): string | null;
   setCurrent(id: string | null): void;
   count(): number;
   newId(): string;
+  /** f hears the ids of the projects whose keys (project or history) changed elsewhere: the sync or another tab (review X2) */
+  watch(f: (ids: readonly string[]) => void): () => void;
 }
 /** the Python runner the workshop uses */
 export type PyRunner = ReturnType<typeof createPythonRunner>;
@@ -183,15 +207,26 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     /** the SQL view's plan and schema being asked (Stop, another Run or another project ends it) */
     info: AbortController | null = null,
     dbg: { destroy(): void } | null = null,
+    /** the stored copy of the open project as this page last read or wrote it: a change elsewhere is one that differs from it */
+    base: Project | null = null,
+    /** the files the trace ran: an edit since makes it out of date (review X6) */
+    dbgFiles: Readonly<Record<string, string>> | null = null,
+    dbgStale = false,
+    /** the plan being asked that the learner stopped (any other stop, such as leaving the project, keeps no answer: X8) */
+    userStopped: AbortController | null = null,
+    /** the last Run kept fewer snapshots because the account's histories are full (said when it ends: W3) */
+    trimNote = false,
     sideOpen = false,
     pyFirst = false,
     renaming: { kind: 'project' | 'file'; id: string } | null = null;
   /** each project's last result this visit (a run that ends after the learner opened another project waits for its own) */
-  const results = new Map<string, { r: CodeRunResult; sql: SqlViewData | null }>();
+  const results = new Map<string, { r: CodeRunResult; sql: SqlViewData | null; ask?: { setup: string; query: string } }>();
   const life = { over: false };
   const gone = (): boolean => life.over;
   /** the open project's id (read after an await: the learner may have opened another one meanwhile) */
   const openId = (): string | undefined => project?.id;
+  /** the open project, read again (after a flush or an await, which may have closed it) */
+  const openNow = (): Project | null => project;
   runners.hold();
 
   /* ---------- the page ---------- */
@@ -230,12 +265,8 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     h('span', { class: 'ws-lbl' }, k('debug')),
   );
   const stopBtn = h('button', { type: 'button', class: 'btn small ws-stop', hidden: true, title: kc('stop') }, icon('stop'), kc('stop'));
-  const bar = h(
-    'div',
-    { class: 'ws-bar' },
-    h('div', { class: 'ws-nav' }, backBtn, sideBtn),
-    h('div', { class: 'ws-act' }, langSel, runBtn, debugBtn, stopBtn),
-  );
+  const actBox = h('div', { class: 'ws-act' }, langSel, runBtn, debugBtn, stopBtn);
+  const bar = h('div', { class: 'ws-bar' }, h('div', { class: 'ws-nav' }, backBtn, sideBtn), actBox);
   /** the language list's question: a new project in that language, or convert the open one */
   const ask = h('div', { class: 'ws-ask', role: 'group', hidden: true });
 
@@ -274,7 +305,10 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
   const outBox = h('div', { class: 'ws-out', role: 'tabpanel', tabindex: '0', id: uid + '-out' });
   /** the SQL view stays while the project stays (its chosen tab too): Run updates it */
   const sqlBox = h('div', { class: 'ws-sql', hidden: true });
-  const outCol = h('div', { class: 'ws-outcol' }, stdinBox, tabs, outBox);
+  /** the trace no longer matches the code (an edit since): said above the memory picture, with Debug again (review X6) */
+  const dbgAgain = h('button', { type: 'button', class: 'btn small ws-dbgagain' }, k('debugAgain'));
+  const dbgNote = h('div', { class: 'ws-dbgold', role: 'status', hidden: true }, h('span', {}, k('debugOld')), dbgAgain);
+  const outCol = h('div', { class: 'ws-outcol' }, stdinBox, tabs, dbgNote, outBox);
   const split = h(
     'div',
     { class: 'ws-split' },
@@ -286,12 +320,14 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
   const emptyNew = h('button', { type: 'button', class: 'btn small primary ws-emptynew' }, icon('plus'));
   const emptyNewLabel = h('span', {});
   emptyNew.append(emptyNewLabel);
+  /** with no project the language list moves here, beside New, labelled (it picks the language of New: review X12) */
+  const emptyLang = h('label', { class: 'ws-emptylang' }, h('span', {}, k('language')));
   const empty = h(
     'section',
     { class: 'ws-empty', hidden: true },
     h('h2', {}, k('emptyTitle')),
     h('p', { class: 'muted' }, k('emptyLine')),
-    emptyNew,
+    h('div', { class: 'ws-emptyrow' }, emptyLang, emptyNew),
     h('h3', {}, k('examples')),
     emptyList,
   );
@@ -307,13 +343,36 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     saveMsg = true;
     status.textContent = k(r === 'paused' ? 'savePaused' : 'saveFailed');
   }
-  /** the open project as it is now, written to the store (a refusal keeps it here, dirty, and says why) */
+  /** what a save came to: the other projects the store refused are tried again too, the status says the worst, and while any
+      stays unwritten a retry waits */
+  function settle(r: SaveResult): void {
+    const rest = store.unsaved().some(id => id !== project?.id) ? store.retry() : 'ok';
+    dirty = !!project && store.unsaved().includes(project.id);
+    sayFailed(r !== 'ok' ? r : rest);
+    if (store.unsaved().length && saveT === undefined) saveT = setTimeout(flush, RETRY_MS); // tried again a little later too
+  }
+  /** the open project as it is now, written to the store (a refusal keeps it in the store's memory, dirty, and says why); a
+      project whose key is gone was deleted elsewhere: it is closed with "Keep a copy", never written back (review X2) */
   function save(p: Project): void {
+    if (!store.has(p.id)) {
+      goneElsewhere(p);
+      return;
+    }
     project = p;
+    if (dbg && dbgFiles && !sameFiles(p.files, dbgFiles)) markStale();
     const r = store.put(p);
-    dirty = r !== 'ok';
-    sayFailed(r);
-    if (dirty && saveT === undefined) saveT = setTimeout(flush, RETRY_MS); // tried again a little later too
+    if (r === 'ok') base = p;
+    settle(r);
+  }
+  /** the open project with the editor's text and the Input box in it (nothing written) */
+  function withTyping(p: Project): Project {
+    let next = p;
+    if (editor && file) {
+      const n = setFile(next, file, editor.get(), deps.now());
+      if (n !== null) next = n;
+    }
+    if (stdin.value !== next.stdin) next = { ...next, stdin: stdin.value, updatedAt: deps.now() };
+    return next;
   }
   const saveSoon = (): void => {
     clearTimeout(saveT);
@@ -332,6 +391,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     }
     if (stdin.value !== next.stdin) next = { ...next, stdin: stdin.value, updatedAt: deps.now() };
     if (next !== project || dirty) save(next);
+    else if (store.unsaved().length) settle('ok'); // the other projects' refused copies
   }
   const onHide = (): void => {
     if (document.visibilityState === 'hidden') flush();
@@ -339,21 +399,27 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', onHide);
 
-  /* ---------- the undo bar ---------- */
-  function offerUndo(text: string, undo: () => void): void {
+  /* ---------- the undo bar (and the notices of changes made elsewhere) ---------- */
+  function notice(text: string, actions: readonly (readonly [label: string, cls: string, run: () => void])[], ms = UNDO_MS): void {
     clearTimeout(undoT);
-    const b = h('button', { type: 'button', class: 'btn small ws-undobtn' }, k('undo'));
-    b.addEventListener('click', () => {
-      clearTimeout(undoT);
-      undoBar.hidden = true;
-      undo();
+    const btns = actions.map(([label, cls, run]) => {
+      const b = h('button', { type: 'button', class: 'btn small ' + cls }, label);
+      b.addEventListener('click', () => {
+        clearTimeout(undoT);
+        undoBar.hidden = true;
+        run();
+      });
+      return b;
     });
-    undoBar.replaceChildren(h('span', {}, text), b);
+    undoBar.replaceChildren(h('span', {}, text), ...btns);
     undoBar.hidden = false;
     undoT = setTimeout(() => {
       undoBar.hidden = true;
-    }, UNDO_MS);
+    }, ms);
   }
+  const offerUndo = (text: string, undo: () => void): void => {
+    notice(text, [[k('undo'), 'ws-undobtn', undo]]);
+  };
 
   /* ---------- the editor ---------- */
   function showFile(name: string): void {
@@ -370,7 +436,10 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
       editor = createEditor(edBox, {
         lang,
         label: kc('editor', { file: name }),
-        onChange: saveSoon,
+        onChange: () => {
+          saveSoon();
+          if (dbg && !dbgStale) markStale();
+        },
         onRun: () => {
           void run();
         },
@@ -448,6 +517,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
         ? {
             label: k('refresh'),
             sub: k('refreshSub'),
+            disabled: busy,
             run: () => {
               refreshFromActivity(p.id);
             },
@@ -609,16 +679,18 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
         : []),
     );
     if (p) langSel.value = p.language;
-    exList.replaceChildren(...exampleItems());
+    exList.replaceChildren(...(p ? exampleItems() : [])); // with none, the empty card lists them
     sideLabel.textContent = p ? (file ? `${p.name} · ${file}` : p.name) : k('projects');
     filesHead.hidden = !p;
     fileList.hidden = !p;
+    exBox.hidden = !p; // with no project the empty card lists the examples (once: review X12)
     backBtn.hidden = !p?.from;
     stdinBox.hidden = !p || p.language === 'sql'; // SQL reads no input
     debugBtn.hidden = p?.language !== 'python';
     debugBtn.toggleAttribute('disabled', !deps.debugger || busy);
     if (!deps.debugger) debugBtn.title = k('debugSoon');
     runBtn.toggleAttribute('disabled', busy || !p);
+    runBtn.hidden = !p; // nothing to run (review X12)
     runBtn.title = p ? k('runTip', { file: p.entry, keys: kc(isMac() ? 'runKeyMac' : 'runKey') }) : kc(isMac() ? 'runKeyMac' : 'runKey');
     const other = thisFile();
     runThisBtn.hidden = !other || busy;
@@ -639,6 +711,9 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     const none = !project;
     split.hidden = none;
     empty.hidden = !none;
+    // the language list: in the bar for a project, beside New (labelled) with none
+    if (none && langSel.parentElement !== emptyLang) emptyLang.append(langSel);
+    else if (!none && langSel.parentElement !== actBox) actBox.prepend(langSel);
     if (none) {
       emptyNewLabel.textContent = k('langNew', { lang: LANG_NAME[langSel.value as WorkshopLanguage] });
       emptyList.replaceChildren(...exampleItems());
@@ -648,13 +723,15 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
   /* ---------- projects ---------- */
   function open(id: string): void {
     flush(); // first: the typing of the last moments is saved before the project is read again
+    // the copy the store refused, if any (the open project's own typing too): it is never dropped for the stored one (review X1)
     const p = store.get(id);
     if (!p) return;
     const same = project?.id === p.id;
     if (!same) leaveProject();
     hideAsk();
     project = p;
-    dirty = false;
+    base = store.stored(p.id);
+    dirty = store.unsaved().includes(p.id);
     store.setCurrent(p.id);
     stdin.value = p.stdin;
     stdinBox.open = !!p.stdin;
@@ -667,6 +744,8 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     drawMain();
     drawOut();
     drawSide();
+    // the plan and the schema of the last Run were still being asked when the learner left: asked again (review X8)
+    if (!same && res?.ask && !res.sql && p.language === 'sql') void sqlInfo(p.id, res.ask.setup, res.ask.query, res.r);
   }
   /** what belongs to the open project only: its debugger, its SQL view, the plan being asked */
   function leaveProject(): void {
@@ -683,6 +762,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     hideAsk();
     project = null;
     dirty = false;
+    store.setCurrent(null);
     lastResult = null;
     lastSql = null;
     dropEditor();
@@ -691,7 +771,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
   }
   function create(p: Project, h0?: ProjectHistory): boolean {
     flush();
-    const r = store.put(p);
+    const r = store.put(p, { keep: false }); // refused, it is not made: nothing to write later
     if (r !== 'ok') {
       sayFailed(r);
       return false;
@@ -743,6 +823,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
   }
   /** "Take the exercise's code again": the activity's files as last handed over; the learner's files are kept in History */
   function refreshFromActivity(id: string): void {
+    if (busy) return; // not under a Run (review X5)
     open(id);
     const cur = project;
     const a = cur?.from ? store.history(cur.id).activity : undefined;
@@ -761,6 +842,137 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     status.textContent = k('refreshed');
     if (view === 'history') drawOut();
   }
+
+  /* ---------- changes made elsewhere: the sync, another tab (review X2) ---------- */
+  /** the open project's key is gone (deleted on another device or in another tab): closed, never written back; the version this
+      page held is offered as a copy */
+  function goneElsewhere(p: Project): void {
+    const mine = project?.id === p.id ? withTyping(project) : p;
+    clearTimeout(saveT);
+    saveT = undefined;
+    store.forget(p.id);
+    results.delete(p.id);
+    if (project?.id === p.id) {
+      project = null;
+      dirty = false;
+      const next = byRecent(store.list())[0];
+      if (next) open(next.id);
+      else showEmpty();
+    }
+    deps.changed();
+    offerCopy(mine);
+  }
+  function offerCopy(mine: Project): void {
+    notice(
+      k('goneElsewhere', { name: mine.name }),
+      [
+        [
+          k('keepCopy'),
+          'ws-keepcopy',
+          () => {
+            create({ ...mine, id: store.newId(), name: freeName(mine.name, names()), updatedAt: deps.now() });
+          },
+        ],
+      ],
+      UNDO_MS * 4,
+    );
+  }
+  /** the open project changed elsewhere: loaded when this page holds no change of its own; else this page's version stays and
+      the other one goes to History, with "Load the other version" and "Keep both" */
+  function changedElsewhere(p: Project, theirs: Project): void {
+    if (base && sameProject(theirs, base)) return; // the project's key holds what it held (its history changed, or nothing)
+    const mine = withTyping(p);
+    if (sameProject(theirs, mine)) {
+      // the same as here (this page's own write, or the same edit): nothing to do but forget a refused copy that is now stored
+      base = theirs;
+      if (dirty) {
+        store.forget(p.id);
+        project = theirs;
+        dirty = false;
+        settle('ok');
+      }
+      return;
+    }
+    const clean = !dirty && sameProject(mine, p);
+    if (clean) {
+      load(theirs);
+      return;
+    }
+    const at = deps.now();
+    store.putHistory(p.id, addSnapshot(store.history(p.id), theirs.files, at, 'other'));
+    clearTimeout(saveT);
+    saveT = undefined;
+    save({ ...mine, updatedAt: Math.max(at, theirs.updatedAt + 1) }); // this page's version stays, newer than the other
+    notice(
+      k('changedElsewhere', { name: mine.name }),
+      [
+        [
+          k('loadOther'),
+          'ws-loadother',
+          () => {
+            flush();
+            const cur = project;
+            if (cur?.id !== p.id) return;
+            store.putHistory(cur.id, addSnapshot(store.history(cur.id), cur.files, deps.now(), 'restore'));
+            const back: Project = { ...theirs, updatedAt: deps.now() };
+            save(back);
+            if (project?.id === p.id) load(back);
+          },
+        ],
+        [
+          k('keepBoth'),
+          'ws-keepboth',
+          () => {
+            create(duplicateProject(theirs, { id: store.newId(), name: freeName(theirs.name, names()), now: deps.now() }));
+          },
+        ],
+      ],
+      UNDO_MS * 4,
+    );
+  }
+  /** shows another copy of the open project (the editor keeps its caret when the open file's text is the same) */
+  function load(next: Project): void {
+    const was = file;
+    project = next;
+    base = next;
+    dirty = false;
+    if (dbg && dbgFiles && !sameFiles(next.files, dbgFiles)) markStale();
+    if (stdin.value !== next.stdin) stdin.value = next.stdin;
+    const f = next.files[was] !== undefined ? was : next.entry;
+    if (f === was && editor && editor.get() !== next.files[f]) editor.set(next.files[f] ?? '', false);
+    else if (f !== was) {
+      file = '';
+      showFile(f);
+    }
+    drawSide();
+    if (view === 'history') drawOut();
+  }
+  function elsewhere(ids: readonly string[]): void {
+    const p = project;
+    if (p && ids.includes(p.id)) {
+      const theirs = store.stored(p.id);
+      if (!store.has(p.id)) goneElsewhere(p);
+      else if (theirs) changedElsewhere(p, theirs);
+    }
+    // a refused copy of another project that was deleted elsewhere: offered as a copy, not written back
+    for (const id of store.unsaved())
+      if (id !== project?.id && ids.includes(id) && !store.has(id)) {
+        const c = store.get(id);
+        store.forget(id);
+        if (c) offerCopy(c);
+      }
+    if (!project) {
+      const next = byRecent(store.list())[0];
+      if (next) open(next.id);
+      else drawMain();
+    }
+    if (!renaming) drawSide();
+    if (view === 'history' && project && ids.includes(project.id)) drawOut();
+    deps.changed();
+  }
+  const unwatch = store.watch(ids => {
+    if (!gone()) elsewhere(ids);
+  });
 
   /* ---------- the language list: a new project in that language, or convert the open one (asked, never by itself) ---------- */
   function hideAsk(): void {
@@ -800,6 +1012,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     ask.hidden = false;
   }
   function convert(to: WorkshopLanguage): void {
+    if (busy) return; // not under a Run: its result would show on the other language (review X5)
     flush();
     const p = project;
     if (!p) return;
@@ -825,10 +1038,10 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
 
   /* ---------- files ---------- */
   function newFile(): void {
+    flush();
     const p = project;
     if (!p) return;
-    flush();
-    const a = addFile(project ?? p, `main.${EXT[p.language]}`, deps.now());
+    const a = addFile(p, `main.${EXT[p.language]}`, deps.now());
     if (!a) {
       status.textContent = k('full');
       return;
@@ -838,8 +1051,8 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     startRename('file', a.name);
   }
   function dupFile(name: string): void {
-    if (!project) return;
     flush();
+    if (!project) return;
     const d = duplicateFile(project, name, deps.now());
     if (!d) {
       status.textContent = k('full');
@@ -849,9 +1062,9 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     showFile(d.name);
   }
   function delFile(name: string): void {
-    if (!project) return;
     flush();
     const p = project;
+    if (!p) return;
     const d = deleteFile(p, name, deps.now());
     if (!d) return;
     save(d.project);
@@ -932,6 +1145,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     for (const c of [...outBox.children]) if (c !== sqlBox && !c.classList.contains('ws-dbg')) c.remove();
     const dbgEl = outBox.querySelector<HTMLElement>(':scope > .ws-dbg'); // i18n-ignore (a selector)
     if (dbgEl) dbgEl.hidden = view !== 'debug';
+    drawDbgNote();
     tlBox.hidden = view !== 'debug' || !dbg;
     const mountSql = view === 'out' && project?.language === 'sql' ? deps.sqlView : null;
     sqlBox.hidden = !mountSql;
@@ -965,19 +1179,22 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
       'ol',
       { class: 'ws-history' },
       ...snaps.map(s => {
-        const b = h('button', { type: 'button', class: 'btn small ws-restore', title: k('restoreTip') }, k('restore'));
+        const b = h('button', { type: 'button', class: 'btn small ws-restore', title: k('restoreTip') }, k('restore')) as HTMLButtonElement;
+        b.disabled = busy; // not under a Run (review X5)
         b.addEventListener('click', () => {
+          if (busy) return;
           flush();
           const cur = project;
           if (!cur) return;
           const r = restoreSnapshot(cur, store.history(cur.id), s.at, deps.now());
           if (!r) return;
           const was = file; // the open file stays open when the snapshot has it
-          store.putHistory(cur.id, r.history);
+          const kept = store.putHistory(cur.id, r.history);
           save(r.project);
+          if (project?.id !== cur.id) return; // deleted elsewhere meanwhile
           file = '';
           showFile(r.project.files[was] !== undefined ? was : r.project.entry);
-          status.textContent = k('restored');
+          status.textContent = k('restored') + (kept === 'trimmed' ? ' ' + k('historyFull') : '');
           drawOut();
         });
         return h(
@@ -1054,6 +1271,9 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     stopBtn.hidden = !on && !info;
     langSel.disabled = on;
     runThisBtn.hidden = on || !thisFile();
+    // what would change the project's language or files under the Run is closed or off until it ends (review X5)
+    if (on) hideAsk();
+    for (const b of outBox.querySelectorAll<HTMLButtonElement>('.ws-restore')) b.disabled = on;
     if (!on) {
       prog.hidden = true;
       pyFirst = false;
@@ -1063,7 +1283,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
   function snapshot(p: Project): void {
     const h0 = store.history(p.id);
     const h1 = addSnapshot(h0, p.files, deps.now(), 'run');
-    if (h1 !== h0) store.putHistory(p.id, h1);
+    trimNote = h1 !== h0 && store.putHistory(p.id, h1) === 'trimmed';
   }
   const mb = (n: number): string => t('engine.common.sizeMB', { size: deps.num(Math.round(n / 1e5) / 10) });
   /** Python's first download: what it costs is said before, its progress shown while it comes */
@@ -1101,7 +1321,8 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
   async function run(only?: string): Promise<void> {
     if (busy || !project) return;
     flush();
-    const p = project;
+    const p = openNow();
+    if (!p) return; // deleted elsewhere: the flush closed it
     const entry = only && p.files[only] !== undefined ? only : p.entry;
     if (p.files[entry] === undefined) return;
     info?.abort();
@@ -1130,7 +1351,18 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     }
     if (gone()) return;
     setBusy(false);
-    results.set(p.id, { r, sql: null });
+    // the result belongs to the project as it ran: not to it once converted to another language meanwhile (review X5)
+    const nowP = openNow();
+    if (nowP?.id === p.id && nowP.language !== p.language) {
+      status.textContent = '';
+      drawSide();
+      return;
+    }
+    const sqlAsk =
+      p.language === 'sql' && deps.sqlView && !r.fail && !r.timeout && r.error?.type !== 'SetupError'
+        ? { setup: j.sqlSetup, query: j.files[entry] ?? '' }
+        : undefined;
+    results.set(p.id, { r, sql: null, ...(sqlAsk ? { ask: sqlAsk } : {}) });
     if (openId() !== p.id) {
       // another project is open now: this result waits for its own project
       status.textContent = '';
@@ -1140,14 +1372,15 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     runBtn.focus({ preventScroll: true });
     lastResult = r;
     lastSql = null;
-    status.textContent = r.fail === 'stopped' ? kc('stopped') : r.error || r.fail || r.timeout ? kc('runFailed') : kc('runDone');
+    status.textContent =
+      (r.fail === 'stopped' ? kc('stopped') : r.error || r.fail || r.timeout ? kc('runFailed') : kc('runDone')) +
+      (trimNote ? ' ' + k('historyFull') : '');
     if (r.error?.line && (r.error.file ?? entry) === file) editor?.mark(r.error.line, 'error');
     view = 'out';
     drawOut();
     drawSide();
     // the SQL view: the result is shown now; the plan and the schema follow (not after a run that left no database to read)
-    if (p.language === 'sql' && deps.sqlView && !r.fail && !r.timeout && r.error?.type !== 'SetupError')
-      void sqlInfo(p.id, j.sqlSetup, j.files[entry] ?? '', r);
+    if (sqlAsk) void sqlInfo(p.id, sqlAsk.setup, sqlAsk.query, r);
   }
   async function sqlInfo(pid: string, setup: string, query: string, r: CodeRunResult): Promise<void> {
     info?.abort();
@@ -1165,7 +1398,10 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
       info = null;
       stopBtn.hidden = !busy;
     }
-    if (gone() || (ac.signal.aborted && !('fail' in got && got.fail === 'stopped'))) return;
+    // stopped by anything but the learner's Stop (a new Run, leaving the project): no answer is kept, so the plan is asked again
+    // when the learner comes back (review X8)
+    if (gone() || (ac.signal.aborted && userStopped !== ac)) return;
+    if (userStopped === ac) userStopped = null;
     const sql: SqlViewData =
       'fail' in got
         ? { result: r, infoFail: got.fail }
@@ -1180,6 +1416,9 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
   function clearDebug(): void {
     dbg?.destroy();
     dbg = null;
+    dbgFiles = null;
+    dbgStale = false;
+    drawDbgNote();
     outBox.querySelector(':scope > .ws-dbg')?.remove(); // i18n-ignore (a selector)
     tlBox.replaceChildren();
     tlBox.hidden = true;
@@ -1189,7 +1428,8 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     const D = deps.debugger;
     if (busy || !project || project.language !== 'python' || !D) return;
     flush();
-    const p = project;
+    const p = openNow();
+    if (!p) return; // deleted elsewhere: the flush closed it
     info?.abort();
     snapshot(p);
     const entry = p.entry;
@@ -1215,8 +1455,8 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     if (gone()) return;
     setBusy(false);
     status.textContent = '';
-    if (openId() !== p.id) {
-      drawSide(); // another project is open now: this trace is not its own
+    if (openId() !== p.id || openNow()?.language !== 'python') {
+      drawSide(); // another project is open now (or it is no longer Python): this trace is not its own
       return;
     }
     const ed = editor;
@@ -1238,8 +1478,17 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     outBox.append(box);
     tlBox.hidden = false;
     view = 'debug';
+    dbgFiles = p.files;
+    dbgStale = false;
+    // the debugger marks the step's line; out of date (an edit since), it marks nothing (review X6)
+    const marks: CodeEditor = {
+      ...ed,
+      mark: (line, kind) => {
+        if (!dbgStale) editor?.mark(line, kind);
+      },
+    };
     dbg = D.mountDebugger(box, trace, {
-      editor: ed,
+      editor: marks,
       file: () => file,
       timelineBox: tlBox,
       // a step in another file of the project: the editor shows that file, with the step's line
@@ -1253,9 +1502,27 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
       t,
       num: deps.num,
     });
+    const typed = openNow();
+    if (typed && !sameFiles(withTyping(typed).files, p.files)) markStale(); // typed while it traced
     drawOut();
     drawSide();
   }
+  /** the trace no longer matches the code: it says so, its lines are no longer marked, and Debug again is offered */
+  function markStale(): void {
+    if (!dbg || dbgStale) return;
+    dbgStale = true;
+    editor?.mark(null);
+    drawDbgNote();
+  }
+  function drawDbgNote(): void {
+    const on = !!dbg && dbgStale && view === 'debug';
+    dbgNote.hidden = !on;
+    outBox.classList.toggle('ws-stale', !!dbg && dbgStale);
+    tlBox.classList.toggle('ws-stale', !!dbg && dbgStale);
+  }
+  dbgAgain.addEventListener('click', () => {
+    void debug();
+  });
   runBtn.addEventListener('click', () => {
     void run();
   });
@@ -1267,6 +1534,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     void debug();
   });
   stopBtn.addEventListener('click', () => {
+    if (info) userStopped = info;
     info?.abort();
     if (busy) runners.stop();
   });
@@ -1284,6 +1552,15 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
   const first = (cur ? store.get(cur) : null) ?? byRecent(store.list())[0];
   if (first) open(first.id);
   else showEmpty();
+  // copies the store refused before this visit: tried again now (the status says what came of it); one whose project was deleted
+  // meanwhile is offered as a copy
+  for (const id of store.unsaved())
+    if (!store.has(id)) {
+      const c = store.get(id);
+      store.forget(id);
+      if (c) offerCopy(c);
+    }
+  if (store.unsaved().length) flush();
 
   return {
     el,
@@ -1307,6 +1584,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     },
     destroy() {
       flush();
+      unwatch();
       if (busy || info) {
         info?.abort();
         runners.stop();

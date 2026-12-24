@@ -6,18 +6,28 @@
  */
 import { RUNTIME_PLUGINS } from '../runtimes/plugins.ts';
 import type { RuntimesPiece } from '../runtimes/library.ts';
+import * as codeEditorDoor from '../runtimes/code/editor-door.ts';
 import * as codePython from '../runtimes/code/python.ts';
 import * as codeSandbox from '../runtimes/code/sandbox.ts';
+import * as codeSqlPlan from '../runtimes/code/sqlplan.ts';
 import * as pyRunner from '../runtimes/py-module/runner.ts';
 
 const piece: RuntimesPiece = Object.freeze({ plugins: RUNTIME_PLUGINS });
 (globalThis as { __noemaRuntimesPiece?: RuntimesPiece }).__noemaRuntimesPiece = piece;
 
-/** the code@1 runners the code workshop reuses (build/workshop.js, tools/esbuild.mjs runtimesShared, ADR 056): one copy, here.
- * One key per line: the build reads this table. */
+/** the code@1 modules the code workshop reuses (build/workshop.js, tools/esbuild.mjs runtimesShared, ADR 056): one copy, here.
+ * The editor door is one of them because it keeps the loading of build/editor.js (one CodeMirror on the page); the SQL plan's
+ * helpers because the sandbox already brings them. One key per line, `'src/…/x.ts': name,`: the build reads this table, and it
+ * fails when the workshop bundles again a module that is in build/runtimes.js but not listed here. */
 export const RUNTIMES_SHARED = {
   'src/runtimes/code/sandbox.ts': codeSandbox,
   'src/runtimes/code/python.ts': codePython,
+  'src/runtimes/code/editor-door.ts': codeEditorDoor,
+  'src/runtimes/code/sqlplan.ts': codeSqlPlan,
   'src/runtimes/py-module/runner.ts': pyRunner,
 };
-(globalThis as { __noemaRuntimesShared?: unknown }).__noemaRuntimesShared = RUNTIMES_SHARED;
+declare const __NOEMA_RUNTIMES_STAMP__: string | undefined;
+/** the build's stamp of the shared modules (tools/esbuild.mjs runtimesStamp, defined at build time): build/workshop.js carries the
+    same one and refuses to run beside a build/runtimes.js of another build (a cached older file) instead of failing later */
+export const RUNTIMES_STAMP: string = typeof __NOEMA_RUNTIMES_STAMP__ === 'string' ? __NOEMA_RUNTIMES_STAMP__ : '';
+Object.assign(globalThis, { __noemaRuntimesShared: Object.freeze({ ...RUNTIMES_SHARED }), __noemaRuntimesStamp: RUNTIMES_STAMP });

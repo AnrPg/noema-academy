@@ -64,7 +64,7 @@ export interface TraceStep {
 }
 
 /** why a trace ends before the program does */
-export type TraceStop = 'steps' | 'time' | 'size';
+export type TraceStop = 'steps' | 'time' | 'size' | 'cut';
 
 export interface Trace {
   readonly files: readonly string[];
@@ -74,7 +74,8 @@ export interface Trace {
   readonly stdout: string;
   /** the uncaught exception (or syntax error) that ended the program */
   readonly error?: CodeError;
-  /** the trace stopped early: at maxSteps steps, at its time, or at its size */
+  /** the trace stopped early: at maxSteps steps, at its time, at its size, or cut (Python turned the trace function off: the
+      program at its recursion limit, or a trace function of its own) */
   readonly stop?: TraceStop;
   /** the most steps a trace records (1,000) */
   readonly maxSteps: number;
@@ -95,7 +96,7 @@ const str = (v: unknown, d = ''): string => (typeof v === 'string' ? v : d);
 const int = (v: unknown, d = 0): number => (typeof v === 'number' && Number.isInteger(v) ? v : d);
 const KINDS: ReadonlySet<string> = new Set(['list', 'tuple', 'set', 'frozenset', 'dict', 'instance', 'function', 'class']);
 const EVENTS: ReadonlySet<string> = new Set(['call', 'line', 'return', 'exception', 'error']);
-const STOPS: ReadonlySet<string> = new Set(['steps', 'time', 'size']);
+const STOPS: ReadonlySet<string> = new Set(['steps', 'time', 'size', 'cut']);
 const EMPTY_HEAP: ReadonlyMap<number, TraceObject> = new Map();
 export const MAX_STEPS = 1000;
 

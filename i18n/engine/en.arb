@@ -12775,6 +12775,10 @@
   "@engine.act.code.debug.stop_size": {
     "description": "Debugger: note when the program's memory grew too large to record at every step; the steps before are shown."
   },
+  "engine.act.code.debug.stop_cut": "The trace stopped here: Python stopped following the program (near its recursion limit, for example). The rest of the run was not followed.",
+  "@engine.act.code.debug.stop_cut": {
+    "description": "Debugger: note when Python turned the step-by-step trace off before the program ended (the program was at its recursion limit, or set its own trace function); the steps before are shown."
+  },
   "engine.act.code.debug.timeout": "The program ran too long to follow step by step.",
   "@engine.act.code.debug.timeout": {
     "description": "Debugger: shown instead of the steps when the run passed its time limit before anything could be shown."
@@ -13026,6 +13030,46 @@
   "engine.workshop.savePaused": "Not saved: this account is in use on another device. Your changes stay on this page.",
   "@engine.workshop.savePaused": {
     "description": "Code workshop: a save was refused because the account is paused (in use on another device, or just restored)."
+  },
+  "engine.workshop.goneElsewhere": "“{name}” was deleted on another device or in another tab.",
+  "@engine.workshop.goneElsewhere": {
+    "description": "Code workshop: the open project was deleted elsewhere (the sync or another tab), so the page closed it; shown with Keep a copy. {name} = the project's name."
+  },
+  "engine.workshop.keepCopy": "Keep a copy",
+  "@engine.workshop.keepCopy": {
+    "description": "Code workshop: button after the open project was deleted elsewhere: keeps this page's version as a new project."
+  },
+  "engine.workshop.changedElsewhere": "“{name}” changed on another device or in another tab. Your version stays here; the other one is in History.",
+  "@engine.workshop.changedElsewhere": {
+    "description": "Code workshop: the open project changed elsewhere while this page held changes of its own; shown with Load the other version and Keep both. {name} = the project's name."
+  },
+  "engine.workshop.loadOther": "Load the other version",
+  "@engine.workshop.loadOther": {
+    "description": "Code workshop: button: replaces this page's version with the one from the other device or tab (this page's files go to History)."
+  },
+  "engine.workshop.keepBoth": "Keep both",
+  "@engine.workshop.keepBoth": {
+    "description": "Code workshop: button: keeps the other device's or tab's version as a new project beside this one."
+  },
+  "engine.workshop.snap.other": "From another device or tab",
+  "@engine.workshop.snap.other": {
+    "description": "Code workshop History: a snapshot of the version another device or tab saved while this page held other changes."
+  },
+  "engine.workshop.historyFull": "History is full, so older snapshots were not kept. Delete projects you no longer need to make room.",
+  "@engine.workshop.historyFull": {
+    "description": "Code workshop: after a Run, when the histories of all projects together reached their limit and older snapshots were dropped."
+  },
+  "engine.workshop.debugOld": "The code changed since this trace.",
+  "@engine.workshop.debugOld": {
+    "description": "Code workshop, Debug view: the step-through was made from older code; shown with Debug again."
+  },
+  "engine.workshop.debugAgain": "Debug again",
+  "@engine.workshop.debugAgain": {
+    "description": "Code workshop, Debug view: button: traces the code as it is now."
+  },
+  "engine.workshop.retry": "Try again",
+  "@engine.workshop.retry": {
+    "description": "Code workshop: button after the workshop could not be loaded (offline)."
   },
   "engine.workshop.runTip": "Runs {file}, the file that runs first ({keys})",
   "@engine.workshop.runTip": {

@@ -20,7 +20,13 @@
        (not a failure); learner code is not run by the tracer: a class whose __repr__, __getattribute__, __len__, __iter__,
        __str__ (and a metaclass's __getattribute__, a __class__ property) loop is shown without calling them; the picture: 40
        objects with arrows drawn in under 16 ms a step (median), far references as chips "→ n" and their arrows behind "Show all
-       arrows"; the Memory heading keeps its 12 px under the page's h3 style
+       arrows"; the Memory heading keeps its 12 px under the page's h3 style; (review 2: X3, X4, X9) an error of the tracer's own
+       never becomes the program's (an int subclass past 4,300 digits): Debug's output is Run's; a trace Python turned off (the
+       program at its recursion limit, or its own sys.settrace(None)) stops "cut" and says so, a program followed to its end
+       (or ended by an error or exit()) does not; __del__, weakref.finalize and a WeakValueDictionary print in Debug what they
+       print in Run (the trace holds those objects weakly), and a new object at a dead one's id is a new object of the picture;
+       a 20,000,000-character attribute name and a 5,000,000-character class name are cut before their repr and the trace
+       takes less than a plain one + 600 ms
      F 320 px: the page never scrolls sideways (the picture scrolls inside itself); screenshots at 320 px and 1100 px */
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http'), cp = require('child_process');
 let pw; try { pw = require(process.env.PW || 'playwright'); } catch (e) { console.log('SKIP: Playwright is not installed'); process.exit(0); }
@@ -350,6 +356,49 @@ const frame = () => new Promise(r => setTimeout(r, 60));
   });
   ok(g29.x === 'Loop/instance' && g29.p === "'a'=1" && g29.l === '1,2,3' && g29.err === 'E: <Loop object>' && g29.exc === 'E: <Loop object>',
     'each shown from its own data, none of its methods called — ' + JSON.stringify(g29));
+  // X3: an error of the tracer's own never becomes the program's (an int subclass past 4,300 digits); a trace Python turned off
+  // (the tracer at the recursion limit, the program's own sys.settrace(None)) says so; Debug's output and error are Run's
+  const X3 = 'class Big(int):\n    pass\nx = Big(10**6000)\nn = Big(-10**6000)\ny = 1\nprint("ok", y)\n';
+  const runX3 = await p.evaluate(c => plainRun(c), X3);
+  r = await p.evaluate(c => trace({ 'main.py': c }, 'main.py'), X3);
+  const g3 = await p.evaluate(() => { const f = TR.steps[TR.steps.length - 1].frames[0]; const v = k => { const e = f.vars.find(([n]) => n === k); return e && e[1].type + ' ' + e[1].text; }; return { x: v('x'), n: v('n'), out: TR.stdout }; });
+  ok(!r.error && !r.fail && !r.stop && runX3.stdout === 'ok 1\n' && g3.out === runX3.stdout && g3.x === 'Big ≈10^6000' && g3.n === 'Big -≈10^6000',
+    'an int subclass past 4,300 digits: no ValueError, shown by its size, the output is Run\'s — ' + JSON.stringify({ r, g3, run: runX3.stdout }));
+  const REC = 'import sys\nsys.setrecursionlimit(120)\ndef down(n):\n    try:\n        return down(n + 1)\n    except RecursionError:\n        return n\nd = down(0)\nprint("deep", d > 50)\nafter = 1\n';
+  const runRec = await p.evaluate(c => plainRun(c), REC);
+  r = await p.evaluate(c => trace({ 'main.py': c }, 'main.py'), REC);
+  const gRec = await p.evaluate(() => ({ out: TR.stdout, note: [...document.querySelectorAll('.dbg-note')].map(e => e.textContent).join(' ') }));
+  ok(!r.error && !r.fail && r.stop === 'cut' && runRec.stdout === 'deep True\n' && gRec.out === runRec.stdout && /stopped following the program/.test(gRec.note),
+    'the tracer at the recursion limit: the program goes on as in a Run; Python turned the trace off, and the trace says so — ' + JSON.stringify({ r, gRec, run: runRec.stdout }));
+  r = await p.evaluate(() => trace({ 'main.py': 'import sys\nx = 1\nsys.settrace(None)\ny = 2\nprint(x + y)\n' }, 'main.py'));
+  ok(r.stop === 'cut' && !r.error && await p.evaluate(() => TR.stdout) === '3\n', 'a program that turns the trace off: cut, said so, its output whole — ' + JSON.stringify(r));
+  r = await p.evaluate(c => trace({ 'main.py': c }, 'main.py'), FACT);
+  ok(!r.stop && !r.error, 'a program followed to its end has no stop — ' + JSON.stringify(r));
+  r = await p.evaluate(c => trace({ 'main.py': c }, 'main.py'), ERR);
+  const r2 = await p.evaluate(() => trace({ 'main.py': 'x = 1\nexit(0)\ny = 2\n' }, 'main.py'));
+  ok(!r.stop && r.error && !r2.stop, 'nor one that ends with an error or exit() — ' + JSON.stringify([r, r2]));
+  // X4: the trace does not keep the learner's objects alive: __del__, weakref.finalize and a WeakValueDictionary behave as in a Run
+  const X4 = 'import weakref\nclass D:\n    def __init__(self, k):\n        self.k = k\n    def __del__(self):\n        print("del", self.k)\nfor i in range(3):\n    d = D(i)\nclass F:\n    pass\nf = F()\nweakref.finalize(f, print, "finalized")\nf = None\ncache = weakref.WeakValueDictionary()\ncache["a"] = F()\nprint("cached", len(cache))\ndef make():\n    t = D("t")\n    return 1\nmake()\nprint("end")\n';
+  const runX4 = await p.evaluate(c => plainRun(c), X4);
+  r = await p.evaluate(c => trace({ 'main.py': c }, 'main.py'), X4);
+  const g4 = await p.evaluate(() => {
+    const refs = new Set();
+    for (const s of TR.steps) { const e = s.frames[0] && s.frames[0].vars.find(([k]) => k === 'd'); if (e && e[1].kind === 'ref') refs.add(e[1].ref); }
+    return { out: TR.stdout, dRefs: refs.size, del0: TR.steps.findIndex(s => s.event === 'line' && s.line === 8 && TR.stdout.slice(0, s.out).includes('del 0')) };
+  });
+  ok(!r.error && !r.fail && runX4.stdout === 'del 0\ndel 1\nfinalized\ncached 0\ndel t\nend\n' && g4.out === runX4.stdout,
+    '__del__, weakref.finalize and a WeakValueDictionary: Debug prints what Run prints — ' + JSON.stringify({ debug: g4.out, run: runX4.stdout }));
+  ok(g4.dRefs === 3, 'each new D (perhaps at a dead one\'s id) is a new object of the picture — ' + g4.dRefs + ' numbers');
+  ok(g4.del0 > 0, '"del 0" shows at the step after d is rebound, as in a Run (step ' + g4.del0 + ')');
+  // X9: a huge attribute name, a huge class name: cut before their repr, the trace about as fast as a plain one
+  const X9P = 'class C: pass\nc = C()\nfor i in range(30):\n    j = i\n';
+  const X9 = 'class C: pass\nc = C()\nsetattr(c, "k" * 20000000, 1)\nW = type("W" * 5000000, (), {})\nw = W()\nfor i in range(30):\n    j = i\n';
+  const base9 = await p.evaluate(c => trace({ 'main.py': c }, 'main.py'), X9P);
+  r = await p.evaluate(c => trace({ 'main.py': c }, 'main.py'), X9);
+  const g9 = await p.evaluate(() => { const s = TR.steps[TR.steps.length - 1], f = s.frames[0]; const o = k => { const e = f.vars.find(([n]) => n === k); return e && e[1].kind === 'ref' ? s.heap.get(e[1].ref) : null; };
+    return { key: o('c') && o('c').pairs[0][0].text.length, type: o('w') && o('w').type.length }; });
+  ok(!r.error && !r.fail && r.steps > 60 && r.ms < base9.ms + 600 && g9.key <= 80 && g9.type <= 60,
+    'a 20,000,000-character attribute name and a 5,000,000-character class name: cut, traced in ' + Math.round(r.ms) + ' ms (a plain trace ' + Math.round(base9.ms) + ' ms) — ' + JSON.stringify(g9));
   // W11: 40 objects, arrows each step in under 16 ms (median); far references as chips; "Show all arrows"
   const GRAPH = 'nodes = [{"id": i} for i in range(39)]\nfor i in range(39):\n    nodes[i]["next"] = nodes[(i + 1) % 39]\n    nodes[i]["far"] = nodes[(i * 7 + 3) % 39]\nt = 0\nfor k in range(40):\n    t += k\n';
   r = await p.evaluate(c => trace({ 'main.py': c }, 'main.py'), GRAPH);
