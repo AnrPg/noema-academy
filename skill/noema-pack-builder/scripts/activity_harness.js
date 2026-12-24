@@ -123,6 +123,9 @@ const pySw = () => 'self.NOEMA_SW = {"version":"harness","shell":[]};\n' + fs.re
 const PYOK = WASMOK && !!PYSITE && !!PYSW;
 const isPy = a => a.runtime === 'py-module@1' || (a.runtime === 'code@1' && a.language === 'python');
 const NEEDHTTP = PYOK && items.some(isPy);
+// code@1: the code editor (CodeMirror, build/editor.js; the skill's activity_host/editor.js), inlined as the app's one-file bundle does;
+// without it the editor door keeps its plain editor
+const EDITOR = (f => (f ? fs.readFileSync(f, 'utf8') : null))([path.join(srcDir, 'editor.js'), path.join(srcDir, '..', '..', 'build', 'editor.js')].find(f => fs.existsSync(f)));
 // code@1 sql items: the app's SQLite (sql.js) for the sandbox — the skill's activity_host/sqljs.json ({js, wasm: base64}) or the repository's engine/vendor/sqljs/
 const SQLJS = (() => {
   if (!items.some(a => a.runtime === 'code@1' && a.language === 'sql')) return null;
@@ -136,7 +139,7 @@ const SQLJS = (() => {
 const playerPath = [path.join(srcDir, 'h5p', 'player.js'), path.join(srcDir, '..', 'vendor', 'h5p', '3.8.2', 'player.js')].find(f => fs.existsSync(f));
 const H5POK = WASMOK && !!playerPath;
 // the game kits of minigames ("kits", docs/INTERACTIVE_GAMEKIT.md): the app's own files (skill zip: activity_host/gamekit/;
-// repository: engine/vendor/gamekit/<version>/), inlined in the page as the one-file app does; the runtime puts them in the frame
+// repository: engine/vendor/gamekit/<version>/), inlined in the page; the runtime puts them in the frame
 const kitDir = [path.join(srcDir, 'gamekit'), path.join(srcDir, '..', 'vendor', 'gamekit', '1')].find(d => fs.existsSync(path.join(d, 'kit-game.js')));
 const KITFILES = kitDir && items.some(a => Array.isArray(a.kits) && a.kits.length) ? ['game', 'physics2d', 'three', 'physics3d', 'jolt'].map(f => path.join(kitDir, `kit-${f}.js`)).filter(f => fs.existsSync(f)) : [];
 const OWN = (() => { try { return rj(path.join(SDIR, 'subject.json')).language || 'en'; } catch (e) { return 'en'; } })();
@@ -165,7 +168,7 @@ const HOSTWORDS = { 'engine.act.sim.reset': 'Reset the values', 'engine.act.sim.
   "engine.common.sizeMB": "{size} MB", "engine.common.sizeKB": "{size} KB", "engine.common.sizeB": "{size} B", "engine.act.py.firstUse": "This activity runs Python: it downloads about {size} once, then works offline.", "engine.act.py.network": "The first time it also downloads {packages}, so it needs the internet.", "engine.act.py.download": "Download {size} and start", "engine.act.py.loading": "Getting Python ready… {done} of {total}", "engine.act.py.starting": "Starting Python…", "engine.act.py.stepError": "The activity's Python code stopped with an error ({code}).", "engine.act.py.noHere": "This activity runs Python, which works only on the website, not in a downloaded copy of the app. Here is what it shows.", "engine.act.py.offline": "Python is not on this device yet, and there is no connection. Connect once, or prepare Python ahead in Settings.", "engine.act.py.slow": "Python took too long to start." };
 const HOST = `<!doctype html><meta charset="utf-8"><style>#box iframe{display:block;width:100%;height:100%;border:0}
 ${has('32_activities.css') ? rd('32_activities.css') : ''}
-body{margin:0;font-family:var(--font,system-ui);background:var(--bg);color:var(--ink)}.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 10px;font:inherit}</style><body><div id="box" class="act-box" style="position:relative;box-sizing:border-box;width:100%;height:360px"></div><script>
+body{margin:0;font-family:var(--font,system-ui);background:var(--bg);color:var(--ink)}.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 10px;font:inherit}</style><body><div id="box" class="act-box" style="position:relative;box-sizing:border-box;width:100%;height:360px"></div>${EDITOR ? `<script type="text/plain" id="noema-lazy:editor">${inl(EDITOR)}</script>` : ''}<script>
 var RT = {}, EN = { 'formula@1': { id: 'formula@1', check: function () { return []; }, create: function () { return { run: function () { return {}; } }; } } };
 var ACT = { ITEMS: {}, PARTS: ${inl(JSON.stringify(PARTSLIB))}, registerRuntime: function (d) { RT[d.id] = d; }, runtime: function (id) { return RT[id] || null; }, loadedRuntime: function (id) { return RT[id] || null; }, registerEngine: function (d) { EN[d.id] = d; }, engine: function (id) { return EN[id] || (window.NoemaCore && NoemaCore.engines.engine(id)) || null; }, engines: function () { return Object.keys(EN).concat(window.NoemaCore ? NoemaCore.engines.ids() : []); }, enabled: function (id) { return !!RT[id] && (!RT[id].available || RT[id].available()); },
  };

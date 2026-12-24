@@ -24,9 +24,15 @@ suites() {
   for e in thermal pid rf twin; do run "$e" node "$ROOT/tests/$e.js"; done   # the P6 engines thermal@1, pid@1, rf@1, twin@1: the golden checks, the worker (docs/INTERACTIVE_ENGINES.md)
   run activities_h5p node "$ROOT/tests/activities_h5p.js"    # the h5p@1 runtime with a stub host: the sandbox, scores, state, languages, hostile libraries, 0 requests (docs/INTERACTIVE_H5P.md)
   run activities node "$ROOT/tests/activities.js"        # the loop guard, the protocol checks, the golden rules (html-app, sim-spec, checks), never allow-same-origin
-  run activities_app node "$ROOT/tests/activities_app.js" "$T" "$T/act-pack.json"   # activities in the app: sandbox, handshake, state, grading, fallbacks, endless loop; sim-spec@1, the checks grader, circuit-mna@1 and the fault bench; py-module@1 over http with the fetched Pyodide; h5p@1 beside the pack and in the one-file bundle; wasm-module@1, the xAPI export, external-embed@1 (card, Settings "Ask again") (BROWSERS=chromium,firefox,webkit)
-  run activities_code node "$ROOT/tests/activities_code.js"   # code@1: JavaScript, TypeScript and SQL in the sealed sandbox, hidden tests, the score, no request leaves, 320 px (docs/INTERACTIVE_CODE.md; --python adds Pyodide)
+  run activities_app node "$ROOT/tests/activities_app.js" "$T" "$T/act-pack.json"   # activities in the app: sandbox, handshake, state, grading, fallbacks, endless loop; sim-spec@1, the checks grader, circuit-mna@1 and the fault bench; py-module@1 over http with the fetched Pyodide; h5p@1 beside the pack; wasm-module@1, the xAPI export, external-embed@1 (card, Settings "Ask again") (BROWSERS=chromium,firefox,webkit)
+  run activities_code node "$ROOT/tests/activities_code.js" --python   # code@1: JavaScript, TypeScript and SQL in the sealed sandbox, hidden tests, the score, no request leaves, 320 px; --python adds Python on the pinned Pyodide (section E: tools/fetch_pyodide.py, from $NOEMA_PYODIDE_CACHE or ~/.cache/noema-pyodide, which the CI caches; no network → it says SKIP python) (docs/INTERACTIVE_CODE.md)
+  run activities_code_js_review node "$ROOT/tests/activities_code_js_review.js"   # code@1 sandbox regressions (phase 1 review): forged passes, output cap, one time budget, Stop, timers, SQL last statement and row diffs
+  run activities_code_py_review node "$ROOT/tests/activities_code_py_review.js"   # code@1 Python regressions (phase 1 review): exit() fails, a test budget each, clean state, output cut, forged replies (needs the cached Pyodide, else SKIP)
+  run code_debug node "$ROOT/tests/code_debug.js"   # code@1 debugger (src/runtimes/code/debug): Python traced step by step on the pinned Pyodide, the memory picture (frames, objects, arrows), the step controls and the editor's marked line, the 1,000-step cap, an exception at the last step, 320 px (needs the cached Pyodide, else SKIP)
+  run code_sqlview node "$ROOT/tests/code_sqlview.js"   # the code workshop's SQL view: Result · Plan · Schema tabs, EXPLAIN QUERY PLAN hints, the schema, keyboard tabs, insert, 320 px (src/runtimes/code/sqlview.ts)
   run activity_author node "$ROOT/tests/activity_author.js" --browser "$T"   # the activity author (P6): #/author in the built site, by its address and by the subject ⋮ › Create an activity (the frame), the form, preview, .zip, 320 px
+  run workshop node "$ROOT/tests/workshop.js" "$T"   # the code workshop (#/playground): who sees its tab, projects and files with Undo, JavaScript and SQL runs, the files kept after a reload, 20 snapshots and History, Open in workshop and Back to exercise, 320 px (docs/INTERACTIVE_CODE.md "The code workshop")
+  run workshop_shared node "$ROOT/tests/workshop_shared.js" "$T"   # build/workshop.js on build/runtimes.js's shared modules: one editor door (build/editor.js asked once), a stale runtimes.js or none refused at once with a clear NoemaError (tools/esbuild.mjs runtimesShared, docs/adr/056)
   run activities_wasm node "$ROOT/tests/activities_wasm.js" --app "$T"   # wasm-module@1 + engine wasm@1: the golden reports, the ABI, no network in the worker, runaway, in the app (docs/INTERACTIVE_WASM.md)
   run activities_embed node "$ROOT/tests/activities_embed.js" --browser   # external-embed@1: the allow-list, the URL and item rules, the consent card, a hostile page (a local fake provider; docs/INTERACTIVE_EMBED.md)
   run parts node "$ROOT/tests/parts.js"   # several engines in one activity: the plan, the steppers, the co-simulation (docs/INTERACTIVE_LIBRARY.md §1.6)
@@ -92,6 +98,7 @@ suites() {
   run audit_chain node --experimental-strip-types --no-warnings "$ROOT/tests/audit_chain.js"   # X1-AUD gate: tampering with the audit log is found
   run consent_withdraw node --experimental-strip-types --no-warnings "$ROOT/tests/consent_withdraw.js"   # I1-CONS gate: a withdrawal stops processing at the next event
   run erasure_saga node --experimental-strip-types --no-warnings "$ROOT/tests/erasure_saga.js"   # M2-RET gate: an erasure reaches every context, only anonymised proof stays
+  run erasure_columns python3 "$ROOT/tests/erasure_columns.py"   # phase-2 review S1-11: every column that can hold a person is erased, anonymised or explained
   run invite_accept node --experimental-strip-types --no-warnings "$ROOT/tests/invite_accept.js"   # E1-INV gate: the same invitation never enrols twice
   run classspace node --experimental-strip-types --no-warnings "$ROOT/tests/classspace.js"   # C4-SPACE gate: a learner sees only their classes; an attached Roadmap reaches them
   run share_contract node --experimental-strip-types --no-warnings "$ROOT/tests/share_contract.js"   # E1-SHARE gate: 20 events, only the allowed ones leave; teacher and learner see the same
@@ -108,9 +115,18 @@ suites() {
   run tutor_ledger node --experimental-strip-types --no-warnings "$ROOT/tests/tutor_ledger.js"   # T1-TUT gate of PR 15 part 2: a booking charged once, packages cover lessons, refunds never pass their payment
   run tutor_report node --experimental-strip-types --no-warnings "$ROOT/tests/tutor_report.js"   # T1-TUT gate of PR 15 part 3: a report is sent as previewed, once; reminders a day ahead, once
   run gradebook_calc node --experimental-strip-types --no-warnings "$ROOT/tests/gradebook_calc.js"   # G1-BOOK gate of PR 16: the final grade worked out again from the entries; corrections and locked periods only with a reason
+  run dashboards node --experimental-strip-types --no-warnings "$ROOT/tests/dashboards.js"   # G1-DASH gate of PR 18: every number of a dashboard worked out again from the records its tile names; no number under 5 learners
   run pending_board node --experimental-strip-types --no-warnings "$ROOT/tests/pending_board.js"   # A1-BOARD gate of PR 16: what waits to be graded, late or missing per role, on the board at the next read
   run class_insight node --experimental-strip-types --no-warnings "$ROOT/tests/class_insight.js"   # LX-CLASS gate of PR 17a: the class picture from shared answers; a cell under 5 learners is never shown; reteaching lessons for the class's learners
+  run inst_shell node "$ROOT/tests/inst_shell.js" "$T"   # UI-2 foundation (ADR 054): the institutions area behind its flag — off leaves no trace; on: the tab, tenant switch remembered, 320 px, axe, five languages, over noema-api in memory
+  run inst_tutor node "$ROOT/tests/inst_tutor.js" "$T"   # UI-2 tutor screens (ADR 042–044, 054): clients, a client's page, the ledger, reports, weekly hours, the calendar and the learner's side at 320 px, axe, each main action once, five languages, over noema-api in memory
+  run inst_class node "$ROOT/tests/inst_class.js" "$T"   # UI-2 class area (ADR 018, 047, 054): classes, stream, invitations, joining, the learner's share consent, the class picture — 320 px, axe, five languages, over noema-api in memory
+  run inst_assign node "$ROOT/tests/inst_assign.js" "$T"   # UI-2 area "assign" (ADR 035–041, 054): the teacher's list, assignment, hand-ins and grading, the learner's hand-in and its offline outbox, at 320 px, axe, five languages
+  run inst_grades node "$ROOT/tests/inst_grades.js" "$T"   # UI-2 grades area (ADR 045, 046, 048, 051): dashboards per role with tiles that open their source, the gradebook as cards at 320 px, record and correct a grade, setup, a locked period, outcomes, the board, content quality; axe, five languages
+  run inst_admin node "$ROOT/tests/inst_admin.js" "$T"   # UI-2 admin area: setup, settings, people, consent & DPA, data, audit log, oversight, my data — 320 px, axe, main actions, five languages, over noema-api in memory
+  run inst_notify node "$ROOT/tests/inst_notify.js" "$T"   # UI-2 notify (ADR 033, 034, 054): the inbox with the nav's unread badge, the settings (quiet hours saved), webhooks for managers (secret once, stop), 320 px, axe, five languages
   run distractor_stats node --experimental-strip-types --no-warnings "$ROOT/tests/distractor_stats.js"   # LX-QUAL gate of PR 17b: a wrong option the strongest choose is flagged and the evidence worked out again without it
+  run pedagogy_import node --experimental-strip-types --no-warnings "$ROOT/tests/pedagogy_import.js"   # PD1-CAT gate: the pedagogy catalogue through the ACL; the same release imported twice is idempotent; corrections change nothing until approved
   run ai_draft node --experimental-strip-types --no-warnings "$ROOT/tests/ai_draft.js"   # A1-ASG: Claude's draft reaches learners only once a person publishes it; grades enter the log only by contract
   # foreign languages (docs/LANGUAGES.md §11): content validator, reference checker, runtime, the course, the UI
   run lang_rules python3 "$ROOT/tests/lang_rules.py"
@@ -174,12 +190,7 @@ echo "if (typeof localStorage !== 'undefined' && localStorage.getItem('noema-tes
 echo "Object.assign(window.NOEMA_CONFIG, { pwa: false });" >> "$T/config.js"
 # interactive activities: a pack with the reference activity, built and unpacked with the skill (tests/activities_app.js imports it)
 (cd "$T" && NOEMA_REBUILD_SKILL=1 NOEMA_ACT_PACK="$T/act-pack.json" python3 tests/activities_pack.py)
-# h5p@1 in the one-file bundle: that subject (with its H5P item) as the library's demo-physics, its .h5p inline (<= 2 MB) and over a tiny limit (the fallback)
-mv "$T/library/subjects/demo-physics" "$T/demo-physics.lib" && cp -r "$T/act-pack.json.subject" "$T/library/subjects/demo-physics"
-(cd "$T" && python3 tools/build.py bundle --subjects demo-physics >/dev/null && mv dist/noema-lite.html act-bundle-inline.html \
-  && NOEMA_H5P_INLINE_MAX=1000 python3 tools/build.py bundle --subjects demo-physics >/dev/null && mv dist/noema-lite.html act-bundle-big.html)
-rm -rf "$T/library/subjects/demo-physics" && mv "$T/demo-physics.lib" "$T/library/subjects/demo-physics"
-(cd "$T" && python3 tools/build.py site bundle >/dev/null)
+(cd "$T" && python3 tools/build.py site >/dev/null)
 
 # every suite runs, even after one fails; the failed ones are listed at the end (and the script fails)
 set +e; FAILED=(); RAN=0; TIMES="$(mktemp)"; MODE=run

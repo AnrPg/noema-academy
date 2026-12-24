@@ -1,0 +1,123 @@
+/**
+ * The Tool port (docs/adr/057-tool-tasks.md, docs/TOOL_TASKS.md): how Noema sees inside the real software a learner works in
+ * (AWS, later Blender, Excel, Databricks…). Every tool's adapter answers the same six calls, like every device fits the
+ * same socket: describe, prepare, observe, check, highlight (where the tool allows it) and reset. An adapter is
+ * deterministic code: no AI, no learner code. Its formats stop at its anti-corruption layer: what it hands back is the
+ * snapshot of src/contracts/tool-task.ts (plain JSON), never a credential.
+ *
+ * The contract suite every adapter passes: src/ports/contract/tool.contract.ts.
+ */
+import type { AsyncResult, Result } from '../kernel/result.ts';
+import type { Assertion, ToolCheckReport, ToolCredential, ToolDescriptor, ToolEnvironment, ToolSnapshot } from '../contracts/tool-task.ts';
+import type { ToolQuery } from '../contracts/tool-sql.ts';
+
+export type { ToolCredential } from '../contracts/tool-task.ts';
+
+/** where one call reaches the tool */
+export interface ToolSession {
+  readonly environment: ToolEnvironment;
+  /** the tool's region, when it has regions (AWS: "eu-central-1") */
+  readonly region?: string;
+  /** the learner's own credential (environments "real" and "free-account"); none for LocalStack */
+  readonly credential?: ToolCredential;
+  /** the learner's own host, for a tool whose hosts differ per learner (describe().learnerHost: a Databricks workspace, a
+      Foundry stack); the adapter refuses one that is not of the tool's apiHosts (hostProblem) */
+  readonly host?: string;
+  /** where inside the tool to look (describe().scopePattern: the Foundry folder or project of the task's datasets) */
+  readonly scope?: string;
+  /** the task's fixed read-only queries (describe().queries: Databricks SQL), checked by queryProblems before they come here */
+  readonly queries?: readonly ToolQuery[];
+  /** a call that takes longer is stopped */
+  readonly signal?: AbortSignal;
+}
+
+/** what prepare() made, so that reset() removes exactly that and nothing the learner made */
+export interface PrepareReceipt {
+  readonly tool: string;
+  readonly created: readonly { readonly kind: string; readonly id: string }[];
+}
+export interface ResetReport {
+  readonly removed: readonly { readonly kind: string; readonly id: string }[];
+  /** what was already gone */
+  readonly missing: readonly { readonly kind: string; readonly id: string }[];
+  /** what it left because removing it would remove what the learner made too (a bucket they put their own files in) */
+  readonly kept: readonly { readonly kind: string; readonly id: string }[];
+}
+
+/** where the learner should look: a resource of the tool (its kind and id), shown by the tool itself where it can */
+export interface HighlightTarget {
+  readonly kind: string;
+  readonly id: string;
+}
+
+export interface Tool {
+  /** what it is, what it can see and create (its catalogue entry, src/contracts/tool-task.ts TOOL_CATALOG) */
+  describe(): ToolDescriptor;
+  /** make the task's starting state from a declarative spec (the item's "prepare"); doing it twice changes nothing */
+  prepare(spec: Readonly<Record<string, unknown>>, session: ToolSession): AsyncResult<PrepareReceipt>;
+  /** a snapshot of the tool's state, as plain JSON (the keys of describe().observes) */
+  observe(session: ToolSession): AsyncResult<ToolSnapshot>;
+  /** the task's assertions over a snapshot: pure, the same engine everywhere (evaluate of src/contracts/tool-task.ts) */
+  check(
+    assertions: readonly Assertion[],
+    snapshot: ToolSnapshot,
+    opts?: { readonly hintsUsed?: number; readonly pass?: number },
+  ): Result<ToolCheckReport>;
+  /** show the learner where to look, inside the tool (only tools that can: channel A plugins, the browser extension) */
+  highlight?(target: HighlightTarget, session: ToolSession): AsyncResult<boolean>;
+  /** remove what prepare() made (as its receipt lists it); twice changes nothing; what the learner made stays */
+  reset(receipt: PrepareReceipt, session: ToolSession): AsyncResult<ResetReport>;
+}
+
+/** the tools a deployment has, by id (src/composition/tools.ts) */
+export interface ToolRegistry {
+  get(id: string): Tool | null;
+  ids(): readonly string[];
+}
+
+/** a check as the activity asks for it: the composition decides where it runs (the device, or our API for a real account) */
+export interface ToolCheckRequest {
+  readonly activityId: string;
+  readonly tool: string;
+  readonly environment: ToolEnvironment;
+  readonly region?: string;
+  readonly host?: string;
+  readonly scope?: string;
+  readonly queries?: readonly ToolQuery[];
+  /** the published pack the task comes from (its publisher and subject): the server reads the checks from it where it can */
+  readonly publisher?: string;
+  readonly subject?: string;
+  readonly assertions: readonly Assertion[];
+  readonly hintsUsed: number;
+  readonly pass?: number;
+}
+
+/** a tool task as its published pack holds it: what the server grades with instead of what the device sends */
+export interface PublishedToolTask {
+  readonly tool: string;
+  readonly assertions: readonly Assertion[];
+  readonly pass?: number;
+  readonly queries?: readonly ToolQuery[];
+  /** the sha256 of the pack file it was read from (the provenance of the check) */
+  readonly packSha256: string;
+}
+
+/** where the server finds a published tool task (docs/adr/057 "Assertions from the published pack"): the public pack of a
+    publisher's subject. null: no such pack or no such activity in it (an unpublished or local pack) */
+export interface ToolTaskSource {
+  find(ref: { readonly publisher: string; readonly subject: string; readonly activityId: string }): AsyncResult<PublishedToolTask | null>;
+}
+
+/** what the tool-task@1 runtime gets from the app (RuntimeHost.tools) */
+export interface ToolGateway {
+  /** can this tool be reached in this environment here (an adapter on the device, or our API with a saved credential)? */
+  available(tool: string, environment: ToolEnvironment): boolean;
+  prepare(
+    activityId: string,
+    tool: string,
+    environment: ToolEnvironment,
+    spec: Readonly<Record<string, unknown>>,
+  ): AsyncResult<PrepareReceipt>;
+  check(req: ToolCheckRequest): AsyncResult<ToolCheckReport>;
+  reset(tool: string, environment: ToolEnvironment, receipt: PrepareReceipt): AsyncResult<ResetReport>;
+}

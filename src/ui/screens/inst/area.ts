@@ -1,0 +1,679 @@
+/**
+ * <noema-inst-area> — the frame of the institutions area (docs/adr/054): #/inst/… in the shell's <main>. It reads the
+ * person's tenants (iam.list_my_memberships), picks one (the last this account chose on this device, else the server's
+ * active one, else the first), shows the tenant switcher and the nav entries the person's roles see (the registry), and
+ * mounts the screen of the address with its InstContext. Switching tenant remembers it, tells the server
+ * (iam.switch_membership) and hands every screen a new context, so their data loads again.
+ *
+ * The nav is one entry per area (its first entry the person sees, or the area's name when it has several), with the
+ * area's own entries as a second row inside it; under 600 px the first row folds into a menu button. A screen's element
+ * is made anew for each address and tenant (nothing of the last address's state survives), and comes with its area's
+ * lazy piece (build/inst-<area>.js) the first time a screen of that area opens. After a move between screens the page's
+ * title names the screen and the focus moves to its heading.
+ *
+ * States of its own: signed out, no server set, loading, error (Try again), no membership (with the invitation's code
+ * field: the way in), an address that is no screen, one for other roles, or one for another of the person's tenants.
+ */
+import { css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import type { NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
+import { ROLES, type Role } from '../../../contracts/tenancy.ts';
+import { icon, type IconName } from '../../kit/icons.ts';
+import { adoptInstCss, errorText, instEmpty, instError, instLoading, instPeople, INST_CSS, InstScreen } from './kit.ts';
+import {
+  INST_BADGES_EVENT,
+  NO_TENANT,
+  opens,
+  sees,
+  type InstArea,
+  type InstContext,
+  type InstElements,
+  type InstPeople,
+  type InstRegistry,
+  type InstScreenDef,
+  type InstTenant,
+} from './registry.ts';
+
+export interface InstAreaDeps {
+  /** the typed client of noema-api; null: this site has no server set (config apiUrl) */
+  readonly ops: NoemaOpsClient | null;
+  /** the signed-in person (the session's user id); null: signed out */
+  readonly person: string | null;
+  readonly registry: InstRegistry;
+  /** the tenant this account chose last on this device, and keeping a new choice */
+  recall(): string | null;
+  remember(tenantId: string): void;
+  go(hash: string): void;
+  /** the app's own toast (the area shows its messages itself; kept for callers outside the area) */
+  toast(text: string): void;
+  /** opens the sign-in (the account picker) */
+  signIn?(): void;
+  /** the elements of an area's screens (its lazy piece); absent: they are defined already (tests) */
+  loadArea?(area: InstArea): Promise<InstElements>;
+}
+
+type Load =
+  | { readonly kind: 'idle' | 'loading' }
+  | { readonly kind: 'error'; readonly error: unknown }
+  | { readonly kind: 'ready'; readonly tenants: readonly InstTenant[] };
+
+type Mounted = HTMLElement & { ctx?: InstContext | null; entries?: unknown; badges?: unknown; updateComplete?: Promise<unknown> };
+
+const isRole = (r: unknown): r is Role => (ROLES as readonly unknown[]).includes(r);
+
+/** the line icon of each area's nav entry */
+const AREA_ICON: Readonly<Record<InstArea, IconName>> = {
+  home: 'map',
+  tutor: 'user',
+  class: 'school',
+  assign: 'doc',
+  grades: 'progress',
+  admin: 'settings',
+  notify: 'bell',
+};
+
+/** a group of the nav: an area and its entries the person sees */
+interface NavGroup {
+  readonly area: InstArea;
+  readonly items: readonly InstScreenDef[];
+}
+
+/** the nav entries grouped by area, in the order of each area's first entry */
+export function navGroups(entries: readonly InstScreenDef[]): readonly NavGroup[] {
+  const by = new Map<InstArea, InstScreenDef[]>();
+  for (const e of entries) {
+    const list = by.get(e.area);
+    if (list) list.push(e);
+    else by.set(e.area, [e]);
+  }
+  return [...by].map(([area, items]) => ({ area, items }));
+}
+
+/** the nav entry a screen belongs to: itself, else the nearest of its parents that is an entry */
+export function navOf(reg: InstRegistry, entries: readonly InstScreenDef[], here: InstScreenDef | undefined): InstScreenDef | null {
+  const seen = new Set<string>();
+  for (let s = here; s && !seen.has(s.id); s = s.parent ? reg.get(s.parent) : undefined) {
+    seen.add(s.id);
+    if (entries.includes(s)) return s;
+  }
+  return null;
+}
+
+const AREA_CSS = css`
+  .ia-area {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+  }
+  .ia-area .ia-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    min-width: 0;
+    padding-block-end: 10px;
+    border-block-end: 1px solid var(--line, #ebe7dd);
+  }
+  .ia-area .ia-tenant {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .ia-area .ia-tenant select {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 4px 8px;
+    border: 1px solid var(--line, #ebe7dd);
+    border-radius: 10px;
+    background: var(--paper, #ffffff);
+    color: var(--ink, #1f2330);
+    font: inherit;
+  }
+  .ia-area nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ia-area nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    color: var(--ink2, #5b6172);
+    text-decoration: none;
+  }
+  .ia-area nav.ia-sub a {
+    min-height: 32px;
+    padding: 2px 10px;
+    font-size: 0.9rem;
+  }
+  .ia-area nav a[aria-current='page'],
+  .ia-area nav a.ia-here {
+    background: var(--acc-soft, #efebff);
+    color: var(--acc-text, #4b2fc4);
+  }
+  .ia-area nav a:focus-visible,
+  .ia-area .ia-menu:focus-visible,
+  .ia-area .ia-skip:focus-visible {
+    outline: 2px solid var(--acc-text, #4b2fc4);
+    outline-offset: 2px;
+  }
+  .ia-area nav .ia-badge {
+    min-width: 1.5em;
+    padding: 0 7px;
+    text-align: center;
+    font-size: 0.75rem;
+  }
+  .ia-area .ia-vh,
+  .ia-area .ia-skip:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .ia-area .ia-menu {
+    display: none;
+  }
+  .ia-area nav svg.i,
+  .ia-area .ia-menu svg.i {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--sw, 1.8);
+    stroke-linecap: var(--cap, round);
+    stroke-linejoin: round;
+  }
+  .ia-area .ia-flash {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--acc-soft, #efebff);
+    color: var(--ink, #1f2330);
+  }
+  .ia-area .ia-flash:empty {
+    display: none;
+  }
+  @media (max-width: 599px) {
+    .ia-area .ia-menu {
+      display: inline-flex;
+    }
+    .ia-area nav.ia-top {
+      flex-basis: 100%;
+    }
+    .ia-area nav.ia-top:not(.ia-open) ul {
+      display: none;
+    }
+    .ia-area nav.ia-top ul {
+      flex-direction: column;
+    }
+  }
+`;
+
+/** how long the area's message stays (ms) */
+const FLASH_MS = 6000;
+
+export class NoemaInstArea extends InstScreen {
+  static override properties = { ...InstScreen.properties, deps: { attribute: false }, hash: { type: String } };
+  declare deps: InstAreaDeps | null;
+  declare hash: string;
+  #load: Load = { kind: 'idle' };
+  #loadedFor: InstAreaDeps | null = null;
+  #tenant: string | null = null;
+  #screen: { readonly key: string; readonly def: InstScreenDef; readonly el: Mounted } | null = null;
+  #ctxKey = '';
+  /** the nav badges' numbers (screen id → n), read for #badgeKey; #badgeAsk: what the next update reads them for */
+  #badges = new Map<string, number>();
+  #badgeKey = '';
+  #badgeRun = 0;
+  #badgeAsk: { readonly ctx: InstContext; readonly entries: readonly InstScreenDef[] } | null = null;
+  /** the names of each tenant's people, per person and tenant */
+  #people = new Map<string, InstPeople>();
+  /** the areas whose elements are loading or failed to load */
+  #areas = new Map<InstArea, { readonly kind: 'loading' } | { readonly kind: 'error'; readonly error: unknown }>();
+  /** the area's one message (a new one replaces the last) */
+  #flash = '';
+  #flashTimer: ReturnType<typeof setTimeout> | null = null;
+  #menuOpen = false;
+  /** the address last drawn: a new one moves the focus to the screen's heading */
+  #shown = '';
+  #baseTitle = '';
+  #onBadges = (): void => {
+    this.#badgeKey = '';
+    this.requestUpdate();
+  };
+
+  constructor() {
+    super();
+    this.deps = null;
+    this.hash = '#/inst';
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    adoptInstCss(this.ownerDocument, 'inst-area', INST_CSS, AREA_CSS);
+    this.addEventListener(INST_BADGES_EVENT, this.#onBadges);
+    this.#baseTitle ||= this.ownerDocument.title;
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.removeEventListener(INST_BADGES_EVENT, this.#onBadges);
+    if (this.#baseTitle) this.ownerDocument.title = this.#baseTitle;
+    this.#shown = '';
+  }
+
+  protected override updated(): void {
+    this.#readBadges();
+    this.#afterMove();
+  }
+
+  #readBadges(): void {
+    const ask = this.#badgeAsk;
+    if (!ask) return;
+    this.#badgeAsk = null;
+    const run = ++this.#badgeRun;
+    void Promise.all(
+      ask.entries.map(async e => {
+        const b = e.nav?.badge;
+        if (!b) return null;
+        try {
+          return [e.id, await b.count(ask.ctx)] as const;
+        } catch {
+          return null; // a badge is a hint: its screen shows the error
+        }
+      }),
+    ).then(all => {
+      if (run !== this.#badgeRun) return;
+      this.#badges = new Map(all.filter(x => x !== null));
+      this.requestUpdate();
+    });
+  }
+
+  /** after a move to another screen: the page's title names it, and the focus goes to its heading */
+  #afterMove(): void {
+    const s = this.#screen;
+    const at = s ? s.key : '';
+    if (!s || at === this.#shown) return;
+    const first = this.#shown === '';
+    this.#shown = at;
+    const tenant = this.tenant;
+    const parts = [this.t(s.def.title), tenant?.name, this.#baseTitle].filter((x): x is string => !!x);
+    this.ownerDocument.title = parts.join(' · ');
+    if (first) return; // the page's first screen: the shell has just placed the focus
+    void (s.el.updateComplete ?? Promise.resolve()).then(() => {
+      if (this.#screen !== s) return;
+      this.#focusHeading();
+    });
+  }
+
+  #focusHeading(): void {
+    const h = this.querySelector<HTMLElement>('.ia-outlet h1');
+    if (!h) return;
+    if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
+    h.focus();
+  }
+
+  /** the tenant now shown (tests and the shell read it) */
+  get tenant(): InstTenant | null {
+    return this.#load.kind === 'ready' ? (this.#load.tenants.find(t => t.id === this.#tenant) ?? null) : null;
+  }
+
+  /** the area's message now shown (tests read it) */
+  get flash(): string {
+    return this.#flash;
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    const d = this.deps;
+    if (changed.has('deps') && d && d !== this.#loadedFor) {
+      this.#loadedFor = d;
+      this.#people.clear();
+      this.#badges = new Map();
+      this.#badgeKey = '';
+      this.#screen = null;
+      void this.reload();
+    }
+    if (changed.has('hash')) this.#menuOpen = false;
+  }
+
+  /** reads the memberships again; `want`: the tenant to choose (one the person just joined) */
+  async reload(want?: string): Promise<void> {
+    const d = this.deps;
+    if (!d?.ops || !d.person) return;
+    this.#load = { kind: 'loading' };
+    this.requestUpdate();
+    try {
+      const out = await d.ops.iamListMyMemberships({});
+      if (this.deps !== d) return;
+      const tenants: InstTenant[] = out.memberships
+        .filter(m => m.status === 'active')
+        .map(m => ({ id: m.tenantId, name: m.tenantName ?? '', kind: m.tenantKind ?? null, roles: m.roles.filter(isRole) }));
+      const pick = want ?? d.recall();
+      this.#tenant = tenants.find(t => t.id === pick)?.id ?? tenants.find(t => t.id === out.active)?.id ?? tenants[0]?.id ?? null;
+      if (want && this.#tenant === want) d.remember(want);
+      this.#load = { kind: 'ready', tenants };
+    } catch (error) {
+      if (this.deps !== d) return;
+      this.#load = { kind: 'error', error };
+    }
+    this.requestUpdate();
+  }
+
+  /**
+   * chooses another tenant: told to the server (iam.switch_membership) first, then remembered on this device; every
+   * screen gets a new context. When the server refuses, the tenant stays and the area says why.
+   */
+  async switchTo(tenantId: string): Promise<void> {
+    const d = this.deps;
+    if (!d || this.#load.kind !== 'ready' || !this.#load.tenants.some(t => t.id === tenantId) || tenantId === this.#tenant) return;
+    try {
+      await d.ops?.iamSwitchMembership({ tenantId });
+    } catch (e) {
+      this.say(errorText(this.i18n, e));
+      this.requestUpdate(); // the switcher shows the tenant still chosen
+      return;
+    }
+    this.#tenant = tenantId;
+    this.#badges = new Map();
+    this.#badgeKey = '';
+    d.remember(tenantId);
+    this.requestUpdate();
+  }
+
+  /** the area's message: shown above the screen, announced, replacing the last one */
+  say(text: string): void {
+    this.#flash = text;
+    if (this.#flashTimer) clearTimeout(this.#flashTimer);
+    this.#flashTimer = setTimeout(() => {
+      this.#flash = '';
+      this.#flashTimer = null;
+      this.requestUpdate();
+    }, FLASH_MS);
+    this.requestUpdate();
+  }
+
+  #peopleOf(ops: NoemaOpsClient, person: string, tenantId: string): InstPeople {
+    const k = person + '|' + tenantId;
+    let p = this.#people.get(k);
+    if (!p) this.#people.set(k, (p = instPeople(ops, tenantId)));
+    return p;
+  }
+
+  /** the element of an area's screen is defined (or its piece is loading, or failed) */
+  #ready(def: InstScreenDef): true | TemplateResult {
+    const reg = this.ownerDocument.defaultView?.customElements ?? customElements;
+    if (reg.get(def.tag)) return true;
+    if (def.element) {
+      reg.define(def.tag, def.element);
+      return true;
+    }
+    const deps = this.deps;
+    if (!deps?.loadArea) return true; // a test's elements are defined by the test
+    const st = this.#areas.get(def.area);
+    if (st?.kind === 'error')
+      return instError(this.i18n, st.error, () => {
+        this.#areas.delete(def.area);
+        this.requestUpdate();
+      });
+    if (!st) {
+      this.#areas.set(def.area, { kind: 'loading' });
+      deps.loadArea(def.area).then(
+        els => {
+          for (const [tag, el] of Object.entries(els)) if (!reg.get(tag)) reg.define(tag, el);
+          this.#areas.delete(def.area);
+          this.requestUpdate();
+        },
+        (error: unknown) => {
+          this.#areas.set(def.area, { kind: 'error', error });
+          this.requestUpdate();
+        },
+      );
+    }
+    return instLoading((k, p) => this.t(k, p));
+  }
+
+  #mount(def: InstScreenDef, ctx: InstContext, entries: readonly InstScreenDef[]): HTMLElement | TemplateResult {
+    const ready = this.#ready(def);
+    if (ready !== true) return ready;
+    // a new element for every screen, address and tenant: no state of the last one survives (S3-04, S3-20)
+    const key = JSON.stringify([def.id, ctx.params, ctx.tenant.id, ctx.person]);
+    if (this.#screen?.key !== key) {
+      this.#screen = { key, def, el: this.ownerDocument.createElement(def.tag) };
+      this.#ctxKey = '';
+    }
+    const el = this.#screen.el;
+    const ctxKey = JSON.stringify(ctx.query);
+    if (ctxKey !== this.#ctxKey) {
+      this.#ctxKey = ctxKey;
+      el.ctx = ctx;
+    }
+    if (def.area === 'home') {
+      el.entries = entries;
+      el.badges = this.#badges;
+    }
+    return el;
+  }
+
+  #context(d: InstAreaDeps, ops: NoemaOpsClient, person: string, tenant: InstTenant, tenants: readonly InstTenant[]): InstContext {
+    const reg = d.registry;
+    const m = reg.match(this.hash);
+    return {
+      ops,
+      tenant,
+      person,
+      params: m?.params ?? {},
+      query: m?.query ?? {},
+      can: (...roles) => roles.some(r => tenant.roles.includes(r)),
+      href: (id, params, query) => reg.href(id, params, query),
+      go: h => {
+        d.go(h);
+      },
+      toast: text => {
+        this.say(text);
+      },
+      people: this.#peopleOf(ops, person, tenant.id),
+      tenants,
+      switchTo: id => {
+        void this.switchTo(id);
+      },
+      refresh: id => this.reload(id),
+    };
+  }
+
+  /** no membership yet: the invitation's code field (the way in) */
+  #none(d: InstAreaDeps): TemplateResult {
+    const join = d.registry.get('class.join');
+    const open = (e: Event): void => {
+      e.preventDefault();
+      const input = (e.target as HTMLFormElement).elements.namedItem('code');
+      const code = input instanceof HTMLInputElement ? input.value.replace(/[\s-]+/g, '').toUpperCase() : '';
+      if (code && join) d.go(d.registry.href(join.id, { code }));
+    };
+    return html`${instEmpty(this.t('inst.state.none'))}
+    ${
+      join
+        ? html`<form class="ia-card ia-join" @submit=${open}>
+            <label class="ia-field"
+              >${this.t('inst.state.code')}<input name="code" autocomplete="off" spellcheck="false" maxlength="16" required
+            /></label>
+            <div class="ia-actions">
+              <button type="submit" class="ia-btn">${icon('forward')}<span>${this.t('inst.state.open')}</span></button>
+            </div>
+          </form>`
+        : nothing
+    }`;
+  }
+
+  /** an address the person cannot open here: which case, and the way out */
+  #closed(d: InstAreaDeps, tenant: InstTenant, tenants: readonly InstTenant[], here: InstScreenDef | undefined): TemplateResult {
+    const home = {
+      label: this.t('inst.state.home'),
+      run: () => {
+        d.go('#/inst');
+      },
+    };
+    if (!here) return instEmpty(this.t('inst.state.notFound'), home);
+    const other = tenants.find(t => t.id !== tenant.id && opens(here, t));
+    if (other)
+      return instEmpty(this.t('inst.state.otherTenant', { name: other.name }), {
+        label: this.t('inst.state.switch', { name: other.name }),
+        run: () => void this.switchTo(other.id),
+      });
+    if (!sees(here, tenant.roles)) {
+      const roles = here.roles.map(r => this.t('inst.role.' + r)).join(', ');
+      return instEmpty(this.t('inst.state.forRoles', { roles }), home);
+    }
+    return instEmpty(this.t('inst.state.notHere', { kind: tenant.kind ? this.t('inst.kind.' + tenant.kind) : '' }), home);
+  }
+
+  override render(): TemplateResult {
+    const d = this.deps;
+    const flash = html`<p class="ia-flash" role="status" aria-live="polite">${this.#flash}</p>`;
+    const page = (body: unknown): TemplateResult => html`<section class="ia-page ia-area">${body}</section>`;
+    if (!d) return html``;
+    if (!d.ops) return page(instEmpty(this.t('inst.state.noApi')));
+    if (!d.person)
+      return page(
+        instEmpty(this.t('inst.state.signedOut'), d.signIn ? { label: this.t('inst.state.signIn'), run: () => d.signIn?.() } : undefined),
+      );
+    const L = this.#load;
+    if (L.kind === 'error')
+      return page(
+        instError(this.i18n, L.error, () => {
+          void this.reload();
+        }),
+      );
+    if (L.kind !== 'ready') return page(instLoading((k, p) => this.t(k, p)));
+    const ops = d.ops,
+      person = d.person,
+      reg = d.registry;
+    const m = reg.match(this.hash);
+    const here = m?.screen;
+    const tenant = L.tenants.find(t => t.id === this.#tenant);
+    if (!tenant) {
+      // no membership: only an `open` screen (the invitation's page), else the way in
+      if (here?.open) {
+        const ctx = this.#context(d, ops, person, NO_TENANT, L.tenants);
+        return page(
+          html`${flash}
+            <div class="ia-outlet">${this.#mount(here, ctx, [])}</div>`,
+        );
+      }
+      this.#screen = null;
+      return page(html`${flash}${this.#none(d)}`);
+    }
+    const entries = reg.nav(tenant.roles, tenant.kind);
+    const ctx = this.#context(d, ops, person, tenant, L.tenants);
+    const switcher =
+      L.tenants.length > 1
+        ? html`<label class="ia-tenant"
+            ><span class="ia-muted">${this.t('inst.tenant.label')}</span
+            ><select
+              class="ia-tenant-pick"
+              .value=${tenant.id}
+              @change=${(e: Event) => {
+                const sel = e.target as HTMLSelectElement;
+                void this.switchTo(sel.value).then(() => {
+                  sel.value = this.#tenant ?? sel.value;
+                });
+              }}
+            >
+              ${L.tenants.map(t => html`<option value=${t.id} ?selected=${t.id === tenant.id}>${t.name}</option>`)}
+            </select></label
+          >`
+        : html`<span class="ia-tenant"><b>${tenant.name}</b></span>`;
+    const badgeKey = tenant.id + '|' + person;
+    if (badgeKey !== this.#badgeKey && entries.some(e => e.nav?.badge)) {
+      this.#badgeKey = badgeKey;
+      this.#badgeAsk = { ctx, entries };
+    }
+    const count = (items: readonly InstScreenDef[]): number => items.reduce((n, e) => n + (this.#badges.get(e.id) ?? 0), 0);
+    const badge = (items: readonly InstScreenDef[]): TemplateResult | typeof nothing => {
+      const n = count(items);
+      const b = items.find(e => e.nav?.badge)?.nav?.badge;
+      return b && n > 0
+        ? html`<span class="ia-pill ia-badge" aria-hidden="true">${this.i18n.format.number(n)}</span
+            ><span class="ia-vh">${this.t(b.label, { n })}</span>`
+        : nothing;
+    };
+    const open = here && opens(here, tenant) ? here : undefined;
+    const at = navOf(reg, entries, open);
+    const groups = navGroups(entries);
+    const group = at ? groups.find(g => g.area === at.area) : undefined;
+    const label = (g: NavGroup): string => {
+      const only = g.items.length === 1 ? g.items[0] : undefined;
+      return this.t(only ? (only.nav?.label ?? only.title) : 'inst.area.' + g.area);
+    };
+    const top = html`<nav class=${this.#menuOpen ? 'ia-top ia-open' : 'ia-top'} aria-label=${this.t('inst.nav.label')} id="ia-top">
+      <ul>
+        ${groups.map(g => {
+          const first = g.items[0];
+          if (!first) return nothing;
+          const cur = g === group;
+          return html`<li>
+            <a
+              href=${reg.href(first.id)}
+              class=${cur && at !== first ? 'ia-here' : ''}
+              aria-current=${cur && at === first ? 'page' : nothing}
+              data-screen=${first.id}
+              data-area=${g.area}
+              ><span aria-hidden="true">${icon(AREA_ICON[g.area])}</span><span>${label(g)}</span>${badge(g.items)}</a
+            >
+          </li>`;
+        })}
+      </ul>
+    </nav>`;
+    const menu = html`<button
+      type="button"
+      class="ia-btn ia-menu"
+      aria-expanded=${this.#menuOpen ? 'true' : 'false'}
+      aria-controls="ia-top"
+      @click=${() => {
+        this.#menuOpen = !this.#menuOpen;
+        this.requestUpdate();
+      }}
+    >
+      ${icon('list')}<span>${group ? label(group) : this.t('inst.nav.menu')}</span>
+    </button>`;
+    const sub =
+      group && group.items.length > 1
+        ? html`<nav class="ia-sub" aria-label=${label(group)}>
+            <ul>
+              ${group.items.map(
+                e =>
+                  html`<li>
+                    <a href=${reg.href(e.id)} aria-current=${e === at ? 'page' : nothing} data-screen=${e.id}
+                      ><span>${this.t(e.nav?.label ?? e.title)}</span>${badge([e])}</a
+                    >
+                  </li>`,
+              )}
+            </ul>
+          </nav>`
+        : nothing;
+    const body = open ? this.#mount(open, ctx, entries) : ((this.#screen = null), this.#closed(d, tenant, L.tenants, here));
+    const skip = html`<button
+      type="button"
+      class="ia-btn ia-skip"
+      @click=${() => {
+        this.#focusHeading();
+      }}
+    >
+      ${this.t('inst.nav.skip')}
+    </button>`;
+    return page(
+      html`${skip}
+        <div class="ia-bar">${switcher}${menu}${top}</div>
+        ${sub}${flash}
+        <div class="ia-outlet">${body}</div>`,
+    );
+  }
+}

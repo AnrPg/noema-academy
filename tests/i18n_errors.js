@@ -73,6 +73,16 @@ function contract(w, e, what, enParams) {
   reply = () => J(404, { code: 'PGRST205', message: 'Could not find the table public.noema_kv in the schema cache' }); e = await catch_(C.kvDelete('x')); contract(w, e, 'an older database');
   reply = () => J(500, { message: 'boom' }); e = await catch_(C.kvDelete('x')); contract(w, e, 'a server failure');
   reply = () => new TypeError('Failed to fetch'); e = await catch_(C.kvDelete('x')); contract(w, e, 'offline');
+  // S3-17 (phase-2 review): calls that find the token near its end share ONE refresh (the refresh token is used once)
+  {
+    const sk = 'noema1:cloud:session', old = JSON.parse(w.NoemaCore.storage.kv.get(sk));
+    w.NoemaCore.storage.kv.set(sk, JSON.stringify({ ...old, expires_at: Math.floor(Date.now() / 1000) - 5 }));
+    const before = w.sent.filter(x => /grant_type=refresh_token/.test(x.url)).length;
+    reply = (url) => /token/.test(url) ? J(200, { access_token: 'at3', refresh_token: 'rt3', expires_in: 3600, user: { id: 'u1', email: 'ana@example.com', user_metadata: { name: 'Ana', locale: 'el' } } }) : J(200, []);
+    const tokens = await Promise.all([C.token(), C.token(), C.token()]);
+    const refreshes = w.sent.filter(x => /grant_type=refresh_token/.test(x.url)).length - before;
+    ok(refreshes === 1 && tokens.every(t => t === 'at3'), `three calls at once, the token near its end: one refresh (${refreshes}), the same new token`);
+  }
   e = await catch_(C.shareWith('not-an-address', { subject: { id: 's' } }, {})); contract(w, e, 'share: invalid address');
   e = await catch_(C.shareWith('Ana@Example.com', { subject: { id: 's' } }, {})); contract(w, e, 'share: own address');
 

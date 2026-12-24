@@ -117,7 +117,7 @@ ENDONYMS.delete('english');   // “English” only in a language picker (below)
 const PARAM_ALLOW = [/\{"error"/, /^\(?\d{3}\)?:/, /failed to fetch|fetch failed|networkerror|load failed/i];
 /** Places whose words are kept on purpose (input for a parser, …) — each with its reason. */
 const WHERE_ALLOW = [
-  [/\bcm-(ex|tree)\b|cm-rules > tbody > tr > td|td > code/, 'the Roadmap import guide: its syntax column and examples are input for the parser (curimport.js), kept as it reads them'],
+  [/\bcm-(ex|tree)\b|cm-rules > tbody > tr > td|td > code/, 'the Roadmap import guide: its syntax column and examples are input for the parser (src/features/roadmaps/domain/import.ts), kept as it reads them'],
   [/results > button\.result > small/, 'a search result’s snippet: a cut of the subject’s own text (content)'],
   [/svg > (g > )*text$/, 'the characters’ drawings (engine/art.js): a formula, “$ git push / ✓ tests pass” on a terminal — part of the picture, like code'],
 ];

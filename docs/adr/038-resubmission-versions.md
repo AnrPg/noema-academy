@@ -37,3 +37,7 @@ learner must not be marked late against a due time that has passed through no fa
 - Group work and peer review (PR 14, third part) hand in and are asked again the same way.
 - The gradebook (PR 16) reads the grade that counts, of the newest version graded.
 - The screens come in UI-2 (PR 19).
+- Since UI-2 the teacher asks again from the grading screen, and both the teacher and the learner see the earlier
+  versions with the reason.
+- Phase 2 review, round 1 (S2-21): an extension granted to a learner counts for an asked-again version too: its due
+  time is the later of its own and the extension's (none stays none: never late), in the API and on the board.

@@ -1,0 +1,225 @@
+{
+  "$comment": "HAND-BUILT from the example responses of the Palantir Foundry platform API reference, v2 (palantir.com/docs/foundry/api, read December 2026), NOT recorded from a live stack: the documented fields and shapes, with names fitted to a sample task (src/adapters/tool-http/fixture.test-util.ts). The folder type FOLDER and the 404 SchemaNotFound of a dataset never built are assumptions the docs' examples do not show. Re-check against a Developer Tier stack before the tool leaves opt-in (docs/adr/057).",
+  "sources": [
+    "https://palantir.com/docs/foundry/api/v2/ontologies-v2-resources/ontologies/list-ontologies/",
+    "https://www.palantir.com/docs/foundry/api/ontologies-v2-resources/object-types/list-object-types",
+    "https://palantir.com/docs/foundry/api/v2/filesystem-v2-resources/folders/list-children-of-folder/",
+    "https://www.palantir.com/docs/foundry/api/v2/datasets-v2-resources/branches/list-branches/",
+    "https://palantir.com/docs/foundry/api/v2/datasets-v2-resources/datasets/get-dataset-schema/"
+  ],
+  "host": "learner.euw-3.palantirfoundry.co.uk",
+  "states": {
+    "empty": {
+      "GET /api/v2/ontologies": {
+        "body": {
+          "data": [
+            {
+              "apiName": "default-ontology",
+              "displayName": "Ontology",
+              "description": "The default ontology",
+              "rid": "ri.ontology.main.ontology.c61d9ab5-2919-4127-a0a1-ac64c0ce6367"
+            }
+          ]
+        }
+      },
+      "GET /api/v2/ontologies/default-ontology/objectTypes?pageSize=200": {
+        "body": {
+          "data": []
+        }
+      },
+      "GET /api/v2/filesystem/folders/ri.compass.main.folder.0b6c5b4e-7f39-4a3c-9a35-9e6b2c1d0e8f/children?pageSize=200": {
+        "body": {
+          "data": []
+        }
+      }
+    },
+    "done": {
+      "GET /api/v2/ontologies/default-ontology/objectTypes?pageSize=200": {
+        "body": {
+          "data": [
+            {
+              "apiName": "employee",
+              "description": "A full-time or part-time employee of our firm",
+              "displayName": "Employee",
+              "status": "ACTIVE",
+              "primaryKey": "employeeId",
+              "properties": {
+                "employeeId": {
+                  "dataType": {
+                    "type": "integer"
+                  },
+                  "rid": "ri.ontology.main.property.0001"
+                },
+                "fullName": {
+                  "dataType": {
+                    "type": "string"
+                  },
+                  "rid": "ri.ontology.main.property.0002"
+                },
+                "office": {
+                  "description": "The unique ID of the employee's primary assigned office",
+                  "dataType": {
+                    "type": "string"
+                  },
+                  "rid": "ri.ontology.main.property.0003"
+                },
+                "startDate": {
+                  "description": "The date the employee was hired (most recently, if they were re-hired)",
+                  "dataType": {
+                    "type": "date"
+                  },
+                  "rid": "ri.ontology.main.property.0004"
+                }
+              },
+              "rid": "ri.ontology.main.object-type.401ac022-89eb-4591-8b7e-0a912b9efb44"
+            },
+            {
+              "apiName": "office",
+              "description": "A physical location (not including rented co-working spaces)",
+              "displayName": "Office",
+              "status": "ACTIVE",
+              "primaryKey": "officeId",
+              "properties": {
+                "officeId": {
+                  "dataType": {
+                    "type": "string"
+                  },
+                  "rid": "ri.ontology.main.property.0005"
+                },
+                "address": {
+                  "description": "The office's physical address (not necessarily shipping address)",
+                  "dataType": {
+                    "type": "string"
+                  },
+                  "rid": "ri.ontology.main.property.0006"
+                },
+                "capacity": {
+                  "description": "The maximum seated-at-desk capacity of the office (maximum fire-safe capacity may be higher)",
+                  "dataType": {
+                    "type": "integer"
+                  },
+                  "rid": "ri.ontology.main.property.0007"
+                }
+              },
+              "rid": "ri.ontology.main.object-type.9a0e4409-9b50-499f-a637-a3b8334060d9"
+            }
+          ],
+          "nextPageToken": null
+        }
+      },
+      "GET /api/v2/filesystem/folders/ri.compass.main.folder.0b6c5b4e-7f39-4a3c-9a35-9e6b2c1d0e8f/children?pageSize=200": {
+        "body": {
+          "data": [
+            {
+              "rid": "ri.foundry.main.dataset.c26f11c8-cdb3-4f44-9f5d-9816ea1c82da",
+              "type": "FOUNDRY_DATASET",
+              "displayName": "employees",
+              "path": "/Learner/Onboarding project/employees",
+              "parentFolderRid": "ri.compass.main.folder.0b6c5b4e-7f39-4a3c-9a35-9e6b2c1d0e8f",
+              "projectRid": "ri.compass.main.folder.0b6c5b4e-7f39-4a3c-9a35-9e6b2c1d0e8f",
+              "spaceRid": "ri.compass.main.folder.space",
+              "trashStatus": "NOT_TRASHED",
+              "createdBy": "f05f8da4-b84c-4fca-9c77-8af0b13d11de",
+              "createdTime": "2026-12-20T10:00:00Z",
+              "updatedBy": "f05f8da4-b84c-4fca-9c77-8af0b13d11de",
+              "updatedTime": "2026-12-20T10:00:00Z",
+              "description": ""
+            },
+            {
+              "rid": "ri.compass.main.folder.1c7d6c5f-8a4a-4b4d-8b46-0f7c3d2e1f9a",
+              "type": "FOLDER",
+              "displayName": "clean",
+              "path": "/Learner/Onboarding project/clean",
+              "parentFolderRid": "ri.compass.main.folder.0b6c5b4e-7f39-4a3c-9a35-9e6b2c1d0e8f",
+              "projectRid": "ri.compass.main.folder.0b6c5b4e-7f39-4a3c-9a35-9e6b2c1d0e8f",
+              "trashStatus": "NOT_TRASHED"
+            }
+          ],
+          "nextPageToken": null
+        }
+      },
+      "GET /api/v2/filesystem/folders/ri.compass.main.folder.1c7d6c5f-8a4a-4b4d-8b46-0f7c3d2e1f9a/children?pageSize=200": {
+        "body": {
+          "data": [
+            {
+              "rid": "ri.foundry.main.dataset.3f8e1a2b-4c5d-4e6f-8a9b-0c1d2e3f4a5b",
+              "type": "FOUNDRY_DATASET",
+              "displayName": "offices",
+              "path": "/Learner/Onboarding project/clean/offices",
+              "parentFolderRid": "ri.compass.main.folder.1c7d6c5f-8a4a-4b4d-8b46-0f7c3d2e1f9a",
+              "projectRid": "ri.compass.main.folder.0b6c5b4e-7f39-4a3c-9a35-9e6b2c1d0e8f",
+              "trashStatus": "NOT_TRASHED"
+            }
+          ]
+        }
+      },
+      "GET /api/v2/datasets/ri.foundry.main.dataset.c26f11c8-cdb3-4f44-9f5d-9816ea1c82da/branches?pageSize=100": {
+        "body": {
+          "data": [
+            {
+              "name": "master",
+              "transactionRid": "ri.foundry.main.transaction.0a0207cb-26b7-415b-bc80-66a3aa3933f4"
+            },
+            {
+              "name": "develop",
+              "transactionRid": "ri.foundry.main.transaction.1b1318dc-37c8-426c-cd91-77b4bb4a44f5"
+            }
+          ],
+          "nextPageToken": null
+        }
+      },
+      "GET /api/v2/datasets/ri.foundry.main.dataset.c26f11c8-cdb3-4f44-9f5d-9816ea1c82da/getSchema": {
+        "body": {
+          "branchName": "master",
+          "endTransactionRid": "ri.foundry.main.transaction.0a0207cb-26b7-415b-bc80-66a3aa3933f4",
+          "versionId": "0000000a-bbbb-cccc-dddd-eeeeeeeeeeee",
+          "schema": {
+            "fieldSchemaList": [
+              {
+                "name": "employeeId",
+                "type": "LONG",
+                "nullable": false
+              },
+              {
+                "name": "fullName",
+                "type": "STRING",
+                "nullable": true
+              },
+              {
+                "name": "startDate",
+                "type": "TIMESTAMP",
+                "nullable": true
+              },
+              {
+                "name": "salary",
+                "type": "DECIMAL",
+                "precision": 10,
+                "scale": 2,
+                "nullable": true
+              }
+            ]
+          }
+        }
+      },
+      "GET /api/v2/datasets/ri.foundry.main.dataset.3f8e1a2b-4c5d-4e6f-8a9b-0c1d2e3f4a5b/branches?pageSize=100": {
+        "body": {
+          "data": [
+            {
+              "name": "master",
+              "transactionRid": "ri.foundry.main.transaction.2c2429ed-48d9-437d-de02-88c5cc5b55a6"
+            }
+          ]
+        }
+      },
+      "GET /api/v2/datasets/ri.foundry.main.dataset.3f8e1a2b-4c5d-4e6f-8a9b-0c1d2e3f4a5b/getSchema": {
+        "status": 404,
+        "body": {
+          "errorCode": "NOT_FOUND",
+          "errorName": "SchemaNotFound",
+          "errorInstanceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {}
+        }
+      }
+    }
+  }
+}

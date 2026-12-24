@@ -1,8 +1,8 @@
 /**
  * Data written by the app's earlier versions, carried into this one (never deleted): the ONLY place where the old names
  * appear. The start runs prefix() and idb() once on every device (src/composition/ui-root.ts); quest() waits until the
- * Databricks pack is opened (engine/app/library.js openEngine). A backup or a pack of the old formats is read by
- * src/composition/shell/core.ts (backup.validate) and engine/app/community.js (importPack) through OLD_FORMATS.
+ * Databricks pack is opened (src/composition/library-area.ts openEngine). A backup or a pack of the old formats is read by
+ * src/composition/shell/core.ts (backup.validate) and src/features/library/application/library.ts (importPack) through OLD_FORMATS.
  */
 import { P, jsonOf, type AccountKv, type DeviceKv } from './kv.ts';
 
@@ -100,6 +100,16 @@ export function oldData(d: Deps) {
           if (v != null) kv.set(P + k.slice(OLD_FORMATS.kvPrefix.length), v);
         }
       kv.set(P + 'migrated:prefix', JSON.stringify({ at: now(), keys: old.length }));
+    },
+    /** the junk a device-only key left when it went through the account's writer (noema-device:curgen:paused was timed as
+        an account "evice": noema1:evice:meta:mtime and meta:dirty), removed once — only when nothing but those two is there
+        (a profile of that name has data keys of its own) */
+    deviceJunk(): void {
+      if (kv.get(P + 'migrated:deviceJunk')) return;
+      const pre = P + 'evice:',
+        keys = kv.keys(pre);
+      if (keys.length && keys.every(k => k === pre + 'meta:mtime' || k === pre + 'meta:dirty')) for (const k of keys) kv.delete(k);
+      kv.set(P + 'migrated:deviceJunk', String(now()));
     },
     /** the old database's packs, folder handles, restore points and conversations, copied once (what is here wins) */
     async idb(): Promise<void> {

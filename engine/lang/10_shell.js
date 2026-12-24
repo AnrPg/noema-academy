@@ -154,11 +154,19 @@ function render() {
   const v = h('div', { class: 'view lx-view' });
   m.append(v);
   FR.viewActs = [];   // actions a view hands the frame's ⋮ itself (a screen's buttons are drawn later than frameTidy looks)
-  (VIEWS[r.name] || VIEWS.home)(v, r);
+  if (!window.NoemaShell?.area5?.now()?.view(r, v)) (VIEWS[r.name] || VIEWS.home)(v, r);   // a view ported to Lit (src/ui/screens/languages/course-views.ts) first
   if (!FR.on) return;
   if (r.name === 'home') frameSummary(v);
   let acts = []; try { acts = [...frameTidy(v, r), ...FR.viewActs]; } catch (e) { console.warn('[lang] frame', e); }   // main's calm style: one primary action, the rest in ⋮ (99z_frame.js)
-  try { FR.onRoute?.({ view: r.name, label: viewLabel(r), home: r.name === 'home' && !r.arg, acts }); } catch (e) { console.warn('[lang] frame', e); }
+  FR.tidied = acts.slice(0, acts.length - FR.viewActs.length);
+  FR.routeInfo = { view: r.name, label: viewLabel(r), home: r.name === 'home' && !r.arg };
+  try { FR.onRoute?.({ ...FR.routeInfo, acts }); } catch (e) { console.warn('[lang] frame', e); }
+}
+/** A Lit view's actions for the frame's ⋮ (it draws after render() asked the frame): they replace the view's own and the frame is told again. */
+function frameMenu(acts) {
+  FR.viewActs = [...acts];
+  if (!FR.on || !FR.routeInfo) return;
+  try { FR.onRoute?.({ ...FR.routeInfo, acts: [...(FR.tidied || []), ...FR.viewActs] }); } catch (e) { console.warn('[lang] frame', e); }
 }
 /** What the frame's Languages tab and Today card show without loading the course: the next lesson (device-local, docs/LANGUAGES.md §8). */
 function frameSummary(v) {

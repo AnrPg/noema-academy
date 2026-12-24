@@ -54,4 +54,11 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [048](048-content-quality-from-mistakes.md) | Content quality from mistakes: item statistics of shared answers, flags, and voided evidence | accepted |
 | [049](049-single-level-organisation.md) | A single-level organisation: a practice's settings and its setup, worked out live | accepted |
 | [050](050-compliance-gate.md) | The compliance gate before the first institution: a risk map, the DPIA, the DPA, records and instructions, checked | accepted |
+| [051](051-dashboards.md) | The dashboards per role: tiles that name their source, no number under five learners | accepted |
 | [052](052-code-activities.md) | Coding activities (code@1): real code in the browser, graded by hidden tests | accepted |
+| [053](053-language-progress-learning-log.md) | A language course's progress on the learning log, scheduled by FSRS-6 | accepted |
+| [054](054-institution-screens.md) | The institution screens: one area behind a flag, a typed client of noema-api, a registry of screens | accepted |
+| [055](055-pedagogy-catalogue.md) | The pedagogy catalogue: 20 axes, terms that dimensionalise items, immutable releases imported through an ACL | accepted |
+| [056](056-code-workshop.md) | The code workshop (#/playground): projects on the device, a Python step-through and a SQL view | accepted |
+| [057](057-tool-tasks.md) | Tool tasks (tool-task@1) and the Tool port: the learner's work in the real software, checked by exact assertions | proposed |
+| [058](058-language-course-device-ports.md) | The language courses' speech, reading help and in-lesson Claude as ports and services | accepted |

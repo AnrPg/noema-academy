@@ -97,11 +97,16 @@
     if (!r.ok) throw failed(path, j, r);
     return j;
   }
+  /* One refresh at a time (phase-2 review S3-17): the calls that find the token near its end all wait for the same
+     refresh, so the refresh token is used once — a second use outside GoTrue's reuse interval would sign the person out. */
+  let refreshing = null;
   async function fresh() {
     const s = session(); if (!s) throw coded('Not signed in', 'auth.not_signed_in');   // i18n-ignore (English .message of err.auth.not_signed_in)
     if (s.expires_at - 60 > Date.now() / 1000) return s;
-    const j = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token }, auth: false }).catch(e => { if (e.code === 'auth.session_expired' || /invalid|expired|not found/i.test(e.message)) setSession(null); throw e; });
-    setSession(j); return session();
+    refreshing = refreshing || call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token }, auth: false })
+      .then(j => { setSession(j); return session(); }, e => { if (e.code === 'auth.session_expired' || /invalid|expired|not found/i.test(e.message)) setSession(null); throw e; })
+      .finally(() => { refreshing = null; });
+    return refreshing;
   }
   /* ---------- outside accounts (Google): OAuth with PKCE, docs/adr/031 ---------- */
   const PKCE = 'noema1:cloud:pkce';
@@ -447,6 +452,8 @@
     session, status, onStatus(f) { return NoemaCore.sync.onStatus(() => f(status())); },
     /** A raw Supabase call as the signed-in user (row-level security applies) — e.g. engine/curshare.js. */
     api: (path, o) => call(path, o), uid,
+    /** The signed-in user's access token, refreshed when it is about to expire; null when signed out (noema-api's Bearer: src/composition/inst-door.ts). */
+    async token() { try { return (await fresh()).access_token; } catch (e) { return null; } },
     async init(cfg) {
       CFG = cfg; BASE = cfg.supabaseUrl.replace(/\/+$/, ''); KEY = cfg.supabaseKey || cfg.supabaseAnonKey || '';
       await finishRedirect().catch(e => { st.oauthError = e; NoemaCore.errors.report(e, { where: 'cloud.oauth.finish', severity: 'warning' }); });
@@ -484,7 +491,7 @@
     /** true once, right after an outside sign-in came back with a session: the start picks the cloud account. */
     takeSignedIn() { const y = !!st.justSignedIn; st.justSignedIn = false; return y; },
     async recover(email) { await call('/auth/v1/recover', { method: 'POST', auth: false, body: { email } }); },
-    async signOut() { NoemaCore.sync.stop(); st.autoAcc = null; try { await call('/auth/v1/logout', { method: 'POST' }); } catch (e) { NoemaCore.errors.report(e, { where: 'cloud.signout', severity: 'info' }); } setSession(null); },
+    async signOut() { try { dispatchEvent(new CustomEvent('noema:signout', { detail: { person: uid() || null } })); } catch (e) { NoemaCore.errors.report(e, { where: 'cloud.event.signout', severity: 'debug' }); } NoemaCore.sync.stop(); st.autoAcc = null; try { await call('/auth/v1/logout', { method: 'POST' }); } catch (e) { NoemaCore.errors.report(e, { where: 'cloud.signout', severity: 'info' }); } setSession(null); },
     async saveProfile(p) {
       const row = { user_id: uid(), display_name: p.name || null, emoji: p.emoji || null, learner: p.learner || null, updated_at: new Date().toISOString() };
       await call('/rest/v1/noema_profiles?on_conflict=user_id', { method: 'POST', body: [row], headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });

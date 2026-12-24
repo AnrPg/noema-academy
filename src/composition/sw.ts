@@ -5,7 +5,7 @@
      · the app shell (index.html, the scripts and styles the page loads, the UI catalogs, the manifest and icons): precached on
        install into noema-shell-<build hash>, answered from there (navigations to the app get the cached index.html: offline
        after the first visit). A new deploy installs a new worker, which takes over at once (as a new deploy without a worker
-       did: an open tab of the older build is told so — build/pwa.js shows "update ready" — and engine/curjobs.js App.stale
+       did: an open tab of the older build is told so — build/pwa.js shows "update ready" — and NoemaCore.roadmaps.jobs App.stale
        still reloads it before it touches the cloud inbox);
      · packs and data (/library/…, /data/…): network first, the last copy when offline (noema-data);
      · any other same-origin file the app loads later (fonts, vendor libraries, lazy scripts): cache first, into
@@ -17,7 +17,10 @@
        is the manifest's (else 502, never cached), anything else under /vendor/pyodide/ or /vendor/pywheels/ refused (404),
        the manifest itself network first, and the hidden script-less loader page /vendor/pyodide/__loader.html, whose fetch()
        src/runtimes/py-module/runner.ts uses to read the pinned files through this worker;
-     · on activate: every noema-* cache of another build is deleted; Python files the current manifest no longer pins too.
+     · on activate: every noema-* cache of another build is deleted; Python files the current manifest no longer pins too;
+     · Web Push (docs/adr/033): a push of the worker (JSON { title, body, url, tag }, encrypted for this device) is shown
+       as a notification; a press on it focuses a tab of the app (or opens one) at the notifications of the institutions
+       area (#/inst/notify): a tab this worker controls only gets the new hash by a message (no reload); The page asks for the subscription (src/features/communication/ui/inst-push.ts).
    On `npm run dev` the prelude is { version: 'dev', shell: [] }: only the Python part works, everything else goes to the
    network, so a reload always shows the code as it is. */
 
@@ -235,4 +238,94 @@ sw.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(cacheFirst(req));
+});
+
+/* ---------- Web Push (docs/adr/033) ---------- */
+interface PushShown {
+  readonly title: string;
+  readonly body: string;
+  readonly url: string;
+  readonly tag?: string;
+}
+/** the address a press opens: this site only; the worker's old link to #/notifications is the area's inbox */
+function pushTarget(url: unknown): string {
+  try {
+    const u = new URL(typeof url === 'string' ? url : '/', ORIGIN + '/');
+    if (u.origin !== ORIGIN) return ORIGIN + '/#/inst/notify';
+    if (!u.hash || u.hash === '#/notifications') u.hash = '#/inst/notify';
+    return u.href;
+  } catch {
+    return ORIGIN + '/#/inst/notify';
+  }
+}
+function pushShown(e: PushEvent): PushShown {
+  let d: Partial<PushShown> = {};
+  try {
+    d = (e.data?.json() ?? {}) as Partial<PushShown>;
+  } catch {
+    d = {};
+  }
+  return {
+    title: typeof d.title === 'string' && d.title ? d.title : sw.location.hostname,
+    body: typeof d.body === 'string' ? d.body : '',
+    url: pushTarget(d.url),
+    ...(typeof d.tag === 'string' ? { tag: d.tag } : {}),
+  };
+}
+sw.addEventListener('push', e => {
+  const p = pushShown(e);
+  e.waitUntil(
+    sw.registration.showNotification(p.title, {
+      body: p.body,
+      data: { url: p.url },
+      icon: '/icons/icon-192.png',
+      ...(p.tag ? { tag: p.tag } : {}),
+    }),
+  );
+});
+/* the browser renewed the subscription (an endpoint rotated): a new one with the same server key; the page tells the
+   server at the person's next visit of their settings (inst-push.ts pushState: the device's note names the old endpoint) */
+type SubscriptionChange = ExtendableEvent & { readonly oldSubscription?: PushSubscription | null };
+sw.addEventListener('pushsubscriptionchange', (ev: Event) => {
+  const e = ev as SubscriptionChange;
+  const key = e.oldSubscription?.options.applicationServerKey;
+  if (!key) return;
+  e.waitUntil(
+    sw.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }).then(
+      () => undefined,
+      (x: unknown) => {
+        console.info('[noema] push: the renewed subscription was refused', x);
+      },
+    ),
+  );
+});
+sw.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const data: unknown = e.notification.data;
+  const url = pushTarget(data && typeof data === 'object' ? (data as { url?: unknown }).url : undefined);
+  e.waitUntil(
+    (async () => {
+      const target = new URL(url);
+      // a tab of this page that this worker controls only changes its hash (the page sets it: src/composition/pwa.ts),
+      // so the app does not reload and nothing typed is lost (S3-23); another tab of the site is navigated; else a new one
+      const mine = await sw.clients.matchAll({ type: 'window' });
+      const same = mine.find(c => {
+        const u = new URL(c.url);
+        return u.origin === ORIGIN && u.pathname === target.pathname;
+      });
+      if (same) {
+        same.postMessage({ type: 'noema-open', hash: target.hash });
+        await same.focus();
+        return;
+      }
+      const tabs = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const tab = tabs.find(c => new URL(c.url).origin === ORIGIN);
+      const moved = tab ? await tab.navigate(url).catch(() => null) : null;
+      if (moved) {
+        await moved.focus();
+        return;
+      }
+      await sw.clients.openWindow(url);
+    })(),
+  );
 });

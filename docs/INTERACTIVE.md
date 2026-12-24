@@ -25,8 +25,9 @@ learner try it.
 |---|---|---|
 | `html-app@1` (tier A) | one self-contained HTML file (inline scripts and styles, pictures as `data:` URIs) in a sandboxed frame | **available** |
 | `sim-spec@1` (tier B) | a JSON spec (controls, formulas, readouts, plots) run by the app's own trusted engines — no code in the pack (§12) | **available** — engines `formula@1` (formulas), `circuit-mna@1` (circuits, transients and fault-finding benches: §12.6–12.7), `thermal@1` (lumped thermal networks), `pid@1` (control loops), `rf@1` (radio links) and `twin@1` (the digital twin of a battery-powered IoT node, with benches) — `docs/INTERACTIVE_ENGINES.md` |
-| `py-module@1` (tier C) | Python (`main.py`, Pyodide + numpy, scipy; allow-listed extras through micropip) in a sandboxed worker; the app draws a sim-spec@1 spec with Python's outputs (`docs/INTERACTIVE_PYTHON.md`) | **available** on the website, on by default (`NOEMA_CONFIG.activities['py-module@1'] = false` turns it off); 17 MB (numpy) / 37 MB (scipy) once, offline after the first use, never in the one-file bundle or on `file://` |
+| `py-module@1` (tier C) | Python (`main.py`, Pyodide + numpy, scipy; allow-listed extras through micropip) in a sandboxed worker; the app draws a sim-spec@1 spec with Python's outputs (`docs/INTERACTIVE_PYTHON.md`) | **available** on the website, on by default (`NOEMA_CONFIG.activities['py-module@1'] = false` turns it off); 17 MB (numpy) / 37 MB (scipy) once, offline after the first use; only on the website |
 | `code@1` | the learner's own code (Python on Pyodide with its scientific packages, JavaScript, TypeScript, SQL on SQLite) run in a sealed sandbox with no network; tests, some hidden, grade it and the activity reports the score (`docs/INTERACTIVE_CODE.md`) | **available** |
+| `tool-task@1` | the learner's work in the real software (AWS first: LocalStack on their computer, or their own account), observed by a deterministic plugin of the tool and checked by exact assertions; steps with hints (`docs/TOOL_TASKS.md`, adr/057) | **opt-in** — the screens wait for the owner's picks |
 | `h5p@1` (tier B) | an ordinary `.h5p` package (quiz, drag and drop, fill in the blanks, mark the words, dialog cards…) played by the app's own H5P player in the same sandbox, no network (docs/INTERACTIVE_H5P.md) | **available** — on by default; the file travels beside the pack |
 | `wasm-module@1` | a precompiled WebAssembly module (C, Rust, AssemblyScript) run in a worker with no network and no imports but a tiny host ABI; shown through a `sim-spec@1` spec with the engine `wasm@1` (`docs/INTERACTIVE_WASM.md`) | **available** (P6) — engine `wasm@1` |
 | `external-embed@1` | an allow-listed page of an outside provider (PhET, GeoGebra, Desmos) in a double sandboxed frame, after a consent card; **explore only**, needs the network (`docs/INTERACTIVE_EMBED.md`) | **opt-in** (P6): off unless `NOEMA_CONFIG.activities['external-embed@1']` is `true`; Falstad, CircuitJS and Wokwi stay refused (pending) |
@@ -261,13 +262,12 @@ from 320 px wide with no horizontal scroll (docs/UI_MAP.md "Small screens"), tou
 ## 10. Offline
 
 `html-app@1`, `sim-spec@1` and `wasm-module@1` work offline (everything is inline; the engines are part of the app). `h5p@1` works offline too:
-the H5P player is part of the app, and the `.h5p` file is kept on the device with the pack (checked by its sha256); in the one-file
-bundle an item up to 2 MB is inline and a bigger one shows its fallback. `external-embed@1` needs the network every time: offline,
+the H5P player is part of the app, and the `.h5p` file is kept on the device with the pack (checked by its sha256). `external-embed@1` needs the network every time: offline,
 or when the page does not load in 20 s, the block shows its fallback with Restart (= try again). `py-module@1` needs the
 Pyodide files (about 17 MB with numpy, 37 MB with scipy) from the website the first time; the app's one service worker
 (`src/composition/sw.ts`, the site's `/sw.js`) then keeps them on the device (`navigator.storage.persist()` is asked), as are the allow-listed extras.
 Settings › Data and sync (classic: Account › Backup) has "Prepare Python for offline" with progress, the size and what is cached.
-Offline without the files, and always in the one-file bundle and on `file://`, the activity shows its fallback with the reason.
+Offline without the files, and wherever Python cannot run (not a secure http(s) origin), the activity shows its fallback with the reason.
 Deployment: `python3 tools/fetch_pyodide.py --site dist/site` after `python3 tools/build.py site` (Netlify does it, and a failed
 download never breaks the deploy); `build_site` writes the headers (a no-cache `/sw.js`, immutable caching, `application/wasm`)
 into `_headers` — `docs/INTERACTIVE_PYTHON.md` §7.

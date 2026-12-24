@@ -28,6 +28,12 @@ export interface EventDataMap {
   'exercise.unflagged': G.DataExerciseUnflagged;
   'external.studied': G.DataExternalStudied;
   'hint.used': G.DataHintUsed;
+  'lang.checked': G.DataLangChecked;
+  'lang.imported': G.DataLangImported;
+  'lang.introduced': G.DataLangIntroduced;
+  'lang.practised': G.DataLangPractised;
+  'lang.reviewed': G.DataLangReviewed;
+  'lang.stepped': G.DataLangStepped;
   'log.restored': G.DataLogRestored;
   'metacog.stage_set': G.DataMetacogStageSet;
   'playbook.imported': G.DataPlaybookImported;
@@ -104,6 +110,13 @@ export const EVENT_INFO: Readonly<Record<EventType, TypeInfo>> = Object.freeze({
   'exercise.unflagged': { scope: 'item', retention: 'history' },
   'external.studied': { scope: 'item', retention: 'history' },
   'hint.used': { scope: 'item', retention: 'history' },
+  // a language course's progress (subject lang:<course>; folded by src/features/languages/domain/progress.ts)
+  'lang.checked': { scope: 'item', retention: 'history' },
+  'lang.imported': { scope: 'item', retention: 'history' },
+  'lang.introduced': { scope: 'item', retention: 'history' },
+  'lang.practised': { scope: 'item', retention: 'history' },
+  'lang.reviewed': { scope: 'item', retention: 'history' },
+  'lang.stepped': { scope: 'item', retention: 'history' },
   'log.restored': { scope: 'account', retention: 'history' },
   'metacog.stage_set': { scope: 'account', retention: 'history' },
   'playbook.imported': { scope: 'item', retention: 'history' },
@@ -128,6 +141,23 @@ export const EVENT_INFO: Readonly<Record<EventType, TypeInfo>> = Object.freeze({
 });
 
 export const EVENT_TYPES: readonly EventType[] = Object.freeze(Object.keys(EVENT_INFO).sort() as EventType[]);
+
+/** The events of the language courses' progress (subject lang:<course>): the study fold leaves them to the languages
+    feature's own fold (src/features/languages/domain/progress.ts). */
+export const LANGUAGE_EVENT_TYPES = Object.freeze([
+  'lang.checked',
+  'lang.imported',
+  'lang.introduced',
+  'lang.practised',
+  'lang.reviewed',
+  'lang.stepped',
+] as const satisfies readonly EventType[]);
+export type LanguageEventType = (typeof LANGUAGE_EVENT_TYPES)[number];
+export const isLanguageEvent = (e: { readonly type: string }): e is LearningEvent<LanguageEventType> =>
+  (LANGUAGE_EVENT_TYPES as readonly string[]).includes(e.type);
+
+/** The subject of a language course (lang:<course>). */
+export const isLanguageSubject = (subject: string | undefined): boolean => subject?.startsWith('lang:') ?? false;
 
 export const isEventType = (x: unknown): x is EventType => typeof x === 'string' && Object.prototype.hasOwnProperty.call(EVENT_INFO, x);
 

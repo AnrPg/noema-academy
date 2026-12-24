@@ -25,6 +25,8 @@ interface Common {
   readonly runs?: OperationDescriptor['runs'];
   readonly mcp?: boolean;
   readonly pagination?: 'cursor';
+  /** a query only: its input is a secret (OperationDescriptor.sensitiveInput) */
+  readonly sensitiveInput?: boolean;
 }
 interface Change extends Common {
   readonly emits: readonly string[];
@@ -52,6 +54,7 @@ function base(c: Common, kind: OperationDescriptor['kind'], read: boolean): Omit
     output: c.output,
     errors: ['input.invalid', 'auth.forbidden', ...(c.errors ?? [])],
     ...(c.pagination ? { pagination: c.pagination } : {}),
+    ...(c.sensitiveInput && kind === 'query' ? { sensitiveInput: true } : {}),
     ...(c.risk ? { risk: c.risk } : {}),
     ...(c.nextActions ? { nextActions: c.nextActions } : {}),
     examples: c.examples,

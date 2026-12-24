@@ -28,11 +28,13 @@ const LIST: readonly (readonly [`${string}@${number}`, RuntimeSwitch, (readonly 
   ['sim-spec@1', 'on'],
   ['html-app@1', 'on'],
   ['wasm-module@1', 'on', ['wasm@1']],
-  // Python needs the site's service worker and cache, Workers and WebAssembly: never file:// or the one-file bundle
+  // Python needs the site's service worker and cache, Workers and WebAssembly
   ['py-module@1', 'on', [], { where: 'website', note: 'engine.act.py.noHere' }],
   ['h5p@1', 'on'],
   // the coding activity (docs/INTERACTIVE_CODE.md): JavaScript, TypeScript and SQL run anywhere; a Python item needs the website (its failText)
   ['code@1', 'on'],
+  // the task in the real software (docs/TOOL_TASKS.md, ADR 057): opt-in until its screens come with the owner's picks
+  ['tool-task@1', 'opt-in'],
 ];
 
 /** every runtime the registry holds */
@@ -47,13 +49,11 @@ export const RUNTIME_DESCRIPTORS: readonly RuntimeDescriptor[] = Object.freeze(
   ),
 );
 
-/** can a runtime with this rule run in this scope (a page: globalThis)? 'website': over http(s) in a secure context, not the
-    one-file bundle (NOEMA_BUNDLE), with the Cache API, SubtleCrypto, Workers and WebAssembly */
+/** can a runtime with this rule run in this scope (a page: globalThis)? 'website': over http(s) in a secure context, with the Cache API, SubtleCrypto, Workers and WebAssembly */
 export function availableHere(where: RuntimeAvailability['where'] | undefined, scope: object = globalThis): boolean {
   if (!where) return true;
   try {
     const g = scope as {
-      NOEMA_BUNDLE?: unknown;
       isSecureContext?: boolean;
       location?: { protocol?: string };
       crypto?: { subtle?: unknown };
@@ -61,7 +61,6 @@ export function availableHere(where: RuntimeAvailability['where'] | undefined, s
       WebAssembly?: unknown;
     };
     return !!(
-      !g.NOEMA_BUNDLE &&
       g.isSecureContext &&
       /^https?:$/.test(g.location?.protocol ?? '') &&
       'caches' in scope &&

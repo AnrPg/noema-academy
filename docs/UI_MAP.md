@@ -13,6 +13,7 @@ test suites run that way. `tests/shell.js` checks the new homes.
 | Place | What is there |
 |---|---|
 | **Tabs** (bottom on phones, a rail on the left from 760 px) | Today · Knowledge · Languages (only if chosen) · Discover · Progress |
+| **Tabs, all of them** (src/composition/shell/host.ts `tabsList`, in this order) | Today · Knowledge (not for a learner of languages only) · Languages (only if chosen) · Discover · Vault · People (a cloud account with the community) · Workshop (only for the learners it makes sense for: "Code workshop" below) · Institutions (only where the site switches the area on, docs/adr/054) · Progress. With every one on there are nine: on a 320 px phone each tab is then about 35 px wide |
 | **Top bar** | ← back · crumbs (where you are; tap a crumb to go there) · the page's own buttons · **⋮** · 🔎 search (also `/`, Ctrl K; the page `#/search`, docs/SEARCH.md) · 🔖 bookmarks (the page `#/bookmarks`, docs/BOOKMARKS.md) · 🔔 · **Me** (your emoji, with the sync dot) |
 | **The character** (bottom right) | Ask the tutor. Full body on navigation pages, a small face while you read or practise |
 | **Share bar** (under the top bar) | Pending shares, invitations and updates: Accept / Join / Reject / Update / Keep mine / Later |
@@ -211,3 +212,101 @@ faint line-icon tools with their words in the tooltip: ✎ edit (the learner's),
 when a message has versions (docs/CONVERSATIONS.md "Branches"); 📎 left of the box adds files ("Attachments"). The bar over
 the talk (the question worked on, 💡 Tell me, 🎓 Wrap up) folds to one thin line with ⌃ (kept on this device) and opens with ⌄;
 folded, it shows by itself for 4 s after each of the tutor's answers (longer while the pointer is on it).
+
+## Institutions area (`#/inst`, docs/adr/054)
+Only when the site switches it on (config.js `institutions: true`, with `apiUrl` the address of noema-api; noema-web sets
+both from `NOEMA_INSTITUTIONS` and `NOEMA_API_URL`); otherwise nothing of it shows and its code is never loaded.
+| Place | What is there |
+|---|---|
+| **Tab** Institutions (line icon, before Progress) | `#/inst`: the area of schools, centres and tutoring practices the person belongs to (a cloud account) |
+| **Bar** at the top of the area | The institution: its name, or a switcher when the person is in several (the choice is kept on this device per account); then the sections the person's roles see, one row that wraps |
+| **Overview** (`#/inst`) | The institution's name, its kind and the person's roles; the sections there are for them, each with one line; until a section exists, what each role will find |
+| **Sections** (`#/inst/<area>/…`) | Tutoring (`tutor`), a class (`class`), assignments (`assign`), grades (`grades`), running the institution (`admin`): each area's screens, registered in its own module (docs/handoff/ui2-screens.md) |
+| **Notifications** (`#/inst/notify`, every role) | The person's notifications from the server, newest first (unread marked; what became of their e-mail or push), Unread only, Mark read / Mark all read; the number unread beside the section's name in the bar; Settings (`#/inst/notify/settings`): per kind e-mail and push, quiet hours with the time zone, the language of e-mails, push on this device |
+| **Webhooks** (`#/inst/notify/hooks`, owner and admin) | The institution's endpoints with their events, status and latest deliveries (folded); New webhook (address, note, events with a filter; the signing secret shown once, Copy), Send failed again, New secret, Stop (each asked once more) |
+| States | Loading; an error in the interface language with Try again; nothing yet; signed out (Sign in); not in any institution yet; an address that is no page or not for the role (Back to the overview) |
+`tests/inst_shell.js` checks the area at 320 px and on desktop (no sideways scroll, axe), the switch and its memory, and the words in en, el, ru, de and fr.
+
+The sub-lists below name each area's screens and their paths (relative to `#/inst/`); each area's gate checks them at
+320 px and on desktop (no sideways scroll, axe), their main actions once, and the words in five languages.
+
+### Tutoring (`#/inst/tutor…`, docs/adr/042–044; the tutor: owner, admin, teacher; "Private lessons" for a learner or guardian)
+| Screen | What it does |
+|---|---|
+| **Your clients** (`tutor`) | The tutor's clients; a new client |
+| **Lessons** (`tutor/calendar`) | The calendar of lessons: book, move, cancel |
+| **Weekly hours** (`tutor/hours`) | The hours the tutor is free each week, on the tutor's clock |
+| **Client** (`tutor/client/:clientId`) | One client: lessons, notes, balance, packages of lessons |
+| **Ledger** (`tutor/client/:clientId/ledger`) | Charges, payments received and refunds |
+| **Progress report** (`tutor/client/:clientId/report/:reportId?`) | Write a report and send it |
+| **Private lessons** (`tutor/mine`, `tutor/lessons/:clientId`, `…/report/:reportId`) | The learner's or guardian's side: their lessons and the reports sent to them |
+
+`tests/inst_tutor.js` is this area's gate.
+
+### Classes (`#/inst/class…`, docs/adr/018, 047)
+| Screen | What it does |
+|---|---|
+| **My classes** (`class`) | The classes the person is in; New class (owner, admin, teacher: `class/new`) |
+| **Class** (`class/:classId`) | The class's space and its stream |
+| **Invite people** (`class/:classId/invite`) | Invitations to the class: a code and a link, revoke |
+| **Join** (`class/join/:code`) | Joining a class from an invitation |
+| **Class picture** (`class/:classId/picture`) | What a class knows, where it gets stuck, the wrong answers it picks (owner, admin, teacher) |
+| **What I share** (`class/sharing`, `class/sharing/:contractId`) | A learner's sharing agreements: what each class sees of their learning |
+
+`tests/inst_class.js` is this area's gate.
+
+### Assignments (`#/inst/assign…`, docs/adr/035–041)
+| Screen | What it does |
+|---|---|
+| **Assignments** (`assign`) | The teacher's classes and their assignments; New assignment (`assign/new/:classId`) |
+| **Assignment** (`assign/c/:classId/:assignmentId`) | One assignment: rubric, late work, groups, peer review, Claude's draft to publish |
+| **Hand-ins** (`…/work`) | Who handed in, who did not, who is late |
+| **Grading** (`…/work/:learnerId`) | Grade with the rubric, comments, ask for it again, an extension, earlier versions |
+| **My assignments** (`assign/mine`, `assign/mine/:assignmentId`) | A learner's work: hand in (kept on the device until it is sent), feedback |
+| **Peer review** (`assign/mine/:assignmentId/review/:reviewId`) | A learner reviews a classmate's work |
+
+`tests/inst_assign.js` is this area's gate.
+
+### Grades (`#/inst/grades…`, docs/adr/045, 046, 048, 051)
+| Screen | What it does |
+|---|---|
+| **Grades overview** (`grades`) | The dashboard of the person's role, each tile naming its source |
+| **Work to do** (`grades/board`) | What waits to be graded, handed in, or is late |
+| **Gradebook** (`grades/class/:classId`) | A class's grades; Record a grade (`…/record`), Set up the gradebook (`…/setup`), Lock a period (`…/lock`) |
+| **Outcomes** (`grades/class/:classId/outcomes`) | Progress per outcome |
+| **A learner's grades** (`grades/class/:classId/learner/:learnerId`) | One learner's grades in a class |
+| **Content quality** (`grades/quality`) | Item statistics, flags and voided evidence (owner, admin, teacher) |
+
+`tests/inst_grades.js` is this area's gate.
+
+### Notifications (`#/inst/notify…`, docs/adr/033, 034)
+The rows **Notifications** and **Webhooks** of the table above; `tests/inst_notify.js` is this area's gate.
+
+### Admin (`#/inst/admin…`, the owner and admins; "My data" for everyone)
+| Screen | What it does |
+|---|---|
+| **Setup** (`#/inst/admin`) | The four steps (settings, the DPA, an invitation, learners in), each done or not and a link to where it is done; learners in and seats left |
+| **Settings** (`admin/settings`) | Time zone, language of messages, currency, lesson length, free cancellation, week start, subjects; saved from the revision read |
+| **People** (`admin/members`) | An invitation by role (code and link, copy, revoke) and what each role may do |
+| **Consent & DPA** (`admin/consent`) | The DPA's version, signer and date; its points and the owner's signature; a learner's consents per purpose and a guardian asked |
+| **Data** (`admin/data`) | How long each kind of record is kept (within its bounds); a member's erasure and its receipt |
+| **Audit log** (`admin/audit`) | Entries filtered by person, operation and outcome, a page at a time; the integrity check of the chain |
+| **Oversight** (`admin/oversight`) | What an assistant waits for a person to approve: approve or reject |
+| **My data** (`admin/me`) | A learner's consents (each text with its version: give, withdraw), a guardian's for their child; download my data; erase my data |
+
+`tests/inst_admin.js` checks every admin screen at 320 px (no sideways scroll, axe), their main actions, a learner's view and the words in five languages.
+
+## Code workshop (`#/playground`, docs/INTERACTIVE_CODE.md "The code workshop")
+| Place | What is there |
+|---|---|
+| **Tab** Workshop (line icon ‹ ›, before Progress) | Only for the learners it makes sense for: Settings › What I learn › Code workshop (Automatic · Show · Hide); Automatic = a coding activity met, a subject of a programming, computer-science or data field, or projects already made |
+| **The bar** | ‹ Back to exercise (a project opened from an activity) · the projects-and-files button (under 840 px of the page) · the language · Run · Debug (Python) · Stop while it runs |
+| **Side list** (beside the editor from 840 px, else behind its button) | Projects (+, ⋮ Rename · Duplicate · History · Take the exercise's code again · Delete), Files (+, ⋮ Rename · Duplicate · Run this file first · Delete; ▸ marks the file Run starts), Examples (folded) |
+| **Editor · output** | Side by side from 640 px of the page, the output under the editor below it. The output side: Input for Run (not for SQL), then Output (SQL: Result · Plan · Schema) · Debug (after Debug) · History (the last 20 runs, Bring back) |
+| From an activity | code@1's Open in workshop opens the activity's own project (the same one every time); Delete offers Undo for 8 s |
+| **The bar under 480 px** | Two rows: ‹ (Back, an icon) and the projects-and-files button; then the language, Run, the bug icon (Debug) and the square (Stop). The icons' words are their accessible names and tooltips |
+| **The language** | With a project open, another language asks: New project in that language · Convert this project · Cancel. With no project, it picks the language of New |
+| **Under the editor** | The status line, and "Run <file>" when the open file is code that Run would not start (it runs once; the ▸ entry stays) |
+| **No project yet** | A card: New project (in the chosen language) and the Examples of every language, grouped |
+
+`tests/workshop.js` checks it at 320 px and on desktop.

@@ -5,7 +5,7 @@
  * teachers and the tenant's managers the class's work, a learner their own. A guardian reads their ward's through
  * `wardWork`, which leaves out the work itself.
  */
-import type { ReviewFact, WorkFact } from '../contracts/pending.ts';
+import type { ReviewFact, WardClass, WorkFact } from '../contracts/pending.ts';
 
 export interface PendingScope {
   readonly tenantId: string;
@@ -13,6 +13,8 @@ export interface PendingScope {
   readonly classIds: readonly string[] | null;
   /** null: every learner the person may read */
   readonly learnerId: string | null;
+  /** epoch ms: leave out assignments due before then that have no work handed in (null or absent: no bound) */
+  readonly since?: number | null;
 }
 
 export interface PendingWorkStore {
@@ -23,7 +25,10 @@ export interface PendingWorkStore {
    */
   work(scope: PendingScope): Promise<readonly WorkFact[]>;
   /** The same for the person's ward (they are the learner's guardian), without the work's ids; empty otherwise. */
-  wardWork(tenantId: string, learnerId: string): Promise<readonly WorkFact[]>;
+  wardWork(tenantId: string, learnerId: string, since?: number | null): Promise<readonly WorkFact[]>;
+  /** The classes the person's ward is enrolled in now, with their titles, by title (the person is the learner's
+   *  guardian); empty otherwise. */
+  wardClasses(tenantId: string, learnerId: string): Promise<readonly WardClass[]>;
   /** The peer reviews the person was asked to write in the tenant and has not submitted, the oldest first. */
   reviewsToWrite(tenantId: string): Promise<readonly ReviewFact[]>;
 }

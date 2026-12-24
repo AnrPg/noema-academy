@@ -59,7 +59,7 @@ export class Supabase {
     const t = await r.text();
     return (t ? JSON.parse(t) : null) as T;
   }
-  /** The shape engine/curshare.js expects for its `api` (path, options) → JSON | Response. */
+  /** The shape the Roadmaps' sharing (src/features/roadmaps/application/share.ts) expects for its `api` (path, options) → JSON | Response. */
   readonly api = (path: string, o: RequestOptions = {}): Promise<unknown> => (o.raw ? this.raw(path, o) : this.request(path, o));
   /** A storage URL as the outside world sees it (the signed paths Supabase returns start with /object/…). */
   storageUrl(rel: string): string {

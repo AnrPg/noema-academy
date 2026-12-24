@@ -1,0 +1,96 @@
+# ADR 055 · The pedagogy catalogue: 20 axes, terms that dimensionalise items, immutable releases imported through an ACL
+
+* **Status:** accepted (2026-12-23); phase 3 of docs/plan/INSTITUTIONS_PLAN.md, plan PD1-CAT (context C17).
+* **See:** ADR 021 (standards and sources behind anti-corruption layers), 027 (pedagogy at run time: bindings, a policy),
+  013 (the outbox), 011 (the operation registry); docs/PEDAGOGY.md
+
+## Context
+
+Phase 3 lets a teacher name the pedagogy of a lesson, and the run-time policy (ADR 027) needs terms to bind rules to.
+noema-lite has no vocabulary for that. Little Kenling (the sibling repository `lil_greekling`) has a reviewed one: 20 axes
+in four families of terms (its ADRs 0017, 0019, 0020), about 590 terms in Greek, English and Russian, 64 teaching
+templates, a subject tree and learning pages. Its shapes (relations between terms, merged legacy ids, rule maps keyed
+by axis, Greek-only ideas) are its own and must not become noema-lite's. The owner decided (locked):
+
+- exactly **20 axes**, no 21st; the objective taxonomies (revised Bloom, SOLO, Webb's DOK, Fink, Marzano) are a
+  **sub-axis `objective-taxonomy` inside the planning-model axis**; axis texts may be copied word for word;
+- **no fixed item facets**: each term declares the `itemDimensions` it needs from every item (values, required, a
+  coverage rule), so the chosen terms produce the item schema; difficulty is measured by the engine, never declared;
+- terms to add: cognitive conflict (with the predict–observe–explain technique), Robinson's task complexity, 4C/ID, DeFT;
+- **no knowledge graph and no strategy loadouts**; noema-lite's own names everywhere, the source only behind the ACL;
+- releases are versioned and **immutable**; importing the same release is idempotent (same content hash: no change, no
+  event); a new release emits `PedagogyCatalogReleased`; corrections are proposals (`CorrectionProposed`) a person
+  approves, never applied silently.
+
+## Decision
+
+- **Contract** (`src/contracts/pedagogy.ts`): a release (`noema.pedagogy-catalog/1`, a semantic version) holds fields
+  (the subject tree), the 20 axes (with sub-axes), dimensions (ordered or not, ≥ 2 values, never difficulty), terms (one
+  axis each, optionally a sub-axis, names with English always, aliases, field, evidence, the item dimensions they need),
+  templates (a list of rules: an axis, `locked` or `restricted`, its terms; other axes open) and bindings (a term → the
+  run-time policy's rule codes, ADR 027). No relations between terms. Its hash is sha256 of its canonical JSON.
+- **Domain** (`src/features/pedagogy/domain/catalog.ts`, pure): the release's checks (the 20 axes in order, the sub-axis
+  inside the planning model, unique ids, every reference resolved, coverage rules well formed, no rule on a myth, no
+  binding of a myth), version order, an index (an axis with its terms, a term with the templates that use it, search in
+  every language with accents and case ignored), and `itemSchema(release, terms)`: required when any chosen term
+  requires it, the values all of them allow, every term's coverage rule kept (`every_item`, `each_value`, `any_item`).
+  Checking items against the schema is PD2's (`plan.check_dimensions`).
+- **ACL and importer** (`tools/pedagogy_import`): `read_source.mts` is the only code that knows where Little Kenling keeps
+  things (its TypeScript catalogue bundled with esbuild and evaluated; its learning units' summaries; its map's axis
+  units). `acl.mts` maps that snapshot to a release: noema-lite's ids (a slug of the English name; kept for good in
+  `idmap.json`, so a renamed source term keeps its id), fields from scopes, rule lists from rule maps; relations, merged
+  ids, levels and notes are left out; term summaries are the units' English summaries (the release must fit the API's
+  1 MB body; Greek and Russian names and the axes' summaries in three languages come along). noema-lite's own part is
+  data in `noema.json`: the sub-axis, the four objective taxonomies Little Kenling lacks, the added terms, 18 dimensions,
+  which terms need which dimensions, and which catalogue term each policy term binds (rules read from
+  `src/features/agents/domain/policy.ts`). `corrections.json` holds approved corrections, applied after the ACL.
+  `import.mts` writes `library/pedagogy/<version>.json`, deterministically, and refuses to rewrite a version.
+- **Operations** (`src/contracts/operations/catalog/pedagogy.ts`, on noema-api): `pedagogy.get_axis`,
+  `pedagogy.get_term`, `pedagogy.search_terms` (scope `pedagogy:read`, every signed-in person), `pedagogy.propose_correction`
+  (scope `pedagogy:write`, every signed-in person; at most 20 open each; the event carries ids only) and
+  `pedagogy.import_release` (scope `pedagogy:import`, which no person's token carries: only a service-role token, the
+  platform operator). Reading uses the newest version unless one is named; each release is indexed once per process.
+- **Idempotent import**: the event of a release is named by its version and hash; the same release again answers
+  `unchanged` with that event's id, writes nothing and announces nothing (the outbox keeps an event id once). Other
+  content under a kept version is refused (`input.constraint`, rule `version_taken`): a change is a new version.
+- **Storage** (`src/ports/pedagogy.ts`, memory and Postgres adapters, `cloud/sql/institutions/027_pedagogy.sql`): a static
+  release shipped with the API would be enough for reading, but proposals must outlive a restart until a person decides,
+  and "imported once, announced once" must hold across restarts and replicas; so the server keeps both. Two platform
+  tables like `inst.jobs`, without a tenant and without row-level security (the catalogue is the same for everyone;
+  the operations decide who may do what): `inst.pedagogy_releases` (a trigger refuses any update or delete) and
+  `inst.pedagogy_corrections`. A release and its event, a proposal and its event, commit in one transaction.
+- **Approval** is a person's: they copy an approved proposal into `corrections.json`, run the importer with a new
+  version and import it. A later operation may mark proposals approved or rejected (the column `status` is there).
+
+## Consequences
+
+- The catalogue is reference data, not a tenant's feature: nothing of an existing flow changes; until a release is
+  imported, the reads answer `state.not_found`. The per-tenant switch of the plan belongs to the screens that use it
+  (PD2), which read the catalogue only where the tenant has them on.
+- A proposal names its author (a person id) and their text; it is not shown to others by these operations. Erasure of
+  a person's proposals joins the erasure saga when the review screen comes (it is listed as open in docs/PEDAGOGY.md).
+- Little Kenling's later changes reach noema-lite only through a new import and a new version; the gate
+  (`tests/pedagogy_import.js`) re-imports from a checkout when one is there and reports when the source moved on.
+- Five policy terms (wellbeing, hyper-correction, mastery learning, gradual introduction, quality) and two questionnaire
+  answers have no catalogue term yet; they stay bound in the policy only, listed by the importer's notes.
+
+## Alternatives considered
+
+- **Ship the release in the image and read it from disk.** Rejected: proposals need storage anyway, and an import
+  announced at each start would break "announced once".
+- **Keep Little Kenling's ids.** Rejected by the owner's rule (its ids never pass the importer); `idmap.json` keeps
+  noema-lite's ids stable instead.
+- **Fixed item facets (a Bloom level on every item).** Rejected by the owner: the chosen terms decide what items carry.
+- **Import the relations between terms.** Rejected: no knowledge graph.
+- The operation registry that build/learner.js carries grew with the five pedagogy operations; its budget moved from
+  336 to 344 KB (tools/esbuild.mjs).
+- Phase 2 review, round 1: a proposal's author reads their own proposals back with `pedagogy.list_my_corrections`
+  (`pedagogy:read`; nobody reads another person's there). A proposal is decided by the import that carries it:
+  `pedagogy.import_release` takes `decisions` (approved: the release's corrections name their proposals; rejected: the
+  operator lists them in `tools/pedagogy_import/corrections.json`), sets each proposal still proposed once, with who
+  and when (`decided_by`, `decided_at`), and counts them in `decided`. No separate decide operation: deciding stays
+  with the platform operator's scope `pedagogy:import`, and the same release imported again with its decisions is the
+  way to reject a proposal without a new version.
+- The operations and fields the phase 2 review added (tutoring's reads of the learner's side and the tutor's own
+  lessons, the proposals read back, an import's decisions, an excused learner, a ward's class titles) grew the
+  registry build/learner.js carries again; its budget moved from 344 to 352 KB (tools/esbuild.mjs).

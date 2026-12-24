@@ -4,6 +4,7 @@
  * read when a screen asks, never at load. This is the one file of the community area that knows those names; the
  * phase-3 shell gives the screens a host over its own services instead.
  */
+import { isCloudAccount } from '../ports/auth.ts';
 import type {
   CommunityHost,
   HostAccount,
@@ -275,7 +276,7 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
     studyPublic: async item => {
       await need<Promise<unknown>>(N(), 'studyPublic', item);
     },
-    // 🌍 the public Roadmaps (engine/curshare.js explore), each with its domain and whether it is on this device (mine or joined)
+    // 🌍 the public Roadmaps (src/features/roadmaps/application/share.ts explore), each with its domain and whether it is on this device (mine or joined)
     publicRoadmaps: async () => {
       const a = acc() ?? '',
         me = str(obj(obj(call<unknown>(g('NoemaCloud'), 'session'))?.['user'])?.['id']);
@@ -305,8 +306,8 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
         open();
         return;
       }
-      const me = str(obj(obj(call<unknown>(g('NoemaCloud'), 'session'))?.['user'])?.['id']);
-      if (!me || a !== 'u_' + me) throw new Error(host.word('sh.joinNeedsCloud'));
+      if (!isCloudAccount(a, obj(obj(call<unknown>(g('NoemaCloud'), 'session'))?.['user'])))
+        throw new Error(host.word('sh.joinNeedsCloud'));
       const c = obj(await need<Promise<unknown>>(g('NoemaCurShare'), 'join', a, item.id));
       const title = str(c?.['title']) || str(c?.['goal']);
       call(N(), 'toast', host.word('sh.joinedRm', { title }), 4000);

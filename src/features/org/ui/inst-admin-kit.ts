@@ -1,0 +1,173 @@
+/**
+ * What the admin area's screens share (docs/handoff/ui2-screens.md): AdminScreen (an InstScreen that runs commands with
+ * an idempotency key kept while the person retries the same action, and shows the last failure in their language), the
+ * form's look (every rule under .ia-admin), a field with its label and ⓘ, and the tenant's members by name for a picker
+ * (iam.list_members; never an id on screen).
+ */
+import { css, html, nothing, type TemplateResult } from 'lit';
+import { adoptInstCss, errorText, InstScreen } from '../../../ui/screens/inst/kit.ts';
+
+export class AdminScreen extends InstScreen {
+  static override properties = { ...InstScreen.properties, busy: { state: true }, failure: { state: true } };
+  /** the action now running ('' none) */
+  declare busy: string;
+  declare failure: unknown;
+  /** the action that failed last */
+  #failedAt = '';
+  #keys = new Map<string, string>();
+
+  constructor() {
+    super();
+    this.busy = '';
+    this.failure = null;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    adoptInstCss(this.ownerDocument, 'inst-admin', ADMIN_CSS);
+  }
+
+  /**
+   * Runs a command once at a time: the same action with the same input keeps its idempotency key until it succeeds, so a
+   * retry after a lost answer never runs it twice. → its answer, or undefined (the failure is shown by failed()).
+   */
+  protected async act<T>(name: string, input: unknown, run: (key: string) => Promise<T>): Promise<T | undefined> {
+    if (this.busy) return undefined;
+    const id = name + '\u001f' + JSON.stringify(input);
+    let key = this.#keys.get(id);
+    if (!key) this.#keys.set(id, (key = crypto.randomUUID()));
+    this.busy = name;
+    this.failure = null;
+    this.#failedAt = name;
+    try {
+      const v = await run(key);
+      this.#keys.delete(id);
+      return v;
+    } catch (e) {
+      this.failure = e;
+      return undefined;
+    } finally {
+      this.busy = '';
+    }
+  }
+
+  /** the last command's failure, in the interface language (never the server's English); `of`: only that action's */
+  protected failed(...of: readonly string[]): TemplateResult | typeof nothing {
+    return this.failure && (!of.length || of.includes(this.#failedAt))
+      ? html`<p class="ia-err" role="alert">${errorText(this.i18n, this.failure)}</p>`
+      : nothing;
+  }
+
+  protected toast(key: string, params?: Record<string, string | number>): void {
+    this.ctx?.toast(this.t(key, params));
+  }
+}
+
+/** a labelled control, with an optional ⓘ beside the label */
+export const field = (id: string, label: string, control: TemplateResult, tip?: string): TemplateResult =>
+  html`<div class="ia-field">
+    <span class="ia-row"><label for=${id}>${label}</label>${tip ? html`<noema-tip topic=${label}>${tip}</noema-tip>` : nothing}</span
+    >${control}
+  </div>`;
+
+/** a form's values by name (text, trimmed) */
+export const formValues = (e: Event): Record<string, string> => {
+  e.preventDefault();
+  const f = e.target as HTMLFormElement;
+  const out: Record<string, string> = {};
+  new FormData(f).forEach((v, k) => {
+    if (typeof v === 'string') out[k] = out[k] !== undefined ? out[k] + '\n' + v.trim() : v.trim();
+  });
+  return out;
+};
+
+export { peopleSelect, tenantMembers, type Member } from '../../../ui/screens/inst/kit.ts';
+
+/** a date (and time) in the interface language */
+export const when = (i: { format: { date(d: string, o?: Intl.DateTimeFormatOptions): string } }, at: string): string =>
+  i.format.date(at, { dateStyle: 'medium', timeStyle: 'short' });
+
+export const ADMIN_CSS = css`
+  .ia-admin form,
+  .ia-admin .ia-form {
+    display: grid;
+    gap: 10px;
+  }
+  .ia-admin .ia-field {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  .ia-admin .ia-field label {
+    font-size: 0.9rem;
+    color: var(--ia-ink2);
+  }
+  .ia-admin input:not([type='checkbox']),
+  .ia-admin select,
+  .ia-admin textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid var(--ia-line);
+    border-radius: 10px;
+    background: var(--ia-paper);
+    color: var(--ia-ink);
+    font: inherit;
+  }
+  .ia-admin textarea {
+    min-height: 88px;
+    resize: vertical;
+  }
+  .ia-admin input:focus-visible,
+  .ia-admin select:focus-visible,
+  .ia-admin textarea:focus-visible {
+    outline: 2px solid var(--ia-acc);
+    outline-offset: 1px;
+  }
+  .ia-admin .ia-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+  }
+  .ia-admin .ia-check input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+  }
+  .ia-admin .ia-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: 10px;
+  }
+  .ia-admin .ia-btn[aria-pressed='true'],
+  .ia-admin .ia-btn.ia-main {
+    border-color: var(--ia-acc);
+    background: var(--ia-soft);
+    color: var(--ia-acc);
+  }
+  .ia-admin .ia-btn[disabled] {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .ia-admin .ia-admin-err {
+    color: var(--danger, #a3262a);
+  }
+  .ia-admin code {
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+  }
+  .ia-admin .ia-done {
+    color: var(--ok-text, #1d6b3a);
+  }
+  .ia-admin .ia-step[aria-current='step'] {
+    border-color: var(--ia-acc);
+  }
+  .ia-admin details > summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+  }
+`;

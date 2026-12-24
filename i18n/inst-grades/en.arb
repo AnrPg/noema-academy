@@ -1,0 +1,747 @@
+{
+  "@@locale": "en",
+  "inst.grades.nav": "Grades",
+  "@inst.grades.nav": {
+    "description": "Nav entry of the grades area (dashboard home)."
+  },
+  "inst.grades.navSub": "Your numbers, grades and progress",
+  "@inst.grades.navSub": {
+    "description": "One line under the nav entry on the area's home."
+  },
+  "inst.grades.passes": "Passes",
+  "@inst.grades.passes": {
+    "description": "Pill: the final grade passes in the class's scale."
+  },
+  "inst.grades.fails": "Below pass",
+  "@inst.grades.fails": {
+    "description": "Pill: the final grade is below the pass mark."
+  },
+  "inst.grades.cancel": "Cancel",
+  "@inst.grades.cancel": {
+    "description": "Button/link leaving a form without saving."
+  },
+  "inst.grades.dash.title": "Grades overview",
+  "@inst.grades.dash.title": {
+    "description": "Title of the dashboard (the grades area's home)."
+  },
+  "inst.grades.dash.tenant": "Whole institution",
+  "@inst.grades.dash.tenant": {
+    "description": "Heading of the manager's tiles about the whole tenant."
+  },
+  "inst.grades.dash.teaching": "Classes you teach",
+  "@inst.grades.dash.teaching": {
+    "description": "Heading of the tiles of the classes the person teaches."
+  },
+  "inst.grades.dash.own": "Your classes",
+  "@inst.grades.dash.own": {
+    "description": "Heading of the learner's own classes."
+  },
+  "inst.grades.dash.ward": "{learner}",
+  "@inst.grades.dash.ward": {
+    "description": "Heading of a guardian's ward section; {learner} is the ward's name"
+  },
+  "inst.grades.dash.wardEmpty": "No grades or work for this learner yet.",
+  "@inst.grades.dash.wardEmpty": {
+    "description": "A ward with no classes on the dashboard."
+  },
+  "inst.grades.dash.empty": "Nothing to show here yet.",
+  "@inst.grades.dash.empty": {
+    "description": "Dashboard with no part for the person."
+  },
+  "inst.grades.tile.final": "Final grade",
+  "@inst.grades.tile.final": {
+    "description": "Tile: the learner's final grade (percent of the whole)."
+  },
+  "inst.grades.tile.outcomes_mastered": "Outcomes mastered",
+  "@inst.grades.tile.outcomes_mastered": {
+    "description": "Tile: outcomes mastered of those tested ({n} of {of})."
+  },
+  "inst.grades.tile.to_grade": "To grade",
+  "@inst.grades.tile.to_grade": {
+    "description": "Tile: work handed in, not graded yet."
+  },
+  "inst.grades.tile.open": "Open",
+  "@inst.grades.tile.open": {
+    "description": "Tile: work not handed in, not due yet."
+  },
+  "inst.grades.tile.late": "Late",
+  "@inst.grades.tile.late": {
+    "description": "Tile: work past due, still taken."
+  },
+  "inst.grades.tile.missing": "Missing",
+  "@inst.grades.tile.missing": {
+    "description": "Tile: work past due, no longer taken."
+  },
+  "inst.grades.tile.learners": "Learners",
+  "@inst.grades.tile.learners": {
+    "description": "Tile: number of learners."
+  },
+  "inst.grades.tile.graded": "Graded learners",
+  "@inst.grades.tile.graded": {
+    "description": "Tile: learners with a final grade."
+  },
+  "inst.grades.tile.mean_final": "Mean final grade",
+  "@inst.grades.tile.mean_final": {
+    "description": "Tile: mean of the final grades (percent)."
+  },
+  "inst.grades.tile.passing": "Passing",
+  "@inst.grades.tile.passing": {
+    "description": "Tile: share of graded learners who pass."
+  },
+  "inst.grades.tile.classes": "Classes",
+  "@inst.grades.tile.classes": {
+    "description": "Tile: number of classes of the tenant."
+  },
+  "inst.grades.tile.outcome": "Mastered: {outcome}",
+  "@inst.grades.tile.outcome": {
+    "description": "Tile: share of learners who mastered the outcome {outcome} (its key)."
+  },
+  "inst.grades.tile.of": "{n} of {of}",
+  "@inst.grades.tile.of": {
+    "description": "A count out of a whole, e.g. 2 of 3 outcomes."
+  },
+  "inst.grades.tile.hidden": "Hidden",
+  "@inst.grades.tile.hidden": {
+    "description": "Tile value when fewer than five learners stand behind the number."
+  },
+  "inst.grades.tile.noData": "No data yet",
+  "@inst.grades.tile.noData": {
+    "description": "Tile value when there is nothing to count yet."
+  },
+  "inst.grades.tile.smallCell": "Fewer than 5 learners: the number is hidden to protect their privacy.",
+  "@inst.grades.tile.smallCell": {
+    "description": "ⓘ of a hidden tile."
+  },
+  "inst.grades.tile.source": "{formula} · records: {records}. Tap the number to see them.",
+  "@inst.grades.tile.source": {
+    "description": "ⓘ of a tile: how its number is worked out ({formula}, a translated word) and from how many records."
+  },
+  "inst.grades.formula.count": "Count",
+  "@inst.grades.formula.count": {
+    "description": "Formula of a tile: a count."
+  },
+  "inst.grades.formula.mean": "Mean",
+  "@inst.grades.formula.mean": {
+    "description": "Formula: a mean."
+  },
+  "inst.grades.formula.share": "Share",
+  "@inst.grades.formula.share": {
+    "description": "Formula: a share of a whole."
+  },
+  "inst.grades.formula.final_grade": "Weighted final grade",
+  "@inst.grades.formula.final_grade": {
+    "description": "Formula: the weighted mean of the categories."
+  },
+  "inst.grades.formula.mastered_of": "Mastered of those tested",
+  "@inst.grades.formula.mastered_of": {
+    "description": "Formula: outcomes mastered out of those tested."
+  },
+  "inst.grades.board.title": "Work to do",
+  "@inst.grades.board.title": {
+    "description": "Title of the pending-work board."
+  },
+  "inst.grades.board.nav": "To do",
+  "@inst.grades.board.nav": {
+    "description": "Nav entry of the board of work still to do (to grade, due, late, missing). One or two words."
+  },
+  "inst.grades.board.navSub": "What waits to be graded, handed in or is late",
+  "@inst.grades.board.navSub": {
+    "description": "One line under the board's nav entry."
+  },
+  "inst.grades.board.all": "All classes",
+  "@inst.grades.board.all": {
+    "description": "Link back from one class's board to all."
+  },
+  "inst.grades.board.own": "Your work",
+  "@inst.grades.board.own": {
+    "description": "Heading of the person's own work on the board."
+  },
+  "inst.grades.board.reviews": "Peer reviews to write",
+  "@inst.grades.board.reviews": {
+    "description": "Heading of the peer reviews the person still has to write."
+  },
+  "inst.grades.board.none": "Nothing here.",
+  "@inst.grades.board.none": {
+    "description": "An empty list of the board."
+  },
+  "inst.grades.board.empty": "No work is waiting.",
+  "@inst.grades.board.empty": {
+    "description": "The whole board is empty."
+  },
+  "inst.grades.board.due": "Due {when}",
+  "@inst.grades.board.due": {
+    "description": "Due date of an item; {when} is a date."
+  },
+  "inst.grades.board.handedIn": "Handed in {when}",
+  "@inst.grades.board.handedIn": {
+    "description": "When work was handed in; {when} is a date."
+  },
+  "inst.grades.board.noDue": "No due date",
+  "@inst.grades.board.noDue": {
+    "description": "An item without a due time."
+  },
+  "inst.grades.board.count.toGrade": "To grade: {n}",
+  "@inst.grades.board.count.toGrade": {
+    "description": "Count pill."
+  },
+  "inst.grades.board.count.open": "Open: {n}",
+  "@inst.grades.board.count.open": {
+    "description": "Count pill."
+  },
+  "inst.grades.board.count.late": "Late: {n}",
+  "@inst.grades.board.count.late": {
+    "description": "Count pill."
+  },
+  "inst.grades.board.count.missing": "Missing: {n}",
+  "@inst.grades.board.count.missing": {
+    "description": "Count pill."
+  },
+  "inst.grades.board.kind.to_grade": "To grade",
+  "@inst.grades.board.kind.to_grade": {
+    "description": "Kind of an item."
+  },
+  "inst.grades.board.kind.open": "Open",
+  "@inst.grades.board.kind.open": {
+    "description": "Kind of an item."
+  },
+  "inst.grades.board.kind.late": "Late",
+  "@inst.grades.board.kind.late": {
+    "description": "Kind of an item."
+  },
+  "inst.grades.board.kind.missing": "Missing",
+  "@inst.grades.board.kind.missing": {
+    "description": "Kind of an item."
+  },
+  "inst.grades.book.short": "Gradebook",
+  "@inst.grades.book.short": {
+    "description": "Link/crumb to a class's gradebook."
+  },
+  "inst.grades.book.title": "Gradebook · {class}",
+  "@inst.grades.book.title": {
+    "description": "Title of a class's gradebook; {class} its title."
+  },
+  "inst.grades.book.locked": "Locked before {when}",
+  "@inst.grades.book.locked": {
+    "description": "Pill: grades dated before {when} are locked."
+  },
+  "inst.grades.book.none": "This class has no gradebook yet. Set it up first.",
+  "@inst.grades.book.none": {
+    "description": "Class without a gradebook."
+  },
+  "inst.grades.book.noLearners": "No learners in this class yet.",
+  "@inst.grades.book.noLearners": {
+    "description": "Gradebook with no learners."
+  },
+  "inst.grades.book.caption": "Categories: {categories}",
+  "@inst.grades.book.caption": {
+    "description": "Caption of the table; {categories} a list like “Homework (30), Tests (70)”."
+  },
+  "inst.grades.book.weight": "{name} ({weight})",
+  "@inst.grades.book.weight": {
+    "description": "A category with its weight in a list."
+  },
+  "inst.grades.book.learner": "Learner",
+  "@inst.grades.book.learner": {
+    "description": "Column/field: the learner."
+  },
+  "inst.grades.book.final": "Final grade",
+  "@inst.grades.book.final": {
+    "description": "Column: final grade."
+  },
+  "inst.grades.learner.short": "Grades",
+  "@inst.grades.learner.short": {
+    "description": "Crumb of one learner's grades."
+  },
+  "inst.grades.learner.title": "Grades of {learner} · {class}",
+  "@inst.grades.learner.title": {
+    "description": "Title of one learner's grades in a class."
+  },
+  "inst.grades.learner.none": "No grades for this learner here.",
+  "@inst.grades.learner.none": {
+    "description": "The learner is not in the gradebook."
+  },
+  "inst.grades.learner.entries": "Grades: {n}",
+  "@inst.grades.learner.entries": {
+    "description": "How many grades count in a category or outcome."
+  },
+  "inst.grades.learner.entriesTitle": "Grades that count",
+  "@inst.grades.learner.entriesTitle": {
+    "description": "Heading of the list of entries."
+  },
+  "inst.grades.learner.noEntries": "No grades yet.",
+  "@inst.grades.learner.noEntries": {
+    "description": "No entries."
+  },
+  "inst.grades.learner.correction": "Correction",
+  "@inst.grades.learner.correction": {
+    "description": "Pill on an entry that corrects an earlier one."
+  },
+  "inst.grades.learner.correct": "Correct",
+  "@inst.grades.learner.correct": {
+    "description": "Button: correct this grade."
+  },
+  "inst.grades.learner.correctOne": "Correct the grade {grade}",
+  "@inst.grades.learner.correctOne": {
+    "description": "Accessible name of the Correct button; {grade} is the grade as written."
+  },
+  "inst.grades.record.title": "Record a grade",
+  "@inst.grades.record.title": {
+    "description": "Title/button: record a grade."
+  },
+  "inst.grades.record.correctTitle": "Correct a grade",
+  "@inst.grades.record.correctTitle": {
+    "description": "Title when correcting."
+  },
+  "inst.grades.record.replacing": "Replaces {grade} of {when}. The old grade stays on record.",
+  "@inst.grades.record.replacing": {
+    "description": "What the correction replaces."
+  },
+  "inst.grades.record.category": "Category",
+  "@inst.grades.record.category": {
+    "description": "Field: category."
+  },
+  "inst.grades.record.value": "Grade",
+  "@inst.grades.record.value": {
+    "description": "Field: the grade as written."
+  },
+  "inst.grades.record.valueHint": "In the class’s scale: {scale}",
+  "@inst.grades.record.valueHint": {
+    "description": "Hint under the grade field."
+  },
+  "inst.grades.record.taken": "Date of the work",
+  "@inst.grades.record.taken": {
+    "description": "Field: when the work was done (optional)."
+  },
+  "inst.grades.record.outcomes": "Learning outcomes",
+  "@inst.grades.record.outcomes": {
+    "description": "Field: outcome keys."
+  },
+  "inst.grades.record.outcomesHint": "Their keys, separated by commas (optional)",
+  "@inst.grades.record.outcomesHint": {
+    "description": "Hint of the outcomes field."
+  },
+  "inst.grades.record.reason": "Reason",
+  "@inst.grades.record.reason": {
+    "description": "Field: reason code."
+  },
+  "inst.grades.record.reasonHint": "Needed for work dated in a locked period",
+  "@inst.grades.record.reasonHint": {
+    "description": "Hint of the reason when recording."
+  },
+  "inst.grades.record.reasonNeeded": "A correction needs a reason",
+  "@inst.grades.record.reasonNeeded": {
+    "description": "Hint of the reason when correcting."
+  },
+  "inst.grades.record.noReason": "No reason",
+  "@inst.grades.record.noReason": {
+    "description": "Empty choice of the reason."
+  },
+  "inst.grades.record.note": "Note",
+  "@inst.grades.record.note": {
+    "description": "Field: free note added to the reason."
+  },
+  "inst.grades.record.save": "Save grade",
+  "@inst.grades.record.save": {
+    "description": "Submit button."
+  },
+  "inst.grades.record.saveCorrection": "Save correction",
+  "@inst.grades.record.saveCorrection": {
+    "description": "Submit button when correcting."
+  },
+  "inst.grades.record.done": "Grade saved.",
+  "@inst.grades.record.done": {
+    "description": "Toast after recording."
+  },
+  "inst.grades.reason.mistake": "Typing mistake",
+  "@inst.grades.reason.mistake": {
+    "description": "Reason code."
+  },
+  "inst.grades.reason.regrade": "Graded again",
+  "@inst.grades.reason.regrade": {
+    "description": "Reason code."
+  },
+  "inst.grades.reason.appeal": "After an appeal",
+  "@inst.grades.reason.appeal": {
+    "description": "Reason code."
+  },
+  "inst.grades.reason.late_work": "Late work accepted",
+  "@inst.grades.reason.late_work": {
+    "description": "Reason code."
+  },
+  "inst.grades.reason.other": "Other",
+  "@inst.grades.reason.other": {
+    "description": "Reason code."
+  },
+  "inst.grades.setup.title": "Set up the gradebook",
+  "@inst.grades.setup.title": {
+    "description": "Title of the setup screen."
+  },
+  "inst.grades.setup.short": "Setup",
+  "@inst.grades.setup.short": {
+    "description": "Short link to setup."
+  },
+  "inst.grades.setup.categories": "Categories",
+  "@inst.grades.setup.categories": {
+    "description": "Heading."
+  },
+  "inst.grades.setup.categoriesHint": "Weights are relative: 30 and 70 count as 30 % and 70 %.",
+  "@inst.grades.setup.categoriesHint": {
+    "description": "Hint about weights."
+  },
+  "inst.grades.setup.catName": "Name",
+  "@inst.grades.setup.catName": {
+    "description": "Field: category name."
+  },
+  "inst.grades.setup.catWeight": "Weight",
+  "@inst.grades.setup.catWeight": {
+    "description": "Field: category weight."
+  },
+  "inst.grades.setup.catRemove": "Remove {name}",
+  "@inst.grades.setup.catRemove": {
+    "description": "Accessible name of the remove button."
+  },
+  "inst.grades.setup.catAdd": "Add category",
+  "@inst.grades.setup.catAdd": {
+    "description": "Button."
+  },
+  "inst.grades.setup.newCat": "New category",
+  "@inst.grades.setup.newCat": {
+    "description": "Default name of a new category."
+  },
+  "inst.grades.setup.defHomework": "Homework",
+  "@inst.grades.setup.defHomework": {
+    "description": "Default category name."
+  },
+  "inst.grades.setup.defTests": "Tests",
+  "@inst.grades.setup.defTests": {
+    "description": "Default category name."
+  },
+  "inst.grades.setup.scale": "Scale",
+  "@inst.grades.setup.scale": {
+    "description": "Field: the scale."
+  },
+  "inst.grades.setup.mastery": "Mastery threshold (%)",
+  "@inst.grades.setup.mastery": {
+    "description": "Field: mastery threshold in percent."
+  },
+  "inst.grades.setup.masteryHint": "From 75 to 95; 85 unless you change it",
+  "@inst.grades.setup.masteryHint": {
+    "description": "Hint of the threshold."
+  },
+  "inst.grades.setup.save": "Save",
+  "@inst.grades.setup.save": {
+    "description": "Save the gradebook."
+  },
+  "inst.grades.setup.saved": "Gradebook saved.",
+  "@inst.grades.setup.saved": {
+    "description": "Toast."
+  },
+  "inst.grades.setup.newScale": "A scale of your own",
+  "@inst.grades.setup.newScale": {
+    "description": "Heading of the custom scale form."
+  },
+  "inst.grades.setup.newScaleHint": "Once made, a scale stays as it is, so old grades keep their meaning.",
+  "@inst.grades.setup.newScaleHint": {
+    "description": "Hint: scales cannot change."
+  },
+  "inst.grades.setup.scaleName": "Name",
+  "@inst.grades.setup.scaleName": {
+    "description": "Field: scale name."
+  },
+  "inst.grades.setup.scaleKind": "Kind",
+  "@inst.grades.setup.scaleKind": {
+    "description": "Field: numbers or bands."
+  },
+  "inst.grades.setup.kindNumeric": "Numbers from a minimum to a maximum",
+  "@inst.grades.setup.kindNumeric": {
+    "description": "Scale kind."
+  },
+  "inst.grades.setup.kindBands": "Bands of labels",
+  "@inst.grades.setup.kindBands": {
+    "description": "Scale kind."
+  },
+  "inst.grades.setup.min": "Minimum",
+  "@inst.grades.setup.min": {
+    "description": "Field."
+  },
+  "inst.grades.setup.max": "Maximum",
+  "@inst.grades.setup.max": {
+    "description": "Field."
+  },
+  "inst.grades.setup.pass": "Pass mark",
+  "@inst.grades.setup.pass": {
+    "description": "Field."
+  },
+  "inst.grades.setup.decimals": "Decimals",
+  "@inst.grades.setup.decimals": {
+    "description": "Field."
+  },
+  "inst.grades.setup.bands": "Bands",
+  "@inst.grades.setup.bands": {
+    "description": "Field."
+  },
+  "inst.grades.setup.bandsHint": "One per line: label and lowest percent, e.g. A 90",
+  "@inst.grades.setup.bandsHint": {
+    "description": "Hint of bands."
+  },
+  "inst.grades.setup.passLabel": "Lowest label that passes",
+  "@inst.grades.setup.passLabel": {
+    "description": "Field."
+  },
+  "inst.grades.setup.makeScale": "Make scale",
+  "@inst.grades.setup.makeScale": {
+    "description": "Button."
+  },
+  "inst.grades.setup.scaleMade": "Scale {name} made and chosen.",
+  "@inst.grades.setup.scaleMade": {
+    "description": "Toast."
+  },
+  "inst.grades.lock.title": "Lock a period",
+  "@inst.grades.lock.title": {
+    "description": "Title."
+  },
+  "inst.grades.lock.short": "Lock",
+  "@inst.grades.lock.short": {
+    "description": "Short link."
+  },
+  "inst.grades.lock.open": "No period is locked.",
+  "@inst.grades.lock.open": {
+    "description": "Current state."
+  },
+  "inst.grades.lock.until": "Lock grades dated before",
+  "@inst.grades.lock.until": {
+    "description": "Field label."
+  },
+  "inst.grades.lock.about": "Grades for work before this date then need a reason. A lock never moves back.",
+  "@inst.grades.lock.about": {
+    "description": "ⓘ of the lock."
+  },
+  "inst.grades.lock.do": "Lock",
+  "@inst.grades.lock.do": {
+    "description": "Button."
+  },
+  "inst.grades.lock.pick": "Choose a date.",
+  "@inst.grades.lock.pick": {
+    "description": "Error: no date."
+  },
+  "inst.grades.lock.done": "Period locked.",
+  "@inst.grades.lock.done": {
+    "description": "Toast."
+  },
+  "inst.grades.outcomes.short": "Outcomes",
+  "@inst.grades.outcomes.short": {
+    "description": "Link/crumb to outcome progress."
+  },
+  "inst.grades.outcomes.title": "Outcomes · {class}",
+  "@inst.grades.outcomes.title": {
+    "description": "Title."
+  },
+  "inst.grades.outcomes.mastery": "Mastered from {pct}",
+  "@inst.grades.outcomes.mastery": {
+    "description": "Pill with the class's threshold."
+  },
+  "inst.grades.outcomes.mastered": "Mastered",
+  "@inst.grades.outcomes.mastered": {
+    "description": "Pill."
+  },
+  "inst.grades.outcomes.notYet": "Not yet",
+  "@inst.grades.outcomes.notYet": {
+    "description": "Pill."
+  },
+  "inst.grades.outcomes.none": "No outcomes tagged yet.",
+  "@inst.grades.outcomes.none": {
+    "description": "A learner with no outcomes."
+  },
+  "inst.grades.outcomes.empty": "No learners to show.",
+  "@inst.grades.outcomes.empty": {
+    "description": "No learners."
+  },
+  "inst.grades.quality.title": "Content quality",
+  "@inst.grades.quality.title": {
+    "description": "Title of the content-quality list."
+  },
+  "inst.grades.quality.short": "Quality",
+  "@inst.grades.quality.short": {
+    "description": "Short link."
+  },
+  "inst.grades.quality.about": "Exercises whose answers suggest a flaw, from learners’ first answers. A flag is a sign to check, not a verdict.",
+  "@inst.grades.quality.about": {
+    "description": "ⓘ of the screen."
+  },
+  "inst.grades.quality.pickClass": "Choose a class.",
+  "@inst.grades.quality.pickClass": {
+    "description": "Teacher without a class chosen."
+  },
+  "inst.grades.quality.tenant": "Whole institution",
+  "@inst.grades.quality.tenant": {
+    "description": "Scope: the whole tenant."
+  },
+  "inst.grades.quality.subjects": "Subjects",
+  "@inst.grades.quality.subjects": {
+    "description": "Back to the subjects."
+  },
+  "inst.grades.quality.subjectLine": "Learners: {learners} · answers: {answers} · hidden: {hidden}",
+  "@inst.grades.quality.subjectLine": {
+    "description": "Counts of an analysis."
+  },
+  "inst.grades.quality.noSubjects": "Nothing analysed yet.",
+  "@inst.grades.quality.noSubjects": {
+    "description": "No subjects."
+  },
+  "inst.grades.quality.noFlags": "No exercise is flagged.",
+  "@inst.grades.quality.noFlags": {
+    "description": "No flagged items."
+  },
+  "inst.grades.quality.voided": "Not counted",
+  "@inst.grades.quality.voided": {
+    "description": "Pill: the exercise no longer counts."
+  },
+  "inst.grades.quality.itemLine": "Learners: {n} · right: {p} · discrimination: {d}",
+  "@inst.grades.quality.itemLine": {
+    "description": "Stats of an exercise."
+  },
+  "inst.grades.quality.optionLine": "Chosen: {share} · stronger: {upper} · weaker: {lower}",
+  "@inst.grades.quality.optionLine": {
+    "description": "Stats of an option."
+  },
+  "inst.grades.quality.key": "{option} (key)",
+  "@inst.grades.quality.key": {
+    "description": "The right option."
+  },
+  "inst.grades.flag.unused": "Hardly chosen",
+  "@inst.grades.flag.unused": {
+    "description": "Flag."
+  },
+  "inst.grades.flag.chosen_by_best": "Chosen by the best",
+  "@inst.grades.flag.chosen_by_best": {
+    "description": "Flag."
+  },
+  "inst.grades.flag.negative_discrimination": "Weaker do better",
+  "@inst.grades.flag.negative_discrimination": {
+    "description": "Flag."
+  },
+  "inst.grades.flag.leak_suspect": "Answer may have leaked",
+  "@inst.grades.flag.leak_suspect": {
+    "description": "Flag."
+  },
+  "inst.grades.flag.help_first": "Answered after a hint",
+  "@inst.grades.flag.help_first": {
+    "description": "Flag."
+  },
+  "inst.grades.err.category": "This category is not in the gradebook.",
+  "@inst.grades.err.category": {
+    "description": "Rule category."
+  },
+  "inst.grades.err.category_in_use": "A category with grades cannot be removed.",
+  "@inst.grades.err.category_in_use": {
+    "description": "Rule category_in_use."
+  },
+  "inst.grades.err.category_keys": "Two categories have the same key.",
+  "@inst.grades.err.category_keys": {
+    "description": "Rule category_keys."
+  },
+  "inst.grades.err.weights": "Give at least one category a weight above 0.",
+  "@inst.grades.err.weights": {
+    "description": "Rule weights."
+  },
+  "inst.grades.err.not_learner": "Grades go to the class’s learners only.",
+  "@inst.grades.err.not_learner": {
+    "description": "Rule not_learner."
+  },
+  "inst.grades.err.value": "This is not a grade of the class’s scale.",
+  "@inst.grades.err.value": {
+    "description": "Rule value."
+  },
+  "inst.grades.err.value_or_assignment": "Write the grade.",
+  "@inst.grades.err.value_or_assignment": {
+    "description": "Rule value_or_assignment."
+  },
+  "inst.grades.err.reason": "A correction needs a reason.",
+  "@inst.grades.err.reason": {
+    "description": "Rule reason."
+  },
+  "inst.grades.err.replaced": "This grade was corrected already: correct the newer one.",
+  "@inst.grades.err.replaced": {
+    "description": "Rule replaced."
+  },
+  "inst.grades.err.locked": "This period is locked: give a reason.",
+  "@inst.grades.err.locked": {
+    "description": "Rule locked."
+  },
+  "inst.grades.err.lock_back": "A lock never moves back: choose a later date.",
+  "@inst.grades.err.lock_back": {
+    "description": "Rule lock_back."
+  },
+  "inst.grades.err.scale_kind": "Fill in every field of the scale.",
+  "@inst.grades.err.scale_kind": {
+    "description": "Rule scale_kind."
+  },
+  "inst.grades.err.scale_range": "The maximum must be above the minimum.",
+  "@inst.grades.err.scale_range": {
+    "description": "Rule scale_range."
+  },
+  "inst.grades.err.scale_pass": "The pass mark must be one of the scale’s values.",
+  "@inst.grades.err.scale_pass": {
+    "description": "Rule scale_pass."
+  },
+  "inst.grades.err.scale_bands": "Bands need different labels and percents, one starting at 0.",
+  "@inst.grades.err.scale_bands": {
+    "description": "Rule scale_bands."
+  },
+  "inst.grades.tile.link": "Open the source of {name}: {value}",
+  "@inst.grades.tile.link": {
+    "description": "Accessible name of a tile's number link."
+  },
+  "inst.grades.aClass": "A class",
+  "@inst.grades.aClass": {
+    "description": "Stands for a class whose title the person cannot see (never its id)"
+  },
+  "inst.grades.board.mine.toGrade": "Waiting for a grade: {n}",
+  "@inst.grades.board.mine.toGrade": {
+    "description": "Learner's/guardian's count: handed in, waiting for the teacher's grade"
+  },
+  "inst.grades.board.mine.open": "Due: {n}",
+  "@inst.grades.board.mine.open": {
+    "description": "Learner's/guardian's count: work still to hand in, not late"
+  },
+  "inst.grades.board.mine.late": "Late: {n}",
+  "@inst.grades.board.mine.late": {
+    "description": "Learner's/guardian's count: past the due date, still accepted"
+  },
+  "inst.grades.board.mine.missing": "Not handed in: {n}",
+  "@inst.grades.board.mine.missing": {
+    "description": "Learner's/guardian's count: closed and never handed in"
+  },
+  "inst.grades.board.mineKind.to_grade": "Waiting for a grade",
+  "@inst.grades.board.mineKind.to_grade": {
+    "description": "Learner's/guardian's item kind: handed in, waiting for a grade"
+  },
+  "inst.grades.board.mineKind.open": "Due",
+  "@inst.grades.board.mineKind.open": {
+    "description": "Learner's/guardian's item kind: still to hand in"
+  },
+  "inst.grades.board.mineKind.late": "Late",
+  "@inst.grades.board.mineKind.late": {
+    "description": "Learner's/guardian's item kind: late"
+  },
+  "inst.grades.board.mineKind.missing": "Not handed in",
+  "@inst.grades.board.mineKind.missing": {
+    "description": "Learner's/guardian's item kind: never handed in"
+  },
+  "inst.grades.tile.mine.to_grade": "Waiting for a grade",
+  "@inst.grades.tile.mine.to_grade": {
+    "description": "Learner's/guardian's tile: work waiting for a grade"
+  },
+  "inst.grades.tile.mine.open": "Due",
+  "@inst.grades.tile.mine.open": {
+    "description": "Learner's/guardian's tile: work still to hand in"
+  },
+  "inst.grades.tile.mine.late": "Late",
+  "@inst.grades.tile.mine.late": {
+    "description": "Learner's/guardian's tile: late work"
+  },
+  "inst.grades.tile.mine.missing": "Not handed in",
+  "@inst.grades.tile.mine.missing": {
+    "description": "Learner's/guardian's tile: work never handed in"
+  }
+}

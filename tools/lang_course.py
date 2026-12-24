@@ -115,22 +115,12 @@ def unpack(src, out, patch=None, package=None, world=False):
 
 
 def add_package(data, pkg):
-    """The language of a package into a loaded course (the Python twin of langcore.langApplyPackage)."""
-    code = pkg['code']; c = data['course']
-    if code in c.get('languages', []): sys.exit(f'{code} is already a language of the course')
-    c['languages'] = list(c.get('languages', [])) + [code]
-    c.setdefault('defaults', {}).setdefault('depth', {})[code] = 3
-    data.setdefault('langs', {})[code] = {'language': pkg['language'], 'lexicon': pkg.get('lexicon') or {}, 'grammar': pkg.get('grammar') or {}, 'bank': pkg.get('bank') or [],
-                                         **({'script': pkg['script']} if pkg.get('script') else {}), **({'chars': pkg['chars']} if pkg.get('chars') else {}),
-                                         **({'fieldExemptions': pkg['fieldExemptions']} if pkg.get('fieldExemptions') else {})}
-    for L, fns in (pkg.get('seeAlso') or {}).items():
-        G = (data['langs'].get(L) or {}).get('grammar') or {}
-        for fid, adds in fns.items():
-            g = G.get(fid)
-            if not g: continue
-            have = {(x.get('lang'), x.get('fn')) for x in g.get('seeAlso') or []}
-            g['seeAlso'] = (g.get('seeAlso') or []) + [x for x in adds if (x.get('lang'), x.get('fn')) not in have]
-    data['_package'] = pkg
+    """The language of a package into a loaded course (src/features/languages/domain/package-plan.ts addPackage, through
+    noema_core.py; the twin of langcore.langApplyPackage)."""
+    import noema_core
+    r = noema_core.call('lang.addPackage', data, pkg)
+    if 'error' in r: sys.exit(r['error'])
+    data.clear(); data.update(r['data'])
 
 
 def put_world(out, pkg=None):
@@ -150,44 +140,14 @@ def put_world(out, pkg=None):
 
 
 def plan(root, code):
-    """The playbook's batches for this course and language (the Python twin of langcore.langPackagePlan)."""
-    J = lambda rel: rj(os.path.join(root, rel)) if os.path.exists(os.path.join(root, rel)) else None
-    course = J('course.json'); nodes = J('core/nodes.json')['nodes']; by = {n['id']: n for n in nodes}
-    lj = J(f'lang/{code}/language.json') or {}; typ = lj.get('typology') if isinstance(lj.get('typology'), str) else None
-    if not typ:
-        for d in (os.path.join(os.path.dirname(os.path.abspath(root)), '_typology'), os.path.join(SHARED, '_typology')):
-            if os.path.exists(os.path.join(d, 'languages.json')):
-                typ = next((x.get('typology') for x in rj(os.path.join(d, 'languages.json')).get('languages', []) if x.get('code') == code), None)
-                if typ: break
-    order, seen = [], set()
-    def visit(x):
-        if x in seen or x not in by: return
-        seen.add(x)
-        for q in by[x].get('prereqs') or []: visit(q)
-        order.append(x)
-    for n in nodes: visit(n['id'])
-    draft = set(course.get('draft') or [])
-    ok = lambda n: (not n.get('langs') or code in n['langs']) and (not n.get('path') or not typ or n['path'] == typ)
-    live = [by[i] for i in order if ok(by[i]) and i not in draft]
-    F = [('F1', ['fd.00', 'fd.01', 'fd.02', 'fd.03', 'fd.04']), ('F2', ['fd.05', 'fd.06']), ('F3', ['fd.07', 'fd.08', 'fd.09']), ('F4', ['fd.10', 'fd.11', 'fd.12']), ('F5', ['fd.13', 'fd.14', 'fd.15']), ('F6', ['fd.16', 'fd.17', 'fd.18'])]
-    found = lambda n: n.get('kind') == 'lesson' and n.get('stage') not in ('core', 'advanced')
-    lessons = [n['id'] for n in live if found(n)]; used = set(); out = []
-    for b, ids in F:
-        got = [i for i in ids if i in lessons]
-        if got: out.append((b, 'foundations', got)); used |= set(got)
-    rest = [i for i in lessons if i not in used]; used |= set(rest)
-    for i in range(0, len(rest), 3): out.append((f'F{sum(1 for x in out if x[1] == "foundations") + 1}', 'foundations', rest[i:i + 3]))
-    fields = {}
-    for n in live:
-        if n.get('kind') == 'field': fields.setdefault(n.get('field'), {}).setdefault(n.get('tier') or 1, []).append(n['id'])
-    v = 0
-    for f, tiers in fields.items():
-        for t in sorted(tiers): v += 1; out.append((f'V{v}', 'field', tiers[t]))
-    core = [n['id'] for n in live if n['id'] not in used and n.get('kind') != 'field' and not found(n)]
-    for i in range(0, len(core), 4): out.append((f'K{i // 4 + 1}', 'core', core[i:i + 4]))
-    print(f'# {course["id"]} · {code}' + (f' ({typ})' if typ else ' (type not known yet: nodes of one type\'s path are listed)'))
-    for b, kind, ids in out: print(f'{b:<4} {kind:<12} {",".join(ids):<40} {"; ".join(by[i]["title"] for i in ids)}')
-    if draft: print('draft (written later, when the other languages have them): ' + ', '.join(i for i in order if i in draft))
+    """The playbook's batches for this course and language (src/features/languages/domain/package-plan.ts packagePlan,
+    through noema_core.py; the twin of langcore.langPackagePlan)."""
+    import noema_core
+    p = noema_core.call('lang.plan', root, code, SHARED)
+    typ, by, out = p['typ'], p['titles'], [(b['id'], b['kind'], b['nodes']) for b in p['batches']]
+    print(f'# {p["course"]} · {code}' + (f' ({typ})' if typ else ' (type not known yet: nodes of one type\'s path are listed)'))
+    for b, kind, ids in out: print(f'{b:<4} {kind:<12} {",".join(ids):<40} {"; ".join(by[i] for i in ids)}')
+    if p['draft']: print('draft (written later, when the other languages have them): ' + ', '.join(p['draft']))
     return out
 
 

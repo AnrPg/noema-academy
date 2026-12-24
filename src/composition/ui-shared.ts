@@ -18,6 +18,15 @@ import * as overlays from '../ui/core/overlays.ts';
 import * as services from '../ui/core/services.ts';
 import * as styles from '../ui/core/styles.ts';
 import * as dialog from '../ui/kit/dialog.ts';
+import * as kitButton from '../ui/kit/button.ts';
+import * as kitCard from '../ui/kit/card.ts';
+import * as kitChip from '../ui/kit/chip.ts';
+import * as kitForms from '../ui/kit/forms.ts';
+import * as kitList from '../ui/kit/list.ts';
+import * as kitMenu from '../ui/kit/menu.ts';
+import * as kitProgress from '../ui/kit/progress.ts';
+import * as kitTabs from '../ui/kit/tabs.ts';
+import * as kitTip from '../ui/kit/tip.ts';
 import * as icons from '../ui/kit/icons.ts';
 import * as layer from '../ui/frame/layer.ts';
 import * as routes from '../ui/router/routes.ts';
@@ -36,6 +45,16 @@ export const UI_SHARED: Readonly<Record<string, object>> = Object.freeze({
   'src/ui/core/styles.ts': styles,
   'src/ui/kit/dialog.ts': dialog,
   'src/ui/kit/icons.ts': icons,
+  // the rest of the kit, for the institutions area's screens (build/inst.js, docs/adr/054)
+  'src/ui/kit/button.ts': kitButton,
+  'src/ui/kit/card.ts': kitCard,
+  'src/ui/kit/chip.ts': kitChip,
+  'src/ui/kit/forms.ts': kitForms,
+  'src/ui/kit/list.ts': kitList,
+  'src/ui/kit/menu.ts': kitMenu,
+  'src/ui/kit/progress.ts': kitProgress,
+  'src/ui/kit/tabs.ts': kitTabs,
+  'src/ui/kit/tip.ts': kitTip,
   'src/ui/frame/layer.ts': layer,
   'src/ui/router/routes.ts': routes,
 });

@@ -9,3 +9,13 @@ export function textOf(x: unknown): string {
   // eslint-disable-next-line @typescript-eslint/no-base-to-string -- the value's kind is unknown by design: String()'s own rendering (an object's toString included) is the text wanted
   return String(x);
 }
+
+/** Lower-case latin letters and digits joined by "-", at most 30 (accents dropped; may be empty): ids of profiles and packs. */
+export const slugify = (s: string): string =>
+  s
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 30);

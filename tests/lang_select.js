@@ -10,7 +10,7 @@
 const path = require('path'), fs = require('fs');
 const { appUrl } = require('./serve');   // the app over http, as the website serves it (tests/serve.js)
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
-const N = require(path.join(ROOT, 'engine', 'langcore.js'));
+const N = require(path.join(ROOT, 'build', 'langcore-node.cjs'));
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, ms = 20000, step = 150) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) { } await wait(step); } return false; };
@@ -59,7 +59,7 @@ console.log('A. the chosen languages in langcore');
     await p.waitForFunction(() => window.NoemaLangUI?.UI?.C && document.querySelector('.lx-main .lx-view'), null, { timeout: 60000 }); await wait(500); };
   const U = f => p.evaluate(f);
   console.log('B. classic screens');
-  await p.goto(url); await p.evaluate(() => localStorage.clear());
+  await p.goto(url); await p.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // the progress is in the learning log too (ADR 053)
   await open();
   const ask = await p.$eval('.lx-study-ask', e => ({ q: e.querySelector('.noema-study-q').textContent, langs: [...e.querySelectorAll('.noema-study-lang')].map(b => b.dataset.lang + ':' + b.querySelector('b').textContent + '/' + (b.querySelector('small')?.textContent || '')) })).catch(() => null);
   ok(ask && ask.q === 'Which languages do you want to study?' && ask.langs.length === 4 && ask.langs.some(x => x.startsWith('ar:العربية/Arabic')) && ask.langs.some(x => x.startsWith('de:Deutsch/German')) && ask.langs.some(x => x.startsWith('he:עברית')),
@@ -70,8 +70,8 @@ console.log('A. the chosen languages in langcore');
   ok(await p.$eval('.noema-study-ok', b => b.disabled), 'nothing chosen yet: the button waits');
   await p.click('.lx-study-ask .noema-study-lang[data-lang="de"]'); ok(/Study 1 language/.test(await p.innerText('.noema-study-ok')), 'one chosen: “Study 1 language”');
   await p.click('.noema-study-ok'); await wait(600);
-  const st1 = await U(() => ({ langs: NoemaLangUI.UI.C.languages.join(), set: JSON.parse(NoemaCore.storage.kv.get('noema1:anr:a:settings')).studyLangs, course: JSON.parse(NoemaCore.storage.kv.get('noema1:anr:s:lang:polyglot-semitic-zh-de:settings')).languages,
-    zh: NoemaCore.storage.kv.keys().filter(k => k.includes(':lang:zh:node:')).length, ask: !!document.querySelector('.lx-study-ask'), chips: document.querySelectorAll('.lx-top .lx-flagchip').length }));
+  const st1 = await U(() => ({ langs: NoemaLangUI.UI.C.languages.join(), set: JSON.parse(NoemaCore.storage.kv.get('noema1:anr:a:settings')).studyLangs, course: NoemaCore.languages.progress.records('polyglot-semitic-zh-de').settings.languages,
+    zh: Object.keys(NoemaCore.languages.progress.records('polyglot-semitic-zh-de')).filter(k => k.startsWith('lang:zh:node:')).length, ask: !!document.querySelector('.lx-study-ask'), chips: document.querySelectorAll('.lx-top .lx-flagchip').length }));
   ok(st1.langs === 'de' && st1.set.join() === 'de' && st1.course.join() === 'de' && !st1.ask, 'German only: the course is rebuilt with German, the answer is stored for the app (and the course’s settings say it)');
   ok(st1.zh > 0, 'the Chinese progress stays stored (' + st1.zh + ' keys)');
   ok(st1.chips === 1 && await p.locator('.lx-polyhome .lx-polydrills, .lx-polyhome .lx-today').count() === 0 && await p.locator('.lx-tolanes').count() === 0, 'the home: one language chip, no today’s languages, no compare lane or polyglot drills, no parallel lanes');
@@ -120,7 +120,7 @@ console.log('A. the chosen languages in langcore');
   ok(await U(() => NoemaLangUI.UI.C.languages.join()) === 'zh' && await p.locator('.lx-hero').count() === 1, 'Chinese chosen: the course opens with Chinese');
 
   console.log('C. the frame: the Languages tab');
-  await p.goto(url); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('noema-test:newUI', '1'); localStorage.setItem('noema1:anr:a:settings', JSON.stringify({ onboarded: Date.now(), world: 'both', character: 'owl' })); });
+  await p.goto(url); await p.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); localStorage.setItem('noema-test:newUI', '1'); localStorage.setItem('noema1:anr:a:settings', JSON.stringify({ onboarded: Date.now(), world: 'both', character: 'owl' })); });
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto(url + '?account=anr#/lang'); await until(() => p.$('.ns-studyask .noema-study'));
   ok(await p.locator('.ns-studyask .noema-study-lang').count() === 4 && await p.locator('.ns-langitem').count() >= 1, 'the tab asks first (four languages), the courses stay listed below');

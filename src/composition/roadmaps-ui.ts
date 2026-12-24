@@ -1,12 +1,13 @@
 /**
  * The Roadmap screens' data port (src/features/roadmaps/ui/data.ts) over the app as it is today: the Roadmaps of
- * engine/curriculum.js (window.NoemaCurriculum, its generator .Gen), the Claude-app inbox of engine/curjobs.js
+ * the Roadmap builder (window.NoemaCurriculum = NoemaCore.roadmaps.curriculum, its generator .Gen), the Claude-app inbox of src/features/roadmaps/application/jobs.ts
  * (NoemaCurJobs.App.decide), sharing and the public Roadmaps (NoemaCurShare), shared texts translated (NoemaShell.mt), the packs (Noema.loadSubject), the notices, and the levels of
  * NoemaCore.roadmaps. The one place the screens meet those globals: the lead swaps this file for NoemaCore.study / sync.
  *
  * The app's root (ui-root.ts) defines the Roadmap elements and provides this port on the page's body beside the kit's
- * services, so any page (engine/app/roadmaps.js, a classic overlay) can put a <noema-roadmap-…> element anywhere.
+ * services, so any page (src/composition/roadmaps-area.ts, a classic overlay) can put a <noema-roadmap-…> element anywhere.
  */
+import { isCloudAccount } from '../ports/auth.ts';
 import type { LevelService } from '../features/roadmaps/application/levels.ts';
 import type { Roadmap } from '../features/roadmaps/domain/model.ts';
 import type { StepStatus } from '../features/roadmaps/domain/status.ts';
@@ -24,9 +25,10 @@ import type {
 } from '../features/roadmaps/ui/index.ts';
 import type { TestQuestion } from '../features/roadmaps/domain/levels.ts';
 import type { Unsubscribe } from '../ports/common.ts';
+import { legacyDialogsPort } from './roadmap-dialogs.ts';
 
 type Listen = (f: () => void) => Unsubscribe;
-/** a public Roadmap as engine/curshare.js lists it (noema_curricula, public) */
+/** a public Roadmap as src/features/roadmaps/application/share.ts lists it (noema_curricula, public) */
 interface PublicRow {
   id: string;
   title: string;
@@ -153,7 +155,7 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
   const g = (): Globals => win as unknown as Globals;
   const C = (): NonNullable<Globals['NoemaCurriculum']> => {
     const c = g().NoemaCurriculum;
-    if (!c) throw new Error('engine/curriculum.js is not loaded');
+    if (!c) throw new Error('NoemaCurriculum (NoemaCore.roadmaps.curriculum) is not ready');
     return c;
   };
   const need = <K extends keyof Globals>(k: K, file: string): NonNullable<Globals[K]> => {
@@ -161,12 +163,12 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
     if (!v) throw new Error(`${file} is not loaded`);
     return v;
   };
-  const SH = (): NonNullable<Globals['NoemaCurShare']> => need('NoemaCurShare', 'engine/curshare.js');
-  const J = (): NonNullable<Globals['NoemaCurJobs']> => need('NoemaCurJobs', 'engine/curjobs.js');
-  const SP = (): NonNullable<Globals['NoemaSourcePlan']> => need('NoemaSourcePlan', 'engine/sourceplan.js');
+  const SH = (): NonNullable<Globals['NoemaCurShare']> => need('NoemaCurShare', 'NoemaCore.roadmaps.share');
+  const J = (): NonNullable<Globals['NoemaCurJobs']> => need('NoemaCurJobs', 'NoemaCore.roadmaps.jobs');
+  const SP = (): NonNullable<Globals['NoemaSourcePlan']> => need('NoemaSourcePlan', 'NoemaCore.roadmaps.sourcePlan');
   const cloudOn = (acc: string): boolean => {
     const s = g().NoemaCloud?.session?.();
-    return !!s && acc === 'u_' + s.user.id;
+    return isCloudAccount(acc, s?.user);
   };
   const pushCloud = (acc: string): void => {
     if (cloudOn(acc))
@@ -219,7 +221,7 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
     passStep: (_acc, c, id, score) => C().Gen.passTest(c, id, score),
     async decide(acc, cid, pid, approve) {
       const J = g().NoemaCurJobs;
-      if (!J) return 'engine/curjobs.js is not loaded';
+      if (!J) return 'NoemaCore.roadmaps.jobs is not there';
       const r = await J.App.decide(acc, cid, pid, approve);
       return r.error ?? null;
     },
@@ -361,14 +363,14 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
         if (['claudeapp', 'auto', 'claude', 'gemini'].includes(pref)) return pref;
         return cloudOn(acc) || !g().NoemaLLM?.pick(acc, 'auto') ? 'claudeapp' : 'auto';
       },
-      unzip: f => need('NoemaCurImport', 'engine/curimport.js').unzipMaterial(f),
+      unzip: f => need('NoemaCurImport', 'NoemaCore.roadmaps.import').unzipMaterial(f),
       inventory: (files, onLog) => SP().inventory(files, { onLog }),
       estimate: (inv, o) => SP().estimate(inv, o),
       propose: (acc, inv, o) => SP().propose(acc, inv, o),
       task: (inv, o) => SP().task(inv, o),
       fromAnswer: (text, inv) => SP().fromAnswer(text, inv),
       async makeRoadmap(acc, p, inv, o) {
-        const I = need('NoemaCurImport', 'engine/curimport.js'),
+        const I = need('NoemaCurImport', 'NoemaCore.roadmaps.import'),
           { parsed, assignments } = SP().roadmapImport(p, inv);
         let c = await I.create(acc, parsed, {
           title: o.title,
@@ -400,6 +402,7 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
       toggle: (acc, els) => g().NoemaShell?.mt?.toggle(acc, els) ?? null,
       bar: (acc, root) => g().NoemaShell?.mt?.bar(acc, root) ?? null,
     },
+    dialogs: legacyDialogsPort(win),
     art: {
       mascot() {
         const A = g().NoemaArt,

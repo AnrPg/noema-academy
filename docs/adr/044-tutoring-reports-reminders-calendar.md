@@ -38,3 +38,9 @@ notifications of ADR 033.
   part; the screens come in UI-2 (PR 19).
 - A calendar subscription by URL (a feed with its own token) is left for when a person asks for one; the file is
   downloaded today.
+- The screens (UI-2): a report is previewed, read with its figures, and sent from the same screen; when sending is
+  refused as `stale`, the screen offers to preview it again with the same period and message; the `.ics` file is
+  downloaded from a client's page and from the calendar; the learner and the paying guardian read the sent report on
+  their side.
+- Phase 2 review, round 1 (S2-29): a new preview of the same client and period replaces the tutor's earlier drafts of
+  it (the policy lets a tutor delete only their own drafts), so drafts never pile up; a sent report is never removed.

@@ -63,3 +63,14 @@ notification must not carry what the recipient's role may not read, nor words fi
 - The screens (the 🔔 with the server's notifications, Settings › Notifications) come with UI-2 (PR 19).
 - The push services (Google, Mozilla, Apple, Microsoft) see a device's endpoint, the time and the size of a push, never
   its words (DPIA). The service worker that shows a push and asks the browser for a subscription comes with UI-2.
+- UI-2 (PR 19) brings them as the institutions area's section `notify` (src/features/communication/ui/inst*.ts, words in
+  i18n/inst-notify): `#/inst/notify` lists the notifications with the number unread beside the section in the area's
+  bar (a nav badge, ADR 054), and `#/inst/notify/settings` holds the choices and push on this device. The site's service
+  worker (src/composition/sw.ts) shows a push and opens the notifications when it is pressed; the push's old link
+  `#/notifications` leads there too.
+
+## Phase-2 review, round 1 (2026-12-24)
+
+- The database is as strict as the application (review S1-20): only staff tell a notification, except `enrol.joined`,
+  which a learner tells only of their own enrolment and only to its inviter (`inst.notification_origin`).
+- A try the pass deferred never started, so it does not count towards the limit of attempts (review S1-29).

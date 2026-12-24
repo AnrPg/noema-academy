@@ -1,0 +1,503 @@
+{
+  "@@locale": "en",
+  "inst.notify.nav": "Notifications",
+  "@inst.notify.nav": {
+    "description": "Nav entry of the institutions area: the person’s notifications from the server. One or two words."
+  },
+  "inst.notify.navSub": "What is new for you, and how it reaches you",
+  "@inst.notify.navSub": {
+    "description": "One line under the nav entry on the area’s home."
+  },
+  "inst.notify.badge": "{n, plural, one {# unread} other {# unread}}",
+  "@inst.notify.badge": {
+    "description": "Screen-reader text of the number of unread notifications beside the nav entry."
+  },
+  "inst.notify.inbox.title": "Notifications",
+  "@inst.notify.inbox.title": {
+    "description": "Title of the notifications page (and its crumb)."
+  },
+  "inst.notify.inbox.unread": "{n, plural, =0 {All read} one {# unread} other {# unread}}",
+  "@inst.notify.inbox.unread": {
+    "description": "Line under the title: how many notifications are unread."
+  },
+  "inst.notify.inbox.unreadOnly": "Unread only",
+  "@inst.notify.inbox.unreadOnly": {
+    "description": "Toggle button: show only unread notifications."
+  },
+  "inst.notify.inbox.markAll": "Mark all read",
+  "@inst.notify.inbox.markAll": {
+    "description": "Button: mark every notification read."
+  },
+  "inst.notify.inbox.markRead": "Mark read",
+  "@inst.notify.inbox.markRead": {
+    "description": "Button on one unread notification: mark it read."
+  },
+  "inst.notify.inbox.marked": "{n, plural, =0 {Nothing was unread} one {# marked read} other {# marked read}}",
+  "@inst.notify.inbox.marked": {
+    "description": "Short message after marking all read: how many were marked."
+  },
+  "inst.notify.inbox.empty": "Nothing here yet.",
+  "@inst.notify.inbox.empty": {
+    "description": "The notifications page when there is none."
+  },
+  "inst.notify.inbox.emptyUnread": "Nothing unread.",
+  "@inst.notify.inbox.emptyUnread": {
+    "description": "The notifications page, unread only, when none is unread."
+  },
+  "inst.notify.inbox.more": "Show more",
+  "@inst.notify.inbox.more": {
+    "description": "Button: load older notifications."
+  },
+  "inst.notify.inbox.new": "New",
+  "@inst.notify.inbox.new": {
+    "description": "Screen-reader word before an unread notification."
+  },
+  "inst.notify.inbox.otherTenant": "Another institution",
+  "@inst.notify.inbox.otherTenant": {
+    "description": "Pill on a notification that comes from another institution than the one chosen."
+  },
+  "inst.notify.kind.share.proposed.title": "A teacher asks to see your progress",
+  "@inst.notify.kind.share.proposed.title": {
+    "description": "A notification of kind share.proposed in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.share.proposed.name": "Requests to see your progress",
+  "@inst.notify.kind.share.proposed.name": {
+    "description": "The kind share.proposed as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.share.ended.title": "Sharing of your progress has ended",
+  "@inst.notify.kind.share.ended.title": {
+    "description": "A notification of kind share.ended in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.share.ended.name": "Sharing ended",
+  "@inst.notify.kind.share.ended.name": {
+    "description": "The kind share.ended as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.class.posted.title": "New post in your class",
+  "@inst.notify.kind.class.posted.title": {
+    "description": "A notification of kind class.posted in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.class.posted.name": "Class posts",
+  "@inst.notify.kind.class.posted.name": {
+    "description": "The kind class.posted as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.enrol.joined.title": "Someone joined with your invitation",
+  "@inst.notify.kind.enrol.joined.title": {
+    "description": "A notification of kind enrol.joined in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.enrol.joined.name": "New members",
+  "@inst.notify.kind.enrol.joined.name": {
+    "description": "The kind enrol.joined as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.assign.published.title": "New assignment for you",
+  "@inst.notify.kind.assign.published.title": {
+    "description": "A notification of kind assign.published in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.assign.published.name": "New assignments",
+  "@inst.notify.kind.assign.published.name": {
+    "description": "The kind assign.published as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.assign.graded.title": "Your work was graded",
+  "@inst.notify.kind.assign.graded.title": {
+    "description": "A notification of kind assign.graded in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.assign.graded.name": "Grades",
+  "@inst.notify.kind.assign.graded.name": {
+    "description": "The kind assign.graded as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.assign.resubmit.title": "Your work is asked for again",
+  "@inst.notify.kind.assign.resubmit.title": {
+    "description": "A notification of kind assign.resubmit in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.assign.resubmit.name": "Work asked for again",
+  "@inst.notify.kind.assign.resubmit.name": {
+    "description": "The kind assign.resubmit as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.assign.peer_review.title": "Work to review",
+  "@inst.notify.kind.assign.peer_review.title": {
+    "description": "A notification of kind assign.peer_review in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.assign.peer_review.name": "Peer reviews",
+  "@inst.notify.kind.assign.peer_review.name": {
+    "description": "The kind assign.peer_review as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.tutor.report.title": "Your tutor sent a progress report",
+  "@inst.notify.kind.tutor.report.title": {
+    "description": "A notification of kind tutor.report in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.tutor.report.name": "Progress reports",
+  "@inst.notify.kind.tutor.report.name": {
+    "description": "The kind tutor.report as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.tutor.reminder.title": "A lesson is coming up",
+  "@inst.notify.kind.tutor.reminder.title": {
+    "description": "A notification of kind tutor.reminder in the list (what happened). One short sentence."
+  },
+  "inst.notify.kind.tutor.reminder.name": "Lesson reminders",
+  "@inst.notify.kind.tutor.reminder.name": {
+    "description": "The kind tutor.reminder as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.delivery.email.pending": "E-mail: on its way",
+  "@inst.notify.delivery.email.pending": {
+    "description": "Short line on a notification: what became of its email (pending)."
+  },
+  "inst.notify.delivery.email.sending": "E-mail: sending",
+  "@inst.notify.delivery.email.sending": {
+    "description": "Short line on a notification: what became of its email (sending)."
+  },
+  "inst.notify.delivery.email.sent": "E-mail: sent",
+  "@inst.notify.delivery.email.sent": {
+    "description": "Short line on a notification: what became of its email (sent)."
+  },
+  "inst.notify.delivery.email.failed": "E-mail: not delivered",
+  "@inst.notify.delivery.email.failed": {
+    "description": "Short line on a notification: what became of its email (failed)."
+  },
+  "inst.notify.delivery.email.skipped": "E-mail: not sent",
+  "@inst.notify.delivery.email.skipped": {
+    "description": "Short line on a notification: what became of its email (skipped)."
+  },
+  "inst.notify.delivery.email.later": "E-mail: after your quiet hours",
+  "@inst.notify.delivery.email.later": {
+    "description": "Short line on a notification: what became of its email (later)."
+  },
+  "inst.notify.delivery.push.pending": "Push: on its way",
+  "@inst.notify.delivery.push.pending": {
+    "description": "Short line on a notification: what became of its push (pending)."
+  },
+  "inst.notify.delivery.push.sending": "Push: sending",
+  "@inst.notify.delivery.push.sending": {
+    "description": "Short line on a notification: what became of its push (sending)."
+  },
+  "inst.notify.delivery.push.sent": "Push: sent",
+  "@inst.notify.delivery.push.sent": {
+    "description": "Short line on a notification: what became of its push (sent)."
+  },
+  "inst.notify.delivery.push.failed": "Push: not delivered",
+  "@inst.notify.delivery.push.failed": {
+    "description": "Short line on a notification: what became of its push (failed)."
+  },
+  "inst.notify.delivery.push.skipped": "Push: not sent",
+  "@inst.notify.delivery.push.skipped": {
+    "description": "Short line on a notification: what became of its push (skipped)."
+  },
+  "inst.notify.delivery.push.later": "Push: after your quiet hours",
+  "@inst.notify.delivery.push.later": {
+    "description": "Short line on a notification: what became of its push (later)."
+  },
+  "inst.notify.channel.email": "E-mail",
+  "@inst.notify.channel.email": {
+    "description": "A channel besides the app: e-mail (checkbox label)."
+  },
+  "inst.notify.channel.push": "Push",
+  "@inst.notify.channel.push": {
+    "description": "A channel besides the app: a push notification on the person’s devices (checkbox label)."
+  },
+  "inst.notify.settings.nav": "Settings",
+  "@inst.notify.settings.nav": {
+    "description": "Button on the notifications page that opens the notification settings."
+  },
+  "inst.notify.settings.title": "Notification settings",
+  "@inst.notify.settings.title": {
+    "description": "Title of the notification settings page (and its crumb)."
+  },
+  "inst.notify.settings.lead": "Every notification appears here in the app. Choose where else it reaches you.",
+  "@inst.notify.settings.lead": {
+    "description": "One line under the title."
+  },
+  "inst.notify.settings.kinds": "What and where",
+  "@inst.notify.settings.kinds": {
+    "description": "Heading of the list of kinds with their channels."
+  },
+  "inst.notify.settings.kindsTip": "The app always shows every notification. E-mail and push are extra, per kind. Until you choose, e-mail is on for what asks you to act.",
+  "@inst.notify.settings.kindsTip": {
+    "description": "Tooltip of the kinds heading."
+  },
+  "inst.notify.settings.channelFor": "{channel}: {kind}",
+  "@inst.notify.settings.channelFor": {
+    "description": "Accessible name of one checkbox: a channel for a kind, e.g. \"E-mail: New assignments\"."
+  },
+  "inst.notify.settings.quiet": "Quiet hours",
+  "@inst.notify.settings.quiet": {
+    "description": "Heading: quiet hours (when e-mail and push wait)."
+  },
+  "inst.notify.settings.quietTip": "E-mail and push that fall inside these hours wait until they end, in your time zone. The app shows everything at once.",
+  "@inst.notify.settings.quietTip": {
+    "description": "Tooltip of quiet hours."
+  },
+  "inst.notify.settings.quietOn": "Hold e-mail and push during quiet hours",
+  "@inst.notify.settings.quietOn": {
+    "description": "Checkbox: use quiet hours."
+  },
+  "inst.notify.settings.from": "From",
+  "@inst.notify.settings.from": {
+    "description": "Label: when quiet hours start (a time)."
+  },
+  "inst.notify.settings.to": "To",
+  "@inst.notify.settings.to": {
+    "description": "Label: when quiet hours end (a time)."
+  },
+  "inst.notify.settings.timeZone": "Time zone",
+  "@inst.notify.settings.timeZone": {
+    "description": "Label of the time zone picker."
+  },
+  "inst.notify.settings.locale": "Language of e-mails",
+  "@inst.notify.settings.locale": {
+    "description": "Label of the picker of the language e-mails are written in."
+  },
+  "inst.notify.settings.save": "Save",
+  "@inst.notify.settings.save": {
+    "description": "Button: save the notification settings."
+  },
+  "inst.notify.settings.saved": "Saved",
+  "@inst.notify.settings.saved": {
+    "description": "Short message after saving."
+  },
+  "inst.notify.push.title": "Push on this device",
+  "@inst.notify.push.title": {
+    "description": "Heading of the part about push notifications on this device."
+  },
+  "inst.notify.push.tip": "Your browser shows a notification even when the app is closed, for the kinds where you chose push. Turn it on on each device you want.",
+  "@inst.notify.push.tip": {
+    "description": "Tooltip of push on this device."
+  },
+  "inst.notify.push.on": "Turn on",
+  "@inst.notify.push.on": {
+    "description": "Button: turn push on for this device."
+  },
+  "inst.notify.push.off": "Turn off",
+  "@inst.notify.push.off": {
+    "description": "Button: turn push off for this device."
+  },
+  "inst.notify.push.unused": "No kind is set to push yet: tick Push above.",
+  "@inst.notify.push.unused": {
+    "description": "Note when push is on but no kind is set to push."
+  },
+  "inst.notify.push.state.unsupported": "This browser cannot receive pushes here.",
+  "@inst.notify.push.state.unsupported": {
+    "description": "Where push stands on this device: unsupported."
+  },
+  "inst.notify.push.state.unavailable": "Push is not set up on this server yet.",
+  "@inst.notify.push.state.unavailable": {
+    "description": "Where push stands on this device: unavailable."
+  },
+  "inst.notify.push.state.blocked": "Notifications are blocked for this site in your browser’s settings.",
+  "@inst.notify.push.state.blocked": {
+    "description": "Where push stands on this device: blocked."
+  },
+  "inst.notify.push.state.off": "Off on this device.",
+  "@inst.notify.push.state.off": {
+    "description": "Where push stands on this device: off."
+  },
+  "inst.notify.push.state.on": "On for this device.",
+  "@inst.notify.push.state.on": {
+    "description": "Where push stands on this device: on."
+  },
+  "inst.notify.hooks.nav": "Webhooks",
+  "@inst.notify.hooks.nav": {
+    "description": "Nav entry for managers: the institution’s webhooks. One word if possible."
+  },
+  "inst.notify.hooks.navSub": "Send events to your own systems",
+  "@inst.notify.hooks.navSub": {
+    "description": "One line under the webhooks nav entry on the area’s home."
+  },
+  "inst.notify.hooks.title": "Webhooks",
+  "@inst.notify.hooks.title": {
+    "description": "Title of the webhooks page (and its crumb)."
+  },
+  "inst.notify.hooks.tip": "Each webhook sends the institution’s events of the kinds you choose to an https address of yours, signed by Standard Webhooks with its secret. Only ids are sent, never a learner’s learning.",
+  "@inst.notify.hooks.tip": {
+    "description": "Tooltip of the webhooks title."
+  },
+  "inst.notify.hooks.empty": "No webhooks yet.",
+  "@inst.notify.hooks.empty": {
+    "description": "The webhooks page when there is none."
+  },
+  "inst.notify.hooks.add": "New webhook",
+  "@inst.notify.hooks.add": {
+    "description": "Button and heading: make a new webhook."
+  },
+  "inst.notify.hooks.url": "Endpoint (https)",
+  "@inst.notify.hooks.url": {
+    "description": "Label of the endpoint address field."
+  },
+  "inst.notify.hooks.urlBad": "Enter an https address.",
+  "@inst.notify.hooks.urlBad": {
+    "description": "Error under the address field."
+  },
+  "inst.notify.hooks.description": "Note (optional)",
+  "@inst.notify.hooks.description": {
+    "description": "Label of the optional note of a webhook."
+  },
+  "inst.notify.hooks.events": "Events",
+  "@inst.notify.hooks.events": {
+    "description": "Label of the list of event kinds to send."
+  },
+  "inst.notify.hooks.chosen": "{n, plural, =0 {none chosen} one {# chosen} other {# chosen}}",
+  "@inst.notify.hooks.chosen": {
+    "description": "How many event kinds are chosen."
+  },
+  "inst.notify.hooks.filter": "Filter events",
+  "@inst.notify.hooks.filter": {
+    "description": "Label of the field that filters the event kinds by name."
+  },
+  "inst.notify.hooks.pickShown": "Choose shown",
+  "@inst.notify.hooks.pickShown": {
+    "description": "Button: choose every event kind now shown."
+  },
+  "inst.notify.hooks.pickNone": "Clear",
+  "@inst.notify.hooks.pickNone": {
+    "description": "Button: clear the chosen event kinds."
+  },
+  "inst.notify.hooks.noEvents": "Choose at least one event.",
+  "@inst.notify.hooks.noEvents": {
+    "description": "Error: no event kind chosen."
+  },
+  "inst.notify.hooks.create": "Create",
+  "@inst.notify.hooks.create": {
+    "description": "Button: create the webhook."
+  },
+  "inst.notify.hooks.cancel": "Cancel",
+  "@inst.notify.hooks.cancel": {
+    "description": "Button: cancel."
+  },
+  "inst.notify.hooks.secret.title": "Signing secret",
+  "@inst.notify.hooks.secret.title": {
+    "description": "Heading of the card that shows a new signing secret."
+  },
+  "inst.notify.hooks.secret.once": "For {url}. Copy it now: it is shown only once.",
+  "@inst.notify.hooks.secret.once": {
+    "description": "Under the new secret: keep it now. {url} is the endpoint."
+  },
+  "inst.notify.hooks.copy": "Copy",
+  "@inst.notify.hooks.copy": {
+    "description": "Button: copy the secret."
+  },
+  "inst.notify.hooks.copied": "Copied",
+  "@inst.notify.hooks.copied": {
+    "description": "Short message after copying."
+  },
+  "inst.notify.hooks.done": "Done",
+  "@inst.notify.hooks.done": {
+    "description": "Button: close the secret card."
+  },
+  "inst.notify.hooks.status.active": "Active",
+  "@inst.notify.hooks.status.active": {
+    "description": "Pill: the webhook sends."
+  },
+  "inst.notify.hooks.status.disabled": "Stopped",
+  "@inst.notify.hooks.status.disabled": {
+    "description": "Pill: the webhook was stopped."
+  },
+  "inst.notify.hooks.reason.gone": "The endpoint said it is gone",
+  "@inst.notify.hooks.reason.gone": {
+    "description": "Why a webhook stopped: its endpoint answered that it is gone (410)."
+  },
+  "inst.notify.hooks.reason.unsubscribed": "Stopped by a manager",
+  "@inst.notify.hooks.reason.unsubscribed": {
+    "description": "Why a webhook stopped: a manager stopped it."
+  },
+  "inst.notify.hooks.reason.failing": "Nothing got through for days; stopped",
+  "@inst.notify.hooks.reason.failing": {
+    "description": "Why a webhook stopped: every try to its endpoint failed for 5 days (it can be subscribed again)."
+  },
+  "inst.notify.hooks.created": "Created {date}",
+  "@inst.notify.hooks.created": {
+    "description": "When a webhook was made."
+  },
+  "inst.notify.hooks.eventsCount": "{n, plural, one {# event} other {# events}}",
+  "@inst.notify.hooks.eventsCount": {
+    "description": "How many event kinds a webhook sends."
+  },
+  "inst.notify.hooks.details": "Events and deliveries",
+  "@inst.notify.hooks.details": {
+    "description": "Summary of the folded part: the events and the latest deliveries."
+  },
+  "inst.notify.hooks.deliveries": "Latest deliveries",
+  "@inst.notify.hooks.deliveries": {
+    "description": "Heading of the latest deliveries."
+  },
+  "inst.notify.hooks.noDeliveries": "Nothing sent yet.",
+  "@inst.notify.hooks.noDeliveries": {
+    "description": "Nothing was sent yet."
+  },
+  "inst.notify.hooks.delivery.pending": "Waiting",
+  "@inst.notify.hooks.delivery.pending": {
+    "description": "Status of one delivery of a webhook: pending."
+  },
+  "inst.notify.hooks.delivery.sending": "Sending",
+  "@inst.notify.hooks.delivery.sending": {
+    "description": "Status of one delivery of a webhook: sending."
+  },
+  "inst.notify.hooks.delivery.sent": "Delivered",
+  "@inst.notify.hooks.delivery.sent": {
+    "description": "Status of one delivery of a webhook: sent."
+  },
+  "inst.notify.hooks.delivery.failed": "Failed",
+  "@inst.notify.hooks.delivery.failed": {
+    "description": "Status of one delivery of a webhook: failed."
+  },
+  "inst.notify.hooks.delivery.cancelled": "Cancelled",
+  "@inst.notify.hooks.delivery.cancelled": {
+    "description": "Status of one delivery of a webhook: cancelled."
+  },
+  "inst.notify.hooks.delivery.answer": "HTTP {code}",
+  "@inst.notify.hooks.delivery.answer": {
+    "description": "The HTTP status the endpoint answered, e.g. \"HTTP 500\"."
+  },
+  "inst.notify.hooks.delivery.tries": "{n, plural, one {# try} other {# tries}}",
+  "@inst.notify.hooks.delivery.tries": {
+    "description": "How many tries a delivery took."
+  },
+  "inst.notify.hooks.delivery.replay": "Sent again",
+  "@inst.notify.hooks.delivery.replay": {
+    "description": "A delivery that was sent again on request."
+  },
+  "inst.notify.hooks.replay": "Send failed again",
+  "@inst.notify.hooks.replay": {
+    "description": "Button: send the failed events again."
+  },
+  "inst.notify.hooks.replayed": "{n, plural, =0 {Nothing to send again} one {# event sent again} other {# events sent again}}",
+  "@inst.notify.hooks.replayed": {
+    "description": "Short message after sending again."
+  },
+  "inst.notify.hooks.renew": "New secret",
+  "@inst.notify.hooks.renew": {
+    "description": "Button: replace the webhook’s secret."
+  },
+  "inst.notify.hooks.renewTip": "Makes a webhook with the same settings and a new secret, then stops this one.",
+  "@inst.notify.hooks.renewTip": {
+    "description": "Tooltip of New secret."
+  },
+  "inst.notify.hooks.stop": "Stop",
+  "@inst.notify.hooks.stop": {
+    "description": "Button: stop the webhook."
+  },
+  "inst.notify.hooks.stopped": "Webhook stopped",
+  "@inst.notify.hooks.stopped": {
+    "description": "Short message after stopping."
+  },
+  "inst.notify.hooks.confirm.stop": "Stop it? Nothing more is sent to it.",
+  "@inst.notify.hooks.confirm.stop": {
+    "description": "Question before stopping a webhook."
+  },
+  "inst.notify.hooks.confirm.renew": "Make a new secret? This webhook then stops.",
+  "@inst.notify.hooks.confirm.renew": {
+    "description": "Question before replacing the secret."
+  },
+  "inst.notify.hooks.yes": "Yes",
+  "@inst.notify.hooks.yes": {
+    "description": "Button: yes, do it."
+  },
+  "inst.notify.hooks.failing": "{n, plural, one {# webhook was stopped: nothing got through for 5 days.} other {# webhooks were stopped: nothing got through for 5 days.}}",
+  "@inst.notify.hooks.failing": {
+    "description": "Banner: how many webhooks were stopped because nothing got through"
+  },
+  "inst.notify.hooks.failingTip": "When every delivery fails for 5 days, the webhook stops. Fix the endpoint, then make a new secret: that starts a new webhook like it.",
+  "@inst.notify.hooks.failingTip": {
+    "description": "Tip: why a webhook stops and how to start it again"
+  },
+  "inst.notify.inbox.switchTo": "From {name} — open it",
+  "@inst.notify.inbox.switchTo": {
+    "description": "Accessible name of a notification's institution name: a press opens that institution"
+  }
+}

@@ -2,9 +2,86 @@
 
 Generated from the operation registry. Do not edit.
 
+## `audit.decide_oversight`
+
+Approve or reject one waiting call of an agent (human oversight, AI Act art. 14): approved, the next identical call runs once; rejected, it never runs. Only a person who is the tenant’s owner or an admin; the decision is audited.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C21 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/audit/decide-oversight` |
+| MCP | — |
+| Scopes | `audit:write` |
+| Emits | `OversightDecided` |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "itemId": {
+      "type": "string",
+      "pattern": "^ov_[A-Za-z0-9_-]{1,80}$"
+    },
+    "decision": {
+      "enum": [
+        "approved",
+        "rejected"
+      ]
+    }
+  },
+  "required": [
+    "tenantId",
+    "itemId",
+    "decision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "itemId": {
+      "type": "string",
+      "pattern": "^ov_[A-Za-z0-9_-]{1,80}$"
+    },
+    "decision": {
+      "enum": [
+        "approved",
+        "rejected"
+      ]
+    }
+  },
+  "required": [
+    "itemId",
+    "decision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Let it run
+
+```json
+{"tenantId":"tn_abc123","itemId":"ov_abc123","decision":"approved"}
+```
+
 ## `audit.get_dpa`
 
-Whether the tenant signed the data processing agreement in force (`signed`, `currentVersion`), and the newest version it signed, by whom and when. Any member of the tenant.
+Whether the tenant signed the data processing agreement in force (`signed`, `currentVersion`), and the newest version it signed, by whom and when. Any member of the tenant; the signer’s name and id only for its managers.
 
 | | |
 |---|---|
@@ -67,6 +144,10 @@ Output:
     "signedAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "textSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     }
   },
   "required": [
@@ -358,6 +439,98 @@ Example (admin): How long is the log kept?
 {"tenantId":"tn_abc123"}
 ```
 
+## `audit.list_oversight`
+
+The calls of agents that wait for a person in a tenant (human oversight, AI Act art. 14), oldest first: which operation, asked by whom (an id), and whether it waits to run (approve) or for its result to be seen (review). Its owner or an admin sees all; anyone else only their own.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C21 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/audit/list-oversight` |
+| MCP | — |
+| Scopes | `audit:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ov_[A-Za-z0-9_-]{1,80}$"
+          },
+          "kind": {
+            "enum": [
+              "approve",
+              "review"
+            ]
+          },
+          "operation": {
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "resultRef": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "operation",
+          "requestedBy",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): What waits for me?
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `audit.request_erasure`
 
 Erase what the server holds about a person in the tenant (GDPR art. 17): every context deletes it, or anonymises what must stay as proof, and the request ends with a receipt. The person themselves, a guardian of a learner under the age of consent, or a manager. An owner hands the tenant over first.
@@ -433,7 +606,7 @@ Example (learner): Erase me
 
 ## `audit.request_export`
 
-Export what the server holds about a person in the tenant as one JSON document (noema.export/v1; GDPR art. 15, 20): memberships, relations, consents, the under-age mark, guardian requests and erasures. The person themselves, or a guardian of a learner under the age of consent. A job: its result is the document.
+Export what the server holds about a person in the tenant as one JSON document (noema.export/v2; GDPR art. 15, 20): memberships, relations, consents, the under-age mark, guardian requests and erasures, and under parts what every other context holds about them (notifications, enrolments and sharing, class posts, assignments, submissions with their versions, grades and comments, peer reviews, tutoring, gradebook entries and reteach groups). The person themselves, or a guardian of a learner under the age of consent. A job: its result is the document.
 
 | | |
 |---|---|
@@ -501,6 +674,78 @@ Example (learner): Download my data
 
 ```json
 {"tenantId":"tn_abc123","subjectId":"p_learner"}
+```
+
+## `audit.resume_erasure`
+
+Run an open erasure again from where it stopped (a step that failed for good, for example while the database was away). Steps already done are not repeated. The person who asked, or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C21 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/audit/resume-erasure` |
+| MCP | — |
+| Scopes | `audit:write` |
+| Emits | `ErasureRequested` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^er_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "requestId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "pattern": "^er_[A-Za-z0-9_-]{6,64}$"
+    },
+    "status": {
+      "enum": [
+        "requested",
+        "running",
+        "done",
+        "failed"
+      ]
+    }
+  },
+  "required": [
+    "requestId",
+    "status"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Try again
+
+```json
+{"tenantId":"tn_abc123","requestId":"er_abc123"}
 ```
 
 ## `audit.search`
@@ -586,6 +831,7 @@ Output:
           "actorKind": {
             "enum": [
               "person",
+              "agent",
               "service"
             ]
           },
@@ -841,6 +1087,10 @@ Output:
     "signedAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "textSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     }
   },
   "required": [
@@ -859,7 +1109,7 @@ Example (admin): Sign the DPA
 
 ## `audit.verify_chain`
 
-Check a tenant’s audit log end to end: every entry follows the one before, none is missing, and each hash matches its fields. Names the first entry where the chain breaks. Only its owner or an admin.
+Check a tenant’s audit log end to end: every entry follows the one before, none is missing, and each hash matches its fields. Names the first entry where the chain breaks. The chain’s newest anchor, signed by the worker with a key the database never sees, shows a chain rewritten inside the database too (problem anchor). Only its owner or an admin.
 
 | | |
 |---|---|
@@ -920,13 +1170,35 @@ Output:
             "hash",
             "link",
             "gap",
-            "tenant"
+            "tenant",
+            "anchor"
           ]
         }
       },
       "required": [
         "seq",
         "problem"
+      ],
+      "additionalProperties": false
+    },
+    "anchor": {
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "at": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "seq",
+        "at",
+        "ok"
       ],
       "additionalProperties": false
     }

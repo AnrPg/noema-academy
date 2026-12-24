@@ -37,7 +37,8 @@ export async function refreshItemStats(d: RefreshDeps): Promise<{ readonly scope
   const due = await d.work.due(d.limit ?? 50);
   for (const ref of due) {
     const [{ answers, through }, before] = await Promise.all([d.work.answers(ref), d.work.current(ref)]);
-    const a = analyse(answers);
+    // an exercise voided by an earlier pass stays voided (docs/adr/048, S2-27): the evidence is judged without it
+    const a = analyse(answers, { voided: new Set(before.filter(i => i.voided).map(i => i.item)) });
     const now = d.now();
     const scope: ItemStatsScope = {
       ...ref,
@@ -121,7 +122,9 @@ export function handleQualityOperations(bus: OperationBus, d: QualityDeps): void
     const [tenant, m] = await Promise.all([tx.tenancy.getTenant(input.tenantId), tx.tenancy.myMembership(input.tenantId)]);
     if (!tenant || !m || m.status !== 'active') return noTenant();
     const manager = holds(m, MANAGERS);
-    if (!tenant.enabled && !manager) return forbidden('tenant_suspended');
+    // the same rule as every other class read (S2-32): a suspended tenant is read by nobody, a switched-off one by its
+    // managers only
+    if (tenant.status !== 'active' || (!tenant.enabled && !manager)) return forbidden('tenant_suspended');
     if (input.classId === undefined) return manager ? null : forbidden('not_allowed');
     const space = await tx.classroom.space(input.classId);
     if (!space || space.tenantId !== input.tenantId) return noClass(input.classId);

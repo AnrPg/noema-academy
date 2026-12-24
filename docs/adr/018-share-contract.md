@@ -115,5 +115,17 @@ The learning log belongs to the learner. An institution needs to see the learnin
 - Events: `ShareContractChanged` once per change of status (its id names the contract and the status, so answering the
   same request again is the same event) and `LearningEventsShared` for a batch that kept something (its id is a hash of
   the batch). Both carry ids and counts only.
+- The learner's screens (UI-2, `src/features/classroom/ui/inst-share.ts`): what they share, and each contract's terms
+  shown in full before Accept or Decline, then what the class has seen. A class's invitations are joined at
+  `#/inst/class/join/<code>`.
 - The gate `tests/share_contract.js` runs 20 events of a log through the filter and the server: only the 7 the contract
   covers leave, and the server refuses each of the others; `tests/rls_isolation.py` proves the policies on PostgreSQL.
+- Phase 2 review, round 1: a daily total replaces its row only when its stamp is not older than the row's, so a total
+  the device's outbox delivers late never overwrites a newer one (S2-18); `030_review_fixes.sql` refuses the same from
+  any other update, and an event id sent twice in one batch counts once. A batch is kept with one statement per detail,
+  not one per event, and the preview counts the events from the contracts' totals instead of reading them (S2-16).
+- `enrol.export_my_learning` answers in pages (S2-34): each page is the same document (the enrolments, the contracts
+  and up to `limit` events, 500 by default and 2000 at most), the events run through the contracts in the order of
+  their ids and each contract's in time order, and `next` is the cursor of the following page. Only the first page is
+  audited and told (`LearningExportRequested`); every page's receipt names that one event, carried in the cursor. The
+  learner's screen joins the pages' events into one file.

@@ -6176,7 +6176,7 @@
   },
   "engine.act.code.readonly": "Read only",
   "@engine.act.code.readonly": {
-    "description": "Tooltip of a file tab in a coding activity: the learner can read this file but not change it."
+    "description": "Small mark beside the name of a file tab in a coding activity: the learner can read this file but not change it."
   },
   "engine.act.code.editor": "Code editor: {file}",
   "@engine.act.code.editor": {
@@ -6285,6 +6285,142 @@
   "engine.act.code.score": "Tests passed: {passed} of {total}",
   "@engine.act.code.score": {
     "description": "Status line after Run tests; {passed} and {total} are numbers."
+  },
+  "engine.act.code.editorReadonly": "Code editor: {file} (read only)",
+  "@engine.act.code.editorReadonly": {
+    "description": "Accessible name of the code editor of a coding activity when the file shown cannot be changed (a read-only file, the model answer); {file} = the file shown."
+  },
+  "engine.act.code.runKeyMac": "Run (⌘+Enter)",
+  "@engine.act.code.runKeyMac": {
+    "description": "Tooltip of the Run button of a coding activity on a Mac or iPad, with its keyboard shortcut."
+  },
+  "engine.act.code.stop": "Stop",
+  "@engine.act.code.stop": {
+    "description": "Button of a coding activity, shown while the program or the tests run: stop them."
+  },
+  "engine.act.code.stopped": "Stopped.",
+  "@engine.act.code.stopped": {
+    "description": "Status line of a coding activity after the learner pressed Stop."
+  },
+  "engine.act.code.resetYes": "Put it back",
+  "@engine.act.code.resetYes": {
+    "description": "Button under the question before Start over in a coding activity: yes, put back the starting code."
+  },
+  "engine.act.code.resetNo": "Keep my code",
+  "@engine.act.code.resetNo": {
+    "description": "Button under the question before Start over in a coding activity: no, keep the learner's changes."
+  },
+  "engine.act.code.tabHint": "Tab indents. To leave the editor, press Esc, then Tab.",
+  "@engine.act.code.tabHint": {
+    "description": "Small hint under the code editor (and its description for screen readers): how to leave it with the keyboard, since Tab indents there."
+  },
+  "engine.act.code.rowsMissing": "Rows missing from your result",
+  "@engine.act.code.rowsMissing": {
+    "description": "Caption of a small table under a failed SQL test: rows the query should have returned and did not."
+  },
+  "engine.act.code.rowsExtra": "Rows that should not be in your result",
+  "@engine.act.code.rowsExtra": {
+    "description": "Caption of a small table under a failed SQL test: rows the query returned and should not have."
+  },
+  "engine.act.code.rowsMore": "… and {n} more",
+  "@engine.act.code.rowsMore": {
+    "description": "Under a table of differing rows of a failed SQL test, when only the first rows are shown; {n} = how many more."
+  },
+  "engine.act.code.noModule": "This activity does not offer the module {name}. Use only the modules the task names.",
+  "@engine.act.code.noModule": {
+    "description": "Error of a Python coding activity: the learner's code imports a module this activity does not provide; {name} = the module, e.g. sklearn."
+  },
+  "engine.act.code.runDone": "Run finished.",
+  "@engine.act.code.runDone": {
+    "description": "Status line of a coding activity after the program ran without an error."
+  },
+  "engine.act.code.runFailed": "The run ended with an error. See the output.",
+  "@engine.act.code.runFailed": {
+    "description": "Status line of a coding activity after the program stopped with an error or ran too long."
+  },
+  "engine.act.code.scoreWeighted": "Tests passed: {passed} of {total} · score {pct}%",
+  "@engine.act.code.scoreWeighted": {
+    "description": "Status line after Run tests when the tests count differently; {passed} and {total} are numbers, {pct} = the score as a percentage."
+  },
+  "engine.act.code.stale": "The code changed since the last test run. Run the tests again.",
+  "@engine.act.code.stale": {
+    "description": "Status line of a coding activity after the learner edited the code: the last test result no longer counts."
+  },
+  "engine.act.code.notRun": "Not run: an earlier test used up the time.",
+  "@engine.act.code.notRun": {
+    "description": "Under a test of a coding activity that was skipped because an earlier test ran out of time."
+  },
+  "engine.act.code.tampered": "This result did not come from the tests: the program interfered with them.",
+  "@engine.act.code.tampered": {
+    "description": "Under a test of a coding activity whose result did not come from the test harness (the learner's program sent a result itself)."
+  },
+  "engine.act.code.ended": "The program ended before the test could run.",
+  "@engine.act.code.ended": {
+    "description": "Under a test of a coding activity: the learner's program stopped (e.g. a top-level return or exit) before the test's own code ran."
+  },
+  "engine.act.code.outputCut": "The output was too long and was cut.",
+  "@engine.act.code.outputCut": {
+    "description": "Under the output of a coding activity when the program printed more than the activity keeps."
+  },
+  "engine.act.code.rowsShown": "Rows: {n} (the first {shown} shown)",
+  "@engine.act.code.rowsShown": {
+    "description": "Under a result table of a SQL activity that is too long to show whole; {n} = all its rows, {shown} = the rows shown."
+  },
+  "engine.act.code.rowsCut": "The result was too large to compare row by row.",
+  "@engine.act.code.rowsCut": {
+    "description": "Under a failed SQL test: the query returned too many rows to compare them."
+  },
+  "engine.act.code.rowsColumns": "Columns expected: {want} · yours: {got}",
+  "@engine.act.code.rowsColumns": {
+    "description": "Under a failed SQL test: the column names it expects and those the query returned (lists of names)."
+  },
+  "engine.act.code.rowsCount": "Rows expected: {want} · yours: {got}",
+  "@engine.act.code.rowsCount": {
+    "description": "Under a failed SQL test: how many rows it expects and how many the query returned."
+  },
+  "engine.act.code.rowsOrder": "The right rows, but in another order from row {n} on.",
+  "@engine.act.code.rowsOrder": {
+    "description": "Under a failed SQL test that checks the order: the first row (counted from 1) that is in the wrong place."
+  },
+  "engine.act.code.timeoutTests": "The tests used up their time ({s} s in all). Does your code ever finish?",
+  "@engine.act.code.timeoutTests": {
+    "description": "A coding activity stopped its tests because together they ran too long (JavaScript, TypeScript and SQL tests share one time budget); {s} = the seconds all the tests had together."
+  },
+  "engine.act.code.outputTooBig": "The output was too large to send back. Print less and try again.",
+  "@engine.act.code.outputTooBig": {
+    "description": "Error of a coding activity: what the program printed was too large for the app to receive."
+  },
+  "engine.act.code.pythonCrashed": "Python stopped unexpectedly. Try again.",
+  "@engine.act.code.pythonCrashed": {
+    "description": "Error of a Python coding activity: the Python runner itself failed (not the learner's code)."
+  },
+  "engine.act.code.checkError": "The test could not check the database. Did your code remove or rename a table?",
+  "@engine.act.code.checkError": {
+    "description": "Under a failed SQL test: the test's own query on the database failed, usually because the learner's statements dropped or renamed a table."
+  },
+  "engine.act.code.setupError": "This activity's starting data has an error. Tell its author.",
+  "@engine.act.code.setupError": {
+    "description": "Error of a SQL coding activity: the tables and rows the activity starts from could not be created (a fault of the activity, not of the learner)."
+  },
+  "engine.act.code.moduleNotFound": "There is no module {name} among this activity's files or packages.",
+  "@engine.act.code.moduleNotFound": {
+    "description": "Error of a Python coding activity: the learner's code imports a module that is neither one of the activity's files nor a package it offers (often a misspelled name); {name} = the module."
+  },
+  "engine.act.code.didYouMean": "Did you mean {file}?",
+  "@engine.act.code.didYouMean": {
+    "description": "Added after a 'module not found' error when one of the activity's files has a similar name; {file} = that file, e.g. helper.py."
+  },
+  "engine.act.code.assertEqual": "Expected {expected}, got {got}.",
+  "@engine.act.code.assertEqual": {
+    "description": "A test's comparison failed and the test gave no message of its own; {expected} = the value the test wanted, {got} = the value the learner's code produced (both as code)."
+  },
+  "engine.act.code.assertFailed": "An assertion failed.",
+  "@engine.act.code.assertFailed": {
+    "description": "A test's check (an assert) failed and the test gave no message of its own."
+  },
+  "engine.act.code.stoppedEarly": "The program stopped before it finished.",
+  "@engine.act.code.stoppedEarly": {
+    "description": "Error of a coding activity: the program ended early without an error the language reports."
   },
   "engine.py.title": "Python for activities",
   "@engine.py.title": {
@@ -12262,5 +12398,895 @@
   "engine.gym.kind_slip": "Slips",
   "@engine.gym.kind_slip": {
     "description": "Mistakes gym: the open mistakes grouped by the pattern the app sees in them. A short label for a kind of pattern, followed by ': <the skill>'. Careless mistakes on something known."
+  },
+  "engine.act.code.sql.tabs": "Result, plan and schema",
+  "@engine.act.code.sql.tabs": {
+    "description": "Code workshop, SQL view: the accessible name of the row of three tabs (Result, Plan, Schema)."
+  },
+  "engine.act.code.sql.tab.result": "Result",
+  "@engine.act.code.sql.tab.result": {
+    "description": "Code workshop, SQL view: tab with the rows the query returned."
+  },
+  "engine.act.code.sql.tab.plan": "Plan",
+  "@engine.act.code.sql.tab.plan": {
+    "description": "Code workshop, SQL view: tab with the query plan (how SQLite reads the tables, EXPLAIN QUERY PLAN)."
+  },
+  "engine.act.code.sql.tab.schema": "Schema",
+  "@engine.act.code.sql.tab.schema": {
+    "description": "Code workshop, SQL view: tab with the database's tables, columns and indexes."
+  },
+  "engine.act.code.sql.result.none": "Press Run to see the rows.",
+  "@engine.act.code.sql.result.none": {
+    "description": "Code workshop, SQL view, Result tab before anything has run."
+  },
+  "engine.act.code.sql.result.stopped": "Stopped.",
+  "@engine.act.code.sql.result.stopped": {
+    "description": "Code workshop, SQL view, Result tab: the learner pressed Stop."
+  },
+  "engine.act.code.sql.result.fail": "SQLite could not start here. Check the connection and run it again.",
+  "@engine.act.code.sql.result.fail": {
+    "description": "Code workshop, SQL view, Result tab: the SQL engine (SQLite) could not be loaded in the browser."
+  },
+  "engine.act.code.sql.result.timeout": "The query ran past the time limit and was stopped.",
+  "@engine.act.code.sql.result.timeout": {
+    "description": "Code workshop, SQL view, Result tab: the query took too long and was stopped."
+  },
+  "engine.act.code.sql.result.setup": "The starting tables have an error: {message}",
+  "@engine.act.code.sql.result.setup": {
+    "description": "Code workshop, SQL view, Result tab: the setup SQL that builds the starting tables failed. {message} is SQLite's own English message."
+  },
+  "engine.act.code.sql.result.error": "SQLite stopped at an error: {message}",
+  "@engine.act.code.sql.result.error": {
+    "description": "Code workshop, SQL view, Result tab: the learner's SQL has an error. {message} is SQLite's own English message, such as: near \"SELEC\": syntax error."
+  },
+  "engine.act.code.sql.result.done": "Done. The statements returned no rows.",
+  "@engine.act.code.sql.result.done": {
+    "description": "Code workshop, SQL view, Result tab: the SQL ran (for example CREATE or INSERT) and returned no table."
+  },
+  "engine.act.code.sql.kind.scan": "Full read",
+  "@engine.act.code.sql.kind.scan": {
+    "description": "Code workshop, SQL view, Plan tab: a small label before a step that reads every row of a table. Very short."
+  },
+  "engine.act.code.sql.kind.index": "Index",
+  "@engine.act.code.sql.kind.index": {
+    "description": "Code workshop, SQL view, Plan tab: a small label before a step that jumps to rows through an index. Very short."
+  },
+  "engine.act.code.sql.kind.sort": "Sort",
+  "@engine.act.code.sql.kind.sort": {
+    "description": "Code workshop, SQL view, Plan tab: a small label before a step that sorts rows. Very short."
+  },
+  "engine.act.code.sql.kind.sub": "Part",
+  "@engine.act.code.sql.kind.sub": {
+    "description": "Code workshop, SQL view, Plan tab: a small label before a step that is a part of the query (a subquery, a combined query). Very short."
+  },
+  "engine.act.code.sql.kind.other": "Step",
+  "@engine.act.code.sql.kind.other": {
+    "description": "Code workshop, SQL view, Plan tab: a small label before any other step of the plan. Very short."
+  },
+  "engine.act.code.sql.hint.scan": "Reads every row of {table}.",
+  "@engine.act.code.sql.hint.scan": {
+    "description": "Code workshop, SQL view, Plan tab: what the step SCAN means. {table} is a table name."
+  },
+  "engine.act.code.sql.hint.scanIndex": "Reads every row of {table}, in the order of the index {index}.",
+  "@engine.act.code.sql.hint.scanIndex": {
+    "description": "Code workshop, SQL view, Plan tab: what SCAN … USING INDEX means. {table}, {index}: names."
+  },
+  "engine.act.code.sql.hint.scanCovering": "Reads the whole index {index}: it holds everything needed, so the table itself is not read.",
+  "@engine.act.code.sql.hint.scanCovering": {
+    "description": "Code workshop, SQL view, Plan tab: what SCAN … USING COVERING INDEX means. {index}: a name."
+  },
+  "engine.act.code.sql.hint.searchIndex": "Jumps straight to the matching rows of {table} through the index {index}.",
+  "@engine.act.code.sql.hint.searchIndex": {
+    "description": "Code workshop, SQL view, Plan tab: what SEARCH … USING INDEX means. {table}, {index}: names."
+  },
+  "engine.act.code.sql.hint.searchCovering": "Jumps through the index {index}, which holds everything needed: the table itself is not read.",
+  "@engine.act.code.sql.hint.searchCovering": {
+    "description": "Code workshop, SQL view, Plan tab: what SEARCH … USING COVERING INDEX means. {index}: a name."
+  },
+  "engine.act.code.sql.hint.searchRowid": "Jumps straight to rows of {table} by their id.",
+  "@engine.act.code.sql.hint.searchRowid": {
+    "description": "Code workshop, SQL view, Plan tab: what SEARCH … USING INTEGER PRIMARY KEY means. {table}: a name."
+  },
+  "engine.act.code.sql.hint.autoIndex": "Builds a temporary index on {table} for this query alone; a lasting index (CREATE INDEX) would save this work.",
+  "@engine.act.code.sql.hint.autoIndex": {
+    "description": "Code workshop, SQL view, Plan tab: what SEARCH … USING AUTOMATIC INDEX means. Keep CREATE INDEX as it is."
+  },
+  "engine.act.code.sql.hint.sortOrder": "Sorts the rows for ORDER BY.",
+  "@engine.act.code.sql.hint.sortOrder": {
+    "description": "Code workshop, SQL view, Plan tab: what USE TEMP B-TREE FOR ORDER BY means. Keep ORDER BY as it is."
+  },
+  "engine.act.code.sql.hint.sortGroup": "Sorts the rows to bring each group together for GROUP BY.",
+  "@engine.act.code.sql.hint.sortGroup": {
+    "description": "Code workshop, SQL view, Plan tab: what USE TEMP B-TREE FOR GROUP BY means. Keep GROUP BY as it is."
+  },
+  "engine.act.code.sql.hint.sortDistinct": "Sorts the rows to drop duplicates (DISTINCT).",
+  "@engine.act.code.sql.hint.sortDistinct": {
+    "description": "Code workshop, SQL view, Plan tab: what USE TEMP B-TREE FOR DISTINCT means. Keep DISTINCT as it is."
+  },
+  "engine.act.code.sql.hint.sortPartOrder": "Sorts only the part of ORDER BY that the index does not already give.",
+  "@engine.act.code.sql.hint.sortPartOrder": {
+    "description": "Code workshop, SQL view, Plan tab: what USE TEMP B-TREE FOR RIGHT PART OF ORDER BY means."
+  },
+  "engine.act.code.sql.hint.subScalar": "A subquery that gives one value; it runs once.",
+  "@engine.act.code.sql.hint.subScalar": {
+    "description": "Code workshop, SQL view, Plan tab: what SCALAR SUBQUERY means."
+  },
+  "engine.act.code.sql.hint.subCorrelated": "A subquery that depends on the outer row: it runs again for every row.",
+  "@engine.act.code.sql.hint.subCorrelated": {
+    "description": "Code workshop, SQL view, Plan tab: what CORRELATED SCALAR SUBQUERY means."
+  },
+  "engine.act.code.sql.hint.subList": "A subquery whose rows become the list for IN; it runs once.",
+  "@engine.act.code.sql.hint.subList": {
+    "description": "Code workshop, SQL view, Plan tab: what LIST SUBQUERY means. Keep IN as it is."
+  },
+  "engine.act.code.sql.hint.coroutine": "Computes {name} row by row, handing each row on as it comes.",
+  "@engine.act.code.sql.hint.coroutine": {
+    "description": "Code workshop, SQL view, Plan tab: what CO-ROUTINE means. {name}: a subquery's or a WITH table's name."
+  },
+  "engine.act.code.sql.hint.materialize": "Computes {name} once and keeps its rows in a temporary table.",
+  "@engine.act.code.sql.hint.materialize": {
+    "description": "Code workshop, SQL view, Plan tab: what MATERIALIZE means. {name}: a subquery's or a WITH table's name."
+  },
+  "engine.act.code.sql.hint.compound": "Combines the results of several SELECTs (UNION, INTERSECT or EXCEPT).",
+  "@engine.act.code.sql.hint.compound": {
+    "description": "Code workshop, SQL view, Plan tab: what COMPOUND QUERY means. Keep the SQL words as they are."
+  },
+  "engine.act.code.sql.hint.compoundPart": "One of the SELECTs of the combined query.",
+  "@engine.act.code.sql.hint.compoundPart": {
+    "description": "Code workshop, SQL view, Plan tab: a part of a COMPOUND QUERY (LEFT-MOST SUBQUERY, UNION ALL…)."
+  },
+  "engine.act.code.sql.hint.multiIndex": "Uses one index for each side of the OR, then joins the rows found.",
+  "@engine.act.code.sql.hint.multiIndex": {
+    "description": "Code workshop, SQL view, Plan tab: what MULTI-INDEX OR means. Keep OR as it is."
+  },
+  "engine.act.code.sql.hint.constant": "Reads no table: computes a single row.",
+  "@engine.act.code.sql.hint.constant": {
+    "description": "Code workshop, SQL view, Plan tab: what SCAN CONSTANT ROW means (a SELECT with no FROM)."
+  },
+  "engine.act.code.sql.hint.bloom": "Uses a quick filter to skip rows of {table} that cannot match.",
+  "@engine.act.code.sql.hint.bloom": {
+    "description": "Code workshop, SQL view, Plan tab: what BLOOM FILTER ON means. {table}: a name."
+  },
+  "engine.act.code.sql.hint.bloomBuild": "Builds a quick filter that lets the next step skip rows that cannot match.",
+  "@engine.act.code.sql.hint.bloomBuild": {
+    "description": "Code workshop, SQL view, Plan tab: what CREATE BLOOM FILTER means."
+  },
+  "engine.act.code.sql.plan.intro": "How SQLite reads the tables for the last statement (EXPLAIN QUERY PLAN).",
+  "@engine.act.code.sql.plan.intro": {
+    "description": "Code workshop, SQL view, Plan tab: the line above the plan's tree. Keep EXPLAIN QUERY PLAN as it is."
+  },
+  "engine.act.code.sql.plan.none": "Run a query to see how SQLite reads the tables.",
+  "@engine.act.code.sql.plan.none": {
+    "description": "Code workshop, SQL view, Plan tab before anything has run."
+  },
+  "engine.act.code.sql.plan.wait": "Reading the plan…",
+  "@engine.act.code.sql.plan.wait": {
+    "description": "Code workshop, SQL view, Plan tab while the plan is being made."
+  },
+  "engine.act.code.sql.plan.empty": "This statement has no plan: it reads no table.",
+  "@engine.act.code.sql.plan.empty": {
+    "description": "Code workshop, SQL view, Plan tab: the last statement (CREATE TABLE, for example) has no query plan."
+  },
+  "engine.act.code.sql.plan.error": "No plan: {message}",
+  "@engine.act.code.sql.plan.error": {
+    "description": "Code workshop, SQL view, Plan tab: the plan could not be made. {message} is SQLite's own English message."
+  },
+  "engine.act.code.sql.info.fail": "The plan and the tables could not be read here.",
+  "@engine.act.code.sql.info.fail": {
+    "description": "Code workshop, SQL view, Plan and Schema tabs: reading them failed (SQLite could not start)."
+  },
+  "engine.act.code.sql.info.timeout": "Reading the plan and the tables took too long.",
+  "@engine.act.code.sql.info.timeout": {
+    "description": "Code workshop, SQL view, Plan and Schema tabs: reading them ran past the time limit."
+  },
+  "engine.act.code.sql.info.setup": "The starting tables have an error, so there is nothing to show.",
+  "@engine.act.code.sql.info.setup": {
+    "description": "Code workshop, SQL view, Plan and Schema tabs: the setup SQL that builds the starting tables failed."
+  },
+  "engine.act.code.sql.schema.insert": "Insert {name} into the editor",
+  "@engine.act.code.sql.schema.insert": {
+    "description": "Code workshop, SQL view, Schema tab: tooltip of a table or column name; a click puts the name into the code at the cursor."
+  },
+  "engine.act.code.sql.schema.view": "view",
+  "@engine.act.code.sql.schema.view": {
+    "description": "Code workshop, SQL view, Schema tab: beside a name, says that it is a view (CREATE VIEW), not a table. Lower case, short."
+  },
+  "engine.act.code.sql.schema.wait": "Reading the tables…",
+  "@engine.act.code.sql.schema.wait": {
+    "description": "Code workshop, SQL view, Schema tab while the tables are being read."
+  },
+  "engine.act.code.sql.schema.pk": "primary key",
+  "@engine.act.code.sql.schema.pk": {
+    "description": "Code workshop, SQL view, Schema tab: beside a column, it is (part of) the table's primary key. Lower case, short."
+  },
+  "engine.act.code.sql.schema.notNull": "not null",
+  "@engine.act.code.sql.schema.notNull": {
+    "description": "Code workshop, SQL view, Schema tab: beside a column, it may not be empty (NOT NULL). Lower case, short."
+  },
+  "engine.act.code.sql.schema.ref": "refers to {ref}",
+  "@engine.act.code.sql.schema.ref": {
+    "description": "Code workshop, SQL view, Schema tab: beside a column, a foreign key. {ref} is table.column, such as students.id."
+  },
+  "engine.act.code.sql.schema.index": "Index {name} on {columns}",
+  "@engine.act.code.sql.schema.index": {
+    "description": "Code workshop, SQL view, Schema tab: an index of the table. {name}: its name; {columns}: column names, comma-separated."
+  },
+  "engine.act.code.sql.schema.uniqueIndex": "Unique index {name} on {columns}",
+  "@engine.act.code.sql.schema.uniqueIndex": {
+    "description": "Code workshop, SQL view, Schema tab: a UNIQUE index. {name}: its name; {columns}: column names."
+  },
+  "engine.act.code.sql.schema.autoIndex": "Unique, kept by SQLite on {columns}",
+  "@engine.act.code.sql.schema.autoIndex": {
+    "description": "Code workshop, SQL view, Schema tab: an index SQLite made itself for a PRIMARY KEY or UNIQUE constraint. {columns}: column names."
+  },
+  "engine.act.code.sql.schema.none": "Run a query to see the tables.",
+  "@engine.act.code.sql.schema.none": {
+    "description": "Code workshop, SQL view, Schema tab before anything has run."
+  },
+  "engine.act.code.sql.schema.empty": "The database has no tables yet.",
+  "@engine.act.code.sql.schema.empty": {
+    "description": "Code workshop, SQL view, Schema tab: the database is empty."
+  },
+  "engine.act.code.debug.region": "Step-by-step run",
+  "@engine.act.code.debug.region": {
+    "description": "Accessible name of the debugger of Python code (a coding activity or the code workshop): the program runs one step at a time and its memory is drawn."
+  },
+  "engine.act.code.debug.first": "First step",
+  "@engine.act.code.debug.first": {
+    "description": "Debugger: accessible name of the button that goes to the first step of the run."
+  },
+  "engine.act.code.debug.firstKey": "First step (Home)",
+  "@engine.act.code.debug.firstKey": {
+    "description": "Debugger: tooltip of the first-step button, with its key (the Home key)."
+  },
+  "engine.act.code.debug.back": "Step back",
+  "@engine.act.code.debug.back": {
+    "description": "Debugger: accessible name of the button that goes one step back."
+  },
+  "engine.act.code.debug.backKey": "Step back (Left arrow)",
+  "@engine.act.code.debug.backKey": {
+    "description": "Debugger: tooltip of the step-back button, with its key (the left arrow key)."
+  },
+  "engine.act.code.debug.forward": "Step forward",
+  "@engine.act.code.debug.forward": {
+    "description": "Debugger: accessible name of the button that goes one step forward."
+  },
+  "engine.act.code.debug.forwardKey": "Step forward (Right arrow)",
+  "@engine.act.code.debug.forwardKey": {
+    "description": "Debugger: tooltip of the step-forward button, with its key (the right arrow key)."
+  },
+  "engine.act.code.debug.last": "Last step",
+  "@engine.act.code.debug.last": {
+    "description": "Debugger: accessible name of the button that goes to the last step of the run."
+  },
+  "engine.act.code.debug.lastKey": "Last step (End)",
+  "@engine.act.code.debug.lastKey": {
+    "description": "Debugger: tooltip of the last-step button, with its key (the End key)."
+  },
+  "engine.act.code.debug.slider": "Timeline",
+  "@engine.act.code.debug.slider": {
+    "description": "Debugger: accessible name of the slider that picks the step shown (one position per step of the run)."
+  },
+  "engine.act.code.debug.timelineHint": "Bars: how deep the calls go. Green marks: steps that print. Click or drag to move.",
+  "@engine.act.code.debug.timelineHint": {
+    "description": "Debugger: tooltip of the strip of bars above the step buttons. Each bar is one step; its height is the number of function calls open at that step."
+  },
+  "engine.act.code.debug.count": "{step}/{total}",
+  "@engine.act.code.debug.count": {
+    "description": "Debugger: the step shown and how many steps there are, e.g. 12/40. {step}, {total} = numbers."
+  },
+  "engine.act.code.debug.value": "Step {step} of {total}, line {line}",
+  "@engine.act.code.debug.value": {
+    "description": "Debugger: what screen readers say for the slider at a step. {step}, {total}, {line} = numbers."
+  },
+  "engine.act.code.debug.valueCall": "Step {step} of {total}, line {line}: {name} is called",
+  "@engine.act.code.debug.valueCall": {
+    "description": "Debugger: what screen readers say for the slider at a step where a function starts. {name} = the function's name (code, not translated), or the translation of “Global frame”."
+  },
+  "engine.act.code.debug.valueReturn": "Step {step} of {total}, line {line}: {name} returns",
+  "@engine.act.code.debug.valueReturn": {
+    "description": "Debugger: what screen readers say for the slider at a step where a function ends and gives back its value. {name} = the function's name."
+  },
+  "engine.act.code.debug.valueException": "Step {step} of {total}, line {line}: an exception is raised",
+  "@engine.act.code.debug.valueException": {
+    "description": "Debugger: what screen readers say for the slider at a step where an error (a Python exception) is raised."
+  },
+  "engine.act.code.debug.valueError": "Step {step} of {total}, line {line}: the program stopped with an error",
+  "@engine.act.code.debug.valueError": {
+    "description": "Debugger: what screen readers say for the slider at the last step of a program that an error stopped."
+  },
+  "engine.act.code.debug.memory": "Memory",
+  "@engine.act.code.debug.memory": {
+    "description": "Debugger: heading of the picture of the program's memory (the frames of the calls and the objects they refer to)."
+  },
+  "engine.act.code.debug.stack": "Call stack",
+  "@engine.act.code.debug.stack": {
+    "description": "Debugger: accessible name of the trail of open function calls (the outermost first)."
+  },
+  "engine.act.code.debug.frames": "Frames",
+  "@engine.act.code.debug.frames": {
+    "description": "Debugger: heading of the column of frames (one box per open function call, with its variables)."
+  },
+  "engine.act.code.debug.objects": "Objects",
+  "@engine.act.code.debug.objects": {
+    "description": "Debugger: heading of the column of objects (lists, dictionaries, instances…) the variables refer to."
+  },
+  "engine.act.code.debug.globalFrame": "Global frame",
+  "@engine.act.code.debug.globalFrame": {
+    "description": "Debugger: name of the frame of the program's top level (its global variables), as in Python Tutor."
+  },
+  "engine.act.code.debug.returns": "Return value",
+  "@engine.act.code.debug.returns": {
+    "description": "Debugger: label of the row of a frame that shows the value the function gives back."
+  },
+  "engine.act.code.debug.noVars": "No variables yet",
+  "@engine.act.code.debug.noVars": {
+    "description": "Debugger: shown in a frame that has no variables yet."
+  },
+  "engine.act.code.debug.noObjects": "No objects yet",
+  "@engine.act.code.debug.noObjects": {
+    "description": "Debugger: shown in the column of objects when no variable refers to an object yet."
+  },
+  "engine.act.code.debug.empty": "empty",
+  "@engine.act.code.debug.empty": {
+    "description": "Debugger: shown inside an empty list, dictionary or object."
+  },
+  "engine.act.code.debug.more": "{n} more",
+  "@engine.act.code.debug.more": {
+    "description": "Debugger: at the end of a long list or dictionary, how many items are not drawn. {n} = a number."
+  },
+  "engine.act.code.debug.allArrows": "Show all arrows",
+  "@engine.act.code.debug.allArrows": {
+    "description": "Debugger: a toggle button in the memory picture's header. Off: an item that refers to an object far down or up the list of objects shows that object's number (→ 3) instead of an arrow, so the picture does not turn into a tangle. On: every such item gets its arrow too."
+  },
+  "engine.act.code.debug.printed": "Printed: {text}",
+  "@engine.act.code.debug.printed": {
+    "description": "Debugger: the line under the timeline at a step where the program printed something. {text} = what it printed (shown in bold)."
+  },
+  "engine.act.code.debug.nothingPrinted": "Nothing printed at this step",
+  "@engine.act.code.debug.nothingPrinted": {
+    "description": "Debugger: the line under the timeline at a step where the program printed nothing."
+  },
+  "engine.act.code.debug.exception": "Exception: {error}",
+  "@engine.act.code.debug.exception": {
+    "description": "Debugger: the line under the timeline at a step where an error is raised. {error} = Python's type and message, e.g. ZeroDivisionError: division by zero."
+  },
+  "engine.act.code.debug.error": "The program stopped with an error: {error}",
+  "@engine.act.code.debug.error": {
+    "description": "Debugger: the line under the timeline at the last step of a program that an error stopped. {error} = Python's type and message."
+  },
+  "engine.act.code.debug.output": "Output so far",
+  "@engine.act.code.debug.output": {
+    "description": "Debugger: folding box with everything the program has printed up to the step shown."
+  },
+  "engine.act.code.debug.outputEmpty": "Nothing printed yet",
+  "@engine.act.code.debug.outputEmpty": {
+    "description": "Debugger: inside “Output so far” when the program has printed nothing up to the step shown."
+  },
+  "engine.act.code.debug.stop_steps": "The trace stopped at {n} steps: the rest of the program was not followed.",
+  "@engine.act.code.debug.stop_steps": {
+    "description": "Debugger: note when the run was longer than the most steps it records. {n} = a number (1,000)."
+  },
+  "engine.act.code.debug.stop_time": "The trace stopped: the program took too long to follow step by step.",
+  "@engine.act.code.debug.stop_time": {
+    "description": "Debugger: note when following the run took longer than the activity's time limit; the steps before are shown."
+  },
+  "engine.act.code.debug.stop_size": "The trace stopped: the program holds too much to draw step by step.",
+  "@engine.act.code.debug.stop_size": {
+    "description": "Debugger: note when the program's memory grew too large to record at every step; the steps before are shown."
+  },
+  "engine.act.code.debug.stop_cut": "The trace stopped here: Python stopped following the program (near its recursion limit, for example). The rest of the run was not followed.",
+  "@engine.act.code.debug.stop_cut": {
+    "description": "Debugger: note when Python turned the step-by-step trace off before the program ended (the program was at its recursion limit, or set its own trace function); the steps before are shown."
+  },
+  "engine.act.code.debug.timeout": "The program ran too long to follow step by step.",
+  "@engine.act.code.debug.timeout": {
+    "description": "Debugger: shown instead of the steps when the run passed its time limit before anything could be shown."
+  },
+  "engine.act.code.debug.failed": "The step-by-step run could not start.",
+  "@engine.act.code.debug.failed": {
+    "description": "Debugger: shown instead of the steps when Python could not run the program at all."
+  },
+  "engine.act.code.debug.failedOffline": "Python could not be downloaded: you seem to be offline.",
+  "@engine.act.code.debug.failedOffline": {
+    "description": "Debugger: shown instead of the steps when Python (downloaded on first use) could not be fetched."
+  },
+  "engine.act.code.debug.failedStopped": "The step-by-step run was stopped.",
+  "@engine.act.code.debug.failedStopped": {
+    "description": "Debugger: shown instead of the steps after the learner pressed Stop."
+  },
+  "engine.act.code.debug.noSteps": "The program ran no step that could be shown.",
+  "@engine.act.code.debug.noSteps": {
+    "description": "Debugger: shown when the run produced no step (for example an empty file)."
+  },
+  "engine.act.code.debug.noStepsError": "The program could not start: {error}",
+  "@engine.act.code.debug.noStepsError": {
+    "description": "Debugger: shown instead of the steps when the program has an error before its first line runs (a syntax error). {error} = Python's type and message."
+  },
+  "engine.act.code.debug.noStepsErrorLine": "The program could not start (line {line}): {error}",
+  "@engine.act.code.debug.noStepsErrorLine": {
+    "description": "Debugger: as “The program could not start”, with the line of the error. {line} = a number; {error} = Python's type and message."
+  },
+  "engine.act.code.debug.srTitle": "Memory at step {step}, line {line}",
+  "@engine.act.code.debug.srTitle": {
+    "description": "Debugger, for screen readers: first line of the text that describes the memory picture. {step}, {line} = numbers."
+  },
+  "engine.act.code.debug.srVar": "{name} = {value}",
+  "@engine.act.code.debug.srVar": {
+    "description": "Debugger, for screen readers: one variable and its value. {name} = the variable (code); {value} = its value or “object 2”. Keep the = sign unless your language reads it otherwise."
+  },
+  "engine.act.code.debug.srRef": "object {n}",
+  "@engine.act.code.debug.srRef": {
+    "description": "Debugger, for screen readers: the value of a variable that refers to an object, by its number in the list of objects. {n} = a number."
+  },
+  "engine.act.code.debug.srFar": "an object not shown",
+  "@engine.act.code.debug.srFar": {
+    "description": "Debugger, for screen readers: the value of a variable that refers to an object too far away to be drawn."
+  },
+  "engine.act.code.debug.srReturn": "return value: {value}",
+  "@engine.act.code.debug.srReturn": {
+    "description": "Debugger, for screen readers: the value a function gives back. {value} = the value or “object 2”."
+  },
+  "engine.act.code.debug.srObject": "Object {n}, {type}: {value}",
+  "@engine.act.code.debug.srObject": {
+    "description": "Debugger, for screen readers: one object of the memory picture. {n} = its number; {type} = Python's type name (list, dict, Node; code); {value} = its items."
+  },
+  "engine.workshop.title": "Code workshop",
+  "@engine.workshop.title": {
+    "description": "Code workshop (#/playground): the page title and its crumb."
+  },
+  "engine.workshop.tab": "Workshop",
+  "@engine.workshop.tab": {
+    "description": "Code workshop: the name of its tab in the side rail and the bottom bar (short)."
+  },
+  "engine.workshop.tabTip": "Code workshop: write and run your own code",
+  "@engine.workshop.tabTip": {
+    "description": "Code workshop: the tooltip of its tab."
+  },
+  "engine.workshop.loading": "Opening the code workshop…",
+  "@engine.workshop.loading": {
+    "description": "Code workshop: shown while its code loads the first time."
+  },
+  "engine.workshop.loadFailed": "The code workshop could not be opened. Check the connection and try again.",
+  "@engine.workshop.loadFailed": {
+    "description": "Code workshop: its code could not be loaded."
+  },
+  "engine.workshop.projects": "Projects",
+  "@engine.workshop.projects": {
+    "description": "Code workshop: heading of the list of the learner's projects (a project = a few files of code)."
+  },
+  "engine.workshop.files": "Files",
+  "@engine.workshop.files": {
+    "description": "Code workshop: heading of the list of the open project's files."
+  },
+  "engine.workshop.newProject": "New project",
+  "@engine.workshop.newProject": {
+    "description": "Code workshop: button (+) that makes a new empty project."
+  },
+  "engine.workshop.newFile": "New file",
+  "@engine.workshop.newFile": {
+    "description": "Code workshop: button (+) that adds a file to the project."
+  },
+  "engine.workshop.newName": "Untitled project",
+  "@engine.workshop.newName": {
+    "description": "Code workshop: the name of a new project until the learner renames it."
+  },
+  "engine.workshop.examples": "Examples",
+  "@engine.workshop.examples": {
+    "description": "Code workshop: the folded list of small example programs to start from."
+  },
+  "engine.workshop.rename": "Rename",
+  "@engine.workshop.rename": {
+    "description": "Code workshop: menu item and field label, rename a project or a file."
+  },
+  "engine.workshop.duplicate": "Duplicate",
+  "@engine.workshop.duplicate": {
+    "description": "Code workshop: menu item, make a copy of a project or a file."
+  },
+  "engine.workshop.delete": "Delete",
+  "@engine.workshop.delete": {
+    "description": "Code workshop: menu item, delete a project or a file (Undo follows)."
+  },
+  "engine.workshop.deleted": "“{name}” deleted.",
+  "@engine.workshop.deleted": {
+    "description": "Code workshop: after deleting a project, next to Undo. {name} = the project's name."
+  },
+  "engine.workshop.fileDeleted": "File “{name}” deleted.",
+  "@engine.workshop.fileDeleted": {
+    "description": "Code workshop: after deleting a file, next to Undo. {name} = the file's name."
+  },
+  "engine.workshop.undo": "Undo",
+  "@engine.workshop.undo": {
+    "description": "Code workshop: button that takes back a deletion."
+  },
+  "engine.workshop.history": "History",
+  "@engine.workshop.history": {
+    "description": "Code workshop: the tab (and menu item) with the copies of the files kept at each Run."
+  },
+  "engine.workshop.historySub": "The last 20 runs, to bring back",
+  "@engine.workshop.historySub": {
+    "description": "Code workshop: the line under the History menu item."
+  },
+  "engine.workshop.historyEmpty": "Each Run keeps a copy of your files here (the last 20).",
+  "@engine.workshop.historyEmpty": {
+    "description": "Code workshop: History when it is still empty."
+  },
+  "engine.workshop.restore": "Bring back",
+  "@engine.workshop.restore": {
+    "description": "Code workshop: button on one entry of History, puts those files back in the project."
+  },
+  "engine.workshop.restoreTip": "Put these files back. Your files as they are now are kept in the history first.",
+  "@engine.workshop.restoreTip": {
+    "description": "Code workshop: tooltip of Bring back."
+  },
+  "engine.workshop.restored": "The earlier files are back.",
+  "@engine.workshop.restored": {
+    "description": "Code workshop: status after Bring back."
+  },
+  "engine.workshop.fileCount": "Files: {n}",
+  "@engine.workshop.fileCount": {
+    "description": "Code workshop: on an entry of History, how many files it holds. {n} = a number."
+  },
+  "engine.workshop.snap.run": "Run",
+  "@engine.workshop.snap.run": {
+    "description": "Code workshop: on an entry of History, what kept it: a Run of the program."
+  },
+  "engine.workshop.snap.restore": "Before bringing back",
+  "@engine.workshop.snap.restore": {
+    "description": "Code workshop: on an entry of History, the files as they were before an earlier entry was brought back."
+  },
+  "engine.workshop.snap.activity": "Before the exercise’s code",
+  "@engine.workshop.snap.activity": {
+    "description": "Code workshop: on an entry of History, the files as they were before the exercise's code was taken again."
+  },
+  "engine.workshop.back": "Back to exercise",
+  "@engine.workshop.back": {
+    "description": "Code workshop: button that returns to the exercise this project was opened from."
+  },
+  "engine.workshop.backTip": "Return to the exercise this project came from",
+  "@engine.workshop.backTip": {
+    "description": "Code workshop: tooltip of Back to exercise."
+  },
+  "engine.workshop.fromTip": "Made from an exercise: Back to exercise returns there",
+  "@engine.workshop.fromTip": {
+    "description": "Code workshop: tooltip of a project that was opened from an exercise."
+  },
+  "engine.workshop.refresh": "Take the exercise’s code again",
+  "@engine.workshop.refresh": {
+    "description": "Code workshop: project menu item, puts the exercise's current files back into its project."
+  },
+  "engine.workshop.refreshSub": "Your files now are kept in the history",
+  "@engine.workshop.refreshSub": {
+    "description": "Code workshop: the line under Take the exercise’s code again."
+  },
+  "engine.workshop.refreshed": "The exercise’s code is back. Your earlier files are in the history.",
+  "@engine.workshop.refreshed": {
+    "description": "Code workshop: status after Take the exercise’s code again."
+  },
+  "engine.workshop.language": "Language",
+  "@engine.workshop.language": {
+    "description": "Code workshop: label of the programming language list (Python, JavaScript, TypeScript, SQL)."
+  },
+  "engine.workshop.debug": "Debug",
+  "@engine.workshop.debug": {
+    "description": "Code workshop: button that runs a Python program step by step, and the tab that shows it."
+  },
+  "engine.workshop.debugTip": "Run step by step and see the variables (Python)",
+  "@engine.workshop.debugTip": {
+    "description": "Code workshop: tooltip of Debug."
+  },
+  "engine.workshop.debugSoon": "The step-by-step debugger is not available yet.",
+  "@engine.workshop.debugSoon": {
+    "description": "Code workshop: tooltip of Debug while the debugger is not in this version."
+  },
+  "engine.workshop.tracing": "Following the program step by step…",
+  "@engine.workshop.tracing": {
+    "description": "Code workshop: status while Debug runs the program."
+  },
+  "engine.workshop.output": "Output",
+  "@engine.workshop.output": {
+    "description": "Code workshop: the tab with what the program printed (or the SQL result)."
+  },
+  "engine.workshop.views": "What the program did",
+  "@engine.workshop.views": {
+    "description": "Code workshop: label (for screen readers) of the tabs Output · Debug · History."
+  },
+  "engine.workshop.nothingYet": "Press Run to see what the program prints.",
+  "@engine.workshop.nothingYet": {
+    "description": "Code workshop: the output before the first Run."
+  },
+  "engine.workshop.sideTip": "Projects and files",
+  "@engine.workshop.sideTip": {
+    "description": "Code workshop: the button (on a phone) that opens the list of projects and files; also the list's label."
+  },
+  "engine.workshop.projectMenu": "Options for project {name}",
+  "@engine.workshop.projectMenu": {
+    "description": "Code workshop: label of a project's ⋮ menu. {name} = the project's name."
+  },
+  "engine.workshop.fileMenu": "Options for file {name}",
+  "@engine.workshop.fileMenu": {
+    "description": "Code workshop: label of a file's ⋮ menu. {name} = the file's name."
+  },
+  "engine.workshop.runsFirst": "Run starts this file",
+  "@engine.workshop.runsFirst": {
+    "description": "Code workshop: tooltip on the file Run starts (marked with a small triangle)."
+  },
+  "engine.workshop.runFirst": "Run this file first",
+  "@engine.workshop.runFirst": {
+    "description": "Code workshop: file menu item, makes this file the one Run starts."
+  },
+  "engine.workshop.full": "This project is full: remove a file or shorten one.",
+  "@engine.workshop.full": {
+    "description": "Code workshop: a project holds at most 16 files and 200,000 characters."
+  },
+  "engine.workshop.badName": "That name cannot be used. Try another one.",
+  "@engine.workshop.badName": {
+    "description": "Code workshop: a rename to an empty or taken name."
+  },
+  "engine.workshop.saveFailed": "Not saved: this device’s storage is full.",
+  "@engine.workshop.saveFailed": {
+    "description": "Code workshop: the project could not be saved."
+  },
+  "engine.workshop.savePaused": "Not saved: this account is in use on another device. Your changes stay on this page.",
+  "@engine.workshop.savePaused": {
+    "description": "Code workshop: a save was refused because the account is paused (in use on another device, or just restored)."
+  },
+  "engine.workshop.goneElsewhere": "“{name}” was deleted on another device or in another tab.",
+  "@engine.workshop.goneElsewhere": {
+    "description": "Code workshop: the open project was deleted elsewhere (the sync or another tab), so the page closed it; shown with Keep a copy. {name} = the project's name."
+  },
+  "engine.workshop.keepCopy": "Keep a copy",
+  "@engine.workshop.keepCopy": {
+    "description": "Code workshop: button after the open project was deleted elsewhere: keeps this page's version as a new project."
+  },
+  "engine.workshop.changedElsewhere": "“{name}” changed on another device or in another tab. Your version stays here; the other one is in History.",
+  "@engine.workshop.changedElsewhere": {
+    "description": "Code workshop: the open project changed elsewhere while this page held changes of its own; shown with Load the other version and Keep both. {name} = the project's name."
+  },
+  "engine.workshop.loadOther": "Load the other version",
+  "@engine.workshop.loadOther": {
+    "description": "Code workshop: button: replaces this page's version with the one from the other device or tab (this page's files go to History)."
+  },
+  "engine.workshop.keepBoth": "Keep both",
+  "@engine.workshop.keepBoth": {
+    "description": "Code workshop: button: keeps the other device's or tab's version as a new project beside this one."
+  },
+  "engine.workshop.snap.other": "From another device or tab",
+  "@engine.workshop.snap.other": {
+    "description": "Code workshop History: a snapshot of the version another device or tab saved while this page held other changes."
+  },
+  "engine.workshop.historyFull": "History is full, so older snapshots were not kept. Delete projects you no longer need to make room.",
+  "@engine.workshop.historyFull": {
+    "description": "Code workshop: after a Run, when the histories of all projects together reached their limit and older snapshots were dropped."
+  },
+  "engine.workshop.debugOld": "The code changed since this trace.",
+  "@engine.workshop.debugOld": {
+    "description": "Code workshop, Debug view: the step-through was made from older code; shown with Debug again."
+  },
+  "engine.workshop.debugAgain": "Debug again",
+  "@engine.workshop.debugAgain": {
+    "description": "Code workshop, Debug view: button: traces the code as it is now."
+  },
+  "engine.workshop.retry": "Try again",
+  "@engine.workshop.retry": {
+    "description": "Code workshop: button after the workshop could not be loaded (offline)."
+  },
+  "engine.workshop.runTip": "Runs {file}, the file that runs first ({keys})",
+  "@engine.workshop.runTip": {
+    "description": "Code workshop: tooltip of Run. {file} = the project's entry file; {keys} = the keyboard shortcut text (e.g. Ctrl+Enter)."
+  },
+  "engine.workshop.runThis": "Run {file}",
+  "@engine.workshop.runThis": {
+    "description": "Code workshop: small button under the editor that runs the open file once, when it is not the file that runs first. {file} = the open file's name."
+  },
+  "engine.workshop.runThisTip": "Runs only {file}, this time. Run still starts with {entry}.",
+  "@engine.workshop.runThisTip": {
+    "description": "Code workshop: tooltip of 'Run {file}'. {file} = the open file; {entry} = the file Run starts."
+  },
+  "engine.workshop.langAsk": "“{name}” is a {from} project. Start a new {to} project, or convert this one to {to}?",
+  "@engine.workshop.langAsk": {
+    "description": "Code workshop: question shown after picking another language in the language list. {name} = the project's name; {from}, {to} = language names (Python, SQL…)."
+  },
+  "engine.workshop.langNew": "New {lang} project",
+  "@engine.workshop.langNew": {
+    "description": "Code workshop: button that makes a new project in a language. {lang} = a language name (Python, JavaScript, TypeScript, SQL)."
+  },
+  "engine.workshop.langConvert": "Convert this project",
+  "@engine.workshop.langConvert": {
+    "description": "Code workshop: button that converts the open project to the language just picked."
+  },
+  "engine.workshop.emptyTitle": "No projects yet",
+  "@engine.workshop.emptyTitle": {
+    "description": "Code workshop: heading of the page when the learner has no project."
+  },
+  "engine.workshop.emptyLine": "Write and run your own code here. Start a new project or open an example.",
+  "@engine.workshop.emptyLine": {
+    "description": "Code workshop: line under 'No projects yet'."
+  },
+  "engine.workshop.pyFirst": "Python downloads once (about {size}), then works offline.",
+  "@engine.workshop.pyFirst": {
+    "description": "Code workshop: shown before the first Python run on this device. {size} = a size, e.g. '17 MB'."
+  },
+  "engine.workshop.cannotOpen": "This exercise cannot be opened in the workshop.",
+  "@engine.workshop.cannotOpen": {
+    "description": "Code workshop: Open in workshop failed (an unknown language or too large)."
+  },
+  "engine.workshop.pyUnavailable": "Python runs only on the website, not in the one-file app.",
+  "@engine.workshop.pyUnavailable": {
+    "description": "Code workshop: Run of a Python project where Python cannot run."
+  },
+  "engine.workshop.setting": "Code workshop",
+  "@engine.workshop.setting": {
+    "description": "Settings › What I learn: the heading of the switch of the Workshop tab."
+  },
+  "engine.workshop.settingSub": "The Workshop tab, where you write and run your own code. Automatic shows it when you study programming or data.",
+  "@engine.workshop.settingSub": {
+    "description": "Settings › What I learn: the line under Code workshop."
+  },
+  "engine.workshop.settingAuto": "Automatic",
+  "@engine.workshop.settingAuto": {
+    "description": "Settings › Code workshop: show the tab when it makes sense for the learner."
+  },
+  "engine.workshop.settingOn": "Show",
+  "@engine.workshop.settingOn": {
+    "description": "Settings › Code workshop: always show the tab."
+  },
+  "engine.workshop.settingOff": "Hide",
+  "@engine.workshop.settingOff": {
+    "description": "Settings › Code workshop: never show the tab."
+  },
+  "engine.workshop.ex.pyFact.title": "Recursion: factorial",
+  "@engine.workshop.ex.pyFact.title": {
+    "description": "Code workshop example (Python): its title."
+  },
+  "engine.workshop.ex.pyFact.line": "A function that calls itself",
+  "@engine.workshop.ex.pyFact.line": {
+    "description": "Code workshop example: one line about it (tooltip)."
+  },
+  "engine.workshop.ex.pyInput.title": "Read input",
+  "@engine.workshop.ex.pyInput.title": {
+    "description": "Code workshop example (Python): its title."
+  },
+  "engine.workshop.ex.pyInput.line": "Uses the Input box and a second file",
+  "@engine.workshop.ex.pyInput.line": {
+    "description": "Code workshop example: one line about it (tooltip)."
+  },
+  "engine.workshop.ex.pyData.title": "Read a CSV file",
+  "@engine.workshop.ex.pyData.title": {
+    "description": "Code workshop example (Python): its title."
+  },
+  "engine.workshop.ex.pyData.line": "Opens a data file of the project",
+  "@engine.workshop.ex.pyData.line": {
+    "description": "Code workshop example: one line about it (tooltip)."
+  },
+  "engine.workshop.ex.jsSort.title": "Sort and map",
+  "@engine.workshop.ex.jsSort.title": {
+    "description": "Code workshop example (JavaScript): its title."
+  },
+  "engine.workshop.ex.jsSort.line": "Arrays and arrow functions",
+  "@engine.workshop.ex.jsSort.line": {
+    "description": "Code workshop example: one line about it (tooltip)."
+  },
+  "engine.workshop.ex.jsData.title": "Read a JSON file",
+  "@engine.workshop.ex.jsData.title": {
+    "description": "Code workshop example (JavaScript): its title."
+  },
+  "engine.workshop.ex.jsData.line": "readJson and filter",
+  "@engine.workshop.ex.jsData.line": {
+    "description": "Code workshop example: one line about it (tooltip); readJson and filter are code names."
+  },
+  "engine.workshop.ex.tsPoints.title": "Typed points",
+  "@engine.workshop.ex.tsPoints.title": {
+    "description": "Code workshop example (TypeScript): its title."
+  },
+  "engine.workshop.ex.tsPoints.line": "Types and functions",
+  "@engine.workshop.ex.tsPoints.line": {
+    "description": "Code workshop example: one line about it (tooltip)."
+  },
+  "engine.workshop.ex.tsGeneric.title": "Generics",
+  "@engine.workshop.ex.tsGeneric.title": {
+    "description": "Code workshop example (TypeScript): its title (generic functions)."
+  },
+  "engine.workshop.ex.tsGeneric.line": "One function for many types",
+  "@engine.workshop.ex.tsGeneric.line": {
+    "description": "Code workshop example: one line about it (tooltip)."
+  },
+  "engine.workshop.ex.sqlJoin.title": "Join and group",
+  "@engine.workshop.ex.sqlJoin.title": {
+    "description": "Code workshop example (SQL): its title."
+  },
+  "engine.workshop.ex.sqlJoin.line": "JOIN, GROUP BY and the query plan",
+  "@engine.workshop.ex.sqlJoin.line": {
+    "description": "Code workshop example: one line about it (tooltip); JOIN and GROUP BY are SQL words."
+  },
+  "engine.workshop.ex.sqlSub.title": "Subquery",
+  "@engine.workshop.ex.sqlSub.title": {
+    "description": "Code workshop example (SQL): its title."
+  },
+  "engine.workshop.ex.sqlSub.line": "A query inside a query",
+  "@engine.workshop.ex.sqlSub.line": {
+    "description": "Code workshop example: one line about it (tooltip)."
+  },
+  "engine.act.code.openWorkshop": "Open in workshop",
+  "@engine.act.code.openWorkshop": {
+    "description": "Coding activity (code@1): button that opens a copy of the activity's files in the code workshop."
+  },
+  "engine.act.code.openWorkshopTip": "Open a copy of these files in the code workshop, where you can try anything",
+  "@engine.act.code.openWorkshopTip": {
+    "description": "Coding activity: tooltip of Open in workshop."
+  },
+  "engine.act.code.debug.framesHidden": "Calls not shown: {n}",
+  "@engine.act.code.debug.framesHidden": {
+    "description": "Debugger: in a deep recursion only the global frame and the innermost 39 calls are drawn; this note stands for the calls left out between them. {n} = a number."
+  },
+  "engine.act.tool.where": "Where you work",
+  "@engine.act.tool.where": {
+    "description": "Accessible name of the picker of a tool task (an exercise done in real software such as AWS): where the learner works — the local emulator, their own account, a free account."
+  },
+  "engine.act.tool.env.localstack": "On this computer (LocalStack, free)",
+  "@engine.act.tool.env.localstack": {
+    "description": "Option of the tool-task environment picker: work in LocalStack, a free emulator of AWS that runs on the learner's own computer."
+  },
+  "engine.act.tool.env.real": "In my own account (may cost money)",
+  "@engine.act.tool.env.real": {
+    "description": "Option of the tool-task environment picker: work in the learner's own real account of the tool, which may charge them."
+  },
+  "engine.act.tool.env.freeAccount": "In my free account",
+  "@engine.act.tool.env.freeAccount": {
+    "description": "Option of the tool-task environment picker: work in the learner's own account on the tool's free tier."
+  },
+  "engine.act.tool.hint": "Hint",
+  "@engine.act.tool.hint": {
+    "description": "Button of a tool task: show the next hint of the current step (each hint lowers the score a little)."
+  },
+  "engine.act.tool.check": "Check my work",
+  "@engine.act.tool.check": {
+    "description": "Button of a tool task: Noema looks at the learner's work in the tool and checks it."
+  },
+  "engine.act.tool.needsAccount": "This step needs your own account.",
+  "@engine.act.tool.needsAccount": {
+    "description": "Notice of a tool task, shown before the author's note on cost, when the chosen place is the learner's own account rather than the free local emulator."
+  },
+  "engine.act.tool.held": "{n} of {total} checks hold",
+  "@engine.act.tool.held": {
+    "description": "Result line of a tool task after Check; {n} = checks that hold, {total} = all checks.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "2"
+      },
+      "total": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "engine.act.tool.cannotCheck": "Noema could not check your work this time. Try again.",
+  "@engine.act.tool.cannotCheck": {
+    "description": "Error of a tool task: the check failed for a reason not listed elsewhere."
+  },
+  "engine.act.tool.noTools": "Tool tasks are not available here.",
+  "@engine.act.tool.noTools": {
+    "description": "Error of a tool task: this version of the app cannot reach real tools, so the task cannot be done here."
+  },
+  "engine.act.tool.unreachable": "The tool did not answer. Is LocalStack running?",
+  "@engine.act.tool.unreachable": {
+    "description": "Error of a tool task: the tool (e.g. LocalStack on the learner's computer, or the AWS service) did not answer."
+  },
+  "engine.act.tool.denied": "The tool refused to show your work. Check your account's permissions.",
+  "@engine.act.tool.denied": {
+    "description": "Error of a tool task: the tool refused the read-only look Noema needs (missing permissions or a wrong key)."
+  },
+  "engine.act.tool.credentialMissing": "Link your account first.",
+  "@engine.act.tool.credentialMissing": {
+    "description": "Error of a tool task: the learner chose their own account but has not linked it to Noema on this device."
+  },
+  "engine.act.tool.unreachableAccount": "Your account’s service did not answer. Try again in a moment.",
+  "@engine.act.tool.unreachableAccount": {
+    "description": "Error of a tool task done in the learner's own account (Databricks, Microsoft Fabric, Palantir Foundry, AWS): the vendor's service did not answer or was busy; the learner can check again."
+  },
+  "engine.act.tool.hostRefused": "This address is not one of the tool’s own. Use your workspace’s address, as the tool shows it.",
+  "@engine.act.tool.hostRefused": {
+    "description": "Error of a tool task: the workspace or stack address the learner linked (e.g. a Databricks workspace URL) is not an address of that vendor, so Noema will not call it."
   }
 }

@@ -88,6 +88,8 @@ do $$ begin
     execute 'grant select, insert on inst.tutor_reports to noema_app';
     execute 'revoke update, delete on inst.tutor_reports from noema_app';
     execute 'grant update (status, sent_at, recipients) on inst.tutor_reports to noema_app';
+    -- a newer preview of the same period replaces the tutor's own draft (the policy keeps it to drafts)
+    execute 'grant delete on inst.tutor_reports to noema_app';
     execute 'grant execute on function inst.tutor_remind(bigint, bigint, integer) to noema_app';
   end if;
 end $$;

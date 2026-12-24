@@ -141,7 +141,7 @@ every pair into English, Greek, Russian, Arabic, German and French (Databricks h
 of PR #29 are drafts measured before the everyday-word minimum (`tools/bridge.py require`).
 
 ### TD-12 · Language course runtime into the hexagonal design — 🔺 high priority, postponed by the owner (2026-11-08)
-`engine/lang/` (35 files, about 490 KB) still holds the language courses as engine-scope scripts sharing globals:
+`engine/lang/` (36 files, about 510 KB, plus `engine/langcore.js`, 473 KB; sizes of 2026-12-24) still holds the language courses as engine-scope scripts sharing globals:
 vocabulary, grammar, exercises and their grading, study sessions, scripts and transliteration, speech, production,
 polyglot cards, notes, Claude inside a lesson. The phase-3 redesign ported only the language screens to Lit (the
 Languages tab, a language's home, chip strip, chooser, Today's card, parallel lanes, the lesson head, aspects, drills and
@@ -153,13 +153,32 @@ peculiarities, the lesson body, "In other languages", underlined words, Aa·). W
 - the remaining views (vocab2, grammar2, poly, prod, script, speech, qa, claude, notes, session) as Lit screens, and the
   old files deleted.
 Read docs/LANGUAGE_RULES.md first. Postponed to save the owner's weekly usage; start only when the owner says so (suggested split: two helpers, rules and progress; screens).
+**In progress (2026-12-23, owner's go):** P1 (rules and progress) and P2 (the views) of /mnt/project-files/redesign-finish/BRIEF.md.
+P2's pattern: the views' ports in `src/ports/lang-screens/`, one legacy adapter `src/adapters/lang-legacy/` over the old
+runtime (`window.NoemaLangUI.rt`, engine/lang/99zz_rt.js), the Lit views by address in
+`src/ui/screens/languages/course-views.ts` (served before the old VIEWS); first moved: 🧩 sorting and 🔁 principal parts
+(engine/lang/35_drills.js deleted).
+**2026-12-24 (P1):** the rules are TypeScript — `engine/langcore.js` is deleted; the runtime is `src/features/languages/domain`
+(the app's lazy piece `build/langcore.js` through `NoemaCore.languages.runtime()`, Node's `build/langcore-node.cjs`, the
+connector's own copy), held to the old file's recorded outputs by `tools/lang_golden.mjs`.
 
 ### TD-13 · The last old-JS screens into Lit — ⏸ postponed by the owner (2026-11-08)
 Phase 3 ported to Lit the shell, the study area, the tutor, the community screens, #/author, the language screens and
 the Roadmaps' map, library, share dialog, public list and change review. These screens are still old JS (`h(...)` DOM,
 the engine's modals):
+- **✅ `engine/curmap.js` closed (P3 S1, 2026-12-24):** replaced by the Lit dialogs of `src/features/roadmaps/ui/dialogs`
+  (lazy piece `build/roadmap-dialogs.js`, `NoemaShell.roadmaps`, alias `window.NoemaCurMap`), rules in
+  `domain/dialogs.ts` + `application/attach.ts`; the file is deleted (the entry below is kept as it was written).
 - `engine/curmap.js`: the Roadmap dialogs: new Roadmap (keys, provider, Claude setup), planning progress, the step
   editor, a step's sources, import, export, settings; plus the Roadmap modals left in `engine/app/roadmaps.js`;
+- ~~`engine/curriculum.js` (window.NoemaCurriculum: the Roadmap builder, its step generator `.Gen` and its map editor
+  `.Edit`).~~ **✅ closed (2026-12-24, P3 L1):** replaced by `src/features/roadmaps/{domain,application}` (`curriculum.ts`,
+  `generation.ts`, `editing.ts`, unit tests) over ports met by `src/adapters/roadmaps-legacy`; `NoemaCore.roadmaps.curriculum`
+  with `window.NoemaCurriculum` as its alias; the connector imports the typed code; the old file is deleted.
+- ~~the Roadmap modals left in `engine/app/roadmaps.js`~~ **TD-13 B, Knowledge and Claude ✅ closed (2026-12-24):** replaced by
+  `src/composition/roadmaps-area.ts` (Knowledge, a map's page and its classic overlays, the boot steps) with the Lit screens
+  `src/features/roadmaps/ui/claude-guide.ts`, `claude-connect.ts`, `overlay-parts.ts` over `application/claude-guide.ts` and
+  `domain/claude-guide.ts` (unit tests) and the Claude port `src/composition/claude-ui.ts`; the old file is deleted.
 - `engine/app/library.js` and `engine/app/community.js`: the parts of the library, the subject picker, the Subjects page,
   import and the Shelf still drawn by hand;
 - ~~`engine/viewer.js` (the file viewer), `engine/bridge.js` (the 文A bridge's UI) and `engine/mt.js` (the translation
@@ -167,6 +186,8 @@ the engine's modals):
   `src/features/viewer`, `src/features/bridges` and `src/features/translation` (domain + application with unit tests, Lit
   screens in light DOM) — `NoemaCore.viewer` (the lazy piece `build/viewer.js`), `NoemaCore.bridges` / `NoemaShell.bridge`,
   `NoemaCore.mt` / `NoemaShell.mt`; the three old files are deleted.
+- **The Roadmaps' services ✅ (P3, 2026-12):** the logic of `engine/curjobs.js`, `curshare.js`, `curimport.js` and `sourceplan.js` is typed `src/features/roadmaps` code (domain + application with unit tests, the older globals behind `src/ports/roadmap-world.ts`) — `NoemaCore.roadmaps.jobs` / `.share` / `.import` / `.sourcePlan` (the window names kept); the four files are deleted.
+- **TD-13 A/B ✅ closed for the library and the community (2026-12-24):** `engine/app/library.js`, `engine/app/community.js` and `engine/app/study.js` are replaced by `src/features/library`, `src/features/community` and `src/features/study` (domain + application with unit tests, Lit in light DOM with the same classes) wired by `src/composition/{library,community,study}-area.ts`; the three old files are deleted.
 Each keeps its features and the CSS classes the suites read; the old code is deleted. Postponed to save the owner's
 weekly usage; start only when the owner says so (suggested split: three helpers along the three items).
 

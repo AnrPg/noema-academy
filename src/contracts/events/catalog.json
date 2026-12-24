@@ -736,6 +736,18 @@
       }
     },
     {
+      "name": "OversightDecided",
+      "type": "noema.audit.OversightDecided.v1",
+      "context": "C21",
+      "from": ["audit.decide_oversight"],
+      "process": false,
+      "codes": ["Μ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "DraftProduced",
       "type": "noema.plan.DraftProduced.v1",
       "context": "C5",
@@ -860,7 +872,7 @@
       "name": "ErasureRequested",
       "type": "noema.audit.ErasureRequested.v1",
       "context": "C21",
-      "from": ["audit.request_erasure"],
+      "from": ["audit.request_erasure", "audit.resume_erasure"],
       "process": false,
       "codes": ["Μ2"],
       "privacy": "ids_only",
@@ -1580,9 +1592,33 @@
       "name": "MembershipChanged",
       "type": "noema.iam.MembershipChanged.v1",
       "context": "C1",
-      "from": ["iam.switch_membership"],
+      "from": ["iam.switch_membership", "iam.set_display_name", "iam.set_member_role", "iam.remove_member"],
       "process": false,
       "codes": ["Α5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RelationAdded",
+      "type": "noema.iam.RelationAdded.v1",
+      "context": "C1",
+      "from": ["iam.add_relation"],
+      "process": false,
+      "codes": ["Α3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RelationRemoved",
+      "type": "noema.iam.RelationRemoved.v1",
+      "context": "C1",
+      "from": ["iam.remove_relation"],
+      "process": false,
+      "codes": ["Α3"],
       "privacy": "ids_only",
       "schema": {
         "type": "object"
@@ -2920,6 +2956,29 @@
       "privacy": "ids_only",
       "schema": {
         "type": "object"
+      }
+    },
+    {
+      "name": "ToolTaskChecked",
+      "type": "noema.learn.ToolTaskChecked.v1",
+      "context": "C13",
+      "from": ["learn.check_tool_task"],
+      "process": false,
+      "codes": ["ADR 057"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["activityId", "tool", "environment", "passed", "score", "held", "total"],
+        "properties": {
+          "activityId": { "type": "string" },
+          "tool": { "type": "string" },
+          "environment": { "enum": ["real", "free-account"] },
+          "passed": { "type": "boolean" },
+          "score": { "type": "number" },
+          "held": { "type": "integer" },
+          "total": { "type": "integer" }
+        },
+        "additionalProperties": false
       }
     },
     {

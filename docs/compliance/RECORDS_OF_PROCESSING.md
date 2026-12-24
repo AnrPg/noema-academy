@@ -52,6 +52,13 @@ src/contracts/consent.ts) is named below. A change that adds either updates this
   ingress may hold IP addresses, for the period set in GATE.md item G8.
 - **Recipients:** Grafana Cloud (telemetry). **Retention:** the telemetry plan of the owner's account (G8).
 
+### C5 · Corrections to the pedagogy catalogue
+
+- **Purpose:** improve the pedagogy catalogue from its readers' proposals (PD1-CAT, ADR 055). **Basis:** legitimate
+  interest (art. 6(1)(f)).
+- **Subjects and data:** the person who proposes a correction: their id and the words of the proposal.
+- **Recipients:** none outside the provider. **Retention:** until the proposal is decided, then with the person's account.
+
 ## B. As processor, for each institution
 
 The controller is the institution (the tenant) that signed the DPA; the categories of processing below are carried out
@@ -137,6 +144,9 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Tasks:** LX-QUAL.
 - **Subjects and data:** answers of learners who share, read to count per item; the result is per item, not per person
   (consent purpose `research` where the institution relies on consent).
+  The analysis rests on the basis of the sharing it reads, the learner's consent to `learning_data` (a share contract
+  runs only while it is in force), not on `research`: its counts serve the class's own exercises and never leave
+  the tenant (ADR 048); `research` is the purpose for an analysis that leaves the tenant, and none does today.
 - **Retention:** counts are anonymous and kept with the content.
 
 ### P12 · Private tutoring

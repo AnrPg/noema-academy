@@ -38,6 +38,10 @@ data in education.
   `review` runs, and leaves an item that names its result (the receipt's correlation id) for a person to see before a
   learner does; publishing such a result waits for that item, a gate that comes with the first `review` operation. A
   call that names no tenant does not run for an agent or a service (no one to ask). Queueing and deciding are audited.
+- The queue is served to the screens of UI-2 by two operations (C21, `audit.ts` of the catalog): `audit.list_oversight`
+  lists what waits in a tenant (its managers see every item, anyone else only their own; `oversight_items.pending`) and
+  `audit.decide_oversight` approves or rejects one item through `decideOversight`, a person only, and tells the event
+  `OversightDecided` with the audit entry. The screen is `#/inst/admin/oversight` (src/features/org/ui/inst-oversight.ts).
 - Who is an agent: every call over MCP (an AI client acting for the token's person); a call over HTTP is the person's own
   app. A `service_role` token is a service. A service principal is not a member of the tenant, so it has no queue of its
   own yet: its call to an `approve` or `review` operation waits, and a person makes it.
@@ -45,3 +49,14 @@ data in education.
   an item only in the tenant it was authorized for. An item starts pending and undecided (the generated policies and
   the memory adapter refuse any other insert), only a manager moves it to approved or rejected and the decision names
   them, and one call has at most one open approval (a lock on the call's fingerprint and a unique index).
+
+## Phase-2 review, round 1 (2026-12-24)
+
+- Who is an agent is read from the token too (review S1-07): a token whose client (`client_id` or `azp`) is one of
+  `NOEMA_AGENT_CLIENTS`, or which holds the scope `agent`, is an agent's over HTTP as over MCP, so human oversight
+  follows the token and not the transport.
+- The audit log names an agent's action as one (review S1-08): the unit of work sets `noema.via` to `agent`, and the
+  entry's `actor_kind` is `agent`.
+- An approval is spent only by a run that succeeds (review S1-25): a run that fails or throws gives it back
+  (`CallGuard.failed`, `inst.oversight_restore`). A rejected call is refused for a day, without a new item:
+  `auth.forbidden` with the reason `oversight_rejected` and the rejected item's id; after that it may be asked again.

@@ -89,14 +89,16 @@ export const ENROLMENT_OPERATIONS: readonly OperationDescriptor[] = [
     examples: [{ title: 'Where does this code lead?', audience: 'learner', input: { code: 'K7MX-3QPA' } }],
     runs: 'server',
     mcp: true,
+    // the code lets anyone in: it never goes into a URL (phase-2 review S1-21)
+    sensitiveInput: true,
   }),
   command({
     name: 'enrol.accept_invitation',
     context: 'C3',
     summary:
-      'Join with an invitation’s code: the membership (when there is none) and the enrolment, in one go. The same invitation accepted again enrols once. A learner under the age of consent says so, and a guardian is asked next.',
+      'Join with an invitation’s code: the membership (when there is none) and the enrolment, in one go. The same invitation accepted again enrols once. A learner under the age of consent says so, and a guardian is asked next. displayName is the name the person is shown by in the tenant (their own; iam.set_display_name changes it).',
     audiences: ['learner', 'teacher', 'guardian'],
-    input: obj({ code: TYPED_CODE, underAge: bool() }, ['code']),
+    input: obj({ code: TYPED_CODE, underAge: bool(), displayName: str({ minLength: 1, maxLength: 80, pattern: '\\S' }) }, ['code']),
     output: obj(
       {
         tenantId: TENANT_ID,

@@ -47,4 +47,16 @@ context (C19), additive and hidden when a tenant is switched off.
   missing. The DPIA records it; a tenant that does not want it removes the guardian relation.
 - If the reads ever grow too slow for a whole school, a projection table fed by the outbox can replace the function
   behind the same port without changing the operation.
-- Screens come in UI-2 (PR 19); the dashboards per role (G1-DASH) build on this board.
+- Screens come in UI-2 (PR 19); the dashboards per role (G1-DASH) build on this board. The board's screen is #/inst/grades/board (src/features/gradebook/ui/inst-board.ts), with a part per way the person stands.
+- Phase 2 review, round 1: the board forgets. Work due more than 60 days ago (`PENDING_WINDOW_DAYS`) and never handed in
+  is no longer late or missing; work waiting for a grade stays until it is graded. `inst.pending_work` takes the window
+  (`p_since`) and reads only assignments due in it, extended into it, or with work handed in or asked again, so a read
+  no longer scans the tenant's whole history; the newest graded version is a lateral read by its index.
+- A teacher excuses a learner from an assignment with `assign.set_variant_for` (`excused`): the work is then not
+  pending for them (not open, late or missing); work they hand in anyway is graded as usual, and their own list shows
+  `excused`.
+- A guardian's part of the board and of the dashboard names the ward's classes with their titles
+  (`inst.ward_classes`, security definer: only the learner's guardian, only the classes they are enrolled in now, only
+  id and title), since a guardian reads no class otherwise.
+- The board and the dashboards read the person's standing in all classes at once (`ClassroomStore.standings`), not
+  two queries per class; `class.list_spaces` does the same.

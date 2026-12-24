@@ -56,7 +56,13 @@ const COMPONENT: Readonly<Record<string, readonly string[]>> = {
   inuse: ['core'],
   pick: ['core'],
 };
-export const componentsOf = (key: string): readonly string[] => COMPONENT[key.split('.')[0] ?? ''] ?? ['core'];
+/** the institutions area (docs/adr/054): inst.<area>.… in the area's own component, the rest of inst.… in i18n/inst */
+const INST_AREAS: ReadonlySet<string> = new Set(['tutor', 'class', 'assign', 'grades', 'admin', 'notify']);
+export const componentsOf = (key: string): readonly string[] => {
+  const [head = '', second = ''] = key.split('.');
+  if (head === 'inst') return [INST_AREAS.has(second) ? 'inst-' + second : 'inst'];
+  return COMPONENT[head] ?? ['core'];
+};
 
 /** The code that draws each screen (by the first part of its address). */
 const CODE: Readonly<Record<string, string>> = {
@@ -76,7 +82,7 @@ const CODE: Readonly<Record<string, string>> = {
   join: 'src/features/social/ui/group.ts',
   search: 'src/features/search/ui/page.ts',
   engines: 'src/features/reports/ui/engines.ts',
-  map: 'engine/curmap.js',
+  map: 'src/features/roadmaps/ui/map.ts',
   learn: 'engine/shell.js',
   '': 'engine/shell.js',
   me: 'engine/shell.js',
@@ -225,7 +231,6 @@ export function reportBrief(r: ReportRow): string {
         app?.commit && 'commit ' + app.commit,
         app?.builtAt && 'built ' + app.builtAt,
         app?.frame ? 'the frame' : 'classic screens',
-        app?.bundle && 'single-file bundle',
       ]
         .filter(Boolean)
         .join(' · '),

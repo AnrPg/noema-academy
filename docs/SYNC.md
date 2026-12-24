@@ -21,12 +21,17 @@ can overwrite what another one did.
 | Data | Cloud | How it merges |
 |---|---|---|
 | the learning log: answers, reviews, progress (events of `src/features/study`) | `noema_events` — append-only rows, one per event id, owner only | **by id**: the union of every device's events; a repeated send changes nothing |
+| a language course's progress (events `lang.*` of subject `lang:<course>`, `src/features/languages/domain/progress.ts`, ADR 053) | `noema_events`, as above | **by id**, as above; the old `s:lang:` rows stay as a backup (the migration took them in) |
 | the settings (`a:settings`) | `noema_settings` — one row per field (`settings.<field>`) | **per field, the later stamp wins** (hybrid logical clock); a removal is a `null` value |
 | curricula, language courses (`s:lang:…`), other records (`a:…`) | `noema_kv` — one row per key | compare-and-swap on the row's version, two changed copies combined (below) |
 | the 👁 source files' and the 文A bridges' indexes | `noema_source_files`, `noema_bridges` — one row per entry | per entry (docs/CLAUDE_CONNECTOR.md §Tables) |
 | 🔖 bookmarks, 🎬 the media a learner adds (`a:bookmarks`, `a:usermedia:<subject>`) | `noema_bookmarks` (one row per bookmark), `noema_user_media` (subject × item) | per entry, the later change (`meta.upd`) wins; a removal is a stamped tombstone row (docs/BOOKMARKS.md §4) |
 | conversations | `noema_conversations` — one row each | the newer conversation wins |
 | who is using the account right now | `noema_kv` row `a:inuse` | compare-and-swap (the lease, below) |
+
+The app no longer writes the `s:lang:<course>:…` rows while the learning log is open (the course runtime records events,
+ADR 053); rows an older app on another device still writes come through the pull and are moved into the log as they come
+(`NoemaCore.languages.progress.migrate`, idempotent by content id).
 
 A device's secrets (the Gemini key: `apiKey`) are never sent; they stay in `noema-device:geminiKey:<account>`.
 

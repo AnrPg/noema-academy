@@ -6,7 +6,6 @@ import { BUSY, REPLAYED } from '../services/packsave.ts';
 import { chapterList, lineUpChapters, writeChapters } from '../services/roadmap.ts';
 import { sagaKey } from '../services/sagas.ts';
 import { checkAddChapters, findStep, type UploadChapter } from '../../features/roadmaps/domain/index.ts';
-import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
 import { sha256Hex, str } from '../util.ts';
 import { bulletList } from '../services/issues.ts';
 
@@ -54,7 +53,7 @@ export const tool: Tool = {
       return fail(
         `“${c.title || c.goal}” is shared with the learner by ${c.shared.ownerName || 'its owner'}: its steps are the owner's. Only the owner can add chapters.`,
       );
-    const nid = findStep(c as unknown as Roadmap, argStr(args, 'step').replace(/^@/, ''));
+    const nid = findStep(c, argStr(args, 'step').replace(/^@/, ''));
     if (!nid)
       return fail(`No step “${argStr(args, 'step')}” on “${c.title || c.goal}” — noema_roadmap_map lists the steps and their "@id"s.`);
     const n = c.nodes[nid],
@@ -84,7 +83,7 @@ export const tool: Tool = {
       if (out.status === 'done') return text(out.value + (out.replayed ? REPLAYED : ''));
       return fail(BUSY(`The chapters of ${T}`));
     }
-    const r = checkAddChapters(c as unknown as Roadmap, nid, body.chapters);
+    const r = checkAddChapters(c, nid, body.chapters);
     if (r.errors.length)
       return fail(
         `${r.errors.length} problem(s) — nothing was added. Fix them and call noema_add_roadmap_chapters again with the complete corrected object:${bulletList(r.errors)}\nThe step's chapters now:\n${chapterList(c, nid) || '(none planned yet)'}`,

@@ -15,6 +15,7 @@
  * cloud (NoemaCloud: the account's folder and the noema_bridges rows), this device's copies (IndexedDB noema-bridges),
  * the account's subjects (Noema.subjectsFor, loadSubject) and the content checks (NoemaCore.content.checkBridge).
  */
+import { isCloudAccount } from '../ports/auth.ts';
 import { browserBridgeCache } from '../adapters/browser/bridge-cache.ts';
 import { createBridgeService, type BridgeService, type RegistryRow, type SubjectRow } from '../features/bridges/application/bridges.ts';
 import { FADE, LEVELS, type Bridge } from '../features/bridges/domain/help.ts';
@@ -75,7 +76,7 @@ export function pageBridges(r: Resolver, g: BridgeGlobals = globalThis as Bridge
   const key = (acc: string | null, name: string): string => `${P}${String(acc)}:a:${name}`;
   const signedAs = (acc: string | null): boolean => {
     const s = g.NoemaCloud?.session?.();
-    return !!s && acc === 'u_' + s.user.id;
+    return isCloudAccount(acc, s?.user);
   };
   const libraryScript = (src: string): Promise<void> =>
     new Promise((res, rej) => {

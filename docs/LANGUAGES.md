@@ -712,6 +712,22 @@ the earliest *seen* day is kept (the same for every letter / character of the sc
 (the fuller entry of a day), settings take every field of both. An open course folds in what another device changed
 (`noema:remote`), so its next save keeps both. Progress only grows.
 
+**On the learning log (ADR 053).** The same records are also the fold of the learning log's events of subject
+`lang:<course>` (`lang.introduced`, `lang.reviewed`, `lang.checked`, `lang.stepped`, `lang.practised`, `lang.imported`; the
+settings and prefs as `setting.changed` of the course; `src/features/languages/domain/progress.ts`): a one-time migration
+carries every key above into the log as it was (the keys stay as a backup), and the answers after it are scheduled by FSRS-6
+from the converted SM-2 state. Once the runtime records through `NoemaCore.languages` (phase P1), the log is the source and
+syncs by event id like every subject.
+
+**The runtime records through `NoemaCore.languages.progress` (phase P1, wave 3).** The runtime's `review`, `introduce`,
+`recordCheck`, `recordStep`, `practiceFunction`, `reviewGlyph` and `introduceGlyph` hand each change of the open course's
+learner to a progress hook (`lang-learner.ts` `ProgressHook`, installed by the page): one event each, an answer's track the
+one FSRS-6 scheduled (the fields above plus `s`, `d`). `engine/lang/00_base.js` reads the learner from the log's fold
+(`records(course)` → `fromKV`), `save()` records only the settings and prefs that changed, and an open course is read again
+when events of another device or tab arrive. The progress is opened right after the log, at start, and moves the keys above
+in then (and again when an older app's rows come through the sync); nothing writes the keys any more while the log is open.
+Without a hook (Node, the connector, the parity harness) SM-2 schedules in L alone, as before.
+
 ---
 
 ## 6. Exercise types (new, on top of the existing ones)
@@ -1243,12 +1259,18 @@ private storage; the app adds the language to the course by itself. D1–D29 app
 | `engine/lang/97_frame.css`, `engine/lang/99z_frame.js`, `engine/app/languages.js` (*language courses inside the frame*) | the course inside the new frame (§8): the Languages tab, `#/lang/<course>/…`, Today's card, the ⋮ |
 | `library/languages/<id>/course.pack.js` (built) | the whole course as one script (`window.NOEMA_LANGPACKS[id]`); the registry lists it under `languages` |
 | `tools/validate_lang.py`, `tools/lang_refcheck.py`, `src/contracts/schemas/noema.lang.v1.schema.json` | validation |
+| `src/features/languages/domain/` (`validate.ts`, `validate-*.ts`, `script-check.ts`, `langlib.ts`, `package-plan.ts`), `src/composition/noema-tools-lang.ts` | the one source of the checks and helpers the Python tools run (2026-12-24): `validate_lang.py`, `langlib.py`, `lang_script.py check` and `lang_course.py plan` / `add_package` are shims that hand their arguments to this TypeScript through `tools/noema_core.py` and `build/noema-tools.cjs` (operations `lang.*`), with the same messages and exit codes; the lint of `tools/lang_facade.py` still runs in Python after it |
 | `tools/lang_course.py` (`package`, `unpack --package`), `tools/lang_readback.js`, `src/contracts/schemas/noema.langpack.v1.schema.json`, `skill/noema-language-builder/` | the language package and the skill that makes it (§10.2) |
 | `tools/build.py` | builds `core.pack.js` / `<code>.pack.js`, registry entries `kind: "language"` |
 | `library/languages/<course-id>/` | the pilot course |
 | `tests/langcore.js`, `tests/lang_validate.py`, `tests/lang_ui.js`, `tests/fixtures/lang-mini/` | tests |
+| `src/features/languages/domain/` (`lang-api.ts` and one module per section), `src/composition/langcore.ts`, `src/composition/langcore-node.ts` | the runtime since 2026-12-24 (phase P1), in place of the deleted `engine/langcore.js`: the same `NoemaLang` object, built as `build/langcore.js` (the app: a lazy piece, `NoemaCore.languages.runtime()`) and `build/langcore-node.cjs` (Node: the tests, the tools, the skill's `scripts/langcore.js`); the connector builds it in `src/composition/connector.ts` |
+| `tools/lang_golden.mjs`, `tests/fixtures/lang-golden/` | the old runtime's outputs on a sample of every function on both courses, recorded when every call agreed (211 functions, 332,658 calls), and the test (in CI) that holds the TypeScript runtime to them |
 
 Existing subjects and curricula must keep working unchanged; the language part is additive.
+
+Since 2026-12-24 `engine/langcore.js` is deleted. Where this document names it, or `langcore`, read the TypeScript runtime
+above (`src/features/languages/domain`): its functions keep their names and results.
 
 ## 13. Implementation plan (in this order)
 
@@ -1361,6 +1383,7 @@ Existing subjects and curricula must keep working unchanged; the language part i
 Working rules for every phase: read this file first; keep existing subjects untouched; full test suite green; files written into the Mac repo; commit with a clear message; update the status table above and §14.
 
 ## 14. Changelog
+- 2026-12-24 — The runtime is TypeScript (no decision changed): `engine/langcore.js` deleted; the app loads `build/langcore.js` (`NoemaCore.languages.runtime()`), Node, the tools and the skill `build/langcore-node.cjs`, the connector the same domain; `tools/lang_golden.mjs` holds it to the old file's recorded outputs (`tests/fixtures/lang-golden`).
 - 2026-11-08 — Accessibility of the course screens (no decision changed): links and other accent-coloured text use `--acc-text` (the accent made text-safe per character, `src/ui/tokens`); the strip of languages is a `nav` whose current chip has `aria-current` (it was a tablist without tabs); selects in the frame are painted by the character; `tests/a11y.js` audits the course's home and a word's card.
 - 2026-10-18 (later) — **D28**: main parameters vs “More”, reading never listed as a parameter.
 - 2026-10-18 (evening) — **D29**: the home of one language (`#/lang/<code>`), the strip of your languages, “In other languages” instead of the Compare toggle; aspect sections staged.

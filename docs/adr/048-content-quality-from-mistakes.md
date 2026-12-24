@@ -64,4 +64,16 @@ choose is flagged and the evidence is worked out again.
   packs): a screen that shows a pack can add them.
 - On the device, voided exercises are not yet fed back into a learner's own evidence (⚑ does that today); a later task
   can pull the voided list into the device's fold.
-- No AI system: thresholds on counts; a person decides what to change. Screens come in UI-2 (PR 19).
+- No AI system: thresholds on counts; a person decides what to change. Screens come in UI-2 (PR 19). The screen is #/inst/grades/quality (src/features/gradebook/ui/inst-quality.ts): a teacher chooses one of their classes, a manager sees the whole tenant too, then a subject's flagged exercises with their options.
+- Phase 2 review, round 1: the worker no longer scans every shared answer on each pass. A new raw answer marks its
+  class's scope and its tenant's in `inst.item_stats_dirty` (a trigger on `inst.shared_events`) with a number from a
+  sequence; reading a scope notes that number, and saving clears the mark only if no answer came since, so an answer
+  committed late, whatever its arrival time, is analysed on the next pass.
+- An exercise voided by an earlier pass stays voided: the worker hands `analyse` the exercises the kept analysis voided.
+  The number of options still reaches the analysis only where a screen that shows the pack adds it: a shared answer
+  does not carry it.
+- A voided exercise counts for nothing in the class picture (`report.get_class_insight`) of its class; the class's own
+  analysis decides, so a teacher and a manager see the same picture.
+- The analysis rests on the institution's basis for the sharing it reads, not on the `research` consent purpose: its
+  counts serve the class's own exercises and never leave the tenant; `research` stays the purpose for any analysis
+  that leaves the tenant. RECORDS_OF_PROCESSING P11 and the DPIA's LX-QUAL record that basis.

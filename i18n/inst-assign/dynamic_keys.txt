@@ -1,0 +1,5 @@
+inst.assign.phase.*   # inst.assign.phase.<draft|open|late|closed>: the phase pill (src/features/assignments/ui/inst-kit.ts pills)
+inst.assign.late.*    # inst.assign.late.<accept|penalty|closed|perDay|max>: the late policy (inst-kit.ts lateFields, policy)
+inst.assign.state.*   # inst.assign.state.<none|started|submitted>: a hand-in's state (inst-grade.ts)
+inst.assign.clock.*   # inst.assign.clock.<device|server>: the clock that counted (inst-grade.ts)
+inst.assign.peer.*    # inst.assign.peer.<assigned|submitted>: a review's status (inst-learn.ts)

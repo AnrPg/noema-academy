@@ -1,0 +1,259 @@
+{
+  "@@locale": "en",
+  "inst.tab": "Institutions",
+  "@inst.tab": {
+    "description": "The frame's tab (and crumb) of the institutions area: schools, centres and tutoring practices the person belongs to. One or two words."
+  },
+  "inst.tabSub": "Your schools, classes and tutoring",
+  "@inst.tabSub": {
+    "description": "Tooltip of the institutions tab."
+  },
+  "inst.nav.label": "Sections",
+  "@inst.nav.label": {
+    "description": "Accessible name of the institutions area's navigation (the row of its sections)."
+  },
+  "inst.nav.home": "Overview",
+  "@inst.nav.home": {
+    "description": "Nav entry and crumb of the area's home page."
+  },
+  "inst.tenant.label": "Institution",
+  "@inst.tenant.label": {
+    "description": "Label of the switcher between the institutions the person belongs to."
+  },
+  "inst.home.lead": "Waiting for you",
+  "@inst.home.lead": {
+    "description": "Heading of the overview above what is waiting for the person (unread messages, work, the next lesson)."
+  },
+  "inst.role.owner": "Owner",
+  "@inst.role.owner": {
+    "description": "A role in an institution, on a small pill."
+  },
+  "inst.role.admin": "Administrator",
+  "@inst.role.admin": {
+    "description": "A role in an institution, on a small pill."
+  },
+  "inst.role.teacher": "Teacher",
+  "@inst.role.teacher": {
+    "description": "A role in an institution, on a small pill."
+  },
+  "inst.role.staff": "Staff",
+  "@inst.role.staff": {
+    "description": "A role in an institution, on a small pill."
+  },
+  "inst.role.learner": "Learner",
+  "@inst.role.learner": {
+    "description": "A role in an institution, on a small pill."
+  },
+  "inst.role.guardian": "Guardian",
+  "@inst.role.guardian": {
+    "description": "A role in an institution, on a small pill."
+  },
+  "inst.kind.tutor": "Tutoring",
+  "@inst.kind.tutor": {
+    "description": "The kind of an institution, on a small pill: a private tutor's practice."
+  },
+  "inst.kind.centre": "Learning centre",
+  "@inst.kind.centre": {
+    "description": "The kind of an institution, on a small pill: a learning centre (frontistirio)."
+  },
+  "inst.kind.school": "School",
+  "@inst.kind.school": {
+    "description": "The kind of an institution, on a small pill."
+  },
+  "inst.kind.university": "University",
+  "@inst.kind.university": {
+    "description": "The kind of an institution, on a small pill."
+  },
+  "inst.state.loading": "Loading…",
+  "@inst.state.loading": {
+    "description": "Shown while a page of the institutions area loads."
+  },
+  "inst.state.retry": "Try again",
+  "@inst.state.retry": {
+    "description": "Button under an error: load again."
+  },
+  "inst.state.signedOut": "Sign in with your cloud account to see your schools and classes.",
+  "@inst.state.signedOut": {
+    "description": "The institutions area when the person is not signed in to a cloud account."
+  },
+  "inst.state.signIn": "Sign in",
+  "@inst.state.signIn": {
+    "description": "Button: open the sign-in."
+  },
+  "inst.state.none": "You are not in a school or tutoring practice yet. Type the code of your invitation, or open its link.",
+  "@inst.state.none": {
+    "description": "The institutions area when the person belongs to no institution yet; a code field follows."
+  },
+  "inst.state.noApi": "This website is not connected to the institutions’ server yet.",
+  "@inst.state.noApi": {
+    "description": "The institutions area when this website has no server set for it."
+  },
+  "inst.state.notFound": "This page does not exist.",
+  "@inst.state.notFound": {
+    "description": "An address of the institutions area that is no page."
+  },
+  "inst.state.home": "Back to the overview",
+  "@inst.state.home": {
+    "description": "Button: back to the area's overview."
+  },
+  "inst.err.other": "Something went wrong. Try again in a moment.",
+  "@inst.err.other": {
+    "description": "A general error in the institutions area (no better text for the server's code)."
+  },
+  "inst.err.auth.forbidden": "Your role may not do this here.",
+  "@inst.err.auth.forbidden": {
+    "description": "Server error auth.forbidden: the person's role may not do this."
+  },
+  "inst.err.auth.missing_scope": "Your sign-in does not allow this. Sign in again.",
+  "@inst.err.auth.missing_scope": {
+    "description": "Server error auth.missing_scope: the sign-in does not allow this."
+  },
+  "inst.err.state.not_found": "This was not found. It may have been removed.",
+  "@inst.err.state.not_found": {
+    "description": "Server error state.not_found."
+  },
+  "inst.err.state.stale_revision": "Someone changed this meanwhile. Load it again and retry.",
+  "@inst.err.state.stale_revision": {
+    "description": "Server error state.stale_revision: someone else changed it first."
+  },
+  "inst.err.dependency.unavailable": "The server cannot be reached. Check your connection and try again.",
+  "@inst.err.dependency.unavailable": {
+    "description": "Server cannot be reached (network or server down)."
+  },
+  "inst.err.rate.limited": "Too many requests. Wait a moment and try again.",
+  "@inst.err.rate.limited": {
+    "description": "Server error rate.limited."
+  },
+  "inst.err.input.invalid": "Something in the form is not valid. Check it and try again.",
+  "@inst.err.input.invalid": {
+    "description": "Server error input.invalid: what was sent is not valid."
+  },
+  "inst.err.input.constraint": "This goes against a rule here. Change it and try again.",
+  "@inst.err.input.constraint": {
+    "description": "Server error input.constraint: a rule of the institution forbids this value."
+  },
+  "inst.err.human.approval_required": "A manager has to approve this first.",
+  "@inst.err.human.approval_required": {
+    "description": "Server error human.approval_required: a manager must approve first."
+  },
+  "inst.err.idempotency.key_conflict": "This was already sent with other content. Load the page again.",
+  "@inst.err.idempotency.key_conflict": {
+    "description": "Server error idempotency.key_conflict: the same request was sent with other content."
+  },
+  "inst.home.next": "Next lesson: {when}",
+  "@inst.home.next": {
+    "description": "Overview line: the person's next private lesson. {when} is a date and time."
+  },
+  "inst.home.toGrade": "{n, plural, one {# hand-in to grade} other {# hand-ins to grade}}",
+  "@inst.home.toGrade": {
+    "description": "Overview line for a teacher: hand-ins waiting for a grade."
+  },
+  "inst.home.due": "{n, plural, one {# piece of work to do} other {# pieces of work to do}}",
+  "@inst.home.due": {
+    "description": "Overview line for a learner: assignments and peer reviews still to do."
+  },
+  "inst.home.late": "{n, plural, one {# late or not handed in} other {# late or not handed in}}",
+  "@inst.home.late": {
+    "description": "Overview line for a learner: assignments late or not handed in."
+  },
+  "inst.home.calm": "Nothing is waiting for you here.",
+  "@inst.home.calm": {
+    "description": "Overview when nothing waits for the person."
+  },
+  "inst.area.tutor": "Tutoring",
+  "@inst.area.tutor": {
+    "description": "Nav entry of the tutoring area (clients, calendar, lessons). One word if possible."
+  },
+  "inst.area.class": "Classes",
+  "@inst.area.class": {
+    "description": "Nav entry of the classes area."
+  },
+  "inst.area.assign": "Assignments",
+  "@inst.area.assign": {
+    "description": "Nav entry of the assignments area."
+  },
+  "inst.area.grades": "Grades",
+  "@inst.area.grades": {
+    "description": "Nav entry of the grades area (dashboard, to do, gradebook)."
+  },
+  "inst.area.admin": "Institution",
+  "@inst.area.admin": {
+    "description": "Nav entry of the institution's administration (settings, people, data, audit)."
+  },
+  "inst.area.notify": "Notifications",
+  "@inst.area.notify": {
+    "description": "Nav entry of the notifications area."
+  },
+  "inst.nav.menu": "Menu",
+  "@inst.nav.menu": {
+    "description": "Button on narrow screens that opens the list of the area's sections."
+  },
+  "inst.nav.skip": "Skip to content",
+  "@inst.nav.skip": {
+    "description": "A link for keyboard users, shown on focus: jump past the navigation to the page's content."
+  },
+  "inst.state.code": "Invitation code",
+  "@inst.state.code": {
+    "description": "Label of the field for an invitation's code (shown when the person is in no institution yet)."
+  },
+  "inst.state.open": "Open the invitation",
+  "@inst.state.open": {
+    "description": "Button: open the invitation of the code typed."
+  },
+  "inst.state.otherTenant": "This page is in {name}.",
+  "@inst.state.otherTenant": {
+    "description": "An address that belongs to another of the person's institutions. {name} is that institution."
+  },
+  "inst.state.switch": "Switch to {name}",
+  "@inst.state.switch": {
+    "description": "Button: switch to that institution. {name} is its name."
+  },
+  "inst.state.forRoles": "This page is for: {roles}.",
+  "@inst.state.forRoles": {
+    "description": "An address the person's roles may not open. {roles} is a list of role names."
+  },
+  "inst.state.notHere": "This page is not used here ({kind}).",
+  "@inst.state.notHere": {
+    "description": "An address of a page this kind of institution does not use (e.g. tutoring in a school). {kind} is the kind."
+  },
+  "inst.person.you": "You",
+  "@inst.person.you": {
+    "description": "A person's name when it is the person themselves."
+  },
+  "inst.person.unnamed": "No name yet",
+  "@inst.person.unnamed": {
+    "description": "In place of a person's name when the server gives none (no name set yet, or not visible to you). Never an id."
+  },
+  "inst.err.input.constraint.started": "The lesson has started: ask your tutor to cancel it.",
+  "@inst.err.input.constraint.started": {
+    "description": "Server refusal (rule started): a learner or guardian tried to cancel a lesson that has already started."
+  },
+  "inst.err.input.constraint.name": "Give a name.",
+  "@inst.err.input.constraint.name": {
+    "description": "Server refusal (rule name): a name is missing (e.g. a client's name)."
+  },
+  "inst.err.input.constraint.no_consent": "This needs your consent first.",
+  "@inst.err.input.constraint.no_consent": {
+    "description": "Server refusal (rule no_consent): the consent this needs (e.g. to photos and recordings) is not given."
+  },
+  "inst.err.input.constraint.span": "Pick a shorter range of days, starting before it ends.",
+  "@inst.err.input.constraint.span": {
+    "description": "Server refusal (rule span): a time range is wrong (its start after its end, or too long)."
+  },
+  "inst.err.input.constraint.title": "Give a title.",
+  "@inst.err.input.constraint.title": {
+    "description": "Server refusal (rule title): a title is missing."
+  },
+  "inst.err.input.constraint.lock_future": "A period is locked once it is over: pick a time before now.",
+  "@inst.err.input.constraint.lock_future": {
+    "description": "Server refusal (rule lock_future): a grading period can be locked only once it is over."
+  },
+  "inst.err.input.constraint.decisions": "Each proposal is decided once.",
+  "@inst.err.input.constraint.decisions": {
+    "description": "Server refusal (rule decisions): the same proposal was decided twice in one go."
+  },
+  "inst.people.pick": "Choose a person",
+  "@inst.people.pick": {
+    "description": "First, empty option of a list of people"
+  }
+}

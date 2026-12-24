@@ -46,3 +46,15 @@ real vendors come later (TD-15). Money must never be a float, and a record of mo
   provider is called inside the unit of work today, which suits `manual`; a vendor that redirects the payer answers
   pending and settles by its notification.
 - The screens come in UI-2 (PR 19); reminders, `.ics` files and the parent's progress report in PR 15's next part.
+- The screens (UI-2): the client's ledger with its balance per currency, packages and entries, and the forms of a
+  charge, a payment received (`manual`), a refund and a package; amounts are typed in the currency's units and sent in
+  minor units (Intl's digits of the currency).
+- Phase 2 review, round 1 (S2-08, S2-17): a payment or a refund runs in three steps, the checks in a first unit of
+  work, the provider's call with no transaction open, and the entry in a second unit of work that checks again (a
+  refund's limit included); the entry's id, also the reference the provider is given, is derived from the caller's
+  Idempotency-Key, so a retry after a failed commit reaches the vendor with the same reference and records the entry
+  once, and the event's id follows the entry's.
+- The share charged for a late cancelling is fixed on the booking when it is cancelled (`charge_percent`), and
+  `tutor.record_charge` and a replay of `tutor.cancel` use it, never the policy of the day.
+- A vendor's intent rows, settled from its notification, come with the first vendor adapter (TD-15); until then a
+  pending answer writes nothing, as before.

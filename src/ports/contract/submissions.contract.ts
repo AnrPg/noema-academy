@@ -62,6 +62,13 @@ export function submissionsContract(name: string, make: TenancyFactory): void {
       return run;
     }
 
+    test('two starts at once (a double tap): one starts, the other answers false, neither fails (S2-06)', async () => {
+      const run = await published();
+      const s = submission('sb_subm0003', 'as_subm0001', 'l');
+      const twice = await Promise.all([run('l', tx => tx.submit.start(s)), run('l', tx => tx.submit.start({ ...s, id: 'sb_subm0004' }))]);
+      assert.deepEqual([...twice].sort(), [false, true]);
+    });
+
     test('a learner starts their own submission, once, only for what was published to them', async () => {
       const run = await published();
       const s = submission('sb_subm0001', 'as_subm0001', 'l');
@@ -263,6 +270,13 @@ export function submissionsContract(name: string, make: TenancyFactory): void {
         [['sp_grpn0001', 'n']],
         'a member reads the parts another sent',
       );
+      assert.deepEqual(
+        (await run('t', tx => tx.submit.partsOf([s.id, 'sb_nothing1']))).map(p => p.id),
+        ['sp_grpn0001'],
+        'several submissions’ parts at once',
+      );
+      assert.deepEqual(await run('m', tx => tx.submit.partsOf([s.id])), [], 'none for someone else');
+      assert.deepEqual(await run('t', tx => tx.submit.partsOf([])), []);
       await run('l', tx => tx.submit.markUploaded('sp_grpn0001', T0 + 30));
       const handed: Submission = {
         ...s,
@@ -276,10 +290,98 @@ export function submissionsContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('n', tx => tx.submit.handIn(handed)), true, 'any member hands it in');
       assert.equal((await run('l', tx => tx.submit.get(s.id)))?.text, 'ours');
       assert.equal(await run('m', tx => tx.submit.get(s.id)), null, 'nobody else');
+      await run('t', tx =>
+        tx.feedback.grade({
+          id: 'gr_grp00001',
+          tenantId: TN,
+          classId: 'cl_tclass1',
+          assignmentId: 'as_subm0001',
+          submissionId: s.id,
+          learnerId: 'l',
+          choices: [{ criterion: 'c1', level: 'hi', comment: '' }],
+          comment: '',
+          points: 3,
+          maxPoints: 4,
+          penalty: 0,
+          final: 3,
+          gradedBy: 't',
+          gradedAt: T0 + 200,
+          version: 1,
+        }),
+      );
+      assert.deepEqual(
+        (await run('n', tx => tx.feedback.latestGrades('as_subm0001'))).map(g => [g.id, g.learnerId, g.members]),
+        [['gr_grp00001', 'l', ['l', 'n']]],
+        'a group’s grade names its members, so each one takes it into the gradebook (S2-04)',
+      );
       await assert.rejects(
         run('t', tx => tx.assign.setGroups('as_subm0001', [])),
         'the groups stay once work started',
       );
+    });
+
+    test('a hand-in’s times and lateness hold: believable times, late past the due time (S2-22)', async () => {
+      const run = await published();
+      const s = submission('sb_hand0001', 'as_subm0001', 'l');
+      await run('l', tx => tx.submit.start(s));
+      const due = T0 + 7 * 86_400_000;
+      const base = { ...s, status: 'submitted' as const, clientKey: 'key-hand0001', receivedAt: due + 3_600_000 };
+      await assert.rejects(
+        run('l', tx => tx.submit.handIn({ ...base, submittedAt: due + 7_200_000, timeSource: 'server' })),
+        'not counted after it arrived',
+      );
+      await assert.rejects(
+        run('l', tx => tx.submit.handIn({ ...base, submittedAt: due - 1, timeSource: 'server' })),
+        'the server’s time is the arrival’s',
+      );
+      await assert.rejects(
+        run('l', tx => tx.submit.handIn({ ...base, submittedAt: due - 80 * 3_600_000, timeSource: 'device' })),
+        'a device’s time at most 72 hours back',
+      );
+      await assert.rejects(
+        run('l', tx => tx.submit.handIn({ ...base, submittedAt: base.receivedAt, timeSource: 'server', late: false })),
+        'past the due time it is late',
+      );
+      assert.equal(
+        await run('l', tx => tx.submit.handIn({ ...base, submittedAt: due - 60_000, timeSource: 'device', late: false })),
+        true,
+        'the device’s time before the due time: on time',
+      );
+    });
+
+    test('forming groups and a learner starting their own work never both commit (S2-09)', async () => {
+      const run = await published();
+      await run('o', tx =>
+        tx.tenancy.addMembership({ tenantId: TN, personId: 'n', roles: ['learner'], status: 'active', createdAt: T0, updatedAt: T0 }),
+      );
+      await run('n', tx => tx.enrolment.accept('ABCDEFGH', 'en_n1', T0 + 1));
+      const pair: Group = {
+        id: 'gp_race0001',
+        tenantId: TN,
+        classId: 'cl_tclass1',
+        assignmentId: 'as_subm0001',
+        number: 1,
+        name: null,
+        members: ['l', 'n'],
+        formedBy: 't',
+        formedAt: T0 + 5,
+      };
+      const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
+      // the teacher forms the groups and holds the transaction open; meanwhile l starts their own work
+      const forming = run('t', async tx => {
+        await tx.assign.setGroups('as_subm0001', [pair]);
+        await pause(300);
+      }).then(
+        () => true,
+        () => false,
+      );
+      await pause(50);
+      const starting = run('l', tx => tx.submit.start(submission('sb_race0001', 'as_subm0001', 'l'))).then(
+        started => started,
+        () => false,
+      );
+      const [formed, started] = await Promise.all([forming, starting]);
+      assert.ok(formed !== started, `exactly one of them (formed ${String(formed)}, started ${String(started)})`);
     });
   });
 }

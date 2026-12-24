@@ -97,6 +97,7 @@ interface BookingRow {
   cancelled_by: string | null;
   cancelled_at: number | string | null;
   late: boolean;
+  charge_percent: number;
   reason: string;
 }
 const bookingOf = (r: BookingRow): Booking => ({
@@ -113,10 +114,11 @@ const bookingOf = (r: BookingRow): Booking => ({
   cancelledBy: r.cancelled_by,
   cancelledAt: r.cancelled_at === null ? null : Number(r.cancelled_at),
   late: r.late,
+  chargePercent: r.charge_percent,
   reason: r.reason,
 });
 const BOOKING =
-  'id, tenant_id, tutor_id, client_id, learner_id, starts_at, ends_at, status, booked_by, booked_at, cancelled_by, cancelled_at, late, reason';
+  'id, tenant_id, tutor_id, client_id, learner_id, starts_at, ends_at, status, booked_by, booked_at, cancelled_by, cancelled_at, late, charge_percent, reason';
 
 export function pgTutoringStore(tx: SqlClient): TutoringStore {
   return {
@@ -135,6 +137,16 @@ export function pgTutoringStore(tx: SqlClient): TutoringStore {
     async client(id) {
       const rows = await tx.query<ClientRow>(`select ${CLIENT} from inst.tutor_clients where id = $1`, [id]);
       return rows[0] ? clientOf(rows[0]) : null;
+    },
+    async mine(tenantId) {
+      const rows = await tx.query<ClientRow>(
+        `select ${CLIENT} from inst.tutor_clients c
+          where c.tenant_id = $1
+            and (c.learner_id = inst.current_person() or inst.person_related(c.tenant_id, 'guardian_of', c.learner_id))
+          order by c.name, c.id`,
+        [tenantId],
+      );
+      return rows.map(clientOf);
     },
     async clients(tenantId, tutorId) {
       const rows = await tx.query<ClientRow>(
@@ -191,7 +203,7 @@ export function pgTutoringStore(tx: SqlClient): TutoringStore {
     async book(b) {
       // the exclusion constraint answers an overlap with "nothing inserted" (DO NOTHING takes exclusion constraints)
       const rows = await tx.query<{ id: string }>(
-        `insert into inst.tutor_bookings (${BOOKING}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        `insert into inst.tutor_bookings (${BOOKING}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
          on conflict do nothing returning id`,
         [
           b.id,
@@ -207,6 +219,7 @@ export function pgTutoringStore(tx: SqlClient): TutoringStore {
           b.cancelledBy,
           b.cancelledAt,
           b.late,
+          b.chargePercent,
           b.reason,
         ],
       );
@@ -231,11 +244,21 @@ export function pgTutoringStore(tx: SqlClient): TutoringStore {
       );
       return rows.map(bookingOf);
     },
-    async cancel(id, at, late, reason) {
+    async bookingsOf(clientIds, from, to) {
+      if (!clientIds.length) return [];
+      const rows = await tx.query<BookingRow>(
+        `select ${BOOKING} from inst.tutor_bookings
+          where client_id = any ($1::text[]) and starts_at < $3 and ends_at > $2 order by starts_at, id`,
+        [[...clientIds], from, to],
+      );
+      return rows.map(bookingOf);
+    },
+    async cancel(id, at, late, chargePercent, reason) {
       const rows = await tx.query<{ id: string }>(
-        `update inst.tutor_bookings set status = 'cancelled', cancelled_by = inst.current_person(), cancelled_at = $2, late = $3, reason = $4
+        `update inst.tutor_bookings set status = 'cancelled', cancelled_by = inst.current_person(), cancelled_at = $2, late = $3,
+                charge_percent = $4, reason = $5
           where id = $1 and status = 'confirmed' returning id`,
-        [id, at, late, reason],
+        [id, at, late, chargePercent, reason],
       );
       return rows.length === 1;
     },
@@ -259,6 +282,14 @@ export function pgTutoringStore(tx: SqlClient): TutoringStore {
           [...r.recipients],
         ],
       );
+    },
+    async dropDrafts(clientId, from, to) {
+      const rows = await tx.query<{ id: string }>(
+        `delete from inst.tutor_reports where client_id = $1 and period_from = $2 and period_to = $3 and status = 'draft'
+           and tutor_id = inst.current_person() returning id`,
+        [clientId, from, to],
+      );
+      return rows.length;
     },
     async report(id) {
       const rows = await tx.query<ReportRow>(`select ${REPORT} from inst.tutor_reports where id = $1`, [id]);

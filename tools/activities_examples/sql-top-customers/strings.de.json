@@ -1,5 +1,8 @@
 {
  "title": "Die Kunden, die am meisten ausgeben",
- "task": "Die Tabellen customers und orders sind bereit. Schreibe eine Abfrage, die jeden Kunden mit mindestens einer Bestellung zeigt: den Namen, die Anzahl der Bestellungen und die ausgegebene Summe, die größte Summe zuerst.",
- "tRows": "Name, Anzahl der Bestellungen und Summe, die größte Summe zuerst"
+ "task": "Die Tabellen customers und orders sind bereit. Schreibe eine Abfrage, die jeden Kunden mit mindestens einer Bestellung zeigt: den Namen, die Anzahl der Bestellungen und die ausgegebene Summe, in Spalten namens name, orders und spent. Die größte Summe kommt zuerst; gleiche Summen in der Reihenfolge des Namens.",
+ "tRows": "Name, Anzahl der Bestellungen und Summe, die größte Summe zuerst (gleiche Summen nach Name)",
+ "tColumns": "Die Spalten heißen name, orders und spent",
+ "tWho": "Nur die Kunden mit mindestens einer Bestellung, jeder mit der richtigen Anzahl und Summe",
+ "tUnchanged": "Die Abfrage lässt die Tabellen, wie sie waren"
 }

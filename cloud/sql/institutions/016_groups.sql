@@ -59,6 +59,9 @@ create or replace function inst.submission_start_check() returns trigger
   language plpgsql set search_path = inst, pg_temp as $$
 declare g inst.assignment_groups;
 begin
+  -- the same lock as forming groups (S2-09): a start and a change of the groups never both commit unseen by the other,
+  -- so nobody ends up with their own work and a group's (the checks below read after it)
+  perform pg_advisory_xact_lock(hashtextextended('inst.assignment_groups:' || new.assignment_id, 0));
   if not exists (select 1 from inst.assignments a
                   where a.id = new.assignment_id and a.tenant_id = new.tenant_id and a.class_id = new.class_id
                     and a.status = 'published' and (a.learners is null or new.learner_id = any (a.learners))) then
@@ -74,6 +77,60 @@ begin
   end if;
   return new;
 end $$;
+
+-- a hand-in's times and lateness are the API's to work out, and the database holds it to them (S2-22, defence in depth):
+-- the counted time is not after the arrival, the arrival's own when the server's, at most 72 hours before it when the
+-- device's; past the latest due time any of its authors has (an extension, a variant's
+-- days, an asked-again version's own, the later of these), it is late and loses at least the policy's share, and a
+-- closed assignment takes nothing late. The API may count a group's hand-in against the member who sends it, so the
+-- check is a bound, never an exact copy. The tables' owner (an erasure, a reopening) is not checked.
+-- the latest due time any of a piece of work's authors has (security definer: a member reads only their own extension)
+create or replace function inst.submission_latest_due(p_assignment text, p_authors text[], p_version smallint, p_due bigint)
+  returns bigint
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select max(coalesce(
+           case when p_version > 1 then case when p_due is null then null else greatest(p_due, x.due_at) end
+                when x.due_at is not null then x.due_at
+                else a.due_at + coalesce(v.extra_days, 0)::bigint * 86400000 end,
+           9223372036854775807))
+    from inst.assignments a
+    cross join unnest(p_authors) m
+    left join inst.assignment_extensions x on x.assignment_id = a.id and x.learner_id = m
+    left join inst.assignment_variants v on v.assignment_id = a.id and v.learner_id = m
+   where a.id = p_assignment
+$$;
+revoke all on function inst.submission_latest_due(text, text[], smallint, bigint) from public;
+create or replace function inst.submission_handin_check() returns trigger
+  language plpgsql set search_path = inst, pg_temp as $$
+declare policy jsonb; due bigint; days integer; least_penalty integer := 0;
+begin
+  if current_user = (select pg_get_userbyid(c.relowner) from pg_class c where c.oid = 'inst.submissions'::regclass)
+     or old.status <> 'started' or new.status <> 'submitted' then
+    return new;
+  end if;
+  if new.submitted_at > new.received_at
+     or (new.time_source = 'server' and new.submitted_at <> new.received_at)
+     or (new.time_source = 'device' and new.received_at - new.submitted_at > 72 * 3600000) then
+    raise exception 'a hand-in''s time is not believable' using errcode = '23514';
+  end if;
+  due := inst.submission_latest_due(new.assignment_id, coalesce(new.members, array[new.learner_id]), new.version, new.due_at);
+  if due is null or new.submitted_at <= due then
+    return new;
+  end if;
+  select a.late_policy into policy from inst.assignments a where a.id = new.assignment_id;
+  days := ceil((new.submitted_at - due)::numeric / 86400000);
+  if policy ->> 'kind' = 'closed' then
+    raise exception 'the assignment takes nothing late' using errcode = '23514';
+  elsif policy ->> 'kind' = 'penalty' then
+    least_penalty := least((policy ->> 'max')::integer, (policy ->> 'perDay')::integer * days, 100);
+  end if;
+  if not new.late or new.penalty < least_penalty then
+    raise exception 'a hand-in past its due time is late, with the policy''s share' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+drop trigger if exists submission_handin_check on inst.submissions;
+create trigger submission_handin_check before update on inst.submissions for each row execute function inst.submission_handin_check();
 
 -- a part is added by the learner or a member of the group, to the open version
 create or replace function inst.submission_part_check() returns trigger
@@ -109,5 +166,6 @@ alter table inst.assignment_groups enable row level security;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'noema_app') then
     execute 'grant select, insert, delete on inst.assignment_groups to noema_app';
+    execute 'grant execute on function inst.submission_latest_due(text, text[], smallint, bigint) to noema_app';
   end if;
 end $$;

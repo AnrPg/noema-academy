@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkCodeItem } from './code.ts';
+import { CODE_LIM, checkCodeItem, pyImports, riskyRegex } from './code.ts';
 import { engineUses, gameUses } from './registry.ts';
 
 const strings = {
@@ -74,6 +74,104 @@ test('code@1: one run must fit one message', () => {
   const big = 'x'.repeat(30 * 1024);
   const e = checkCodeItem({ ...good(), files: { 'main.py': big, 'b.py': big }, readonly: [], solution: undefined }).join('\n');
   assert.match(e, /together over 48 KB/);
+});
+
+test('code@1: everything a run carries counts in its size (sql.setup and stdin too)', () => {
+  const big = 'x'.repeat(30 * 1024);
+  const py = checkCodeItem({ ...good(), files: { 'main.py': big }, readonly: [], solution: undefined, stdin: 'y'.repeat(16 * 1024) });
+  assert.deepEqual(
+    py.filter(e => /together over/.test(e)),
+    [],
+  );
+  const py2 = checkCodeItem({
+    ...good(),
+    files: { 'main.py': big },
+    readonly: [],
+    solution: undefined,
+    stdin: 'y'.repeat(16 * 1024),
+    tests: [{ label: 'tEmpty', code: 'z'.repeat(8 * 1024) }, ...good().tests.slice(1)],
+    setup: 'w'.repeat(8 * 1024),
+  }).join('\n');
+  assert.match(py2, /files, setup, sql\.setup, stdin and tests together are over 56 KB/);
+  const sql = checkCodeItem({
+    ...good(),
+    language: 'sql',
+    entry: 'activities/sum/q.sql',
+    files: { 'q.sql': big },
+    readonly: undefined,
+    solution: undefined,
+    packages: undefined,
+    sql: { engine: 'sqlite', setup: 'v'.repeat(30 * 1024) },
+    tests: [{ label: 'tEmpty', rows: [[1]] }],
+  }).join('\n');
+  assert.match(sql, /together are over 56 KB/);
+});
+
+test('code@1: the regular expression of an output test cannot freeze the page', () => {
+  for (const safe of ['^4\\.0$', '\\d+ items?', '(ab|cd)+', '[(+*)]+x', '\\(a+\\)+', 'a{2}(b{3})+', '(?:x|y)?z*'])
+    assert.equal(riskyRegex(safe), null, safe);
+  for (const bad of ['(a+)+$', '(\\w*)*', '(\\d+,)*', '((ab)+c)+', '(?:a|b+){2,}', '(x+){1,9}', '(a)\\1', '(?<n>a)\\k<n>'])
+    assert.notEqual(riskyRegex(bad), null, bad);
+  // review 2, S6: a repeated {n}, a repeated alternation whose branches overlap, and ? inside a repeated group
+  for (const bad of ['(a|a)*$', '(.*a){12}$', '^(.*,){11}x', '((a|a))*', '(\\d|x)+', '(a|ab)*c', '(a?){12}a{12}'])
+    assert.notEqual(riskyRegex(bad), null, bad);
+  for (const safe of ['(?<y>\\d{4})-(\\d\\d)', 'x*?y+?', '(?:ab|cd|ef){3}', '(a+)?b', '(?=x)\\w+'])
+    assert.equal(riskyRegex(safe), null, safe);
+  assert.match(riskyRegex('a'.repeat(CODE_LIM.regex + 1)) ?? '', /at most 500 characters/);
+  const e = checkCodeItem({ ...good(), tests: [{ label: 'tEmpty', output: '^(a+)+$', match: 'regex' }] }).join('\n');
+  assert.match(e, /tests\[0\]\.output: a repeated group/);
+  assert.deepEqual(checkCodeItem({ ...good(), tests: [{ label: 'tEmpty', output: '^4\\.0\\s*$', match: 'regex' }] }), []);
+});
+
+test('code@1: the imports of a Python item need their packages (review 1, R26)', () => {
+  assert.deepEqual(
+    pyImports('import numpy as np, os\nfrom sklearn.linear_model import Ridge\n  import matplotlib.pyplot as plt\nfrom . import x\n'),
+    ['numpy', 'os', 'sklearn', 'matplotlib'],
+  );
+  const item = (o: object) => ({ ...good(), ...o });
+  // listed, the standard library, the item's own modules: fine
+  assert.deepEqual(
+    checkCodeItem(
+      item({
+        files: { 'main.py': 'import numpy as np\nimport json\nfrom helper import f\n', 'helper.py': 'f = 1\n' },
+        readonly: [],
+        solution: undefined,
+      }),
+    ),
+    [],
+  );
+  const e = checkCodeItem(
+    item({
+      files: { 'main.py': 'import scipy.stats\n' },
+      readonly: [],
+      solution: { 'main.py': 'from sklearn.linear_model import Ridge\nimport scipy\n' },
+      setup: 'import networkx as nx',
+      tests: [{ label: 'tEmpty', code: 'import sympy\nassert True' }, good().tests[1]],
+    }),
+  );
+  assert.deepEqual(e, [
+    'files: main.py imports scipy: list scipy in "packages"',
+    'solution: main.py imports sklearn: list scikit-learn in "packages"',
+    'solution: main.py imports scipy: list scipy in "packages"',
+    'setup imports networkx: list networkx in "packages"',
+    'tests[0].code imports sympy: list sympy in "packages"',
+  ]);
+  // a file of the item named like a package is the item's own module
+  assert.deepEqual(
+    checkCodeItem(item({ files: { 'main.py': 'import regex\n', 'regex.py': 'x = 1\n' }, readonly: [], solution: undefined })),
+    [],
+  );
+  // only Python is looked at
+  const js = {
+    ...good(),
+    language: 'javascript',
+    entry: 'activities/sum/main.js',
+    files: { 'main.js': 'import numpy' },
+    readonly: [],
+    solution: undefined,
+    packages: undefined,
+  };
+  assert.equal(checkCodeItem(js).filter(x => /imports/.test(x)).length, 0);
 });
 
 test('code@1: practice of the real skill counts neither in the mix of engines nor in the minigames', () => {

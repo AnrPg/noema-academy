@@ -52,6 +52,42 @@ export interface RestructureEntry {
 }
 export type Entry = Record<string, unknown> & { kind?: string; task?: string };
 
+/* An entry is JSON from the cloud: each kind is read through a guard of its shape before its checks (…Problems) run. */
+const isRec = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const isEdge = (x: unknown): x is Edge => isRec(x) && typeof x['from'] === 'string' && typeof x['to'] === 'string';
+const edgesOr = (x: unknown): boolean => x === undefined || (Array.isArray(x) && x.every(isEdge));
+/** A new part, when the entry has its shape (null: not one). */
+export function asExtendEntry(e: Entry): ExtendEntry | null {
+  const ok =
+    e.kind === 'extend' &&
+    (e['part'] === undefined || (isRec(e['part']) && typeof e['part']['id'] === 'string')) &&
+    (e['nodes'] === undefined || (isRec(e['nodes']) && Object.values(e['nodes']).every(isRec))) &&
+    edgesOr(e['edges']) &&
+    (e['levels'] === undefined || Array.isArray(e['levels']));
+  return ok ? (e as unknown as ExtendEntry) : null;
+}
+/** Links between steps, when the entry has their shape (null: not them). */
+export function asLinkEntry(e: Entry): LinkEntry | null {
+  const ok = e.kind === 'link' && (e['id'] === undefined || typeof e['id'] === 'string') && edgesOr(e['links']) && edgesOr(e['remove']);
+  return ok ? (e as unknown as LinkEntry) : null;
+}
+/** A restructuring proposal, when the entry has its shape (null: not one). */
+export function asRestructureEntry(e: Entry): RestructureEntry | null {
+  const ok = e.kind === 'restructure' && typeof e['id'] === 'string' && isRec(e['plan']) && typeof e['at'] === 'string';
+  return ok ? (e as unknown as RestructureEntry) : null;
+}
+/** Chapters added to a step, when the entry has their shape (null: not them). */
+export function asChaptersEntry(e: Entry): ChaptersEntry | null {
+  const ok =
+    e.kind === 'chapters' &&
+    typeof e['nid'] === 'string' &&
+    Array.isArray(e['chapters']) &&
+    e['chapters'].every(isRec) &&
+    typeof e['at'] === 'string' &&
+    (e['match'] === undefined || Array.isArray(e['match']));
+  return ok ? (e as unknown as ChaptersEntry) : null;
+}
+
 /** The entries of KV rows in the order they are applied (by key), each parsed; unreadable rows are left out. */
 export function entriesOf(rows: readonly KvRow[]): { row: KvRow; entry: Entry }[] {
   const out: { row: KvRow; entry: Entry }[] = [];
@@ -209,9 +245,9 @@ export const pendingProposal = (c: Pick<Roadmap, 'proposals'>): Proposal | null 
 
 export interface MergeHooks {
   now: number;
-  /** a task's answer ({ task, data }): checked and applied by the agents' code (engine/curjobs.js) */
+  /** a task's answer ({ task, data }): checked and applied by the agents' code (application/jobs.ts) */
   answer?: (c: Roadmap, e: Entry) => void;
-  /** 📦 a subject attached to a step: applied when the step can take it (engine/curjobs.js attachTo) */
+  /** 📦 a subject attached to a step: applied when the step can take it (application/jobs.ts attachTo) */
   assign?: (c: Roadmap, e: Entry) => void;
 }
 /** The Roadmap once the inbox is applied (a copy; the record is never changed): what the connector works on. */
@@ -236,22 +272,23 @@ export function merged(c: Roadmap, rows: readonly KvRow[], hooks: MergeHooks): R
       continue;
     }
     if (e.kind === 'extend') {
-      const x = e as unknown as ExtendEntry;
-      if (!extendProblems(cc, x).length) extend(cc, x, hooks.now);
+      const x = asExtendEntry(e);
+      if (x && !extendProblems(cc, x).length) extend(cc, x, hooks.now);
       continue;
     }
     if (e.kind === 'link') {
-      const x = e as unknown as LinkEntry;
-      if (!linkProblems(cc, x).length) link(cc, x);
+      const x = asLinkEntry(e);
+      if (x && !linkProblems(cc, x).length) link(cc, x);
       continue;
     }
     if (e.kind === 'restructure') {
-      const x = e as unknown as RestructureEntry;
-      if (!proposeProblems(cc, x).length) propose(cc, x);
+      const x = asRestructureEntry(e);
+      if (x && !proposeProblems(cc, x).length) propose(cc, x);
       continue;
     }
     if (e.kind === 'chapters') {
-      const x = e as unknown as ChaptersEntry;
+      const x = asChaptersEntry(e);
+      if (!x) continue;
       if (x.chapters.length && !chaptersProblems(cc, { nid: x.nid, chapters: x.chapters }).length)
         addChapters(cc, x.nid, x.chapters, Date.parse(x.at) || hooks.now);
       if (Array.isArray(x.match) && typeof x.at === 'string') matchChapters(cc, x.nid, x.match, x.at); // (a repeat changes nothing)

@@ -170,6 +170,9 @@ export const INTERNAL_ERROR_CODES = [
   'plugin.sandbox', // third-party code without a sandbox, or a sandbox the host cannot give
   'plugin.unknown', // no plugin of that id
   'records.not_found', // no decision record of that id on this device
+  'tool.credential_missing', // a tool task's environment needs the learner's own credential and none was given (docs/adr/057)
+  'tool.denied', // the tool (AWS…) refused the learner's credential or its permissions (docs/adr/057)
+  'tool.unreachable', // the tool's endpoint did not answer (LocalStack not running, the network) (docs/adr/057)
 ] as const;
 
 export type UserErrorCode = (typeof USER_ERROR_CODES)[number];

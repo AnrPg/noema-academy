@@ -5,6 +5,8 @@
  * profiles of this device; the Gemini key (this device only); and the 🔔 news kept here.
  * Everything goes through NoemaCore.storage.kv (src/adapters/browser/storage.ts), so a full storage warns once.
  */
+import { slugify } from '../../kernel/text.ts';
+import { accountRecordKey } from '../../ports/storage.ts';
 
 /** The device's key/value storage (NoemaCore.storage.kv). */
 export interface DeviceKv {
@@ -52,7 +54,7 @@ export class AccountKv {
     return [this.frozen, this.sealed].some(a => !!a && key.startsWith(`${P}${a}:`) && !key.startsWith(`${P}${a}:meta:`));
   }
   accountKey(name: string, acc: string | null = this.acc): string {
-    return `${P}${acc ?? ''}:a:${name}`;
+    return accountRecordKey(acc ?? '', name);
   }
   subjectKey(name: string, subj: string | null = this.subj, acc: string | null = this.acc): string {
     return `${P}${acc ?? ''}:s:${subj ?? ''}:${name}`;
@@ -73,7 +75,10 @@ export class AccountKv {
     this.kv.delete(key);
     this.touch(key);
   }
+  /** Note a write of an account's key for the sync. A key outside the namespace (noema-device:…, this device only) has no
+      account: it is never timed, marked dirty nor told to the listeners. */
   touch(key: string): void {
+    if (!key.startsWith(P)) return;
     const acc = key.slice(P.length).split(':')[0] ?? '';
     const mk = `${P}${acc}:meta:mtime`;
     const m = jsonOf<Record<string, number>>(this.kv, mk, {});
@@ -131,15 +136,7 @@ export function mergeAccounts(seeds: readonly SavedAccount[], saved: readonly Sa
   return [...map.values()].filter(a => !gone.has(a.id));
 }
 
-/** Lower-case latin letters and digits joined by "-", at most 30 (accents dropped; may be empty): ids of profiles and packs. */
-export const slugify = (s: string): string =>
-  s
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 30);
+export { slugify };
 
 /** A profile id from its name: lower-case latin letters and digits, unique among `taken`. */
 export function profileId(name: string, taken: ReadonlySet<string>): string {

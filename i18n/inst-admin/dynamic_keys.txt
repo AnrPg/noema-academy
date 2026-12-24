@@ -1,0 +1,25 @@
+inst.admin.setup.step.*   # inst.admin.setup.step.<step> (src/features/org/ui/inst-setup.ts)
+inst.admin.setup.hint.*
+inst.admin.settings.problem.*   # the rule a settings change breaks (inst-settings.ts)
+inst.admin.lang.*   # the languages of messages (inst-settings.ts)
+inst.admin.members.state.*   # an invitation's state (inst-members.ts)
+inst.admin.action.*   # a role's permissions (inst-members.ts)
+inst.admin.via.*
+inst.admin.consent.status.*   # inst-consent.ts
+inst.admin.consent.by.*
+inst.admin.purpose.*   # a consent purpose and its text (inst-consent.ts, inst-me.ts)
+inst.admin.dpa.text.*   # the DPA's points (inst-consent.ts)
+inst.admin.job.*   # the export job's state (inst-me.ts)
+inst.admin.erase.status.*   # inst-data.ts
+inst.admin.context.*
+inst.admin.retention.cat.*
+inst.admin.audit.problem.*   # inst-audit.ts
+inst.admin.audit.outcome.*
+inst.admin.audit.by.*
+inst.admin.oversight.kind.*   # inst-oversight.ts
+inst.admin.oversight.approved
+inst.admin.oversight.rejected
+inst.admin.nav.*   # src/features/org/ui/inst.ts (the registry's nav labels)
+inst.admin.why.code.*   # a reason of iam.explain_access (inst-members.ts)
+inst.admin.rel.kind.*   # a link's kind (inst-members.ts)
+inst.admin.me.correction.*   # a correction's status (inst-me.ts)

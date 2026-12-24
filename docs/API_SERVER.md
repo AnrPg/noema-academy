@@ -25,6 +25,10 @@ curl localhost:8787/healthz
 | `OTEL_EXPORTER_OTLP_HEADERS` | `Authorization=Basic%20<base64 of instance-id:token>` for Grafana Cloud (a secret) |
 | `NOEMA_RATE_LIMIT` | calls per minute per principal (default 600) |
 | `NOEMA_DATABASE_URL` | `postgres://…` the database with schema `inst` (cloud/sql/institutions); unset: jobs and the outbox live in memory |
+| `NOEMA_AGENT_CLIENTS` | comma-separated OAuth client ids of agents: their tokens are agents' over HTTP too (docs/adr/024) |
+| `NOEMA_AUDIT_ANCHOR_KEY` | the secret the worker signs the audit chains' anchors with and the API checks them with (docs/adr/023); the database never sees it |
+| `NOEMA_DRAIN_MS` | how long `/readyz` answers 503 after SIGTERM before the server closes |
+| `NOEMA_PACKS_URL` | the public bucket of published packs (`https://<supabase>/storage/v1/object/public/noema-public`): `learn.check_tool_task` grades a published tool task with its pack's checks, not the device's (docs/adr/057); unset: the device's list, marked `assertionsFrom: "device"` |
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.
 
@@ -137,6 +141,21 @@ before it and before `090_policies.sql`, with `006_retention.sql` again; `librar
 `026_org.sql` (a single-level organisation's settings) runs before `090_policies.sql`; `org.get_settings`,
 `org.update_settings` and `org.get_setup` keep a tutor's or small centre's practice settings and show how far its setup
 is (docs/adr/049).
+`report.get_dashboard` (the dashboards per role, worked out from the gradebook and the board when asked) needs no SQL of
+its own and the scope `report:read` (docs/adr/051).
+`027_pedagogy.sql` (the pedagogy catalogue's releases, never changed, and proposed corrections; platform tables without a
+tenant) runs after `001_platform.sql`, in any order with the others; `pedagogy.get_axis`, `pedagogy.get_term` and
+`pedagogy.search_terms` need the scope `pedagogy:read`, `pedagogy.propose_correction` the scope `pedagogy:write`, and
+`pedagogy.import_release` the scope `pedagogy:import`, which only a service-role token holds: the platform operator posts
+a release written by `tools/pedagogy_import` (`POST /v1/pedagogy/import-release` with `{"release": <the file>}`;
+the same release again changes nothing) (docs/adr/055, docs/PEDAGOGY.md).
+`028_iam.sql` (the phase-2 review's server fixes: members' display names and the people directory, the guards of
+memberships, the worker's leases, the audit log's actor kind and anchors, outsiders' refusals, the erasure gaps, the
+worker-only functions behind `noema_worker`) runs after `027_pedagogy.sql` and before `090_policies.sql`; the `iam.*`
+member and relation operations need it. `029_features.sql` (the indexes the features' reads need) runs after
+`028_iam.sql` and before `090_policies.sql`. `030_review_fixes.sql` (a shared daily total is replaced only by a newer
+one) runs after `029_features.sql` and before `090_policies.sql`. The whole order is `001_platform.sql`, then `002` to
+`030` by their numbers, then `090_policies.sql`; `tests/rls_isolation.py` applies them in that order.
 
 ## noema-worker
 
@@ -159,6 +178,10 @@ Every minute it removes from Storage the files of parts that are gone (an erasur
 `NOEMA_STORAGE_URL` and `NOEMA_STORAGE_SERVICE_KEY` (docs/adr/036).
 It also sends the webhooks that are due (docs/adr/034), signed by Standard Webhooks; it needs no setting, and calls no
 endpoint whose name resolves to a private or cluster address.
+Every hour it anchors each tenant's audit chain with `NOEMA_AUDIT_ANCHOR_KEY` (the same secret as the API's; without it
+no anchor is made). Once the cluster has the login role `noema_worker`, the worker connects as it: `028_iam.sql` gives
+that role the worker-only functions and takes them from `noema_app`. `028_iam.sql` is applied after 027 and before
+`090_policies.sql`.
 
 ## Image and deploy
 
@@ -171,6 +194,8 @@ GitHub Actions, checks `/healthz`, and pushes (up to five tries, since ghcr.io n
 `/healthz` names the build that runs (`main-<UTC timestamp>+<commit>`, the image's `NOEMA_API_VERSION`).
 `.github/workflows/staging-smoke.yml` waits after every main image until staging runs it, then checks the API (`/healthz`,
 `/readyz`, a 401 Problem Details, CORS for the app), file storage and the app from outside; it also runs every 30 minutes.
+Its hosts come from the repository variables `STAGING_API` and `STAGING_WEB`. An image is built only after the `verify`
+job (type check, unit tests, row-level security) passes.
 Rollback in one step: `sh tools/noema-rollback.sh api main-<timestamp>` in the gitops repo pins staging's image policy to
 that build (`--latest` follows main again); merge it and Flux moves the api and worker within about two minutes. The SQL is
 additive, so an older build runs on the newer schema.
@@ -185,6 +210,10 @@ and `/terms`, and the functions of dist/functions at their paths (the Claude con
 connector's OAuth metadata. The connector's secrets come from the environment as on Netlify (`NOEMA_GEMINI_API_KEY`,
 `NOEMA_EMBED_MODEL`, `NOEMA_TUTOR_PAYWALL`). `.github/workflows/image.yml` builds `ghcr.io/anrpg/noema-web` with the same
 `main-…` / `release-…` tags as noema-api. Locally: `python3 tools/build.py site && node --experimental-strip-types src/composition/web-node.ts`.
+The app itself calls noema-api for the institutions area (docs/adr/054): the typed client generated from the registry
+(`src/contracts/generated/ops-sdk.ts`) over `src/adapters/http-ops/transport.ts`, at the `apiUrl` noema-web writes into
+/config.js from `NOEMA_API_URL`, signed with the learner's Supabase session; `NOEMA_INSTITUTIONS=on` shows the area. The
+app's origin must be in the API's `NOEMA_API_ORIGINS`.
 
 ### Sign in with Google
 

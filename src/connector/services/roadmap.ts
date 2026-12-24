@@ -18,7 +18,6 @@ import {
   type RoadmapLanguages,
   type UploadChapter,
 } from '../../features/roadmaps/domain/index.ts';
-import type { PlannedChapter, Roadmap } from '../../features/roadmaps/domain/model.ts';
 import { curState, findInboxStep, stepOfPack } from './curricula.ts';
 
 export interface RoadmapTodo {
@@ -29,7 +28,7 @@ export interface RoadmapTodo {
 /** 🌐 What of a Roadmap is still to be translated into the locales every pack gets — the source texts, ready for
     noema_save_roadmap_translation. only: a step id → that step alone (with the Roadmap's title). */
 export function roadmapTodo(E: EngineApi, c: Curriculum, { only = null }: { only?: string | null } = {}): RoadmapTodo[] {
-  const want = E.content.requiredLocales(c.language || 'en', languagesOf(c as unknown as Roadmap)).translations,
+  const want = E.content.requiredLocales(c.language || 'en', languagesOf(c)).translations,
     out: RoadmapTodo[] = [];
   for (const loc of want) {
     const T = E.curriculum.i18nTodo(c, loc),
@@ -44,7 +43,7 @@ export function roadmapTodo(E: EngineApi, c: Curriculum, { only = null }: { only
         if (n.summary) x.summary = n.summary;
       }
       if (T.goals.includes(id)) x.learningGoals = n.learningGoals;
-      if ((T.domains ?? []).includes(id)) x.domains = n.domains;
+      if (T.domains.includes(id)) x.domains = n.domains;
       if (T.chapters.includes(id))
         x.chapters = Object.fromEntries(
           (n.chapters ?? []).map(ch => [
@@ -106,14 +105,14 @@ export function roadmapMapText(E: EngineApi, c: Curriculum): string {
     const pre = c.edges.filter(e => e.to === id).map(e => '@' + e.from);
     const chs = (n.chapters ?? [])
       .filter(ch => ch.title)
-      .map(ch => `${ch.ref} ${String(ch.title)}${typeof ch.level === 'string' && ch.level ? ` [${ch.level}]` : ''}`);
+      .map(ch => `${ch.ref} ${ch.title}${typeof ch.level === 'string' && ch.level ? ` [${ch.level}]` : ''}`);
     const lv = levelText(n);
     return `- @${id} — “${n.title}” · ${n.role || 'aspect'}${lv ? ` · level ${lv}` : ''} · ${state(n)}${parts.length > 1 ? ` · part ${partOf(n.addedIn)}` : ''}${pre.length ? ` · after ${pre.join(', ')}` : ' · a starting step'}${n.summary ? `\n    ${str(n.summary).slice(0, 300)}` : ''}${chs.length ? `\n    chapters: ${chs.join(' · ').slice(0, 600)}` : ''}`;
   });
   const P = parts.length
     ? parts.map((p, i) => `${i + 1}. “${p.title}” (${str(p.at).slice(0, 10)}) — ${(p.steps ?? []).length} step(s)`).join('\n')
     : `1. “${c.title || c.goal}” — the whole map so far`;
-  const R = c as unknown as Roadmap,
+  const R = c,
     pend = pendingProposal(R),
     L = c.levels?.length
       ? `\n\nLevels (lowest first): ${ladderLine(R)}${c.levelTest ? ' · a level test before moving up' : ''}. A chapter at another level than its step shows it in [ ]. To rearrange by level (move, split or merge steps): noema_restructure_levels${pend ? ` — a proposal of ${pend.at.slice(0, 10)} waits for the learner's decision` : ''}.`
@@ -126,7 +125,7 @@ export function roadmapMapText(E: EngineApi, c: Curriculum): string {
 /** The step's chapters as Claude checks them: "ref “title”" in order, the added ones marked. */
 export const chapterList = (c: Curriculum, nid: string): string =>
   (c.nodes[nid]?.chapters ?? [])
-    .map((ch, i) => `${i + 1}. ${ch.ref} “${String(ch.title)}”${(ch as { addedAt?: unknown }).addedAt ? ' (added)' : ''}`)
+    .map((ch, i) => `${i + 1}. ${ch.ref} “${ch.title}”${(ch as { addedAt?: unknown }).addedAt ? ' (added)' : ''}`)
     .join('\n');
 
 /** Add checked chapters to a step: straight into the Roadmap (a compare-and-swap write, so it does not wait for an app tab) and
@@ -147,15 +146,15 @@ export async function writeChapters(
   const direct = await ctx.kv
     .update<Curriculum | null>('a:curriculum:' + c.id, cur => {
       if (!cur || cur.id !== c.id || !cur.nodes[nid]) return null; // a step still in the inbox (a new part): the entry brings it
-      const r = add.length ? checkAddChapters(cur as unknown as Roadmap, nid, add) : { errors: [], fresh: [] };
-      if (r.fresh.length && !r.errors.length) addChapters(cur as unknown as Roadmap, nid, r.fresh, now);
-      const lined = match.length ? matchChapters(cur as unknown as Roadmap, nid, match, entry.at).length : 0;
+      const r = add.length ? checkAddChapters(cur, nid, add) : { errors: [], fresh: [] };
+      if (r.fresh.length && !r.errors.length) addChapters(cur, nid, r.fresh, now);
+      const lined = match.length ? matchChapters(cur, nid, match, entry.at).length : 0;
       return (r.fresh.length && !r.errors.length) || lined ? cur : null;
     })
     .catch(() => false);
   await ctx.kv.put(CJ.inboxKey(c.id, seq), entry);
-  if (add.length) addChapters(c as unknown as Roadmap, nid, add, now); // the caller's view, for its receipt
-  if (match.length) matchChapters(c as unknown as Roadmap, nid, match, entry.at);
+  if (add.length) addChapters(c, nid, add, now); // the caller's view, for its receipt
+  if (match.length) matchChapters(c, nid, match, entry.at);
   return direct;
 }
 
@@ -173,7 +172,7 @@ export async function lineUpChapters(
   const n = c.nodes[nid];
   const plan = n?.chapters ?? [];
   if (!plan.length) return '';
-  const a = alignPackChapters(plan as unknown as readonly PlannedChapter[], chapters);
+  const a = alignPackChapters(plan, chapters);
   const match = a.pairs.map(x => ({ ref: x.ref, id: x.id, title: x.title }));
   const seq = Date.now().toString(36).padStart(9, '0') + '-ch' + tag;
   if (match.length || a.extra.length) await writeChapters(ctx, c, nid, a.extra, seq, why, match);
@@ -198,15 +197,15 @@ export async function lineUpChapters(
 /** Set the Roadmap's languages: straight into it and as an inbox entry (like writeChapters). */
 export async function writeLanguages(ctx: ToolContext, c: Curriculum, v: RoadmapLanguages, seq: string): Promise<boolean> {
   const CJ = ctx.engine.curJobs,
-    at = stampAfter(Date.now(), languagesOf(c as unknown as Roadmap)?.at); // one version for the write and the entry
+    at = stampAfter(Date.now(), languagesOf(c)?.at); // one version for the write and the entry
   const direct = await ctx.kv
     .update<Curriculum | null>('a:curriculum:' + c.id, cur => {
       if (!cur || cur.id !== c.id) return null;
-      return setLanguages(cur as unknown as Roadmap, v, at) ? cur : null;
+      return setLanguages(cur, v, at) ? cur : null;
     })
     .catch(() => false);
   await ctx.kv.put(CJ.inboxKey(c.id, seq), { v: 1, kind: 'languages', data: v, at, via: 'claude-app' });
-  setLanguages(c as unknown as Roadmap, v, at);
+  setLanguages(c, v, at);
   return direct;
 }
 
@@ -221,12 +220,12 @@ export async function scopeOfPack(ctx: ToolContext, p: Pack, c: Curriculum | nul
   // the Roadmap as the learner's app will have it: noema_set_roadmap_languages also leaves its languages in the inbox, and the
   // stored copy may not have them yet (bug 2026-11-21: an en + el Roadmap was told to make ru, de, fr and their bridges)
   const now = await curState(ctx, cur, ctx.uid).catch(() => cur);
-  return languagesOf(now as unknown as Roadmap) ?? languagesOf(cur as unknown as Roadmap);
+  return languagesOf(now) ?? languagesOf(cur);
 }
 
 /** The Roadmap's languages as a line for Claude. */
 export function languagesLine(E: EngineApi, c: Curriculum): string {
-  const sc = languagesOf(c as unknown as Roadmap),
+  const sc = languagesOf(c),
     r = E.content.requiredLocales(c.language || 'en', sc);
   return `${sc ? 'set for this Roadmap' : 'the default (no languages set for this Roadmap: noema_set_roadmap_languages)'} — full translations: ${r.translations.join(', ') || 'none'}; 文A bridges: ${r.bridgePairs.map(x => `${x.source}>${x.native}`).join(', ') || 'none'}`;
 }

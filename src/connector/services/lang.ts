@@ -1,4 +1,4 @@
-/* Language courses through Claude (docs/LANGUAGES.md §10): the app's own code (engine/langcore.js) decides the tasks and checks.
+/* Language courses through Claude (docs/LANGUAGES.md §10): the app's own code (src/features/languages/domain, NoemaLang) decides the tasks and checks.
    The record a:langcourse:<id> lists the tasks; the content is the account's langs/<id>.json (written by the app only) or a
    library course on the website (+ the learner's patch langs/<id>.patch.json). Answers go to the inbox a:langin:<id>:<seq>;
    a task handed out is claimed (a:langclaim:<id>:<task>). §10.2: a whole language = one package langs/<course>.lang-<code>.json. */

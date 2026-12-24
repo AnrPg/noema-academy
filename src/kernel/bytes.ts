@@ -60,6 +60,26 @@ const K = new Uint32Array([
   0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ]);
 
+const hexBytes = (hex: string): Uint8Array => Uint8Array.from(hex.match(/../g) ?? [], h => Number.parseInt(h, 16));
+
+/** HMAC-SHA-256 (RFC 2104) of a text's UTF-8 bytes under a key, as 64 lower-case hex digits */
+export function hmacSha256Hex(key: Uint8Array | string, data: Uint8Array | string): string {
+  let k = typeof key === 'string' ? utf8Bytes(key) : key;
+  if (k.length > 64) k = hexBytes(sha256Hex(k));
+  const block = new Uint8Array(64);
+  block.set(k);
+  const msg = typeof data === 'string' ? utf8Bytes(data) : data;
+  const inner = new Uint8Array(64 + msg.length);
+  const outer = new Uint8Array(64 + 32);
+  for (let i = 0; i < 64; i++) {
+    inner[i] = (block[i] ?? 0) ^ 0x36;
+    outer[i] = (block[i] ?? 0) ^ 0x5c;
+  }
+  inner.set(msg, 64);
+  outer.set(hexBytes(sha256Hex(inner)), 64);
+  return sha256Hex(outer);
+}
+
 /** the SHA-256 of bytes (or of a text's UTF-8 bytes), as 64 lower-case hex digits */
 export function sha256Hex(data: Uint8Array | string): string {
   const msg = typeof data === 'string' ? utf8Bytes(data) : data;

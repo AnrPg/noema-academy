@@ -41,3 +41,25 @@ summer, so fixed UTC offsets are wrong twice a year.
 - Lesson packages, charges and the balance (through the payments port), reminders, `.ics` files and the parent's
   progress report come in PR 15's next parts; the screens in UI-2 (PR 19).
 - `019_tutoring.sql` installs `btree_gist` (in the `extensions` schema where Supabase keeps extensions).
+- The screens (UI-2, `src/features/tutoring/ui/`): a tutor's clients, a client's page, the week's calendar with the free
+  slots and the weekly hours (no operation reads the hours back, so the editor starts from the zone and the lesson's
+  length that `tutor.find_slots` returns and saving replaces them whole); moving a lesson books the new time first and
+  then cancels the old one, so a refused time leaves it where it was; a learner or a guardian finds their clients
+  through their `tutor.*` notifications (no operation lists them) and books one of the tutor's free slots.
+- Phase 2 review, round 1 (S2-03, S2-05, S2-19, S2-28, S2-30; S3-05, S3-13): `tutor.get_availability` reads a tutor's
+  weekly hours and policy back whole (any member of the tenant, as the store allows); when none are saved it answers
+  `saved: false` with the tenant's settings (lesson's length, free time to cancel, time zone, ADR 049) and no window,
+  so the editor never saves defaults over hours it did not show.
+- `tutor.list_my_clients` lists the person's own client records as a learner or a guardian (never a manager's view of
+  every client), each with its next lesson, read once for all of them; `tutor.list_bookings` lists a tutor's own
+  lessons of a span of at most 62 days with each client's name, so a week of the calendar is one read.
+- Once a lesson has started, only its tutor cancels it (a lesson not held, a no-show); the learner's side is refused
+  with `input.constraint/started`, and the update trigger of `019_tutoring.sql` refuses the same whoever writes.
+- A tutor's busy spans count their lessons in every tenant they teach in, as times only, because the exclusion
+  constraint is per person across tenants; `inst.tutor_busy` answers only for a tutor who is a member of the asking
+  tenant.
+- Free slots are walked date by date and stop at the cap of 500, with one offset per date when the offset does not
+  change around it and the bookings looked up by halving; a client's name made only of spaces is refused (`name`).
+- Tutoring's reads take one rule (`mayReadTutoring`): an active member of an active tenant, and once the tenant is
+  switched off only a manager; the learner's side books and cancels under the same rule.
+- `019_tutoring.sql` no longer changes the session's `search_path`: `btree_gist`'s operator class is found by type.

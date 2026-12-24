@@ -4,7 +4,7 @@ Generated from the operation registry. Do not edit.
 
 ## `enrol.accept_invitation`
 
-Join with an invitation’s code: the membership (when there is none) and the enrolment, in one go. The same invitation accepted again enrols once. A learner under the age of consent says so, and a guardian is asked next.
+Join with an invitation’s code: the membership (when there is none) and the enrolment, in one go. The same invitation accepted again enrols once. A learner under the age of consent says so, and a guardian is asked next. displayName is the name the person is shown by in the tenant (their own; iam.set_display_name changes it).
 
 | | |
 |---|---|
@@ -32,6 +32,12 @@ Input:
     },
     "underAge": {
       "type": "boolean"
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "\\S"
     }
   },
   "required": [
@@ -237,7 +243,7 @@ Example (teacher): Invite a class of learners
 
 ## `enrol.export_my_learning`
 
-Take your learning with you: your enrolments, share contracts and the events they let through in a tenant, as one JSON document (GDPR art. 20).
+Take your learning with you: your enrolments, share contracts and the events they let through in a tenant, as JSON (GDPR art. 20), in pages: each page holds the enrolments, the contracts and up to “limit” events (default 500); ask again with “next” as the cursor until no “next” comes, and join the pages’ events.
 
 | | |
 |---|---|
@@ -260,6 +266,16 @@ Input:
     "tenantId": {
       "type": "string",
       "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "cursor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000
     }
   },
   "required": [
@@ -540,6 +556,11 @@ Output:
         ],
         "additionalProperties": false
       }
+    },
+    "next": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
     }
   },
   "required": [
@@ -559,6 +580,12 @@ Example (learner): Export my learning
 {"tenantId":"tn_abc123"}
 ```
 
+Example (learner): The next page
+
+```json
+{"tenantId":"tn_abc123","cursor":"sc_abc123|001766400000000-00000-dev1|ev_abc123"}
+```
+
 ## `enrol.get_invitation`
 
 An invitation: by its code, what it leads to (the tenant’s name and kind, the role, whether it can still be used), for anyone signed in; by its id, the whole invitation, for the one who made it or a manager.
@@ -568,7 +595,7 @@ An invitation: by its code, what it leads to (the tenant’s name and kind, the 
 | Kind | query |
 | Context | C3 |
 | Version | 1.0.0 |
-| HTTP | `GET /v1/enrol/get-invitation` |
+| HTTP | `POST /v1/enrol/get-invitation` |
 | MCP | `noema_enrol_get_invitation` |
 | Scopes | `enrol:read` |
 | Emits | — |

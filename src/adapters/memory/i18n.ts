@@ -19,7 +19,7 @@ export function chainOf(tag: string): string[] {
   return out;
 }
 
-/** "{n, plural, one {# day} other {# days}}" and "{name}" (enough for tests and tools). */
+/** "{n, plural, one {# day} other {# days}}", a flat "{x, select, a {…} other {…}}" and "{name}" (enough for tests and tools). */
 export function formatSimple(message: string, params: MessageParams, locale: string): string {
   const plural = /\{(\w+),\s*plural,\s*((?:[=\w]+\s*\{[^{}]*\}\s*)+)\}/g;
   const out = message.replace(plural, (_m, name: string, body: string) => {
@@ -28,7 +28,12 @@ export function formatSimple(message: string, params: MessageParams, locale: str
     const form = forms.get(`=${n}`) ?? forms.get(new Intl.PluralRules(locale).select(n)) ?? forms.get('other') ?? '';
     return form.replace(/#/g, new Intl.NumberFormat(locale).format(n));
   });
-  return out.replace(/\{(\w+)\}/g, (m, k: string) => (params[k] === undefined || params[k] === null ? m : String(params[k])));
+  const select = /\{(\w+),\s*select,\s*((?:\w+\s*\{[^{}]*\}\s*)+)\}/g;
+  const chosen = out.replace(select, (_m, name: string, body: string) => {
+    const forms = new Map([...body.matchAll(/(\w+)\s*\{([^{}]*)\}/g)].map(x => [x[1] ?? '', x[2] ?? '']));
+    return forms.get(String(params[name] ?? 'other')) ?? forms.get('other') ?? '';
+  });
+  return chosen.replace(/\{(\w+)\}/g, (m, k: string) => (params[k] === undefined || params[k] === null ? m : String(params[k])));
 }
 
 export function catalogI18n(catalogs: Catalogs, initialLocale = 'en'): I18n & { use(locale: string): void } {

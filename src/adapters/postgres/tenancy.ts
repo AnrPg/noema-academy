@@ -160,15 +160,72 @@ export function pgTenancyStore(tx: SqlClient): TenancyStore {
         [tenantId, iso(now)],
       );
     },
+    async members(tenantId, o) {
+      const rows = await tx.query<{
+        person_id: string;
+        roles: Role[];
+        status: Membership['status'];
+        created_ms: string | number;
+        updated_ms: string | number;
+        display_name: string | null;
+      }>('select * from inst.member_directory($1, $2, $3, $4, $5)', [
+        tenantId,
+        o.role ?? null,
+        o.after?.at ?? null,
+        o.after?.personId ?? null,
+        o.limit,
+      ]);
+      return rows.map(r => ({
+        tenantId,
+        personId: r.person_id,
+        roles: r.roles,
+        status: r.status,
+        createdAt: Number(r.created_ms),
+        updatedAt: Number(r.updated_ms),
+        displayName: r.display_name,
+      }));
+    },
+    async people(tenantId, ids) {
+      if (!ids.length) return [];
+      const rows = await tx.query<{ person_id: string; display_name: string }>('select * from inst.people_names($1, $2::text[])', [
+        tenantId,
+        [...new Set(ids)].slice(0, 200),
+      ]);
+      return rows.map(r => ({ personId: r.person_id, displayName: r.display_name }));
+    },
+    async setDisplayName(tenantId, name, now) {
+      const rows = await tx.query<{ ok: boolean }>('select inst.set_display_name($1, $2, $3) as ok', [tenantId, name, now]);
+      return rows[0]?.ok === true;
+    },
+    async setRoles(tenantId, personId, roles, now) {
+      const rows = await tx.query(
+        'update inst.memberships set roles = $3, updated_at = $4 where tenant_id = $1 and person_id = $2 returning 1',
+        [tenantId, personId, [...roles], iso(now)],
+      );
+      return rows.length === 1;
+    },
+    async endMembership(tenantId, personId, now) {
+      const rows = await tx.query(
+        `update inst.memberships set status = 'ended', updated_at = $3 where tenant_id = $1 and person_id = $2 returning 1`,
+        [tenantId, personId, iso(now)],
+      );
+      if (rows.length !== 1) return false;
+      await tx.query('delete from inst.relations where tenant_id = $1 and (subject_id = $2 or object_id = $2)', [tenantId, personId]);
+      return true;
+    },
   };
 }
 
 /** One transaction per unit of work, run as `person`: the tenancy change and its events commit together. */
 export const pgTenancyTx =
-  (sql: SqlClient): TenancyUnitOfWork =>
+  (sql: SqlClient, options: { readonly via?: () => 'person' | 'agent' } = {}): TenancyUnitOfWork =>
   (person, work) =>
     sql.transaction(async tx => {
-      await tx.query("select set_config('noema.person', $1, true)", [person]);
+      // who acts: the person themselves or an agent for them (the audit log's actor_kind, 028_iam.sql)
+      await tx.query("select set_config('noema.person', $1, true), set_config('noema.via', $2, true)", [
+        person,
+        options.via?.() ?? 'person',
+      ]);
       return work({
         tenancy: pgTenancyStore(tx),
         access: pgAccessStore(tx),

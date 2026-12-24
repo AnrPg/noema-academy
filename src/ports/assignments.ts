@@ -26,6 +26,14 @@ export interface AssignmentStore {
   /** The variants and extensions of an assignment the person may see (a teacher: all; a learner: their own). */
   variants(assignmentId: string): Promise<readonly AssignmentVariant[]>;
   extensions(assignmentId: string): Promise<readonly Extension[]>;
+  /** The published assignments of the tenant addressed to a learner (whole-class ones and those naming them) that the
+   *  person may see, by due time (the newest first). */
+  publishedFor(tenantId: string, learnerId: string): Promise<readonly Assignment[]>;
+  /** A learner's variants and extensions in the tenant that the person may see, read at once. */
+  termsOf(
+    tenantId: string,
+    learnerId: string,
+  ): Promise<{ readonly variants: readonly AssignmentVariant[]; readonly extensions: readonly Extension[] }>;
   /**
    * Replace an assignment's groups (a teacher of its class or a manager, in their own name): refused once work on it
    * has started, or when a learner would be in two groups. An empty list leaves it as each learner's own work.

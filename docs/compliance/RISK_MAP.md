@@ -50,6 +50,7 @@ tasks here in the same way before it closes.
 | G1-BOOK | no AI system | yes | high | P9 |
 | G1-DASH | no AI system | yes | medium | P9 |
 | UI-2 | no AI system | no | medium | — |
+| PD1-CAT | no AI system | yes | low | C5 |
 
 ## Tasks
 
@@ -205,7 +206,9 @@ tasks here in the same way before it closes.
 - **AI Act:** no AI system. Content quality from mistakes (Ξ27, ADR 048): the worker counts shared answers into
   statistics per exercise and option and flags signs of a defect by fixed thresholds; it judges items, not learners,
   and evidence resting on a defective item is voided in the learner's favour. Tagging a distractor by an agent waits
-  for approval (`library.tag_distractor`, `approve`).
+  for approval (`library.tag_distractor`, `approve`). Today that voiding is done on the server only: a voided exercise
+  counts for nothing in its class's picture (`report.get_class_insight`, ADR 047 and 048) and stays voided on later
+  passes; on the learner's device it is not yet fed back into their own evidence.
 - **Personal data:** yes. It reads shared answers; it keeps counts per item, never per learner, and keeps no exercise
   answered by fewer than five learners.
 - **Risk:** low.
@@ -253,3 +256,11 @@ tasks here in the same way before it closes.
 - **Risk:** medium. Screens decide what people actually see: the oversight queues, consent texts and the learner's
   disagreement must be reachable there (GATE.md).
 - **Oversight:** the owner reviews the screens against this map.
+
+### PD1-CAT
+
+- **AI Act:** no AI system. The pedagogy catalogue (ADR 055): axes, terms, templates and the dimensions each term asks of
+  an item, imported release by release from a fixed source through an anti-corruption layer; nothing about learners.
+- **Personal data:** yes, minimal. A proposed correction keeps who proposed it and their words, until it is decided.
+- **Risk:** low.
+- **Oversight:** a person approves every correction; nothing is applied by itself.

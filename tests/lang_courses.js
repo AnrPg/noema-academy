@@ -1,7 +1,7 @@
 /* Every language course in library/languages: the runtime reads it, every bank sentence tokenizes back to its annotated words,
    every word card builds, and a new learner's first session is sensible. Usage: node tests/lang_courses.js */
 const fs = require('fs'), path = require('path');
-const N = require(path.join(__dirname, '..', 'engine', 'langcore.js'));
+const N = require(path.join(__dirname, '..', 'build', 'langcore-node.cjs'));
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
 const LIB = path.join(__dirname, '..', 'library', 'languages');
 for (const id of fs.existsSync(LIB) ? fs.readdirSync(LIB) : []) {

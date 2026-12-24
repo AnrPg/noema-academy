@@ -1,0 +1,23 @@
+/**
+ * Every area's elements of the institutions area at once (docs/adr/054), for the tests and for tools that run the screens
+ * without the lazy pieces: the page itself never imports this module (each area's elements come with build/inst-<area>.js).
+ */
+import type { InstArea, InstElements } from '../ui/screens/inst/registry.ts';
+import { TUTOR_ELEMENTS } from '../features/tutoring/ui/inst-elements.ts';
+import { CLASS_ELEMENTS } from '../features/classroom/ui/inst-elements.ts';
+import { ASSIGN_ELEMENTS } from '../features/assignments/ui/inst-elements.ts';
+import { GRADES_ELEMENTS } from '../features/gradebook/ui/inst-elements.ts';
+import { ADMIN_ELEMENTS } from '../features/org/ui/inst-elements.ts';
+import { NOTIFY_ELEMENTS } from '../features/communication/ui/inst-elements.ts';
+
+export const INST_ELEMENTS: Readonly<Partial<Record<InstArea, InstElements>>> = {
+  tutor: TUTOR_ELEMENTS,
+  class: CLASS_ELEMENTS,
+  assign: ASSIGN_ELEMENTS,
+  grades: GRADES_ELEMENTS,
+  admin: ADMIN_ELEMENTS,
+  notify: NOTIFY_ELEMENTS,
+};
+
+/** an area's elements without its piece */
+export const loadInstArea = (area: InstArea): Promise<InstElements> => Promise.resolve(INST_ELEMENTS[area] ?? {});

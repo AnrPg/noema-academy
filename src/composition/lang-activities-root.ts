@@ -8,7 +8,6 @@
 import { systemClock } from '../adapters/browser/clock.ts';
 import { noemaI18n } from '../adapters/browser/i18n.ts';
 import { provideServices, type LocaleInfo, type UiServices } from '../ui/core/services.ts';
-import type { CoursePort } from '../ui/screens/languages/course-port.ts';
 import {
   AREA5_ROUTES,
   defineArea5,
@@ -19,6 +18,9 @@ import {
   type PartOptions,
 } from '../ui/screens/languages-activities.ts';
 import { languagesPort, type CoreForScreens } from './lang-activities-ports.ts';
+import { legacyLangPortsOf } from '../adapters/lang-legacy/index.ts';
+import type { CourseRoute, LangScreenPorts } from '../ports/lang-screens/views.ts';
+import { mountCourseView } from '../ui/screens/languages/course-views.ts';
 
 /** What the older page knows and the screens need: the profile, the open course, the frame's navigation. */
 export interface ScreenContext {
@@ -42,6 +44,11 @@ export interface ScreensApi {
   mount(hash: string, host: HTMLElement, ctx: ScreenContext): ScreenChrome | null;
   /** a part of a page that is not a page itself (the strip of languages); false when there is no such part */
   part(name: string, host: HTMLElement, ctx: ScreenContext, options?: object): boolean;
+  /** a view of the open course that is a Lit screen (src/ui/screens/languages/course-views.ts) into `host`; false: the
+      older runtime draws it */
+  view(route: CourseRoute, host: HTMLElement): boolean;
+  /** the ports of the open course's views (the legacy adapter, src/adapters/lang-legacy) */
+  langPorts(): LangScreenPorts;
 }
 
 /** What the root uses of engine/i18n.js (NoemaI18n) for the interface languages. */
@@ -82,7 +89,7 @@ export function langActivities(o: LangActivitiesOptions = {}): ScreensApi {
     provideServices(host, services);
   };
   const ports = (ctx: ScreenContext): Area5Ports => ({
-    course: () => (ctx.course as CoursePort | undefined) ?? null,
+    course: () => (ctx.course ? legacyLangPortsOf(win).course : null), // the open course: the legacy adapter over its runtime
     languages: () => {
       const svc = core().languages;
       if (!svc) throw new Error('this build has no NoemaCore.languages');
@@ -103,5 +110,10 @@ export function langActivities(o: LangActivitiesOptions = {}): ScreensApi {
       mountArea5Part(name, host, ports(ctx), options);
       return true;
     },
+    view(route: CourseRoute, host: HTMLElement): boolean {
+      provide(host);
+      return mountCourseView(route, host, legacyLangPortsOf(win));
+    },
+    langPorts: () => legacyLangPortsOf(win),
   };
 }

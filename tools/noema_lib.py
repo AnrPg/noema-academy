@@ -260,6 +260,19 @@ def load_activities(sdir):
                 if ext == ".sql": a["sql"] = {"engine": "sqlite", **(a.get("sql") or {}), "setup": t}
                 elif a.get("setup") is None: a["setup"] = t
             a["sha256"] = sha256(json.dumps([a.get("files"), a.get("tests"), a.get("setup"), a.get("sql")], sort_keys=True, ensure_ascii=False))
+        elif a.get("runtime") == "tool-task@1":   # a task in the real software (docs/TOOL_TASKS.md, docs/adr/057): activities/<id>/task.json
+            # holds tool, environments, goal, prepare, steps and checks; a field already in activities.json wins
+            if not _str(entry): entry = a["entry"] = f"activities/{aid}/task.json"
+            f = os.path.join(sdir, entry)
+            if not os.path.exists(f): probs.append(f"ERROR activity {aid}: entry {entry!r} not found (the task: tool, goal, steps, checks)")
+            else:
+                try:
+                    t = json.load(open(f, encoding="utf-8"))
+                    if isinstance(t, dict):
+                        for k, v in t.items(): a.setdefault(k, v)
+                    else: probs.append(f"ERROR activity {aid}: {entry} must be an object")
+                except Exception as e: probs.append(f"ERROR activity {aid}: {entry}: {e}")
+            a["sha256"] = sha256(json.dumps([a.get(k) for k in ("tool", "environments", "prepare", "steps", "checks", "pass", "queries")], sort_keys=True, ensure_ascii=False))
         elif a.get("runtime") == "h5p@1":
             if not _str(entry): entry = a["entry"] = f"activities/{aid}/item.h5p"
             f = os.path.join(sdir, entry)

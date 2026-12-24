@@ -1,6 +1,8 @@
 /** `npm run worker`: noema-worker on Node over Postgres + pgmq (NOEMA_DATABASE_URL), docs/API_SERVER.md. */
 import { pgClient } from '../adapters/postgres/client.ts';
-import { pgInbox, pgJobStore, pgOutbox, pgQueue } from '../adapters/postgres/dispatch.ts';
+import { pgDispatchOnce, pgInbox, pgJobStore, pgOutbox, pgQueue, pgTaskLease } from '../adapters/postgres/dispatch.ts';
+import { NoemaError } from '../kernel/errors.ts';
+import { errorAttributes } from '../interfaces/invoke.ts';
 import { createTracer, discardTracer } from '../adapters/otel/tracer.ts';
 import { otlpSink } from '../adapters/otel/otlp.ts';
 import { filesFrom, otlpHeaders } from './api.ts';
@@ -19,6 +21,8 @@ import type { Pusher } from '../ports/pusher.ts';
 import { deliverDue } from '../features/communication/application/deliver.ts';
 import { loadEmailCatalogs } from './email-catalogs.ts';
 import { pgWebhookQueue } from '../adapters/postgres/webhooks.ts';
+import { pgAuditAnchors } from '../adapters/postgres/audit.ts';
+import { anchorChains } from '../features/compliance/application/audit.ts';
 import { httpWebhookSender } from '../adapters/webhooks/http.ts';
 import { deliverWebhooks, WEBHOOK_SUBSCRIBER, webhookConsumer } from '../features/integrations/application/webhooks.ts';
 import { WEBHOOK_EVENTS } from '../contracts/webhooks.ts';
@@ -34,6 +38,15 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const url = env['NOEMA_DATABASE_URL'];
   if (!url) throw new Error('NOEMA_DATABASE_URL is not set');
   const sql = pgClient(url, { application: 'noema-worker' });
+  // a worker that cannot reach its database says so on stderr and stops, so the pod restarts visibly instead of looping in
+  // silence (no telemetry is configured then, or it cannot say much); the address is never printed (S1-16)
+  void sql.query('select 1').catch((e: unknown) => {
+    const n = NoemaError.from(e);
+    process.stderr.write(
+      `noema-worker: the database does not answer (${n.code}${n.params['sqlstate'] ? ` ${String(n.params['sqlstate'])}` : ''})\n`,
+    );
+    process.exit(1);
+  });
   const endpoint = env['OTEL_EXPORTER_OTLP_ENDPOINT'];
   const tracer = endpoint
     ? createTracer({
@@ -56,6 +69,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     queue: pgQueue(sql),
     inbox: pgInbox(sql),
     jobs: pgJobStore(sql),
+    dispatchOnce: pgDispatchOnce(sql),
     tracer,
     now: Date.now,
     worker: env['HOSTNAME'] ?? `worker-${String(process.pid)}`,
@@ -107,8 +121,9 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   // set by the signal handler, read by the loops
   const run = { stopping: false };
   const stopped = (): boolean => run.stopping;
+  // what the log may say about a thrown error: its code, type, SQLSTATE and the stack's fingerprint (S1-14)
   const failed = (where: string) => (e: unknown) => {
-    tracer.log('error', where, { 'error.type': e instanceof Error ? e.name : 'unknown' });
+    tracer.log('error', where, errorAttributes(NoemaError.from(e)));
   };
   const sleep = (ms: number): Promise<void> => new Promise(r => setTimeout(r, ms));
   // the event loop: one pass at a time, a second apart
@@ -130,49 +145,90 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     }
   })();
   // job lanes (NOEMA_WORKER_JOBS, default 2): each runs one job at a time, apart from the events
-  const lanes = Array.from({ length: Math.max(1, Number(env['NOEMA_WORKER_JOBS'] ?? '2')) }, async () => {
-    while (!stopped()) {
-      const ran = await worker.runJob().catch((e: unknown) => {
-        failed('noema.worker.job')(e);
-        return false;
-      });
-      if (!ran && !stopped()) await sleep(1000);
-    }
-  });
+  const lanes = Array.from(
+    {
+      length: jobLanes(env['NOEMA_WORKER_JOBS'], () => {
+        tracer.log('warn', 'worker.jobs', { 'error.type': 'jobs_setting_invalid' });
+      }),
+    },
+    async () => {
+      while (!stopped()) {
+        const ran = await worker.runJob().catch((e: unknown) => {
+          failed('noema.worker.job')(e);
+          return false;
+        });
+        if (!ran && !stopped()) await sleep(1000);
+      }
+    },
+  );
   // A1-ASG: the files of parts that are gone leave the file store (NOEMA_STORAGE_URL and NOEMA_STORAGE_SERVICE_KEY)
   const files = filesFrom({
     ...(env['NOEMA_STORAGE_URL'] ? { NOEMA_STORAGE_URL: env['NOEMA_STORAGE_URL'] } : {}),
     ...(env['NOEMA_STORAGE_SERVICE_KEY'] ? { NOEMA_STORAGE_SERVICE_KEY: env['NOEMA_STORAGE_SERVICE_KEY'] } : {}),
   });
   const garbage = pgFileGarbage(sql);
-  const sweepFiles = setInterval(() => {
-    if (files) void collectFiles({ garbage, files }).catch(failed('noema.worker.files'));
-  }, 60_000);
-  // T1-TUT: a day before a lesson, its learner, a paying guardian and the tutor are reminded (docs/adr/044)
   const reminders = pgLessonReminders(sql);
-  const remind = setInterval(() => {
-    void reminders.remind(Date.now(), 86_400_000, 200).catch(failed('noema.worker.reminders'));
-  }, 300_000);
-  // LX-QUAL: the statistics of the exercises whose learners shared new answers, every five minutes (docs/adr/048)
   const stats = { work: pgItemStatsWork(sql), now: Date.now, newId };
-  const quality = setInterval(() => {
-    void refreshItemStats(stats).catch(failed('noema.worker.quality'));
-  }, 300_000);
-  const purge = setInterval(() => {
-    void worker.purge().catch(() => 0);
-    void sweepRetention(tenancy, Date.now(), name).catch(failed('noema.worker.retention'));
-  }, 3_600_000);
+  // The periodic tasks (S1-19): each runs at start and then once per period across all replicas (a lease in the
+  // database decides which replica, and a rollout does not postpone it); a run never overlaps the one before.
+  const lease = pgTaskLease(sql);
+  const anchorKey = env['NOEMA_AUDIT_ANCHOR_KEY'] ?? '';
+  const anchors = pgAuditAnchors(sql);
+  const tasks: readonly { readonly id: string; readonly every: number; readonly run: () => Promise<unknown> }[] = [
+    // A1-ASG: the files of parts that are gone leave the file store (NOEMA_STORAGE_URL and NOEMA_STORAGE_SERVICE_KEY)
+    { id: 'noema.worker.files', every: 60_000, run: () => (files ? collectFiles({ garbage, files }) : Promise.resolve()) },
+    // T1-TUT: a day before a lesson, its learner, a paying guardian and the tutor are reminded (docs/adr/044)
+    { id: 'noema.worker.reminders', every: 300_000, run: () => reminders.remind(Date.now(), 86_400_000, 200) },
+    // LX-QUAL: the statistics of the exercises whose learners shared new answers, every five minutes (docs/adr/048)
+    { id: 'noema.worker.quality', every: 300_000, run: () => refreshItemStats(stats) },
+    { id: 'noema.worker.purge', every: 3_600_000, run: () => worker.purge() },
+    { id: 'noema.worker.retention', every: 3_600_000, run: () => sweepRetention(tenancy, Date.now(), name) },
+    // S1-09: each chain's head is signed hourly with a key the database never sees (NOEMA_AUDIT_ANCHOR_KEY)
+    {
+      id: 'noema.worker.anchors',
+      every: 3_600_000,
+      // each anchor's MAC is also logged, a copy outside the database
+      run: () =>
+        anchorKey
+          ? anchorChains(anchors, anchorKey, Date.now(), 500, a => {
+              tracer.log('info', 'noema.audit.anchored', { 'noema.audit.seq': a.seq, 'noema.audit.mac': a.mac });
+            })
+          : Promise.resolve(),
+    },
+  ];
+  const periodic = (async () => {
+    while (!stopped()) {
+      for (const t of tasks) {
+        if (stopped()) break;
+        const mine = await lease.take(t.id, name, Date.now(), t.every).catch((e: unknown) => {
+          failed('noema.worker.lease')(e);
+          return false;
+        });
+        if (mine) await t.run().catch(failed(t.id));
+      }
+      for (let i = 0; i < 30 && !stopped(); i++) await sleep(1000);
+    }
+  })();
   const flush = setInterval(() => void tracer.flush(), 10_000);
   const stop = async (): Promise<void> => {
     run.stopping = true;
-    for (const t of [purge, flush, sweepFiles, remind, quality]) clearInterval(t);
-    await Promise.all([events, webhooks, ...lanes]);
+    clearInterval(flush);
+    await Promise.all([events, webhooks, periodic, ...lanes]);
     await tracer.flush();
     await sql.end();
     process.exit(0);
   };
   process.once('SIGTERM', () => void stop());
   process.once('SIGINT', () => void stop());
+}
+
+/** The job lanes of NOEMA_WORKER_JOBS: a whole number from 1 to 32; anything else is 2, with a warning (S1-18). */
+export function jobLanes(value: string | undefined, warn: () => void = () => undefined): number {
+  if (value === undefined || value === '') return 2;
+  const n = /^\d+$/.test(value.trim()) ? Number.parseInt(value, 10) : Number.NaN;
+  if (Number.isFinite(n) && n >= 1 && n <= 32) return n;
+  warn();
+  return 2;
 }
 
 if (import.meta.url === `file://${process.argv[1] ?? ''}`) runWorker(process.env);

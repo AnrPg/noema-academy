@@ -29,9 +29,15 @@ export interface CodeJob {
   /** sql: the tables and rows every run starts from */
   readonly sqlSetup: string;
   readonly tests: readonly CodeTest[];
-  /** the time the whole job may take (ms) */
+  /** the time budget (ms, clampTime), docs/INTERACTIVE_CODE.md §6: Python, each run and each test (package imports not counted);
+   * JavaScript, TypeScript and SQL, the whole job (a run, or all its tests together, Worker start not counted) */
   readonly timeMs: number;
 }
+
+/** the bounds of an item's timeMs (ms): the one clamp the activity and every runner use */
+export const TIME_MS = { min: 500, max: 10_000, default: 5000 } as const;
+/** an item's timeMs within TIME_MS (missing or not a number: the default) */
+export const clampTime = (ms: unknown): number => Math.max(TIME_MS.min, Math.min(Number(ms) || TIME_MS.default, TIME_MS.max));
 
 /** where a problem in the learner's code is */
 export interface CodeError {
@@ -40,12 +46,40 @@ export interface CodeError {
   readonly message: string;
   readonly file?: string;
   readonly line?: number;
+  /** the error came from the test's own code, not from the learner's files */
+  readonly inTest?: boolean;
+  /** an assertion that compared two values and has no message of its own: the two values as text (the activity words it) */
+  readonly expected?: string;
+  readonly got?: string;
+  /** python, ModuleNotFoundError: true when the module is a package the app knows (one this item does not list), false when it
+      is not (a misspelled module, one of the item's own files) */
+  readonly known?: boolean;
 }
 
 /** a result set of a SQL statement */
 export interface CodeTable {
   readonly columns: readonly string[];
   readonly rows: readonly (readonly unknown[])[];
+  /** how many rows the statement returned (rows holds at most ROWS_MAX of them, grade.ts) */
+  readonly rowCount?: number;
+  /** rows were left out (more than ROWS_MAX, or over TABLE_CHARS_MAX) */
+  readonly cut?: boolean;
+}
+
+/** how the result of a rows test differs from what it expects (for the learner: shown under a visible failed test) */
+export interface RowsDiff {
+  /** the test names columns and the result has others */
+  readonly columns?: { readonly want: readonly string[]; readonly got: readonly string[] };
+  /** how many rows the test expects and how many the statement returned */
+  readonly count: { readonly want: number; readonly got: number };
+  /** rows the test expects that the result does not have (at most 5) */
+  readonly missing: readonly (readonly unknown[])[];
+  /** rows of the result the test does not expect (at most 5) */
+  readonly extra: readonly (readonly unknown[])[];
+  /** an ordered test whose rows all came, in another order: the first position (0-based) that holds the wrong row */
+  readonly order?: number;
+  /** the result was cut (too many rows, or too large), so it was not compared row by row */
+  readonly cut?: boolean;
 }
 
 export interface CodeTestResult {
@@ -53,6 +87,8 @@ export interface CodeTestResult {
   /** what failed (an error of the test's code, or what the program printed against what was expected) */
   readonly error?: CodeError;
   readonly got?: string;
+  /** sql: a rows test that failed, how its rows differ */
+  readonly diff?: RowsDiff;
 }
 
 /** what a runner answers */
@@ -71,10 +107,62 @@ export interface CodeRunResult {
   readonly timeout?: boolean;
   /** the runner could not run it at all: a code (offline, unavailable, build…) */
   readonly fail?: string;
+  /** stdout / stderr (or a Python reply) were cut to fit; the output ends with a mark */
+  readonly truncated?: boolean;
 }
 
 /** a language runner (an adapter of the port) */
 export interface CodeRunner {
   run(job: CodeJob): Promise<CodeRunResult>;
+  /** ends the job that runs now; that run() resolves with fail 'stopped' (the Stop button). With no job: nothing. */
+  stop?(): void;
   close(): void;
 }
+
+/* ---------- the SQL view of the code workshop (sqlview.ts, sqlplan.ts; sandbox.ts sqlInfo) ---------- */
+
+/** one step of SQLite's EXPLAIN QUERY PLAN, with the steps under it (sqlplan.ts planTree builds them from the plan's rows) */
+export interface PlanNode {
+  /** the row's id (EXPLAIN QUERY PLAN's first column) */
+  readonly id: number;
+  /** SQLite's own text of the step, as it gives it (SCAN t, SEARCH t USING INDEX i (a=?), USE TEMP B-TREE FOR ORDER BY…) */
+  readonly detail: string;
+  readonly children: readonly PlanNode[];
+}
+
+/** a column of a table as PRAGMA table_info gives it */
+export interface SchemaColumn {
+  readonly name: string;
+  /** the declared type ('' when none was declared) */
+  readonly type: string;
+  /** its place in the primary key (1, 2…), 0 when it is not part of it */
+  readonly pk: number;
+  readonly notNull: boolean;
+  /** a foreign key: the table and column it points to ("students.id") */
+  readonly ref?: string;
+}
+
+/** an index of a table (PRAGMA index_list / index_info) */
+export interface SchemaIndex {
+  readonly name: string;
+  readonly columns: readonly string[];
+  readonly unique: boolean;
+  /** SQLite made it for a PRIMARY KEY or UNIQUE constraint (not a CREATE INDEX) */
+  readonly auto: boolean;
+}
+
+/** a table (or view) of the database after the setup and the query's statements */
+export interface SchemaTable {
+  readonly name: string;
+  readonly kind: 'table' | 'view';
+  readonly columns: readonly SchemaColumn[];
+  readonly indexes: readonly SchemaIndex[];
+  /** how many rows it holds (tables only; missing for a view) */
+  readonly rows?: number;
+}
+
+/** what sqlInfo answers: the plan of the query's last statement and the tables, or why there is nothing (a code: offline, build,
+    unavailable, timeout, setup, closed). planError: SQLite's message when the last statement cannot be planned (a syntax error) or an
+    earlier statement failed; the schema is then the database as far as it got. */
+export type SqlInfo =
+  { readonly plan: readonly PlanNode[]; readonly schema: readonly SchemaTable[]; readonly planError?: string } | { readonly fail: string };

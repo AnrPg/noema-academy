@@ -51,7 +51,10 @@ export interface Auth {
 }
 
 /** The account id of a cloud user (the key namespace `noema1:u_<id>:`). */
-export const cloudAccountId = (user: AuthUser): string => 'u_' + user.id;
+export const cloudAccountId = (user: Pick<AuthUser, 'id'>): string => 'u_' + user.id;
+/** Is this account the signed-in cloud user's (user null or without an id: signed out)? The one rule every caller uses. */
+export const isCloudAccount = (acc: string | null | undefined, user: { readonly id?: unknown } | null | undefined): boolean =>
+  !!acc && typeof user?.id === 'string' && !!user.id && acc === cloudAccountId({ id: user.id });
 
 /* ---------- the server's side: who calls noema-api (docs/adr/015, 017) ----------
  * A bearer token (the Supabase access token of a signed-in person, or a service principal's token) is checked by a
@@ -67,6 +70,8 @@ export interface VerifiedToken {
   readonly scopes: readonly string[];
   /** epoch ms */
   readonly expiresAt: number;
+  /** the OAuth client the token was issued to (`client_id`, else `azp`), when it names one: an agent's MCP client */
+  readonly client?: string;
 }
 
 export interface TokenVerifier {

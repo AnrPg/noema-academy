@@ -131,6 +131,9 @@ const ok = (cond, what) => {
   const seen = await bus.call('audit.get_dpa', { tenantId }, who('l'));
   ok(seen.value.data.signed && seen.value.data.textVersion === 'dpa@2026-12-23' && seen.value.data.currentVersion === 'dpa@2026-12-23', 'every member sees that the version in force is signed');
   ok(code(await bus.call('audit.get_dpa', { tenantId }, who('x'))) === 'state.not_found', 'an outsider learns nothing');
+  ok(seen.value.data.signerName === undefined && seen.value.data.signedBy === undefined && seen.value.data.signerRole === 'Director', 'S1-30: a learner sees the role and the day, not the signer’s name or id');
+  const byOwner = (await bus.call('audit.get_dpa', { tenantId }, who('o'))).value.data;
+  ok(byOwner.signerName === 'Maria P.' && /^[0-9a-f]{64}$/.test(byOwner.textSha256), 'S1-30: a manager sees who signed, and the SHA-256 of the text signed');
 
   // all of it in the audit log, and the chain holds
   const log = (await bus.call('audit.search', { tenantId, limit: 500 }, who('o'))).value.data.entries.map(e => `${e.action}:${e.outcome}`);

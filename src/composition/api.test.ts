@@ -8,7 +8,7 @@ import { err, ok } from '../kernel/result.ts';
 import { NoemaError } from '../kernel/errors.ts';
 import { defaultRegistry, httpPath, mcpName } from '../contracts/operations/index.ts';
 import { createOperationRegistry } from '../contracts/operations/registry.ts';
-import { query } from '../contracts/operations/define.ts';
+import { command, query } from '../contracts/operations/define.ts';
 import { createOperationBus, type OperationBus } from '../features/platform/application/operation-bus.ts';
 import { handleRegistryOperations } from '../features/platform/application/registry-operations.ts';
 import { memoryRateLimiter } from '../adapters/memory/rate-limiter.ts';
@@ -30,6 +30,8 @@ const verifier: TokenVerifier = {
     if (token === 'old') return Promise.resolve(err(new NoemaError('auth.session_expired', 'expired', { status: 401 })));
     if (token === 'me' || token === 'x@y.z')
       return Promise.resolve(ok({ subject: 'me', role: 'authenticated', scopes: [], expiresAt: NOW + 3600_000 }));
+    if (token === 'mcpclient')
+      return Promise.resolve(ok({ subject: 'me', role: 'authenticated', scopes: [], expiresAt: NOW + 3600_000, client: 'claude-mcp' }));
     if (token === 'svc') return Promise.resolve(ok({ subject: 'svc', role: 'service_role', scopes: [], expiresAt: NOW + 3600_000 }));
     return Promise.resolve(err(new NoemaError('auth.not_signed_in', 'bad token', { status: 401 })));
   },
@@ -323,12 +325,21 @@ test('MCP 2026-07-28: discover, headers checked, list with ttl and cache scope, 
       'noema_class_get_stream',
       'noema_class_list_spaces',
       'noema_enrol_get_invitation',
+      'noema_iam_add_relation',
       'noema_iam_create_service_principal',
       'noema_iam_disable_service_principal',
+      'noema_iam_explain_access',
       'noema_iam_get_consents',
+      'noema_iam_get_people',
       'noema_iam_issue_grant',
+      'noema_iam_list_members',
       'noema_iam_list_my_memberships',
+      'noema_iam_list_relations',
       'noema_iam_list_roles',
+      'noema_iam_remove_member',
+      'noema_iam_remove_relation',
+      'noema_iam_set_display_name',
+      'noema_iam_set_member_role',
       'noema_iam_switch_membership',
       'noema_ops_describe',
       'noema_ops_search',
@@ -425,6 +436,87 @@ test('telemetry_pii: spans, metrics and logs carry operations and outcomes, neve
   assert.ok(exported.includes('noema.pii_dropped'));
 });
 
+test('S1-14/S1-15: a thrown error is logged with its code, type, SQLSTATE and fingerprint; the caller reads no internals', async () => {
+  const registry = createOperationRegistry();
+  const added = registry.register(
+    query({
+      name: 'ops.boom',
+      context: 'C22',
+      summary: 'Throws.',
+      audiences: ['learner'],
+      scope: 'ops:read',
+      input: { type: 'object', properties: {} },
+      output: { type: 'object', properties: {} },
+      examples: [{ title: 'boom', audience: 'learner', input: {} }],
+      runs: 'server',
+    }),
+  );
+  assert.ok(added.ok);
+  const bus = createOperationBus({ registry, clock: { now: () => NOW }, newId: () => 'x' });
+  bus.handle('ops.boom', () => {
+    throw Object.assign(new Error('relation "inst.secret_table" of Maria violates'), { code: 'XX001' });
+  });
+  const tracer = memoryTracer(() => NOW);
+  const a = createApi({}, { registry, bus, verifier, now: () => NOW, tracer });
+  const r = await a.fetch(get('/v1/ops/boom', {}));
+  assert.equal(r.status, 500);
+  const text = await r.text();
+  assert.ok(!text.includes('secret_table') && !text.includes('Maria'), 'no internals reach the caller');
+  await tracer.flush();
+  const log = tracer.batches.flatMap(b => b.logs).find(l => l.name === 'noema.operation.failed');
+  assert.ok(log, 'the failure is logged');
+  assert.equal(log.attributes['error.code'], 'internal.unexpected');
+  assert.equal(log.attributes['error.type'], 'Error');
+  assert.equal(log.attributes['db.sqlstate'], 'XX001');
+  assert.match(String(log.attributes['error.fingerprint']), /^[0-9a-f]{8}$/);
+  assert.ok(tracer.batches.flatMap(b => b.metrics).some(m => m.name === 'noema.operation.internal_errors'));
+  const exported = JSON.stringify(tracer.batches);
+  assert.ok(!exported.includes('Maria') && !exported.includes('secret_table'));
+});
+
+test('S1-05: If-Match gives a command its expected revision; another one in the body is 412; a bad tag is refused', async () => {
+  const registry = createOperationRegistry();
+  const added = registry.register(
+    command({
+      name: 'ops.bump',
+      context: 'C22',
+      summary: 'Bumps a revision.',
+      audiences: ['learner'],
+      scope: 'ops:read',
+      input: {
+        type: 'object',
+        additionalProperties: false,
+        properties: { name: { type: 'string' }, revision: { type: 'integer', minimum: 0 } },
+        required: ['name', 'revision'],
+      },
+      output: { type: 'object', properties: {} },
+      emits: ['FlagChanged'],
+      expectedRevision: true,
+      examples: [{ title: 'bump', audience: 'learner', input: { name: 'a', revision: 1 } }],
+      runs: 'server',
+    }),
+  );
+  assert.ok(added.ok, added.ok ? '' : added.error.message);
+  const bus = createOperationBus({ registry, clock: { now: () => NOW }, newId: () => 'x' });
+  const seen: unknown[] = [];
+  bus.handle('ops.bump', (input: { revision: number }) => {
+    seen.push(input.revision);
+    return Promise.resolve(ok({ data: {}, events: ['e1'] }));
+  });
+  const a = createApi({}, { registry, bus, verifier, now: () => NOW, tracer: memoryTracer(() => NOW) });
+  const r = await a.fetch(post('/v1/ops/bump', { name: 'a' }, { 'if-match': '"3"' }));
+  assert.equal(r.status, 200, await r.clone().text());
+  assert.deepEqual(seen, [3]);
+  assert.equal((await a.fetch(post('/v1/ops/bump', { name: 'a' }, { 'if-match': 'W/"4"' }))).status, 200);
+  assert.deepEqual(seen, [3, 4]);
+  assert.equal((await a.fetch(post('/v1/ops/bump', { name: 'a', revision: 5 }, { 'if-match': '"5"' }))).status, 200);
+  const clash = await a.fetch(post('/v1/ops/bump', { name: 'a', revision: 2 }, { 'if-match': '"5"' }));
+  assert.equal(clash.status, 412);
+  const bad = await a.fetch(post('/v1/ops/bump', { name: 'a' }, { 'if-match': '"abc"' }));
+  assert.equal(bad.status, 400);
+  assert.deepEqual(seen, [3, 4, 5]);
+});
+
 test('byte limits: a body of multi-byte characters is measured in bytes (HTTP and MCP)', async () => {
   const bus = loopBus();
   const { a } = api({ bus });
@@ -463,6 +555,62 @@ test('MCP 2026-07-28: a tool call without Mcp-Name is refused before it runs', a
 test('a signed-in person gets the default scopes; a service token every scope', () => {
   assert.ok(PERSON_SCOPES.includes('learn:*'));
   assert.ok(!PERSON_SCOPES.includes('*'));
+});
+
+test('S1-06: every server operation meant for a person is callable with the default scopes of a signed-in person', () => {
+  const holds = (need: string): boolean =>
+    PERSON_SCOPES.includes(need) || PERSON_SCOPES.includes(`${need.split(':')[0] ?? ''}:*`) || PERSON_SCOPES.includes('*');
+  const people = new Set(['learner', 'teacher', 'admin', 'guardian']);
+  // scopes no person's token carries on purpose: the platform operators' (docs/adr/055)
+  const OPERATOR_ONLY = new Set(['pedagogy:import']);
+  const blocked = defaultRegistry()
+    .list()
+    .filter(d => d.runs === 'server' && d.audiences.some(a => people.has(a)))
+    .filter(d => !d.authorization.scopes.required.some(sc => OPERATOR_ONLY.has(sc)))
+    .filter(d => {
+      const need = d.authorization.scopes;
+      const missing = need.required.filter(sc => !holds(sc));
+      return need.match === 'all' ? missing.length > 0 : missing.length === need.required.length;
+    })
+    .map(d => `${d.name} [${d.authorization.scopes.required.join(', ')}]`);
+  assert.deepEqual(blocked, []);
+});
+
+test('S1-07: a token issued to an agent’s client is an agent’s over HTTP too; S1-24: a draining server is not ready', async () => {
+  const tracer = memoryTracer(() => NOW);
+  const a = createApi({ NOEMA_AGENT_CLIENTS: 'claude-mcp, other' }, { verifier, tracer, now: () => NOW });
+  await a.fetch(get('/v1/ops/search', { q: 'x' }, { authorization: 'Bearer mcpclient' }));
+  await a.fetch(get('/v1/ops/search', { q: 'x' }));
+  await tracer.flush();
+  const kinds = tracer.batches.flatMap(b => b.spans).map(s => s.attributes['noema.principal.kind']);
+  assert.deepEqual(kinds, ['agent', 'learner']);
+  assert.equal((await a.fetch(new Request(`${BASE}/readyz`))).status, 200);
+  a.drain();
+  assert.equal((await a.fetch(new Request(`${BASE}/readyz`))).status, 503);
+});
+
+test('S1-21: an invitation code never goes into a URL: the preview is a POST with a body, never cached', async () => {
+  const a = createApi({}, { verifier, now: () => NOW });
+  const byGet = await a.fetch(get('/v1/enrol/get-invitation', { code: 'K7MX3QPA' }));
+  assert.equal(byGet.status, 405);
+  const r = await a.fetch(post('/v1/enrol/get-invitation', { code: 'K7MX3QPA' }));
+  // no such code here: the answer comes from the operation, not from the router
+  assert.notEqual(r.status, 405);
+  assert.equal(r.headers.get('etag'), null);
+});
+
+test('S1-28: MCP keeps the caller’s correlation id, checks the idempotency key as HTTP does, and rates tools/list', async () => {
+  const a = createApi({ NOEMA_RATE_LIMIT: '2' }, { verifier, now: () => NOW });
+  const listed = await a.fetch(rpc('tools/list', {}, { 'x-correlation-id': 'corr-mcp-1' }));
+  assert.equal(listed.headers.get('x-correlation-id'), 'corr-mcp-1');
+  const badKey = await body(
+    await a.fetch(rpc('tools/call', { name: 'noema_ops_search', arguments: { q: 'x' }, _meta: { 'noema/idempotencyKey': 'a b' } })),
+  );
+  assert.match(JSON.stringify(badKey['error']), /idempotency key/);
+  await a.fetch(rpc('tools/list', {}));
+  const third = await a.fetch(rpc('tools/list', {}));
+  assert.equal(third.status, 429);
+  assert.ok(third.headers.get('retry-after'));
 });
 
 test('the OTLP headers setting (Grafana Cloud: Authorization=Basic …)', () => {

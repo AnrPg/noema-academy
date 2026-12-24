@@ -10,8 +10,6 @@ The engine knows nothing about the content; each subject is a **pack** generated
 * **Anywhere:** the website built from this repo (see `cloud/README.md`), with a cloud account that syncs your progress.
   You can install it as an app (the browser's "Install" or "Add to Home Screen"); after the first visit it also opens offline,
   and it tells you when a new version is ready.
-* **One file, offline:** `npm ci` once, then `python3 tools/build.py bundle` → `dist/noema-lite.html`. Everything is inside it
-  (all subjects too), so you can copy it anywhere, for example to a phone, and open it with a double-click.
 
 ## Repository map
 ```
@@ -36,6 +34,7 @@ accounts/<profile>/
   packs/<id>/              PRIVATE subjects of this profile (never published to the website)
 tools/                     build, validate + noema_core (the content checks through build/noema-tools.cjs), pipeline (+ pipelines/), new_subject, source_text, db_sync, db_restore, svgkit (diagrams and animations), media_scout (videos for every lesson), CONTENT_SPEC.md, schemas/
 docs/                      LANGUAGES.md (foreign languages, polyglot — design + plan), VISUAL.md (picture exercises — canonical schema), INTERACTIVE.md (interactive activities: mini-apps and declarative simulations in the theory and graded sim exercises; INTERACTIVE_AUTHORING.md is the playbook, INTERACTIVE_LIBRARY.md the engine library (general engines for every field, library/<name>.md one chapter each, requests for new engines on #/engines), INTERACTIVE_SIMEXPR.md the expression language, INTERACTIVE_CIRCUIT.md circuits and fault benches, INTERACTIVE_PYTHON.md Python activities and their deployment, adr/001 the decisions), CLAUDE_CONNECTOR.md, TUTORING.md, CONVERSATIONS.md, VAULT.md (the shared file vault), SEARCH.md (search, stable addresses, collections), REPORTS.md (problem reports: the button, the locator, the admins' page), BRIDGE.md (文A language help: a pack's words in the learner's own language), FROM_SOURCES.md (from a pile of material to a Roadmap or one subject), LESSON_UPDATES.md (a chat with the tutor used to improve a lesson), GLOSSARY.md (the glossary, acronym appendix, term drills and ontology map of every pack: rule Q11), PIPELINES.md (every content flow, step by step, and the quality rules), ANSWER_LEAKS.md (no question gives its answer away: the leak checks, the no-knowledge bots, the LLM review), TUTOR_MODE.md (tutor mode: the questionnaire, the exercise gate, the session memory, charging, the tuning rounds), RAG.md (the index of study sources: big books indexed once on the server, hybrid search, reading jobs and the coverage ledger, the 20-page gate, the shared library, adr/007–009), TECH_DEBT.md
+                           TOOL_TASKS.md (tool tasks, tool-task@1: the learner works in the real software — AWS on LocalStack or their own account — and exact assertions check it; adr/057)
 cloud/                     supabase.sql (schema + row-level security), the setup guide
 src/connector/             the Claude connector (MCP server, TypeScript: one module per tool; bundled by tools/connector_bundle.mjs — docs/CLAUDE_CONNECTOR.md)
 skill/noema-pack-builder/  the Claude skill users add to their own Claude (zip built into the website)
@@ -50,7 +49,7 @@ npm run dev                             # build, serve on http://localhost:8080 
 npm run check                           # typecheck + lint + format check + unit tests of src/
 npm run build                           # only the TypeScript bundles (build/), each within its size budget
 python3 tools/build.py                  # the bundles, then validate + rebuild engine, packs, registry
-python3 tools/build.py site bundle      # + website folder (dist/site) + single-file app (dist/noema-lite.html)
+python3 tools/build.py site             # + website folder (dist/site)
 python3 tools/fetch_pyodide.py --site dist/site   # after `site`: the pinned Python runtime for py-module@1 activities (Netlify does this; a failed fetch never breaks the deploy) — docs/INTERACTIVE_PYTHON.md
 python3 tools/db_sync.py                # refresh the SQLite backup database (versioned copy of every file + all content + profile backups)
 python3 tools/db_restore.py list        # what the database holds; restore files/subjects/packs/backups into a NEW folder
@@ -108,7 +107,7 @@ backup format `noema-lite-backup`, conversation schema `noema.conversation/v1`.
 Data written by the app before it was renamed is copied over automatically on first start (see `LEGACY` in the UI root (src/composition/ui-root.ts) and the areas (engine/app/*.js)).
 
 ## Γρήγορος οδηγός (Ελληνικά)
-* Άνοιγμα: μία φορά `npm ci`, μετά `npm run dev` και άνοιξε το <http://localhost:8080> (ή ένα αρχείο για offline: `python3 tools/build.py bundle` → `dist/noema-lite.html`, διπλό κλικ). Διαλέγεις προφίλ και μάθημα από τα chips.
+* Άνοιγμα: μία φορά `npm ci`, μετά `npm run dev` και άνοιξε το <http://localhost:8080>. Διαλέγεις προφίλ και μάθημα από τα chips.
 * Νέο μάθημα: **✨ Create with Claude** — (A) μέσα στην εφαρμογή με δικό σου Claude API key, ή (B) στην εφαρμογή/ιστοσελίδα του Claude με τον connector `https://noema-lite.netlify.app/mcp` (ίδια διεύθυνση για όλους, σε Windows, Mac, Linux, κινητά).
 * Curricula: 🧭 → γράφεις τον στόχο → χάρτης βημάτων (προαπαιτούμενα → στόχος → εφαρμογές)· κάθε βήμα γίνεται μάθημα όταν φτάσεις εκεί.
 * Κοινή χρήση: 🔗 πάνω σε δικό σου μάθημα → δημόσιο (🌍 Explore) ή σε ένα άτομο (🔔 ειδοποίηση, Accept / Reject).
