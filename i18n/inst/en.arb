@@ -275,5 +275,41 @@
   "inst.state.notFoundTitle": "Page not found",
   "@inst.state.notFoundTitle": {
     "description": "Institutions area: the heading of the page shown for an address that is no screen."
+  },
+  "inst.nav.more": "More",
+  "@inst.nav.more": {
+    "description": "Institutions area: the last slot of the bottom bar on a phone, opening the sections that do not fit. One short word."
+  },
+  "inst.tenant.switch": "Switch institution",
+  "@inst.tenant.switch": {
+    "description": "Institutions area: the label of the ⋮ button beside the institution’s name that lists the person’s institutions to switch to."
+  },
+  "inst.tip": "More information",
+  "@inst.tip": {
+    "description": "Institutions area: the screen-reader label of an ⓘ button that shows more details."
+  },
+  "inst.home.sections": "All sections",
+  "@inst.home.sections": {
+    "description": "Institutions overview: the folded list of every section the person sees."
+  },
+  "inst.home.tile.next": "Next lesson",
+  "@inst.home.tile.next": {
+    "description": "Institutions overview: the words under the date and time of the next private lesson on its tile."
+  },
+  "inst.home.tile.toGrade": "{n, plural, one {to grade} other {to grade}}",
+  "@inst.home.tile.toGrade": {
+    "description": "Institutions overview: the words under the number of hand-ins waiting for a grade (the number is shown above)."
+  },
+  "inst.home.tile.due": "{n, plural, one {to do} other {to do}}",
+  "@inst.home.tile.due": {
+    "description": "Institutions overview: the words under the number of pieces of work the learner still has to do."
+  },
+  "inst.home.tile.late": "{n, plural, one {late} other {late}}",
+  "@inst.home.tile.late": {
+    "description": "Institutions overview: the words under the number of pieces of work that are late or were not handed in."
+  },
+  "inst.home.tile.approve": "{n, plural, one {to approve} other {to approve}}",
+  "@inst.home.tile.approve": {
+    "description": "Institutions overview: the words under the number of assistant actions waiting for a person’s approval (oversight)."
   }
 }

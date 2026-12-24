@@ -125,5 +125,10 @@
   "inst.notify.hooks.failing": "{n, plural, one {# webhook a été arrêté : rien n’est passé pendant 5 jours.} many {# webhooks ont été arrêtés : rien n’est passé pendant 5 jours.} other {# webhooks ont été arrêtés : rien n’est passé pendant 5 jours.}}",
   "inst.notify.hooks.failingTip": "Quand chaque envoi échoue pendant 5 jours, le webhook s’arrête. Répare l’adresse, puis crée un nouveau secret : cela lance un nouveau webhook identique.",
   "inst.notify.inbox.switchTo": "De {name} — l’ouvrir",
-  "inst.notify.push.renewFailed": "La nouvelle adresse de notification de cet appareil n’a pas encore pu être enregistrée ; nouvel essai la prochaine fois."
+  "inst.notify.push.renewFailed": "La nouvelle adresse de notification de cet appareil n’a pas encore pu être enregistrée ; nouvel essai la prochaine fois.",
+  "inst.notify.tile": "{n, plural, one {non lue} many {non lues} other {non lues}}",
+  "inst.notify.inbox.actions": "Actions sur les notifications",
+  "inst.notify.inbox.today": "Aujourd’hui",
+  "inst.notify.inbox.yesterday": "Hier",
+  "inst.notify.inbox.showAll": "Tout afficher"
 }

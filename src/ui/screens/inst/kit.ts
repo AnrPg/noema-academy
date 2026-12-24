@@ -13,6 +13,8 @@
  *   InstCommand           a screen's commands: one idempotency key per action and input, a busy guard, the error's words
  *   INST_CSS              the area's common classes: .ia-page, .ia-head, .ia-row, .ia-list, .ia-item, .ia-card, .ia-pill,
  *                         .ia-muted, .ia-state, .ia-actions, .ia-btn (pale, tokens only, wrapping, nothing wider than 320 px)
+ *   instTip(t, text)      an ⓘ button that shows a detail below it (aria-expanded), for the details of a succinct line
+ *   instMenu(label, items)   a ⋮ button with a short menu of actions or links (Escape and leaving it close it)
  */
 import { css, html, nothing, type CSSResult, type ReactiveController, type TemplateResult } from 'lit';
 import type { NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
@@ -461,6 +463,108 @@ export const INST_CSS = css`
       animation: none;
     }
   }
+  .ia-tipw {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    vertical-align: middle;
+    min-width: 0;
+  }
+  .ia-tip {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--ia-ink2);
+    cursor: pointer;
+  }
+  .ia-tip svg.i,
+  .ia-menu-w svg.i {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--sw, 1.8);
+    stroke-linecap: var(--cap, round);
+    stroke-linejoin: round;
+  }
+  .ia-tip:focus-visible,
+  .ia-menu-w button:focus-visible,
+  .ia-menu-w a:focus-visible {
+    outline: 2px solid var(--ia-acc);
+    outline-offset: 2px;
+  }
+  .ia-tipbox {
+    flex-basis: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--ia-line);
+    border-radius: 8px;
+    background: var(--bg, #f6f4ef);
+    color: var(--ia-ink2);
+    font-size: 0.85rem;
+    font-weight: 400;
+  }
+  .ia-menu-w {
+    position: relative;
+    display: inline-block;
+  }
+  .ia-menu-w > .ia-btn {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+  .ia-menu-w > .ia-btn svg.i {
+    width: 18px;
+    height: 18px;
+  }
+  .ia-menu-list {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + 4px);
+    z-index: 20;
+    display: grid;
+    min-width: 180px;
+    max-width: min(280px, calc(100vw - 24px));
+    margin: 0;
+    padding: 4px;
+    border: 1px solid var(--ia-line);
+    border-radius: 10px;
+    background: var(--ia-paper);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
+    list-style: none;
+  }
+  .ia-menu-list[hidden] {
+    display: none;
+  }
+  .ia-menu-list button,
+  .ia-menu-list a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ia-ink);
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .ia-menu-list button:hover,
+  .ia-menu-list a:hover {
+    background: var(--bg, #f6f4ef);
+  }
+  .ia-menu-list button:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
 `;
 
 /** a member of the tenant for a picker: their id (the value) and name (iam.list_members) */
@@ -528,3 +632,115 @@ export const peopleSelect = (
     ${
       (people as Partial<Members>).truncated ? html`<span class="ia-muted">${t('inst.people.more', { n: people.length })}</span>` : nothing
     }`;
+
+/**
+ * An ⓘ button that shows a detail below the words it follows (the owner's rule: succinct text, details in ⓘ): a press
+ * shows or hides it (aria-expanded), Escape hides it. `t`: the screen's translator (its label, inst.tip).
+ */
+export const instTip = (t: (k: string) => string, text: string | TemplateResult): TemplateResult => {
+  const flip = (b: HTMLElement, open?: boolean): void => {
+    const box = b.nextElementSibling as HTMLElement | null;
+    if (!box) return;
+    const show = open ?? !!box.hidden;
+    box.hidden = !show;
+    b.setAttribute('aria-expanded', show ? 'true' : 'false');
+  };
+  return html`<span class="ia-tipw"
+    ><button
+      type="button"
+      class="ia-tip"
+      aria-expanded="false"
+      aria-label=${t('inst.tip')}
+      @click=${(e: Event) => {
+        flip(e.currentTarget as HTMLElement);
+      }}
+      @keydown=${(e: KeyboardEvent) => {
+        if (e.key === 'Escape') flip(e.currentTarget as HTMLElement, false);
+      }}
+    >
+      ${icon('info')}</button
+    ><span class="ia-tipbox" role="note" hidden>${text}</span></span
+  >`;
+};
+
+/** an entry of instMenu: an action (run) or a link (href); `cls` names it for tests */
+export interface InstMenuItem {
+  readonly label: string;
+  readonly icon: Parameters<typeof icon>[0];
+  readonly run?: () => void;
+  readonly href?: string;
+  readonly cls?: string;
+  readonly disabled?: boolean;
+  /** the entry now chosen (aria-current) */
+  readonly current?: boolean;
+}
+
+/**
+ * A ⋮ button with a short menu (the actions a screen keeps out of sight): a press opens it and focuses its first entry,
+ * Escape closes it and gives the focus back to the button, and so does choosing an entry or leaving it with Tab.
+ */
+export const instMenu = (label: string, items: readonly InstMenuItem[], cls = ''): TemplateResult => {
+  const parts = (from: Element): { w: HTMLElement; b: HTMLElement; list: HTMLElement } | null => {
+    const w = from.closest<HTMLElement>('.ia-menu-w');
+    const b = w?.querySelector<HTMLElement>(':scope > button');
+    const list = w?.querySelector<HTMLElement>(':scope > .ia-menu-list');
+    return w && b && list ? { w, b, list } : null;
+  };
+  const set = (from: Element, open: boolean, focus = false): void => {
+    const p = parts(from);
+    if (!p) return;
+    p.list.hidden = !open;
+    p.b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && focus) p.list.querySelector<HTMLElement>('button, a')?.focus();
+    if (!open && focus) p.b.focus();
+  };
+  return html`<span
+    class="ia-menu-w ${cls}"
+    @keydown=${(e: KeyboardEvent) => {
+      const list = parts(e.currentTarget as Element)?.list;
+      if (e.key !== 'Escape' || !list || list.hidden) return;
+      e.preventDefault();
+      e.stopPropagation();
+      set(e.currentTarget as Element, false, true);
+    }}
+    @focusout=${(e: FocusEvent) => {
+      const w = e.currentTarget as HTMLElement;
+      if (!(e.relatedTarget instanceof Node) || !w.contains(e.relatedTarget)) set(w, false);
+    }}
+    ><button
+      type="button"
+      class="ia-btn"
+      aria-label=${label}
+      aria-expanded="false"
+      @click=${(e: Event) => {
+        const p = parts(e.currentTarget as Element);
+        if (p) set(p.w, !!p.list.hidden, true);
+      }}
+    >
+      ${icon('more')}
+    </button>
+    <ul class="ia-menu-list" hidden>
+      ${items.map(
+        it =>
+          html`<li>
+            ${
+              it.href
+                ? html`<a class=${it.cls ?? ''} href=${it.href}>${icon(it.icon)}<span>${it.label}</span></a>`
+                : html`<button
+                    type="button"
+                    class=${it.cls ?? ''}
+                    aria-current=${it.current ? 'true' : nothing}
+                    ?disabled=${!!it.disabled}
+                    @click=${(e: Event) => {
+                      set(e.currentTarget as Element, false, true);
+                      it.run?.();
+                    }}
+                  >
+                    ${icon(it.icon)}<span>${it.label}</span>
+                  </button>`
+            }
+          </li>`,
+      )}
+    </ul></span
+  >`;
+};

@@ -156,3 +156,25 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
   packs in words; a grade's outcomes already used in the class are ticked, not typed again; a shared Roadmap is attached
   by pasting its share link (the code in it is taken).
 - A learner excused from an assignment reads "Excused" on the hand-ins and the board, and is not counted as missing.
+
+### The owner's chosen layouts (phase 2 screens, 2026-12-24)
+
+- The frame (choice C, "Four tabs at the bottom"): the title row names the tenant, leads to the overview and holds the
+  switcher, a ⋮ menu of the person's tenants with the one chosen marked. On a phone (under 760 px, where the app has its
+  own tab bar) the sections are a bar of four slots fixed at the foot of the screen, above the app's tab bar and down with
+  it when it hides; with more than four sections the first three in the nav's order keep their slot and the rest go under
+  More, which is marked when the screen open is one of them and shows the sum of their badges. On a desktop (760 px and
+  wider, where the app has its side rail) every section is one tab in a row under the title, and there is no More. An
+  area's own entries stay a row of pills under the title. The page of the area enters with a fade only, so the fixed bar
+  does not move with it.
+- The overview (choice B, "What waits, as tiles"): the tenant's name with its kind and the person's roles, then one tile
+  per thing that waits (the next private lesson, hand-ins to grade, work to do, late work, the nav's badges such as unread
+  notifications, and the assistant's actions to approve for the people who decide them), each opening its list; a tile of
+  nothing is left out, and every section the person sees is folded below ("All sections"). A badge may name the words of
+  its tile (`InstNavBadge.tile`).
+- The notifications inbox (choice B, "Grouped by day, compact"): the notifications in one compact list per day (Today,
+  Yesterday, then the date), a dot for an unread one, the time and what it is about on one line, what became of its
+  e-mail or push in an ⓘ; opening one marks it read, a ✓ marks it read without opening it, and Mark all read, Unread
+  only and Settings are under the ⋮.
+- The kit has an ⓘ (`instTip`: a detail shown below its words on a press) and a ⋮ menu (`instMenu`: Escape, a choice or
+  leaving it closes it and gives the focus back to its button) for every area.

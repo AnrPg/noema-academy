@@ -6,7 +6,9 @@
  * (iam.switch_membership) and hands every screen a new context, so their data loads again.
  *
  * The nav is one entry per area (its first entry the person sees, or the area's name when it has several), with the
- * area's own entries as a second row inside it; under 600 px the first row folds into a menu button. A screen's element
+ * area's own entries as a second row under the title. The title names the tenant, leads to the overview and holds the
+ * switcher (a ⋮ menu of the person's tenants). On a phone the sections are a bar of four slots at the foot of the screen
+ * (the first sections in the nav's order, the rest under More); on a desktop they are one row of tabs. A screen's element
  * is made anew for each address and tenant (nothing of the last address's state survives), and comes with its area's
  * lazy piece (build/inst-<area>.js) the first time a screen of that area opens. After a move between screens the page's
  * title names the screen and the focus moves to its heading.
@@ -18,7 +20,7 @@ import { css, html, nothing, type PropertyValues, type TemplateResult } from 'li
 import type { NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
 import { ROLES, type Role } from '../../../contracts/tenancy.ts';
 import { icon, type IconName } from '../../kit/icons.ts';
-import { adoptInstCss, errorText, instEmpty, instError, instLoading, instPeople, INST_CSS, InstScreen } from './kit.ts';
+import { adoptInstCss, errorText, instEmpty, instError, instLoading, instMenu, instPeople, INST_CSS, InstScreen } from './kit.ts';
 import {
   INST_BADGES_EVENT,
   NO_TENANT,
@@ -101,35 +103,40 @@ export function navOf(reg: InstRegistry, entries: readonly InstScreenDef[], here
 const AREA_CSS = css`
   .ia-area {
     display: grid;
-    gap: 16px;
+    gap: 14px;
     min-width: 0;
+  }
+  .ns-view:has(> .ia-area),
+  .ns-view:has(noema-inst-area) {
+    /* a fade only: a moving page would carry the fixed bottom bar with it (a transform makes a containing block) */
+    animation-name: ia-in;
+  }
+  @keyframes ia-in {
+    from {
+      opacity: 0;
+    }
   }
   .ia-area .ia-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 14px;
+    justify-content: space-between;
+    gap: 4px 10px;
     min-width: 0;
-    padding-block-end: 10px;
-    border-block-end: 1px solid var(--line, #ebe7dd);
   }
-  .ia-area .ia-tenant {
+  .ia-area .ia-title {
     display: inline-flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
-    max-width: 100%;
-  }
-  .ia-area .ia-tenant select {
     min-height: 44px;
-    max-width: 100%;
-    padding: 4px 8px;
-    border: 1px solid var(--line, #ebe7dd);
+    padding: 2px 4px;
     border-radius: 10px;
-    background: var(--paper, #ffffff);
     color: var(--ink, #1f2330);
-    font: inherit;
+    text-decoration: none;
+  }
+  .ia-area .ia-title[aria-current='page'] {
+    color: var(--acc-text, #4b2fc4);
   }
   .ia-area nav ul {
     display: flex;
@@ -139,37 +146,47 @@ const AREA_CSS = css`
     padding: 0;
     list-style: none;
   }
-  .ia-area nav a {
+  .ia-area nav a,
+  .ia-area .ia-menu {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     min-height: 44px;
     padding: 4px 12px;
-    border-radius: 999px;
+    border: 0;
+    background: none;
     color: var(--ink2, #5b6172);
+    font: inherit;
     text-decoration: none;
+    cursor: pointer;
   }
   .ia-area nav.ia-sub a {
     min-height: 32px;
     padding: 2px 10px;
+    border-radius: 999px;
     font-size: 0.9rem;
   }
-  .ia-area nav a[aria-current='page'],
-  .ia-area nav a.ia-here {
+  .ia-area nav.ia-sub a[aria-current='page'] {
     background: var(--acc-soft, #efebff);
+    color: var(--acc-text, #4b2fc4);
+  }
+  .ia-area nav.ia-top a[aria-current='page'],
+  .ia-area nav.ia-top a.ia-here,
+  .ia-area .ia-menu.ia-here {
     color: var(--acc-text, #4b2fc4);
   }
   .ia-area nav a:focus-visible,
   .ia-area .ia-menu:focus-visible,
+  .ia-area .ia-title:focus-visible,
   .ia-area .ia-skip:focus-visible {
     outline: 2px solid var(--acc-text, #4b2fc4);
     outline-offset: 2px;
   }
-  .ia-area nav .ia-badge {
+  .ia-area .ia-badge {
     min-width: 1.5em;
-    padding: 0 7px;
+    padding: 0 6px;
     text-align: center;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
   }
   .ia-area .ia-vh,
   .ia-area .ia-skip:not(:focus) {
@@ -180,13 +197,10 @@ const AREA_CSS = css`
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  .ia-area .ia-menu {
-    display: none;
-  }
   .ia-area nav svg.i,
-  .ia-area .ia-menu svg.i {
-    width: 18px;
-    height: 18px;
+  .ia-area .ia-title svg.i {
+    width: 20px;
+    height: 20px;
     fill: none;
     stroke: currentColor;
     stroke-width: var(--sw, 1.8);
@@ -202,22 +216,107 @@ const AREA_CSS = css`
   .ia-area .ia-flash:empty {
     display: none;
   }
-  @media (max-width: 599px) {
-    .ia-area .ia-menu {
-      display: inline-flex;
-    }
+  /* a desktop (the app's side rail): every section as a tab in one row under the title, More is not needed */
+  @media (min-width: 760px) {
     .ia-area nav.ia-top {
-      flex-basis: 100%;
-    }
-    .ia-area nav.ia-top:not(.ia-open) ul {
-      display: none;
+      display: flex;
+      flex-wrap: wrap;
+      border-block-end: 1px solid var(--line, #ebe7dd);
     }
     .ia-area nav.ia-top ul {
+      gap: 2px;
+    }
+    .ia-area nav.ia-top a {
+      margin-block-end: -1px;
+      border-block-end: 2px solid transparent;
+      border-radius: 0;
+    }
+    .ia-area nav.ia-top a[aria-current='page'],
+    .ia-area nav.ia-top a.ia-here {
+      border-block-end-color: currentColor;
+    }
+    .ia-area .ia-more-li {
+      display: none;
+    }
+  }
+  /* a phone: the four slots at the foot of the screen, above the app's own tab bar (and down with it when it hides) */
+  @media (max-width: 759px) {
+    .ia-area nav.ia-top {
+      position: fixed;
+      inset-inline: 0;
+      bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+      z-index: 29;
+      border-block-start: 1px solid var(--line, #ebe7dd);
+      background: var(--paper, #ffffff);
+      transition: bottom 0.25s ease;
+    }
+    body.ns-barshid .ia-area nav.ia-top {
+      bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .ia-area nav.ia-top ul.ia-tabs {
+      display: grid;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+      gap: 0;
+    }
+    .ia-area .ia-tabs a,
+    .ia-area .ia-menu {
+      position: relative;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 2px;
+      width: 100%;
+      min-height: 54px;
+      padding: 4px 2px;
+      font-size: 0.72rem;
+      line-height: 1.15;
+      text-align: center;
+    }
+    .ia-area .ia-tabs .ia-badge {
+      position: absolute;
+      top: 3px;
+      inset-inline-start: calc(50% + 6px);
+    }
+    .ia-area nav.ia-top ul.ia-more {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      inset-inline-end: 8px;
       flex-direction: column;
+      gap: 0;
+      min-width: 200px;
+      max-width: calc(100vw - 16px);
+      max-height: 60vh;
+      overflow-y: auto;
+      padding: 4px;
+      border: 1px solid var(--line, #ebe7dd);
+      border-radius: 12px;
+      background: var(--paper, #ffffff);
+      box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
+    }
+    .ia-area nav.ia-top:not(.ia-open) ul.ia-more {
+      display: none;
+    }
+    .ia-area .ia-more a {
+      display: flex;
+      border-radius: 8px;
+    }
+    body:has(.ia-area nav.ia-top) .ns-fab {
+      bottom: calc(66px + 66px + env(safe-area-inset-bottom, 0px));
+    }
+    body.ns-barshid:has(.ia-area nav.ia-top) .ns-fab {
+      bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ia-area nav.ia-top {
+      transition: none;
     }
   }
 `;
 
+/** the slots of the bottom bar: with more sections, the last slot is More (docs/adr/054 §Frame) */
+const TAB_SLOTS = 4;
 /** how long the area's message stays (ms) */
 const FLASH_MS = 6000;
 /** how long a move waits for the new screen's heading before leaving the focus be (ms) */
@@ -750,24 +849,6 @@ export class NoemaInstArea extends InstScreen {
     }
     const ctx = this.#context(d, ops, person, tenant, L.tenants);
     const entries = this.#visible(ctx, reg.nav(tenant.roles, tenant.kind), here?.id);
-    const switcher =
-      L.tenants.length > 1
-        ? html`<label class="ia-tenant"
-            ><span class="ia-muted">${this.t('inst.tenant.label')}</span
-            ><select
-              class="ia-tenant-pick"
-              .value=${tenant.id}
-              @change=${(e: Event) => {
-                const sel = e.target as HTMLSelectElement;
-                void this.switchTo(sel.value).then(() => {
-                  sel.value = this.#tenant ?? sel.value;
-                });
-              }}
-            >
-              ${L.tenants.map(t => html`<option value=${t.id} ?selected=${t.id === tenant.id}>${t.name}</option>`)}
-            </select></label
-          >`
-        : html`<span class="ia-tenant"><b>${tenant.name}</b></span>`;
     const badgeKey = tenant.id + '|' + person;
     if (badgeKey !== this.#badgeKey && entries.some(e => e.nav?.badge)) {
       this.#badgeKey = badgeKey;
@@ -797,37 +878,88 @@ export class NoemaInstArea extends InstScreen {
       const own = tenant.kind ? `inst.area.${g.area}.${tenant.kind}` : '';
       return this.t(own && this.i18n.has(own) ? own : 'inst.area.' + g.area);
     };
-    const top = html`<nav class=${this.#menuOpen ? 'ia-top ia-open' : 'ia-top'} aria-label=${this.t('inst.nav.label')} id="ia-top">
-      <ul>
-        ${groups.map(g => {
-          const first = g.items[0];
-          if (!first) return nothing;
-          const cur = g === group;
-          return html`<li>
-            <a
-              href=${reg.href(first.id)}
-              class=${cur && at !== first ? 'ia-here' : ''}
-              aria-current=${cur && at === first ? 'page' : nothing}
-              data-screen=${first.id}
-              data-area=${g.area}
-              ><span aria-hidden="true">${icon(AREA_ICON[g.area])}</span><span>${label(g)}</span>${badge(g.items)}</a
-            >
-          </li>`;
-        })}
-      </ul>
-    </nav>`;
-    const menu = html`<button
-      type="button"
-      class="ia-btn ia-menu"
-      aria-expanded=${this.#menuOpen ? 'true' : 'false'}
-      aria-controls="ia-top"
-      @click=${() => {
-        this.#menuOpen = !this.#menuOpen;
-        this.requestUpdate();
-      }}
+    // the bottom bar (docs/adr/054 §Frame): the first sections in the nav's order fill its slots, the rest go under More
+    const sections = groups.filter(g => g.area !== 'home');
+    const slots = sections.length > TAB_SLOTS ? TAB_SLOTS - 1 : sections.length;
+    const tabs = sections.slice(0, slots),
+      extras = sections.slice(slots);
+    const link = (g: NavGroup, cls: string): TemplateResult | typeof nothing => {
+      const first = g.items[0];
+      if (!first) return nothing;
+      const cur = g === group;
+      return html`<li class=${cls}>
+        <a
+          href=${reg.href(first.id)}
+          class=${cur && at !== first ? 'ia-here' : ''}
+          aria-current=${cur && at === first ? 'page' : nothing}
+          data-screen=${first.id}
+          data-area=${g.area}
+          ><span class="ia-tab-ico" aria-hidden="true">${icon(AREA_ICON[g.area])}</span
+          ><span class="ia-tab-name">${label(g)}</span>${badge(g.items)}</a
+        >
+      </li>`;
+    };
+    const inMore = !!group && extras.includes(group);
+    const top = html`<nav
+      class=${this.#menuOpen ? 'ia-top ia-open' : 'ia-top'}
+      aria-label=${this.t('inst.nav.label')}
+      id="ia-top"
+      @keydown=${this.#onBarKey}
+      @focusout=${this.#onBarLeave}
     >
-      ${icon('list')}<span>${group ? label(group) : this.t('inst.nav.menu')}</span>
-    </button>`;
+      <ul class="ia-tabs">
+        ${tabs.map(g => link(g, 'ia-tab'))}
+        ${
+          extras.length
+            ? html`<li class="ia-tab ia-more-li">
+                <button
+                  type="button"
+                  class=${inMore ? 'ia-menu ia-here' : 'ia-menu'}
+                  aria-expanded=${this.#menuOpen ? 'true' : 'false'}
+                  aria-controls="ia-more"
+                  @click=${() => {
+                    this.#menuOpen = !this.#menuOpen;
+                    this.requestUpdate();
+                  }}
+                >
+                  <span class="ia-tab-ico" aria-hidden="true">${icon('more')}</span
+                  ><span class="ia-tab-name">${this.t('inst.nav.more')}</span>${badge(extras.flatMap(g => g.items))}
+                </button>
+              </li>`
+            : nothing
+        }
+      </ul>
+      ${
+        extras.length
+          ? html`<ul class="ia-more" id="ia-more">
+              ${extras.map(g => link(g, 'ia-extra'))}
+            </ul>`
+          : nothing
+      }
+    </nav>`;
+    const atHome = here?.area === 'home';
+    const switcher =
+      L.tenants.length > 1
+        ? instMenu(
+            this.t('inst.tenant.switch'),
+            L.tenants.map(t => ({
+              label: t.name,
+              icon: t.id === tenant.id ? 'check' : t.kind === 'tutor' ? 'user' : 'school',
+              current: t.id === tenant.id,
+              cls: 'ia-tenant-opt',
+              run: () => {
+                void this.switchTo(t.id);
+              },
+            })),
+            'ia-tenant-pick',
+          )
+        : nothing;
+    const title = html`<div class="ia-bar">
+      <a class="ia-title" href=${reg.href('home.overview')} aria-current=${atHome ? 'page' : nothing}
+        ><span class="ia-tab-ico" aria-hidden="true">${icon(tenant.kind === 'tutor' ? 'user' : 'school')}</span
+        ><b class="ia-tenant">${tenant.name}</b><span class="ia-vh">${this.t('inst.nav.home')}</span></a
+      >${switcher}
+    </div>`;
     const sub =
       group && group.items.length > 1
         ? html`<nav class="ia-sub" aria-label=${label(group)}>
@@ -873,9 +1005,7 @@ export class NoemaInstArea extends InstScreen {
       ${this.t('inst.nav.skip')}
     </button>`;
     return page(
-      html`${skip}
-        <div class="ia-bar" @keydown=${this.#onBarKey} @focusout=${this.#onBarLeave}>${switcher}${menu}${top}</div>
-        ${sub}${flash}${lost}
+      html`${skip} ${title}${top} ${sub}${flash}${lost}
         <div class="ia-outlet">${body}</div>`,
     );
   }
