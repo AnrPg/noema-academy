@@ -49,7 +49,7 @@ interface PageWindow {
 }
 const W = (): PageWindow => globalThis as unknown as PageWindow;
 /** what the runners need of the app: the engine's files (sql.js), the deployment's settings (py), the console, and the activity
-    protocol's envelope that the Python runner speaks with its frame (engine/src/32_activities.js ACTP.out) */
+    protocol's envelope that the Python runner speaks with its frame (src/features/activities/domain/protocol.ts) */
 const host = {
   asset: (p: string) => (W().NOEMA_ENGINE_BASE ?? 'engine/') + p.replace(/^\/+/, ''),
   warn: (...w: readonly unknown[]) => {

@@ -92,7 +92,7 @@ const node = (p, cid, nid) => p.evaluate(({ cid, nid }) => NoemaCurriculum.get(N
   ok(await p.locator('.pick-nocur button:has-text("New Roadmap")').isVisible(), 'no map yet: ➕ New curriculum right there');
   ok(await p.locator('.pick-shelf .noema-mapbtn').count() === 2, 'every Shelf subject has 🧭 Put on a map…');
   await p.screenshot({ path: SHOTS + '/sh1_picker.png' });
-  await p.evaluate(k => NoemaClaude.Key.set(Noema.account.id, k, true), KEY);
+  await p.evaluate(k => NoemaCore.ai.claude.Key.set(Noema.account.id, k, true), KEY);
   const cid = await makeMap(p);
   await p.goto(BASE + '/'); await wait(1500);
   ok(await p.locator('details.pick-shelf').count() === 1 && await p.locator('details.pick-shelf[open]').count() === 0, 'with a map: the Shelf is folded away');
@@ -235,7 +235,7 @@ const node = (p, cid, nid) => p.evaluate(({ cid, nid }) => NoemaCurriculum.get(N
   ok(await until(async () => { const n = await node(p, cid, 'kinematics'); return n.pack?.id === 'kin-notes' && !n.replan; }, 15000), 'attached and re-planned');
   ok(!(await p.evaluate(() => Noema.shelf(Noema.account.id).then(l => l.map(s => s.id)))).includes('kin-notes'), 'and it left the Shelf');
   await p.evaluate(() => document.querySelectorAll('.noema-overlay').forEach(o => o.remove()));
-  await p.evaluate(() => window.openAccountMenu ? openAccountMenu('subjects') : null).catch(() => { });
+  await p.evaluate(() => NoemaCore.studyUi.engine()?.openAccountMenu('subjects') ?? null).catch(() => { });
   const ph = await ctx.newPage(); await ph.setViewportSize({ width: 390, height: 844 }); await ph.goto(BASE + '/'); await wait(1500);
   await ph.evaluate(() => Noema.switchTo ? null : null);
   await ph.evaluate(cid => NoemaCurMap.attachDialog(Noema.account.id, { cid, nid: 'energy' }), cid).catch(() => { }); await wait(700);

@@ -177,7 +177,7 @@ export function replayTrack(seed: unknown, reviews: readonly Review[], fsrs: Fsr
   };
 }
 
-/* ---------------- the merge rules of two stored copies (engine/cloud.js mergeLang) ---------------- */
+/* ---------------- the merge rules of two stored copies (src/features/sync/domain/kv-merge.ts mergeLang) ---------------- */
 
 /**
  * An imported SM-2 track as the runtime may read it (P1-R1-09): a number field an older or damaged record holds as text

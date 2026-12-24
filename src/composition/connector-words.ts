@@ -1,7 +1,7 @@
 /* The Roadmaps' English words in the Claude connector (bundled by tools/connector_bundle.mjs: its `legacy:` imports are the
    text of the app's own files). The connector stores some records itself — a Roadmap made by noema_create_roadmap, with
    its first log line — and hands Claude the tasks' labels: with this they read as the app's English words, not as keys
-   (i18n/roadmaps/en.arb, formatted by the app's vendored intl-messageformat, as engine/i18n.js formats them). Only the
+   (i18n/roadmaps/en.arb, formatted by the app's vendored intl-messageformat, as src/features/i18n formats them). Only the
    connector's composition root (src/composition/connector.ts) hands the two texts: its `legacy:` imports. */
 import type { ServiceTexts } from '../features/roadmaps/application/services.ts';
 import { plainErr } from '../features/roadmaps/application/services.ts';

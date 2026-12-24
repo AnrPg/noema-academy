@@ -1,5 +1,5 @@
 /**
- * 🌐 The translation of shared texts on a page (docs/i18n.md §11), in Lit (light DOM: the page's sheet engine/src/37_mt.css
+ * 🌐 The translation of shared texts on a page (docs/i18n.md §11), in Lit (light DOM: the page's sheet src/features/translation/ui/mt.css
  * and the Roadmaps' copy in their shadow root, features/roadmaps/ui/public.ts mtStyles, style the classes):
  *
  *   ui.mark(node, { language, kind, private })   a node whose text is a shared text

@@ -30,6 +30,7 @@ import {
   type Params,
   type UiLocale,
 } from '../domain/locales.ts';
+import { NOTICE_KEYS } from '../../../kernel/errors.ts';
 import type { CatalogRegistry, I18nHost, MessageFormatter } from '../../../ports/i18n.ts';
 
 export interface I18nFmt {
@@ -182,14 +183,16 @@ export function createI18nRuntime(env: I18nHost): I18nRuntime {
   }
   const has = (key: string, tag: string = state.locale): boolean => source(tag, key) !== null;
   /** The words for an error: a backend answer { code, params, message } or an Error with .code/.params → t('err.' + code),
-      else its (English) message — older servers and unknown codes keep working (docs/i18n.md §6). */
+      an internal code the learner may be told about → its catalog key (NOTICE_KEYS of src/kernel/errors.ts), else its
+      (English) message — older servers and unknown codes keep working (docs/i18n.md §6). */
   function err(e: unknown): string {
     if (e == null) return '';
     const o = e as { error?: unknown };
     const x = (o.error && typeof o.error === 'object' ? o.error : e) as { code?: unknown; params?: unknown; message?: unknown };
     const code = typeof x.code === 'string' ? x.code : '';
     const msg = toText(x.message) || (e instanceof Error ? e.message : toText(e));
-    return code && has('err.' + code) ? t('err.' + code, (x.params ?? {}) as Params) : msg;
+    const key = code ? (NOTICE_KEYS[code] ?? 'err.' + code) : '';
+    return key && has(key) ? t(key, (x.params ?? {}) as Params) : msg;
   }
 
   /* ---------- the current locale ---------- */

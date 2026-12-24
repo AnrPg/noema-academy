@@ -61,16 +61,34 @@ export function splitForSave(settings: Readonly<Settings>): { srcOn: unknown; ap
   return { srcOn: srcOn ?? null, apiKey: typeof apiKey === 'string' ? apiKey : '', account };
 }
 
-/** The account's settings to store: the stored ones, with each key of the page that is new there or was changed HERE. */
+/** The keys of the page's copy that are the page's own, never the account's (splitForSave writes them elsewhere). */
+const PAGE_ONLY: ReadonlySet<string> = new Set(['srcOn', 'apiKey', 'mt']);
+
+/** The account's settings to store: the stored ones, with each key of the page that was changed HERE, or that the store
+    never had (a default of the page); a key deleted from the page's copy is deleted. A key the store had once (`known`:
+    every key the page has read in the store) and has no longer was removed elsewhere: unchanged here, it stays removed. */
 export function mergeForSave(
   account: Readonly<Settings>,
   seenKeys: Readonly<Record<string, string | undefined>>,
   stored: Readonly<Settings>,
+  known: ReadonlySet<string> = new Set(),
 ): Settings {
   const out: Settings = { ...stored };
   delete out.apiKey;
-  for (const k of Object.keys(account)) if (!(k in out) || json(account[k]) !== seenKeys[k]) out[k] = account[k];
+  for (const k of Object.keys(account)) if (json(account[k]) !== seenKeys[k] || (!(k in out) && !known.has(k))) out[k] = account[k];
+  for (const k of Object.keys(seenKeys)) if (!(k in account) && !PAGE_ONLY.has(k)) Reflect.deleteProperty(out, k);
   return out;
+}
+
+/** After a read of the store: the page's copy drops each key the store had (`known`) and has no longer (removed
+    elsewhere); a key the page has a default for goes back to it. → the keys known from now on (they only grow). */
+export function followRemovals(settings: Settings, known: ReadonlySet<string>, stored: Readonly<Settings>): Set<string> {
+  for (const k of known)
+    if (!(k in stored) && !PAGE_ONLY.has(k)) {
+      if (k in SETTINGS_DEFAULT) settings[k] = SETTINGS_DEFAULT[k];
+      else Reflect.deleteProperty(settings, k);
+    }
+  return new Set([...known, ...Object.keys(stored)]);
 }
 
 /** Did the page's source filter change from the one the log keeps? */

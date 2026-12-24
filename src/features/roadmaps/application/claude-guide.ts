@@ -1,7 +1,7 @@
 /**
  * ✨ Making a subject with Claude and connecting Claude (docs/CLAUDE_CONNECTOR.md): the guide's use cases over narrow ports
- * of what the page has today — the Claude API's jobs (engine/claude.js), the source files (engine/srcfiles.js), the cloud's
- * sign-in and its OAuth 2.1 consent (engine/cloud.js). The composition root adapts the older globals to them at call time,
+ * of what the page has today — the Claude API's jobs (NoemaClaude), the source files (NoemaSrcFiles), the cloud's
+ * sign-in and its OAuth 2.1 consent (NoemaCloud). The composition root adapts the older globals to them at call time,
  * so phase P4 can swap the adapters without a change here.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
@@ -42,7 +42,7 @@ export interface NewJob {
   readonly brief: string;
   onLog(text: string): void;
 }
-/** The Claude API with the learner's key (engine/claude.js). */
+/** The Claude API with the learner's key (NoemaClaude). */
 export interface ClaudeApi {
   readonly Key: ClaudeKeys;
   models(key: string): Promise<ClaudeModel[]>;
@@ -55,7 +55,7 @@ export interface ClaudeApi {
   saveJob(job: ClaudeJob): Promise<unknown>;
   deleteJob(id: string): Promise<unknown>;
 }
-/** The source files kept beside a subject (engine/srcfiles.js). */
+/** The source files kept beside a subject (NoemaSrcFiles). */
 export interface SourceFiles {
   attachPackaged(
     acc: string,
@@ -166,7 +166,7 @@ export interface OauthDetails {
   readonly redirect_url?: string;
   readonly client?: { readonly client_name?: string } | null;
 }
-/** The cloud's sign-in and the OAuth 2.1 server's authorizations (engine/cloud.js over Supabase Auth). */
+/** The cloud's sign-in and the OAuth 2.1 server's authorizations (NoemaCloud over Supabase Auth). */
 export interface CloudAuth {
   session(): { readonly user?: { readonly email?: string } } | null;
   signIn(email: string, password: string): Promise<unknown>;

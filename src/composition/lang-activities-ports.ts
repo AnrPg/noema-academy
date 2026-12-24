@@ -18,7 +18,9 @@ export interface LangPage {
   readonly NoemaLangUI?: {
     readonly UI?: { id?: string | null; lang?: string; prefs?: Record<string, unknown>; C?: { lang?: Record<string, unknown> } };
   };
-  readonly NoemaI18n?: { readonly locale?: string };
+  NoemaCore?: {
+    i18nRuntime?: { readonly locale?: string };
+  };
 }
 
 /** The Languages tab's port (#/lang) and the chooser's. */
@@ -65,7 +67,7 @@ export function languagesPort(svc: CoursesService, ctx: ScreenContext, win: Wind
     setStudy: codes => {
       svc.setStudy(acc, codes);
     },
-    locale: () => win.NoemaI18n?.locale ?? 'en',
+    locale: () => win.NoemaCore?.i18nRuntime?.locale ?? 'en',
     openCourse: id => {
       go(courseHash(id));
     },

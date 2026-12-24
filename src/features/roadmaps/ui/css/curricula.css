@@ -1,0 +1,287 @@
+/* Roadmaps on the classic screens, From your sources, the step’s sources sheet, the chapter’s sources.
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* 🧭 Curricula (engine/curmap.js) */
+.cm-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--space-2);
+  margin: 6px 0 var(--space-3);
+}
+.cm-mode {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--card);
+  font: inherit;
+  font-weight: 800;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+.cm-mode small {
+  font-weight: 500;
+  color: var(--ink2);
+  font-size: 12.5px;
+}
+.cm-mode.on {
+  border-color: var(--violet);
+  background: var(--violet-bg);
+}
+.cm-mode:not(.on):hover {
+  border-color: var(--violet);
+}
+.cm-lib {
+  width: min(860px, 100%);
+}
+/* 📚 From your sources (curmap.js fromSources) */
+.cm-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+  margin: var(--space-3) 0;
+}
+.cm-card {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cm-card:hover {
+  border-color: var(--violet);
+}
+.cm-cardtop {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.cm-emo {
+  font-size: 22px;
+}
+.cm-bar {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--bg2);
+  overflow: hidden;
+  margin: 6px 0;
+}
+.cm-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--violet), var(--ok));
+  transition: width 0.4s;
+}
+.cm-keys {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0;
+}
+.cm-keyrow {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.cm-stages {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-2) 0;
+  display: grid;
+  gap: 6px;
+}
+.cm-stages li {
+  padding: var(--space-2) var(--space-3);
+  border-radius: 12px;
+  background: var(--bg2);
+}
+.cm-stages li.now {
+  background: var(--violet-bg);
+  font-weight: 700;
+}
+.cm-stages li.done {
+  background: var(--ok-bg);
+}
+.noema-overlay.cm-ov {
+  padding: 0;
+}
+.noema-ovbox.cm-full {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  animation: none;
+}
+.cm-full > .cm-ovtop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.cm-full > noema-roadmap-map {
+  flex: 1;
+  min-height: 0;
+} /* a Roadmap's map on the classic screens (engine/app/roadmaps.js) */
+.cm-edges {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  pointer-events: none;
+}
+.cm-edges path {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+  opacity: 0.9;
+}
+.cm-edges path.ok {
+  stroke: var(--ok);
+}
+.cm-edges path.hl {
+  stroke: var(--violet);
+  stroke-width: 3.2;
+  opacity: 1;
+}
+.cm-edges path.dim {
+  opacity: 0.18;
+}
+.cm-r-intro,
+.cm-r-synthesis {
+  font-size: 14.5px;
+}
+/* the step panel's emoji buttons (✏️ edit, 📚 sources) and the sources sheet */
+.cm-emo {
+  min-width: 36px;
+  justify-content: center;
+  font-size: 16px;
+  padding-inline: var(--space-2);
+}
+.cm-srcbox {
+  max-width: 560px;
+}
+.cm-srchead h3 {
+  margin: 0;
+}
+.cm-srclist {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: 10px;
+}
+.cm-srcrow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  text-align: start;
+  padding: 10px var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.cm-srcrow:hover:not([disabled]) {
+  border-color: var(--c);
+}
+.cm-srcrow[disabled] {
+  opacity: 0.65;
+  cursor: default;
+}
+.cm-srcrow b {
+  display: block;
+  font-weight: 600;
+}
+.cm-srcrow small {
+  display: block;
+  color: var(--ink3);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+.cm-srcic {
+  font-size: 20px;
+  line-height: 1;
+}
+.cm-srceye {
+  opacity: 0.7;
+}
+
+/* chapter header: the sources of the chapter (tap = open the source at that page) */
+.srcrefs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+}
+.srcrefs-l {
+  font-size: 12.5px;
+  color: var(--ink2);
+  font-weight: 600;
+}
+.srcref {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: var(--space-1) 10px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink2);
+  cursor: pointer;
+  text-align: start;
+}
+.srcref span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.srcref .e {
+  flex: none;
+}
+.srcref .eye {
+  flex: none;
+  opacity: 0.7;
+}
+.srcref.can {
+  color: inherit;
+  border-color: color-mix(in srgb, var(--violet) 45%, var(--line));
+}
+.srcref:hover {
+  border-color: var(--violet);
+  color: inherit;
+}
+.srcfile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: var(--space-2) 0;
+  padding: var(--space-2) 10px;
+  border-radius: 12px;
+  background: var(--bg2);
+  font-size: 13.5px;
+}
+.srcfile label.btn input {
+  display: none;
+}
+.srcch.also {
+  opacity: 0.82;
+}

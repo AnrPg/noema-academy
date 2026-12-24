@@ -25,6 +25,7 @@ import { createLessonUpdates, type LessonPorts, type OwnSubject } from '../featu
 import { openReview, openSend, type LessonUiDeps } from '../features/lesson-updates/ui/screens.ts';
 import { call, need, obj, str, type Any } from './community-host.ts';
 import { mdElement } from './tutor-page.ts';
+import { fromCore } from './page-core.ts';
 
 const P = 'noema1:';
 type Win = Window & Readonly<Record<string, unknown>>;
@@ -122,7 +123,7 @@ export function lessonUpdatesPiece(win: Win = globalThis as unknown as Win): Les
   const g = (name: string): Any | null => obj(win[name]);
   const N = (): Any | null => g('Noema');
   const core = (): Any | null => g('NoemaCore');
-  const cloud = (): Any | null => g('NoemaCloud');
+  const cloud = (): Any | null => obj(fromCore('cloud', win));
   const i18n = noemaI18n();
   const acc = (): string | null => str(obj(N()?.['account'])?.['id']) || str(obj(N()?.['kv'])?.['acc']) || null;
   const signedIn = (a: string | null): boolean => {

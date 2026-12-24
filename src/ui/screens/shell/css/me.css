@@ -1,0 +1,32 @@
+/* Me.
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* ---------- Me ---------- */
+.ns-form {
+  gap: 10px;
+}
+.ns-field {
+  display: grid;
+  gap: 6px;
+}
+.ns-check {
+  gap: 10px;
+  font-weight: 600;
+}
+.ns-check input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--acc);
+}
+.ns-accbody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ns-accbody .accsec,
+.ns-accbody section {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: var(--space-4);
+}

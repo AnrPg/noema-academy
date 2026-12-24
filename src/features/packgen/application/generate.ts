@@ -82,7 +82,10 @@ export function createPackGenerator(d: PackGenDeps): PackGenerator {
       onLog('📖 ' + d.t('roadmap.gen.reading'));
       R.material = [];
       for (const f of mat) {
-        const blob = await d.steps.materialFile(acc, c, nodeId, f).catch(() => null);
+        const blob = await d.steps.materialFile(acc, c, nodeId, f).catch((e: unknown) => {
+          d.report(e, 'packgen.material'); // the learner reads "file unavailable" below; the cause goes to the journal
+          return null;
+        });
         if (!blob) {
           onLog('   ⚠️ ' + d.t('roadmap.gen.fileUnavailable', { name: f.name }));
           continue;
@@ -109,7 +112,7 @@ export function createPackGenerator(d: PackGenDeps): PackGenerator {
             pageCount: x.pageCount ?? null,
           });
       }
-      if (!R.material.length) throw new NoemaError('input.invalid', d.t('roadmap.gen.noFileRead'));
+      if (!R.material.length) throw new NoemaError('packgen.no_file_read', 'None of the files of this step could be read on this device.');
       R.research = '';
       R.sources = [];
       await keep();
@@ -241,7 +244,10 @@ export function createPackGenerator(d: PackGenDeps): PackGenerator {
     await d.checks.loadEnginesOf(pack); // the engines its activities name check their models (none for a chapter of text)
     const r = d.checks.checkPack(pack, packId, { strict: true });
     // the errors: English diagnostics (src/features/content)
-    if (r.errors.length) throw new NoemaError('input.invalid', d.t('roadmap.gen.invalid', { list: r.errors.slice(0, 3).join('; ') }));
+    if (r.errors.length) {
+      const list = r.errors.slice(0, 3).join('; ');
+      throw new NoemaError('packgen.invalid', 'The generated pack is not valid: ' + list, { params: { list } });
+    }
     const counts = r.counts ?? {};
     pack['counts'] = {
       chapters: counts['chapters'],

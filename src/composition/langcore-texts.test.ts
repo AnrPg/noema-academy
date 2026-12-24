@@ -26,7 +26,7 @@ test('English: the catalog formatted, a missing key as its last segment, a broke
   assert.equal(t.match('el'), null);
 });
 
-test('the page: English from the built catalog until NoemaI18n is up, then NoemaI18n in the UI or the asked locale', () => {
+test('the page: English from the built catalog until NoemaCore.i18nRuntime is up, then it in the UI or the asked locale', () => {
   const g: Parameters<typeof pageLangTexts>[0] = {
     NOEMA_I18N: { en: { m: { 'lc.a': 'Hi {n}' } } },
     IntlMessageFormat: { default: FakeIMF },
@@ -34,7 +34,7 @@ test('the page: English from the built catalog until NoemaI18n is up, then Noema
   const t = pageLangTexts(g);
   assert.equal(t.t('lc.a', { n: 1 }), 'Hi 1');
   assert.equal(t.locale(), 'en');
-  g.NoemaI18n = { t: (k, _p, loc) => `${loc ?? 'ui'}/${k}`, match: l => (l === 'el' ? 'el' : null), locale: 'de' };
+  g.NoemaCore = { i18nRuntime: { t: (k, _p, loc) => `${loc ?? 'ui'}/${k}`, match: l => (l === 'el' ? 'el' : null), locale: 'de' } };
   assert.equal(t.t('lc.a', {}), 'ui/lc.a');
   assert.equal(t.t('lc.a', {}, 'el'), 'el/lc.a');
   assert.equal(t.match('el'), 'el');

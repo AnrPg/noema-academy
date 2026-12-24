@@ -1,4 +1,4 @@
-/* ===================== interactive activities (src/features/activities: the host, noema-activity and the sim exercise; the typed runtimes of src/runtimes draw sim-*, code-*, act-py* in its box). Part of engine/engine.css at the place of the former engine/src/32_activities.css (tools/build.py ENGINE_CSS_AT) ===================== */
+/* ===================== interactive activities (src/features/activities: the host, noema-activity and the sim exercise; the typed runtimes of src/runtimes draw sim-*, code-*, act-py* in its box). Part of engine/engine.css at the place of the former engine/src/32_activities.css (tools/build.py ENGINE_CSS) ===================== */
 .act {
   position: relative;
   margin: 4px 0;

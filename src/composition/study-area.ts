@@ -3,8 +3,8 @@
  * (NoemaShell.registerPage(…, { subject: true }): the frame draws them once the subject's engine is there, under its top
  * bar) and draws them with the study area's pages (src/features/study/ui, build/study.js; the library waits for
  * NoemaCore.studyUi.ready() before it opens a subject). Their host (src/features/study/ui/host.ts) is the frame's part
- * (NoemaShell.studyFrame) and this adapter over the subject's engine (engine/engine.js: S, the learning log, the tutor, the
- * activities), whose names it reads when the subject opens (Noema.app.study.mount, engine/src/90_boot.js). What the other
+ * (NoemaShell.studyFrame) and this adapter over the open subject (its page, the learning log, the tutor, the activities:
+ * the study bridge's StudyAreaScope), read when the subject opens (Noema.app.study.mount, NoemaCore.studyUi.start()). What the other
  * areas need of it goes through Noema.app.study.
  *
  * The open subject's names (its page, the subject engine, the activity core) come from src/composition/engine-scope.ts
@@ -25,6 +25,7 @@ import type { StudyUi } from '../features/study/ui/root.ts';
 import type { AreaShell, LibraryNoema } from './library-area.ts';
 import { phase2 } from './shell/learning.ts';
 import type { NoemaCoreBridge } from './bridge.ts';
+import { fromCore } from './page-core.ts';
 
 export const STUDY_AREA_ELEMENTS = { 'noema-focus-clock': NoemaFocusClock, 'noema-confirm-box': NoemaConfirmBox } as const;
 declare global {
@@ -39,6 +40,17 @@ export function defineStudyArea(registry: CustomElementRegistry = customElements
 
 type Json = Record<string, unknown>;
 
+/** the subject's files (NoemaCore.sourceFiles, src/composition/page-core.ts) */
+type StudyFiles = {
+  put(acc: string, sid: string, k: string, f: File): Promise<void>;
+  get(acc: string, sid: string, k: string): Promise<{ blob: Blob; name: string; type: string } | null>;
+  remove(acc: string, sid: string, k: string): Promise<void>;
+  available(acc: string, sid: string, s: unknown): { url?: string; meta?: unknown } | null;
+  index(acc: string, sid: string): Readonly<Record<string, { name: string; size: number; cloud: boolean }>>;
+  webUrl?(s: unknown): string | null;
+  filePage?(s: unknown, p: number): number;
+};
+
 /** What the study area uses of the older globals on window. */
 interface Globals {
   NoemaCore: NoemaCoreBridge & {
@@ -49,17 +61,6 @@ interface Globals {
     catalog: { blockIds(b: readonly unknown[]): readonly string[]; trapId(p: unknown): string };
     study: { models: { current(): { levels?: Record<string, { level?: string } | undefined> }; refit(last: unknown): Promise<never> } };
   };
-  NoemaSrcFiles?: {
-    put(acc: string, sid: string, k: string, f: File): Promise<void>;
-    get(acc: string, sid: string, k: string): Promise<{ blob: Blob; name: string; type: string } | null>;
-    remove(acc: string, sid: string, k: string): Promise<void>;
-    available(acc: string, sid: string, s: unknown): { url?: string; meta?: unknown } | null;
-    index(acc: string, sid: string): Readonly<Record<string, { name: string; size: number; cloud: boolean }>>;
-    webUrl?(s: unknown): string | null;
-    filePage?(s: unknown, p: number): number;
-  };
-  NoemaReact?: { big(k: string): void; answered?(ok: boolean, o: unknown): void; tick?(s: number): void };
-  NoemaArt?: { mascot(m: string): string };
   NoemaThemes?: { current(): string; tutor?(): { pl?: boolean } | undefined };
   SOURCES?: SourceRegistry | null;
 }
@@ -269,10 +270,10 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
     return l ? { loop: l } : {};
   };
   function studyHost(): StudyHost & { readonly tutor: TutorPort; readonly ai: AiPort } {
-    const SF = (): Globals['NoemaSrcFiles'] => G().NoemaSrcFiles,
-      RX = (): Globals['NoemaReact'] => G().NoemaReact,
+    const SF = (): StudyFiles | undefined => fromCore<StudyFiles>('sourceFiles', win),
+      RX = shell.react,
       pack = N.pack as { glossary?: unknown; ontology?: unknown; subject?: { levels?: readonly unknown[] } } | null;
-    const files = (): NonNullable<Globals['NoemaSrcFiles']> => {
+    const files = (): StudyFiles => {
       const f = SF();
       if (!f) throw new Error('files');
       return f;
@@ -333,17 +334,25 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
             .map(f => (f as ((s: unknown) => Node | null) | undefined)?.(Z().SUBJ) ?? null)
             .filter((x): x is Node => !!x),
         character: () => {
-          const A = G().NoemaArt,
-            T = G().NoemaThemes;
-          return { face: A && T ? A.mascot(T.current()) : '', name: Z().TUTOR.name, avatar: Z().TUTOR.avatar, plural: !!T?.tutor?.()?.pl };
+          const T = G().NoemaThemes;
+          return {
+            face: T ? shell.art().mascot(T.current()) : '',
+            name: Z().TUTOR.name,
+            avatar: Z().TUTOR.avatar,
+            plural: !!T?.tutor?.()?.pl,
+          };
         },
       }),
       feedback: {
         beep: Z().beep,
         confetti: Z().confetti,
-        big: k => RX()?.big(k),
-        answered: (ok, o) => RX()?.answered?.(ok, o),
-        tick: s => RX()?.tick?.(s),
+        big: k => RX.big(k),
+        answered: (ok, o) => {
+          RX.answered(ok, o);
+        },
+        tick: s => {
+          RX.tick(s);
+        },
         xpFloat(n, at) {
           const r = at?.getBoundingClientRect();
           const f = document.createElement('div');
@@ -356,9 +365,7 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
             f.remove();
           }, 1200);
         },
-        get reacts() {
-          return !!RX();
-        },
+        reacts: true,
       },
       roadmap: {
         station() {

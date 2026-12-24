@@ -16,12 +16,14 @@ import type { I18n } from '../ports/i18n.ts';
 import type { Notifier } from '../ports/notifier.ts';
 import type { KeyValueStore } from '../ports/storage.ts';
 import { DEFAULT_APPEARANCE, applyAppearance, isCharacter, type Appearance } from '../ui/core/appearance.ts';
-import { provideServices, type LocaleInfo, type Locales, type UiServices } from '../ui/core/services.ts';
+import { provideServices, type Locales, type UiServices } from '../ui/core/services.ts';
 import { KIT_SECTIONS, NoemaUiKit, isKitSection, type KitSection } from '../ui/demo/ui-kit.ts';
 import type { FrameTab } from '../ui/frame/app-frame.ts';
 import { defineUi } from '../ui/index.ts';
 import { browserHash, createRouter, type HashLocation, type Router } from '../ui/router/router.ts';
 import { defineRoutes } from '../ui/router/routes.ts';
+import { i18nRuntime } from './page-core.ts';
+import { runtimeLocales, type I18nRuntimeLocales } from './ui-locales.ts';
 
 /** the demo's routes: #/ui-kit (its first section) and #/ui-kit/<section> */
 export const KIT_ROUTES = defineRoutes({ kit: '/ui-kit', section: '/ui-kit/:section' });
@@ -30,27 +32,7 @@ export type KitRoutes = typeof KIT_ROUTES.table;
 /** the device preference of the demo's appearance (localStorage keeps device preferences only) */
 export const APPEARANCE_KEY = 'noema-ui:appearance';
 
-/** What the root uses of the i18n runtime (NoemaI18n): its locales and the switch between them. */
-export interface I18nRuntimeLocales {
-  readonly ready?: Promise<unknown>;
-  available(): readonly { readonly tag: string; readonly name: string; readonly dir?: string }[];
-  use(tag: string): Promise<string>;
-}
-
 const ICONS: Readonly<Record<KitSection, string>> = { basics: 'cards', overlays: 'more', forms: 'edit', look: 'sun' };
-
-/** The interface languages the runtime offers (those switched on), and the switch. */
-export function runtimeLocales(rt: () => I18nRuntimeLocales | undefined): Locales {
-  return {
-    list: (): LocaleInfo[] =>
-      (rt()?.available() ?? [{ tag: 'en', name: 'English' }]).map(l => ({
-        tag: l.tag,
-        name: l.name,
-        dir: l.dir === 'rtl' ? 'rtl' : 'ltr',
-      })),
-    use: tag => rt()?.use(tag) ?? Promise.resolve('en'),
-  };
-}
 
 /** a saved appearance as written (null when it is not readable JSON: hand-edited, the defaults apply) */
 function savedAppearance(raw: string): Partial<Appearance> | null {
@@ -100,7 +82,7 @@ export async function startUiKit(o: UiKitOptions = {}): Promise<UiKitApp> {
   const win = o.win ?? window,
     doc = win.document;
   const rt = (): (I18nRuntimeLocales & { readonly ready?: Promise<unknown> }) | undefined =>
-    (win as unknown as { NoemaI18n?: I18nRuntimeLocales }).NoemaI18n;
+    i18nRuntime<I18nRuntimeLocales & { readonly ready?: Promise<unknown> }>(win);
   await rt()?.ready;
   defineUi(win.customElements);
   if (!win.customElements.get('noema-ui-kit')) win.customElements.define('noema-ui-kit', NoemaUiKit);

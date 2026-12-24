@@ -1,8 +1,9 @@
 /**
  * The open subject as the TypeScript code reaches it — THE one module that reads it from the page. The subject's page is
  * TypeScript (src/composition/subject-page.ts, ADR 069: its course and indexes, settings and their save, the toolkit — toast,
- * modal, ⓘ tips, the setup guides…), opened by engine/engine.js through NoemaCore.studyUi.openSubject() and held by that bridge;
- * the activity core is src/composition/activities.ts (ADR 070), on the page as ACT. Every other module asks this one:
+ * modal, ⓘ tips, the setup guides…), opened by the loader through NoemaCore.studyUi.openSubject() and held by that bridge
+ * (src/composition/study-ui.ts), with the subject engine and the activity core (src/composition/activities.ts, ADR 070).
+ * Nothing of them is on the page by name: this module reads the bridge, typed. Every other module asks this one:
  * `engineScope()` (the subject engine, the account pages), `engineSettings()` (the frame's Me pages), `openSubject()` (the
  * cloud's save before the page is left), `activitiesScope()` (the activities' view of it) and `studyAreaScope()` (the study
  * area of the frame, src/composition/study-area.ts).
@@ -10,6 +11,7 @@
  * `engineScope()` is null until a subject is open.
  */
 import type { SubjectScope } from './subject-page.ts';
+import type { StudyUiBridge } from './study-ui.ts';
 import type { Course } from '../features/study/domain/course.ts';
 import type { Chapter, Exercise, Media, MultimediaItem, StudyState, SubjectInfo } from '../features/study/domain/pack.ts';
 import type { AiPort, TutorPort } from '../features/study/ui/parts.ts';
@@ -83,12 +85,12 @@ export interface EngineTutor {
   terminology: string;
   examinerRole: string;
 }
-/** a setup guide (engine/src/75_help.js GUIDES[id]) */
+/** a setup guide (src/features/subject/ui/help.ts GUIDES[id]) */
 export interface EngineGuide {
   icon: string;
   title: string;
 }
-/** the activity core (engine/src/32_activities.js ACT) as these modules use it */
+/** the activity core (src/features/activities, ACT) as these modules use it */
 export interface EngineActivities {
   enabled(id: string): boolean;
   runtime(id: string): Promise<unknown>;
@@ -113,6 +115,9 @@ export interface EngineScope {
   flushSave(): void;
   /** the page's copy follows what is stored now (after a write of a:settings elsewhere) */
   seeSettings(): void;
+  /** the account's stored settings (a:settings), and a patch of them written now (src/composition/subject-page.ts) */
+  accountSettings(): Record<string, unknown>;
+  putAccountSettings(patch: Readonly<Record<string, unknown>>): void;
   applyTheme(): void;
   toast(text: string, ms?: number): void;
   touchStreak(): void;
@@ -133,21 +138,21 @@ export interface EngineScope {
 
 /* i18n-ignore-start */ // names of the page, not text
 
-/** the page as this module reads it: the bridge's open subject and the activity core's page name */
+/** the page as this module reads it: the study bridge (NoemaCore.studyUi, src/composition/study-ui.ts) */
+type StudyBridge = Pick<StudyUiBridge, 'subject' | 'act' | 'area'>;
 interface Page {
-  NoemaCore?: { studyUi?: { subject?(): SubjectScope | null } };
-  ACT?: EngineActivities;
+  NoemaCore?: { studyUi?: StudyBridge };
 }
-const W = (): Page => globalThis as unknown as Page;
+const bridge = (): StudyBridge | undefined => (globalThis as unknown as Page).NoemaCore?.studyUi;
 
 /** The open subject's page (null before a subject opens). */
 export function openSubject(): SubjectScope | null {
-  return W().NoemaCore?.studyUi?.subject?.() ?? null;
+  return bridge()?.subject() ?? null;
 }
 
-/** The activity core of the open pack (ACT, src/composition/activities.ts), or null before the study pages are in. */
+/** The activity core of the open pack (src/composition/activities.ts), or null before the study pages are in. */
 export function activityCore(): EngineActivities | null {
-  return W().ACT ?? null;
+  return bridge()?.act() ?? null;
 }
 
 /** EngineScope over a subject's page and the activity core. */
@@ -184,6 +189,10 @@ function engineScopeOf(s: SubjectScope, act: () => EngineActivities | null): Eng
     },
     seeSettings: () => {
       s.seeSettings();
+    },
+    accountSettings: () => s.accountSettings(),
+    putAccountSettings: patch => {
+      s.putAccountSettings(patch);
     },
     applyTheme: () => {
       s.applyTheme();
@@ -276,8 +285,9 @@ export const activitiesScope = (subject: () => SubjectScope | null, media: (id: 
 
 /* i18n-ignore-end */
 
-/** What the study area of the frame (src/composition/study-area.ts) uses of the open subject: its page (the names of
-    ENGINE_SCOPE), the subject engine (src/composition/subject-engine.ts) and the activity core. */
+/** What the study area of the frame (src/composition/study-area.ts) uses of the open subject: its page, the subject engine
+    (src/composition/subject-engine.ts) and the activity core — built by the study bridge from the objects it holds
+    (src/composition/study-ui.ts studyArea()). */
 export interface StudyAreaScope {
   readonly S: StudyState & { settings: { goal: number } };
   readonly SUBJ: SubjectInfo & { id: string; title: string; tutor?: unknown };
@@ -313,41 +323,9 @@ export interface StudyAreaScope {
   readonly interactiveAsText: (b: Readonly<Record<string, unknown>>) => string;
   readonly simWidget: (ex: Exercise, api: WidgetApi) => Widget | null;
 }
-const SUBJECT_NAMES = [
-  'S',
-  'SUBJ',
-  'ACCOUNT',
-  'LOG',
-  'COURSE',
-  'TUTOR',
-  'save',
-  'flushSave',
-  'learnt',
-  'setupBanner',
-  'modal',
-  'beep',
-  'confetti',
-  'errText',
-  'toast',
-  'tE',
-  'uiLang',
-] as const;
-const ENGINE_NAMES = ['FULL_COURSE', 'MEDIA', 'MULTIMEDIA', 'TUTOR_UI', 'followCourse'] as const;
-const ACTIVITY_NAMES = ['ACT', 'interactiveBlock', 'interactiveAsText', 'simWidget'] as const;
-
 /** The open subject as the study area reads it (throws before a subject is open: the study area draws only on an open one). */
 export function studyAreaScope(): StudyAreaScope {
-  const s = openSubject();
-  if (!s) throw new Error('no subject is open'); // i18n-ignore (a programming error)
-  const page = s as unknown as Record<string, unknown>,
-    w = globalThis as unknown as Record<string, unknown>,
-    engine = (w['__noemaSubjectEngine'] ?? {}) as Record<string, unknown>;
-  const out: Record<string, unknown> = {};
-  const from = (src: () => Record<string, unknown>, names: readonly string[]): void => {
-    for (const n of names) Object.defineProperty(out, n, { get: () => src()[n], enumerable: true });
-  };
-  from(() => page, SUBJECT_NAMES);
-  from(() => engine, ENGINE_NAMES);
-  from(() => w, ACTIVITY_NAMES);
-  return out as unknown as StudyAreaScope;
+  const a = bridge()?.area() ?? null;
+  if (!a) throw new Error('no subject is open'); // i18n-ignore (a programming error)
+  return a;
 }

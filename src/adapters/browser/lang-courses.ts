@@ -20,7 +20,7 @@ interface CloudGlobal {
 interface PageGlobals {
   NoemaCloud?: CloudGlobal;
   Noema?: { kv?: { set(key: string, value: string): unknown; del(key: string): void } };
-  NoemaClaude?: { Key?: { get(acc: string): string | null | undefined } };
+  NoemaCore?: { ai?: { claude?: { Key?: { get(acc: string): string | null | undefined } } } };
   NOEMA_REGISTRY?: { languages?: readonly { readonly id: string; readonly path?: string }[] };
   NOEMA_LANGPACKS?: Record<string, LangCourseData>;
 }
@@ -91,9 +91,9 @@ export function pageCourseCloud(win: Window): CourseCloud {
   };
 }
 
-/** The Claude key on this device (engine/claude.js). */
+/** The Claude key on this device (NoemaCore.ai.claude, src/composition/ai.ts). */
 export function pageCourseLlm(win: Window): CourseLlm {
-  return { hasKey: acc => !!G(win).NoemaClaude?.Key?.get(acc) };
+  return { hasKey: acc => !!G(win).NoemaCore?.ai?.claude?.Key?.get(acc) };
 }
 
 /** The built library courses: the registry's course scripts, each loaded once (a course that fails to load is left out). */

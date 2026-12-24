@@ -96,7 +96,8 @@ export interface CloudPort {
   configured(): boolean;
   session(): { readonly user: { readonly id: string; readonly email: string } } | null;
   status(): CloudStatusView;
-  onStatus(f: (s: CloudStatusView) => void): void;
+  /** → stops the listener (a screen that goes calls it) */
+  onStatus(f: (s: CloudStatusView) => void): () => void;
   push(acc: string): Promise<unknown>;
   /** → how many keys came down */
   pull(acc: string): Promise<number>;

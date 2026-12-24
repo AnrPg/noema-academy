@@ -91,34 +91,34 @@ export class NoemaAccBackup extends AccountElement {
           f.ok
             ? html`<button
                 class="btn small"
-                @click=${async () => {
+                @click=${this.guard('account.folder.run', async () => {
                   await A.run(acc, true);
                   E.toast('💾 ' + this.t('engine.bk.backedUp'));
                   await this.redrawFolder();
-                }}
+                })}
               >
                 ${this.t('engine.bk.backUpNow')}
               </button>`
             : html`<button
                 class="btn small primary"
-                @click=${async () => {
+                @click=${this.guard('account.folder.resume', async () => {
                   if (await A.permitted(hd, true)) {
                     await A.start(acc);
                     await A.run(acc, true);
                     E.toast('✅ ' + this.t('engine.bk.resumed'));
                   }
                   await this.redrawFolder();
-                }}
+                })}
               >
                 ${this.t('engine.bk.resume')}
               </button>`
         }
         <button
           class="btn small ghost"
-          @click=${async () => {
+          @click=${this.guard('account.folder.off', async () => {
             await A.disable(acc);
             await this.redrawFolder();
-          }}
+          })}
         >
           ${this.t('engine.bk.turnOff')}
         </button>
@@ -138,14 +138,17 @@ export class NoemaAccBackup extends AccountElement {
           <b>${'key' in n ? this.t(n.key, n.params as Record<string, string>) : n.text}</b>
           <div class="tiny">${this.when(p.at)} · ${this.bytes(p.size)}</div>
         </div>
-        <button class="btn small" @click=${() => void D.downloadRestorePoint(p.key)}>⬇️</button>
+        <button class="btn small" @click=${this.guard('account.restorePoint.download', () => D.downloadRestorePoint(p.key))}>⬇️</button>
         <button
           class="btn small"
           @click=${() => {
-            E.confirm(this.t(acc.kind === 'cloud' ? 'engine.bk.goBackCloud' : 'engine.bk.goBack'), async () => {
-              await D.restorePoint(p.key, acc.id);
-              this.restored('engine.bk.restored');
-            });
+            E.confirm(
+              this.t(acc.kind === 'cloud' ? 'engine.bk.goBackCloud' : 'engine.bk.goBack'),
+              this.guard('account.restorePoint', async () => {
+                await D.restorePoint(p.key, acc.id);
+                this.restored('engine.bk.restored');
+              }),
+            );
           }}
         >
           ${this.t('engine.bk.restore')}
@@ -264,10 +267,10 @@ export class NoemaAccBackup extends AccountElement {
         html`<div class="row">
           <button
             class="btn primary"
-            @click=${async () => {
+            @click=${this.guard('account.download', async () => {
               E.flushSave();
               E.data.backup.download(await E.data.backup.collect(acc.id, { includeSecrets: this.#secrets }));
-            }}
+            })}
           >
             💾 ${this.t('engine.bk.download')}
           </button>

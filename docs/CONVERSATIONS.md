@@ -44,7 +44,7 @@ background**, the moment a message arrives — the ⬇️ buttons only make extr
 Assistant messages of Socratic chats carry `meta.noemaState` — the parsed control line the model emitted
 (`opened`, `resolved`, `focus`, `verdict`, `summary`); `tutorState` can always be rebuilt from these.
 User messages may carry `meta.directive` (`tellme` | `wrapup`).
-Roles are `user` / `assistant`. Content is Markdown (math as `$…$`). Older shapes are converted by `normalize()` in `engine/convos.js`.
+Roles are `user` / `assistant`. Content is Markdown (math as `$…$`). Older shapes are converted by `normalize()` in `src/features/tutor/domain/record.ts`.
 
 ## Branches (edited messages, other answers)
 A tutor chat is a tree, like the big chat apps. ✎ under one of the learner's messages edits it in place: the old message and
@@ -60,7 +60,7 @@ Nothing is ever deleted.
   parent of a path message is the message before it.
 * The AI is sent the active path only. The Socratic tracker (`tutorState`) is worked out again from the path's own turns
   (`replayThreadState`) when the learner edits or switches, so it never shows another branch's lessons.
-* Merging (`engine/convos.js mergeNodes`, run by every `put`): turns only grow, so two copies of one conversation merge by
+* Merging (`src/features/tutor/domain/record.ts mergeNodes`, run by every `put`): turns only grow, so two copies of one conversation merge by
   the union of their turns. The newer copy's path wins; a turn only the other copy has is kept as a branch (a turn written by
   an older version without an id is matched by speaker, time and words). When a pulled copy gains turns this way, the
   union is saved with a new `updatedAt`, so it goes back to the cloud and the other devices.

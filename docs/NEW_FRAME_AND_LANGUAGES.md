@@ -57,7 +57,7 @@ today) and says there are no languages yet. Menus and ⋮ items take `{ label, s
    `<link rel="stylesheet" href="fonts/fonts.css">` (the fonts are self-hosted in `fonts/`). Keep both sets of scripts.
 4. **`tools/build.py`.** `build_site` copies the five new files and `fonts/`; the bundle inlines them. Keep main's file list
    and add the languages branch's own copy loop (`langcore.js`, `langui.js`, `langui.css`) as it is.
-5. **CSS.** The frame's styles are in `engine/src/95_shell.css` (built last into `engine/engine.css`); everything is under
+5. **CSS.** The frame's styles are in `src/ui/screens/shell/css` (built into `engine/engine.css`); everything is under
    `body.ns-on`, so `langui.css` is untouched. Inside the frame, colours come from the learner's character as CSS variables
    on `<html data-m="…">`: `--bg`, `--paper`, `--ink`, `--ink2`, `--ink3`, `--line`, `--acc`, `--acc-ink`, `--acc-soft`,
    the tones `--t1…--t4` with their ink `--t1i…--t4i`, and the fonts `--display`, `--font`. A course drawn inside the frame looks native when it uses them.

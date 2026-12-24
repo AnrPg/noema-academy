@@ -1,0 +1,29 @@
+/* the Roadmap as a page.
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* ---------- the Roadmap as a page: a path that grows upwards to the treasure ---------- */
+body.ns-mapmode main#ns-main {
+  max-width: none;
+  padding: 0;
+}
+body.ns-mapmode .ns-view.ns-mapview {
+  gap: 0;
+  animation: none;
+}
+body.ns-mapmode .ns-view.ns-mapview > noema-roadmap-map {
+  height: calc(100dvh - 56px - 66px - env(safe-area-inset-bottom, 0px));
+  min-height: 360px;
+} /* the map takes the page (src/features/roadmaps/ui/map.ts) */
+@media (min-width: 760px) {
+  body.ns-mapmode main#ns-main {
+    padding-inline-start: 100px;
+    max-width: none;
+  }
+  body.ns-mapmode .ns-view.ns-mapview > noema-roadmap-map {
+    height: calc(100dvh - 56px);
+  }
+}
+body.ns-on .cm-edges path.hl {
+  stroke: var(--acc);
+}
+/* the treasure map (the design's Roadmap page): dotted paths, round stations with a code, flags, the character beside the next one */

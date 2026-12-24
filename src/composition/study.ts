@@ -4,8 +4,6 @@
  * the old UI's language: plain values, a day as "YYYY-MM-DD", the moment as epoch ms (now when left out), and a
  * NoemaError thrown where the domain returns an error.
  *
- *   NoemaCore.study.grade(ex, answer, { regions }) → { ok: true | false | null (incomplete), score, items?, typos?, missing?, parts? }
- *   NoemaCore.study.targets(ex, regions) → the parts it names · hits(region, x, y) → inside?
  *   NoemaCore.study.fsrs.review(state, rating 1–4, { at, parameters, retention }) → the card's FSRS memory after it
  *                   .memory(state) → memory | null · isDue(state, day?) · dueDay(state) → day | null
  *                   .retrievability(state, at?) · later(a, b) · box(state) → 0–5 · defaults · optimize(reviews, parameters?) → Promise<result>
@@ -43,8 +41,6 @@ import {
   type CardMemory,
 } from '../features/study/domain/fsrs.ts';
 import { shouldRefit, type OptimizeResult, type ReviewRecord } from '../features/study/domain/fsrs-optimizer.ts';
-import { gradeExercise, type Answer, type Exercise } from '../features/study/domain/grading/grade.ts';
-import { hits, targetsOf, type Region } from '../features/study/domain/grading/regions.ts';
 import type { LoggedEvent } from '../features/study/domain/projections/input.ts';
 import * as Q from '../features/study/domain/queries.ts';
 import type { BridgeExtension } from './bridge.ts';
@@ -113,10 +109,6 @@ export function studyBridge(r: Resolver): unknown {
   });
   const models = () => r.get(STUDY);
   return Object.freeze({
-    grade: gradeAnswer,
-    /** The parts of a picture an exercise names (its `targets`, else every part), and whether (x, y) is inside one. */
-    targets: (ex: { targets?: unknown }, regions: readonly Region[]): Region[] => targetsOf(ex.targets, regions),
-    hits: (region: Region, x: number, y: number): boolean => hits(region, x, y),
     fsrs,
     cards: Object.freeze({
       queue: <C extends { key: string }>(
@@ -210,12 +202,6 @@ export function catalogBridge(r: Resolver): unknown {
         report: (e, where) => r.get(ERRORS).report(e, { where, severity: 'warning' }),
       }),
   });
-}
-
-/** NoemaCore.study.grade: an answer graded by the study domain → { ok: true | false | null (incomplete), score, …detail } */
-export function gradeAnswer(ex: Exercise, answer: Answer, ctx: { regions?: readonly Region[] } = {}) {
-  const g = unwrapOr(gradeExercise(ex, answer, ctx.regions ? { regions: ctx.regions } : {}));
-  return g.status === 'incomplete' ? { ok: null, score: 0 } : { ok: g.ok, score: g.score, ...g.detail };
 }
 
 export const STUDY_BRIDGE: readonly BridgeExtension[] = [

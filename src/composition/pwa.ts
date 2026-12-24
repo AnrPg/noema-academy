@@ -8,14 +8,16 @@ interface I18n {
   t(key: string, vars?: Readonly<Record<string, unknown>>): string;
 }
 interface PwaWindow {
-  NoemaI18n?: I18n;
+  NoemaCore?: {
+    i18nRuntime?: I18n;
+    cloud?: { session?: () => { access_token?: string } | null };
+  };
   NOEMA_CONFIG?: { pwa?: boolean; apiUrl?: unknown };
-  NoemaCloud?: { session?: () => { access_token?: string } | null };
 }
 
 const W = window as Window & PwaWindow;
 const SW_URL = '/sw.js';
-const t = (key: string): string => W.NoemaI18n?.t(key) ?? key;
+const t = (key: string): string => W.NoemaCore?.i18nRuntime?.t(key) ?? key;
 
 function showUpdateReady(): void {
   if (document.getElementById('noema-pwa-update')) return;
@@ -81,7 +83,7 @@ export function forgetAccount(person: string, store: Storage | null = safeStorag
     console.info('[noema] sign-out: the push note was not cleared', e);
   }
   const api = typeof w.NOEMA_CONFIG?.apiUrl === 'string' ? w.NOEMA_CONFIG.apiUrl.replace(/\/+$/, '') : '';
-  const token = w.NoemaCloud?.session?.()?.access_token ?? null;
+  const token = w.NoemaCore?.cloud?.session?.()?.access_token ?? null;
   const endpoint = typeof note.endpoint === 'string' ? note.endpoint : '';
   const told =
     api && token && endpoint

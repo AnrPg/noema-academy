@@ -712,7 +712,7 @@ noema1:<acc>:s:lang:<course>:lang:<L>:fn:<F>     { log: [ { day, c, n } ] }
 noema1:<acc>:s:lang:<course>:lang:<L>:script   { items: { <letter / character>: { seen, r:{sm2}, p:{sm2} } } }   the script stage (§5.5)
 noema1:<acc>:s:<course>:log:<day>           session log (for statistics)
 ```
-**Two devices** (docs/SYNC.md; `mergeLang` in `engine/cloud.js`, tested by `tests/lang_sync.js`): saves are version-checked; when both
+**Two devices** (docs/SYNC.md; `mergeLang` in `src/features/sync/domain/kv-merge.ts`, tested by `tests/lang_sync.js`): saves are version-checked; when both
 copies of a key changed they are combined — per word and track the later review wins (same day: the one with more answers),
 the earliest *seen* day is kept (the same for every letter / character of the script stage), a lesson check keeps the best score and the most tries, a function's log keeps every day
 (the fuller entry of a day), settings take every field of both. An open course folds in what another device changed
@@ -998,7 +998,7 @@ Input: due reviews (per language), next batches of open nodes, one trainable fun
     of 12–22 px between blocks; colours only from `--bg --paper --ink --ink2 --ink3 --line --acc --acc-ink --acc-soft --t1…--t4`
     (+ the colour of each language, §9.5); `--acc` is a fill, border or line — the accent as text (a link, a step's label) is
     `--acc-text`, which reads at 4.5:1 on the character's surfaces (`--acc-ink` is the text *on* the accent).
-  * **The character's own look** reaches the course like every page of main: the `[data-m]` rules of `95_shell.css` for icons, pills,
+  * **The character's own look** reaches the course like every page of main: the `[data-m]` rules of `src/ui/screens/shell/css` for icons, pills,
     buttons and panels apply to the course's rows (they are the same components), and the course's own cards, lists and labels follow
     the same rules (the bear's dashed lines, the robot's and knight's square labels, round switches for the axolotl, alien, berry and
     candy, each character's display font).
@@ -1051,7 +1051,7 @@ Input: due reviews (per language), next batches of open nodes, one trainable fun
 * **Word card — across your languages** (P6): the word's bridges to the other course languages (root, etymology, shared source; ⚠️ false friends first, with the sentence that says so) and the links to the learner's own languages from its etymology.
 * **A colour per language** (§9.5): every language has one fixed colour (by code, the same in every course) on its chips, flags, rail buttons and the underline of its words (`[lang|=xx]`); exercises that ask *which* language hide it until answered. Hovering an underlined word or phrase names its language; wherever it appears (explanations, notes, examples, word cards, lists — every `.lx-w`), every word of it that the course knows opens its card on tap (meaning on hover; `splitRun` / `linkRuns`, `engine/lang/00_base.js`, one place for all of them), but never inside an exercise's prompt or options.
 * **Field map**: the whole field (e.g. 200 vegetables) as a picture grid grouped by subgroup, coloured by state in the chosen language; tier dividers; tap an item for its card.
-* **Vocabulary DAG view**: reuses the curriculum map component (`curmap`), with node states for the chosen language.
+* **Vocabulary DAG view**: reuses the curriculum map component (`src/features/roadmaps/ui/map.ts`), with node states for the chosen language.
 * **Grammar function page**: realization in the chosen language (summary, blocks, paradigm, "ask yourself", traps, examples), the flag rail for the other languages, comparison strip at the bottom, the feasibility light and its exercises.
 * **📐 Grammar lane** (home and `#/grammar/<lang>`): per language, the functions of the learner's open lessons with their state (new · practising · solid · mastered) and feasibility light; ▶ practise runs a block of mixed items of one function (or of all the open functions not mastered) and records the answers (`practiceFunction`).
 * **Text rendering**: `lang` and `dir` on every foreign span; fonts Noto Naskh Arabic, Noto Sans Hebrew, Noto Sans SC/TC; vowel-mark level per language; transliteration toggle; zh pinyin ruby above characters (toggle).
@@ -1336,7 +1336,7 @@ above (`src/features/languages/domain`): its functions keep their names and resu
 - Done: the script modules as data (§4.9) — `lang/ar/script.json` (37 letters + lām-alif, 9 marks, 8 groups), `lang/he/script.json`
   (26 letters with בּ כּ פּ and shin / sin + 5 finals, 13 marks, 7 groups), `lang/zh/chars.json` (the 567 characters of the words; 565 with strokes — 荙 莙 are not
   in Make Me a Hanzi) — built and checked by `tools/lang_script.py`, checked by `validate_lang.py`; `langcore` P4 section (script module,
-  letter clusters and positional forms, script stage and its storage `lang:<L>:script` merged like words in `engine/cloud.js`, the seven
+  letter clusters and positional forms, script stage and its storage `lang:<L>:script` merged like words in `src/features/sync/domain/kv-merge.ts`, the seven
   generators, `scriptItems` / `scriptSession`, vowel-mark fading, tone sandhi, pinyin parsing and candidates, typed-answer check with a
   letter-level diff, stroke matching); `engine/lang/90_script.js` + `.css` (the 🔤 lane, a widget per type, the letter / character
   card, keyboards and pinyin input used by every typed answer, fading in `word()` and sentences, the session step); tokenizer fixes
@@ -1371,7 +1371,7 @@ above (`src/features/languages/domain`): its functions keep their names and resu
   `applyLangAnswer`, inbox merge, the parallel order in JS, refill requests, night queue), `engine/lang/95_claude.js` +
   `95_claude.css` (✨ new course dialog, `#/claude` queue page, ▶ key runner, 📋 copy / paste, 💬 connector message, inbox
   poll, refill card on the function page, comparison tables, account course storage), hooks in `engine/app/languages.js` (the
-  🌍 overlay lists account courses and offers ✨; account courses open from the device or the cloud), `engine/cloud.js`
+  🌍 overlay lists account courses and offers ✨; account courses open from the device or the cloud), `src/features/sync/domain/kv-keys.ts`
   (`a:langin:` / `a:langclaim:` stay in the cloud), connector tools `noema_lang_courses` · `noema_lang_task` ·
   `noema_lang_submit` (`src/connector`, langcore bundled by `tools/connector_bundle.mjs`), `tools/lang_course.py` (course ↔
   folder, answer from a folder), the skill's `LANGUAGES.md` and its toolkit (validate_lang, lang_refcheck, langlib,

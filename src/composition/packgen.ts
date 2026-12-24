@@ -1,9 +1,10 @@
 /**
  * The generator of browser-made packs (src/features/packgen) on the page — the module of the lazy piece build/packgen.js
  * (src/composition/packgen-piece.ts). Its seams are filled from the page as engine/packgen.js used them: the AI is
- * NoemaLLM (src/features/ai, src/composition/ai.ts), the Roadmap side NoemaCurriculum (engine/curriculum.js) and NoemaCore.roadmaps, the files'
+ * NoemaCore.ai.llm (src/features/ai, src/composition/ai.ts), the Roadmap side NoemaCurriculum (engine/curriculum.js) and NoemaCore.roadmaps, the files'
  * pages NoemaCore.viewer, the checks NoemaCore.content and NoemaCore.engines, the run store IndexedDB "noema-packgen", the content contract NoemaCore.authoring.
  */
+import type { Clock } from '../ports/clock.ts';
 import type { MessageParams } from '../ports/i18n.ts';
 import { idbRecords } from '../adapters/browser/idb-records.ts';
 import { createPackGenerator, type PackGenerator } from '../features/packgen/application/generate.ts';
@@ -12,21 +13,23 @@ import type { AuthoringSpec, Run } from '../features/packgen/domain/pack.ts';
 
 type Fn = (...a: never[]) => unknown;
 interface PageGlobals {
-  NoemaLLM?: {
-    research: (
-      acc: string,
-      o: unknown,
-    ) => Promise<{ text: string; sources: { title?: string; url?: string }[]; usage?: { input?: number; output?: number } }>;
-    json: (o: JsonRequest) => Promise<{ data: Record<string, unknown>; usage?: { input?: number; output?: number } }>;
-    LLMError: new (message: string, status: number, kind: string) => Error;
-  };
   NoemaCurriculum?: {
     LANG?: Readonly<Record<string, string>>;
     nodeBrief: (c: unknown, nodeId: string) => string;
     materialFile: (acc: string, c: unknown, nodeId: string, f: StepFile) => Promise<{ blob?: Blob } | null>;
   };
-  NoemaI18n?: { fmt: { langName: (code: string) => string } };
   NoemaCore?: {
+    i18nRuntime?: { fmt: { langName: (code: string) => string } };
+    ai?: {
+      llm?: {
+        research: (
+          acc: string,
+          o: unknown,
+        ) => Promise<{ text: string; sources: { title?: string; url?: string }[]; usage?: { input?: number; output?: number } }>;
+        json: (o: JsonRequest) => Promise<{ data: Record<string, unknown>; usage?: { input?: number; output?: number } }>;
+        LLMError: new (message: string, status: number, kind: string) => Error;
+      };
+    };
     content: {
       checkPack: Fn;
       checkTranslation: Fn;
@@ -47,7 +50,8 @@ const need = <T>(x: T | undefined, what: string): T => {
   return x;
 };
 const core = (): NonNullable<PageGlobals['NoemaCore']> => need(page().NoemaCore, 'NoemaCore');
-const llm = (): NonNullable<PageGlobals['NoemaLLM']> => need(page().NoemaLLM, 'NoemaLLM');
+type Llm = NonNullable<NonNullable<NonNullable<PageGlobals['NoemaCore']>['ai']>['llm']>;
+const llm = (): Llm => need(page().NoemaCore?.ai?.llm, 'NoemaCore.ai.llm');
 const cur = (): NonNullable<PageGlobals['NoemaCurriculum']> => need(page().NoemaCurriculum, 'NoemaCurriculum');
 
 const ai: PackGenAi = {
@@ -69,7 +73,7 @@ const checks: PackGenChecks = {
 const steps: PackGenSteps = {
   brief: (c, nodeId) => cur().nodeBrief(c, nodeId),
   languageName: code => page().NoemaCurriculum?.LANG?.[code] ?? code,
-  localeName: code => page().NoemaI18n?.fmt.langName(code) ?? code,
+  localeName: code => page().NoemaCore?.i18nRuntime?.fmt.langName(code) ?? code,
   roadmapLanguages: c => core().roadmaps?.languagesOf?.(c),
   materialFile: async (acc, c, nodeId, f) => (await cur().materialFile(acc, c, nodeId, f))?.blob ?? null,
   extract: (blob, name, o) => core().viewer.extract(blob, name, o),
@@ -91,7 +95,7 @@ export interface PackGenPiece {
   readonly generator: PackGenerator;
 }
 
-export function packGenPiece(t: (key: string, params?: MessageParams) => string): PackGenPiece {
+export function packGenPiece(t: (key: string, params?: MessageParams) => string, clock: Pick<Clock, 'now'>): PackGenPiece {
   const store = idbRecords<Run>('noema-packgen', 'runs', 'id');
   return {
     generator: createPackGenerator({
@@ -100,8 +104,14 @@ export function packGenPiece(t: (key: string, params?: MessageParams) => string)
       steps,
       runs: { get: id => store.get(id), put: r => store.put(r), remove: id => store.delete(id) },
       spec: authoring,
-      now: () => Date.now(),
+      now: () => clock.now(),
       t,
+      report: (e, where) => {
+        (globalThis as { NoemaCore?: { errors?: { report(e: unknown, o: object): unknown } } }).NoemaCore?.errors?.report(e, {
+          where,
+          severity: 'info',
+        });
+      },
     }),
   };
 }

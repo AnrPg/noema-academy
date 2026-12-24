@@ -55,7 +55,9 @@ import { community, type AreaBoot } from './shell/legacy.ts';
 /* ---------------- what the area uses of the older globals (read at call time) ---------------- */
 
 interface Globals {
-  NoemaLLM?: { pick(acc: string | null, provider: string | undefined): string | null };
+  NoemaCore?: {
+    ai?: { llm?: { pick(acc: string | null, provider: string | undefined): string | null } };
+  };
 }
 
 /** What the area uses of window.Noema (the shell's core, the library's parts). */
@@ -390,7 +392,7 @@ export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
           toast('⚠️ ' + i18n.err(r.error), 5000);
           return;
         }
-        if (C.get(a, cid)?.nodes[nid]?.replan && (c.provider === 'claudeapp' || G().NoemaLLM?.pick(a, c.provider)))
+        if (C.get(a, cid)?.nodes[nid]?.replan && (c.provider === 'claudeapp' || G().NoemaCore?.ai?.llm?.pick(a, c.provider)))
           CM(a, (D, k) => D.replanNow(k, cid, nid));
       },
       'roadmap-replan': x => {

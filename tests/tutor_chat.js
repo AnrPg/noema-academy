@@ -52,10 +52,10 @@ const MATH = 'The power is $p(t) = V_p I_p \\cos(\\omega t)\\cos(\\omega t - \\p
     // a learner who has used the app before (past the first-time questions)
     await p.evaluate(() => { const id = window.Noema?.account?.id; if (id) NoemaCore.storage.kv.set(`noema1:${id}:a:settings`, JSON.stringify({ lang: 'en', world: 'know', onboarded: Date.now() })); });
     await p.goto(U + '?subject=databricks#/ch/ch05'); await p.reload();
-    await p.waitForFunction(() => window.NoemaTutor?.current?.()?.session && typeof S !== 'undefined', null, { timeout: 30000 }); await wait(800);
+    await p.waitForFunction(() => window.NoemaTutor?.current?.()?.session && !!NoemaCore.studyUi.subject(), null, { timeout: 30000 }); await wait(800);
     await p.addStyleTag({ path: path.join(ROOT, 'engine/vendor/katex/katex.min.css') });
     await p.addScriptTag({ path: path.join(ROOT, 'engine/vendor/katex/katex.min.js') });
-    await p.evaluate(() => { S.settings.apiKey = 'K'; flushSave(); __tut().openTutor({ kind: 'section', id: 'ch05-s04' }, 'explain'); });
+    await p.evaluate(() => { const { S, flushSave } = NoemaCore.studyUi.subject(); S.settings.apiKey = 'K'; flushSave(); __tut().openTutor({ kind: 'section', id: 'ch05-s04' }, 'explain'); });
     await wait(500);
     const type = async t => { await p.fill('.drawer .composer textarea', t); await p.press('.drawer .composer textarea', 'Enter'); };
     const idle = async () => { for (let i = 0; i < 100 && await p.evaluate(() => __tut().busy); i++) await wait(100); await wait(150); };
@@ -111,11 +111,11 @@ const MATH = 'The power is $p(t) = V_p I_p \\cos(\\omega t)\\cos(\\omega t - \\p
     await p.locator('.drawer .ns-msgbar.me').nth(1).locator('button[aria-label="Previous version"]').click(); await wait(300);
     ok(await p.evaluate(() => __tut().history().length === 8 && __tut().history()[2].text === 'another long answer please'), '‹ brings back the old message and the whole conversation after it');
     await p.locator('.drawer .ns-msgbar.me').nth(1).locator('button[aria-label="Next version"]').click(); await wait(800);
-    const rec = await p.evaluate(async () => NoemaConvos.get(ACCOUNT.id, __tut().current().id));
+    const rec = await p.evaluate(async () => { const { ACCOUNT } = NoemaCore.studyUi.subject(); return NoemaConvos.get(ACCOUNT.id, __tut().current().id); });
     ok(rec.messages.length === 4 && rec.messages[2].content.startsWith('EDITED') && rec.branches.length === 7 && rec.branches.every(m => m.id && 'parent' in m), `stored: the active path in messages, ${rec.branches.length} turns in branches with their parents`);
 
     /* 5. another device's older copy arrives: nothing is lost */
-    const merged = await p.evaluate(async id => {
+    const merged = await p.evaluate(async id => { const { ACCOUNT } = NoemaCore.studyUi.subject();
       const acc = ACCOUNT.id, r = await NoemaConvos.get(acc, id);
       const other = { ...r, messages: r.messages.slice(0, 2).concat([{ id: 'm_other1', role: 'user', content: 'from the phone', createdAt: new Date().toISOString() }]), branches: [], updatedAt: new Date(Date.now() + 5000).toISOString() };
       await NoemaConvos.put(acc, other, { silent: true, keepUpdatedAt: true });

@@ -1,0 +1,776 @@
+/* the frame: the type, the landscape, the top bar, the tabs, the page, the character, the tutor button, the rail.
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* =====================================================================================
+   The shell (engine/shell.js) and the calm restyle of every engine screen inside it (body.ns-on).
+   Phones (<760px): a top bar that hides while reading + bottom tabs. Wider: a left rail, "Me" at its foot.
+   One character = one theme (engine/themes.js): palette, fonts, the shape of cards, buttons and icon tiles.
+   Motion: pages fade in, progress fills once, the character blinks and breathes; bigger moves only as reactions.
+   ===================================================================================== */
+body.ns-on {
+  font-size: 17px;
+  line-height: 1.55;
+  font-variant-numeric: lining-nums;
+  padding-bottom: 0;
+}
+body.ns-on h1,
+body.ns-on h2,
+body.ns-on h3 {
+  font-family: var(--display);
+  font-weight: var(--dw);
+  font-style: var(--dsty, normal);
+  text-wrap: balance;
+  letter-spacing: 0;
+}
+body.ns-on h1 {
+  font-size: 1.75rem;
+}
+body.ns-on h2 {
+  font-size: 1.2rem;
+}
+body.ns-on h3 {
+  font-size: 1.05rem;
+}
+[data-m='piglet'] body.ns-on h1 {
+  font-size: 1.5rem;
+}
+[data-m='piglet'] body.ns-on h2 {
+  font-size: 1.05rem;
+}
+[data-m='wolf'] body.ns-on h1,
+[data-m='wolf'] body.ns-on h2,
+[data-m='hood'] body.ns-on h1 {
+  letter-spacing: 0.01em;
+}
+body.ns-on :focus-visible:where(:not(.noema-ovbox)) {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.ns-muted {
+  color: var(--ink2);
+}
+.center {
+  text-align: center;
+}
+.ns-label {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  font-family: var(--font);
+}
+.ns-h2 {
+  margin-top: 6px;
+}
+.ns-svg {
+  display: inline-grid;
+  place-items: center;
+  line-height: 0;
+}
+svg.i {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--sw, 1.8);
+  stroke-linecap: var(--cap, round);
+  stroke-linejoin: round;
+}
+[data-m='knight'] svg.i,
+[data-m='piglet'] svg.i,
+[data-m='prism'] svg.i,
+[data-m='robot'] svg.i {
+  stroke-linejoin: miter;
+}
+.ns-tx {
+  font-family: var(--display);
+  font-weight: var(--dw);
+  font-size: 0.92rem;
+  letter-spacing: -0.02em;
+}
+
+/* the still landscape of the character, low behind everything */
+.ns-land {
+  position: fixed;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
+  bottom: 0;
+  z-index: -1;
+  height: 26vh;
+  pointer-events: none;
+}
+.ns-land svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+body.ns-reading .ns-land,
+body.ns-mapmode .ns-land {
+  opacity: 0.35;
+}
+.glow {
+  animation: ns-glow 6s ease-in-out infinite;
+}
+@keyframes ns-glow {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* ---------- top bar ---------- */
+.ns-top {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: var(--z-top);
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: var(--space-3) var(--space-4);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+  transition: transform 0.25s ease;
+}
+.ns-top.hide {
+  transform: translateY(-110%);
+}
+/* phones: the tabs slide away with the top bar while scrolling down (frame.ts), and what floats above them follows */
+.ns-tabs {
+  transition: transform 0.25s ease;
+}
+@media (max-width: 759px) {
+  body.ns-barshid .ns-tabs {
+    transform: translateY(110%);
+  }
+  .ns-fab,
+  .ns-say {
+    transition:
+      opacity 0.25s,
+      transform 0.25s,
+      bottom 0.25s ease;
+  }
+  body.ns-barshid .ns-fab {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  body.ns-barshid .ns-say {
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+  }
+}
+.ns-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  font-size: 0.92rem;
+  color: var(--ink2);
+  white-space: nowrap;
+  overflow: hidden;
+  padding-inline-start: var(--space-1);
+}
+.ns-crumbs button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
+  color: var(--ink2);
+}
+.ns-crumbs button:hover {
+  color: var(--ink);
+}
+.ns-crumbs b {
+  color: var(--ink);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.ns-crumbs .sep {
+  color: var(--ink3);
+  flex: none;
+}
+.ns-back {
+  display: none;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  place-items: center;
+  font-size: 1.2rem;
+  color: var(--ink2);
+}
+.ns-back.on {
+  display: grid;
+}
+.ns-back:hover {
+  background: var(--acc-soft);
+}
+.ns-acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+.ns-iconbtn {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ink2);
+  background: none;
+  border: 0;
+}
+.ns-iconbtn:hover {
+  background: var(--acc-soft);
+}
+.ns-iconbtn svg {
+  width: 21px;
+  height: 21px;
+}
+.ns-top .bellbadge {
+  top: 2px;
+  inset-inline-end: 2px;
+  background: var(--t3i);
+}
+.ns-menubtn .ns-dot {
+  position: absolute;
+  top: 7px;
+  inset-inline-end: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--acc);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.ns-top .bell.has {
+  animation: none;
+}
+.ns-me {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--t2);
+  color: var(--t2i);
+  font-family: var(--display);
+  font-weight: var(--dw);
+  font-size: 1.05rem;
+  border: 0;
+}
+.ns-me.acchip:hover {
+  transform: none;
+  box-shadow: 0 0 0 3px var(--acc-soft);
+}
+.ns-me .syncdot {
+  border-color: var(--bg);
+}
+.ns-me.big {
+  width: 64px;
+  height: 64px;
+  font-size: 1.8rem;
+}
+.ns-top .chip.timer {
+  padding: 5px 10px;
+  font-size: 0.85rem;
+  background: var(--acc-soft);
+  color: var(--t1i);
+  border-color: transparent;
+}
+body.ns-on .sharebar {
+  top: 56px;
+  padding: 9px var(--space-4);
+  background: var(--t4);
+  color: var(--ink);
+  z-index: var(--z-sticky);
+}
+
+/* ---------- tabs (phones: bottom) ---------- */
+.ns-tabs {
+  position: fixed;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
+  bottom: 0;
+  z-index: var(--z-tabs);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  height: calc(66px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+.ns-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink3);
+  min-width: 0;
+}
+.ns-tab .i2 {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 28px;
+  border-radius: var(--br);
+  transition: background 0.25s;
+}
+.ns-tab svg {
+  width: 22px;
+  height: 22px;
+}
+.ns-tab .lb {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-inline: 2px;
+}
+.ns-tab.on {
+  color: var(--t1i);
+}
+.ns-tab.on .i2 {
+  background: var(--acc-soft);
+}
+.ns-railme,
+.ns-brand {
+  display: none;
+}
+
+/* ---------- the page ---------- */
+body.ns-on main#ns-main {
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 22px var(--space-4) 190px;
+}
+body.ns-on main#ns-main[data-page='@engine'] {
+  max-width: 820px;
+}
+.ns-view {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  animation: ns-in 0.35s ease-out;
+}
+@keyframes ns-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.ns-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.ns-wait {
+  min-height: 50vh;
+  display: grid;
+  place-items: center;
+}
+.ns-wait .ns-face {
+  width: 110px;
+  height: 100px;
+}
+body.ns-on .toasts {
+  bottom: calc(66px + 16px + env(safe-area-inset-bottom, 0px));
+}
+body.ns-on .progressline {
+  top: 56px;
+}
+body.ns-on .srcdeck {
+  top: 56px;
+}
+
+/* ---------- the character ---------- */
+.ns-face {
+  display: inline-block;
+  line-height: 0;
+}
+.ns-face svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.ns-face .eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ns-blink 6s infinite;
+}
+@keyframes ns-blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+/* the serious characters' quiet props: a slowly turning atom, a server's blinking lights, greetings bobbing in the Hydra's landscape */
+.ns-face .spin {
+  transform-box: view-box;
+  animation: ns-turn 24s linear infinite;
+}
+@keyframes ns-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ns-face .led {
+  animation: ns-led 2.4s steps(2) infinite;
+}
+@keyframes ns-led {
+  50% {
+    opacity: 0.25;
+  }
+}
+.ns-land .bob {
+  animation: ns-bob 5s ease-in-out infinite;
+}
+@keyframes ns-bob {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+.breathe svg {
+  transform-origin: 50% 92%;
+  animation: ns-breathe 4.5s ease-in-out infinite;
+}
+@keyframes ns-breathe {
+  50% {
+    transform: scale(1.02, 1.03);
+  }
+}
+.hop svg {
+  animation: ns-hop 0.7s ease-out;
+}
+@keyframes ns-hop {
+  0% {
+    transform: none;
+  }
+  25% {
+    transform: translateY(3px) scale(1.06, 0.92);
+  }
+  55% {
+    transform: translateY(-16px) scale(0.96, 1.05);
+  }
+  80% {
+    transform: translateY(0) scale(1.04, 0.96);
+  }
+}
+.tilt svg {
+  transform-origin: 50% 92%;
+  animation: ns-tilt 1.2s ease-in-out;
+}
+@keyframes ns-tilt {
+  30%,
+  60% {
+    transform: rotate(-9deg);
+  }
+}
+.wiggle .wave {
+  transform-box: fill-box;
+  transform-origin: 20% 90%;
+  animation: ns-wave var(--motion-view) ease-in-out 4 alternate;
+}
+@keyframes ns-wave {
+  to {
+    transform: rotate(-28deg);
+  }
+}
+.dance svg {
+  transform-origin: 50% 92%;
+  animation: ns-dance 0.5s ease-in-out infinite alternate;
+}
+@keyframes ns-dance {
+  0% {
+    transform: rotate(-8deg) translateY(0);
+  }
+  50% {
+    transform: rotate(0) translateY(-10px) scale(1.03);
+  }
+  100% {
+    transform: rotate(8deg) translateY(0);
+  }
+}
+.ns-face.mini {
+  width: 26px;
+  height: 24px;
+}
+
+/* the tutor button = the character, in the bottom corner (full body on the pages you browse, compact while you study) */
+.ns-fab {
+  position: fixed;
+  inset-inline-end: 14px;
+  bottom: calc(66px + 12px + env(safe-area-inset-bottom, 0px));
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 52px;
+  padding-block: 0;
+  padding-inline: 6px 18px;
+  border-radius: 26px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-family: var(--display);
+  font-weight: var(--dw);
+  font-size: 0.98rem;
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.3);
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+.ns-fab[hidden] {
+  display: none;
+}
+.ns-fab .ns-fabface {
+  display: inline-block;
+  width: 42px;
+  height: 40px;
+  line-height: 0;
+}
+.ns-fab .ns-fabface svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ns-fab.full {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  flex-direction: column;
+  gap: 0;
+}
+.ns-fab.full .ns-fabface {
+  width: 78px;
+  height: 72px;
+}
+.ns-fab.full .nm {
+  margin-top: -8px;
+  padding: 1px 10px;
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-size: 0.82rem;
+}
+.ns-say {
+  position: fixed;
+  z-index: 26;
+  inset-inline-end: 14px;
+  bottom: calc(66px + 100px + env(safe-area-inset-bottom, 0px));
+  max-width: 220px;
+  padding: var(--space-2) var(--space-3);
+  border-start-start-radius: 14px;
+  border-start-end-radius: 14px;
+  border-end-end-radius: 4px;
+  border-end-start-radius: 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-weight: 700;
+  font-size: 0.92rem;
+  box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.35);
+  animation: ns-pop 0.25s ease-out;
+}
+@keyframes ns-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(6px);
+  }
+}
+@media (max-width: 759px) {
+  body.celeon .ns-fab {
+    opacity: 0;
+    transform: translateY(14px) scale(0.8);
+    pointer-events: none;
+  }
+}
+
+/* ---------- wide screens: the rail ---------- */
+@media (min-width: 760px) {
+  .ns-tabs {
+    top: 0;
+    bottom: 0;
+    inset-inline-end: auto;
+    width: 100px;
+    height: auto;
+    grid-auto-flow: row;
+    grid-auto-rows: minmax(0, 78px);
+    grid-auto-columns: auto;
+    align-content: start;
+    padding-top: 92px;
+    padding-bottom: var(--railme, 92px);
+    overflow-y: auto;
+    scrollbar-width: none;
+    border-top: 0;
+    border-inline-end: 1px solid var(--line);
+  }
+  .ns-top,
+  .ns-pvslot,
+  body.ns-on .sharebar {
+    margin-inline-start: 100px;
+  }
+  .ns-top.hide {
+    transform: none;
+  }
+  body.ns-on main#ns-main {
+    max-width: calc(760px + 100px);
+    padding-inline-start: calc(100px + var(--space-6));
+    padding-inline-end: var(--space-6);
+    padding-bottom: 140px;
+  }
+  body.ns-on main#ns-main[data-page='@engine'] {
+    max-width: calc(820px + 100px);
+  }
+  .ns-land {
+    inset-inline-start: 100px;
+  }
+  .ns-fab {
+    bottom: 22px;
+    inset-inline-end: 24px;
+  }
+  .ns-say {
+    bottom: 118px;
+    inset-inline-end: 28px;
+  }
+  .ns-brand {
+    display: block;
+    position: fixed;
+    top: 12px;
+    inset-inline-start: 18px;
+    z-index: var(--z-bar);
+    width: 64px;
+    height: 60px;
+    line-height: 0;
+  }
+  .ns-brand svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .ns-railme {
+    display: flex;
+    position: fixed;
+    inset-inline-start: 0;
+    bottom: 16px;
+    width: 100px;
+    z-index: var(--z-bar);
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--ink3);
+  }
+  .ns-railme.on {
+    color: var(--t1i);
+  }
+  .ns-railme.on .ns-me {
+    box-shadow: 0 0 0 3px var(--acc-soft);
+  }
+  #ns-topme {
+    display: none;
+  }
+  .ns-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .ns-tab {
+    min-height: 0;
+  }
+  body.ns-on .toasts {
+    bottom: 22px;
+    margin-left: 50px;
+  }
+  body.ns-on .toasts:dir(rtl) {
+    margin-left: -50px;
+  }
+  .drawer {
+    border-start-start-radius: 22px;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+    border-end-start-radius: 22px;
+  }
+}
+/* short windows: the rail's tabs share the height between the logo and the "Me" avatar instead of running under it */
+@media (min-width: 760px) and (max-height: 640px) {
+  .ns-tabs {
+    padding-top: 70px;
+    --railme: 76px;
+  }
+  .ns-brand {
+    top: 8px;
+    inset-inline-start: 26px;
+    width: 48px;
+    height: 46px;
+  }
+  .ns-tab {
+    gap: 1px;
+    font-size: 0.7rem;
+  }
+  .ns-tab .i2 {
+    height: 24px;
+  }
+  .ns-railme {
+    bottom: 10px;
+    gap: 2px;
+  }
+}
+@media (min-width: 760px) and (max-height: 500px) {
+  .ns-tabs {
+    padding-top: 54px;
+    --railme: 52px;
+  }
+  .ns-brand {
+    width: 38px;
+    height: 36px;
+    inset-inline-start: 31px;
+  }
+  .ns-tab {
+    position: relative;
+  }
+  .ns-tab .lb {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  } /* icons only (the label stays for screen readers, the tip on hover) */
+  .ns-railme .ns-mename {
+    display: none;
+  }
+}
+@media (max-width: 759px) {
+  .wide {
+    display: none !important;
+  }
+  .ns-crumbs > :not(:last-child) {
+    display: none;
+  }
+  .ns-crumbs {
+    font-size: 0.95rem;
+  }
+  body.ns-on .tabs button {
+    padding: var(--space-2) 11px;
+    font-size: 0.92rem;
+  }
+  body.ns-on .tabs button .n {
+    margin-inline-start: 3px;
+    padding: 1px 6px;
+  }
+}

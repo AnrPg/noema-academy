@@ -35,6 +35,12 @@ ADR 006 put the vendors' chat formats in `src/adapters/claude` and `src/adapters
   loop, over the code agent, a **job-store port** (`src/ports/job-store.ts`, IndexedDB `noema-claude`/`jobs` with in-line
   keys) and a **web-pictures port** (`src/ports/web-pictures.ts`; the canvas and the picture service in
   `src/adapters/browser/web-pictures.ts`). Its code is the lazy piece `build/pack-builder.js`.
+- **The providers' adapters are a lazy piece too** (P4 review 1 R5, 2026-12-24): `src/adapters/claude` and
+  `src/adapters/gemini` are `build/ai.js` (`src/composition/ai-piece.ts`). The root's AI factory (`src/composition/ai-door.ts`)
+  hands out an AI at once (its provider is known) and loads the piece on its first `chat` or `models`; a piece that does not
+  load answers `piece.unavailable` (the learner reads `loader.piece.unavailable`, in every UI language: P4 review 2 S4), and
+  the next call tries again. The tutor of an open subject (`build/study.js`) makes its
+  own Gemini and Claude AIs with its options (one try, a default model), so it bundles the adapters itself.
 - **The reactions**: their rules in `src/features/shell/domain/reactions.ts`, their stage and props in Lit (light DOM, the
   same classes and SVG) in `src/features/shell/ui/`, in `build/ui.js`.
 - **The old globals stay as a bridge** while older scripts call them: `NoemaCore.ai.llm` / `.claude` (src/composition/ai.ts),

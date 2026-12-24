@@ -400,7 +400,7 @@ export function createGeneration(C: CurriculumCore, inner: CurriculumInternals, 
         say('💰 ' + (job.error ?? ''));
         return null;
       }
-      // the job's own code (engine/claude.js errorInfo), else a stop or a failed call; kind: what aborted() reads
+      // the job's own code (NoemaClaude errorInfo), else a stop or a failed call; kind: what aborted() reads
       const stopped = job.status === 'paused',
         info = (job.errorInfo ?? {}) as { code?: unknown; params?: unknown };
       throw Object.assign(

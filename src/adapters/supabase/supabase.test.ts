@@ -151,3 +151,26 @@ test('the ACL: no Supabase field name crosses the port', async () => {
   assert.deepEqual(Object.keys(s ?? {}).sort(), ['expiresAt', 'user']);
   assert.deepEqual(Object.keys(s?.user ?? {}).sort(), ['email', 'id', 'locale', 'name']);
 });
+
+test('a delete when the page is going away is sent with keepalive, as a put is', async () => {
+  const sb = fakeSupabase(BASE);
+  sb.addUser('ada@example.org', 'pw-123456');
+  const seen: { method: string; keepalive: boolean }[] = [];
+  const { auth, remote } = createSupabase({
+    url: BASE,
+    key: 'sb_publishable_test',
+    fetch: (u, i) => {
+      if (u.includes('/rest/v1/')) seen.push({ method: i.method, keepalive: !!i.keepalive });
+      return sb.fetch(u, i);
+    },
+    store: memoryStorage().kv,
+  });
+  assert.ok((await auth.signIn('ada@example.org', 'pw-123456')).ok);
+  const r = await remote.rows.put('kv', 'a:x', 'v', { expected: null, keepalive: true });
+  assert.ok(r.ok);
+  assert.ok((await remote.rows.delete('kv', 'a:x', { expected: r.value.version, keepalive: true })).ok);
+  assert.deepEqual(
+    seen.map(s => `${s.method}:${String(s.keepalive)}`),
+    ['POST:true', 'DELETE:true'],
+  );
+});

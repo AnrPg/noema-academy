@@ -100,6 +100,37 @@ test('a save keeps the stored copy’s turns it lacks (another device) as branch
   assert.deepEqual(value(await s.list('u1', { includeDeleted: true })), []);
 });
 
+test('two saves of one record at once (a pulled copy and a new turn): the second merges with the first, no turn is lost', async () => {
+  const { s } = store();
+  const m1 = { id: 'm1', role: 'user', content: 'a' };
+  value(await s.put('u1', { id: 'cv_r', messages: [m1] }));
+  // a copy from the cloud with another device's turn, and the tutor's own new turn, both from the copy with m1 only
+  const [pulled, mine] = await Promise.all([
+    s.put('u1', { id: 'cv_r', messages: [m1, { id: 'm2', role: 'assistant', content: 'from B' }] }, { silent: true, keepUpdatedAt: true }),
+    s.put('u1', { id: 'cv_r', messages: [m1, { id: 'm3', role: 'assistant', content: 'from here' }] }),
+  ]);
+  assert.ok(pulled.ok && mine.ok);
+  const kept = value(await s.get('u1', 'cv_r'));
+  const ids = [...(kept?.messages ?? []), ...((kept?.['branches'] as Json[] | undefined) ?? [])].map(m => m['id']);
+  assert.deepEqual([...ids].sort(), ['m1', 'm2', 'm3']);
+});
+
+test('a save that fails does not block the next save of the record', async () => {
+  const { s, storage } = store();
+  const put = storage.docs.put.bind(storage.docs);
+  let fail = true;
+  storage.docs.put = (c, k, v) => {
+    if (fail) {
+      fail = false;
+      return Promise.reject(new Error('disk'));
+    }
+    return put(c, k, v);
+  };
+  const [a, b] = await Promise.allSettled([s.put('u1', { id: 'cv_f' }), s.put('u1', { id: 'cv_f', title: 't' })]);
+  assert.equal(a.status, 'rejected');
+  assert.equal(b.status === 'fulfilled' && b.value.ok, true);
+});
+
 test('migrateLegacy: the old per-subject keys become records once', async () => {
   const { s, storage } = store();
   storage.kvMap.set('noema1:u1:s:phys:convos', JSON.stringify([{ id: 'old', msgs: [{ role: 'user', text: 'q', t: 1 }] }, { msgs: [] }]));

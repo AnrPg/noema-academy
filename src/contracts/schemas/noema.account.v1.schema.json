@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://noema-academy.com/schemas/noema.account.v1.schema.json",
   "title": "noema-academy account values (settings, source-file index, local profile seed, subject groups)",
-  "description": "The small account-wide values the app, the connector and the tools exchange: the settings value (KV a:settings), the source-file index of a subject (KV a:srcfiles:<subject>, engine/srcfiles.js), the local profile seed (accounts/<profile>/account.json) and the subject picker's groups (library/groups.json). The account's index of its subjects (KV a:packmeta:<id>) is noema.subject.v1 $defs/packmeta.",
+  "description": "The small account-wide values the app, the connector and the tools exchange: the settings value (KV a:settings), the source-file index of a subject (KV a:srcfiles:<subject>, src/features/source-files), the local profile seed (accounts/<profile>/account.json) and the subject picker's groups (library/groups.json). The account's index of its subjects (KV a:packmeta:<id>) is noema.subject.v1 $defs/packmeta.",
   "$defs": {
     "settings": {
       "description": "KV a:settings: one object, written by several parts of the app (the engine, the menus' language, the character, a language course). Keys this schema does not name are kept (each owner documents its own).",

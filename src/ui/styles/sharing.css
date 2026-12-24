@@ -1,0 +1,167 @@
+/* sharing, the Shelf chips’ corner buttons, the 🔔 badge, the share bar.
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* sharing · explore · notifications */
+.noema-chipwrap {
+  position: relative;
+  display: inline-flex;
+}
+.noema-sharebtn {
+  position: absolute;
+  top: -7px;
+  inset-inline-end: -7px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition:
+    opacity var(--motion-fast),
+    transform var(--motion-fast);
+  box-shadow: var(--shadow);
+  padding: 0;
+}
+.noema-chipwrap:hover .noema-sharebtn,
+.noema-sharebtn:focus-visible,
+.noema-chipwrap:hover .noema-editbtn,
+.noema-editbtn:focus-visible {
+  opacity: 1;
+}
+.noema-editbtn {
+  position: absolute;
+  top: -7px;
+  inset-inline-start: -7px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition:
+    opacity var(--motion-fast),
+    transform var(--motion-fast);
+  cursor: pointer;
+  z-index: 2;
+}
+.noema-editbtn:hover {
+  transform: scale(1.12);
+}
+.btn.danger {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+@media (hover: none) {
+  .noema-sharebtn,
+  .noema-editbtn {
+    opacity: 0.85;
+  }
+}
+.noema-sharebtn:hover {
+  transform: scale(1.12);
+}
+.nx-sec {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: var(--space-3) 14px;
+  margin: 10px 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.nx-sec h4 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nx-warn {
+  display: block;
+  padding: 10px var(--space-3);
+  border-radius: 12px;
+  background: var(--warn-bg);
+  font-size: 14px;
+}
+.nx-sentrow,
+.nx-req {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 10px;
+  border-radius: 12px;
+  background: var(--bg2);
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.nx-st-accepted {
+  background: var(--ok-bg) !important;
+}
+.nx-st-rejected,
+.nx-st-revoked {
+  background: var(--bad-bg) !important;
+}
+.nx-lbl {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink2);
+  margin-top: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.nx-reqs:empty {
+  display: none;
+}
+.nx-reqs {
+  margin: var(--space-2) 0 var(--space-3);
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--violet-bg);
+}
+
+.nx-emo {
+  font-size: 22px;
+}
+
+.bell {
+  position: relative;
+}
+.bellbadge {
+  position: absolute;
+  top: -3px;
+  inset-inline-end: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 var(--space-1);
+  border-radius: var(--r-pill);
+  background: var(--bad-fill);
+  color: var(--bad-on);
+  font-size: 11px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.bell.has {
+  animation: wiggle 0.6s 2;
+}
+.sharebar {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 9px var(--space-5);
+  background: var(--violet-bg);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  position: sticky;
+  top: 57px;
+  z-index: var(--z-sticky);
+  animation: slideIn var(--motion-slow);
+}
+.sharebar.on {
+  display: flex;
+}

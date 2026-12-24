@@ -1,0 +1,73 @@
+/* 💡 explain this (a part of the lesson).
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* 💡 explain this (hover a part of the lesson) */
+.xable {
+  position: relative;
+}
+.xbtn {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card, #fff);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity var(--motion-fast),
+    transform var(--motion-fast);
+}
+.xable:hover:not(:has(.xable:hover)) > .xbtn,
+.xbtn:focus-visible {
+  opacity: 0.9;
+  transform: none;
+}
+.xbtn:hover {
+  opacity: 1;
+  border-color: var(--violet);
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+}
+@media (hover: none) {
+  .xbtn {
+    opacity: 0.4;
+    transform: none;
+    width: 26px;
+    height: 26px;
+  }
+  .xable:not(:has(.xable)) > .xbtn {
+    opacity: 0.5;
+  }
+}
+.terms .term.xable,
+.compare > div.xable {
+  padding-inline-end: 30px;
+}
+/* docked: the 💡 joins a block's own top row (a picture's ⤢, a question set's switch) instead of covering it */
+.xbtn.docked {
+  position: static;
+  flex: none;
+}
+.xable:hover:not(:has(.xable:hover)) .xbtn.docked {
+  opacity: 0.9;
+  transform: none;
+}
+.vx.full .xbtn.docked {
+  display: none;
+}
+.xable > .pre .lang {
+  inset-inline-end: 42px;
+}
+.xable > .reveal > button {
+  padding-inline-end: 44px;
+}

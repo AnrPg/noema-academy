@@ -1,6 +1,6 @@
 /**
- * 👁 The subject's files for the older pages: window.NoemaSrcFiles (= NoemaCore.sourceFiles), the API engine/srcfiles.js
- * had, over src/features/source-files. The account's cloud is reached through window.NoemaCloud at call time (the same
+ * 👁 The subject's files for the older pages: window.NoemaCore?.sourceFiles (= NoemaCore.sourceFiles), the API engine/srcfiles.js
+ * had, over src/features/source-files. The account's cloud is reached through window.NoemaCore?.cloud at call time (the same
  * object as NoemaCore.cloud, src/composition/cloud.ts; tests stand in for its methods), the device's copies through
  * IndexedDB "noema-files", packages through JSZip. Every method that fails rejects with a NoemaError, as before.
  */
@@ -12,7 +12,7 @@ import type { BridgeExtension } from './bridge.ts';
 import type { Resolver } from './container.ts';
 import { CLOCK, ERRORS, I18N, STORAGE } from './tokens.ts';
 
-/** The parts of window.NoemaCloud the files use (src/composition/cloud.ts). */
+/** The parts of window.NoemaCore?.cloud the files use (src/composition/cloud.ts). */
 interface CloudLike {
   session(): { readonly user: { readonly id: string } } | null;
   putFile(bucket: string, path: string, blob: Blob, type: string): Promise<{ chunks: number }>;
@@ -27,12 +27,14 @@ interface CloudLike {
   };
 }
 interface Page {
-  NoemaCloud?: CloudLike;
+  NoemaCore?: {
+    cloud?: CloudLike;
+  };
   Noema?: { kv?: { set(k: string, v: string): void; del(k: string): void } };
 }
 
 const page = (): Page => globalThis as Page;
-const nc = (): CloudLike | undefined => page().NoemaCloud;
+const nc = (): CloudLike | undefined => page().NoemaCore?.cloud;
 const needCloud = (): CloudLike => {
   const c = nc();
   if (!c) throw new Error('NoemaCloud is not on this page'); // i18n-ignore (a broken page: the script list)
@@ -87,5 +89,5 @@ export function createSourceFilesDoor(r: Resolver) {
   });
 }
 
-/** NoemaCore.sourceFiles: the same object as window.NoemaSrcFiles (published by start(), src/composition/browser.ts). */
+/** NoemaCore.sourceFiles: the same object as window.NoemaCore?.sourceFiles (published by start(), src/composition/browser.ts). */
 export const sourceFilesBridge: BridgeExtension = { name: 'sourceFiles', build: r => createSourceFilesDoor(r) };

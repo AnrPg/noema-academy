@@ -180,13 +180,60 @@ test('the page state: S, the diff-save, the copy that follows, leaving saves, a 
   life.leave();
   assert.equal(device, '');
   assert.equal((JSON.parse(stored) as Record<string, unknown>).theme, 'auto');
-  assert.equal((JSON.parse(stored) as Record<string, unknown>).goal, 120);
+  // goal was written by the first save, and the other tab's copy has it no longer: removed there, not put back (R17)
+  assert.equal('goal' in (JSON.parse(stored) as Record<string, unknown>), false);
   log.fireChange('local');
   log.fireChange('tab');
   log.fireChange('remote');
   assert.equal(redraws, 1);
   assert.equal(p.learnt('xp.earned', null, { amount: 3 }) !== null, true);
   assert.deepEqual(log.recorded.at(-1), { type: 'xp.earned', subject: 'phys', data: { amount: 3 } });
+  p.dispose();
+});
+
+test('the page state: a key removed elsewhere is not written back, a key deleted here is deleted', () => {
+  const log = fakeLog(),
+    clock = fakeClock();
+  let stored: string | null = JSON.stringify({ theme: 'dark', course: 'greek', voice: 'x' });
+  const p = createPageState({
+    subject: 'phys',
+    log,
+    settingsKey: {
+      get: () => stored,
+      set: v => {
+        stored = v;
+      },
+    },
+    deviceKey: { get: () => '', set: () => undefined },
+    defaultKey: '',
+    course: [],
+    errors: reporter(),
+    clock,
+    lifecycle: lifecycle(),
+    redraw: () => undefined,
+  });
+  const read = (): Record<string, unknown> => JSON.parse(stored ?? '{}') as Record<string, unknown>;
+  // another writer removes course while the subject is open; this page changes the theme
+  stored = JSON.stringify({ theme: 'dark', voice: 'x' });
+  p.S.settings.theme = 'light';
+  p.save();
+  clock.advance(150);
+  assert.equal('course' in read(), false, 'not put back');
+  assert.equal(read().theme, 'light');
+  assert.equal('course' in p.S.settings, false, 'the copy follows the removal');
+  // a key deleted on this page is deleted from the store
+  Reflect.deleteProperty(p.S.settings, 'voice');
+  p.save();
+  clock.advance(150);
+  assert.equal('voice' in read(), false);
+  // a removal told by the log (another tab): the copy follows, and the next save keeps it removed
+  stored = JSON.stringify({ voice: 'y' });
+  log.fireSettings({ voice: 'y' });
+  assert.equal(p.S.settings.theme, 'auto');
+  p.save();
+  clock.advance(150);
+  assert.equal('theme' in read(), false);
+  assert.equal(read().voice, 'y');
   p.dispose();
 });
 

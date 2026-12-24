@@ -31,13 +31,15 @@ test('the globals are read at each call; writes go through Noema.kv when it is t
   assert.deepEqual(P.kv.keys('noema1:a:a:'), ['noema1:a:a:x']);
 });
 
+type Claude = NonNullable<NonNullable<NonNullable<CurriculumGlobals['NoemaCore']>['ai']>['claude']>;
+
 test('words: the i18n runtime, else the English catalog, else the key', () => {
   const g: CurriculumGlobals = {};
   const P = legacyCurriculumPorts(() => g);
   assert.equal(P.words.t('roadmap.x'), 'roadmap.x');
   g.NOEMA_I18N = { en: { m: { 'roadmap.x': 'Ready' } } };
   assert.equal(P.words.t('roadmap.x'), 'Ready');
-  g.NoemaI18n = { t: k => '«' + k + '»', err: () => 'err' };
+  g.NoemaCore = { i18nRuntime: { t: k => '«' + k + '»', err: () => 'err' } };
   assert.equal(P.words.t('roadmap.x'), '«roadmap.x»');
   assert.equal(P.words.err(new Error('e')), 'err');
 });
@@ -46,13 +48,15 @@ test('the cloud is pushed only when signed in; a failed push is reported, not th
   const reports: string[] = [];
   let pushes = 0;
   const g: CurriculumGlobals = {
-    NoemaCore: { errors: { report: (_e, o) => reports.push(o.where) } },
-    NoemaCloud: { session: () => null, push: () => Promise.resolve(pushes++) },
+    NoemaCore: {
+      errors: { report: (_e, o) => reports.push(o.where) },
+      cloud: { session: () => null, push: () => Promise.resolve(pushes++) },
+    },
   };
   const P = legacyCurriculumPorts(() => g);
   P.cloud.push('a');
   assert.equal(pushes, 0);
-  g.NoemaCloud = { session: () => ({}), push: () => Promise.reject(new Error('offline')) };
+  g.NoemaCore = { ...g.NoemaCore, cloud: { session: () => ({}), push: () => Promise.reject(new Error('offline')) } };
   P.cloud.push('a');
   await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(reports, ['roadmaps.cloud.push']);
@@ -90,7 +94,7 @@ test("the library's cards are read as text (a description that is not text never
           { id: 'bio', kind: 'pack' },
         ]),
     },
-    NoemaClaude: { jobs: () => Promise.resolve([{ nope: 1 }]) } as unknown as NonNullable<CurriculumGlobals['NoemaClaude']>,
+    NoemaCore: { ai: { claude: { jobs: () => Promise.resolve([{ nope: 1 }]) } as unknown as Claude } },
   };
   const P = legacyCurriculumPorts(() => g);
   const list = await P.library.subjectsFor('a');

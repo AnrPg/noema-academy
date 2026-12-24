@@ -35,12 +35,16 @@ async function world() {
     const d = cloud.device();
     assert.ok((await d.auth.signIn('a@example.com', 'pw')).ok);
     const storage = memoryStorage();
-    const events = { remote: [] as string[][], pulled: [] as string[][], restorePoints: 0, many: 0 };
+    const events = { remote: [] as string[][], pulled: [] as string[][], restorePoints: 0, many: 0, deletes: [] as string[] };
     const rows: RemoteRows = {
       ...d.remote.rows,
       getMany: (c, keys) => {
         events.many += keys.length;
         return d.remote.rows.getMany(c, keys);
+      },
+      delete: (c, k, o) => {
+        events.deletes.push(`${k}:${String(!!o?.keepalive)}`);
+        return d.remote.rows.delete(c, k, o);
       },
     };
     const host: KvHost = {
@@ -125,6 +129,19 @@ test('a record deleted on one device goes on the other, unless that one changed 
   assert.equal(B.read('note:3'), null);
   assert.deepEqual(B.read('note:4'), { y: 2 }, 'keeping data beats losing it');
   assert.ok(((await pending(B.ch)) ?? 0) >= 1, 'B sends it again');
+});
+
+test('a delete pushed when the page is going away is sent with keepalive, as a changed record is', async () => {
+  const { A, B } = await world();
+  A.write('note:5', { x: 1 });
+  await A.ch.push(ACC, { keepalive: false });
+  A.storage.kv.delete(key('note:5'));
+  A.ch.noteLocal(ACC, key('note:5'));
+  await A.ch.push(ACC, { keepalive: true });
+  assert.deepEqual(A.events.deletes, ['note:5:true']);
+  assert.equal(await pending(A.ch), 0);
+  await B.ch.pull(ACC, { reason: 'manual' });
+  assert.equal(B.read('note:5'), null);
 });
 
 test('an entry of an entry table is queued once (the last change wins) and sent with the next push', async () => {

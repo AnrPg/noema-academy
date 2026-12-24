@@ -6,7 +6,7 @@
    context, check codes, speed.   Usage: node tests/lib_geom.js */
 'use strict';
 const path = require('path'), fs = require('fs'), vm = require('vm');
-const ROOT = path.join(__dirname, '..'), SRC = path.join(ROOT, 'engine', 'src');
+const ROOT = path.join(__dirname, '..');
 globalThis.window = globalThis;
 const ENGINES = require('./engines.cjs'); ENGINES.core();   // the engine library (src/engines), every engine loaded (globalThis.NoemaCore.engines)
 const NoemaExpr = ENGINES.kernel('expr'), NoemaLibGeom = ENGINES.mod('geom@1');

@@ -10,19 +10,20 @@ import { createSourcePlan } from '../features/roadmaps/application/source-plan.t
 import { shareOwnerOps } from '../features/roadmaps/application/share-owner.ts';
 import { systemClock } from '../adapters/browser/clock.ts';
 import { bridgesDomain, legacyCurriculum, roadmapServicesOver, roadmapsDomain } from './roadmaps.ts';
+import { i18nRuntime } from './page-core.ts';
 
 export const roadmaps = roadmapsDomain;
 export const bridges = bridgesDomain;
 /** The Roadmap builder (window.NoemaCurriculum) over a vm's window: its globals are read at each call, as in the app. */
 export const curriculumFor = (win: object): CurriculumApi => legacyCurriculum(() => win);
 
-/** The services over a vm's window and its Roadmap builder: its NoemaLLM, NoemaCore.viewer… and its NoemaI18n stub, read
+/** The services over a vm's window and its Roadmap builder: its NoemaCore.ai.llm, NoemaCore.viewer… and its NoemaI18n stub, read
     at the call. */
 export function servicesFor(win: Record<string, unknown>, curriculum: CurriculumApi): RoadmapServices {
   return roadmapServicesOver(() => win, {
     curriculum: () => curriculum,
     clock: systemClock(),
     tools: { createImport, createSourcePlan, shareOwnerOps },
-    i18n: () => win['NoemaI18n'] as Pick<I18n, 't' | 'err'> | undefined,
+    i18n: () => i18nRuntime<Pick<I18n, 't' | 'err'>>(win),
   });
 }

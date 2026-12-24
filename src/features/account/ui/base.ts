@@ -89,4 +89,16 @@ export class AccountElement extends NoemaElement {
   protected errText(e: unknown): string {
     return this.i18n.err(e);
   }
+  /** A button's action: a failure is reported and told to the learner (⚠️ and its words), never a silent no-op or an
+      unhandled rejection. */
+  protected guard(where: string, fn: () => unknown): () => Promise<void> {
+    return async () => {
+      try {
+        await fn();
+      } catch (e) {
+        this.E.report(e, where);
+        this.E.toast('⚠️ ' + this.errText(e), 4000);
+      }
+    };
+  }
 }

@@ -1,4 +1,4 @@
-/* 📖 The glossary's dock (docs/GLOSSARY.md, src/features/study/ui/screens/glossary.ts, engine/src/38_glossary.css):
+/* 📖 The glossary's dock (docs/GLOSSARY.md, src/features/study/ui/screens/glossary.ts, src/features/study/ui/css/glossary.css):
      A. small screens, 320–1024 px, in Greek, Russian, French, English and Arabic (RTL): in each state of the dock (nothing picked,
         choosing, cards picked), scrolled to the middle (the dock sticks to the foot, with the bottom tabs shown and hidden) and to the
         end — the count never breaks into syllables (it takes its own line), no button is under the tutor's character or the bottom

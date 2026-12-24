@@ -114,6 +114,13 @@ test('the base set: its inks, its accent inks and the text on its accents read a
   }
 });
 
+test('the brand colours: white reads at 4.5:1 on both ends of the AI gradient (--grad-ai); both are set on :root only', () => {
+  const ends = BASE.brand.ai.match(/#[0-9a-f]{6}/gi) ?? [];
+  assert.equal(ends.length, 2);
+  for (const e of ends) assert.ok(contrast('#ffffff', e) >= TEXT_MIN, `white on ${e}: ${contrast('#ffffff', e).toFixed(2)}`);
+  assert.ok(baseCss().includes(`--grad-ai:${BASE.brand.ai};--streak:${BASE.brand.streak}`));
+});
+
 test('every chapter colour, for every character in light and dark: as text (--c-ink) on every surface, and its fill with its text (--c-fill, --c-on)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'src', 'features', 'study', 'ui', 'parts.ts'), 'utf8');
   assert.equal(

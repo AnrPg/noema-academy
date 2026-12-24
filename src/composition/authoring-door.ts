@@ -1,5 +1,5 @@
 /**
- * NoemaCore.authoring — the content contract for packs generated in the browser (Create with Claude, engine/packgen.js):
+ * NoemaCore.authoring — the content contract for packs generated in the browser (Create with Claude, src/features/packgen):
  * tools/CONTENT_SPEC.md and docs/VISUAL.md as text, bundled into the lazy piece build/authoring.js
  * (src/composition/authoring-piece.ts; formerly the generated engine/authoring.js and its window.NOEMA_AUTHORING):
  *

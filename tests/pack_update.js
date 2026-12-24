@@ -28,7 +28,7 @@ const PORT = 54351, BASE = `http://localhost:${PORT}`;
   const v1 = JSON.parse(JSON.stringify(base)); v1.subject = { ...v1.subject, id: 'cellbio', title: 'Cell Biology', owner: null }; v1.version = 'v1';
   await p.evaluate(async pk => { await Noema.importPack(Noema.account.id, pk); }, v1);
   await p.goto(BASE + '/?subject=cellbio'); await wait(2000);
-  ok(await p.evaluate(() => SUBJ.id === 'cellbio' && COURSE.length === 1), 'version 1 opens (1 chapter)');
+  ok(await p.evaluate(() => { const { SUBJ } = NoemaCore.studyUi.subject(); return SUBJ.id === 'cellbio' && COURSE.length === 1; }), 'version 1 opens (1 chapter)');
 
   // Claude saves version 2 through the connector: the pack file + the synced metadata with the new version
   const v2 = JSON.parse(JSON.stringify(v1)); v2.version = 'v2';
@@ -43,7 +43,7 @@ const PORT = 54351, BASE = `http://localhost:${PORT}`;
   const chip = p.locator('.noema-chip:has-text("Cell Biology")');
   ok(await chip.count() === 1 && /✨/.test(await chip.innerText()), 'the subject chip shows ✨ (a new version is ready)');
   await chip.click();
-  ok(await until(() => p.evaluate(() => typeof SUBJ !== 'undefined' && SUBJ.id === 'cellbio' && COURSE.length === 2)), 'it opens the NEW version (2 chapters) — no manual cleanup');
+  ok(await until(() => p.evaluate(() => NoemaCore.studyUi.subject()?.SUBJ.id === 'cellbio' && COURSE.length === 2)), 'it opens the NEW version (2 chapters) — no manual cleanup');
   ok(await p.evaluate(async () => (await new Promise(r => { const q = indexedDB.open('noema-lite'); q.onsuccess = () => { const g = q.result.transaction('packs').objectStore('packs').get(Noema.account.id + '|cellbio'); g.onsuccess = () => r(g.result?.version); }; })) === 'v2'), 'the copy saved on this device is now version 2');
   await p.goto(BASE + '/'); await wait(1200);
   ok(!/✨/.test(await p.locator('.noema-chip:has-text("Cell Biology")').innerText()), 'afterwards no ✨ (up to date)');
@@ -64,7 +64,7 @@ const PORT = 54351, BASE = `http://localhost:${PORT}`;
   await p.goto(BASE + '/'); await wait(1200);
   await p.click('.noema-chip:has-text("Cell Biology")');
   ok(await until(() => p.locator('.toast').filter({ hasText: 'could not be downloaded' }).count()), 'a toast explains that the new version could not be downloaded');
-  ok(await until(() => p.evaluate(() => SUBJ.id === 'cellbio' && COURSE[1]?.title === 'Renamed in v3')), 'and the saved copy (v3) still opens');
+  ok(await until(() => p.evaluate(() => { const { SUBJ } = NoemaCore.studyUi.subject(); return SUBJ.id === 'cellbio' && COURSE[1]?.title === 'Renamed in v3'; })), 'and the saved copy (v3) still opens');
 
   ok(!E.length, 'no page errors ' + JSON.stringify(E.slice(0, 3)));
   await browser.close(); srv.close();

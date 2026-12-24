@@ -284,7 +284,7 @@ export function createKvChannel(d: KvChannelDeps): KvChannel {
         clean(acc, k, mark); // never reached the cloud
         return;
       }
-      const r = await d.rows.delete(KV_COLLECTION, k, { expected: b });
+      const r = await d.rows.delete(KV_COLLECTION, k, { expected: b, keepalive });
       if (r.ok) {
         metaSet<Versions>(acc, 'base', x => {
           Reflect.deleteProperty(x, k);

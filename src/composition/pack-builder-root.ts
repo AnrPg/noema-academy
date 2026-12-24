@@ -17,7 +17,7 @@ import type { PackBuilderNeeds } from './ai.ts';
 /** What the page hands the piece besides the root's services. */
 export interface PackBuilderPage extends PackBuilderNeeds {
   readonly fetch: (url: string, init: RequestInit) => Promise<Response>;
-  /** engine/imglib.js: a page or a Wikimedia file page → its picture; the collections that allow browsers. */
+  /** NoemaImgLib: a page or a Wikimedia file page → its picture; the collections that allow browsers. */
   readonly imgLib: () =>
     | {
         resolvePictureUrl?(url: string): string;
@@ -25,7 +25,7 @@ export interface PackBuilderPage extends PackBuilderNeeds {
       }
     | null
     | undefined;
-  /** engine/srcfiles.js: a package → its pack and files. */
+  /** NoemaSrcFiles: a package → its pack and files. */
   readonly srcFiles: () =>
     | { readBundle(b: Blob): Promise<{ pack: unknown }>; bundleFiles(b: unknown, p: unknown): Promise<Record<string, Blob>> }
     | null
@@ -78,7 +78,7 @@ export function packBuilderPiece(p: PackBuilderPage): PackBuilderPiece {
     },
     readPackage: async zip => {
       const S = p.srcFiles();
-      if (!S) throw new NoemaError('internal.unexpected', 'engine/srcfiles.js is not loaded');
+      if (!S) throw new NoemaError('internal.unexpected', 'NoemaSrcFiles is not loaded');
       const b = await S.readBundle(zip);
       return { pack: b.pack, files: await S.bundleFiles(b, b.pack) };
     },

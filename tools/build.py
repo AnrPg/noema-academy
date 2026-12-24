@@ -4,7 +4,7 @@
 Every file it writes is GENERATED and never committed (.gitignore, "generated"): build before you use the repo (npm run dev does).
 
   python3 tools/build.py                 # the TypeScript bundles (npm run build → build/), validate + build engine, every subject pack and the registry
-  python3 tools/build.py engine          # only the bundles and the engine files (engine.js/.css, langui, UI catalogs, the author's schemas)
+  python3 tools/build.py engine          # only the bundles and the engine files (engine.css, langui, UI catalogs, the author's schemas)
   python3 tools/build.py site            # + dist/site/  (what the website serves: no PDFs, no private packs, no backups)
   python3 tools/build.py skill           # + dist/noema-pack-builder.zip  (the Claude skill users add to their own Claude)
                                          #   + dist/noema-language-builder.zip  (a whole language in one prompt, docs/LANGUAGES.md §10.2)
@@ -82,26 +82,79 @@ def build_contracts():
     subprocess.run(['node', os.path.join(ROOT, 'tools', 'contracts.mjs')], check=True)
     _CONTRACTS_BUILT = True
 
-# the light-DOM components' sheets in src/ (ported from engine/src) → the place in engine.css of the file each replaced
-ENGINE_CSS_AT = {'32_activities.css': 'src/features/activities/ui/activities.css', '35_visual.css': 'src/features/study/ui/css/visual.css',
-                 '38_media.css': 'src/features/study/ui/css/media.css'}
+# engine.css: the sheets of the light-DOM components in src/ (the page's own DOM), in this order — one cascade, so rules of
+# equal weight win in the same order as when they were engine/src's sheets (base, the study area's sources, the frame's
+# pickers to the study chooser, the activities to the language screens, the frame to the search, the lesson buttons, the
+# report, right to left, fit), then the typed activity runtimes' sheets (src/runtimes/<name>/*.css)
+ENGINE_CSS = (
+    'src/ui/styles/base.css',
+    'src/features/study/ui/css/sources.css',
+    'src/ui/screens/shell/css/pickers.css',
+    'src/ui/styles/help.css',
+    'src/features/tutor/ui/css/thread.css',
+    'src/ui/styles/cloud.css',
+    'src/ui/styles/sharing.css',
+    'src/features/roadmaps/ui/css/claude-guide.css',
+    'src/features/roadmaps/ui/css/curricula.css',
+    'src/features/viewer/ui/viewer.css',
+    'src/features/roadmaps/ui/css/step-editor.css',
+    'src/features/study/ui/css/explain.css',
+    'src/features/roadmaps/ui/css/import-map.css',
+    'src/features/roadmaps/ui/css/new-roadmap.css',
+    'src/features/roadmaps/ui/css/attach.css',
+    'src/ui/styles/study-chooser.css',
+    'src/features/activities/ui/activities.css',
+    'src/features/workshop/ui/workshop.css',
+    'src/features/study/ui/css/visual.css',
+    'src/features/bridges/ui/bridge.css',
+    'src/features/translation/ui/mt.css',
+    'src/features/study/ui/css/glossary.css',
+    'src/features/study/ui/css/media.css',
+    'src/features/languages/ui/screens.css',
+    'src/ui/screens/shell/css/frame.css',
+    'src/ui/styles/calm.css',
+    'src/ui/screens/shell/css/learning.css',
+    'src/ui/screens/shell/css/character-groups.css',
+    'src/ui/screens/shell/css/me-menu.css',
+    'src/ui/styles/menus.css',
+    'src/ui/screens/shell/css/today.css',
+    'src/ui/screens/shell/css/progress.css',
+    'src/ui/screens/shell/css/gallery.css',
+    'src/ui/screens/shell/css/me.css',
+    'src/ui/screens/shell/css/subject.css',
+    'src/features/tutor/ui/css/tutor.css',
+    'src/features/roadmaps/ui/css/map-page.css',
+    'src/features/shell/ui/reactions.css',
+    'src/features/tutor/ui/css/ask.css',
+    'src/features/tutor/ui/css/conversations.css',
+    'src/ui/screens/shell/css/search.css',
+    'src/features/study/ui/css/lessonbtns.css',
+    'src/features/reports/ui/report.css',
+    'src/ui/styles/rtl.css',
+    'src/ui/styles/fit.css',
+)
+def engine_css_dirs():
+    """The folders whose files make `python3 tools/build.py engine`: every sheet of ENGINE_CSS and of the runtimes, the language
+    courses' UI (engine/lang, src/ui/screens/languages/css) and the catalogs (i18n) — what `npm run dev` watches (tools/dev.mjs)."""
+    dirs = {os.path.dirname(v) for v in ENGINE_CSS} | {'src/runtimes', 'engine/lang', 'src/ui/screens/languages/css', 'i18n'}
+    return sorted(dirs)
+
+ACTIVITIES_CSS = 'src/features/activities/ui/activities.css'   # also the skill's activity host's sheet (the pack builder's zip)
 
 def build_engine():
+    # older builds wrote engine/engine.js from engine/src/ (both gone, P4): a checkout built before keeps no stale copy
+    stale = os.path.join(ENGINE, 'engine.js')
+    if os.path.exists(stale): os.remove(stale)
+    old_src = os.path.join(ENGINE, 'src')
+    if os.path.isdir(old_src) and not os.listdir(old_src): os.rmdir(old_src)
     wt(os.path.join(ENGINE, 'activity_author_schemas.js'), author_schemas_js())
     # the UI catalogs: i18n/<component>/<locale>.arb → engine/i18n/<locale>.js (docs/i18n.md)
     subprocess.run(['node', os.path.join(ROOT, 'tools', 'i18n', 'build.js')], check=True)
-    js = ''.join(f'\n/* ---- {os.path.basename(f)} ---- */\n' + open(f, encoding='utf-8').read() for f in sorted(glob.glob(os.path.join(ENGINE, 'src', '*.js'))))
-    js = engine_scope_head() + js + ENGINE_BOOT
-    # the styles of engine/src and of the typed activity runtimes (src/runtimes/<id>/*.css: what they draw in the activity's box)
-    # the sheets of src/ components that are drawn in the page's own DOM keep the place of the engine/src file they replaced
-    # (ENGINE_CSS_AT): one cascade, so rules of equal weight still win in the same order
-    sheets = sorted([(os.path.basename(f), f) for f in glob.glob(os.path.join(ENGINE, 'src', '*.css'))] + [(k, os.path.join(ROOT, v)) for k, v in ENGINE_CSS_AT.items()])
-    css = ''.join(f'\n/* ---- {os.path.relpath(f, ROOT)} ---- */\n' + open(f, encoding='utf-8').read() for f in [f for _, f in sheets] + sorted(glob.glob(os.path.join(ROOT, 'src', 'runtimes', '*', '*.css'))))
-    wt(os.path.join(ENGINE, 'engine.js'), '/* noema-academy engine — GENERATED by tools/build.py from engine/src/*.js. Do not edit. */\n' + js)
-    wt(os.path.join(ENGINE, 'engine.css'), '/* noema-academy engine styles — GENERATED from engine/src/*.css and the CSS of the runtimes (src/runtimes/<name>/). Do not edit. */\n' + css)
+    css = ''.join(f'\n/* ---- {os.path.relpath(f, ROOT)} ---- */\n' + open(f, encoding='utf-8').read() for f in [os.path.join(ROOT, v) for v in ENGINE_CSS] + sorted(glob.glob(os.path.join(ROOT, 'src', 'runtimes', '*', '*.css'))))
+    wt(os.path.join(ENGINE, 'engine.css'), '/* noema-academy engine styles — GENERATED by tools/build.py from the sheets of src/ (ENGINE_CSS) and of the runtimes (src/runtimes/<name>/). Do not edit. */\n' + css)
     # (the content contract for packs generated in the browser is the lazy piece build/authoring.js: tools/esbuild.mjs)
-    print(f'engine: {len(js)//1024} KB js, {len(css)//1024} KB css')
-    # the language courses' UI (docs/LANGUAGES.md §8): loaded instead of engine.js when a language course is open
+    print(f'engine: {len(css)//1024} KB css')
+    # the language courses' UI (docs/LANGUAGES.md §8): loaded when a language course is open
     ljs = ''.join(f'\n/* ---- {os.path.basename(f)} ---- */\n' + open(f, encoding='utf-8').read() for f in sorted(glob.glob(os.path.join(ENGINE, 'lang', '*.js'))))
     # its sheets: engine/lang/*.css and, as the views move to Lit (P2), src/ui/screens/languages/css/*.css — one cascade, by file name
     lcss = ''.join(open(f, encoding='utf-8').read() for f in sorted(glob.glob(os.path.join(ENGINE, 'lang', '*.css')) + glob.glob(os.path.join(ROOT, 'src', 'ui', 'screens', 'languages', 'css', '*.css')), key=os.path.basename))
@@ -357,7 +410,7 @@ def build_site(metas):
         for f in m.get('media') or []:
             dst = os.path.join(out, f); os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy(os.path.join(ROOT, f), dst)
     os.makedirs(os.path.join(out, 'engine', 'app'), exist_ok=True)
-    for f in ('engine.js', 'engine.css', 'tokens.css', *APP_AREAS, 'activity_author_schemas.js'): shutil.copy(os.path.join(ENGINE, f), os.path.join(out, 'engine', f))   # (the activity author's schemas and references load on #/author, with build/author.js)
+    for f in ('engine.css', 'tokens.css', *APP_AREAS, 'activity_author_schemas.js'): shutil.copy(os.path.join(ENGINE, f), os.path.join(out, 'engine', f))   # (the activity author's schemas and references load on #/author, with build/author.js)
     # the TypeScript bundles of the page (build/: npm run build) with their source maps — build/app.js holds the engine library
     # too (NoemaCore.engines); the connector is a function, the harness and the node bundles are not the site's
     os.makedirs(os.path.join(out, 'build'))
@@ -415,11 +468,11 @@ def build_site(metas):
     write_service_worker(out)
     print('site →', os.path.relpath(out, ROOT))
 
-# the app shell the service worker precaches besides what index.html loads: the study engine (loaded when a subject opens),
+# the app shell the service worker precaches besides what index.html loads (build/*.js: the study pages, loaded when a subject opens),
 # the UI catalogs (any locale offline; not the test pseudo-locales), the language-course UI, the activity author's files
 # (#/author), the web manifest and its icons. Packs and data are not in it (network first, the last copy offline).
 APP_AREAS = ()   # the areas of the app on the frame, in index.html's order (none left: every area is TS now)
-SHELL_EXTRA = ('engine/engine.js', 'engine/i18n/*.js', 'engine/langui.js', 'engine/langui.css', 'engine/activity_author_schemas.js',
+SHELL_EXTRA = ('engine/i18n/*.js', 'engine/langui.js', 'engine/langui.css', 'engine/activity_author_schemas.js',
                'build/*.js', 'manifest.webmanifest', 'icons/*.png', 'icons/*.svg', 'fonts/*.css',
                'engine/vendor/sqljs/1.13.0/sql-wasm.*')   # sql-wasm.*: SQLite of code@1 sql items (about 700 KB), so they run offline at once; build/*.js: the page bundles and every Worker bundle (offline on first use)
 def write_service_worker(out):
@@ -446,23 +499,6 @@ def write_service_worker(out):
 # (src/composition/connector.ts) and build/noema-tools.cjs (the Python tools' content checks) runs it.
 ENGINES_LICENSES = ('src/engines/map/vendor/LICENSE-geographiclib-geodesic.txt', 'src/engines/map/vendor/LICENSE-world-atlas')   # map@1's vendored code, inside the bundles
 
-# The open subject is TypeScript now (src/features/subject, composed in src/composition/subject-page.ts with the subject engine
-# src/composition/subject-engine.ts and the activities src/composition/activities.ts, all in the lazy piece build/study.js that
-# the page loads before it opens a subject). engine.js opens the subject's page and declares every name of its ENGINE_SCOPE
-# (the list in that file), so engine/app/study.js and the suites read them as before; ENGINE_BOOT then starts the subject
-# (NoemaCore.studyUi.start(), src/composition/study-ui.ts: the one boot).
-SUBJECT_PAGE_TS = os.path.join(ROOT, 'src', 'composition', 'subject-page.ts')
-def engine_scope_head():
-    src = open(SUBJECT_PAGE_TS, encoding='utf-8').read()
-    m = re.search(r'export const ENGINE_SCOPE = \[(.*?)\] as const;', src, re.S)
-    if not m: sys.exit('build: ENGINE_SCOPE not found in src/composition/subject-page.ts')
-    names = re.findall(r"'([A-Za-z_$][\w$]*)'", m.group(1))
-    return ('\n/* ---- the open subject\'s page (src/composition/subject-page.ts: ENGINE_SCOPE) ---- */\n'
-            'const { ' + ', '.join(names) + ' } = NoemaCore.studyUi.openSubject();\n')
-ENGINE_BOOT = '''
-/* ---- the subject's start (src/composition/study-ui.ts start(): the tutor, the study area, the drawer and the frame) ---- */
-NoemaCore.studyUi.start();
-'''
 LIB_DOCS = sorted(os.path.basename(f) for f in glob.glob(os.path.join(ROOT, 'docs', 'library', '*.md')))   # the chapters of the engine library (skill references/library/, the connector's guide part "interactive")
 # py-module@1 (docs/INTERACTIVE_PYTHON.md §Deployment): the site's one service worker (/sw.js) keeps the Python files; the
 # versioned Pyodide folder and the wheels never change (immutable), the manifest is checked every time; ACAO/CORP only for a direct load
@@ -587,7 +623,7 @@ def build_skill(out_zip):
         z.writestr('noema-pack-builder/scripts/activities_examples.json', json.dumps({'format': 'noema.files/v1', 'files': ex}))
         z.writestr('noema-pack-builder/scripts/activity_host/noema-core.js', bundle_text('harness'))   # NoemaCore of the harness (build/harness.js): the data contracts, the engine library and the typed runtimes (src/runtimes: sim-spec@1, html-app@1, wasm-module@1, py-module@1)
         z.writestr('noema-pack-builder/scripts/activity_host/editor.js', bundle_text('editor'))   # the code editor of code@1 (CodeMirror, build/editor.js; the harness inlines it)
-        z.write(os.path.join(ROOT, ENGINE_CSS_AT['32_activities.css']), 'noema-pack-builder/scripts/activity_host/activities.css')   # how the app draws an activity and its runtimes (the protocol's checks are in noema-core.js)
+        z.write(os.path.join(ROOT, ACTIVITIES_CSS), 'noema-pack-builder/scripts/activity_host/activities.css')   # how the app draws an activity and its runtimes (the protocol's checks are in noema-core.js)
         z.writestr('noema-pack-builder/scripts/activity_host/host_words.json', json.dumps(host_words(), ensure_ascii=False))   # the harness shows the runtimes' words in each language, as the app does
         h5pv = os.path.join(ENGINE, 'vendor', 'h5p', '3.8.2')   # h5p@1: the app's own H5P player for the harness, with its licences and readable source (GPL-3.0)
         for f in ['player.js', 'LICENSE', 'LICENSE-NOTICE.txt'] + sorted(os.path.relpath(g, h5pv).replace(os.sep, '/') for g in glob.glob(os.path.join(h5pv, 'source', '**', '*'), recursive=True) if os.path.isfile(g)):
@@ -693,6 +729,7 @@ def build_img_function(out_dir):
     print('img →', os.path.relpath(out, ROOT))
 
 if __name__ == '__main__':
+    if '--engine-css-dirs' in args: print('\n'.join(engine_css_dirs())); sys.exit(0)   # (tools/dev.mjs: what to watch)
     if '--author-schemas' in args: sys.stdout.write(author_schemas_js()); sys.exit(0)   # (tests/activity_author.js: is the copy current?)
     build_contracts()   # first: src/contracts/validate.ts and the types are generated, and the TypeScript bundles import them
     run_esbuild()
