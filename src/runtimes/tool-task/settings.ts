@@ -1,5 +1,5 @@
-/* Settings › Data and sync › Linked tools (#/me/tools, docs/UI_MAP.md; the owner's pick 2 C): the learner's own accounts, used
-   only to check tool tasks. The list of the four tools (AWS, Databricks, Microsoft Fabric, Palantir Foundry), each with whether
+/* Settings › Accounts (#/me/tools, docs/UI_MAP.md; the owner's pick 2 C and its own Accounts item): the learner's own accounts,
+   used only to check tool tasks. Its section "Linked tools": the list of the four tools (AWS, Databricks, Microsoft Fabric, Palantir Foundry), each with whether
    it is linked; a tool's page: what is kept (the key shown only by its ends), its host, folder or tenant, when it expires (when
    the token says), when it was last used and by how many tasks, then Test again · Replace · Unlink (asked first). AWS also has
    LocalStack's endpoint on this device and the choice of each course (LocalStack or my AWS, pick 3 B). The keys stay on this
@@ -80,8 +80,9 @@ export function mountToolSettings(box: HTMLElement, d: ToolSettingsDeps): () => 
       return h('li', {}, row);
     });
     root.replaceChildren(
+      h('h2', { class: 'tt-sech', id: 'tt-set-linked' }, t('engine.act.tool.set.title')),
       h('p', { class: 'tt-ctx' }, t('engine.act.tool.set.intro'), ' ', info(t('engine.act.tool.link.keptTip'))),
-      h('ul', { class: 'tt-tl' }, ...rows),
+      h('ul', { class: 'tt-tl', 'aria-labelledby': 'tt-set-linked' }, ...rows),
       h('p', { class: 'tt-note' }, icon(document, 'lock'), t('engine.act.tool.set.perDevice'), ' ', t('engine.act.tool.set.logoutWipe')),
       status,
       ...[...root.querySelectorAll('.tt-tip')],

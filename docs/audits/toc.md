@@ -114,14 +114,14 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/library/philo.md` | 41,174 | 10,293 | when the agent reads it (skill references/, connector guide) | 469 | 124 |  |
 | `docs/library/rhetoric.md` | 40,029 | 10,007 | when the agent reads it (skill references/, connector guide) | 284 | 104 |  |
 | `docs/library/simkit.md` | 39,487 | 9,871 | when the agent reads it (skill references/, connector guide) | 341 | 130 |  |
-| `docs/UI_MAP.md` | 37,572 | 9,393 | when the agent reads it (skill references/, connector guide) | 294 | 115 |  |
+| `docs/UI_MAP.md` | 38,015 | 9,503 | when the agent reads it (skill references/, connector guide) | 297 | 117 |  |
+| `docs/TOOL_TASKS.md` | 35,998 | 8,999 | when the agent reads it (skill references/, connector guide) | 275 | 148 |  |
 | `docs/library/craft.md` | 35,373 | 8,843 | when the agent reads it (skill references/, connector guide) | 349 | 99 |  |
 | `docs/library/anatomy.md` | 34,088 | 8,522 | when the agent reads it (skill references/, connector guide) | 443 | 123 |  |
 | `docs/INTERACTIVE_ENGINES.md` | 33,914 | 8,478 | when the agent reads it (skill references/, connector guide) | 258 | 95 |  |
 | `docs/GLOSSARY.md` | 33,666 | 8,416 | when the agent reads it (skill references/, connector guide) | 218 | 130 | ontology (§1), glossary |
 | `docs/CLAUDE_CONNECTOR.md` | 32,763 | 8,190 | when the agent reads it (skill references/, connector guide) | 183 | 94 |  |
 | `docs/PIPELINES.md` | 32,296 | 8,074 | when the agent reads it (skill references/, connector guide) | 193 | 134 | classify (§2), expand (§4), map (§4), blind_solve (§4), review (§4), checks (§4), translate (§4b), bridges (§4b) |
-| `docs/TOOL_TASKS.md` | 31,073 | 7,768 | when the agent reads it (skill references/, connector guide) | 241 | 124 |  |
 | `docs/library/seq.md` | 30,297 | 7,574 | when the agent reads it (skill references/, connector guide) | 296 | 103 |  |
 | `docs/library/clinic.md` | 30,230 | 7,557 | when the agent reads it (skill references/, connector guide) | 223 | 90 |  |
 | `docs/INTERACTIVE_CODE.md` | 29,911 | 7,477 | when the agent reads it (skill references/, connector guide) | 215 | 139 |  |
@@ -130,9 +130,9 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/TECH_DEBT.md` | 25,714 | 6,428 | when the agent reads it (skill references/, connector guide) | 150 | 96 |  |
 | `docs/library/map.md` | 25,463 | 6,365 | when the agent reads it (skill references/, connector guide) | 245 | 61 |  |
 | `docs/library/graph.md` | 24,925 | 6,231 | when the agent reads it (skill references/, connector guide) | 252 | 79 |  |
+| `docs/API_SERVER.md` | 23,610 | 5,902 | when the agent reads it (skill references/, connector guide) | 141 | 79 |  |
 | `docs/library/text.md` | 23,131 | 5,782 | when the agent reads it (skill references/, connector guide) | 220 | 71 |  |
 | `docs/INTERACTIVE_LIBRARY.md` | 23,078 | 5,769 | when the agent reads it (skill references/, connector guide) | 134 | 61 |  |
-| `docs/API_SERVER.md` | 22,759 | 5,689 | when the agent reads it (skill references/, connector guide) | 136 | 74 |  |
 | `docs/library/genetics.md` | 21,623 | 5,405 | when the agent reads it (skill references/, connector guide) | 202 | 65 |  |
 | `docs/library/geom.md` | 21,347 | 5,336 | when the agent reads it (skill references/, connector guide) | 199 | 52 |  |
 | `docs/NEW_LANGUAGE_PLAYBOOK.md` | 20,936 | 5,234 | when the agent reads it (skill references/, connector guide) | 159 | 97 |  |

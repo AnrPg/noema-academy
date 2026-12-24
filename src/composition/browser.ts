@@ -53,7 +53,7 @@ import { registerRoadmapServices, ROADMAP_CURRICULUM, ROADMAP_EVENTS, ROADMAP_SE
 import { bridgesBridge } from './bridges.ts';
 import { mtBridge } from './translation.ts';
 import { fromCore } from './page-core.ts';
-import { aiBridge, packBuilderNeeds, PACK_BUILDER_PIECE, publishAiGlobals, registerAi, type AiBridge } from './ai.ts';
+import { aiBridge, packBuilderNeeds, PACK_BUILDER_PIECE, registerAi } from './ai.ts';
 import type { PackBuilderPage, PackBuilderPiece } from './pack-builder-root.ts';
 import { VIEWER_PIECE, VIEWER_PIECE_KEY, viewerBridge } from './viewer-door.ts';
 import { conversationsBridge } from './conversations.ts';
@@ -151,8 +151,7 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   authoringBridge,
   // the conversations with the AI (src/features/tutor: noema.conversation/v1 records in IndexedDB, the backup folder); also window.NoemaConvos
   conversationsBridge,
-  // the learner's own AI (src/features/ai, src/features/pack-builder): NoemaCore.ai.llm and .claude, also
-  // window.NoemaClaude for the older scripts (engine/lang/95_claude.js; src/composition/ai.ts)
+  // the learner's own AI (src/features/ai, src/features/pack-builder): NoemaCore.ai.llm and .claude (src/composition/ai.ts)
   aiBridge,
   // the learning record as xAPI 1.0.3 and the course as a cmi5 package (src/adapters/xapi, ADR 021; its code in build/xapi.js)
   xapiBridge,
@@ -461,6 +460,5 @@ export function start(page: PageLike & object = globalThis as PageLike & object)
   // the interface language under its older name, for the older scripts (engine/lang, langcore, cloud.js …)
   const p = page as { NoemaI18n?: I18nRuntime };
   p.NoemaI18n ??= container.get(I18N_RUNTIME);
-  publishAiGlobals(page, (core as unknown as { ai: AiBridge }).ai);
   return core;
 }

@@ -14,6 +14,7 @@
  *   lang-today      Today's card of a course (languages/lang-today.ts); options { course }
  *   lang-lanes      ⫴ the parallel lanes of the open course (languages/lang-lanes.ts)
  *   lang-lesson     the head of a lesson's page: the ladder, Continue, Deepen, Aa· (languages/lang-lesson-head.ts); options { node }
+ *   lang-new-course ✨ a new language course through Claude, its own overlay (languages/lang-claude.ts); options { onCreated, onClose }
  *
  * Elements the course's views make themselves (document.createElement, .port = the course):
  *   noema-lang-word      a foreign word or run: its reading, its words opening their cards (languages/lang-word.ts)
@@ -22,8 +23,32 @@
  *   noema-lang-sort      🧩 sorting a field's words into its groups, #/sort/<field> (languages/lang-drills.ts)
  *   noema-lang-parts     🔁 the principal parts of the words met, #/parts/<code> (languages/lang-drills.ts)
  *   noema-lang-peculiar  the peculiarities of a language, #/peculiar/<code> (languages/lang-peculiar.ts)
+ *   noema-lang-node, noema-lang-concept, noema-lang-wordpage, noema-lang-field   #/node, #/c, #/w, #/field (languages/lang-words.ts)
+ *   noema-lang-wordcard  the card of a word (a page's, or over the page); noema-lang-params, noema-lang-paramline,
+ *                        noema-lang-tile its parts (languages/lang-card.ts)
+ *   noema-lang-recall, noema-lang-settings, noema-lang-native   #/recall, #/settings, the native language (languages/lang-vocab.ts)
+ *   noema-lang-deep      🏋️ #/deep/<lang>/<lex> and #/deepen/<node>/<lang>; noema-lang-deep-item one depth item (languages/lang-deep.ts)
  *   noema-lang-others    “In other languages” under a word; noema-lang-compare its table, #/cmp/c/<id> too (languages/lang-others.ts)
+ *   noema-lang-cmp       ⇄ the compare lane, #/cmp[/fn|frame|c/<id>]; noema-lang-polystrip a concept's bridges; noema-lang-polyrun
+ *                        the polyglot drills, #/poly/<type> (languages/lang-poly.ts)
+ *   noema-lang-write     ✍️ #/write/<code>[/<set>]; noema-lang-read 📖 #/read/<code>[/<text>]; noema-lang-prodrun a run of their
+ *                        items; noema-lang-tutor 🎓 the language tutor's drawer (languages/lang-prod.ts)
  *   noema-lang-lesson    a lesson's page, #/lesson/<id>; noema-lang-run its run, noema-lang-result its end (languages/lang-lesson.ts)
+ *   noema-lang-claude    ✨ the course's Claude task queue, #/claude (languages/lang-claude.ts; .port = the Claude port)
+ *   noema-lang-refill    ⇄ Claude's comparison and ✨ the refill card under a grammar page (languages/lang-claude.ts)
+ *   noema-lang-added     the languages a package added, in the course settings (languages/lang-claude.ts)
+ *   noema-lang-script    🔤 the script lane, #/script/<code>; noema-lang-script-run a drill of it, noema-lang-glyph-intro a new
+ *                        letter, noema-lang-mark-levels ⚙️ the vowel marks (languages/lang-script.ts)
+ *   noema-lang-script-ex the script exercises (languages/lang-script-ex.ts); noema-lang-typein an answer field in any script
+ *                        (languages/lang-typein.ts)
+ *   noema-lang-listen    🎧 listening and speaking, #/listen/<code>; noema-lang-speech-settings ⚙️ › 🎧, noema-lang-read-aloud
+ *                        the reader's whole text, noema-lang-speakers the 🔊 of the page (languages/lang-listen.ts)
+ *   noema-lang-speech-ex the speech exercises (languages/lang-speech-ex.ts)
+ *   noema-lang-ex        an exercise of the course: its model, the answer reported (languages/lang-ex.ts)
+ *   noema-lang-lesson    a lesson's page, #/lesson/<id>; noema-lang-result the end of its run (languages/lang-lesson.ts)
+ *   noema-lang-session   a run: today's session, a lesson's step, grammar practice (languages/lang-run.ts)
+ *   noema-lang-gram, -typology, -fn, -grammar, -glane   a grammar card, the four types, #/fn, #/grammar, the home's
+ *                        📐 lane (languages/lang-gram.ts)
  */
 import { defineRoutes, type RouteMatch } from '../router/routes.ts';
 import type { CoursePort } from './languages/course-port.ts';
@@ -39,8 +64,24 @@ import { NoemaLangTranslit, NoemaLangWord } from './languages/lang-word.ts';
 import { NoemaLangAspect } from './languages/lang-aspect.ts';
 import { NoemaLangParts, NoemaLangSort } from './languages/lang-drills.ts';
 import { NoemaLangPeculiar } from './languages/lang-peculiar.ts';
-import { NoemaLangLesson, NoemaLangResult, NoemaLangRun } from './languages/lang-lesson.ts';
+import { NoemaLangLesson, NoemaLangResult } from './languages/lang-lesson.ts';
 import { NoemaLangCompare, NoemaLangOthers } from './languages/lang-others.ts';
+import { NoemaLangAdded, NoemaLangClaude, NoemaLangNewCourse, NoemaLangRefill } from './languages/lang-claude.ts';
+import type { NewCoursePort } from '../../ports/lang-screens/claude.ts';
+import { NoemaLangCmp, NoemaLangPolyRun, NoemaLangPolystrip } from './languages/lang-poly.ts';
+import { NoemaLangProdRun, NoemaLangRead, NoemaLangTutor, NoemaLangWrite } from './languages/lang-prod.ts';
+import { NoemaLangGlyphIntro, NoemaLangMarkLevels, NoemaLangScript, NoemaLangScriptRun } from './languages/lang-script.ts';
+import { NoemaLangScriptEx } from './languages/lang-script-ex.ts';
+import { NoemaLangTypein } from './languages/lang-typein.ts';
+import { NoemaLangListen, NoemaLangReadAloud, NoemaLangSpeakers, NoemaLangSpeechSettings } from './languages/lang-listen.ts';
+import { NoemaLangSpeechEx } from './languages/lang-speech-ex.ts';
+import { NoemaLangParamLine, NoemaLangParams, NoemaLangTile, NoemaLangWordCard } from './languages/lang-card.ts';
+import { NoemaLangDeep, NoemaLangDeepItem } from './languages/lang-deep.ts';
+import { NoemaLangNative, NoemaLangRecall, NoemaLangSettings } from './languages/lang-vocab.ts';
+import { NoemaLangConcept, NoemaLangField, NoemaLangNode, NoemaLangWordPage } from './languages/lang-words.ts';
+import { NoemaLangEx } from './languages/lang-ex.ts';
+import { NoemaLangFn, NoemaLangGlane, NoemaLangGram, NoemaLangGrammar, NoemaLangTypology } from './languages/lang-gram.ts';
+import { NoemaLangSession } from './languages/lang-run.ts';
 
 export const AREA5_ROUTES = defineRoutes({
   languages: '/lang',
@@ -55,9 +96,19 @@ export interface Area5Ports {
   course(): CoursePort | null;
   /** the language courses of this device, before any is loaded */
   languages(): LanguagesPort;
+  /** ✨ a new language course (the course runtime is loaded, no course needs to be open); a root without it has no dialog */
+  newCourse?(): NewCoursePort;
 }
 
-export const AREA5_PARTS = ['lang-strip', 'study-chooser', 'lang-courses', 'lang-today', 'lang-lanes', 'lang-lesson'] as const;
+export const AREA5_PARTS = [
+  'lang-strip',
+  'study-chooser',
+  'lang-courses',
+  'lang-today',
+  'lang-lanes',
+  'lang-lesson',
+  'lang-new-course',
+] as const;
 export type Area5Part = (typeof AREA5_PARTS)[number];
 export const isArea5Part = (s: string): s is Area5Part => (AREA5_PARTS as readonly string[]).includes(s);
 
@@ -68,6 +119,10 @@ export interface PartOptions {
   readonly onDone?: (codes: readonly string[]) => void;
   readonly onPick?: (courseId: string) => void;
   readonly node?: string;
+  /** lang-new-course: the course is made */
+  readonly onCreated?: (r: { readonly id: string; readonly title: string; readonly languages: readonly string[] }) => void;
+  /** lang-new-course: the dialog closed */
+  readonly onClose?: () => void;
 }
 
 /** What the frame shows around a screen: the crumbs after the frame's own, the back address, the tab that is on. */
@@ -99,10 +154,51 @@ export const AREA5_ELEMENTS = {
   'noema-lang-parts': NoemaLangParts,
   'noema-lang-peculiar': NoemaLangPeculiar,
   'noema-lang-lesson': NoemaLangLesson,
-  'noema-lang-run': NoemaLangRun,
   'noema-lang-result': NoemaLangResult,
   'noema-lang-compare': NoemaLangCompare,
   'noema-lang-others': NoemaLangOthers,
+  'noema-lang-claude': NoemaLangClaude,
+  'noema-lang-refill': NoemaLangRefill,
+  'noema-lang-added': NoemaLangAdded,
+  'noema-lang-new-course': NoemaLangNewCourse,
+  'noema-lang-cmp': NoemaLangCmp,
+  'noema-lang-polystrip': NoemaLangPolystrip,
+  'noema-lang-polyrun': NoemaLangPolyRun,
+  'noema-lang-write': NoemaLangWrite,
+  'noema-lang-read': NoemaLangRead,
+  'noema-lang-prodrun': NoemaLangProdRun,
+  'noema-lang-tutor': NoemaLangTutor,
+  'noema-lang-script': NoemaLangScript,
+  'noema-lang-script-run': NoemaLangScriptRun,
+  'noema-lang-glyph-intro': NoemaLangGlyphIntro,
+  'noema-lang-mark-levels': NoemaLangMarkLevels,
+  'noema-lang-script-ex': NoemaLangScriptEx,
+  'noema-lang-typein': NoemaLangTypein,
+  'noema-lang-listen': NoemaLangListen,
+  'noema-lang-speech-settings': NoemaLangSpeechSettings,
+  'noema-lang-read-aloud': NoemaLangReadAloud,
+  'noema-lang-speakers': NoemaLangSpeakers,
+  'noema-lang-speech-ex': NoemaLangSpeechEx,
+  'noema-lang-node': NoemaLangNode,
+  'noema-lang-concept': NoemaLangConcept,
+  'noema-lang-wordpage': NoemaLangWordPage,
+  'noema-lang-field': NoemaLangField,
+  'noema-lang-wordcard': NoemaLangWordCard,
+  'noema-lang-params': NoemaLangParams,
+  'noema-lang-paramline': NoemaLangParamLine,
+  'noema-lang-tile': NoemaLangTile,
+  'noema-lang-recall': NoemaLangRecall,
+  'noema-lang-settings': NoemaLangSettings,
+  'noema-lang-native': NoemaLangNative,
+  'noema-lang-deep': NoemaLangDeep,
+  'noema-lang-deep-item': NoemaLangDeepItem,
+  'noema-lang-ex': NoemaLangEx,
+  'noema-lang-gram': NoemaLangGram,
+  'noema-lang-typology': NoemaLangTypology,
+  'noema-lang-fn': NoemaLangFn,
+  'noema-lang-grammar': NoemaLangGrammar,
+  'noema-lang-glane': NoemaLangGlane,
+  'noema-lang-session': NoemaLangSession,
 } as const;
 
 declare global {
@@ -122,10 +218,51 @@ declare global {
     'noema-lang-parts': NoemaLangParts;
     'noema-lang-peculiar': NoemaLangPeculiar;
     'noema-lang-lesson': NoemaLangLesson;
-    'noema-lang-run': NoemaLangRun;
     'noema-lang-result': NoemaLangResult;
     'noema-lang-compare': NoemaLangCompare;
     'noema-lang-others': NoemaLangOthers;
+    'noema-lang-claude': NoemaLangClaude;
+    'noema-lang-refill': NoemaLangRefill;
+    'noema-lang-added': NoemaLangAdded;
+    'noema-lang-new-course': NoemaLangNewCourse;
+    'noema-lang-cmp': NoemaLangCmp;
+    'noema-lang-polystrip': NoemaLangPolystrip;
+    'noema-lang-polyrun': NoemaLangPolyRun;
+    'noema-lang-write': NoemaLangWrite;
+    'noema-lang-read': NoemaLangRead;
+    'noema-lang-prodrun': NoemaLangProdRun;
+    'noema-lang-tutor': NoemaLangTutor;
+    'noema-lang-script': NoemaLangScript;
+    'noema-lang-script-run': NoemaLangScriptRun;
+    'noema-lang-glyph-intro': NoemaLangGlyphIntro;
+    'noema-lang-mark-levels': NoemaLangMarkLevels;
+    'noema-lang-script-ex': NoemaLangScriptEx;
+    'noema-lang-typein': NoemaLangTypein;
+    'noema-lang-listen': NoemaLangListen;
+    'noema-lang-speech-settings': NoemaLangSpeechSettings;
+    'noema-lang-read-aloud': NoemaLangReadAloud;
+    'noema-lang-speakers': NoemaLangSpeakers;
+    'noema-lang-speech-ex': NoemaLangSpeechEx;
+    'noema-lang-node': NoemaLangNode;
+    'noema-lang-concept': NoemaLangConcept;
+    'noema-lang-wordpage': NoemaLangWordPage;
+    'noema-lang-field': NoemaLangField;
+    'noema-lang-wordcard': NoemaLangWordCard;
+    'noema-lang-params': NoemaLangParams;
+    'noema-lang-paramline': NoemaLangParamLine;
+    'noema-lang-tile': NoemaLangTile;
+    'noema-lang-recall': NoemaLangRecall;
+    'noema-lang-settings': NoemaLangSettings;
+    'noema-lang-native': NoemaLangNative;
+    'noema-lang-deep': NoemaLangDeep;
+    'noema-lang-deep-item': NoemaLangDeepItem;
+    'noema-lang-ex': NoemaLangEx;
+    'noema-lang-gram': NoemaLangGram;
+    'noema-lang-typology': NoemaLangTypology;
+    'noema-lang-fn': NoemaLangFn;
+    'noema-lang-grammar': NoemaLangGrammar;
+    'noema-lang-glane': NoemaLangGlane;
+    'noema-lang-session': NoemaLangSession;
   }
 }
 
@@ -204,6 +341,15 @@ export function mountArea5Part(part: Area5Part, host: HTMLElement, ports: Area5P
       const s = make(doc, 'noema-lang-today');
       s.port = ports.languages();
       s.course = o.course ?? '';
+      el = s;
+      break;
+    }
+    case 'lang-new-course': {
+      if (!ports.newCourse) throw new Error('this page has no new-course dialog');
+      const s = make(doc, 'noema-lang-new-course');
+      s.port = ports.newCourse();
+      if (o.onCreated) s.onCreated = o.onCreated;
+      if (o.onClose) s.onClose = o.onClose;
       el = s;
       break;
     }

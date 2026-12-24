@@ -102,9 +102,10 @@ async function runThrough(page, wrongIn = []) {
   await page.click('.lx-rail .lx-railbtn >> nth=2'); await wait(300);
   ok(/other languages also learn[\s\S]*Roots and patterns/.test(await page.locator('.view').innerText()), 'the Chinese lesson page points to what Arabic and Hebrew also learn at this step');
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/fn/fn.root.pattern/ar'); await wait(800);
+  await page.click('details.lx-fsec:has(.lx-across) > summary'); await wait(100);   // the frame's look: the other languages in a fold (lang-gram.ts)
   ok(await page.locator('.lx-across tr').count() === 4 && /not written yet/.test(await page.locator('.lx-across').innerText()), 'the grammar page shows the same point in all four languages (German, Chinese: not written)');
   await page.click('.lx-across button:has-text("Hebrew")'); await wait(400);
-  ok(await page.evaluate(() => location.hash) === '#/fn/fn.root.pattern/he' && /כ-ת-ב/.test(await page.locator('.lx-gram').innerText()), 'a link opens the same point in Hebrew');
+  ok(await page.evaluate(() => location.hash) === '#/fn/fn.root.pattern/he' && /כ-ת-ב/.test(await page.locator('.lx-gram').textContent()), 'a link opens the same point in Hebrew');   // (its parts folded in the frame's look)
   await page.setViewportSize({ width: 380, height: 800 }); await page.goto(url + '?account=anr&subject=' + SUBJ + '#/lesson/fd.00'); await wait(800);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'phone width: the lesson page does not scroll sideways');
   // ---------- D18: notes from the learner's languages, the library of peculiarities, the languages in ⚙️ Settings ----------
@@ -118,10 +119,13 @@ async function runThrough(page, wrongIn = []) {
   { const mine = await page.locator('[data-cmp="yours"] [data-for]').evaluateAll(els => els.map(e => e.dataset.for));
     ok(mine.length && mine.every(x => x === 'ja'), '… and only its notes open on the grammar page (' + mine.join(', ') + ')'); }
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/peculiar/de'); await wait(900);
-  { const n = await page.locator('.lx-pec').count(), t = await page.locator('.lx-view').innerText();
-    ok(n > 50 && /new for you/.test(t) && /familiar from/.test(t), `D18: the library of German peculiarities (${n} entries, new / familiar marked, any order)`); }
+  { const n = await page.locator('.lx-pec').count(), t = await page.locator('.lx-view').textContent();   // the frame's look: the groups after the first one folded
+    // … and the counts behind the (i) beside the title (the page's model: what is new, what is familiar)
+    const m = await page.evaluate(() => { const x = NoemaShell.area5.now().langPorts().words.peculiar('de'); return { nNew: x.nNew, nFam: x.nFam }; });
+    ok(n > 50 && await page.locator('.lx-view h1 .ns-hint').count() === 1 && m.nNew > 0 && m.nFam > 0 && /✨/.test(t) && /familiar from/.test(t), `D18: the library of German peculiarities (${n} entries, new / familiar marked, any order)`); }
   await page.evaluate(() => { const U = NoemaLangUI.UI, N = window.NoemaLang; for (const id of Object.keys(U.C.lang.de.lex).slice(0, 6)) N.review(U.C, U.L, 'de', id, 'r', true, 0); });
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/fn/fn.plural.noun/de'); await wait(900);
+  if (await page.locator('.lx-gram details[data-k=examples]').count()) await page.click('.lx-gram details[data-k=examples] > summary');   // the frame's look: the sentences in a fold (lang-gram.ts)
   if (await page.locator('.lx-gram .lx-tok').count()) { await page.locator('.lx-gram .lx-tok').first().click(); await wait(200);
     ok(await page.locator('.lx-pop .lx-card').count() === 1, 'D20: a word of a sentence opens its card on tap (its meaning on hover)'); await page.click('.lx-pop button:has-text("✕")'); }
   else ok(false, 'D20: the example sentences are shown word by word');

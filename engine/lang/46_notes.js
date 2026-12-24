@@ -107,5 +107,3 @@ function contrastView(r, { fid = null, compact = false, cls = '', tail = null } 
 }
 /** The notes of one place (a block, a phenomenon, a word: notes; c: the language on screen) as the sections. */
 const notesSections = (notes, c, opts = {}) => contrastView(contrastL(notes, c, opts.seeAlso || []), opts);
-/** The comparison notes of a word (profile.notes) for its card. */
-const wordNotesView = (c, lx) => notesSections(lx.profile?.notes, c, { cls: 'lx-wnotes' });

@@ -268,6 +268,11 @@ Input:
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
       "description": "the publisher of the public pack the task comes from: with subject, the server grades with the published task’s checks"
     },
+    "packVersion": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "the version of the device’s copy of the pack (its \"version\"): the answer’s pack.differs says when the published one is another"
+    },
     "assertions": {
       "type": "array",
       "items": {
@@ -446,6 +451,29 @@ Output:
     "probe": {
       "type": "boolean",
       "description": "the answer of a link test: nothing was recorded"
+    },
+    "pack": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "differs": {
+          "type": "boolean",
+          "description": "the device’s copy of the course (packVersion, or its checks without their labels) is not the published pack: ask the learner to update the course"
+        }
+      },
+      "required": [
+        "sha256",
+        "differs"
+      ],
+      "additionalProperties": false,
+      "description": "a published grade: the pack its checks were read from"
     }
   },
   "required": [

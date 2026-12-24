@@ -35,6 +35,9 @@ export interface Receipt {
   readonly events: readonly string[];
   /** a repeated call with the same key: this receipt is the first call's */
   readonly replayed: boolean;
+  /** a replay whose data is the reduced copy the operation keeps (nothing read from someone's account: learn.check_tool_task's
+      results without `got`, docs/adr/057 "The token rule") */
+  readonly reduced?: boolean;
 }
 
 export interface OperationResult<T = unknown> {

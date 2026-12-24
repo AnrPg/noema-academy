@@ -2,10 +2,10 @@
    IAM user; Databricks: the workspace's address and a personal access token; Microsoft Fabric: a delegated Entra token, or an
    Entra app (tenant, client id, secret); Palantir Foundry: the stack's address, a token and the folder of the work — with the
    steps to get it. Used twice: inside a task the first time (two steps: get the key, then paste and test), and on Settings ›
-   Linked tools (test, replace, unlink). Nothing here keeps the key: ToolLinks.link tests it through our API and keeps it on the
-   device, encrypted, only when the tool answers. The fields are never a <form> nor a password field (review T11: the browser's
+   Accounts (test, replace, unlink). Nothing here keeps the key: ToolLinks.link tests it through our API and keeps it on the
+   device, encrypted, only when the tool answers. The fields are never a <form>, and a password field only where the browser cannot draw a text field as dots (review T11, review 2 U9: the browser’s
    password manager would offer to save the key and sync it); Enter in a field tests, like the button. */
-import type { NoemaError } from '../../kernel/errors.ts';
+import { isErrorCode, NoemaError } from '../../kernel/errors.ts';
 import type { ToolCredential } from '../../contracts/tool-task.ts';
 import type { ToolLinkInfo, ToolLinks } from '../../ports/tool.ts';
 import { h } from '../dom.ts';
@@ -58,11 +58,41 @@ export function linkError(t: T, e: NoemaError): string {
   return t('engine.act.tool.cannotCheck');
 }
 
-/** a thrown failure (a store that refused, a bug) as a NoemaError the words above know */
-export const thrownError = (thrown: unknown): NoemaError =>
-  thrown !== null && typeof thrown === 'object' && typeof (thrown as { code?: unknown }).code === 'string' && 'params' in thrown
-    ? (thrown as NoemaError)
-    : ({ code: 'storage.unavailable', params: {}, message: String(thrown) } as unknown as NoemaError);
+/** the names of the DOMExceptions a device store (IndexedDB, WebCrypto) throws when it cannot be used here */
+const STORE_REFUSALS: ReadonlySet<string> = new Set([
+  'InvalidStateError',
+  'SecurityError',
+  'UnknownError',
+  'NotFoundError',
+  'NotAllowedError',
+  'NotSupportedError',
+  'TransactionInactiveError',
+  'ReadOnlyError',
+  'VersionError',
+  'DataError',
+  'DataCloneError',
+  'OperationError',
+  'InvalidAccessError',
+]);
+
+/** a thrown failure as a NoemaError the words above know (review 2 U13): a NoemaError (or its shape) as it is; a store's own
+    refusal (a DOMException by its name) as storage.quota / storage.unavailable; anything else is a bug: internal.unexpected,
+    shown with the generic words and logged (`warn`), never dressed up as "this browser does not keep keys" */
+export function thrownError(
+  thrown: unknown,
+  warn: (...a: unknown[]) => void = (...a) => {
+    console.warn(...a);
+  },
+): NoemaError {
+  if (thrown instanceof NoemaError) return thrown;
+  const o = thrown !== null && typeof thrown === 'object' ? (thrown as { code?: unknown; params?: unknown; name?: unknown }) : null;
+  if (o && typeof o.code === 'string' && isErrorCode(o.code) && o.params && typeof o.params === 'object') return NoemaError.from(thrown);
+  const name = typeof o?.name === 'string' ? o.name : '';
+  if (name === 'QuotaExceededError') return new NoemaError('storage.quota', 'the device has no room left', { cause: thrown });
+  if (STORE_REFUSALS.has(name)) return new NoemaError('storage.unavailable', 'the device’s store cannot be used here', { cause: thrown });
+  warn('[tool-task] unexpected', thrown); // i18n-ignore (a console line)
+  return NoemaError.from(thrown, 'internal.unexpected');
+}
 
 /* i18n-ignore-start */ // a command the learner runs, the same in every language
 /** the command that starts LocalStack so that this site may reach it (LocalStack checks the Origin of every call: review T5) */

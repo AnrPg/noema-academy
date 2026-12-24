@@ -1,0 +1,144 @@
+/* ---------- P9 — listening and speaking (lang-listen.ts, lang-speech-ex.ts) ---------- */
+/* 🔊 is a 24x24 CSS px target (WCAG 2.2 2.5.8) with the glyph small inside; the negative block margin keeps the line as tall as before */
+.lx-spk {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 24px;
+  min-height: 24px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.9em;
+  padding: 0 0.15em;
+  margin-block: -4px;
+  margin-inline-start: 0.15em;
+  border-radius: 6px;
+  line-height: 1;
+  vertical-align: middle;
+  opacity: 0.75;
+}
+/* a word or a short phrase and its 🔊 in one span that does not wrap (lang-listen.ts): 🔊 never ends up alone on the next line */
+.lx-spkglue {
+  white-space: nowrap;
+}
+.lx-spk:hover,
+.lx-spk:focus-visible {
+  opacity: 1;
+  background: var(--chip, rgba(127, 127, 127, 0.15));
+}
+.lx-spk::before {
+  content: '🔊';
+}
+.lx-spk.lx-mute::before {
+  content: '🔇';
+}
+.lx-spk.lx-mute {
+  opacity: 0.45;
+}
+.lx-player {
+  gap: 0.5em;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0.6em 0;
+}
+.lx-play {
+  font-size: 1.05em;
+}
+.lx-novoice {
+  color: var(--muted, #888);
+}
+.lx-revealed {
+  font-size: 1.3em;
+}
+.lx-tonechars {
+  font-size: 2.2em;
+  letter-spacing: 0.1em;
+}
+.lx-tonechars .lx-toneoff {
+  opacity: 0.45;
+}
+.lx-tonechars .lx-tonehit {
+  border-bottom: 3px solid currentColor;
+  padding: 0 0.05em;
+}
+.lx-hint {
+  margin: 0.2em 0;
+}
+.lx-rec {
+  gap: 0.5em;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0.5em 0;
+}
+.lx-rec audio {
+  max-width: 100%;
+  height: 36px;
+}
+.lx-recbtn.on {
+  background: #c0392b;
+  color: #fff;
+}
+.lx-selfgrade {
+  gap: 0.5em;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 0.4em;
+}
+.lx-heardbox {
+  margin: 0.5em 0;
+}
+.lx-heard {
+  margin: 0.3em 0;
+  overflow-wrap: anywhere;
+}
+.lx-heardwords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+  margin-top: 0.2em;
+}
+.lx-hw {
+  padding: 0.05em 0.35em;
+  border-radius: 6px;
+}
+.lx-hw.ok {
+  background: rgba(46, 160, 90, 0.18);
+}
+.lx-hw.miss {
+  background: rgba(200, 60, 60, 0.18);
+  text-decoration: underline wavy rgba(200, 60, 60, 0.7);
+}
+.lx-srnote {
+  margin-top: 0.4em;
+}
+.lx-devline div {
+  margin: 0.1em 0;
+}
+.lx-reading {
+  background: rgba(255, 200, 0, 0.25);
+  border-radius: 4px;
+}
+.lx-readaloud {
+  margin: 0.4em 0;
+}
+.lx-speechset select {
+  max-width: 100%;
+}
+.lx-speechset .lx-setrow {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .lx-tonechars {
+    font-size: 1.8em;
+  }
+  .lx-voicesel {
+    max-width: 60vw;
+  }
+}
+
+/* a sorted word in a bin: the bin takes the tap (no 🔊 there) */
+.lx-sortbin .lx-spk {
+  display: none;
+}

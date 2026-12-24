@@ -190,7 +190,7 @@ c.save()`, path.join(TF, 'dna-replication.pdf')]);
   await p.fill('input[placeholder="Display name"]', 'Iro'); await p.fill('input[type=email]', 'iro@example.com'); await p.fill('input[type=password]', 'secret123');
   await p.click('button:has-text("Create account")'); await wait(1300);
   const iro = Object.values(srv.state.users).find(u => u.email === 'iro@example.com').id;
-  await p.evaluate(k => NoemaClaude.Key.set(Noema.account.id, k, true), KEY);
+  await p.evaluate(k => NoemaCore.ai.claude.Key.set(Noema.account.id, k, true), KEY);
 
   console.log('— 📥 import the map with files');
   await p.click('.cm-mode:has-text("Roadmaps")'); await wait(300);

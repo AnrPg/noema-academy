@@ -1,6 +1,6 @@
 /**
  * The entry of build/tools.js (tools/esbuild.mjs, kind "lazy"; review T22): tool-task@1 and the device's tools, loaded only
- * when a tool task first needs its runtime or Settings › Linked tools opens (src/composition/tools-door.ts, from
+ * when a tool task first needs its runtime or Settings › Accounts opens (src/composition/tools-door.ts, from
  * build/runtimes.js). Nothing of it is on the path of the other activities. It holds (docs/adr/057, docs/TOOL_TASKS.md §16):
  *   · the runtime's code (src/runtimes/tool-task) and its styles, put into the page once as a <style> (they are not in
  *     engine.css);
@@ -11,7 +11,8 @@
  *     its own with useSettings;
  *   · the gateway with the AWS adapter at the learner's LocalStack, and the check through our API (learn.check_tool_task with
  *     the key in the Noema-Tool-Credential header, the deployment's NOEMA_CONFIG.apiUrl), naming the published pack the open
- *     course comes from (Noema.subjectMeta's publicFrom and publicId, review T3).
+ *     course comes from (Noema.subjectMeta's publicFrom and publicId, review T3) and the version of the device's copy (Noema.pack's
+ *     "version", review 2 U6).
  * It hands itself over on globalThis.__noemaToolsPiece.
  */
 import css from '../runtimes/tool-task/css/tool-task.css' with { type: 'text' };
@@ -22,9 +23,10 @@ import { settingsToolPlaces, type SettingsKv } from '../adapters/browser/tool-pl
 import { memoryDeviceSecrets } from '../adapters/memory/device-secrets.ts';
 import type { DeviceSecrets } from '../ports/device-secrets.ts';
 import type { Tool } from '../ports/tool.ts';
-import { readToolPlaces, withToolPlace, type ToolPlaces } from '../ports/tool-places.ts';
+import type { ToolPlaces } from '../ports/tool-places.ts';
+import { readToolPlaces, withToolPlace } from '../adapters/memory/tool-places.ts';
 import type { RuntimeHost, RuntimeModule } from '../runtimes/types.ts';
-import toolTaskModule from '../runtimes/tool-task/runtime.ts';
+import { createToolTaskRuntime } from '../runtimes/tool-task/runtime.ts';
 import { mountToolSettings, type ToolSettingsDeps } from '../runtimes/tool-task/settings.ts';
 import { createDeviceTools, type DeviceTools, type PublishedRef } from './tool-tasks-device.ts';
 
@@ -35,6 +37,8 @@ interface PageGlobals {
     kv?: (SettingsKv & { accountKey?(name: string): string }) | null;
     subject?: { id?: unknown } | null;
     subjectMeta?: { id?: unknown; publicFrom?: unknown; publicId?: unknown } | null;
+    /** the open course's pack (its own "version": a text or a number) */
+    pack?: { version?: unknown } | null;
   };
   NoemaCore?: {
     cloud?: { token?: () => Promise<string | null> };
@@ -58,7 +62,7 @@ export interface ToolsPiece {
   tools(o?: { readonly extra?: readonly Tool[] }): DeviceTools;
   /** where the courses' choices are kept on a page without the account's store (Noema.kv): a test page */
   useSettings(s: SettingsAccess): void;
-  /** Settings › Linked tools: draws into box; → what to call when the page goes */
+  /** Settings › Accounts: draws into box; → what to call when the page goes */
   settings(box: HTMLElement, d: Omit<ToolSettingsDeps, 'links'>): () => void;
 }
 
@@ -115,14 +119,21 @@ function places(): ToolPlaces {
   };
 }
 
-/** the published pack the open course comes from: a course added from Explore (Noema.subjectMeta, src/composition/library-area.ts) */
+/** a pack's own version as the server reads it (src/adapters/storage/public-tool-tasks.ts versionOf): a text or a number */
+const versionOf = (v: unknown): string | undefined =>
+  typeof v === 'string' && v && v.length <= 64 ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : undefined;
+
+/** the published pack the open course comes from: a course added from Explore (Noema.subjectMeta, src/composition/library-area.ts),
+    with the version of the device's copy (Noema.pack's "version"), so the server can say when the published one is newer (review
+    2 U6) */
 function published(): PublishedRef | null {
   const N = G().Noema;
   const m = N?.subjectMeta;
   const open = N?.subject?.id;
   if (!m || typeof m.publicFrom !== 'string' || typeof m.publicId !== 'string') return null;
   if (typeof open === 'string' && typeof m.id === 'string' && m.id !== open) return null; // the meta of another subject
-  return { publisher: m.publicFrom, subject: m.publicId };
+  const version = versionOf(N.pack?.version);
+  return { publisher: m.publicFrom, subject: m.publicId, ...(version !== undefined ? { version } : {}) };
 }
 
 /** our API's transport, made for the address the page has */
@@ -146,12 +157,17 @@ function api(): HttpOpsTransport | null {
   return transport.t;
 }
 
+/** Settings › Accounts at one tool's page (#/me/tools/<tool>): the runtime's own option, not the port's (review T15) */
+const manage = (tool: string): void => {
+  location.hash = '#/me/tools/' + encodeURIComponent(tool);
+};
+
 const piece: ToolsPiece = {
   module: {
     create: (host: RuntimeHost) => {
       style((globalThis as { document?: Document }).document);
       const { gateway, links } = piece.tools();
-      return toolTaskModule.create({ ...host, tools: gateway, toolLinks: links });
+      return createToolTaskRuntime({ ...host, tools: gateway, toolLinks: links }, { manage });
     },
   },
   tools(o = {}) {
@@ -174,9 +190,6 @@ const piece: ToolsPiece = {
             return t ? t.callWith('learn.check_tool_task', input, { headers }) : Promise.reject(new Error('no API'));
           }
         : null,
-      manage: tool => {
-        location.hash = '#/me/tools' + (tool ? '/' + encodeURIComponent(tool) : '');
-      },
       ...(o.extra ? { extra: o.extra } : {}),
     });
     return made;

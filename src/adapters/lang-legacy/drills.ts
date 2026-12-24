@@ -3,16 +3,13 @@
  * and their records (CoursePort.sortDrill / sortRecord / partsDrill / partsRecord). Both record the answers as recognition
  * reviews of the words: first try right = good, otherwise again.
  */
-import type { CourseLang, PartsDrill, RailModel, SortDrill } from '../../ports/lang-screens/course.ts';
+import type { PartsDrill, SortDrill } from '../../ports/lang-screens/course.ts';
+import { partsDistractors } from './parts-distractors.ts';
 import type { LegacyCourse, LegacyLangRuntime, LegacyLexeme } from './runtime.ts';
 
 declare module './runtime.ts' {
   interface LegacyLangRuntime {
     readonly SUB_EMOJI: Readonly<Record<string, string>>;
-    courseLang(code: string): CourseLang;
-    railModel(concept: string | null, current: string, onPick: (code: string) => void): RailModel | null;
-    /** the distractors of a principal part: forms of the same word first (99_qa.js) */
-    qaPartsDistractors(code: string, p: PartsPoolEntry, pid: string, val: string, pool: ReadonlySet<string> | undefined): string[];
   }
   interface LangCore {
     /** what is memorized with a word: [label (words), value, id] */
@@ -141,7 +138,7 @@ export function legacyDrills(rt: LegacyLangRuntime): DrillsPort {
       const items = pool.map(p => {
         const x = X.lex[p.id],
           [label, val, pid] = pickOne(p.parts); // label: the words shown; pid: the part's stable id (compared)
-        const others = rt.qaPartsDistractors(c, p, pid, val, byLabel.get(pid)); // another word's form would give the answer away
+        const others = partsDistractors(rt, c, p, pid, val, byLabel.get(pid)); // another word's form would give the answer away
         return {
           id: p.id,
           lemma: x?.lemma ?? p.id,

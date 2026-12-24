@@ -54,7 +54,8 @@ const down: AwsFetch = () => Promise.reject(new TypeError('fetch failed'));
 toolContract('aws@1 on LocalStack' + (LIVE ? ` (live: ${LIVE})` : ' (recorded)'), async () => {
   const f = await nextFetch();
   return {
-    tool: awsTool({ fetch: f.fetch, now: () => NOW, ...(LIVE ? { localstackUrl: LIVE } : {}) }),
+    // a recorded replay answers the calls in their order: one service at a time
+    tool: awsTool({ fetch: f.fetch, now: () => NOW, concurrency: 1, ...(LIVE ? { localstackUrl: LIVE } : {}) }),
     session: { environment: 'localstack' },
     unreachable: { tool: awsTool({ fetch: down, now: () => NOW }), session: { environment: 'localstack' } },
     sample: SAMPLE,
@@ -67,7 +68,7 @@ toolContract('aws@1 on LocalStack' + (LIVE ? ` (live: ${LIVE})` : ' (recorded)')
 
 test('aws@1: what the learner made in LocalStack shows in the snapshot (a role for Lambda, a function)', async () => {
   const f = await nextFetch();
-  const opts = { fetch: f.fetch, now: () => NOW, ...(LIVE ? { localstackUrl: LIVE } : {}) };
+  const opts = { fetch: f.fetch, now: () => NOW, concurrency: 1, ...(LIVE ? { localstackUrl: LIVE } : {}) };
   const c = awsClient(opts);
   const s = { environment: 'localstack' as const };
   const trust = JSON.stringify({
@@ -264,4 +265,26 @@ test('aws@1 reads only the services the task names (T7); a legacy "EU" bucket is
   }
   const none = await t.observe({ environment: 'real', region: 'eu-central-1', credential: KEY, parts: [] });
   assert.ok(none.ok && Object.keys(none.value.data).length === 0, 'nothing asked, nothing read');
+});
+
+test('aws@1 reads the services of a real account at once (U11); concurrency 1 keeps the order a recorded replay needs', async () => {
+  for (const [concurrency, most] of [
+    [undefined, 4],
+    [1, 1],
+  ] as const) {
+    const a = fakeAws();
+    let flying = 0;
+    let peak = 0;
+    const slow: AwsFetch = async (url, init) => {
+      flying++;
+      peak = Math.max(peak, flying);
+      await new Promise(r => setTimeout(r, 2));
+      flying--;
+      return a.fetch(url, init);
+    };
+    const t = awsTool({ fetch: slow, now: () => NOW, ...(concurrency ? { concurrency } : {}) });
+    const o = await t.observe({ environment: 'real', region: 'eu-central-1', credential: KEY });
+    assert.ok(o.ok, o.ok ? '' : o.error.message);
+    assert.equal(peak, most, `concurrency ${String(concurrency)}`);
+  }
 });

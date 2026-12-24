@@ -2,29 +2,33 @@
  * A meaning in the other languages (D29): under a word's card, folded — *In other languages*, the same meaning in every
  * language studied side by side, the bridges among its words and a link to the full table (no Compare toggle).
  *
- *   <noema-lang-others .port=${coursePort} concept="person.teacher"></noema-lang-others>   the fold under the word
- *   <noema-lang-compare .port=${coursePort} concept="person.teacher"></noema-lang-compare> the table itself (#/cmp/c/<id> too)
+ *   <noema-lang-others .port=${coursePort} .words=${wordsPort} concept="person.teacher"></noema-lang-others>   the fold under the word
+ *   <noema-lang-compare .port=${coursePort} .words=${wordsPort} concept="person.teacher"></noema-lang-compare> the table itself (#/cmp/c/<id> too)
  *
  * On a narrow screen the table reads as a card per language (the course sheet, 80_poly.css).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { NoemaScreen } from '../screen.ts';
 import type { CoursePort } from './course-port.ts';
+import type { WordsPort } from '../../../ports/lang-screens/words.ts';
+import { paramLine } from './lang-card.ts';
 
 export class NoemaLangCompare extends NoemaScreen {
-  static override properties = { port: { attribute: false }, concept: { type: String } };
+  static override properties = { port: { attribute: false }, words: { attribute: false }, concept: { type: String } };
   declare port: CoursePort | null;
+  declare words: WordsPort | null;
   declare concept: string;
 
   constructor() {
     super();
     this.port = null;
+    this.words = null;
     this.concept = '';
   }
 
   override render(): TemplateResult {
     const P = this.port,
-      rows = P?.compare(this.concept) ?? [];
+      rows = this.words?.compare(this.concept) ?? [];
     if (!P) return html``;
     return html`<div class="lx-compare lx-wordtable">
       <table>
@@ -48,7 +52,7 @@ export class NoemaLangCompare extends NoemaScreen {
                         )
                   }
                 </td>
-                <td class="tiny">${r.params}</td>
+                <td class="tiny">${typeof r.params === 'string' ? r.params : paramLine(P, r.code, r.params)}</td>
                 <td>
                   ${
                     r.example
@@ -68,13 +72,15 @@ export class NoemaLangCompare extends NoemaScreen {
 }
 
 export class NoemaLangOthers extends NoemaScreen {
-  static override properties = { port: { attribute: false }, concept: { type: String } };
+  static override properties = { port: { attribute: false }, words: { attribute: false }, concept: { type: String } };
   declare port: CoursePort | null;
+  declare words: WordsPort | null;
   declare concept: string;
 
   constructor() {
     super();
     this.port = null;
+    this.words = null;
     this.concept = '';
   }
 
@@ -90,7 +96,7 @@ export class NoemaLangOthers extends NoemaScreen {
       }}
     >
       <summary>${this.t('lang.hub.otherLangs')}</summary>
-      <noema-lang-compare .port=${P} concept=${this.concept}></noema-lang-compare>
+      <noema-lang-compare .port=${P} .words=${this.words} concept=${this.concept}></noema-lang-compare>
       ${m.bridges ?? nothing}
       <a class="lx-fulltable" href=${m.fullHref}>${this.t('lang.hub.fullTable')} →</a>
     </details>`;

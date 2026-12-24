@@ -7,6 +7,7 @@ import {
   TOOL_CATALOG,
   TOOL_LIM,
   ASSERTION_ID_RE,
+  assertionListProblem,
   assertionProblems,
   type ToolEnvironment,
 } from '../../../../contracts/tool-task.ts';
@@ -97,7 +98,9 @@ export function checkToolTaskItem(a: Obj): string[] {
   const cs = a.checks;
   if (!(Array.isArray(cs) && cs.length >= 1 && cs.length <= TOOL_LIM.assertions))
     E.push(`checks must be a list of 1–${String(TOOL_LIM.assertions)} assertions {id, path, op, …} over the tool's snapshot`);
-  else
+  else {
+    const why = assertionListProblem(cs);
+    if (why) E.push(`checks: ${why}`);
     cs.forEach((c, i) => {
       const w = `checks[${String(i)}]`;
       for (const m of assertionProblems(c, tool.observes, tool.paths)) E.push(`${w}: ${m}`);
@@ -107,6 +110,7 @@ export function checkToolTaskItem(a: Obj): string[] {
         key(c.label, `${w}.label`, false);
       }
     });
+  }
   if (a.pass != null && !(isNum(a.pass) && a.pass > 0 && a.pass <= 1))
     E.push('pass must be a number in (0, 1] (the share of the checks that passes)');
 

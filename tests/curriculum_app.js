@@ -343,9 +343,9 @@ c.save()`, path.join(TF, 'membranes.pdf')]);
   // re-plan with a wish (no key): the Claude app gets a plan task carrying the wish
   const other = await p.evaluate(id => Object.keys(NoemaCurriculum.get(Noema.account.id, id).nodes).find(n => n.startsWith('g_')), cid3);
   await p.evaluate(id => { const c = NoemaCurriculum.get(Noema.account.id, id); for (const n of Object.values(c.nodes)) if (!n.chapters.length) { n.chapters = [{ ref: 'a', title: 'A', goals: ['g'], coverage: ['c'] }]; n.learningGoals = ['x', 'y']; } c.stage = 'done'; NoemaCurriculum.save(Noema.account.id, c); }, cid3);
-  await p.evaluate(() => NoemaClaude.Key.set(Noema.account.id, 'sk-ant-api03-' + 'k'.repeat(40), true));   // even with an API key here: the curriculum chose the Claude app
+  await p.evaluate(() => NoemaCore.ai.claude.Key.set(Noema.account.id, 'sk-ant-api03-' + 'k'.repeat(40), true));   // even with an API key here: the curriculum chose the Claude app
   const rp = await p.evaluate(([id, n]) => NoemaCurriculum.Edit.plan(Noema.account.id, id, [n], { instruction: 'more clinical examples' }), [cid3, other]);
-  await p.evaluate(() => NoemaClaude.Key.forget(Noema.account.id));
+  await p.evaluate(() => NoemaCore.ai.claude.Key.forget(Noema.account.id));
   await until(() => /more clinical examples/.test(kvOf(uid)['a:curriculum:' + cid3]?.value || ''), 8000);
   r = await tool('noema_curriculum_task', { curriculum_id: cid3, want: 'plan' });
   ok(rp.queued && new RegExp(`task plan:${other}@[0-9a-z]+\\n`).test(r.text) && /more clinical examples/.test(r.text), '✨ re-plan in a Claude-app curriculum (even with an API key on the device) → a plan task for the Claude app, with the learner’s wish — no API cost');

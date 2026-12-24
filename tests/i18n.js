@@ -194,11 +194,9 @@ ok(
       'src/composition/tutor-page.ts',
       'src/composition/study-area.ts',
     ];
-  // the older scripts still on the page (engine/app/languages.js, engine/lang/*.js), while they are there (P1/P2 port them)
+  // the older scripts still on the page (engine/lang/*.js), while they are there (P2 ports them)
   const older = f => fs.existsSync(path.join(ROOT, 'engine', f));
-  const files = ['app/languages.js']
-    .filter(older)
-    .map(f => `engine/${f}`)
+  const files = []
     .concat(
       ...['lang'].filter(older).map(d =>
         fs

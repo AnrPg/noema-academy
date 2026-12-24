@@ -328,4 +328,4 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 
 `tests/tool_tasks.js` checks it at 320 px and on desktop.
 
-**Settings › Accounts (owner's pick, 2026-12-24):** the learner's own accounts for tool tasks have their own item in Settings, "Accounts" (#/me/tools, crumbs Settings › Accounts › the tool), shown when tool tasks are on. It is no longer a row under Data and sync, since these keys never sync.
+**Settings › Accounts (owner's pick, 2026-12-24):** the learner's own accounts for tool tasks have their own item in Settings, "Accounts" (#/me/tools, crumbs Settings › Accounts › the tool), shown when tool tasks are on. It is no longer a row under Data and sync, since these keys never sync. So the rows above that name "Data and sync › Linked tools" now mean Settings › Accounts: the place of a course's AWS tasks is changed from ⋮ or from Settings › Accounts › AWS (review 2, U12). The page's code is in build/tools.js, loaded the first time a tool task or `#/me/tools` needs it. Whether the item, the page's title and the ⋮ entry should all read "Accounts", "Linked tools" or "Tool accounts" is the owner's question (review 2, U4).

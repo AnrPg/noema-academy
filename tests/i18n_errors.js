@@ -118,7 +118,7 @@ function contract(w, e, what, enParams) {
   console.log('AI providers → err.ai.* (NoemaCore.ai.llm, NoemaClaude: src/features/ai, src/adapters/claude, src/adapters/gemini)');
   let ai = null; aiSection = true;
   const w3 = boot({ languages: ['ru'], files: ['build/pack-builder.js'], route: (url, init) => ai(url, init) });
-  const L = w3.NoemaCore.ai.llm, CL = w3.NoemaClaude;
+  const L = w3.NoemaCore.ai.llm, CL = w3.NoemaCore.ai.claude;
   e = await catch_(L.json({ acc: 'a1', prompt: 'x', schema: {} })); contract(w3, e, 'no key at all');
   ok(/Claude/.test(w3.NoemaI18n.err(e)) && /[а-я]/.test(w3.NoemaI18n.err(e)), 'in Russian: ' + w3.NoemaI18n.err(e));
   w3.localStorage.setItem('noema-device:anthropicKey:a1', 'sk-ant-' + 'x'.repeat(30)); w3.localStorage.setItem('noema-device:geminiKey:a1', 'g-key');

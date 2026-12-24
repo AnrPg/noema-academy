@@ -7,7 +7,7 @@
  *                         priceOf · create · run · answer · jobs · getJob · deleteJob · saveJob · webImage · fillWebPictures
  *
  * These are the two objects with the API engine/llm.js and engine/claude.js had, for the typed code that reaches them
- * through NoemaCore (src/composition/page-core.ts) and the Roadmap screens' data port; window.NoemaClaude is .claude
+ * through NoemaCore (src/composition/page-core.ts) and the Roadmap screens' data port; NoemaCore.ai.claude is the Claude client
  * under its older name for engine/lang/95_claude.js. They speak the old code's language: exceptions instead of
  * Results. The pack builder's code (its prompts, the agent, the pictures) is the lazy piece build/pack-builder.js
  * (src/composition/pack-builder.ts), run the first time a job is made, run or listed.
@@ -156,7 +156,7 @@ export function legacyLlm(o: LegacyLlmOptions) {
 }
 export type LegacyLlm = ReturnType<typeof legacyLlm>;
 
-/** window.NoemaClaude (engine/claude.js's API). */
+/** NoemaCore.ai.claude (engine/claude.js's API). */
 export function legacyClaude(service: AiService, prices: () => Prices, piece: () => Promise<PackBuilderPiece>) {
   const builder = async () => (await piece()).builder;
   const unwrapErr = (e: NoemaError): Error =>
@@ -206,7 +206,7 @@ export interface AiBridge {
   readonly claude: LegacyClaude;
 }
 
-/** NoemaCore.ai: the two old clients over the new code (.claude also published as window.NoemaClaude). */
+/** NoemaCore.ai: the two old clients over the new code . */
 export const aiBridge: BridgeExtension = {
   name: 'ai',
   build: (r): AiBridge => {
@@ -257,8 +257,3 @@ export function packBuilderNeeds(r: Resolver) {
   };
 }
 export type PackBuilderNeeds = ReturnType<typeof packBuilderNeeds>;
-
-/** Publishes window.NoemaClaude (the old scripts' name: engine/lang/95_claude.js) for NoemaCore.ai.claude; writable like the old global. */
-export function publishAiGlobals(page: object, ai: AiBridge): void {
-  Object.defineProperty(page, 'NoemaClaude', { value: ai.claude, writable: true, enumerable: false, configurable: true });
-}

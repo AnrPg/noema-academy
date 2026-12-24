@@ -5,7 +5,8 @@
  * page's open lesson keeps a copy of the settings (the engine's S.settings): `mirror` tells it the new value at once, so its
  * next save writes the same choice, not an older one (review T30).
  */
-import { readToolPlaces, withToolPlace, type ToolPlaces } from '../../ports/tool-places.ts';
+import type { ToolPlaces } from '../../ports/tool-places.ts';
+import { readToolPlaces, withToolPlace } from '../memory/tool-places.ts';
 
 /** what the adapter needs of the account's store (NoemaCore's kv: Noema.kv) */
 export interface SettingsKv {

@@ -23,7 +23,7 @@ export interface AiSettings {
   models: string[];
   chatLang?: string | undefined;
 }
-/** the Claude helper of the page (window.NoemaClaude, src/composition/ai.ts) as the AI page uses it */
+/** the Claude helper of the page (NoemaCore.ai.claude, src/composition/ai.ts) as the AI page uses it */
 export interface ClaudeKeys {
   readonly Key: {
     get(acc: string): string;

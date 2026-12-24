@@ -9,7 +9,10 @@
  *   · setCourseLang(acc, courseId, code) · today(acc, { lead, current })
  *   NoemaCore.languages.runtime() → Promise<NoemaLang>: the course runtime (src/features/languages/domain), the lazy piece
  *   build/langcore.js (src/composition/langcore.ts: window.NoemaLang, its words through NoemaI18n), run the first time a
- *   course opens (engine/app/languages.js loadLangUI)
+ *   course opens (src/composition/shell/languages.ts loadLangUI)
+ *   NoemaCore.languages.courseJobs — the courses through Claude (src/features/languages/application/course-jobs.ts):
+ *   records, content, packages, the task runs, the inbox polling, a new account course, refills (what asks, checks and
+ *   polls is NoemaCore.languages.claude below: one instance, so one inbox poll at a time)
  *
  * The services of an open course over the device and the older clients (phase P1, wave 3; they read the course runtime
  * window.NoemaLang at each call):
@@ -35,8 +38,10 @@
  * The s:lang: rows an older app on another device still writes come through the sync (noema:remote): moved in as they come.
  */
 import { browserLangInbox, browserLangLlm } from '../adapters/browser/lang-claude.ts';
+import { docsDevice, pageCourseCloud, pageCourseLlm, pageLibrary, pageSyncedKv } from '../adapters/browser/lang-courses.ts';
 import { browserSpeech } from '../adapters/browser/speech.ts';
 import { claudeService, type ClaudeService } from '../features/languages/application/claude.ts';
+import { courseJobs, type CourseAi, type CourseJobs, type LangJobsCore } from '../features/languages/application/course-jobs.ts';
 import { coursesService, type CoursesService } from '../features/languages/application/courses.ts';
 import { speechService, type SpeechService } from '../features/languages/application/speech.ts';
 import { translitService, type TranslitService } from '../features/languages/application/translit.ts';
@@ -48,7 +53,7 @@ import type { Learner } from '../features/languages/domain/lang-types.ts';
 import type { BridgeExtension } from './bridge.ts';
 import { token, type Registration, type Resolver } from './container.ts';
 import type { NoemaLang } from './langcore-api.ts';
-import { CLOCK, ERRORS, LEARNING, STORAGE } from './tokens.ts';
+import { CLOCK, ERRORS, I18N, LEARNING, NOTIFIER, STORAGE } from './tokens.ts';
 import { randomId } from './sync.ts';
 
 /** The language courses' progress on the learning log of the account in use. */
@@ -123,6 +128,35 @@ export function pageLangServices(r: Resolver): { speech: SpeechService; translit
       report: (where, problem) => r.get(ERRORS).report(problem, { where, severity: 'warning' }),
     }),
   };
+}
+
+/** The courses through Claude over the root's storage, clock, words and errors, the page's cloud, the course runtime and
+    the in-lesson Claude (`ai`: it asks, checks and polls the connector's inbox). */
+export function pageCourseJobs(r: Resolver, ai: ClaudeService, win: Window = globalThis as unknown as Window): CourseJobs {
+  const st = r.get(STORAGE),
+    i18n = r.get(I18N),
+    errors = r.get(ERRORS),
+    notifier = r.get(NOTIFIER);
+  return courseJobs({
+    kv: st.kv,
+    synced: pageSyncedKv(win, st.kv),
+    device: docsDevice(st.docs),
+    cloud: pageCourseCloud(win),
+    llm: pageCourseLlm(win),
+    ai: ai as unknown as CourseAi, // the same records and content, read through the course jobs' own narrower shapes
+    library: pageLibrary(win),
+    core: () => pageLangCore(win as { readonly NoemaLang?: typeof LangApi })() as unknown as LangJobsCore, // the runtime's P8 rules, as the course jobs type them
+    clock: r.get(CLOCK),
+    visible: () => win.document.visibilityState === 'visible',
+    t: (k, p) => i18n.t(k, p as never),
+    errText: e => i18n.err(e),
+    toast: (m, ms) => {
+      notifier.toast(m, { ms });
+    },
+    report: (e, where) => {
+      errors.report(e, { where, severity: 'warning' });
+    },
+  });
 }
 
 /** NoemaCore.languages.progress over the root's progress (made on first use: the log is made then too). */
@@ -206,10 +240,12 @@ export function progressBoth(svc: CoursesService, surface: ReturnType<typeof pro
 export const languagesBridge: BridgeExtension = {
   name: 'languages',
   build: r => {
-    const svc = pageCourses(r);
+    const svc = pageCourses(r),
+      lang = pageLangServices(r);
     return Object.freeze({
       ...svc,
-      ...pageLangServices(r),
+      ...lang,
+      courseJobs: Object.freeze(pageCourseJobs(r, lang.claude)),
       progress: progressBoth(svc, progressSurface(r)),
       runtime: (): Promise<NoemaLang> => r.get(LANG_RUNTIME)(),
     });

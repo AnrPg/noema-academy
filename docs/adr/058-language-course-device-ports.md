@@ -45,3 +45,9 @@ prompts, checks and merges inline, and the reading help (transliteration, vowel 
 - The start bundle grows by 16 KB (the services must answer synchronously inside the learner's click).
 - Phase P4 replaces the LangLlm / LangInbox browser adapters with ones over the AI port and the sync, without touching the
   services or the screens.
+- Merged with phase P2 (2026-12-24): the old views named above are gone or shims; P2's screens reach the services through
+  the legacy adapter (`src/adapters/lang-legacy/speech.ts` over `NoemaCore.languages.speech`, `lesson-ai.ts` over
+  `NoemaCore.languages.claude` for the reader's AI text, the tutor and the comparison notes). P2's course jobs (records,
+  content, packages, refills: `application/course-jobs.ts`, formerly `95_claude.js`) are `NoemaCore.languages.courseJobs`;
+  they ask, check and poll through this `.claude` (one instance, so one inbox poll at a time) and keep only the storage and
+  the merges. There is one Speech port and one browser adapter (this ADR's); P2's own SpeechDevice port is gone.

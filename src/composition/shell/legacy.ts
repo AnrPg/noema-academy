@@ -113,7 +113,7 @@ export interface NoemaAreas {
   /** 📚 the Shelf of the classic screens (src/composition/library-area.ts) */
   openShelf?(acc: string | null): void;
 }
-/** the library's part of the start (src/composition/library-area.ts, engine/app/languages.js, src/composition/roadmaps-area.ts) */
+/** the library's part of the start (src/composition/library-area.ts, src/composition/shell/languages.ts, src/composition/roadmaps-area.ts) */
 export interface AreaBoot {
   /** the OAuth consent of the Claude connector (?authorization_id=) */
   connectClaude?(id: string): Promise<unknown>;

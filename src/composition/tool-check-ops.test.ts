@@ -11,7 +11,7 @@ import { err } from '../kernel/result.ts';
 import { memoryOutbox } from '../adapters/memory/dispatch.ts';
 import { memoryTenancy } from '../adapters/memory/tenancy.ts';
 import { fakeTool } from '../adapters/memory/tool.ts';
-import { memoryToolTasks } from '../adapters/storage/public-tool-tasks.ts';
+import { memoryToolTasks } from '../adapters/memory/tool-tasks.ts';
 import { memoryRateLimiter } from '../adapters/memory/rate-limiter.ts';
 import type { ToolTaskSource } from '../ports/tool.ts';
 import { createOperationBus, type CallContext } from '../features/platform/application/operation-bus.ts';
@@ -28,6 +28,7 @@ const PUBLISHER = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const PACKS = {
   [`${PUBLISHER}/blender`]: {
     id: 'blender',
+    version: '2.0.0',
     activities: {
       format: 'noema.activities/v1',
       items: [
@@ -43,7 +44,9 @@ const PACKS = {
   },
 };
 
-function setup(extra: Partial<Pick<ToolCheckDeps, 'limiter' | 'concurrent'>> & { published?: ToolTaskSource | null; bevel?: number } = {}) {
+function setup(
+  extra: Partial<Pick<ToolCheckDeps, 'limiter' | 'concurrent' | 'now'>> & { published?: ToolTaskSource | null; bevel?: number } = {},
+) {
   let n = 0;
   const outbox = memoryOutbox(() => T0);
   const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: () => T0 }, newId: () => `op${String(++n)}` });
@@ -56,6 +59,7 @@ function setup(extra: Partial<Pick<ToolCheckDeps, 'limiter' | 'concurrent'>> & {
   const published = extra.published === undefined ? memoryToolTasks(PACKS) : extra.published;
   handleToolTaskOperations(bus, {
     ...deps,
+    ...(extra.now ? { now: extra.now } : {}),
     tools: createToolRegistry({ fetch: () => Promise.reject(new Error('none')), now: () => T0 }, [tool]),
     ...(published ? { published } : {}),
     ...(extra.limiter ? { limiter: extra.limiter } : {}),
@@ -294,4 +298,163 @@ test('a tool whose hosts differ per learner: the host must be the vendor’s, qu
   );
   // a valid call reaches the network (refused here: no network in this test)
   assert.equal(await code({ ...dbx, host: 'dbc-1.cloud.databricks.com' }), 'tool.unreachable');
+});
+
+type Answer = {
+  passed: boolean;
+  results: { id: string; ok: boolean; found: number; got?: string }[];
+  pack?: { sha256: string; version?: string; differs: boolean };
+};
+
+test('T28: a replayed check answers ok and found per assertion, never got; the first answer keeps got', async () => {
+  const { bus, tool } = setup();
+  const first = await bus.call<Answer>('learn.check_tool_task', input, me({ toolCredential: KEY, idempotencyKey: 'r1' }));
+  assert.ok(first.ok, first.ok ? '' : first.error.message);
+  assert.ok(
+    first.value.data.results.some(r => r.got !== undefined),
+    'the first answer shows what is there now',
+  );
+  const calls = tool.calls();
+  const again = await bus.call<Answer>('learn.check_tool_task', input, me({ toolCredential: KEY, idempotencyKey: 'r1' }));
+  assert.ok(again.ok);
+  assert.equal(again.value.receipt.replayed, true);
+  assert.equal(again.value.receipt.reduced, true);
+  assert.equal(tool.calls(), calls, 'no second observation');
+  assert.deepEqual(
+    again.value.data.results,
+    first.value.data.results.map(r => {
+      const c = { ...r };
+      delete c.got;
+      return c;
+    }),
+  );
+  assert.equal(again.value.data.passed, first.value.data.passed);
+  assert.ok(!JSON.stringify(again.value).includes('"got"'));
+});
+
+test('U5: a check refused for its published pack says why (params.reason) and is never retryable; a store down for now is', async () => {
+  const easy = { ...input, assertions: [{ id: 'cube', path: 'items[name=cube]', op: 'exists' }], hintsUsed: 0 };
+  const named = { ...easy, publisher: PUBLISHER, subject: 'blender' };
+  const reasonOf = (r: { ok: boolean; error?: NoemaError }): [string, unknown, unknown, boolean] =>
+    r.ok || !r.error ? ['ok', null, null, false] : [r.error.code, r.error.params.rule, r.error.params.reason, r.error.retryable];
+  const { bus } = setup();
+  assert.deepEqual(
+    reasonOf(await bus.call('learn.check_tool_task', { ...easy, publisher: PUBLISHER, subject: 'my-own' }, me({ toolCredential: KEY }))),
+    ['input.constraint', 'tool.published', 'no-task', false],
+  );
+  assert.deepEqual(reasonOf(await bus.call('learn.check_tool_task', { ...named, tool: 'aws@1' }, me({ toolCredential: KEY }))), [
+    'input.constraint',
+    'tool.published',
+    'other-tool',
+    false,
+  ]);
+  const none = setup({ published: null });
+  assert.deepEqual(reasonOf(await none.bus.call('learn.check_tool_task', named, me({ toolCredential: KEY }))), [
+    'input.constraint',
+    'tool.published',
+    'no-source',
+    false,
+  ]);
+  const big: ToolTaskSource = {
+    find: () => Promise.resolve(err(new NoemaError('dependency.unavailable', 'the published pack is larger than 8 MB'))),
+  };
+  assert.deepEqual(reasonOf(await setup({ published: big }).bus.call('learn.check_tool_task', named, me({ toolCredential: KEY }))), [
+    'input.constraint',
+    'tool.published',
+    'unreadable',
+    false,
+  ]);
+  const down: ToolTaskSource = { find: () => Promise.resolve(err(new NoemaError('dependency.unavailable', 'down', { retryable: true }))) };
+  assert.deepEqual(reasonOf(await setup({ published: down }).bus.call('learn.check_tool_task', named, me({ toolCredential: KEY }))), [
+    'dependency.unavailable',
+    undefined,
+    undefined,
+    true,
+  ]);
+});
+
+test('U6: a published grade names its pack, and says when the device’s copy of the course differs from it', async () => {
+  const { bus } = setup();
+  const same = {
+    ...input,
+    publisher: PUBLISHER,
+    subject: 'blender',
+    // the device's copy: the same checks (a translated label changes nothing) and the same version
+    assertions: [{ id: 'bevel', label: 'Фаска', path: 'items[name=cube].value.bevel', op: 'range', min: 0.09, max: 0.11 }],
+    packVersion: '2.0.0',
+  };
+  const a = await bus.call<Answer>('learn.check_tool_task', same, me({ toolCredential: KEY }));
+  assert.ok(a.ok, a.ok ? '' : a.error.message);
+  const pack = a.value.data.pack;
+  assert.ok(pack);
+  assert.deepEqual([pack.differs, pack.version], [false, '2.0.0']);
+  assert.match(pack.sha256, /^[0-9a-f]{64}$/);
+  const old = await bus.call<Answer>('learn.check_tool_task', { ...same, packVersion: '1.0.0' }, me({ toolCredential: KEY }));
+  assert.ok(old.ok && old.value.data.pack?.differs === true, 'an older copy of the course');
+  const unversioned = { ...same } as Partial<typeof same>;
+  delete unversioned.packVersion;
+  const renamed = await bus.call<Answer>(
+    'learn.check_tool_task',
+    { ...unversioned, assertions: [{ id: 'bevel-old', path: 'items[name=cube].value.bevel', op: 'range', min: 0.05, max: 0.2 }] },
+    me({ toolCredential: KEY }),
+  );
+  assert.ok(renamed.ok && renamed.value.data.pack?.differs === true, 'other checks than the published ones');
+  const local = await bus.call<Answer>('learn.check_tool_task', input, me({ toolCredential: KEY }));
+  assert.ok(local.ok && local.value.data.pack === undefined, 'a local pack names none');
+});
+
+test('U2/U14: the patterns of one whole check share one budget: 10 worst-case patterns over 200 long values stay fast; 11 are refused', async () => {
+  const { bus, tool } = setup({ now: () => performance.now() });
+  tool.act(() => Array.from({ length: 200 }, (_, i) => ({ name: `${'a'.repeat(1000)}-${String(i)}`, value: 1 })));
+  const worst = '[\\s\\S]{0,100}'.repeat(9) + '!';
+  const matches = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ id: `m${String(i)}`, path: 'items[*].name', op: 'matches', pattern: worst }));
+  const t0 = performance.now();
+  const r = await bus.call<Answer>('learn.check_tool_task', { ...input, assertions: matches(10) }, me({ toolCredential: KEY }));
+  const ms = performance.now() - t0;
+  assert.ok(r.ok, r.ok ? '' : r.error.message);
+  assert.equal(r.value.data.passed, false);
+  assert.ok(ms < 100, `one check: ${ms.toFixed(1)} ms`);
+  const over = await bus.call('learn.check_tool_task', { ...input, assertions: matches(11) }, me({ toolCredential: KEY }));
+  assert.ok(!over.ok && over.error.code === 'input.invalid' && /at most 10 checks with op matches/.test(over.error.message));
+});
+
+test('U18: a credential with every field at its largest passes the API server’s header limit (Node’s default would refuse it)', async () => {
+  const { createServer } = await import('node:http');
+  const { MAX_HEADER_BYTES } = await import('./api-node.ts');
+  const { TOOL_CREDENTIAL_LIM: L, decodeToolCredential, encodeToolCredential } = await import('../contracts/tool-task.ts');
+  const fill = (n: number): string => 'k'.repeat(n);
+  const tenant = `${'t'.repeat(60)}.${'u'.repeat(60)}.${'v'.repeat(60)}.${'w'.repeat(60)}.example`.slice(0, L.tenant);
+  const header = encodeToolCredential({ kind: 'entra-client', id: fill(L.id), secret: fill(L.secret), session: fill(L.session), tenant });
+  assert.ok(header.length <= L.header);
+  const send = async (maxHeaderSize?: number): Promise<number> => {
+    const got: string[] = [];
+    const server = createServer(maxHeaderSize ? { maxHeaderSize } : {}, (req, res) => {
+      got.push(String(req.headers['noema-tool-credential'] ?? ''));
+      res.end('ok');
+    });
+    await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+    try {
+      const addr = server.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const r = await fetch(`http://127.0.0.1:${String(port)}/v1/ops/learn.check_tool_task`, {
+        method: 'POST',
+        // a Supabase JWT of 2 KB beside it (one with custom claims; built here, not token-shaped)
+        headers: { 'noema-tool-credential': header, authorization: `Bearer ${fill(2048)}`, 'content-type': 'application/json' },
+        body: '{}',
+      });
+      await r.text();
+      if (r.status === 200) assert.ok(decodeToolCredential(got[0] ?? ''), 'the header arrives whole');
+      return r.status;
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>(done => {
+        server.close(() => {
+          done();
+        });
+      });
+    }
+  };
+  assert.equal(await send(MAX_HEADER_BYTES), 200);
+  assert.equal(await send(), 431, 'Node’s default (16 KB) is too small for it');
 });

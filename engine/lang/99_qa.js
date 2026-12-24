@@ -1,4 +1,8 @@
-/* ---------- QA — the whole language part, end to end (docs/LANGUAGES.md §13 QA): the home organized, foreign script marked ---------- */
+/* ---------- QA — the whole language part, end to end (docs/LANGUAGES.md §13 QA): the home organized, foreign script marked ----------
+   P2: the next lesson at the end of a run is runs.ts (nextLesson), the distractors of 🔁 principal parts parts-distractors.ts.
+   What stays here until its own port: the observer that marks foreign script in every view, old and Lit (a page-wide pass
+   that goes when every view writes its lang + dir itself), and the home's arrangement (a wrap of VIEWS.home, 10_shell.js:
+   it goes with the home's port, G0). ---------- */
 
 /* Every run of Arabic, Hebrew or Chinese script in a text the app writes (explanations, notes, glosses, buttons) gets its own
    lang + dir, wherever the view forgot it (LANGUAGE_RULES: every foreign span gets lang + dir). One observer for every view. */
@@ -122,37 +126,4 @@ function qaCompactMap(v) {
   }
   const legend = [...seen].filter(Boolean).map(s => `${QA_ICON(s)} ${(STATE_LABEL[s] || s).split(' ').slice(1).join(' ')}`).join(' · ');
   box.before(h('p', { class: 'tiny lx-maplegend' }, legend));
-}
-
-/* ---------- the next step offered at the end of a lesson ---------- */
-/** “▶ Next lesson” when another lesson waits (in today's languages, those of the lesson just run first), else null. */
-function qaNextLessonButton(nid, ran = []) {
-  const langs = todayLangs(), K = Object.fromEntries(langs.map(c => [c, N.known(UI.C, UI.L, c)])), mine = s => s.langs.some(c => ran.includes(c)) ? 0 : 1;
-  const st = N.nextLessons(UI.C, UI.L, langs, K).filter(s => s.node !== nid).sort((a, b) => mine(a) - mine(b))[0];   // the languages just learned first
-  if (!st) return null;
-  const n = UI.C.nodes[st.node];
-  return h('button', { class: 'btn primary lx-nextlesson', onclick: () => runLesson(st.node, st.langs) }, '▶ ' + LT('lang.qa.nextLesson', { lesson: `${stepLabel(n)} ${n.title}` }));
-}
-
-/* ---------- 🔁 principal parts: distractors that do not give the answer away ---------- */
-/** Wrong options for “its <label>?” of one word: German forms built from the same word (der / die / das + noun, the plural
-    and genitive patterns, du / er forms), then the word's other principal parts, then the same label of other words. */
-/** Wrong answers for a principal part: label = the part's stable id (langcore principalParts → [words, value, id]), never its words. */
-function qaPartsDistractors(c, p, label, val, pool) {
-  const lem = LX(c).lex[p.id].lemma, made = [];
-  if (c === 'de') {
-    const noun = val.replace(/^(der|die|das|des|dem|den) /, ''), uml = w => w.replace(/(au|a|o|u)(?=[^aou]*$)/i, x => ({ au: 'äu', a: 'ä', o: 'ö', u: 'ü', Au: 'Äu', A: 'Ä', O: 'Ö', U: 'Ü' }[x] || x));   // i18n-ignore
-    const stem = lem.replace(/e?n$/, '');
-    if (label === 'article') made.push(...['der', 'die', 'das'].map(a => a + ' ' + noun));
-    else if (label === 'plural') made.push(...[lem, lem + 'e', lem + 'en', lem + 'n', lem + 'er', lem + 's', uml(lem) + 'e', uml(lem) + 'er', uml(lem)].map(x => 'die ' + x));
-    else if (label === 'genitive') made.push('des ' + lem + 's', 'des ' + lem + 'es', 'des ' + lem + 'en', 'des ' + lem, 'der ' + lem);
-    else if (label === 'er/sie/es') made.push(stem + 't', stem + 'et', uml(stem) + 't', lem);
-    else if (label === 'du') made.push(stem + 'st', stem + 'est', uml(stem) + 'st', lem);
-  }
-  const FORM = ['plural', 'feminine', 'feminine plural', 'with the article', 'counted plural', 'one (unit noun)', 'collective'];   // parts (ids) whose values are forms of the word   // i18n-ignore (langcore's part ids, compared)
-  const own = FORM.includes(label) ? p.parts.filter(q => q[2] !== label && FORM.includes(q[2])).map(([, x]) => x).filter(x => x !== lem) : [];
-  const seen = new Set([val]), out = [];
-  const closed = c === 'de' && label === 'article';   // der / die / das: two wrong ones, nothing else
-  for (const x of [...shuffle(made), ...(closed ? [] : [...shuffle(own), ...shuffle([...(pool || [])])])]) if (!seen.has(x) && x && out.length < 3) { seen.add(x); out.push(x); }
-  return out;
 }

@@ -1,4 +1,4 @@
-/* ---------- P7 — production and reading (docs/LANGUAGES.md §6.5, §8 Tutor) ----------
+/* ---------- P7 — production and reading (docs/LANGUAGES.md §6.5, §8 Tutor): the production widgets ----------
    ✍️ Writing lane: translate (tiles → typed; the stored sentence, its alts and every spelling the form index reads as the same
    words are accepted — anything else goes to the AI, labelled "AI-judged"), rewrite / expand, guided writing with a rubric,
    numbers / clock / date, register and dialogue turns. 📖 Reading lane: graded texts from the bank, tap-to-gloss, questions
@@ -208,88 +208,16 @@ WIDGETS.clock = (it, done) => {
   return choiceBox(it, done, h('div', { class: 'lx-prompt lx-src' }, sentenceView(it.lang, X.sentenceById[it.sentence], it.unknown)), o => { const [hh, mm] = o.split(':').map(Number); return h('span', { class: 'lx-clockopt' }, clockFace({ h: hh, m: mm }), h('span', { class: 'lx-digits' }, o)); });
 };
 
-/* ---------- running a set of items (the lanes) ---------- */
+/* ---------- the writing and reading lanes, their runs and the tutor: Lit screens (src/ui/screens/languages/lang-prod.ts, their
+   models in src/adapters/lang-legacy/polyprod.ts). What stays here: the production widgets (exItem) and these names, which other
+   files still call (98_speech.js runProd, 99z_frame.js the tutor, engine/app/languages.js NoemaLangUI.prod), until their ports. ---------- */
+/** A run of production items in place of the page (98_speech.js's listening sets; the tests). */
 function runProd(items, { title, back = '#/', lang }) {
-  metNew.clear();
-  const m = $('.lx-main'), bar = h('div', { class: 'lx-progress' }, h('i')), stage = h('div', { class: 'lx-stage' });
-  m.innerHTML = ''; m.append(h('div', { class: 'view lx-view lx-session lx-prodrun', 'data-lang': lang || '' }, h('div', { class: 'row' }, h('button', { class: 'btn ghost small', onclick: () => { save(true); go(back); render(); } }, '✕ ' + LT('lang.sess.stop')), h('b', { class: 'tiny' }, title), bar), stage));
-  if (!items.length) { stage.append(h('p', { class: 'lx-note' }, LT('lang.prod.nothingHere')), h('button', { class: 'btn', onclick: () => go(back) }, arrowBack() + ' ' + LT('lang.card.back'))); return; }
-  const queue = items.slice(), total = queue.length, stats = { right: 0, wrong: 0 }, day = today(); let i = 0;
-  const next = () => {
-    bar.firstChild.style.width = Math.round(i / total * 100) + '%';
-    const it = queue.shift(); if (!it) return finish();
-    i++; stage.innerHTML = '';
-    UI.current = { kind: 'item', it };
-    const done = ok => {
-      if (it.fn) N.practiceFunction(UI.C, UI.L, it.lang, it.fn, ok ? 1 : 0, 1, day);
-      if ((it.lex || []).length && LX(it.lang).lex[it.lex[0]]) N.review(UI.C, UI.L, it.lang, it.lex[0], 'r', ok ? 'good' : 'again', day);   // the number / month word asked
-      save(); ok ? stats.right++ : stats.wrong++;
-      const b = h('button', { class: 'btn primary lx-next' }, LT('lang.drill.next') + ' ' + arrowOn()); b.onclick = next; stage.append(h('div', { class: 'row lx-nextrow' }, b)); setTimeout(() => b.focus(), 30);
-    };
-    const ex = exItem(it, done);
-    stage.append(h('div', { class: 'tiny lx-which' }, info(it.lang).flag, ' ', info(it.lang).label), ex);
-  };
-  const finish = () => {
-    UI.current = null; save(true); bar.firstChild.style.width = '100%'; stage.innerHTML = '';
-    stage.append(h('div', { class: 'lx-result' }, h('h2', {}, '🎉 ' + LT('lang.prod.done')), h('p', {}, LT('lang.prod.stats', { right: stats.right, wrong: stats.wrong })), newWordsList(),
-      h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => go(back) }, arrowBack() + ' ' + LT('lang.card.back')), h('button', { class: 'btn', onclick: () => go('#/') }, LT('lang.home.map')))));
-  };
-  document.onkeydown = e => {
-    if (!$('.lx-prodrun')) { document.onkeydown = null; return; }
-    if (/^[1-9]$/.test(e.key) && !/input|textarea/i.test(document.activeElement?.tagName)) { const b = [...stage.querySelectorAll('.lx-opts:not([data-done]) .lx-opt')][+e.key - 1]; b?.click(); }
-  };
-  next();
+  const m = $('.lx-main'), v = m.querySelector(':scope > .lx-view') || m.appendChild(h('div', { class: 'view lx-view' }));
+  const el = polyEl('noema-lang-prodrun', { model: { title, back, lang: lang || '', items } });
+  v.className = 'view lx-view'; v.replaceChildren(el); el.drawNow?.();
 }
 
-/* ---------- ✍️ the writing lane ---------- */
-const WRITE_SETS = [
-  { id: 'translate', icon: '🔤', get title() { return LT('lang.write.translate'); }, get what() { return LT('lang.write.translateWhat'); }, make: (c, k) => N.translateItems(UI.C, UI.L, c, { k, max: 8 }) },
-  { id: 'rewrite', icon: '🔁', get title() { return LT('lang.write.rewrite'); }, get what() { return LT('lang.write.rewriteWhat'); }, make: (c, k) => N.rewriteItems(UI.C, UI.L, c, { k, max: 6 }) },
-  { id: 'compose', icon: '📝', get title() { return LT('lang.write.compose'); }, get what() { return LT('lang.write.composeWhat'); }, make: (c, k) => { const t = N.composeTask(UI.C, UI.L, c, { k }); return t ? [t] : []; } },
-  { id: 'register', icon: '🎭', get title() { return LT('lang.write.register'); }, get what() { return LT('lang.write.registerWhat'); }, make: (c, k) => shuffle([...N.registerItems(UI.C, UI.L, c, { k, max: 4 }), ...N.dialogueItems(UI.C, UI.L, c, { k, max: 4 })]) },
-  { id: 'numbers', icon: '🔢', get title() { return LT('lang.write.numbers'); }, get what() { return LT('lang.write.numbersWhat'); }, make: (c, k) => N.numberItems(UI.C, UI.L, c, { k, max: 10 }) },
-  { id: 'clock', icon: '🕒', get title() { return LT('lang.write.clock'); }, get what() { return LT('lang.write.clockWhat'); }, make: (c, k) => N.clockItems(UI.C, UI.L, c, { k, max: 6 }) },
-  { id: 'date', icon: '📅', get title() { return LT('lang.write.date'); }, get what() { return LT('lang.write.dateWhat'); }, make: (c, k) => N.dateItems(UI.C, UI.L, c, { k, max: 8 }) }];
-VIEWS.write = (v, r) => {
-  const c = UI.C.lang[r.arg] ? r.arg : UI.lang, k = N.known(UI.C, UI.L, c);
-  if (r.arg2) { const set = WRITE_SETS.find(s => s.id === r.arg2); if (set) return runProd(set.make(c, k), { title: `${set.icon} ${set.title} · ${info(c).flag} ${info(c).label}`, back: '#/write/' + c, lang: c }); }
-  v.append(h('div', { class: 'lx-back' }, h('button', { class: 'btn ghost small', onclick: () => go('#/') }, arrowBack() + ' ' + LT('lang.card.map'))),
-    h('h1', {}, '✍️ ' + LT('lang.view.write'), h('span', { class: 'tiny' }, ` · ${info(c).flag} ${info(c).label}`)),
-    h('div', { class: 'row' }, flagRail(null, c, x => { UI.lang = x; UI.prefs.lang = x; save(); go('#/write/' + x); })),
-    h('p', { class: 'tiny' }, LT('lang.write.help', { n: k.R.size })),
-    !aiVendor() ? keyHelp(() => render()) : null);
-  const grid = h('div', { class: 'lx-lanegrid' });
-  for (const set of WRITE_SETS) {
-    const n = set.make(c, k).length;
-    grid.append(h('button', { class: 'lx-lanecard', 'data-set': set.id, disabled: n ? null : true, onclick: () => go(`#/write/${c}/${set.id}`) },
-      h('span', { class: 'lx-laneicon' }, set.icon), h('b', {}, set.title), h('span', { class: 'tiny' }, set.what), h('span', { class: 'tiny lx-lanen' }, n ? LT('lang.write.ready', { n }) : LT('lang.write.learnMore'))));
-  }
-  v.append(grid, h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: () => openLangTutor({ lang: c, intent: 'chat' }) }, '🎓 ' + LT('lang.tutor.intent.chat'))));
-};
-
-/* ---------- 📖 the reading lane ---------- */
-VIEWS.read = (v, r) => {
-  const c = UI.C.lang[r.arg] ? r.arg : UI.lang, k = N.known(UI.C, UI.L, c);
-  if (r.arg2) return readerView(v, c, r.arg2, k);
-  const texts = N.readerTexts(UI.C, UI.L, c, { k });
-  v.append(h('div', { class: 'lx-back' }, h('button', { class: 'btn ghost small', onclick: () => go('#/') }, arrowBack() + ' ' + LT('lang.card.map'))),
-    h('h1', {}, '📖 ' + LT('lang.view.read'), h('span', { class: 'tiny' }, ` · ${info(c).flag} ${info(c).label}`)),
-    h('div', { class: 'row' }, flagRail(null, c, x => { UI.lang = x; UI.prefs.lang = x; save(); go('#/read/' + x); })),
-    h('p', { class: 'tiny' }, LT('lang.read.help')),
-    h('div', { class: 'row' }, aiVendor() ? h('button', { class: 'btn small', onclick: e => aiReader(c, e.currentTarget) }, '✨ ' + LT('lang.read.aiText')) : h('span', { class: 'tiny' }, '✨ ' + LT('lang.read.aiNeedsKey'))));
-  if (!texts.length) return v.append(h('p', { class: 'lx-note' }, LT('lang.read.noText', { lang: info(c).name })));
-  v.append(h('div', { class: 'lx-texts' }, ...texts.slice(0, 40).map(t => h('button', { class: 'lx-textcard', 'data-text': t.id, onclick: () => go(`#/read/${c}/${encodeURIComponent(t.id)}`) },
-    h('b', {}, t.title), h('span', { class: 'tiny' }, t.unknown.length ? LT('lang.read.cardNew', { n: t.sentences.length, u: t.unknown.length }) : LT('lang.read.cardKnown', { n: t.sentences.length }))))));
-};
-function readerView(v, c, id, k) {
-  const t = N.readerTexts(UI.C, UI.L, c, { k }).find(x => x.id === id); if (!t) return go('#/read/' + c);
-  const X = LX(c); metNew.clear();
-  v.append(h('div', { class: 'lx-back' }, h('button', { class: 'btn ghost small', onclick: () => go('#/read/' + c) }, arrowBack() + ' ' + LT('lang.read.texts'))), h('h1', {}, '📖 ', t.title));
-  v.append(textBody(c, t.sentences.map(sid => X.sentenceById[sid]).map(s => ({ s, unknown: s.req.filter(l => !k.R.has(l)) }))));
-  v.append(newWordsList('🆕 ' + LT('lang.read.newInText')) || h('p', { class: 'tiny' }, '✓ ' + LT('lang.prod.onlyKnown')),
-    h('div', { class: 'row' }, h('button', { class: 'btn primary lx-readq', onclick: () => runProd(N.readerQuestions(UI.C, UI.L, c, t, { n: 3 }).map(q => ({ ...q, type: 'readq', text: t.sentences })), { title: '📖 ' + LT('lang.read.questionsTitle', { title: t.title }), back: `#/read/${c}/${encodeURIComponent(t.id)}`, lang: c }) }, '❓ ' + LT('lang.read.questions')),
-      h('button', { class: 'btn small', onclick: () => openLangTutor({ lang: c, intent: 'chat' }) }, '🎓 ' + LT('lang.read.talkTutor'))));
-}
 /** The sentences of a text in one paragraph: each word opens its card, 👁 shows the meaning of a sentence. */
 function textBody(c, rows, { aiGloss = false, noEye = false } = {}) {
   const X = LX(c), body = h('div', { class: 'lx-reader', lang: c, dir: X.language.dir || 'ltr' });
@@ -301,119 +229,25 @@ function textBody(c, rows, { aiGloss = false, noEye = false } = {}) {
   }
   return body;
 }
-/** ✨ A text by the AI: the LLM proposes, the tokenizer decides (every word in the course, at most one unknown per sentence). No questions: they would need an answer key. */
-async function aiReader(c, btn) {
-  btn.disabled = true; const old = btn.textContent; btn.textContent = '✨ ' + LT('lang.gram.writing');
-  try {
-    const res = await AI().readerText(UI.acc, UI.C, UI.L, c, { chatLang: chatLangOf(), native: nativeL() });   // only the sentences the tokenizer accepts
-    const okRows = res.sentences.map(x => ({ r: { text: x.text, check: x.check }, gl: x.gloss }));
-    const v = $('.lx-view'); metNew.clear(); for (const x of okRows) noteNew(c, x.r.check.unlearned);
-    v.innerHTML = '';
-    v.append(h('div', { class: 'lx-back' }, h('button', { class: 'btn ghost small', onclick: () => go('#/read/' + c) }, arrowBack() + ' ' + LT('lang.read.texts'))), h('h1', {}, '📖 ', res.title, ' ', aiBadge('🤖 ' + LT('lang.read.aiWritten'))),
-      h('p', { class: 'tiny' }, LT(res.all > okRows.length ? 'lang.read.passedSome' : 'lang.read.passedAll', { ok: okRows.length, n: res.all })),
-      textBody(c, okRows, { aiGloss: true }), newWordsList('🆕 ' + LT('lang.read.newInText')) || h('p', { class: 'tiny' }, '✓ ' + LT('lang.prod.onlyKnown')));
-  } catch (e) { btn.disabled = false; btn.textContent = '⚠️ ' + LT('lang.read.tryAgain', { err: (window.NoemaI18n ? NoemaI18n.err(e) : e.message) || LT('lang.gram.failed') }); console.warn(e); return; }
-  btn.textContent = old;
-}
-
 /* ---------- 🎓 the tutor in a language (§8) ---------- */
-const TT = { open: false, ctx: null, hist: {}, busy: false, ids: {} };
-const tutorKey = ctx => [ctx.lang, ctx.fn || ctx.node || 'course', ctx.intent || 'chat'].join('|');
+/** The tutor is the learner's character (main: NoemaThemes.current() everywhere): its name and face (99z_frame.js's “Ask”). */
+function tutorNameNow() { return polyPort()?.tutorName() || ''; }
+function tutorFaceNow() { return polyPort()?.tutorFace() || null; }
+/** Opens the tutor's drawer (src/ui/screens/languages/lang-prod.ts NoemaLangTutor, one on the page). */
+function openLangTutor(ctx) {
+  const P = polyPort(); if (!P) return;
+  let el = document.querySelector('noema-lang-tutor');
+  if (!el) { el = document.createElement('noema-lang-tutor'); document.body.append(el); }
+  Object.assign(el, { port: P, course: coursePort() });
+  P.openTutor(ctx || {});
+}
+function closeLangTutor() { polyPort()?.closeTutor(); }
+function sendTutor(text) { return polyPort()?.sendTutor(text); }
 const INTENT_SIGN = { explain: '📘', compare: '⇄', quiz: '❓', chat: '💬' };
 const INTENT_LABEL = new Proxy({}, { get: (o, x) => typeof x === 'string' && INTENT_SIGN[x] ? INTENT_SIGN[x] + ' ' + LT('lang.tutor.intent.' + x) : undefined });   // lang.tutor.intent.<intent>
-/** The learner's first message for a button (shown in the drawer as theirs; the tutor answers in the language chosen there). */
-const INTENT_MSG = new Proxy({}, { get: (o, x) => ['explain', 'compare', 'quiz', 'chat', 'hint'].includes(x) ? LT('lang.tutor.msg.' + x) : undefined });   // lang.tutor.msg.<intent>
-/** The tutor is the learner's character (main: NoemaThemes.current() everywhere): its name and face, when the app has characters. */
-function tutorNameNow() { try { return window.NoemaThemes ? NoemaThemes.tutor().n : ''; } catch (e) { return ''; } }
-function tutorFaceNow() { try { return window.NoemaArt && window.NoemaThemes ? h('span', { class: 'lx-tface', html: NoemaArt.mascot(NoemaThemes.current()), 'aria-hidden': 'true' }) : null; } catch (e) { return null; } }
-function openLangTutor(ctx) {
-  TT.ctx = { lang: ctx.lang || UI.lang, fn: ctx.fn || null, node: ctx.node || null, intent: ctx.intent || 'chat' };
-  TT.open = true; drawTutor();
-  const key = tutorKey(TT.ctx);
-  if (ctx.auto !== false && !(TT.hist[key] || []).length && aiVendor()) sendTutor(INTENT_MSG[TT.ctx.intent]);
-}
-function closeLangTutor() { TT.open = false; document.querySelector('.lx-tutor')?.remove(); }
-function ctxLabelOf(ctx) {
-  const c = ctx.lang, fn = ctx.fn && UI.C.functions[ctx.fn], n = ctx.node && UI.C.nodes[ctx.node];
-  return `${info(c).flag} ${info(c).label}` + (fn ? ' · ' + fn.title : n ? ' · ' + n.title : '');
-}
-function drawTutor() {
-  document.querySelector('.lx-tutor')?.remove(); if (!TT.open) return;
-  const ctx = TT.ctx, key = tutorKey(ctx), hist = TT.hist[key] || [], c = ctx.lang;
-  const intents = ['explain', 'compare', 'quiz', 'chat'].filter(x => x === 'chat' || (x === 'quiz' ? !!(ctx.node || ctx.fn) : x === 'compare' ? !!ctx.fn && UI.C.languages.length > 1 : !!ctx.fn));   // D21: comparing needs two languages studied
-  const msgs = h('div', { class: 'lx-tmsgs', 'aria-live': 'polite' });
-  const ta = h('textarea', { class: 'noema-input lx-tin', rows: 2, placeholder: LT('lang.tutor.placeholder'), 'aria-label': LT('lang.tutor.msgLabel'), onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); const v = ta.value.trim(); if (v) { ta.value = ''; sendTutor(v); } } } });
-  const sel = h('select', { class: 'lx-tlang', 'aria-label': LT('lang.tutor.langLabel'), onchange: e => { UI.prefs.chatLang = e.target.value; save(); } },
-    ...uniq([UI.C.explainLang, UI.C.masterLang, nativeL()?.code, (window.NoemaI18n?.locale || '').split('-')[0], ...N.SUPPORTED_NATIVES].filter(Boolean)).map(x => h('option', { value: x, selected: chatLangOf() === x ? true : null }, '🗣 ' + capFirst(langName(x)))));
-  const box = h('aside', { class: 'lx-tutor', role: 'dialog', 'aria-label': LT('lang.frame.tutor') },
-    h('div', { class: 'lx-thead' }, tutorFaceNow(), h('b', { class: 'lx-tname' }, tutorNameNow() || '🎓 ' + LT('lang.frame.tutor')), h('span', { class: 'tiny lx-tctx' }, ctxLabelOf(ctx)), h('span', { class: 'spacer' }), sel, h('button', { class: 'iconbtn lx-tclose', title: LT('lang.tutor.close'), 'aria-label': LT('lang.tutor.closeLabel'), onclick: closeLangTutor }, '✕')),
-    h('div', { class: 'lx-tintents' }, ...intents.map(x => h('button', { class: 'chip' + (x === ctx.intent ? ' on' : ''), 'data-intent': x, onclick: () => {
-      if (!aiVendor()) { msgs.prepend(h('div', { class: 'lx-tmsg sys' }, LT('lang.tutor.needsKey', { what: INTENT_LABEL[x] }))); return; }
-      TT.ctx = { ...ctx, intent: x }; drawTutor(); if (!(TT.hist[tutorKey(TT.ctx)] || []).length) sendTutor(INTENT_MSG[x]);
-    } }, INTENT_LABEL[x]))),
-    h('div', { class: 'tiny lx-trule' }, LT('lang.tutor.rule', { lang: info(c).name, n: N.known(UI.C, UI.L, c).R.size })),
-    !aiVendor() ? keyHelp(() => drawTutor()) : null, msgs,
-    h('div', { class: 'lx-tcomp' }, ta, h('button', { class: 'btn primary small', disabled: aiVendor() ? null : true, onclick: () => { const v = ta.value.trim(); if (v) { ta.value = ''; sendTutor(v); } } }, '➤')));
-  for (const m of hist) msgs.append(tutorMsg(c, m));
-  if (!hist.length) msgs.append(h('div', { class: 'lx-tmsg sys' }, LT(aiVendor() ? 'lang.tutor.pick' : 'lang.tutor.addKey')));
-  box.addEventListener('keydown', e => { if (e.key === 'Escape') closeLangTutor(); });   // keyboard: Esc closes the drawer
-  document.body.append(box); msgs.scrollTop = msgs.scrollHeight;
-  setTimeout(() => (aiVendor() ? ta : box.querySelector('.lx-keyhelp input') || box.querySelector('.lx-tclose'))?.focus(), 50);   // focus in the drawer: Esc closes it, with or without a key
-}
-/** A light markdown: **bold**, line breaks; the language's own sentences in their font and direction. */
-function tutorText(c, text, targets) {
-  const X = LX(c), out = h('div', { class: 'lx-tmd' });
-  const lines = String(text || '').split('\n');
-  lines.forEach((line, li) => {
-    const segs = line.split(/(\*\*[^*]+\*\*)/g);
-    for (const seg of segs) {
-      const bold = /^\*\*[^*]+\*\*$/.test(seg), raw = bold ? seg.slice(2, -2) : seg, holder = bold ? h('b') : h('span');
-      // the target sentences (any script) get lang + dir; the rest goes through wordsIn (ar / he / zh runs)
-      let rest = raw; const ts = (targets || []).filter(t => t && raw.includes(t)).sort((a, b) => b.length - a.length);
-      while (rest) {
-        const hit = ts.map(t => [t, rest.indexOf(t)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1])[0];
-        if (!hit) { holder.append(...wordsIn(c, rest)); break; }
-        const [t, i] = hit; if (i) holder.append(...wordsIn(c, rest.slice(0, i)));
-        holder.append(word(c, t, { sub: false, cls: 'lx-tl' })); rest = rest.slice(i + t.length);
-      }
-      out.append(holder);
-    }
-    if (li < lines.length - 1) out.append(h('br'));
-  });
-  return out;
-}
-function tutorMsg(c, m) {
-  if (m.role === 'user') return h('div', { class: 'lx-tmsg me' }, m.text);
-  if (m.role === 'error') return h('div', { class: 'lx-tmsg err' }, '⚠️ ', m.text);
-  const r = m.check;
-  return h('div', { class: 'lx-tmsg ai' }, tutorText(c, m.text, m.target), r && (m.target || []).length ? h('div', { class: 'lx-tcheck' }, h('span', { class: 'tiny' }, LT('lang.tutor.inCourse') + ' '), ...m.target.map((t, i) => h('div', {}, checkedText(c, t, r[i]))), wordsNote(c, mergeChecks(r))) : null);
-}
-const mergeChecks = rs => ({ unknown: uniq(rs.flatMap(r => r.unknown)), unlearned: uniq(rs.flatMap(r => r.unlearned)) });
-async function sendTutor(text) {
-  if (TT.busy || !TT.ctx) return;
-  const ctx = TT.ctx, key = tutorKey(ctx), c = ctx.lang, hist = TT.hist[key] = TT.hist[key] || [];
-  hist.push({ role: 'user', text, t: Date.now() }); TT.busy = true; drawTutor();
-  const msgs = document.querySelector('.lx-tmsgs'); msgs?.append(h('div', { class: 'lx-tmsg ai lx-typing' }, '…'));
-  try {
-    const r = await AI().tutorReply(UI.acc, UI.C, UI.L, c, ctx, hist, { chatLang: chatLangOf(), tutorName: tutorNameNow(), native: nativeL() });
-    hist.push({ role: 'assistant', text: r.reply, target: r.target.slice(), check: r.check.slice(), t: Date.now() });
-    persistTutor(key, ctx, hist, r.provider);
-  } catch (e) { hist.push({ role: 'error', text: (window.NoemaI18n ? NoemaI18n.err(e) : e.message) || String(e) }); }
-  finally { TT.busy = false; if (TT.open && tutorKey(TT.ctx) === key) drawTutor(); }
-}
-/** Keep the conversation with the others (engine/convos.js: IndexedDB, the backup folder, the cloud). */
-function persistTutor(key, ctx, hist, provider) {
-  try {
-    if (!window.NoemaConvos || !window.Noema?.idb) return;
-    const id = TT.ids[key] = TT.ids[key] || NoemaConvos.newId();
-    NoemaConvos.put(UI.acc, { id, kind: 'tutor', mode: 'lang-' + (ctx.intent || 'chat'), subject: { id: 'lang:' + UI.id, title: courseTitle() },
-      context: { type: ctx.fn ? 'function' : ctx.node ? 'node' : 'course', id: (ctx.fn || ctx.node || null) && `${ctx.lang}:${ctx.fn || ctx.node}`, label: ctxLabelOf(ctx) },
-      model: { provider: provider === 'claude' ? 'anthropic' : 'google', name: null },
-      messages: hist.filter(m => m.role !== 'error').map(m => ({ role: m.role, content: m.text, t: m.t })) }).catch(() => { });
-  } catch (e) { }
-}
 
-/* ---------- hooks: the lanes on the home, the tutor on the grammar, lesson and node pages ---------- */
+/* ---------- the ✍️ 📖 🎓 lanes on the home (10_shell.js VIEWS.home, until its port; 98_speech.js, 99_qa.js and 99z_frame.js
+   arrange the home around .lx-prodlanes) ---------- */
 function prodLanes() {
   return h('div', { class: 'lx-prodlanes' }, h('h2', { class: 'lx-h2' }, '✍️ ' + LT('lang.view.write') + ' · 📖 ' + LT('lang.view.read')),
     h('div', { class: 'lx-lanes' }, ...activeLangs().map(c => h('div', { class: 'lx-lanerow', 'data-lang': c },
@@ -422,16 +256,13 @@ function prodLanes() {
       h('button', { class: 'btn small lx-toread', 'data-icon': 'book', onclick: () => go('#/read/' + c) }, '📖 ' + LT('lang.view.read')),
       h('button', { class: 'btn ghost small lx-totutor', 'data-icon': 'chat', onclick: () => openLangTutor({ lang: c, intent: 'chat' }) }, '🎓 ' + LT('lang.frame.tutor'))))));
 }
-const tutorRow = (ctx, intents) => h('div', { class: 'row lx-tutorrow' }, h('span', { class: 'tiny' }, '🎓 ' + LT('lang.tutor.rowLabel') + ' '),
-  ...intents.map(x => h('button', { class: 'btn ghost small', 'data-intent': x, onclick: () => openLangTutor({ ...ctx, intent: x }) }, INTENT_LABEL[x])));
 {
   const home = VIEWS.home;
   VIEWS.home = (v, r) => { home(v, r); if (UI.scope) return; const map = v.querySelector('.lx-maphead') || [...v.querySelectorAll('h2')].find(x => /The map/.test(x.textContent)); const lanes = prodLanes(); map ? map.before(lanes) : v.append(lanes); };   // i18n-ignore (the map's head is found by its class)
-  const fn = VIEWS.fn;
-  VIEWS.fn = (v, r) => { fn(v, r); const fid = r.arg; if (!UI.C.functions[fid] || fid === 'fn.overview') return; const c = r.arg2 && UI.C.lang[r.arg2] ? r.arg2 : UI.lang; v.querySelector('.lx-gram')?.before(tutorRow({ lang: c, fn: fid }, ['explain', 'compare', 'quiz'])); };
-  const page = lessonPage;   // the tutor under the lesson's head (src/ui/screens/languages/lang-lesson.ts: LessonPage.tutor)
-  lessonPage = nid => { const m = page(nid); if (!m) return m; const langs = lessonLangs(nid), c = langs.includes(UI.lang) ? UI.lang : langs[0]; return { ...m, tutor: tutorRow({ lang: c, node: nid }, ['quiz', 'chat']) }; };
-  const node = VIEWS.node;
-  VIEWS.node = (v, r) => { node(v, r); const n = UI.C.nodes[r.arg]; if (!n || n.kind === 'lesson') return; v.querySelector('.lx-actions')?.after(tutorRow({ lang: UI.lang, node: r.arg }, ['quiz', 'chat'])); };
 }
-Object.assign(window.NoemaLangUI || {}, { prod: { runProd, openLangTutor, closeLangTutor, sendTutor, TT, WRITE_SETS } });
+
+/* ---------- the tutor's row (its intents for a page): the grammar, lesson and node pages hand them to the frame's ⋮ (grammar.ts
+   tutorActs, lessons.ts, words-vocab.ts) ---------- */
+const tutorRow = (ctx, intents) => h('div', { class: 'row lx-tutorrow' }, h('span', { class: 'tiny' }, '🎓 ' + LT('lang.tutor.rowLabel') + ' '),
+  ...intents.map(x => h('button', { class: 'btn ghost small', 'data-intent': x, onclick: () => openLangTutor({ ...ctx, intent: x }) }, INTENT_LABEL[x])));
+Object.assign(window.NoemaLangUI || {}, { prod: { runProd, openLangTutor, closeLangTutor, sendTutor } });

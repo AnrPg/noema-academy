@@ -5,10 +5,10 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | # | Id | Where | Block chars | Rule | First words |
 |---:|---|---|---:|---|---|
 | 1 | `briefs/foundations:33834259` | `tools/lang_sources/briefs/foundations.txt:19` | 5,394 | — | N) — never a later word (the learner would not know it). … |
-| 2 | `API_SERVER:6c30c506` | `docs/API_SERVER.md:67` | 12,313 | — | `030_review_fixes.sql` (a shared daily total is replaced only by a newer one) … |
+| 2 | `API_SERVER:6c30c506` | `docs/API_SERVER.md:76` | 12,313 | — | `030_review_fixes.sql` (a shared daily total is replaced only by a newer one) … |
 | 3 | `briefs/foundations:de5c665a` | `tools/lang_sources/briefs/foundations.txt:19` | 5,394 | — | RULE: a sentence of lesson N uses only words of the lessons … |
-| 4 | `API_SERVER:6426cac1` | `docs/API_SERVER.md:67` | 12,313 | — | Apply that file after `001_platform.sql`, as the database's owner, with the `noema_app` … |
-| 5 | `API_SERVER:843d902c` | `docs/API_SERVER.md:67` | 12,313 | — | `class.create_space`, `class.list_spaces`, `class.get_space`, `class.post`, `class.get_stream` and `class.attach_roadmap` run a class: a learner … |
+| 4 | `API_SERVER:6426cac1` | `docs/API_SERVER.md:76` | 12,313 | — | Apply that file after `001_platform.sql`, as the database's owner, with the `noema_app` … |
+| 5 | `API_SERVER:843d902c` | `docs/API_SERVER.md:76` | 12,313 | — | `class.create_space`, `class.list_spaces`, `class.get_space`, `class.post`, `class.get_stream` and `class.attach_roadmap` run a class: a learner … |
 | 6 | `prompts:6a602f41` | `src/connector/prompts.ts:23` | 4,323 | — | Call noema_pipeline first (action detect) and follow its steps in order. … |
 | 7 | `briefs/core:51b4c182` | `tools/lang_sources/briefs/core.txt:6` | 3,239 | — | English is only the language the master is written in. … |
 | 8 | `CONTENT_SPEC:82b95815` | `tools/CONTENT_SPEC.md:113` | 2,896 | — | Never rename a correct term to get past the checker. … |

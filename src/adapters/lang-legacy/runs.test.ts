@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import type { ExercisePort } from '../../ports/lang-screens/exercises.ts';
+import type { RunStep } from '../../ports/lang-screens/runs.ts';
+import { legacyRuns, stepLabel } from './runs.ts';
+import type { LegacyLangRuntime } from './runtime.ts';
+
+/** A small course: one lesson (S03) with one concept in German, one grammar point; a fake langcore that logs its records. */
+function fake(o: { readonly lessonDone?: readonly boolean[] } = {}) {
+  const log: string[] = [],
+    went: string[] = [];
+  let shown = 0,
+    saves = 0;
+  const lex = { w1: { lemma: 'Hund', senses: ['dog'], node: 'n1' } };
+  const C = {
+    nodes: { n1: { kind: 'lesson', title: 'Animals', step: 3, concepts: ['dog'] } },
+    order: ['n1'],
+    functions: { 'fn.art': { title: 'Articles' } },
+    concepts: { dog: {} },
+    data: {},
+    lang: { de: {} },
+  };
+  const L = { settings: {}, langs: {} };
+  const UI: Record<string, unknown> = { C, L, lang: 'de', prefs: {} };
+  const item = (fn: string, prompt: string) => ({ type: 'choose', kind: 'meaning', lang: 'de', fn, prompt, options: [], answer: '' });
+  const N = {
+    LESSON_STEPS: ['wl', 'wp', 'tr', 'tp'],
+    PASS: 0.8,
+    known: () => ({ state: { w1: 'ready' } }),
+    lessonSteps: () => ({ steps: (o.lessonDone ?? [false, false, false, false]).map(done => ({ done })) }),
+    lessonFunctions: () => ['fn.art'],
+    exercises: (_C: unknown, _L: unknown, c: string, fn: string) => [item(fn, 'a'), item(fn, 'b')].map(x => ({ ...x, lang: c })),
+    introduce: (_C: unknown, _L: unknown, c: string, lex: string) => log.push(`introduce ${c} ${lex}`),
+    review: (_C: unknown, _L: unknown, c: string, lex: string, mode: string, grade: string) =>
+      log.push(`review ${c} ${lex} ${mode} ${grade}`),
+    practiceFunction: (_C: unknown, _L: unknown, c: string, fn: string, right: number) => log.push(`practice ${c} ${fn} ${String(right)}`),
+    recordStep: (_C: unknown, _L: unknown, c: string, nid: string, step: string) => log.push(`step ${c} ${nid} ${step}`),
+    nodeStates: () => ({ n1: 'open' }),
+    nextLessons: () => [],
+    functionState: () => 'practicing',
+    planSession: () => ({ steps: [] }),
+  };
+  const rt = {
+    N,
+    UI,
+    LX: () => ({ lex, byConcept: { dog: ['w1'] }, byNode: { n1: ['w1'] }, applies: { n1: true } }),
+    LT: (k: string, p?: object) => k + (p ? JSON.stringify(p) : ''),
+    LNUM: (n: number) => String(n),
+    info: (c: string) => ({ flag: '🇩🇪', label: c.toUpperCase(), name: 'German' }),
+    today: () => 100,
+    save: () => {
+      saves++;
+    },
+    go: (h: string) => went.push(h),
+    render: () => undefined,
+    metNew: new Map(),
+    newWordsList: () => null,
+    innerHash: () => '#/grammar/de',
+    STATE_LABEL: {},
+    scopeLangs: () => ['de'],
+    showRun: () => {
+      shown++;
+    },
+    todayLangs: () => ['de'],
+    sessionSpeechItems: () => [],
+    scriptSessionSteps: () => [],
+    sessionDeep: () => [],
+    DEEP_LABEL: {},
+    activeLangs: () => ['de'],
+    uniq: <T>(a: readonly T[]) => [...new Set(a)],
+    shuffle: <T>(a: readonly T[]) => [...a],
+  } as unknown as LegacyLangRuntime;
+  const ex = { exercise: (spec: object) => ({ task: 'x-fake', spec }) } as unknown as ExercisePort;
+  return { rt, ex, log, went, UI, shown: () => shown, saves: () => saves };
+}
+const ex1 = (s: RunStep) => (s.t === 'ex' ? s : assert.fail('an exercise expected, got ' + s.t));
+
+describe('legacy adapter · runs', () => {
+  test('the step label of a lesson: S for the foundations, C for the core', () => {
+    assert.equal(stepLabel({ step: 3 }), 'S03');
+    assert.equal(stepLabel({ step: 20, stage: 'core' }), 'C02');
+    assert.equal(stepLabel({}), '');
+  });
+
+  test('practice: every answer recorded with practiceFunction, a wrong one asked once more, the summary per function', () => {
+    const f = fake();
+    const runs = legacyRuns(f.rt, f.ex).port;
+    runs.practiseFn('de', 'fn.art');
+    assert.equal(f.shown(), 1, 'the run is shown');
+    const run = runs.current();
+    assert.ok(run);
+    assert.equal(run.kind, 'practice');
+    assert.equal(run.title, '🇩🇪 Articles');
+    ex1(run.next());
+    assert.equal((f.UI['current'] as { it: { prompt: string } }).it.prompt, 'a', 'what is on screen, for the tests and the tutor');
+    assert.equal(run.answer(false), 'wait');
+    ex1(run.next()); // b
+    assert.equal(run.answer(true), 'wait');
+    const again = ex1(run.next()); // a, once more
+    assert.match(again.which, /lang\.sess\.onceMore/);
+    run.answer(true);
+    const end = run.next();
+    assert.deepEqual(f.log, ['practice de fn.art 0', 'practice de fn.art 1', 'practice de fn.art 1']);
+    assert.equal(f.UI['current'], null, 'nothing on screen at the end');
+    if (end.t !== 'end' || !end.summary) return assert.fail('a summary expected');
+    assert.equal(end.summary.cls, 'lx-result lx-practicedone');
+    assert.equal(end.summary.rows[0]?.text, '🇩🇪 Articles: 2/3 — ◑ lang.fn.practicing');
+    end.summary.actions.find(a => !a.primary)?.run();
+    assert.deepEqual(f.went, ['#/grammar/de'], 'Back returns where the practice started');
+  });
+
+  test('a lesson: its first open step introduces the words with "Got it" (introduce), then the result offers the next step', () => {
+    const f = fake();
+    const runs = legacyRuns(f.rt, f.ex).port;
+    runs.lesson('n1', ['de']);
+    const run = runs.current();
+    assert.ok(run);
+    assert.equal(run.node, 'n1');
+    assert.equal(run.title, 'S03 Animals · lang.step.wl');
+    const s = ex1(run.next());
+    assert.deepEqual((s.model as unknown as { spec: object }).spec, { kind: 'intro', lang: 'de', lex: 'w1' });
+    assert.equal(run.answer(true), 'next', 'a word met: the run goes on at once');
+    const end = run.next();
+    assert.deepEqual(f.log, ['introduce de w1']);
+    if (end.t !== 'end' || !end.lesson) return assert.fail('a lesson result expected');
+    assert.equal(end.lesson.introduced, 1);
+    assert.equal(end.lesson.actions[0]?.cls, 'lx-continue');
+  });
+
+  test('a lesson’s theory: the points to read, then the step is recorded as read in every language', () => {
+    const f = fake({ lessonDone: [true, true, false, false] });
+    const runs = legacyRuns(f.rt, f.ex).port;
+    runs.lesson('n1', ['de']);
+    const run = runs.current();
+    assert.ok(run);
+    assert.deepEqual(run.next(), { t: 'read', fn: 'fn.art', langs: ['de'] });
+    assert.equal(run.next().t, 'end');
+    assert.deepEqual(f.log, ['step de n1 tr']);
+  });
+
+  test('a session with nothing to do goes home; the session’s grammar step comes from the plan', () => {
+    const f = fake();
+    const runs = legacyRuns(f.rt, f.ex).port;
+    runs.session({ day: 100, steps: [] });
+    assert.deepEqual(f.went, ['#/']);
+    assert.equal(runs.current(), null);
+    const items = runs.grammarItems({ steps: [{ kind: 'grammar', lang: 'de', fn: 'fn.art' }] });
+    assert.equal(items.length, 2);
+  });
+
+  test('a session: reviews recorded as reviews (recognition / production), a wrong one asked again', () => {
+    const f = fake();
+    const runs = legacyRuns(f.rt, f.ex).port;
+    runs.session({ steps: [{ kind: 'review', items: [{ lang: 'de', lex: 'w1', track: 'p' }] }] });
+    const run = runs.current();
+    assert.ok(run);
+    ex1(run.next());
+    run.answer(false);
+    const again = ex1(run.next());
+    assert.match(again.which, /onceMore/);
+    run.answer(true);
+    assert.equal(run.next().t, 'end');
+    assert.deepEqual(f.log, ['review de w1 p again', 'review de w1 p good']);
+  });
+});
