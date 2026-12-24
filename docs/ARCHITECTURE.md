@@ -229,6 +229,9 @@ NoemaCore.sourceFiles                   👁 the subject's files (src/features/s
                                         window.NoemaSrcFiles: this device, the account's folder, packages
 NoemaCore.packgen                       the generator of browser-made packs (src/features/packgen), the same object as
                                         window.NoemaPackGen: generate · forget run the lazy piece build/packgen.js
+NoemaCore.xapi                          the learning record as xAPI 1.0.3 and the course as cmi5 (src/adapters/xapi, ADR 021):
+                                        record · course · load run the lazy piece build/xapi.js (the subject menus of
+                                        study-area.ts and library-area.ts)
 ```
 
 **The learning log.** What the learner does is an event (`noema.events/v1`,
@@ -318,6 +321,7 @@ screens: about 240 KB). Pieces of kind `lazy` stay out of it:
 | `build/viewer.js` | `src/composition/viewer.ts` | 👁 the file viewer (`src/features/viewer`: the readers, the vendor libraries' loader `src/adapters/browser/viewer-libs.ts`, the screen) on `build/ui.js`'s Lit (about 38 KB) | the first time a file is opened or read (`NoemaCore.viewer.open` / `extract`) |
 | `build/art.js` | `src/composition/art.ts` | the characters' pictures (`src/ui/art`: mascots, landscapes, glyphs, collections, line icons; about 175 KB), ADR 062 | while the page loads: `build/ui.js` starts it and `start()` awaits it before the first face (`src/composition/art-door.ts`; `window.NoemaArt` for the older screens) |
 | `build/images.js` | `src/composition/images-piece.ts` | the picture finder (`src/features/images` on the Web port, `src/composition/images.ts`; about 19 KB), ADR 062 | the first picture search in the browser (`window.NoemaImgLib.searchImages`, `src/composition/images-door.ts`) |
+| `build/xapi.js` | `src/composition/xapi-piece.ts` | the learning record as xAPI 1.0.3 statements and the course as a cmi5 package (`src/adapters/xapi`, the use case `src/features/study/application/learning-record.ts`, the archive writer over JSZip `src/adapters/browser/jszip-archive.ts`; about 27 KB) | the first time `NoemaCore.xapi.record` / `course` asks (a subject's ⋮) |
 
 The learning log checks every event it reads or makes, and it opens before the first screen: its contract
 (`noema.events.v1#event`, `tools/contracts.mjs` `START_CONTRACTS`) is compiled a second time into

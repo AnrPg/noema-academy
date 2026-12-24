@@ -152,6 +152,7 @@ export const ENTRIES = [
   { name: 'images', in: 'src/composition/images-piece.ts', kind: 'lazy', out: 'images.js', budgetKB: 32 }, // the picture finder for window.NoemaImgLib's search (src/features/images), from the deleted engine/imglib.js (19 KB): loaded at the first search in the browser (src/composition/images-door.ts)
   { name: 'packgen', in: 'src/composition/packgen-piece.ts', kind: 'lazy', out: 'packgen.js', budgetKB: 48 }, // the generator of browser-made packs (Gemini) for a Roadmap step, from the deleted engine/packgen.js: loaded the first time a step is built without a Claude key (NoemaCore.packgen, src/composition/packgen-door.ts)
   { name: 'pack-builder', in: 'src/composition/pack-builder.ts', kind: 'lazy', out: 'pack-builder.js', budgetKB: 48 }, // "Create with Claude" (src/features/pack-builder: its prompts, the Claude agent, the web pictures, the jobs' store): loaded the first time a job is made, run or listed (NoemaCore.ai.claude)
+  { name: 'xapi', in: 'src/composition/xapi-piece.ts', kind: 'lazy', out: 'xapi.js', budgetKB: 32 }, // the learning record as xAPI 1.0.3 and the course as a cmi5 package (src/adapters/xapi, ADR 021), from the deleted engine/src/43_xapi.js: loaded after the page (window.NoemaXAPI) or the first time NoemaCore.xapi exports
   { name: 'viewer', in: 'src/composition/viewer.ts', kind: 'lazy', shared: 'ui', out: 'viewer.js', budgetKB: 64 },
   {
     name: 'roadmap-dialogs',

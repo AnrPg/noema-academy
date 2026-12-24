@@ -1,7 +1,7 @@
 # xAPI / cmi5 export (P6, docs/adr/001 D12)
 
-`engine/src/43_xapi.js` → `window.NoemaXAPI` (and `module.exports` for node). Pure functions: no network, no LRS posting.
-The app turns the result into a JSON file the learner downloads (the wiring is not in this file). Tests: `node tests/xapi.js`.
+`src/adapters/xapi/` → `NoemaCore.xapi` (the lazy piece `build/xapi.js`). Pure functions: no network, no LRS posting.
+The app turns the result into a JSON file the learner downloads (`src/features/study/application/learning-record.ts`). Tests: `src/adapters/xapi/xapi.test.ts`.
 
 ## API
 | call | gives |

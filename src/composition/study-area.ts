@@ -16,7 +16,8 @@ import type { Roadmap } from '../features/roadmaps/domain/model.ts';
 import type { Course } from '../features/study/domain/course.ts';
 import type { Chapter, Exercise, Media, MultimediaItem, StudyState, SubjectInfo } from '../features/study/domain/pack.ts';
 import type { SourceRegistry } from '../features/study/domain/course.ts';
-import { cmi5Package, xapiRecord, type RecordDeps, type XapiWriter } from '../features/study/application/learning-record.ts';
+import type { RecordSubject } from '../features/study/application/learning-record.ts';
+import type { XapiExport } from './xapi-door.ts';
 import { levelLadder, nextStep, stepLock, type StepRoadmaps, type SubjectStep } from '../features/study/domain/roadmap-step.ts';
 import { NoemaConfirmBox, NoemaFocusClock } from '../features/study/ui/frame-bits.ts';
 import type { AiPort, TutorPort } from '../features/study/ui/parts.ts';
@@ -48,7 +49,6 @@ declare const ACCOUNT: { id: string; name?: string; kind?: string };
 declare const LOG: {
   progress(subject: string): { fc?: Readonly<Record<string, unknown>> };
   stats(): { xp?: number };
-  xapi(subject: string): Promise<{ attempts: unknown; answers: unknown }>;
 };
 declare const FULL_COURSE: readonly Chapter[];
 declare const COURSE: readonly Chapter[];
@@ -98,7 +98,6 @@ interface Globals {
     filePage?(s: unknown, p: number): number;
   };
   NoemaReact?: { big(k: string): void; answered?(ok: boolean, o: unknown): void; tick?(s: number): void };
-  NoemaXAPI?: XapiWriter;
   NoemaArt?: { mascot(m: string): string };
   NoemaThemes?: { current(): string; tutor?(): { pl?: boolean } | undefined };
   SOURCES?: SourceRegistry | null;
@@ -156,17 +155,12 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
     return { ...s, title: s.title ?? s.id };
   };
   const L = (k: string): string => shell.L(k);
-  const recordDeps: RecordDeps = {
-    writer: () => G().NoemaXAPI ?? null,
-    attempts: s => LOG.xapi(s),
-    get site() {
-      return N.config['siteUrl'] as string | undefined;
-    },
-    now: () => Date.now(),
-  };
-  const ownPack = (): { pack: unknown; chapters: unknown } => {
+  /** the learning record's files (NoemaCore.xapi, the lazy piece build/xapi.js) */
+  const xapi = (): XapiExport => (G().NoemaCore as unknown as { xapi: XapiExport }).xapi;
+  const site = (): string | undefined => N.config['siteUrl'] as string | undefined;
+  const ownPack = (): Pick<RecordSubject, 'pack' | 'chapters'> => {
     const p = N.pack as { subject?: unknown; chapters?: unknown } | null;
-    return { pack: p?.subject ?? SUBJ, chapters: p?.chapters ?? COURSE };
+    return { pack: p?.subject ?? SUBJ, chapters: (p?.chapters ?? COURSE) as RecordSubject['chapters'] };
   };
   const saveBlob = (name: string, blob: Blob): void => {
     const u = URL.createObjectURL(blob),
@@ -181,7 +175,7 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
   /** ⋮ › Export learning record (xAPI) of this subject (src/features/study/application/learning-record.ts) */
   async function exportXAPI(): Promise<void> {
     try {
-      const f = await xapiRecord(recordDeps, { id: SUBJ.id, ...ownPack(), account: ACCOUNT.id });
+      const f = await xapi().record({ id: SUBJ.id, ...ownPack(), accountId: ACCOUNT.id, site: site() });
       if (!f) {
         toast(tE('engine.xapi.none'), 3500);
         return;
@@ -194,8 +188,8 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
   /** ⋮ › Course package for an LMS (cmi5) */
   async function exportCmi5(): Promise<void> {
     try {
-      const f = await cmi5Package(recordDeps, { id: SUBJ.id, ...ownPack() });
-      if (f) saveBlob(f.name, f.blob);
+      const f = await xapi().course({ id: SUBJ.id, ...ownPack(), accountId: ACCOUNT.id, site: site() });
+      saveBlob(f.name, f.blob);
     } catch (e) {
       toast('⚠️ ' + errText(e), 4000);
     }
@@ -210,8 +204,7 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
   /** what the other areas add to the subject's ⋮: the Roadmap, editing, the author, the engines, sharing, the exports */
   function subjectActions(): (MenuEntry | null)[] {
     const CM = roadmapDialogs(win),
-      at = node(),
-      X = !!G().NoemaXAPI;
+      at = node();
     return [
       at ? { label: L('openMap'), icon: 'map', run: () => call('curriculumMap', at.id, at.node) } : null,
       CM
@@ -253,8 +246,8 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
         icon: 'download',
         run: later(() => call('exportPackage', ACCOUNT.id, N.pack) as Promise<unknown>),
       },
-      X ? { label: tE('engine.xapi.export'), sub: tE('engine.xapi.exportSub'), icon: 'download', run: later(exportXAPI) } : null,
-      X ? { label: tE('engine.xapi.cmi5'), sub: tE('engine.xapi.cmi5Sub'), icon: 'download', run: later(exportCmi5) } : null,
+      { label: tE('engine.xapi.export'), sub: tE('engine.xapi.exportSub'), icon: 'download', run: later(exportXAPI) },
+      { label: tE('engine.xapi.cmi5'), sub: tE('engine.xapi.cmi5Sub'), icon: 'download', run: later(exportCmi5) },
       { label: L('pickSubject'), icon: 'book', run: later(() => Promise.resolve(call('openSubjectPicker'))) },
     ];
   }

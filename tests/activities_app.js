@@ -316,7 +316,7 @@ async function wasmApp(p, ctx, E) {
 }
 
 /* xAPI (docs/INTERACTIVE_XAPI.md): the subject's ⋮ has "Export learning record (xAPI)"; it downloads the attempts and answers as
-   noema.xapi-export/v1; the actor is the account id (never an e-mail); the statements pass NoemaXAPI.validateAll. */
+   noema.xapi-export/v1; the actor is the account id (never an e-mail); the statements pass NoemaCore.xapi's validateAll. */
 async function xapiApp(p, ctx, E) {
   console.log('— xAPI: the export');
   const E0 = E.length;
@@ -331,7 +331,7 @@ async function xapiApp(p, ctx, E) {
   const acc = await p.evaluate(() => String(Noema.account.id));
   ok(file.statements.every(s => s.actor?.account?.name === acc && !s.actor.mbox && !s.actor.mbox_sha1sum) && !/mbox|@[a-z0-9-]+\.[a-z]/i.test(JSON.stringify(file.statements.map(s => s.actor))), 'the actor is the account id, never an e-mail');
   ok(file.statements.some(s => /passed|failed/.test(s.verb.id) && /ch01-e908/.test(s.object.id)) && file.statements.some(s => /answered/.test(s.verb.id) || /attempted/.test(s.verb.id)), 'the wasm exercise\'s result and the other attempts are in it');
-  ok(await p.evaluate(f => NoemaXAPI.validateAll(f.statements).length === 0, file), 'the statements are valid xAPI 1.0.3 (NoemaXAPI.validateAll)');
+  ok(await p.evaluate(async f => (await NoemaCore.xapi.load()).validateAll(f.statements).length === 0, file), 'the statements are valid xAPI 1.0.3 (NoemaCore.xapi validateAll)');
   console.log('— cmi5: the course package');
   const c5 = await p.evaluate(() => { const it = NoemaCore.studyUi.current().inspect.subjectMenu().find(x => x && x.label === tE('engine.xapi.cmi5')); return it ? { sub: it.sub, icon: it.icon } : null; });
   ok(c5 && c5.sub && c5.icon === 'download', 'next to it, the quiet item "Course package for an LMS (cmi5)" ' + JSON.stringify(c5));

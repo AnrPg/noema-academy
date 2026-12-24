@@ -58,6 +58,8 @@ import type { PackBuilderPage, PackBuilderPiece } from './pack-builder-root.ts';
 import { VIEWER_PIECE, VIEWER_PIECE_KEY, viewerBridge } from './viewer-door.ts';
 import { conversationsBridge } from './conversations.ts';
 import { AUTHORING_PIECE, AUTHORING_PIECE_KEY, authoringBridge, type AuthoringSpec } from './authoring-door.ts';
+import { XAPI_PIECE, XAPI_PIECE_KEY, xapiBridge } from './xapi-door.ts';
+import type { XapiPiece, XapiPieceDeps } from './xapi-root.ts';
 import type { ViewerPiece } from './viewer-root.ts';
 import { randomId, registerSync, syncBridge } from './sync.ts';
 import { cloudBridge } from './cloud.ts';
@@ -148,6 +150,8 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   // the learner's own AI (src/features/ai, src/features/pack-builder): NoemaCore.ai.llm and .claude, also window.NoemaLLM and
   // window.NoemaClaude for the older scripts (src/composition/ai.ts)
   aiBridge,
+  // the learning record as xAPI 1.0.3 and the course as a cmi5 package (src/adapters/xapi, ADR 021; its code in build/xapi.js)
+  xapiBridge,
   // the content checks (src/features/content): the pack, chapter, quality, translation, bridge and activity rules — the
   // generator (NoemaCore.packgen), the library, the activity runtimes and the author. Their code comes with the contracts'
   // validators (build/contracts.js, src/features/content/application/lazy.ts): every caller runs after
@@ -294,6 +298,8 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   // the content contract's texts: build/authoring.js, loaded the first time a pack is generated in the browser
   c.register(AUTHORING_PIECE, () => pieceLoader<AuthoringSpec>(script, 'authoring', AUTHORING_PIECE_KEY));
   c.register(PACKGEN_PIECE, () => pieceLoader<PackGenFactory>(script, 'packgen', PACKGEN_PIECE_KEY));
+  // the learning record as xAPI and the course as cmi5 (src/adapters/xapi): build/xapi.js, loaded after the page or on first use
+  c.register(XAPI_PIECE, () => pieceLoader<(d: XapiPieceDeps) => XapiPiece>(script, 'xapi', XAPI_PIECE_KEY));
   c.register(LEARNER_PIECE, () => pieceLoader<LearnerPiece>(script, 'learner', LEARNER_PIECE_KEY));
   // 📥 importing a map and 📚 From your sources: build/roadmap-services.js, loaded the first time one is used (NoemaCore.roadmaps)
   // (built on build/app.js's kernel and Roadmaps domain, src/composition/app-shared.ts: one NoemaError class, review L2-8)
