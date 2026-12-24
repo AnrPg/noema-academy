@@ -8,7 +8,7 @@
  */
 import { canon, joinTokens, nfc, shuffled, stripMarks, uniqStr } from './lang-basics.ts';
 import { lessonFunctions } from './lang-course.ts';
-import { autoGenerators } from './lang-grammar.ts';
+import { autoGenerators } from './lang-grammar-auto.ts';
 import { cellLabel, GENDER_WORD, variantLabel } from './lang-labels.ts';
 import { known } from './lang-learner.ts';
 import { selectSentences, type Selected } from './lang-sentences.ts';

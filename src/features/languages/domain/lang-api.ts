@@ -6,7 +6,7 @@
  * The sections, and the module of each (one module per section; a section's porter adds its names here):
  *   core (langcore.js lines 1–1420)  lang-text, lang-basics, lang-types, lang-course, lang-native, lang-facade, lang-learner,
  *                                     lang-sentences, lang-card, lang-labels, lang-exercises, lang-session
- *   P4 scripts and input (~1421–1909)   lang-script        P5 grammar lane + P5v depth (~1910–2835)   lang-grammar
+ *   P4 scripts and input (~1421–1909)   lang-script        P5 grammar lane (~1910–2422) lang-grammar · P5v depth (~2423–2835) lang-deep
  *   P6 polyglot (~2836–3315)            lang-poly          P7 production and reading (~3317–3811)      lang-prod
  *   P8 through Claude (~3813–4731)      lang-claude        P9 listening and speaking (~4732–5073)      lang-speech
  * Extension points of the core: GEN / registerGenerators (lang-exercises: exercise types) and registerSessionStep
@@ -83,8 +83,32 @@ export { dayNumber } from './lang-day.ts';
 
 // P4 — scripts and input (lang-script.ts; the rest of the section is still in engine/langcore.js)
 export { knownSplit, ownSegmentation, scriptModule } from './lang-script.ts';
-// P5 — grammar lane (lang-grammar.ts; the rest of the section is still in engine/langcore.js)
-export { autoGenerators, P5_TYPES } from './lang-grammar.ts';
+// P5 — grammar lane (lang-grammar.ts; the auto types in lang-grammar-auto.ts)
+export {
+  autoGenerators,
+  checkProofread,
+  checkSlots,
+  checkTable,
+  grammarLane,
+  P5_TYPES,
+  POS_LABEL,
+  practiceBlock,
+  sentenceUnits,
+  sessionGrammar,
+} from './lang-grammar.ts';
+// P5v — vocabulary depth (lang-deep.ts)
+export {
+  compoundSplit,
+  confusablesOf,
+  DEEP_TYPES,
+  deepenPlan,
+  deepItems,
+  deepRecord,
+  deepSentence,
+  deepTrack,
+  deepTypes,
+  maskWords,
+} from './lang-deep.ts';
 // P6 — polyglot layer (lang-poly.ts; the rest of the section is still in engine/langcore.js)
 export { glossKey, hash36, meaningKeyOf, seeded } from './lang-poly.ts';
 // P7 — production and reading (lang-prod.ts; the rest of the section is still in engine/langcore.js)
