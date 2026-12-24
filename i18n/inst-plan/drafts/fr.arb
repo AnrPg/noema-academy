@@ -276,5 +276,13 @@
   "inst.plan.ped.willDrop": "Il retire : {terms}.",
   "inst.plan.ped.willKeep": "Tes termes choisis restent tels quels.",
   "inst.plan.ped.willForget": "Les variantes déclarées pour le modèle actuel sont abandonnées.",
-  "inst.plan.list.changed": "modifié le {date}"
+  "inst.plan.list.changed": "modifié le {date}",
+  "inst.plan.list.whose": "Plans de qui",
+  "inst.plan.list.whose.mine": "Les miens",
+  "inst.plan.list.whose.all": "{kind, select, university {Tous à l’université} centre {Tous au centre} tutor {Tous dans l’équipe} other {Tous à l’école}}",
+  "inst.plan.list.whose.classes": "{kind, select, university {Tous dans mes cours} centre {Tous dans mes groupes} tutor {Tous dans mes groupes} other {Tous dans mes classes}}",
+  "inst.plan.list.by": "par {name}",
+  "inst.plan.list.byOther": "{kind, select, university {par un autre enseignant} tutor {par un autre tuteur} other {par un autre enseignant}}",
+  "inst.plan.list.noneMine": "Tu n’as pas encore de plan. Les plans des autres enseignants sont dans l’autre filtre.",
+  "inst.plan.ai.notYours": "Seule la personne qui a demandé ce brouillon à Claude, ou un enseignant de sa classe, peut l’approuver et le publier."
 }

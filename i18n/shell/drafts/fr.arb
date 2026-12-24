@@ -317,5 +317,6 @@
   "sh.moreTabs": "Plus",
   "sh.joinInst": "Rejoindre un établissement",
   "sh.joinInstSub": "Avec un code d’invitation",
-  "sh.tabN": "{label}, {n} nouveaux"
+  "sh.tabN": "{label}, {n} nouveaux",
+  "sh.moreTabsOn": "{label}, autres sections"
 }

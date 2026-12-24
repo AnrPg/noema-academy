@@ -276,5 +276,13 @@
   "inst.plan.ped.willDrop": "Он уберёт: {terms}.",
   "inst.plan.ped.willKeep": "Выбранные тобой термины остаются как есть.",
   "inst.plan.ped.willForget": "Варианты, объявленные для текущего шаблона, отбрасываются.",
-  "inst.plan.list.changed": "изменён {date}"
+  "inst.plan.list.changed": "изменён {date}",
+  "inst.plan.list.whose": "Чьи планы",
+  "inst.plan.list.whose.mine": "Мои",
+  "inst.plan.list.whose.all": "{kind, select, university {Все в университете} centre {Все в центре} tutor {Все в команде} other {Все в школе}}",
+  "inst.plan.list.whose.classes": "{kind, select, university {Все в моих курсах} centre {Все в моих группах} tutor {Все в моих группах} other {Все в моих классах}}",
+  "inst.plan.list.by": "автор: {name}",
+  "inst.plan.list.byOther": "{kind, select, university {автор: другой преподаватель} tutor {автор: другой репетитор} other {автор: другой преподаватель}}",
+  "inst.plan.list.noneMine": "У тебя пока нет планов. Планы других преподавателей — в другом фильтре.",
+  "inst.plan.ai.notYours": "Одобрить и опубликовать этот черновик может только тот, кто попросил его у Claude, или преподаватель его класса."
 }

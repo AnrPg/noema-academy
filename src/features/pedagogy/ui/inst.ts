@@ -1,8 +1,8 @@
 /**
  * The institutions area's screens of "catalog" (docs/adr/054, phase 3): the pedagogy catalogue (docs/adr/055). They have
- * no nav entry of their own: they open from the Teaching page's tile (./teaching.ts) and name the Teaching page
- * ('teach.home') as their parent, so the nav's Teaching entry stays current. Paths start with 'teaching/catalog'; ids
- * with 'catalog.'; tags with 'noema-inst-catalog-'. Words: i18n/inst-pedagogy (inst.pedagogy.cat.…). The elements are
+ * no nav entry of their own: they open from the Teaching section's sub-tab Pedagogy catalogue (docs/adr/073) and the
+ * Teaching page's tile (./teaching.ts), and name the Teaching page ('teach.home') as their parent, so the Teaching
+ * section stays selected. Paths start with 'teaching/catalog'; ids with 'catalog.'; tags with 'noema-inst-catalog-'. Words: i18n/inst-pedagogy (inst.pedagogy.cat.…). The elements are
  * ./inst-elements.ts (build/inst-catalog.js).
  *
  * Everyone signed in may read the catalogue and propose a correction (ADR 055), so its screens are for every member

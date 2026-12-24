@@ -300,6 +300,8 @@ The sub-lists below name each area's screens and their paths (relative to `#/ins
 `tests/inst_grades.js` is this area's gate.
 
 ### Teaching (`#/inst/teaching…`, docs/adr/054 §Phase 3, 060, 061, 064; owner, admin, teacher)
+The workspace's **Teaching** section (docs/adr/073): its sub-tabs are Overview (the Teaching page), Lesson plans, Pedagogy
+catalogue and Training; every screen below keeps the section selected and its sub-tabs on top.
 | Screen | What it does |
 |---|---|
 | **Teaching** (`teaching`) | Tiles of what waits: lesson plans, Claude's drafts to review, outcomes not covered; the catalogue and training add theirs |
@@ -310,6 +312,9 @@ The sub-lists below name each area's screens and their paths (relative to `#/ins
 | **Predict and compare** (`…/predict`) | Your share per exercise before the lesson, the class's after it; one at a time in sets of three or five |
 | **Pedagogy policy** (`…/policy`) | What the plan's pedagogy makes the app do, "Why this?" per move, what each term does |
 | **Outcomes and coverage** (`teaching/outcomes`) | A framework's outcomes, covered or not, with a fix; import a framework |
+
+Lesson plans open on the person's own (Mine), as the Overview's tiles count them; owners and admins can show All in the
+school, and a plan by someone else names its author (phase-3 review S3-08).
 
 `tests/inst_phase3_plan.js` is the gate of the lesson-planning screens.
 
@@ -377,7 +382,8 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 `tests/terminal_tasks.js` checks it at 320 px and on desktop.
 
 ### Pedagogy catalogue (`#/inst/teaching/catalog…`, every member; docs/adr/055)
-Opened from its tile on the Teaching page (under More); no nav entry of its own.
+Opened from its tile on the Teaching page (under More); no nav entry of its own. It is also the Teaching section's
+sub-tab Pedagogy catalogue (docs/adr/073); "under More" holds only on a phone whose space has more than five sections.
 | Screen | What it does |
 |---|---|
 | **Catalogue** (`teaching/catalog`) | The release and its number of terms (ⓘ: a release never changes); a heading per family of axes, each axis a row with its number, name and terms; Search |

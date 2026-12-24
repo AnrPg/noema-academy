@@ -170,6 +170,8 @@ export class TeachPlan extends PlanScreen {
   }
 
   #className = '';
+  /** the person teaches the plan's class (class.get_space) */
+  #teaches = false;
 
   async #load(): Promise<void> {
     const c = this.ctx;
@@ -185,12 +187,14 @@ export class TeachPlan extends PlanScreen {
       ]);
       this.outcomes = outcomes;
       // the class's name for the header (a class the person may not open shows no name)
-      this.#className = plan.classId
+      const space = plan.classId
         ? await c.ops.classGetSpace({ tenantId: c.tenant.id, classId: plan.classId }).then(
-            r => r.space.title,
-            () => '',
+            r => r.space,
+            () => null,
           )
-        : '';
+        : null;
+      this.#className = space?.title ?? '';
+      this.#teaches = space?.teacher ?? false;
       this.#took(plan, this.#kept(c, plan));
       void this.#exercises(c, plan);
     } catch (e) {
@@ -397,6 +401,9 @@ export class TeachPlan extends PlanScreen {
     // Claude's draft is approved only once it was reviewed part by part beside the person's plan (S3-01)
     const review = this.#draft && p.aiDrafted && !draftReviewed(c, p.id);
     const publishWords = this.t(p.aiDrafted ? 'inst.plan.ai.approve' : 'inst.plan.publish');
+    // another teacher's draft by Claude: a manager reviews and changes it, only its author or the class's teacher
+    // publishes it (ADR 061, S3-08; the server refuses with ai_draft_author)
+    const notYours = this.#draft && p.aiDrafted && p.madeBy !== c.person && !this.#teaches;
     return html`<div class="ia-head">
         <div class="lp-title">
           <h1>${p.title}</h1>
@@ -410,7 +417,7 @@ export class TeachPlan extends PlanScreen {
               ? html`<a class="ia-btn lp-main lp-reviewfirst" href=${c.href('teach.draft', { planId: p.id })}
                   >${icon('spark')}<span>${this.t('inst.plan.ai.review')}</span></a
                 >`
-              : this.#draft
+              : this.#draft && !notYours
                 ? btn(
                     publishWords,
                     'send',
@@ -431,15 +438,17 @@ export class TeachPlan extends PlanScreen {
       </div>
       ${this.asking && this.#draft && !review ? this.#confirm(p, publishWords) : nothing} ${this.errOf('publish')}
       ${
-        review
-          ? html`<p class="ia-muted lp-why">${this.t('inst.plan.ai.reviewFirst')}</p>`
-          : this.#draft && this.check && !this.check.publishable
-            ? html`<p class="ia-muted lp-why">${this.t('inst.plan.fixFirst')}</p>`
-            : nothing
+        notYours
+          ? html`<p class="ia-muted lp-why lp-notyours">${this.t('inst.plan.ai.notYours')}</p>`
+          : review
+            ? html`<p class="ia-muted lp-why">${this.t('inst.plan.ai.reviewFirst')}</p>`
+            : this.#draft && this.check && !this.check.publishable
+              ? html`<p class="ia-muted lp-why">${this.t('inst.plan.fixFirst')}</p>`
+              : nothing
       }
       ${dirty && this.#draft ? this.#unsaved() : nothing}
       ${
-        ai
+        ai && !notYours
           ? html`<p class="lp-note" role="note">
               ${icon('lock')}<span>${this.t('inst.plan.ai.note')}</span>
               <a href=${c.href('teach.draft', { planId: p.id })}>${this.t('inst.plan.ai.review')}</a>

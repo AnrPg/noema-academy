@@ -276,5 +276,13 @@
   "inst.plan.ped.willDrop": "Nimmt heraus: {terms}.",
   "inst.plan.ped.willKeep": "Deine gewählten Begriffe bleiben, wie sie sind.",
   "inst.plan.ped.willForget": "Die für die jetzige Vorlage erklärten Varianten fallen weg.",
-  "inst.plan.list.changed": "geändert {date}"
+  "inst.plan.list.changed": "geändert {date}",
+  "inst.plan.list.whose": "Wessen Pläne",
+  "inst.plan.list.whose.mine": "Meine",
+  "inst.plan.list.whose.all": "{kind, select, university {Alle an der Uni} centre {Alle im Zentrum} tutor {Alle im Team} other {Alle in der Schule}}",
+  "inst.plan.list.whose.classes": "{kind, select, university {Alle in meinen Kursen} centre {Alle in meinen Gruppen} tutor {Alle in meinen Gruppen} other {Alle in meinen Klassen}}",
+  "inst.plan.list.by": "von {name}",
+  "inst.plan.list.byOther": "{kind, select, university {von einer anderen Lehrperson} tutor {von einer anderen Nachhilfekraft} other {von einer anderen Lehrkraft}}",
+  "inst.plan.list.noneMine": "Du hast noch keine Pläne. Die Pläne anderer Lehrkräfte findest du im anderen Filter.",
+  "inst.plan.ai.notYours": "Nur wer Claude um diesen Entwurf gebeten hat oder eine Lehrkraft seiner Klasse kann ihn freigeben und veröffentlichen."
 }

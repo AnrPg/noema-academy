@@ -114,6 +114,9 @@ export interface InstScreenDef {
     readonly icon: IconName;
     readonly order: number;
     readonly sub?: string;
+    /** its words as a sub-tab of its section (docs/adr/073), when they differ from `label`: the Teaching page is the
+     * Teaching section's "Overview" */
+    readonly tab?: string;
     readonly badge?: InstNavBadge;
   };
   /** the screen above it in the crumbs (a list above its item) */

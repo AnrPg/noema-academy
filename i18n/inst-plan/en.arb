@@ -1107,5 +1107,37 @@
   "inst.plan.list.changed": "changed {date}",
   "@inst.plan.list.changed": {
     "description": "In the list of plans: when the plan was last changed (a plan has no lesson date). {date}: a short date."
+  },
+  "inst.plan.list.whose": "Whose plans",
+  "@inst.plan.list.whose": {
+    "description": "Accessible name of the plans list's choice between the person's own plans and everyone's (managers)."
+  },
+  "inst.plan.list.whose.mine": "Mine",
+  "@inst.plan.list.whose.mine": {
+    "description": "Plans list: show the person's own plans (the default)."
+  },
+  "inst.plan.list.whose.all": "{kind, select, university {All in the university} centre {All in the centre} tutor {All in the team} other {All in the school}}",
+  "@inst.plan.list.whose.all": {
+    "description": "Plans list, owners and admins: show every plan of the institution ({kind}: the kind of institution)."
+  },
+  "inst.plan.list.whose.classes": "{kind, select, university {All in my courses} centre {All in my groups} tutor {All in my groups} other {All in my classes}}",
+  "@inst.plan.list.whose.classes": {
+    "description": "Plans list, a teacher who is not a manager: show the plans of their classes by other teachers too ({kind}: the kind of institution)."
+  },
+  "inst.plan.list.by": "by {name}",
+  "@inst.plan.list.by": {
+    "description": "Plans list: the author of a plan the person did not write ({name}: their display name)."
+  },
+  "inst.plan.list.byOther": "{kind, select, university {by another lecturer} tutor {by another tutor} other {by another teacher}}",
+  "@inst.plan.list.byOther": {
+    "description": "Plans list: a plan by someone else whose name the app cannot show ({kind}: the kind of institution)."
+  },
+  "inst.plan.list.noneMine": "You have no plans yet. Other teachers’ plans are under the other filter.",
+  "@inst.plan.list.noneMine": {
+    "description": "Plans list, own plans shown: the person has none, but others in the institution have (managers can show them)."
+  },
+  "inst.plan.ai.notYours": "Only the person who asked Claude for this draft, or a teacher of its class, can approve and publish it.",
+  "@inst.plan.ai.notYours": {
+    "description": "Plan page, a manager on another teacher's draft by Claude: why there is no Approve and publish (ADR 061)."
   }
 }

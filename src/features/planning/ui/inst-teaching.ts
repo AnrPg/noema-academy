@@ -1,8 +1,9 @@
 /**
- * #/inst/teaching — the Teaching page (docs/adr/054 §Teaching; phase 3 choice C "One Teaching page under More"): one
- * entry under More from which lesson plans, the pedagogy catalogue and teacher training open, as tiles that say what
- * waits in each (src/ui/screens/inst/teaching.ts). The tiles are the features' own (inst-teaching-tiles.ts lists them);
- * each count is read on its own and drawn as it comes, and a failed read only takes that tile's number away.
+ * #/inst/teaching — the Teaching page (docs/adr/054 §Teaching, 073): the first sub-tab, "Overview", of the workspace's
+ * Teaching section, whose other sub-tabs are lesson plans, the pedagogy catalogue and teacher training. Its tiles say
+ * what waits in each (src/ui/screens/inst/teaching.ts): the number big, the words below without it (S3-11); a way in
+ * with nothing waiting shows its icon. The tiles are the features' own (inst-teaching-tiles.ts lists them); each count is
+ * read on its own and drawn as it comes, and a failed read only takes that tile's number away.
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
@@ -94,7 +95,8 @@ export class TeachHome extends PlanScreen {
     if (!c) return nothing;
     const n = this.counts.get(tile.id);
     if (!tile.always && !(typeof n === 'number' && n > 0)) return nothing;
-    const num = typeof n === 'number';
+    // a number when something waits; a way in with nothing waiting (or no number) shows its icon
+    const num = typeof n === 'number' && n > 0;
     return html`<li>
       <a class="lp-tile" data-tile=${tile.id} href=${c.href(tile.screen, tile.params, tile.query)}
         >${num ? html`<b>${this.i18n.format.number(n)}</b>` : html`<span class="lp-ico" aria-hidden="true">${icon(tile.icon)}</span>`}<span

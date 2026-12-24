@@ -1,7 +1,8 @@
 /**
  * The institutions area's screens of "training" (docs/adr/054, phase 3): teacher training (docs/adr/062, 063), the
- * teacher's own and private. They have no nav entry of their own: they open from the Teaching page's tile (./teaching.ts)
- * and the training home names the Teaching page ('teach.home') as its parent, so the nav's Teaching entry stays current.
+ * teacher's own and private. They have no nav entry of their own: they open from the Teaching section's sub-tab Training
+ * (docs/adr/073) and the Teaching page's tile (./teaching.ts); the training home names the Teaching page ('teach.home')
+ * as its parent, so the Teaching section stays selected.
  * Paths start with 'teaching/training'; ids with 'training.'; tags with 'noema-inst-training-'.
  * src/composition/inst-screens.ts already lists this module; the elements are ./inst-elements.ts.
  *

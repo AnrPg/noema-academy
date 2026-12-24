@@ -276,5 +276,13 @@
   "inst.plan.ped.willDrop": "Αφαιρεί: {terms}.",
   "inst.plan.ped.willKeep": "Οι όροι που επέλεξες μένουν ως έχουν.",
   "inst.plan.ped.willForget": "Οι παραλλαγές που δηλώθηκαν για το τρέχον πρότυπο αφαιρούνται.",
-  "inst.plan.list.changed": "άλλαξε {date}"
+  "inst.plan.list.changed": "άλλαξε {date}",
+  "inst.plan.list.whose": "Ποιανού σχέδια",
+  "inst.plan.list.whose.mine": "Δικά μου",
+  "inst.plan.list.whose.all": "{kind, select, university {Όλα στο πανεπιστήμιο} centre {Όλα στο κέντρο} tutor {Όλα στην ομάδα} other {Όλα στο σχολείο}}",
+  "inst.plan.list.whose.classes": "{kind, select, university {Όλα στα μαθήματά μου} centre {Όλα στα τμήματά μου} tutor {Όλα στα τμήματά μου} other {Όλα στις τάξεις μου}}",
+  "inst.plan.list.by": "από {name}",
+  "inst.plan.list.byOther": "{kind, select, university {από άλλον διδάσκοντα} tutor {από άλλον εκπαιδευτικό} other {από άλλον εκπαιδευτικό}}",
+  "inst.plan.list.noneMine": "Δεν έχεις ακόμα σχέδια. Τα σχέδια άλλων εκπαιδευτικών είναι στο άλλο φίλτρο.",
+  "inst.plan.ai.notYours": "Μόνο όποιος ζήτησε αυτό το πρόχειρο από τον Claude, ή ένας εκπαιδευτικός της τάξης του, μπορεί να το εγκρίνει και να το δημοσιεύσει."
 }

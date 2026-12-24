@@ -37,8 +37,8 @@ very differently. The owner chose model Γ: a workspace for the staff, the learn
   **Family** space. A person with several roles in one institution sees the union of their sections.
 - **Sections per space** (src/ui/screens/inst/spaces.ts `SECTIONS`), each a list of the registry's areas or screens; a
   section none of whose screens the person may open is not shown:
-  - workspace: Today (the overview, my data here) · Classes · Work & exams · Grades · Teaching (lesson plans, the pedagogy
-    catalogue, teacher training: a main section, no longer under More) · Messages (notifications and their settings) ·
+  - workspace: Today (the overview, my data here) · Classes · Work & exams · Grades · Teaching (its overview, lesson
+    plans, the pedagogy catalogue, teacher training: a main section with these four sub-tabs) · Messages (notifications and their settings) ·
     Organisation (setup, settings, people, words, webhooks) · Compliance (consent, data, audit, oversight);
   - light workspace (tutor): Today · Clients · Calendar (calendar, hours) · Teaching · Messages · My practice (everything
     the owner of a practice runs, compliance included);
@@ -72,7 +72,12 @@ very differently. The owner chose model Γ: a workspace for the staff, the learn
   institution", which opens `#/inst` and its field for an invitation's code (and an invitation's link opens it too).
   Once they joined, the space is theirs and the item leaves the menu.
 - **Phones**: a space with more than five sections shows four tabs and "More", which lists the rest (an owner's
-  workspace has eight); the rail of a computer shows them all.
+  workspace has eight); the rail of a computer shows them all. While a section listed under More is open, the More tab
+  shows that section's icon and name, marked as the current one, and still opens the list (its accessible name says
+  both: "Teaching, more sections"), so a phone's bar always says where the person is (changed 2026-12-24 with the
+  Teaching section's fit, phase-3 review: a teacher of a school has six sections, and Teaching was only "More").
+- **Sub-tabs**: a screen's nav entry may name its words as a sub-tab (`nav.tab`) when they differ from its name: the
+  Teaching page is the Teaching section's **Overview** (ADR 054 §Teaching), as the area's home is Today's.
 - **Words per kind** (choice A): a space's section names and the frame's words come from terms (`inst.term.<term>` with
   a variant per kind, `inst.term.<term>.<kind>`: a school's "Classes", a centre's "Groups", a university's "Courses", a
   tutor's "Clients"). The institution can change them: **Edit Ontology terms** (`#/inst/admin/terms`, owner and admin,
