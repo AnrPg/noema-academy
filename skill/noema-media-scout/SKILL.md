@@ -1,11 +1,11 @@
 ---
 name: noema-media-scout
-description: Find and place videos (YouTube first), other media and one explained animation in EVERY chapter of a noema-lite subject pack, and record the search in map.mediaSearch. Use whenever a noema-lite pack or Roadmap step is built, extended or upgraded (the pipeline step "media"), or the learner asks for videos, animations or multimedia in their lessons.
+description: Find and place videos (YouTube first), other media and one explained animation in EVERY chapter of a noema-academy subject pack, and record the search in map.mediaSearch. Use whenever a noema-academy pack or Roadmap step is built, extended or upgraded (the pipeline step "media"), or the learner asks for videos, animations or multimedia in their lessons.
 ---
 
 # noema-media-scout — videos and animations in every lesson
 
-Every chapter of a noema-lite pack (a "lesson") **considers** videos and other media, and **always** has at least one
+Every chapter of a noema-academy pack (a "lesson") **considers** videos and other media, and **always** has at least one
 animation, explained right after it. Two quality rules enforce it (tools/CONTENT_SPEC.md, docs/MULTIMEDIA.md §4–§5):
 
 * **pack.animations** — ≥ 1 `animation` block per chapter, showing an item of kind `animation`, followed **directly** by a

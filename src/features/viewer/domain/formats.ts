@@ -1,4 +1,4 @@
-/* noema-lite — 👁 the file viewer: the formats read without a library (RTF, e-mail, the paths inside an EPUB) and the refusal
+/* noema-academy — 👁 the file viewer: the formats read without a library (RTF, e-mail, the paths inside an EPUB) and the refusal
    of the site's file proxy. Pure. */
 
 const fromLatin1 = (s: string): Uint8Array => Uint8Array.from(s, c => c.charCodeAt(0));

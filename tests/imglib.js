@@ -54,7 +54,7 @@ for fmt, ext in (('PNG', 'png'), ('JPEG', 'jpg'), ('GIF', 'gif'), ('WEBP', 'webp
   ok(s.results[0].title === 'Replication fork diagram' && s.results[0].page === 'https://pubs.example.edu/chapter5' && s.results[1].license === 'CC BY-SA 4.0' && s.results[1].credit === 'Someone', 'titles, pages, licences and credits are kept');
   ok(s.results.filter(r => /fork\.png$/.test(r.url) && /wikimedia/.test(r.url)).length === 1, 'the same picture from two sources is listed once');
   ok(/503/.test(s.errors.duckduckgo || '') && Object.keys(s.errors).length === 1, 'a source that fails (DuckDuckGo busy) is reported, the others still answer');
-  ok(calls.find(c => c.url.includes('bing.com')).ua.includes('Mozilla') && calls.find(c => c.url.includes('commons')).ua.includes('noema-lite'), 'web searches go with a browser user agent, Wikimedia with a descriptive one (its rule)');
+  ok(calls.find(c => c.url.includes('bing.com')).ua.includes('Mozilla') && calls.find(c => c.url.includes('commons')).ua.includes('noema-academy'), 'web searches go with a browser user agent, Wikimedia with a descriptive one (its rule)');
   const only = await L.searchImages('helicase', { sources: ['openverse'] });
   ok(only.results.length === 1 && only.results[0].license === 'BY 2.0', 'one source only (sources: ["openverse"])');
 

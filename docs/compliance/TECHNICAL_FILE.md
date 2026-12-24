@@ -1,4 +1,4 @@
-# AI Act technical file: the learning agents of noema-lite
+# AI Act technical file: the learning agents of noema-academy
 
 Status: **living document** (docs/adr/024). It follows Annex IV of the AI Act for the functions listed in
 [high_risk.json](high_risk.json): high-risk under Annex III point 3 (education) once institutions use them; the obligations
@@ -7,7 +7,7 @@ before it closes; `tests/compliance_file.py` checks it.
 
 ## 1. General description (Annex IV §1)
 
-- **Provider:** the owner of noema-lite. **Intended purpose:** help a learner study (self-study, phase 1) and, from phase 2,
+- **Provider:** the owner of noema-academy. **Intended purpose:** help a learner study (self-study, phase 1) and, from phase 2,
   help teachers and institutions see learning and steer practice. The system proposes; a person decides what matters
   (ADR 019, principle 13 of the architecture).
 - **Where it runs:** phase 1 entirely on the learner's device; decisions are deterministic engines; a language model only

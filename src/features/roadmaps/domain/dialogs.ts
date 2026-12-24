@@ -1,4 +1,4 @@
-/* noema-lite — the rules of the Roadmap dialogs (src/features/roadmaps/ui/dialogs, docs/CURRICULUM.md): a new Roadmap's
+/* noema-academy — the rules of the Roadmap dialogs (src/features/roadmaps/ui/dialogs, docs/CURRICULUM.md): a new Roadmap's
    choices and checks, the planning's stages and status, subjects the learner already has on steps (the simple "suggest
    matches" by shared title words, no AI), a step's page ranges, the files of an imported map and their steps, the small
    picture of an imported map, the sources of a prepared step, and a Roadmap's settings. Pure: no DOM, no clock. */

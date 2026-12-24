@@ -1,8 +1,8 @@
 # 📚 The index of study sources (RAG)
 
 A learner attaches large books and notes to their own Claude (Desktop, claude.ai, Claude Code, Codex) and asks it, through the
-noema-lite connector, to build a subject or a Roadmap, or to enrich the lessons they already have. Read straight into a
-context window, a long source is read unevenly and parts are missed silently. noema-lite therefore keeps a **server-side index
+noema-academy connector, to build a subject or a Roadmap, or to enrich the lessons they already have. Read straight into a
+context window, a long source is read unevenly and parts are missed silently. noema-academy therefore keeps a **server-side index
 of study sources**: each file is extracted once, chunked and embedded once, stored for good, and then read **completely** or
 **searched**, with a **ledger** the server checks.
 
@@ -12,7 +12,7 @@ Decisions: [ADR 007](adr/007-source-index-rag.md) (the index), [ADR 008](adr/008
 ## 1. The picture
 
 ```
- agent's sandbox                       noema-lite connector (Netlify function)            Supabase
+ agent's sandbox                       noema-academy connector (Netlify function)            Supabase
  ───────────────                       ──────────────────────────────────────            ────────
  BOOK.pdf ─ source_pages.py ─► pages.json ─ curl PUT ─────────────────────────────────► storage <uid>/rag/<sha>/pages.json
                                        noema_source_index ── parse + check (pages.ts)
@@ -116,8 +116,8 @@ index is shared, never the original file. `/policy` and `/terms` say so.
 
 ## 10. Plugin packages
 
-`python3 tools/build.py plugins` → `dist/plugins/noema-lite-claude-plugin.zip` (`.claude-plugin/plugin.json`, `.mcp.json`, three
-skills) and `dist/plugins/noema-lite-codex-plugin.zip` (portable `plugin.json` + `mcp.json`, the `.codex-plugin/plugin.json`
+`python3 tools/build.py plugins` → `dist/plugins/noema-academy-claude-plugin.zip` (`.claude-plugin/plugin.json`, `.mcp.json`, three
+skills) and `dist/plugins/noema-academy-codex-plugin.zip` (portable `plugin.json` + `mcp.json`, the `.codex-plugin/plugin.json`
 fallback, a local `.agents/plugins/marketplace.json`). The site build puts both in `downloads/`. Each has a README with the
 install steps.
 

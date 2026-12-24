@@ -36,7 +36,7 @@ FX.builtAt = '2026-11-01T00:00:00Z';   // built before Q0 (QUALITY.gradual.since
 const JSZip = require(path.join(ROOT, 'engine/vendor/viewer/jszip.min.js'));
 
 (async () => {
-  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-lite', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', askSubjectOnStart: true, onboarding: false, shell: false };`;
+  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-academy', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', askSubjectOnStart: true, onboarding: false, shell: false };`;
   const srv = await start({ port: PORT, staticDir: path.join(ROOT, 'dist', 'site'), configOverride: cfg });
   // the connector exactly as tools/build.py bundles it (tests/connector_fn.js), pointed at the emulator
   const CFG = { siteUrl: BASE, supabaseUrl: BASE, supabaseKey: 'sb_publishable_test', library: [] };
@@ -95,11 +95,11 @@ c.save()`, path.join(TF, 'membranes.pdf')]);
   const tl = await handler(new Request(BASE + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + T }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })).then(r => r.json());
   ok(['noema_curricula', 'noema_curriculum_task', 'noema_curriculum_submit'].every(n => tl.result.tools.some(t => t.name === n)), 'the connector offers the curriculum tools');
   const pl = await handler(new Request(BASE + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + T }, body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'prompts/get', params: { name: 'curriculum_work', arguments: { curriculum: 'Bayesian inference', steps: '3' } } }) })).then(r => r.json());
-  ok(/the next 3 queued steps/.test(pl.result.messages[0].content.text), 'a ready prompt in Claude: + → noema-lite → “Work on my noema-lite curriculum”');
+  ok(/the next 3 queued steps/.test(pl.result.messages[0].content.text), 'a ready prompt in Claude: + → noema-academy → “Work on my noema-academy curriculum”');
   let r = await tool('noema_curricula');
   ok(/Bayesian inference/.test(r.text) && r.text.includes(cid) && /its map is being built/.test(r.text), 'noema_curricula: what is waiting');
   r = await tool('noema_curriculum_task', {});
-  ok(/# noema-lite curriculum task — Agent 1/.test(r.text) && /task dag/.test(r.text) && /noema_curriculum_submit/.test(r.text) && /"dag_creator"/.test(r.text) && /complete beginner/.test(r.text), 'task 1: agent 1’s own prompt + how to answer + the JSON Schema (the only curriculum with work is picked by itself)');
+  ok(/# noema-academy curriculum task — Agent 1/.test(r.text) && /task dag/.test(r.text) && /noema_curriculum_submit/.test(r.text) && /"dag_creator"/.test(r.text) && /complete beginner/.test(r.text), 'task 1: agent 1’s own prompt + how to answer + the JSON Schema (the only curriculum with work is picked by itself)');
   r = await tool('noema_curriculum_submit', { curriculum_id: cid, task_id: 'dag', result_json: JSON.stringify(F.dag({ broken: true })) });
   ok(r.error && /philosophy_of_induction/.test(r.text) && /does not lead to the goal/.test(r.text), 'a wrong answer comes back with its problems (the app’s own checks): ' + r.text.split('\n')[1]);
   r = await tool('noema_curriculum_submit', { curriculum_id: cid, task_id: 'audit', result_json: JSON.stringify(F.audit()) });

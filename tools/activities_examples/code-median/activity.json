@@ -17,6 +17,6 @@
   "text": "Write median(xs) in Python: sort a copy of the list, take the middle value, and for an even count the mean of the two middle values; an empty list raises ValueError. Hidden tests check an unsorted list, that the list is not changed, and the empty case."
  },
  "origin": "own",
- "credit": "noema-lite reference activity",
+ "credit": "noema-academy reference activity",
  "license": "own"
 }

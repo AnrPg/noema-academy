@@ -19,7 +19,7 @@ export const tool: Tool = {
   definition: {
     name: 'noema_create_roadmap',
     description:
-      "Make a new Roadmap (a curriculum: a map of steps, each step becomes a subject) in the learner's noema-lite account from the material the learner gave you — the From-your-sources way (skill §0b): use it when the material is several topics that build on each other, or more than one subject can hold; for ONE coherent topic build one subject pack instead. New material for a Roadmap that exists (the next lectures of the same course) is a new PART of that Roadmap: noema_extend_roadmap, never a second Roadmap. Read every file first, then send the steps (each with its prerequisites and the files and pages it is made from).",
+      "Make a new Roadmap (a curriculum: a map of steps, each step becomes a subject) in the learner's noema-academy account from the material the learner gave you — the From-your-sources way (skill §0b): use it when the material is several topics that build on each other, or more than one subject can hold; for ONE coherent topic build one subject pack instead. New material for a Roadmap that exists (the next lectures of the same course) is a new PART of that Roadmap: noema_extend_roadmap, never a second Roadmap. Read every file first, then send the steps (each with its prerequisites and the files and pages it is made from).",
     inputSchema: {
       type: 'object',
       required: ['plan_json'],
@@ -137,7 +137,7 @@ export const tool: Tool = {
       const n = Object.keys(c.nodes).length,
         lv = c.levels?.length ? `\nLevels: ${ladderLine(c)}${c.levelTest ? ' (a level test before moving up)' : ''}.` : '';
       return (
-        `✅ The Roadmap “${c.title}” (${c.id}) is in the learner's noema-lite account: ${n} steps, ${c.edges.length} ${c.edges.length === 1 ? 'link' : 'links'}. It appears under Roadmaps the next time the app syncs.${lv}\n` +
+        `✅ The Roadmap “${c.title}” (${c.id}) is in the learner's noema-academy account: ${n} steps, ${c.edges.length} ${c.edges.length === 1 ? 'link' : 'links'}. It appears under Roadmaps the next time the app syncs.${lv}\n` +
         (corpus
           ? `It is the DRAFT of corpus ${corpus.id}: next, noema_corpus action coverage (then probe), fix with noema_extend_roadmap, report — nothing is prepared before the learner approves the map.`
           : `Next: call noema_curriculum_task with curriculum_id "${c.id}" — first the chapter plans of its steps, then ${prepare ? 'every step in study order (all are queued for you)' : 'the steps the learner queues in the app'}, one subject each, from the files of this chat.`) +

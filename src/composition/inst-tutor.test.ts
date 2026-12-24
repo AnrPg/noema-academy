@@ -83,11 +83,15 @@ describe('the tutor', () => {
     const el = await mountInstScreen('tutor.clients', await ctx(DEMO.teacher, {}, {}, went));
     await until(() => el.querySelector('.ia-list a.ia-item'));
     assert.match(text(el), /Ana/);
-    const form = el.querySelector('form') as HTMLFormElement;
+    // the owner's design: each card says the next lesson and the balance
+    await until(() => /In credit/.test(text(el)));
+    assert.match(text(el), /Next: tomorrow/);
+    assert.equal(el.querySelector('form'), null, 'the form is folded');
     // S3-13: the tenant's learners are read when the form opens, and picked by name (S3-02)
-    const details = el.querySelector('details') as HTMLDetailsElement;
-    details.open = true;
-    details.dispatchEvent(new Event('toggle'));
+    const add = el.querySelector('button.tt-add') as HTMLButtonElement;
+    add.click();
+    const form = await until(() => el.querySelector<HTMLFormElement>('form#tt-add'));
+    assert.equal(add.getAttribute('aria-expanded'), 'true');
     const option = await until(() => form.querySelector(`select[name="learner"] option[value="${extra.newLearner}"]`));
     assert.equal(option.textContent, 'Ben Ioannou');
     await submit(form, { learner: extra.newLearner, name: 'Ben' });
@@ -106,6 +110,12 @@ describe('the tutor', () => {
     await until(() => el.querySelector('h1'));
     assert.match(text(el), /Ana/);
     assert.match(text(el), /In credit/, 'the payment shows as credit');
+    // the summary strip and the tabs
+    assert.match(text(el.querySelector('.tt-tiles') as Element), /Next lesson/);
+    assert.deepEqual(
+      [...el.querySelectorAll('noema-tabs > section')].map(x => x.getAttribute('slot')),
+      ['lessons', 'money', 'notes', 'reports'],
+    );
     assert.match(text(el), /Good progress|Sent/);
     const ops = fake.client(DEMO.teacher);
     const lessons = async () => (await ops.tutorGetClient({ tenantId: demo.practice.id, clientId: demo.clientId })).bookings ?? [];
@@ -226,14 +236,18 @@ describe('the tutor', () => {
       )?.startsAt ?? '',
     );
     const el = await mountInstScreen('tutor.calendar', await ctx(DEMO.teacher, {}, { week: local(at).slice(0, 10) }));
-    await until(() => el.querySelector('.tt-day li'));
-    assert.match(text(el), /Ana/);
-    const slot = await until(() => el.querySelector<HTMLButtonElement>('.tt-slots button'));
+    // the week grid: seven days, the lesson in its day; pressed, it shows with Move and Cancel
+    const ev = await until(() => el.querySelector<HTMLButtonElement>('.tt-grid .tt-ev:not(.tt-gone)'));
+    assert.equal(el.querySelectorAll('.tt-grid .tt-col').length, 7);
+    assert.match(text(ev), /Ana/);
+    ev.click();
+    await until(() => el.querySelector('.tt-grid-pick li.ia-card details form'));
+    const slot = await until(() => el.querySelector<HTMLButtonElement>('.tt-grid .tt-fr'));
     slot.click();
-    await until(() => el.querySelector<HTMLInputElement>('input[name="at"]')?.value);
+    await until(() => el.querySelector<HTMLInputElement>('.tt-bookform input[name="at"]')?.value);
     const n =
       (await fake.client(DEMO.teacher).tutorGetClient({ tenantId: demo.practice.id, clientId: demo.clientId })).bookings?.length ?? 0;
-    (el.querySelector('details form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
+    (el.querySelector('.tt-bookform form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
     await eventually(
       async () =>
         ((await fake.client(DEMO.teacher).tutorGetClient({ tenantId: demo.practice.id, clientId: demo.clientId })).bookings?.length ??
@@ -277,6 +291,6 @@ describe('the learner and the guardian', () => {
     const el = await mountInstScreen('tutor.client', await ctx(DEMO.teacher, { clientId: demo.clientId }), instServices('el'));
     await until(() => el.querySelector('h1'));
     assert.doesNotMatch(text(el), /inst\.tutor\./);
-    assert.match(text(el), /Σημειώσεις/);
+    assert.match(el.querySelector('section[slot="notes"]')?.getAttribute('aria-label') ?? '', /Σημειώσεις/);
   });
 });

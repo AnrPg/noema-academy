@@ -11,7 +11,7 @@ const until = async (f, ms = 10000) => { const end = Date.now() + ms; for (;;) {
 
 (async () => {
   const PORT = 54341;
-  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-lite', supabaseUrl: 'http://localhost:${PORT}', supabaseKey: 'sb_publishable_test', autoBackupMinutes: 0, askSubjectOnStart: true, onboarding: false, shell: false };`;
+  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-academy', supabaseUrl: 'http://localhost:${PORT}', supabaseKey: 'sb_publishable_test', autoBackupMinutes: 0, askSubjectOnStart: true, onboarding: false, shell: false };`;
   const srv = await start({ port: PORT, staticDir: path.join(ROOT, 'dist', 'site'), configOverride: cfg });   // the website (tools/build.py site), as tests/e2e.js
   const browser = await chromium.launch();
   const E = [];

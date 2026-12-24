@@ -1,4 +1,4 @@
-/* noema-lite — a pack in several languages (tools/CONTENT_SPEC.md "Packs in several languages"; the shape: noema.subject.v1
+/* noema-academy — a pack in several languages (tools/CONTENT_SPEC.md "Packs in several languages"; the shape: noema.subject.v1
    i18n, noema.pack.v3 translations, noema.translation.v1): never the pack's own language; a translation keeps the pack's
    structure, its answers and its code, only the words change. And the languages every new pack gets (requiredLocales). */
 import { clozeBlankCount, shapeOf } from './exercise.ts';

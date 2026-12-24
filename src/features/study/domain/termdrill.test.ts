@@ -1,4 +1,4 @@
-/* noema-lite — term drills: questions made from the glossary cards, and a drill that ends only when every chosen card is known. */
+/* noema-academy — term drills: questions made from the glossary cards, and a drill that ends only when every chosen card is known. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lexiconOf } from '../../content/domain/glossary_model.ts';

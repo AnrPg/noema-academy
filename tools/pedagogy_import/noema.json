@@ -1,5 +1,5 @@
 {
- "$comment": "noema-lite's own part of the pedagogy catalogue (docs/adr/055, docs/PEDAGOGY.md): what the source does not have. The ACL (acl.mts) adds it to the mapped source. Ids are noema-lite's.",
+ "$comment": "noema-academy's own part of the pedagogy catalogue (docs/adr/055, docs/PEDAGOGY.md): what the source does not have. The ACL (acl.mts) adds it to the mapped source. Ids are noema-academy's.",
  "subAxes": {
   "planning-model": [
    {
@@ -947,7 +947,7 @@
   "revised-bloom-taxonomy": "objective-taxonomy"
  },
  "names": {
-  "$comment": "noema-lite's own id for a source term whose English name gives a poor id",
+  "$comment": "noema-academy's own id for a source term whose English name gives a poor id",
   "bloom-taxonomy": "revised-bloom-taxonomy"
  },
  "bindings": {

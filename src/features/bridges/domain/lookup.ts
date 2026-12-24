@@ -1,4 +1,4 @@
-/* noema-lite — 文A language bridges (docs/BRIDGE.md): where a pack's bridge for a language pair is, and how a bridge follows
+/* noema-academy — 文A language bridges (docs/BRIDGE.md): where a pack's bridge for a language pair is, and how a bridge follows
    its chapters when a pack is cut or joined (a Roadmap's restructuring, src/features/roadmaps/domain/restructure.ts).
 
    One bridge = one pair: from the language the learner READS (the pack's own, or one of its translations) into their native

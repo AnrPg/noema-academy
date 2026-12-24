@@ -1,4 +1,4 @@
-/* noema-lite — the multimedia of a pack (docs/MULTIMEDIA.md, noema.multimedia/v1): videos (YouTube, Vimeo, a file of the
+/* noema-academy — the multimedia of a pack (docs/MULTIMEDIA.md, noema.multimedia/v1): videos (YouTube, Vimeo, a file of the
    pack or a file on the web), audio and animations, each a canonical entity of pack.multimedia shown by a `media` or an
    `animation` block in the theory, or attached to an exercise ("attach"). Pure: the parsing of the providers' addresses, the
    check of the registry and of its uses, and the rules that every chapter has an explained animation (pack.animations) and

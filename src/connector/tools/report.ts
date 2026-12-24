@@ -9,7 +9,7 @@ export const tool: Tool = {
   definition: {
     name: 'noema_report',
     description:
-      "One problem report (admins only), ready to fix: the brief — what the learner wrote, the unique place (subject + pack version, chapter, section, block, exercise or card and the field inside it, its text as shown and in the pack's own language when a translation was shown, the interface text's i18n key, the language course node, the element pointed at with its data-* chain, the learner's answer, recent console errors, the app build), the repository files where it is written (AnrPg/noema-lite) and how to fix it — plus the full locator JSON and the screenshot as an image. Fix it in the repository, then mark it with noema_report_update.",
+      "One problem report (admins only), ready to fix: the brief — what the learner wrote, the unique place (subject + pack version, chapter, section, block, exercise or card and the field inside it, its text as shown and in the pack's own language when a translation was shown, the interface text's i18n key, the language course node, the element pointed at with its data-* chain, the learner's answer, recent console errors, the app build), the repository files where it is written (AnrPg/noema-academy) and how to fix it — plus the full locator JSON and the screenshot as an image. Fix it in the repository, then mark it with noema_report_update.",
     inputSchema: {
       type: 'object',
       properties: {

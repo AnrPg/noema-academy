@@ -1,4 +1,4 @@
-/* noema-lite — the answer-leak rules as data (docs/ANSWER_LEAKS.md): what each deterministic check of an exercise looks
+/* noema-academy — the answer-leak rules as data (docs/ANSWER_LEAKS.md): what each deterministic check of an exercise looks
    for, its level, and the word lists the checks and the no-knowledge bots read, per language of the app's packs (en, el,
    ru, de, fr; a pack in another language is measured on its form alone: lengths, numbers, punctuation, overlaps).
    leaks.ts runs the checks of one exercise and one chapter, bots.ts the bank-level bots; both read only this table. */

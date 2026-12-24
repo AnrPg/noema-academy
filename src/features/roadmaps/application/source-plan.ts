@@ -1,4 +1,4 @@
-/* noema-lite — 📚 From your sources (docs/FROM_SOURCES.md): the inventory of the material on this device and the AI's
+/* noema-academy — 📚 From your sources (docs/FROM_SOURCES.md): the inventory of the material on this device and the AI's
    proposal; the rules are the domain's (domain/source-plan.ts). Published as NoemaCore.roadmaps.sourcePlan
    (window.NoemaSourcePlan keeps the older callers' API: errors are thrown, with readable text). */
 import { relPath, type MaterialLike } from '../domain/import.ts';

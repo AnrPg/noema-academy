@@ -94,7 +94,7 @@ export interface RepoFile {
   readonly why: string;
 }
 
-/** The files of the repository (AnrPg/noema-lite) where the reported thing is written, most likely first. */
+/** The files of the repository (AnrPg/noema-academy) where the reported thing is written, most likely first. */
 export function repoFiles(loc: Locator | null | undefined): RepoFile[] {
   const L = loc ?? {},
     out: RepoFile[] = [],
@@ -153,7 +153,7 @@ export function reportBrief(r: ReportRow): string {
     s = L.subject ?? {},
     t = L.target ?? {},
     rt = L.route ?? {};
-  let o = `# noema-lite problem report ${r.id || ''}\n\n`;
+  let o = `# noema-academy problem report ${r.id || ''}\n\n`;
   o +=
     line('Kind', r.kind) +
     line('Status', r.status) +
@@ -247,7 +247,7 @@ export function reportBrief(r: ReportRow): string {
       L.errors.map(e => `- ${$(e.level)} ${e.at || ''}: ${$(e.msg).slice(0, 300)}`).join('\n') +
       '\n';
   const files = repoFiles({ ...L, kind: r.kind ?? '' });
-  o += `\n## Where to fix it (repository AnrPg/noema-lite)\n\n` + files.map(f => `- \`${f.path}\` — ${f.why}`).join('\n') + '\n';
+  o += `\n## Where to fix it (repository AnrPg/noema-academy)\n\n` + files.map(f => `- \`${f.path}\` — ${f.why}`).join('\n') + '\n';
   o += `\n## How\n\n1. Find the item by its id (unique in the pack) in the files above; never by its position alone.\n2. Fix the text where the learner read it: a translation is fixed in its translation file, the pack’s own text in the chapter (or the patch that added it); keep every id.\n3. Interface text: the key in i18n/<component>/en.arb (English) or the locale’s file; then node tools/i18n/check.js.\n4. Rebuild and check: python3 tools/build.py (validates the packs); language courses: docs/LANGUAGE_RULES.md first.\n5. Mark the report fixed with the commit or pull request (connector: noema_report_update, or #/admin/reports).\n`;
   return o;
 }

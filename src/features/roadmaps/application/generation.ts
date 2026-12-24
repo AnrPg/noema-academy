@@ -1,4 +1,4 @@
-/* noema-lite — 🧭 a Roadmap's steps prepared ahead of the learner (docs/CURRICULUM.md §3): the queue keeps the next `prefetch`
+/* noema-academy — 🧭 a Roadmap's steps prepared ahead of the learner (docs/CURRICULUM.md §3): the queue keeps the next `prefetch`
    open steps of every Roadmap ready, one at a time on this device (the app must be open somewhere: a browser cannot work
    while it is closed). A click on a step that is not ready yet jumps the queue. Locks in KV a:curgen:<id> stop two devices
    from building the same step. Claude (API key) → a noema-pack-builder skill job (web research); otherwise Gemini → the

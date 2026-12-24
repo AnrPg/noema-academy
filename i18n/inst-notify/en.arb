@@ -503,5 +503,25 @@
   "inst.notify.push.renewFailed": "This device’s new push address could not be saved yet; it is tried again next time.",
   "@inst.notify.push.renewFailed": {
     "description": "Small note in the push settings when the browser renewed its push subscription and the server could not be told of it."
+  },
+  "inst.notify.tile": "{n, plural, one {unread} other {unread}}",
+  "@inst.notify.tile": {
+    "description": "Institutions overview: the words under the number of unread notifications on its tile."
+  },
+  "inst.notify.inbox.actions": "Notification actions",
+  "@inst.notify.inbox.actions": {
+    "description": "Notifications inbox: the label of the ⋮ button with Mark all read, Unread only and Settings."
+  },
+  "inst.notify.inbox.today": "Today",
+  "@inst.notify.inbox.today": {
+    "description": "Notifications inbox: the heading of the notifications of today."
+  },
+  "inst.notify.inbox.yesterday": "Yesterday",
+  "@inst.notify.inbox.yesterday": {
+    "description": "Notifications inbox: the heading of the notifications of yesterday."
+  },
+  "inst.notify.inbox.showAll": "Show all",
+  "@inst.notify.inbox.showAll": {
+    "description": "Notifications inbox: the menu entry that shows every notification again after \"Unread only\"."
   }
 }

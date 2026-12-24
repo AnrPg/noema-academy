@@ -1,4 +1,4 @@
-/* noema-lite — the learner's words of the Roadmaps' services (jobs, sharing, import, From your sources): a key of
+/* noema-academy — the learner's words of the Roadmaps' services (jobs, sharing, import, From your sources): a key of
    i18n/roadmaps (docs/i18n.md) and its parameters. The app hands its I18n port's `t`; without one (the connector, a node
    tool) a service falls back to its own English table, else the key — nothing the connector says to Claude needs these
    words: the tasks, their checks and their errors for Claude are English in the code. */

@@ -25,7 +25,7 @@ function unit() {
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'build/app.js'), 'utf8'), ctx);   // window.NoemaCore (npm run build)
   const R = ctx.NoemaCore.reports;
   ok(R && typeof R.brief === 'function' && typeof R.send === 'function', 'NoemaCore.reports: the brief, the files, sending (src/features/reports; the connector imports the same domain)');
-  const loc = { route: { hash: '#/s/ch01-s01', page: 's', args: ['ch01-s01'] }, app: { version: '1.0.0', commit: 'abc123', url: 'https://noema-lite.netlify.app/' },
+  const loc = { route: { hash: '#/s/ch01-s01', page: 's', args: ['ch01-s01'] }, app: { version: '1.0.0', commit: 'abc123', url: 'https://noema-academy.com/' },
     subject: { id: 'demo-physics', title: 'Demo Physics', origin: 'library', version: 'v1', translation: 'fr', packLanguage: 'en', shown: 'fr' },
     item: { chapter: { id: 'ch01', num: 1, title: 'Énergie' }, section: { id: 'ch01-s01', title: 'Énergie cinétique' }, exercise: { id: 'ch01-e003', type: 'mcq', q: 'Quelle…', qOwn: 'Which…' }, field: { path: 'options.2', shown: '8 J', own: '8 J' }, content: { packLanguage: 'en', shown: 'fr', translation: 'fr' } },
     target: { picked: true, text: '8 J', selector: 'div.ex > button.opt', data: [{ nf: 'options.2' }, { ex: 'ch01-e003', ch: 'ch01' }], i18n: [] }, ui: { locale: 'fr' }, itemRef: 'ex:ch01-e003' };
@@ -44,7 +44,7 @@ function unit() {
 
 (async () => {
   unit();
-  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-lite', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', askSubjectOnStart: false, onboarding: false };`;
+  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-academy', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', askSubjectOnStart: false, onboarding: false };`;
   const srv = await start({ port: PORT, staticDir: path.join(ROOT, 'dist', 'site'), configOverride: cfg });
   srv.state.admins.add('anr@example.com');
   const browser = await chromium.launch();
@@ -157,7 +157,7 @@ function unit() {
     await a.screenshot({ path: SHOTS + '/report_admin_one.png', fullPage: true });
     await a.click('.nr-copy'); await wait(400);
     const clip = await a.evaluate(() => navigator.clipboard.readText()).catch(() => '');
-    ok(/# noema-lite problem report/.test(clip) && /library\/subjects\/demo-physics\/chapters\/ch01\.json/.test(clip) && /`ch01-e001` type `calc`/.test(clip), 'Copy the brief for Claude: the report, the unique place and the file to change');
+    ok(/# noema-academy problem report/.test(clip) && /library\/subjects\/demo-physics\/chapters\/ch01\.json/.test(clip) && /`ch01-e001` type `calc`/.test(clip), 'Copy the brief for Claude: the report, the unique place and the file to change');
     await a.selectOption('.nr-status', 'fixed'); await a.fill('.nr-anote', 'Fixed the expected answer'); await a.fill('.nr-fixed', 'abc1234'); await a.click('.nr-save');
     ok(await until(() => srv.state.ereps[0].status === 'fixed' && srv.state.ereps[0].fixed_in === 'abc1234' && srv.state.ereps[0].note === 'The answer should be 9 J'), 'the admin answers it (status, note, where it was fixed); the learner’s words stay');
     await a.click('.nr-filter [data-f="fixed"]'); await wait(600);

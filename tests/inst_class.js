@@ -1,10 +1,12 @@
 /* Gate of the class area of UI-2 (docs/adr/018, 047, 054; docs/handoff/ui2-screens.md): its screens in a real browser over
    noema-api in memory (tests/inst_harness.js), on the class demo (src/composition/inst-class-seed.ts).
-     1 · a teacher at 320 px: my classes, a new class, the class page (a post), invitations (one made), the class picture
-         (a lesson planned for the group to teach again) — each fits (nothing scrolls sideways) and axe finds no serious
-         or critical violation (WCAG 2.2 AA);
-     2 · learners at 320 px: the class page without the teacher's parts, joining a class with a code, what I share and a
-         share agreement read and accepted — the same checks;
+     1 · a teacher at 320 px: my classes, a new class, the class page (tabs; the ⋮ menu; the writing box unfolded and a
+         post; the Material tab), invitations (one ready at once, another made by Change), the class picture (one table of
+         exercises, a card per row on a phone; a lesson planned for the group to teach again) — each fits (nothing scrolls
+         sideways) and axe finds no serious or critical violation (WCAG 2.2 AA);
+     2 · learners at 320 px: the class page without the teacher's parts, joining a class with a code, what I share (a card
+         per class with a switch) and a share agreement read and accepted, then stopped by the card's switch — the same
+         checks;
      3 · the words of the class page, the picture and a share agreement in en, el, ru, de, fr: no key, nothing left in
          English.
    Usage: node tests/inst_class.js [prepared-repo-dir]   SHOTS=<dir>: screenshots for a look */
@@ -64,25 +66,41 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
     await page.click('noema-inst-class-new button[type="submit"]');
     ok(await page.waitForSelector('noema-inst-class-space h1', { timeout: 15000 }).then(e => e.textContent(), () => '') === 'Chemistry', 'the new class opens');
     await check(page, `#/inst/class/${C}`, 'noema-inst-class-space h1', 'the class page');
+    ok(!(await page.$('noema-inst-class-space form')), 'the class page: the writing box is folded');
+    await page.click('noema-inst-class-space noema-menu button[aria-haspopup="menu"]');
+    ok(await page.waitForSelector('noema-inst-class-space noema-menu-item[href*="/invite"]', { state: 'visible', timeout: 5000 }).then(() => true, () => false), 'the ⋮ menu holds Invite people and Class picture');
+    await page.keyboard.press('Escape');
+    await page.click('noema-inst-class-space .ic-write');
     await page.fill('noema-inst-class-space textarea[name="body"]', 'Quiz on Friday.');
-    await page.click('noema-inst-class-space form button[type="submit"]');
-    ok(await page.waitForFunction(() => /Quiz on Friday/.test(document.querySelector('noema-inst-class-space')?.textContent || ''), null, { timeout: 15000 }).then(() => true, () => false), 'a post appears in the stream');
-    await check(page, `#/inst/class/${C}/invite`, 'noema-inst-class-invite form', 'invitations');
-    await page.click('noema-inst-class-invite form button[type="submit"]');
-    const code = await page.waitForSelector('noema-inst-class-invite [role="status"] .ic-code', { timeout: 15000 }).then(e => e.textContent(), () => '');
-    ok(/^[A-Z0-9]{8}$/.test(code.trim()), `an invitation is made (${code.trim()})`);
-    ok(await noSideways(page), 'the invitation link fits');
-    await axe(page, 'invitations with one made');
-    await check(page, `#/inst/class/${C}/picture`, 'noema-inst-class-picture #ic-knows', 'the class picture');
+    await page.click('noema-inst-class-space #ic-stream form button[type="submit"]');
+    ok(await page.waitForFunction(() => /Quiz on Friday/.test(document.querySelector('noema-inst-class-space')?.textContent || '') && !document.querySelector('noema-inst-class-space form'), null, { timeout: 15000 }).then(() => true, () => false), 'a post appears in the stream and the box folds again');
+    await page.click('noema-inst-class-space [role="tab"]:has-text("Material")');
+    ok(await page.waitForSelector('noema-inst-class-space #ic-material', { state: 'visible', timeout: 5000 }).then(() => true, () => false), 'the Material tab opens');
+    await page.click('noema-inst-class-space #ic-material button[aria-expanded]');
+    await page.waitForSelector('noema-inst-class-space #ic-material form', { timeout: 5000 });
+    ok(await noSideways(page), 'the attach form fits');
+    await axe(page, 'the class page with the attach form');
+    await check(page, `#/inst/class/${C}/invite`, 'noema-inst-class-invite .ic-ready [role="status"] .ic-code', 'invitations (one ready at once)');
+    const code = (await page.$eval('noema-inst-class-invite .ic-ready .ic-code', e => e.textContent)).trim();
+    ok(/^[A-Z0-9]{8}$/.test(code), `an invitation is ready without a press (${code})`);
+    await page.click('noema-inst-class-invite .ic-ready button[aria-controls="ic-change"]');
+    await page.fill('noema-inst-class-invite #ic-change input[name="uses"]', '5');
+    await page.click('noema-inst-class-invite #ic-change button[type="submit"]');
+    ok(await page.waitForFunction(c => { const e = document.querySelector('noema-inst-class-invite .ic-ready .ic-code'); return !!e && e.textContent.trim() !== c; }, code, { timeout: 15000 }).then(() => true, () => false), 'Change makes another invitation');
+    await page.click('noema-inst-class-invite details.ic-open summary');
+    ok(await noSideways(page), 'the invitation link and the open invitations fit');
+    await axe(page, 'invitations with the open ones unfolded');
+    await check(page, `#/inst/class/${C}/picture`, 'noema-inst-class-picture #ic-table', 'the class picture');
     const t = await text(page);
     ok(/5 of 6 learners share/.test(t) && /Ana Pappa/.test(t) && /option B/i.test(t), 'the picture: who shares, who needs help (by name), the wrong option (by letter)');
     ok(!/[0-9a-f]{8}-[0-9a-f]{4}-/.test(t), 'the picture shows no raw id (S3-30)');
-    await page.click('noema-inst-class-picture section:has(#ic-again) button');
+    ok(await page.$eval('noema-inst-class-picture #ic-table thead', e => getComputedStyle(e).display === 'none'), 'on a phone each exercise is a card (no table header)');
+    await page.click('noema-inst-class-picture #ic-table tbody tr:first-child button');
     await page.waitForSelector('noema-inst-class-picture .ic-plan', { timeout: 10000 });
     ok(await noSideways(page), 'the lesson form fits');
     await axe(page, 'the class picture with the lesson form');
     await page.click('noema-inst-class-picture .ic-plan button[type="submit"]');
-    ok(await page.waitForFunction(() => /Again: q2/.test(document.querySelector('noema-inst-class-picture section:has(#ic-planned)')?.textContent || ''), null, { timeout: 15000 }).then(() => true, () => false), 'the lesson is planned');
+    ok(await page.waitForFunction(() => /Again: q2/.test(document.querySelector('noema-inst-class-picture #ic-planned')?.textContent || ''), null, { timeout: 15000 }).then(() => true, () => false), 'the lesson is planned');
     await ctx.close();
   }
 
@@ -91,7 +109,7 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
     const ctx = await narrow();
     const page = await openInst(ctx, url, { fake, person: P.learners[0], hash: '#/inst' });
     await check(page, `#/inst/class/${C}`, 'noema-inst-class-space h1', 'the class page of a learner');
-    ok(!(await page.$('noema-inst-class-space form')) && !(await page.$('#ic-people')), 'no post, no attaching, no people for a learner');
+    ok(!(await page.$('noema-inst-class-space form')) && !(await page.$('#ic-people')) && !(await page.$('noema-inst-class-space .ic-write, noema-inst-class-space noema-menu')), 'no post, no attaching, no people, no ⋮ menu for a learner');
     await check(page, `#/inst/class/join/${demo.physicsCode}`, 'noema-inst-class-join form', 'joining a class');
     await page.fill('noema-inst-class-join input[name="displayName"]', 'Ana Pappa');
     await page.click('noema-inst-class-join button[type="submit"]');
@@ -105,19 +123,30 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
     const ctx = await narrow();
     const fay = P.learners[5];
     const page = await openInst(ctx, url, { fake, person: fay, hash: '#/inst' });
-    await check(page, '#/inst/class/sharing', 'noema-inst-class-sharing #ic-waiting', 'what I share');
+    await check(page, '#/inst/class/sharing', 'noema-inst-class-sharing .ic-share [role="switch"][aria-checked="false"]', 'what I share');
+    await page.click('noema-inst-class-sharing .ic-share [role="switch"]');
+    ok(await page.waitForSelector('noema-inst-class-sharing .ic-confirm dl', { timeout: 5000 }).then(() => true, () => false), 'the switch shows the terms before sharing');
+    ok(await noSideways(page), 'the terms fit');
+    await axe(page, 'what I share with the question open');
+    await page.click('noema-inst-class-sharing .ic-confirm button:has-text("Not now")');
     await check(page, `#/inst/class/sharing/${demo.contracts[fay]}`, 'noema-inst-class-contract dl', 'a share agreement before the answer');
     await page.click('noema-inst-class-contract .ic-main');
     ok(await page.waitForSelector('noema-inst-class-contract #ic-seen', { timeout: 15000 }).then(() => true, () => false), 'agreed: what the class has seen is shown');
     ok(await noSideways(page), 'nothing scrolls sideways');
     await axe(page, 'a share agreement that shares');
+    await go(page, '#/inst/class/sharing', 'noema-inst-class-sharing .ic-share [role="switch"][aria-checked="true"]');
+    await page.click('noema-inst-class-sharing .ic-share [role="switch"]');
+    await page.click('noema-inst-class-sharing .ic-confirm button:has-text("Stop sharing")');
+    ok(await page.waitForFunction(() => /Ended/.test(document.querySelector('noema-inst-class-sharing')?.textContent || '') && !document.querySelector('noema-inst-class-sharing [role="switch"]'), null, { timeout: 15000 }).then(() => true, () => false), 'the switch stops sharing after the question');
     await ctx.close();
   }
 
   console.log('— 3 · the words in five languages');
   const views = [
     { what: 'the class page', person: P.teacher, hash: `#/inst/class/${C}`, sel: 'noema-inst-class-space h1' },
-    { what: 'the class picture', person: P.teacher, hash: `#/inst/class/${C}/picture`, sel: 'noema-inst-class-picture #ic-knows' },
+    { what: 'the class picture', person: P.teacher, hash: `#/inst/class/${C}/picture`, sel: 'noema-inst-class-picture #ic-table' },
+    { what: 'invitations', person: P.teacher, hash: `#/inst/class/${C}/invite`, sel: 'noema-inst-class-invite .ic-ready .ic-code' },
+    { what: 'what I share', person: P.learners[2], hash: '#/inst/class/sharing', sel: 'noema-inst-class-sharing .ic-share' },
     { what: 'a share agreement', person: P.learners[1], hash: `#/inst/class/sharing/${demo.contracts[P.learners[1]]}`, sel: 'noema-inst-class-contract dl' },
   ];
   const english = {};
@@ -131,15 +160,16 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
         const root = document.querySelector('noema-inst-area .ia-outlet');
         if (!root) return [];
         const out = [];
-        for (const el of root.querySelectorAll('h2, dt, button span, summary, label, noema-tip')) {
-          const t = (el.tagName === 'NOEMA-TIP' ? el.getAttribute('topic') : el.firstChild?.textContent || el.textContent || '').trim();
+        for (const el of root.querySelectorAll('h2, dt, thead th, button span, summary, label, noema-tip, a.ic-more, .ic-share .ia-head .ia-muted')) {
+          const t = (el.tagName === 'NOEMA-TIP' ? el.getAttribute('topic') : [...el.childNodes].find(x => x.nodeType === 3 && x.textContent.trim())?.textContent || el.textContent || '').trim();
           if (t) out.push(t);
         }
+        for (const tabs of root.querySelectorAll('noema-tabs')) for (const t of tabs.shadowRoot?.querySelectorAll('[role="tab"] span') || []) if (t.textContent.trim()) out.push(t.textContent.trim().replace(/\s*\(\d+\)$/, ''));
         return out;
       });
       const keyLike = words.filter(w => /^inst\.|^[a-z]+(\.[a-zA-Z_]+){2,}$/.test(w));
       if (lang === 'en') english[v.what] = words;
-      const same = lang === 'en' ? [] : words.filter(w => (english[v.what] || []).includes(w) && /[a-z]{4}/i.test(w) && !/^(Roadmap|Option|Material|Code)/.test(w));
+      const same = lang === 'en' ? [] : words.filter(w => (english[v.what] || []).includes(w) && /[a-z]{4}/i.test(w) && !/^(Roadmap|Option|Material|Code|Filter|Details)/.test(w));
       ok(words.length > 3 && !keyLike.length && !same.length, `${lang}, ${v.what}: ${words.length} labels translated${keyLike.length || same.length ? ' — not: ' + [...keyLike, ...same].join(', ') : ''}`);
     }
     await ctx.close();

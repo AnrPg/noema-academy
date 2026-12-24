@@ -65,7 +65,7 @@ function unit() {
   const gT = t => Object.keys(gr.nodes).find(id => gr.nodes[id].title === t);
   ok(gr.title === 'Θερμοδυναμική' && gr.order.length === 6 && gr.nodes[gT('Βασικές έννοιες')].role === 'foundation' && gr.nodes[gT('Δεύτερος νόμος')].summary === 'εντροπία και αντιστρεπτότητα' && gr.nodes[gT('Εφαρμογές')].fileRefs[0].path === 'μηχανές.pdf' && gr.nodes[gT('Εφαρμογές')].role === 'application', 'Greek outline: heading = title, “(μετά από: …)”, “— summary”, “📎 file”');
   const ex = I.parse(JSON.stringify({ format: 'noema.curriculum/v1', id: 'cabc', title: 'Exported', language: 'el', nodes: { a: { id: 'a', title: 'Alpha', role: 'foundation', chapters: [{ ref: 'c1', title: 'One', goals: ['g'], coverage: ['x'] }], learningGoals: ['L1', 'L2'] }, b: { id: 'b', title: 'Beta', role: 'goal', chapters: [], learningGoals: [] } }, edges: [{ from: 'a', to: 'b' }] }));
-  ok(ex.title === 'Exported' && ex.language === 'el' && ex.nodes.alpha.chapters[0].title === 'One' && ex.nodes.alpha.role === 'foundation' && ex.nodes.beta.role === 'intro' && ex.edges.length === 1, 'a curriculum exported from noema-lite comes back with its chapters, roles and language');
+  ok(ex.title === 'Exported' && ex.language === 'el' && ex.nodes.alpha.chapters[0].title === 'One' && ex.nodes.alpha.role === 'foundation' && ex.nodes.beta.role === 'intro' && ex.edges.length === 1, 'a curriculum exported from noema-academy comes back with its chapters, roles and language');
   let cyc = ''; try { I.parse('graph TD\nA-->B\nB-->A'); } catch (e) { cyc = e.message; }
   ok(/loop/.test(cyc), 'a loop is reported in plain words: ' + cyc.slice(0, 80));
   const m = I.matchFiles(g, [{ name: 'dna-replication.pdf' }, { name: 'Transcription notes.md' }, { name: 'random.pdf' }]);
@@ -181,7 +181,7 @@ c.save()`, path.join(TF, 'dna-replication.pdf')]);
   fs.writeFileSync(path.join(TF, 'translation-extra.md'), '# Ribosomes\n\nThe ribosome reads codons.\n');
   A.pdf = fs.readFileSync(path.join(TF, 'dna-replication.pdf'));
   const api = vendors(); await new Promise(r => api.listen(0, r)); ABASE = `http://localhost:${api.address().port}`;
-  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-lite', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', anthropicBase: '${ABASE}', geminiBase: '${ABASE}/v1beta', askSubjectOnStart: true, onboarding: false, shell: false };`;
+  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-academy', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', anthropicBase: '${ABASE}', geminiBase: '${ABASE}/v1beta', askSubjectOnStart: true, onboarding: false, shell: false };`;
   const srv = await start({ port: PORT, staticDir: path.join(ROOT, 'dist', 'site'), configOverride: cfg });
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1300, height: 900 } }); const p = await ctx.newPage(); p.setDefaultTimeout(15000); const E = []; p.on('pageerror', e => E.push(e.message));

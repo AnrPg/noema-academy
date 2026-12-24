@@ -1,4 +1,4 @@
-/* noema-lite — tool-task@1 and the Tool port's shared data (docs/adr/057-tool-tasks.md, docs/TOOL_TASKS.md).
+/* noema-academy — tool-task@1 and the Tool port's shared data (docs/adr/057-tool-tasks.md, docs/TOOL_TASKS.md).
 
    A tool task is an activity in which the learner works in the REAL software (AWS, Blender, Excel…) and Noema watches: a
    Tool adapter takes a snapshot of the tool's state (plain JSON), and the item's checks — declarative assertions — are

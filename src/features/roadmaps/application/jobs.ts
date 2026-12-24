@@ -1,4 +1,4 @@
-/* noema-lite — curriculum work done outside the app by the learner's own Claude (docs/CURRICULUM.md §7): the tasks, their
+/* noema-academy — curriculum work done outside the app by the learner's own Claude (docs/CURRICULUM.md §7): the tasks, their
    checks and texts are the domain's (domain/jobs.ts, work.ts, inbox.ts); here an answer applied to a record, the Roadmap as it
    will be once the inbox is applied (the connector works on it), and the app's side: the inbox polled and applied, pasted
    answers, a step's bundle for a Claude chat, the package Claude made, and the learner's decision on a restructuring.

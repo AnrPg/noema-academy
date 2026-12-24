@@ -1,4 +1,4 @@
-/* noema-lite — the rules of interactive activities (docs/INTERACTIVE.md): the runtimes, the engines of sim-spec@1, their
+/* noema-academy — the rules of interactive activities (docs/INTERACTIVE.md): the runtimes, the engines of sim-spec@1, their
    limits and the patterns a bundle may not contain. One list for the app, the connector and the tools (the Node bridge). */
 
 export const FORMAT = 'noema.activities/v1';

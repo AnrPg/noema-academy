@@ -1,4 +1,4 @@
-/* noema-lite — the work a Roadmap has outside the app, for the learner's own Claude (docs/CURRICULUM.md §7):
+/* noema-academy — the work a Roadmap has outside the app, for the learner's own Claude (docs/CURRICULUM.md §7):
      map   the graph agents (1 · 1b · 2) — only for a Roadmap made with the Claude app
      plan  chapter plans of steps (batches of 5, at most 2 of them with files)
      step  a step to prepare as a subject — any Roadmap, once it is queued (pack.status 'app')
@@ -223,7 +223,7 @@ export function stepRefusal(c: Roadmap, nid: string, { force = false }: { force?
       ? `“${n.title}” has no chapter plan yet — the owner of this shared Roadmap plans it first.`
       : isApp(c)
         ? 'plan'
-        : `“${n.title}” has no chapter plan yet — open it in noema-lite and plan it first (✏️ Edit step).`;
+        : `“${n.title}” has no chapter plan yet — open it in noema-academy and plan it first (✏️ Edit step).`;
   return null;
 }
 

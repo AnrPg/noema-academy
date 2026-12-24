@@ -1,4 +1,4 @@
-/* noema-lite — the gate of a lesson update (docs/LESSON_UPDATES.md §4): nothing reaches the learner's lesson unless the
+/* noema-academy — the gate of a lesson update (docs/LESSON_UPDATES.md §4): nothing reaches the learner's lesson unless the
    whole pack, with the addition, passes every check it passed before — the pack's rules (Q0 gradual introduction, one
    focus per section, Q1–Q9, the mix of exercises, the variety of engines), every translation of the chapter and the 文A
    bridges. Pure: the checks come in (the app's NoemaCore.content, the connector's engine).

@@ -1,6 +1,6 @@
-# Weblate for noema-lite
+# Weblate for noema-academy
 
-The translation platform of noema-lite: **Weblate, self-hosted**, designed in from day one (docs/i18n.md §2, §9).
+The translation platform of noema-academy: **Weblate, self-hosted**, designed in from day one (docs/i18n.md §2, §9).
 The repository stays the single source of truth: `i18n/<component>/en.arb` is edited in the repo only; translations
 are edited only in Weblate, which sends them back as **pull requests from the branch `weblate-translations`** — never
 to `main`. Claude's drafts go in as *needs editing*; only **approved** strings are written to the repository.
@@ -34,7 +34,7 @@ Weblate is a Django application with Celery workers, PostgreSQL and Redis, plus 
 
 | Option | Cost (approx., Oct 2026 list prices — check) | Good | Watch out |
 |---|---|---|---|
-| **Hosted Weblate, Libre plan** | free | no operations | **not eligible**: only for public (libre) projects; noema-lite is private and commercial |
+| **Hosted Weblate, Libre plan** | free | no operations | **not eligible**: only for public (libre) projects; noema-academy is private and commercial |
 | **Hosted Weblate, paid** | by *hosted strings* = source strings × (languages + 1). UI catalogs ≈ 4 200 keys × 15 ≈ 63 k → 160 k plan ≈ €114 / month; with the language-course facades (≈ 97 000 texts × 15 ≈ 1.5 M) → 2.5 M plan ≈ €342 / month | no operations, backups and upgrades included, 14-day trial; GitHub app for PRs | data with one more vendor; leaving later = project backups (Operations → Backups) imported into the own instance |
 | **Small VM + this compose** (Hetzner Cloud 2 vCPU / 4 GB, or any VPS) | ≈ €5–10 / month | cheapest; identical to the later own server; full control; database either Supabase or the `localdb` profile | you run updates, backups, firewall; a new vendor (the VM provider) |
 | **Fly.io** (Machine + volume) | ≈ $20–40 / month for 4 GB RAM + volume + a small Redis machine | no server to patch; IPv6 egress reaches Supabase's direct connection | the compose file has to become a `fly.toml` per service; one volume per machine; Caddy not needed (Fly terminates TLS) |
@@ -73,7 +73,7 @@ language-course facades are in it.
 4. **SSH key for Git**: Weblate → Manage → SSH keys → *Generate Ed25519 SSH key*; *Add host key* for `github.com`.
    GitHub → the repository → Settings → Deploy keys → add Weblate's public key, **Allow write access** (it can push
    only to this repository).
-5. **API token for pull requests**: GitHub → Settings → Developer settings → Fine-grained token, only the noema-lite
+5. **API token for pull requests**: GitHub → Settings → Developer settings → Fine-grained token, only the noema-academy
    repository, *Pull requests: read and write*, *Contents: read and write* (what Weblate's documentation asks for;
    the pushes themselves go through the deploy key); put it in `WEBLATE_GITHUB_TOKEN`, restart.
    Protect `main` (Settings → Branches): require a pull request and the `i18n` check.
@@ -97,7 +97,7 @@ language-course facades are in it.
 * Components use the VCS **GitHub pull request** with the SSH repository URL and **push branch
   `weblate-translations`**: Weblate commits in its clone, squashes per language (add-on *Squash Git commits*), pushes
   the branch with its deploy key and opens or updates one pull request `weblate-translations → main` with the API
-  token. All UI components share one clone (`weblate://noema-lite/core`), so there is one pull request.
+  token. All UI components share one clone (`weblate://noema-academy/core`), so there is one pull request.
 * The owner reviews and merges. CI (`.github/workflows/i18n.yml`) runs `node tools/i18n/check.js` (ICU syntax,
   placeholders as in English, every CLDR plural category of the locale, apostrophes, sensitive keys) and
   `node tests/i18n.js` on the pull request. After merging: `node tools/i18n/prune_drafts.js --write` in a normal commit.
@@ -117,7 +117,7 @@ first commit. So `i18n/glossary/*.csv` and `i18n/glossary/drafts/*.csv` use the 
 and `weblate_setup.py` leaves the glossary out if any of them goes back to `description`. `terms.csv` (the
 English term list) is excluded by the component's language filter.
 
-## 5. Language-course facades (separate project `noema-lite-courses`)
+## 5. Language-course facades (separate project `noema-academy-courses`)
 
 The facades (`library/languages/<course>/facades/<locale>/*.json`, `{address: {t, src, by}}`) are not a Weblate
 format, and 97 000 texts per locale do not belong in the UI project. `tools/i18n/weblate_facades.py` converts them to

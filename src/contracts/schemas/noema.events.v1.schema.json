@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://noema-lite.netlify.app/schemas/noema.events.v1.schema.json",
-  "title": "noema-lite learning log (noema.events/v1)",
+  "$id": "https://noema-academy.com/schemas/noema.events.v1.schema.json",
+  "title": "noema-academy learning log (noema.events/v1)",
   "description": "The learner's learning log (event sourcing, src/features/study/domain/events): every answer, review, section read, XP, level and setting change is one event, only ever appended. Progress, streak, the card queue and the xAPI export are computed from the events; two devices merge by the union of their events (by id). The root is a log as exported (a backup); $defs/event is one event.",
   "type": "object",
   "required": ["format", "account", "events"],
@@ -1432,7 +1432,7 @@
       "properties": {}
     },
     "data_external_studied": {
-      "description": "Study done in another app (the results inbox, noema.results/v1) that noema-lite has no other event for (item: the chapter or section id).",
+      "description": "Study done in another app (the results inbox, noema.results/v1) that noema-academy has no other event for (item: the chapter or section id).",
       "type": "object",
       "required": ["app", "kind", "event"],
       "additionalProperties": false,

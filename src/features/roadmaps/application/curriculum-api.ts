@@ -1,4 +1,4 @@
-/* noema-lite — what the Roadmaps' services (jobs, sharing, import, From your sources) use of the Roadmap builder
+/* noema-academy — what the Roadmaps' services (jobs, sharing, import, From your sources) use of the Roadmap builder
    (NoemaCore.roadmaps.curriculum, window.NoemaCurriculum: the store of the learner's Roadmaps, the agents' answers applied to
    a record, the step editor and the generator). Its one source of truth is the builder's own type (curriculum.ts); this is
    the part of it the services call, so a test hands them a small fake. The composition root hands them a getter that reads

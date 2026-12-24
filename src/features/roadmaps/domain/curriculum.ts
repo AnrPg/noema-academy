@@ -1,4 +1,4 @@
-/* noema-lite — a Roadmap being built by the four agents (docs/CURRICULUM.md §1): the new record, and how each agent's answer
+/* noema-academy — a Roadmap being built by the four agents (docs/CURRICULUM.md §1): the new record, and how each agent's answer
    changes it — the DAG creator's graph, the prerequisite auditor's additions, the goal expander's sub-graph (the application,
    not the model, rebuilds the graph around the trusted base) and the chapter planner's plans. Pure: the ids and every time
    are arguments. Also the domains Explore files a shared Roadmap or subject under. */

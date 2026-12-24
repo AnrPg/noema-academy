@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://noema-lite.netlify.app/schemas/noema.common.v1.schema.json",
-  "title": "noema-lite shared definitions (noema.common/v1)",
-  "description": "The building blocks every other noema-lite schema refers to: ids, locales, plain texts and the levels model (tools/CONTENT_SPEC.md \"Levels\", docs/CURRICULUM.md §11). Not a file format of its own.",
+  "$id": "https://noema-academy.com/schemas/noema.common.v1.schema.json",
+  "title": "noema-academy shared definitions (noema.common/v1)",
+  "description": "The building blocks every other noema-academy schema refers to: ids, locales, plain texts and the levels model (tools/CONTENT_SPEC.md \"Levels\", docs/CURRICULUM.md §11). Not a file format of its own.",
   "$defs": {
     "text": {
       "description": "A text that is not empty or only blanks.",

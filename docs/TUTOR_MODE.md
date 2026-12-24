@@ -1,7 +1,7 @@
 # Tutor mode — a demanding tutor in the learner's own LLM chat
 
 **What it is for.** A learner who has never written a prompt opens the chat app they already use (Claude, and any LLM app
-that speaks MCP), adds the noema-lite connector, gives it their sources, and says "teach me this". The connector's
+that speaks MCP), adds the noema-academy connector, gives it their sources, and says "teach me this". The connector's
 `noema_tutor_*` tools and the skill **noema-tutor** turn that generic assistant into a tutor that:
 
 1. asks a **mandatory opening questionnaire** on how the learner wants to be taught (§2);
@@ -14,7 +14,7 @@ that speaks MCP), adds the noema-lite connector, gives it their sources, and say
    hidden model solutions and rubrics kept on the server for honest grading;
 5. remembers everything across a long chat and across days: mastery per concept, misconceptions, spaced review (§4).
 
-The learner never leaves their chat app; noema-lite provides the tools and the rules (and charges for them, §5).
+The learner never leaves their chat app; noema-academy provides the tools and the rules (and charges for them, §5).
 
 ## 1. The pieces
 
@@ -28,7 +28,7 @@ The learner never leaves their chat app; noema-lite provides the tools and the r
 | `noema_tutor_profile` | The answers → refused until every mandatory one is there; → the learner's rules + the tutor's rules. |
 | `noema_tutor_session` | `start` (topic, concept map, the domain's ontology, sources → the three pictures) · `maps` (the pictures again, coloured by mastery) · `resume` (rules + state, after a long chat or days later) · `list` · `exercises` (the open ones WITH their hidden solutions, for grading) · `plan_add` · `end`. |
 | `noema_tutor_turn` | **The gate**: every teaching reply's grades (from the learner's taps), Socratic steps and new exercises, before it is sent. |
-| prompt `tutor` | claude.ai: **+ → noema-lite → Tutor me**. |
+| prompt `tutor` | claude.ai: **+ → noema-academy → Tutor me**. |
 | `INSTRUCTIONS` (protocol.ts) | Tells every client, first, that a learner who wants to learn in the chat gets tutor mode. |
 
 ## 2. The opening questionnaire (mandatory)
@@ -169,7 +169,7 @@ rows (a courtesy limit); the lock is the entitlement row.
 4. Tests: the webhook (signature, each event), RLS (a learner cannot write their entitlement), the gate.
 
 Other routes looked at: a billing proxy in front of the MCP server (per-call credits) or Stripe's paid-MCP SDK for
-Cloudflare Workers — both fit servers without their own accounts; noema-lite already has accounts, OAuth and RLS, so the
+Cloudflare Workers — both fit servers without their own accounts; noema-academy already has accounts, OAuth and RLS, so the
 entitlement row is the simpler, cheaper path.
 
 ## 6. Tuning the tutor with real learners (the experiments)

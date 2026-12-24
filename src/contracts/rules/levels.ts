@@ -1,4 +1,4 @@
-/* noema-lite — the levels model's rules (tools/CONTENT_SPEC.md "Levels", docs/CURRICULUM.md §11).
+/* noema-academy — the levels model's rules (tools/CONTENT_SPEC.md "Levels", docs/CURRICULUM.md §11).
 
    A ladder (Roadmap.levels, or a pack's own subject.levels) is a list of levels {id, kind, order, names}; a step has a
    level (one id, or {from, to}); a pack names the level(s) it teaches; a chapter, section, exercise or card may name its

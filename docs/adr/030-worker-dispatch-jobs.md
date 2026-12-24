@@ -34,7 +34,7 @@ rebuilds, exports) must survive a pod that is moved or killed half way.
 - **One image** for both (Dockerfile, `noema api` by default, `noema worker`), built by GitHub Actions
   (`.github/workflows/image.yml`) into `ghcr.io/anrpg/noema-api`: `main-<UTC timestamp>` on every push to main (Flux
   deploys it to staging), `release-<UTC timestamp>` on a `v*` tag (production). The cluster pulls it with a read-only
-  token kept SOPS-encrypted in the gitops repo (proj-palee/gitops, `noema-lite/`). pg_cron
+  token kept SOPS-encrypted in the gitops repo (proj-palee/gitops, `noema-academy/`). pg_cron
   purges the inbox after 30 days.
 - **AsyncAPI 3.0** of the events is generated from the catalogue (`npm run gen` → dist/asyncapi.json).
 

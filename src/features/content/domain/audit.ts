@@ -1,4 +1,4 @@
-/* noema-lite — the deep audit of a pack: every rule at today's strictness, plus a learning report per chapter.
+/* noema-academy — the deep audit of a pack: every rule at today's strictness, plus a learning report per chapter.
    The rules (checkPack) say what is wrong; the audit also says how well each chapter teaches, on five measures, each with
    its numbers and what to add:
      depth          teaching words per section and per new concept, think-first reveals and questions, defined concepts

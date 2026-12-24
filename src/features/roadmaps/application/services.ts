@@ -1,4 +1,4 @@
-/* noema-lite — what every service of the Roadmaps (jobs, sharing, import, From your sources) is made with: the curriculum
+/* noema-academy — what every service of the Roadmaps (jobs, sharing, import, From your sources) is made with: the curriculum
    module (read at call time), the world (src/ports/roadmap-world.ts), the learner's words and the clock. The app's root
    hands its I18n port and Clock; the connector and the node tools hand no words (the services fall back to English or the
    key: nothing there is for a learner). */

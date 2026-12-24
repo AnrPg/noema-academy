@@ -1,5 +1,5 @@
 /**
- * 🔗 Connecting Claude to noema-lite: the screens of the connector's OAuth 2.1 consent page
+ * 🔗 Connecting Claude to noema-academy: the screens of the connector's OAuth 2.1 consent page
  * (<site>/oauth/consent?authorization_id=…, docs/CLAUDE_CONNECTOR.md) — sign in to the cloud first, then the question
  * "Claude wants to …" with Allow / Deny — and the cloud's sign-in form they use. Light DOM (engine/src/30_shell.css).
  *

@@ -1,4 +1,4 @@
-/* noema-lite — the lesson-update use cases over memory ports (docs/LESSON_UPDATES.md §1): send records a request and its
+/* noema-academy — the lesson-update use cases over memory ports (docs/LESSON_UPDATES.md §1): send records a request and its
    chat, a pasted answer is checked, the preview shows the chapter before and after, approve saves the new version after
    the gate on the lesson as it is now (and keeps a copy of it before), undo puts it back unless the lesson changed again,
    decline closes it. */

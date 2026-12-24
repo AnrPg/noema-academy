@@ -96,7 +96,7 @@ video) is sent as a short note instead. Without an AI key only text files can be
 | Browser (primary) | IndexedDB `noema-lite` → store `convos`, key `<account>|<id>` | immediately |
 | Backup folder (optional, Chrome/Edge) | `<chosen folder>/conversations/<subject>/<YYYY-MM>/<id>.json` + `<id>.md`, plus `conversations/index.json` | ~20 s after a change |
 | Cloud (cloud accounts) | Supabase table `noema_conversations` (one row per record, `record` = full JSON, row-level security) | ~3 s after a change |
-| Backup files & cloud snapshots | `conversations: [ …records… ]` in `noema-lite-backup` v2 | on backup |
+| Backup files & cloud snapshots | `conversations: [ …records… ]` in `noema-academy-backup` v2 | on backup |
 | SQLite database | tables `conversations` + `messages` (`tools/db_sync.py`) | on sync |
 
 Recovery: any one of these places is enough to restore every conversation with its title, context,

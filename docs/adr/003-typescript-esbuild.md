@@ -3,7 +3,7 @@
 * **Status:** accepted (phase 1, 2026-11-07). The toolchain files (package.json, tsconfig.json, tools/esbuild.mjs) belong
   to the toolkit area. This record states what the core requires of them.
   **Updated 2026-12-23 (owner decision):** the `file://` (double-click) mode and the one-file bundle
-  (`dist/noema-lite.html`, `tools/build.py bundle`) are dropped. The app is served over http(s) only.
+  (`dist/noema-academy.html`, `tools/build.py bundle`) are dropped. The app is served over http(s) only.
 
 ## Context
 

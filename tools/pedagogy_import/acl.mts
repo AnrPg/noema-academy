@@ -1,11 +1,11 @@
 /**
  * The anti-corruption layer of the pedagogy catalogue (plan PD1-CAT, docs/adr/055, ADR 021): Little Kenling's ontology
- * (its axes, scopes, terms, templates and learning units, as read by read_source.mts) → a noema-lite catalogue release.
+ * (its axes, scopes, terms, templates and learning units, as read by read_source.mts) → a noema-academy catalogue release.
  * Pure and deterministic: the same snapshot, additions, id table and corrections always give the same release.
  *
- * Nothing of the source's shape passes: its ids become noema-lite's own (a slug of the English name, kept for good in
+ * Nothing of the source's shape passes: its ids become noema-academy's own (a slug of the English name, kept for good in
  * idmap.json), its relations between terms (a knowledge graph), merged ids, levels and notes are left out, its scopes
- * become fields, its rule maps become rule lists, and noema-lite's own part (noema.json: the objective-taxonomy sub-axis,
+ * become fields, its rule maps become rule lists, and noema-academy's own part (noema.json: the objective-taxonomy sub-axis,
  * the added terms, the item dimensions every term needs, the bindings) is added on top.
  */
 import {
@@ -67,7 +67,7 @@ export interface SourceSnapshot {
   readonly axisUnits: Readonly<Record<string, { summary?: SrcText } | undefined>>;
 }
 
-/* ---------- noema-lite's own part ---------- */
+/* ---------- noema-academy's own part ---------- */
 
 export interface NoemaAdditions {
   readonly subAxes: Readonly<Record<string, readonly SubAxis[]>>;
@@ -75,7 +75,7 @@ export interface NoemaAdditions {
   readonly terms: readonly Omit<Term, 'itemDimensions'>[];
   readonly itemDimensions: Readonly<Record<string, readonly DimensionUse[] | string>>;
   readonly moveToSubAxis: Readonly<Record<string, string>>;
-  /** the source's id → noema-lite's id, where the English name gives a poor one */
+  /** the source's id → noema-academy's id, where the English name gives a poor one */
   readonly names: Readonly<Record<string, string>>;
   /** a policy term → the noema term id it binds */
   readonly bindings: Readonly<Record<string, string>>;
@@ -99,7 +99,7 @@ export interface ApprovedCorrection {
   readonly proposal?: string;
 }
 
-/** The id tables: the source's term and template ids → noema-lite's (kept between imports: idmap.json). */
+/** The id tables: the source's term and template ids → noema-academy's (kept between imports: idmap.json). */
 export interface IdMap {
   readonly terms: Readonly<Record<string, string>>;
   readonly templates: Readonly<Record<string, string>>;
@@ -205,7 +205,7 @@ function assignIds<T extends { id: string }>(
   return out;
 }
 
-/** Little Kenling's snapshot → a noema-lite release. */
+/** Little Kenling's snapshot → a noema-academy release. */
 export function aclRelease(src: SourceSnapshot, o: AclOptions): AclResult {
   const notes: string[] = [];
   const add = o.additions;
@@ -221,7 +221,7 @@ export function aclRelease(src: SourceSnapshot, o: AclOptions): AclResult {
     notes.push(`scope ${scope}: not a field, mapped to general`);
     return 'general';
   };
-  // axes: exactly the 20, in noema-lite's order
+  // axes: exactly the 20, in noema-academy's order
   const srcAxes = new Map(src.axes.map(a => [a.id, a]));
   const axes: Axis[] = AXIS_IDS.map((id, i) => {
     const a = srcAxes.get(id);

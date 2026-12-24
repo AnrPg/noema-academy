@@ -19,7 +19,7 @@ place for observability. The database already runs in the owner's self-hosted Su
   the image `ghcr.io/anrpg/noema-web` (docker/web.Dockerfile runs what Netlify ran: `tools/build.py site` and the pinned
   Pyodide). `src/composition/web-node.ts` serves dist/site with its `_headers` rules and each dist/functions/*.mjs at the
   paths of its `export const config`; `NOEMA_SITE_URL` sets the address in /config.js and in the connector, so one image
-  serves staging (`noema-staging.anr.4kq.net`) and production (`noema.anr.4kq.net`). netlify.toml stays until the switch.
+  serves staging (`staging.noema-academy.com`) and production (`noema-academy.com`). netlify.toml stays until the switch.
 
 ## Consequences
 

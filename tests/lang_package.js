@@ -129,7 +129,7 @@ const { connectorHandler, removeConnector } = require('./connector_fn');
   const libMeta = { id: 'lang-mini', title: base.course.title, emoji: '🌍', languages: base.course.languages, explainLang: 'en', path: 'testfiles/lang-mini/course.pack.js', words: {} };
   const regTxt = fs.readFileSync(path.join(ROOT, 'dist/site/library/registry.js'), 'utf8'); const w0 = {}; new Function('window', regTxt)(w0);
   const REG = { ...w0.NOEMA_REGISTRY, languages: [libMeta] };
-  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-lite', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', onboarding: false, autoBackupMinutes: 0 };`;
+  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-academy', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', onboarding: false, autoBackupMinutes: 0 };`;
   const srv = await start({ port: PORT, staticDir: path.join(ROOT, 'dist', 'site'), configOverride: cfg });
   const CFG = { siteUrl: BASE, supabaseUrl: BASE, supabaseKey: 'sb_publishable_test', library: [], languages: [{ id: 'lang-mini', title: libMeta.title, languages: libMeta.languages, path: libMeta.path }] };
   const handler = await connectorHandler(ROOT, { config: CFG, docs: { workflow: 'SKILL', content: 'C', visual: 'V', languages: 'RULES' } });
@@ -169,7 +169,7 @@ const { connectorHandler, removeConnector } = require('./connector_fn');
     await put(pkg);
     r = await tool('noema_lang_package_finish', { course_id: 'lang-mini', language: 'de' });
     const rec = kv()['a:langpack:lang-mini:de'] && JSON.parse(kv()['a:langpack:lang-mini:de'].value);
-    ok(!r.error && /✅ German \(de\) is in the learner's noema-lite account/.test(r.text) && /12 words/.test(r.text) && rec?.code === 'de' && rec.path === 'langs/lang-mini.lang-de.json' && rec.size > 1000 && rec.checks?.validator?.errors === 0 && rec.counts.sentences === 7 && !!rec.at, 'finish accepts it and records a:langpack:lang-mini:de {code, name, path, size, checks, counts, at}');
+    ok(!r.error && /✅ German \(de\) is in the learner's noema-academy account/.test(r.text) && /12 words/.test(r.text) && rec?.code === 'de' && rec.path === 'langs/lang-mini.lang-de.json' && rec.size > 1000 && rec.checks?.validator?.errors === 0 && rec.counts.sentences === 7 && !!rec.at, 'finish accepts it and records a:langpack:lang-mini:de {code, name, path, size, checks, counts, at}');
     // an account course (the learner's own, made through Claude)
     const made = N.langNewCourse({ title: 'My three', languages: ['ar', 'he', 'zh'], library: [base] });
     N.applyLangAnswer(made.record, made.data, N.langNext(made.record), { fields: base.fields, nodes: base.nodes, functions: base.functions, frames: base.frames, typology: base.typology });

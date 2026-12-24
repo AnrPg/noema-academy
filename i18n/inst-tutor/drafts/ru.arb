@@ -3,7 +3,7 @@
   "inst.tutor.nav": "Репетиторство",
   "inst.tutor.navSub": "Твои ученики, их уроки, оплата и отчёты",
   "inst.tutor.clients.title": "Твои ученики",
-  "inst.tutor.clients.empty": "Пока нет учеников. Добавь первого ниже.",
+  "inst.tutor.clients.empty": "Учеников пока нет. Добавь первого кнопкой «Добавить ученика».",
   "inst.tutor.clients.add": "Добавить ученика",
   "inst.tutor.clients.addGo": "Добавить",
   "inst.tutor.clients.added": "Ученик добавлен",
@@ -191,5 +191,17 @@
   "inst.tutor.ledger.new": "Новая запись",
   "inst.tutor.ledger.kind": "Вид",
   "inst.tutor.ledger.echo": "= {amount}",
-  "inst.tutor.lessons.with": "Уроки: {tutor}"
+  "inst.tutor.lessons.with": "Уроки: {tutor}",
+  "inst.tutor.more": "Другие действия",
+  "inst.tutor.clients.next": "Следующее: {date}",
+  "inst.tutor.clients.noNext": "Нет записанных занятий",
+  "inst.tutor.clients.left": "Осталось {n} из {of} занятий",
+  "inst.tutor.clients.owes": "Должен {amount}",
+  "inst.tutor.client.next": "Следующее занятие",
+  "inst.tutor.client.noNext": "Не записано",
+  "inst.tutor.client.money": "Деньги",
+  "inst.tutor.client.reports": "Отчёты",
+  "inst.tutor.calendar.days": "Дни недели",
+  "inst.tutor.calendar.freeAt": "{time} свободно",
+  "inst.tutor.calendar.close": "Закрыть"
 }

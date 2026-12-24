@@ -5,6 +5,9 @@
  * hash chain holds, with the last anchor verified or not. An entry says its action in words (inst.admin.audit.op.<op>, the
  * codes in an ⓘ) and what it was about by name — a person, the institution, a class — never an id: one with no name to
  * show reads "a record", with a button that copies its reference (R2-S3-07). The check runs once at a time (R2-S3-13).
+ * The owner's design (phase 2 screens, B): a timeline by day, each entry a line in words (time · who · what → about what),
+ * the codes in an ⓘ; the outcome as chips (All · Refused · Failed · Waiting), person and operation in a fold; the check's
+ * result as a pill beside the heading.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
@@ -13,6 +16,8 @@ import type { AuditSearchInput, AuditSearchOutput, AuditVerifyChainOutput } from
 import { AdminScreen, field, formValues, when } from './inst-admin-kit.ts';
 
 const OUTCOMES = ['ok', 'failed', 'denied', 'queued'] as const;
+/** the outcome chips: every entry, then those that did not simply run */
+const CHIPS = ['', 'denied', 'failed', 'queued'] as const;
 /** the operations the log names in words (inst.admin.audit.op.<op>), offered by the filter */
 export const AUDIT_OPS: readonly string[] = [
   'assign.assign_peer_reviews',
@@ -95,6 +100,19 @@ export function auditQuery(tenantId: string, v: Readonly<Record<string, string>>
     ...(outcome ? { outcome } : {}),
     ...(afterSeq !== undefined ? { afterSeq } : {}),
   };
+}
+
+/** the entries by local day (in the order read), each day with its date */
+export function auditDays<E extends { readonly at: string }>(entries: readonly E[]): { readonly day: string; readonly entries: E[] }[] {
+  const out: { day: string; entries: E[] }[] = [];
+  for (const e of entries) {
+    const d = new Date(e.at);
+    const day = `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const last = out.at(-1);
+    if (last?.day === day) last.entries.push(e);
+    else out.push({ day, entries: [e] });
+  }
+  return out;
 }
 
 export class AdminAudit extends AdminScreen {
@@ -197,7 +215,24 @@ export class AdminAudit extends AdminScreen {
     const own = 'inst.admin.audit.op.' + e.action;
     const words = this.i18n.has(own) ? this.t(own) : this.t('inst.admin.audit.op.other');
     const codes = [e.action, ...e.reasons].join(' · ');
-    return html`<b>${words}</b><noema-tip topic=${this.t('inst.admin.audit.code')}>${codes}</noema-tip>`;
+    return html`<span>${words}</span><noema-tip topic=${this.t('inst.admin.audit.code')}>${codes} · #${e.seq}</noema-tip>`;
+  }
+
+  /** a day's heading: Today, Yesterday, else its date */
+  #day(day: string): string {
+    const d = new Date(),
+      key = (x: Date): string =>
+        `${String(x.getFullYear())}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    if (day === key(d)) return this.t('inst.admin.audit.today');
+    d.setDate(d.getDate() - 1);
+    if (day === key(d)) return this.t('inst.admin.audit.yesterday');
+    return this.i18n.format.date(day + 'T12:00:00', { dateStyle: 'medium' });
+  }
+
+  /** who did it: a person by name, an AI agent, the service */
+  #who(e: AuditSearchOutput['entries'][number]): string {
+    if (e.actorKind === 'person' && this.ctx) return personName(this.ctx, this.t.bind(this), e.actorId);
+    return this.t('inst.admin.audit.who.' + e.actorKind);
   }
 
   #list(): TemplateResult | typeof nothing {
@@ -207,22 +242,28 @@ export class AdminAudit extends AdminScreen {
     const rows = this.#rows;
     return html`${
       rows.length
-        ? html`<ul class="ia-list">
-            ${rows.map(
-              e =>
-                html`<li class="ia-item">
-                  <span class="ia-row"
-                    >${this.#action(e)}<span class="ia-pill">${this.t('inst.admin.audit.outcome.' + e.outcome)}</span
-                    ><span class="ia-muted">#${e.seq} · ${when(this.i18n, e.at)}</span></span
-                  >
-                  <span class="ia-muted"
-                    >${this.t('inst.admin.audit.by.' + e.actorKind)}${
-                      e.actorKind === 'person' && this.ctx ? html` <b>${personName(this.ctx, this.t.bind(this), e.actorId)}</b>` : nothing
-                    }${e.target ? this.#target(e.target) : nothing}</span
-                  >
-                </li>`,
-            )}
-          </ul>`
+        ? auditDays(rows).map(
+            d =>
+              html`<h2 class="ad-day">${this.#day(d.day)}</h2>
+                <ul class="ia-list">
+                  ${d.entries.map(
+                    e =>
+                      html`<li class="ia-item" data-seq=${e.seq}>
+                        <span
+                          ><span class="ad-when">${this.i18n.format.date(e.at, { timeStyle: 'short' })}</span> · <b>${this.#who(e)}</b> ·
+                          ${this.#action(e)}${e.target ? this.#target(e.target) : nothing}
+                          ${
+                            e.outcome === 'ok'
+                              ? nothing
+                              : html`<span class="ia-pill ${e.outcome === 'queued' ? '' : 'ia-bad'}"
+                                  >${this.t('inst.admin.audit.outcome.' + e.outcome)}</span
+                                >`
+                          }</span
+                        >
+                      </li>`,
+                  )}
+                </ul>`,
+          )
         : p.kind === 'ready'
           ? instEmpty(this.t('inst.admin.audit.none'))
           : nothing
@@ -239,82 +280,94 @@ export class AdminAudit extends AdminScreen {
     }`;
   }
 
+  /** the check's result: a pill beside the heading, the details in its ⓘ (and said once to a screen reader) */
+  #chain(): TemplateResult {
+    const ch = this.chain;
+    if (!ch)
+      return html`<button
+        class="ia-btn"
+        type="button"
+        ?disabled=${this.busy === 'verify'}
+        aria-busy=${this.busy === 'verify' ? 'true' : 'false'}
+        @click=${() => void this.#verify()}
+      >
+        ${
+          this.busy === 'verify'
+            ? html`<span class="ia-spin" aria-hidden="true"></span><span>${this.t('inst.admin.audit.checking')}</span>`
+            : html`${icon('lock')}<span>${this.t('inst.admin.audit.verify')}</span>`
+        }
+      </button>`;
+    const said = ch.ok
+      ? this.t('inst.admin.audit.intact', { n: ch.checked })
+      : this.t('inst.admin.audit.broken', {
+          seq: ch.broken?.seq ?? 0,
+          problem: this.t('inst.admin.audit.problem.' + (ch.broken?.problem ?? 'hash')),
+        });
+    const anchor = ch.anchor
+      ? this.t(ch.anchor.ok ? 'inst.admin.audit.anchorOk' : 'inst.admin.audit.anchorBad', {
+          seq: ch.anchor.seq,
+          when: when(this.i18n, ch.anchor.at),
+        })
+      : this.t('inst.admin.audit.noAnchor');
+    return html`<span class="ia-row ad-chain" role="status">
+      <span class="ia-pill ${ch.ok ? 'ia-ok' : 'ia-bad'}"
+        >${icon(ch.ok ? 'check' : 'alert')} ${this.t(ch.ok ? 'inst.admin.audit.intactPill' : 'inst.admin.audit.brokenPill')}</span
+      ><noema-tip topic=${this.t('inst.admin.audit.verify')}>${said} ${anchor} ${this.t('inst.admin.audit.anchorTip')}</noema-tip>
+      <span class="ia-vh">${said}</span>
+    </span>`;
+  }
+
   override render(): TemplateResult {
     const c = this.ctx;
     if (!c) return html``;
     const ch = this.chain;
+    const outcome = this.#filter['outcome'] ?? '';
     return html`<section class="ia-page ia-admin">
       <div class="ia-head">
         <h1>${this.t('inst.admin.audit.title')}</h1>
-        <button
-          class="ia-btn"
-          type="button"
-          ?disabled=${this.busy === 'verify'}
-          aria-busy=${this.busy === 'verify' ? 'true' : 'false'}
-          @click=${() => void this.#verify()}
-        >
-          ${
-            this.busy === 'verify'
-              ? html`<span class="ia-spin" aria-hidden="true"></span><span>${this.t('inst.admin.audit.checking')}</span>`
-              : html`${icon('lock')}<span>${this.t('inst.admin.audit.verify')}</span>`
-          }
-        </button>
+        ${this.#chain()}
       </div>
-      ${
-        ch
-          ? html`<p role="status" class=${ch.ok ? 'ia-done' : 'ia-err'}>
-                ${
-                  ch.ok
-                    ? this.t('inst.admin.audit.intact', { n: ch.checked })
-                    : this.t('inst.admin.audit.broken', {
-                        seq: ch.broken?.seq ?? 0,
-                        problem: this.t('inst.admin.audit.problem.' + (ch.broken?.problem ?? 'hash')),
-                      })
-                }
-              </p>
-              ${
-                ch.anchor
-                  ? html`<p class="ia-muted">
-                      ${this.t(ch.anchor.ok ? 'inst.admin.audit.anchorOk' : 'inst.admin.audit.anchorBad', {
-                        seq: ch.anchor.seq,
-                        when: when(this.i18n, ch.anchor.at),
-                      })}
-                      <noema-tip topic=${this.t('inst.admin.audit.anchor')}>${this.t('inst.admin.audit.anchorTip')}</noema-tip>
-                    </p>`
-                  : html`<p class="ia-muted">${this.t('inst.admin.audit.noAnchor')}</p>`
-              }`
-          : nothing
-      }
+      ${ch && !ch.ok ? html`<p class="ia-err">${this.t('inst.admin.audit.broken', { seq: ch.broken?.seq ?? 0, problem: this.t('inst.admin.audit.problem.' + (ch.broken?.problem ?? 'hash')) })}</p>` : nothing}
       ${this.failed()}
-      <form class="ia-card" @submit=${(e: Event) => void this.#search(formValues(e))}>
-        <div class="ia-grid">
-          ${field(
-            'aa-actor',
-            this.t('inst.admin.audit.actor'),
-            peopleSelect('aa-actor', 'actor', this.members, k => this.t(k), { required: false }),
-          )}
-          ${field(
-            'aa-action',
-            this.t('inst.admin.audit.action'),
-            html`<select id="aa-action" name="action">
-              <option value="">${this.t('inst.admin.audit.any')}</option>
-              ${AUDIT_OPS.map(o => html`<option value=${o}>${this.t('inst.admin.audit.op.' + o)}</option>`)}
-            </select>`,
-            this.t('inst.admin.audit.actionTip'),
-          )}
-          ${field(
-            'aa-outcome',
-            this.t('inst.admin.audit.outcome'),
-            html`<select id="aa-outcome" name="outcome">
-              <option value="">${this.t('inst.admin.audit.any')}</option>
-              ${OUTCOMES.map(o => html`<option value=${o}>${this.t('inst.admin.audit.outcome.' + o)}</option>`)}
-            </select>`,
-          )}
-        </div>
-        <div class="ia-actions">
-          <button class="ia-btn ia-main" type="submit">${icon('filter')}<span>${this.t('inst.admin.audit.search')}</span></button>
-        </div>
-      </form>
+      <div class="ad-chips" role="group" aria-label=${this.t('inst.admin.audit.outcome')}>
+        ${CHIPS.map(
+          o =>
+            html`<button
+              class="ia-btn"
+              type="button"
+              aria-pressed=${String(outcome === o)}
+              @click=${() => void this.#search({ ...this.#filter, outcome: o })}
+            >
+              ${o ? this.t('inst.admin.audit.outcome.' + o) : this.t('inst.admin.audit.all')}
+            </button>`,
+        )}
+      </div>
+      <details class="ad-fold" ?open=${!!(this.#filter['actor'] || this.#filter['action'])}>
+        <summary>
+          <span class="ia-row">${icon('filter')}<span>${this.t('inst.admin.audit.moreFilters')}</span></span>
+        </summary>
+        <form class="ia-card" @submit=${(e: Event) => void this.#search({ ...formValues(e), outcome })}>
+          <div class="ia-grid">
+            ${field(
+              'aa-actor',
+              this.t('inst.admin.audit.actor'),
+              peopleSelect('aa-actor', 'actor', this.members, k => this.t(k), { required: false, value: this.#filter['actor'] ?? '' }),
+            )}
+            ${field(
+              'aa-action',
+              this.t('inst.admin.audit.action'),
+              html`<select id="aa-action" name="action">
+                <option value="">${this.t('inst.admin.audit.any')}</option>
+                ${AUDIT_OPS.map(o => html`<option value=${o} ?selected=${o === this.#filter['action']}>${this.t('inst.admin.audit.op.' + o)}</option>`)}
+              </select>`,
+              this.t('inst.admin.audit.actionTip'),
+            )}
+          </div>
+          <div class="ia-actions">
+            <button class="ia-btn ia-main" type="submit">${icon('filter')}<span>${this.t('inst.admin.audit.search')}</span></button>
+          </div>
+        </form>
+      </details>
       ${this.#list()}
     </section>`;
   }

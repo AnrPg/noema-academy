@@ -1236,7 +1236,7 @@
     "placeholders": {
       "url": {
         "type": "String",
-        "example": "https://noema-lite.netlify.app/mcp"
+        "example": "https://noema-academy.com/mcp"
       }
     }
   },
@@ -1340,7 +1340,7 @@
     "placeholders": {
       "url": {
         "type": "String",
-        "example": "https://noema-lite.netlify.app/mcp"
+        "example": "https://noema-academy.com/mcp"
       }
     }
   },

@@ -1,4 +1,4 @@
-/* noema-lite — the error tags of a chapter (ADR 026; CONTENT_SPEC Q4d; design doc E §5–§6).
+/* noema-academy — the error tags of a chapter (ADR 026; CONTENT_SPEC Q4d; design doc E §5–§6).
    · whyTags: beside `why`, one entry per option — null for the right option(s), {failure?, misconception?} for each wrong
      one: the failure subtype of the error ontology (src/contracts/errors) the option stands for, and/or the id of a
      misconception of the chapter's library;

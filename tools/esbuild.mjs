@@ -1,4 +1,4 @@
-/* noema-lite — the TypeScript build (npm run build): every bundle of src/ with esbuild, into build/ (git-ignored).
+/* noema-academy — the TypeScript build (npm run build): every bundle of src/ with esbuild, into build/ (git-ignored).
 
    THE ENTRY LIST lives here and only here (ENTRIES below, plus every src/**\/*.worker.ts found on disk). An entry whose source
    file does not exist yet is skipped with a notice, never an error: helpers add their composition roots over time.

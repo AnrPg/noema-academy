@@ -1,4 +1,4 @@
-/* ===================== noema-lite engine — core (subject-agnostic) ===================== */
+/* ===================== noema-academy engine — core (subject-agnostic) ===================== */
 'use strict';
 const COURSE = window.COURSE;               // array of chapters of the loaded subject pack (set by the loader)
 const SUBJ = Noema.subject;                    // subject.json of the loaded pack
