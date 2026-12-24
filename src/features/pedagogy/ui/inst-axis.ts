@@ -3,7 +3,7 @@
  * line"): the axis's number and name, the question it answers (its summary in an ⓘ), a row of chips that filters the
  * terms — All, each sub-axis, "Needs item data" (a term that asks something of every item) — and each term a card with
  * its name, its evidence and the first sentence of its summary, opening the term. `?sub=<sub-axis>` or `?sub=needs` opens
- * one filter. Data: pedagogy.get_axis.
+ * one filter, and a chip pressed writes it there. Data: pedagogy.get_axis.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PedagogyGetAxisInput, PedagogyGetAxisOutput } from '../../../contracts/generated/ops-sdk.ts';
@@ -23,9 +23,20 @@ export class CatalogAxis extends CatalogScreen {
     return want === NEEDS || d.axis.subAxes.some(s => s.id === want) ? want : '';
   }
 
+  /** another address (Back, Forward, a link): the chip starts from its ?sub= again */
+  override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    super.willUpdate(changed);
+    if (changed.has('ctx')) this.#filter = null;
+  }
+
   override render(): TemplateResult {
     if (!this.ctx) return html``;
-    return html`<section class="ia-page ia-cat pc-axis-page">${this.#data.render(this.i18n, d => this.#body(d))}</section>`;
+    return html`<section class="ia-page ia-cat pc-axis-page">${this.loaded(this.#data, d => this.#page(d))}</section>`;
+  }
+
+  #page(d: PedagogyGetAxisOutput): TemplateResult {
+    const { body, note } = this.withNote(() => this.#body(d));
+    return html`${body}${note}`;
   }
 
   #body(d: PedagogyGetAxisOutput): TemplateResult {
@@ -43,7 +54,7 @@ export class CatalogAxis extends CatalogScreen {
       .sort((a, b) => this.plain(a.name).localeCompare(this.plain(b.name), this.i18n.locale()));
     const summary = this.plain(d.axis.summary);
     return html`<h1>${this.axisLine(d.axis)}</h1>
-      <p class="pc-question">${this.tx(d.axis.question)} ${summary ? instTip(k => this.t(k), this.tx(d.axis.summary)) : nothing}</p>
+      <p class="pc-question">${this.tx(d.axis.question)} ${summary ? instTip(k => this.t(k), this.rich(d.axis.summary)) : nothing}</p>
       ${
         chips.length > 1
           ? html`<div class="pc-chips" role="group" aria-label=${this.t('inst.pedagogy.cat.axis.filter')}>
@@ -56,6 +67,7 @@ export class CatalogAxis extends CatalogScreen {
                     aria-pressed=${chosen === x.id ? 'true' : 'false'}
                     @click=${() => {
                       this.#filter = x.id;
+                      this.keepInAddress('catalog.axis', { sub: x.id });
                       this.requestUpdate();
                     }}
                   >
