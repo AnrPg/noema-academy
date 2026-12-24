@@ -44,7 +44,7 @@ const KEY = '__noemaEditorPiece';
 const piece = (): EditorPiece | undefined => (globalThis as Record<string, unknown>)[KEY] as EditorPiece | undefined;
 
 let loading: Promise<EditorPiece | null> | null = null;
-/** build/editor.js once: the one-file bundle's inline copy, else the file beside build/runtimes.js; null where it cannot load */
+/** build/editor.js once: the file beside build/runtimes.js; null where it cannot load */
 export function loadEditor(): Promise<EditorPiece | null> {
   return (loading ??= new Promise<EditorPiece | null>(resolve => {
     const ready = piece();
@@ -53,18 +53,11 @@ export function loadEditor(): Promise<EditorPiece | null> {
       return;
     }
     const s = document.createElement('script');
-    const inline = document.getElementById('noema-lazy:editor')?.textContent;
     const done = (): void => {
       const p = piece() ?? null;
       if (!p) loading = null; // tried again next time
       resolve(p);
     };
-    if (inline) {
-      s.textContent = inline;
-      document.head.append(s);
-      done();
-      return;
-    }
     const rt = [...document.scripts].map(x => x.src).find(u => /\bbuild\/(?:runtimes|app|ui)\.js(\?.*)?$/.test(u));
     s.src = rt ? rt.replace(/(?:runtimes|app|ui)\.js(\?.*)?$/, 'editor.js$1') : 'build/editor.js';
     s.onload = done;
