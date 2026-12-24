@@ -204,7 +204,11 @@ const fsText = p => text(p, '.tt-fs');
 const clickText = async (p, sel, words) => {
   const loc = p.locator(sel, { hasText: words }).first();
   await loc.click();
+  // a check runs on: wait for it to end (its button is aria-disabled while it runs), so the next read is of its own result, not
+  // the one before it still on screen, and a redraw at its end cannot close a menu opened next (a busy CI runner showed both)
+  if (/^Check|Done, check/.test(words)) await idle(p);
 };
+const idle = p => p.waitForFunction(() => !document.querySelector('.tt-fs [aria-disabled="true"], .tt-box [aria-disabled="true"]'), null, { timeout: 20000 });
 /** a screenshot with the pointer out of the way (a hovered button shows its tooltip) */
 const shot = async (p, name, full) => { await p.mouse.move(2, 2); await sleep(60); await p.screenshot({ path: SHOTS + name, ...(full ? { fullPage: true } : {}) }); };
 const resultsOf = p => p.evaluate(() => LOG.filter(l => l.type === 'result').map(l => ({ ok: l.ok, ...l.payload })));
@@ -404,7 +408,8 @@ async function desktop(browser, base) {
   await clickText(p, '.tt-main button', 'Check again');
   await p.waitForSelector('.tt-err', { timeout: 15000 });
   ok(/Your key was refused: it is wrong, revoked or has expired/.test(await text(p, '.tt-err')) && (await p.locator('.tt-err button', { hasText: 'Replace key' }).count()) === 1, 'a refused key: said so, with Replace key');
-  ok(await p.evaluate(() => /refused/.test(document.querySelector('.tt-announce').textContent)), 'and said in the aria-live region');
+  // the live region is cleared, then set on the next frame (the same words twice are announced twice): wait for it
+  ok(await p.waitForFunction(() => /refused/.test(document.querySelector('.tt-announce')?.textContent || ''), null, { timeout: 5000 }).then(() => true, () => false), 'and said in the aria-live region');
   await shot(p, '/tt_desktop_refused.png');
   API.mode = 'denied';
   await clickText(p, '.tt-main button', 'Check again');
