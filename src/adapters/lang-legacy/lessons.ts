@@ -6,7 +6,7 @@
  */
 import type { CoursePort, LessonHead, LessonPage } from '../../ports/lang-screens/course.ts';
 import type { ViewAct } from '../../ports/lang-screens/views.ts';
-import { tutorActs } from './grammar.ts';
+import { conceptTile, tutorActs, tutorRow, type PortsNow } from './parts.ts';
 import { lessonBasics, stepLabel, type RunsOf } from './runs.ts';
 import type { LegacyLangRuntime } from './runtime.ts';
 
@@ -15,10 +15,6 @@ declare module './runtime.ts' {
     hasTranslit(): boolean;
     setTranslit(on: boolean): void;
     aspectRank(fn: string): number;
-    /** a word's tile (20_cards.js, until its port) */
-    conceptTile(code: string, o: { cid?: string; lex?: string }, k: unknown): Node;
-    /** words met with more to learn about them (75_vocab2.js, until its port) */
-    deepenCount(nid: string, code: string): number;
     planFor(langs: readonly string[]): object;
   }
 }
@@ -27,7 +23,7 @@ const CAN = ['open', 'learning', 'passed', 'known', 'mastered'];
 
 export type LessonsPort = Pick<CoursePort, 'lessonHead' | 'lessonPage' | 'continueLesson' | 'session' | 'stopRun'>;
 
-export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port']): LessonsPort {
+export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port'], P: PortsNow): LessonsPort {
   const B = lessonBasics(rt),
     { C, L } = B;
   const lessonOf = (nid: string): { n: NonNullable<ReturnType<typeof B.node>>; langs: string[]; c: string } | null => {
@@ -49,7 +45,7 @@ export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port']): Less
       const st = Object.fromEntries(langs.map(y => [y, rt.N.nodeStates(C(), L(), y)[nid] ?? '']));
       const can = langs.filter(y => CAN.includes(st[y] ?? ''));
       const lad = can.length ? B.ladderOf(nid, can) : null,
-        dn = rt.deepenCount(nid, c);
+        dn = P().words.deepenCount(nid, c);
       return {
         step: stepLabel(n),
         title: n.title,
@@ -76,8 +72,7 @@ export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port']): Less
       const x = lessonOf(nid);
       if (!x) return null;
       const { n, langs, c } = x,
-        X = rt.LX(c),
-        k = rt.N.known(C(), L(), c);
+        X = rt.LX(c);
       const can = langs.filter(y => CAN.includes(rt.N.nodeStates(C(), L(), y)[nid] ?? ''));
       const theoryOpen = !can.includes(c) || !!B.ladderOf(nid, [c]).steps.find(s => s.id === 'tr')?.open; // D22: the theory is read after the words
       const fns = rt.N.lessonFunctions(C(), c, nid);
@@ -105,12 +100,15 @@ export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port']): Less
         n.concepts.length || B.byNode(c, nid).length
           ? {
               n: rt.LNUM(n.concepts.length),
-              tiles: [...n.concepts.map(cid => rt.conceptTile(c, { cid }, k)), ...own.map(id => rt.conceptTile(c, { lex: id }, k))],
+              tiles: [
+                ...n.concepts.map(cid => conceptTile(document, P(), c, { cid })),
+                ...own.map(id => conceptTile(document, P(), c, { lex: id })),
+              ],
             }
           : null;
       // the frame: one primary action on the page; the tutor's questions, Deepen and Aa· wait in its ⋮ (99z_frame.js frameTidy)
-      const acts: ViewAct[] = rt.FR.on ? tutorActs(rt, { lang: c, node: nid }, ['quiz', 'chat']) : [];
-      const dn = rt.deepenCount(nid, c);
+      const acts: ViewAct[] = rt.FR.on ? tutorActs(rt, P, { lang: c, node: nid }, ['quiz', 'chat']) : [];
+      const dn = P().words.deepenCount(nid, c);
       if (dn)
         acts.push({
           label: rt.LT('lang.deep.deepenN', { n: dn }),
@@ -134,7 +132,7 @@ export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port']): Less
         theory,
         extra,
         words,
-        tutor: rt.FR.on ? null : rt.tutorRow({ lang: c, node: nid }, ['quiz', 'chat']), // outside the frame: the tutor under the lesson's head (85_prod.js)
+        tutor: rt.FR.on ? null : tutorRow(document, P(), { lang: c, node: nid }, ['quiz', 'chat']), // outside the frame: the tutor under the lesson's head
         acts,
       };
     },

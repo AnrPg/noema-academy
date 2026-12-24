@@ -298,7 +298,7 @@ export interface LessonPage {
   /** the points the other languages learn at the same step (D10) */
   readonly extra: readonly { readonly code: string; readonly flag: string; readonly fns: readonly PointTile[] }[];
   readonly words: { readonly n: string; readonly tiles: readonly Node[] } | null;
-  /** the tutor's buttons for the lesson (engine/lang/85_prod.js), under its head */
+  /** the tutor's buttons for the lesson (noema-lang-tutorrow), under its head */
   readonly tutor?: Node | null;
   /** what waits in the frame's ⋮: Deepen, the line under foreign words */
   readonly acts: readonly ViewAct[];

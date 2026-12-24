@@ -113,7 +113,7 @@ export interface ClaudePort {
   courseFile(): { readonly name: string; readonly json: string };
 
   refill(fn: string, code: string | null): ClaudeRefillModel | null;
-  /** a foreign run of a comparison cell, its words linked (45_grammar.js wordsIn: nodes another group still draws) */
+  /** a foreign run of a comparison cell, its words linked (the adapter's wordsIn: the course's own word nodes) */
   cellWords(code: string, text: string): readonly (string | Node)[];
   /** ✨ more sentences with the learner's words → the queued task's id */
   askMore(fn: string, code: string | null): string;

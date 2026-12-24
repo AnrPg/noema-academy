@@ -16,7 +16,7 @@ import type {
   TileModel,
 } from '../../ports/lang-screens/words.ts';
 import type { RailModel } from '../../ports/lang-screens/course.ts';
-import { tutorActs } from './grammar.ts';
+import { scriptInput, tutorActs, type PortsNow } from './parts.ts';
 import type { LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyLexeme, LegacyNode } from './runtime.ts';
 import type { CardTools, Known } from './words-card.ts';
 import { hasDepthData } from './words-card.ts';
@@ -72,8 +72,6 @@ declare module './runtime.ts' {
     screenPart(v: HTMLElement, name: string, cls: string, options: Record<string, unknown>): HTMLElement;
     /** D21: the course again with the languages the learner chose (10_shell.js, until its port) */
     restudy(): void;
-    /** an answer field with its keyboards (90_script.js, until its port) */
-    scriptInput(code: string, o: { cls?: string; placeholder?: string }): { el: Node; input: HTMLInputElement };
   }
   interface LangCore {
     readonly TYPES: readonly string[];
@@ -123,7 +121,7 @@ export interface VocabTools {
   deepenCount(node: string, code: string): number;
 }
 
-export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools): VocabTools {
+export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools, P: PortsNow): VocabTools {
   const C = (): LegacyCourse => {
     if (!rt.UI.C) throw new Error('no course is open');
     return rt.UI.C;
@@ -206,7 +204,7 @@ export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools): 
         deepen: dn ? { n: dn, href: `#/deepen/${encodeURIComponent(n.id)}/${c}` } : null,
         unwritten: !(X['prepared'] as Record<string, unknown>)[n.id],
         tiles,
-        tutor: tutorActs(rt, { lang: rt.UI.lang ?? c, node: n.id }, ['quiz', 'chat']),
+        tutor: tutorActs(rt, P, { lang: rt.UI.lang ?? c, node: n.id }, ['quiz', 'chat']),
       };
     },
     learnNode(id) {
@@ -291,7 +289,8 @@ export function vocabTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools): 
         code: c,
         lang: { flag: inf.flag, label: inf.label, name: inf.name },
         total: words.length,
-        input: () => rt.scriptInput(c, { cls: 'lx-recallin', placeholder: rt.LT('lang.recall.placeholder', { lang: inf.name }) }),
+        input: () =>
+          scriptInput(document, P(), c, { cls: 'lx-recallin', placeholder: rt.LT('lang.recall.placeholder', { lang: inf.name }) }),
         find(typed, found) {
           const t = fold(c, typed);
           if (!t) return { kind: 'none' };

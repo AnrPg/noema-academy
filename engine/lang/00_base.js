@@ -349,3 +349,128 @@ function toggleStudy(code, on) {
   if (!UI.data.course.languages.some(c => next.includes(c))) return false;
   putStudy(next); restudy(); return true;
 }
+
+/* ---------- moved from 20_cards.js, 45_grammar.js, 70_grammar2.js, 75_vocab2.js, 80_poly.js, 85_prod.js, 90_script.js and
+   98_speech.js (lead step): what the older files still call by name. Their views are Lit (src/ui/screens/languages), their
+   models the legacy adapter (src/adapters/lang-legacy; parts.ts makes the pieces those files made for it). ---------- */
+/** The ports of the open course (src/adapters/lang-legacy/index.ts). */
+const wordsPorts = () => window.NoemaShell.area5.now().langPorts();
+/** An element of the words with the ports of the open course (the words' and the course's). */
+function wordsEl(tag, props = {}) {
+  const P = wordsPorts(), e = document.createElement(tag);
+  Object.assign(e, { words: P.words, port: P.course, ...props });
+  return e;
+}
+/** One line of a word's first parameters (newWordsList). */
+const paramsLine = (c, lid) => wordsEl('noema-lang-paramline', { code: c, lex: lid });
+/** Everything about one word, over the page (wordPopup). */
+const wordCardView = (c, lid, concept = null) => wordsEl('noema-lang-wordcard', { code: c, lex: lid, concept: concept || '' });
+/** A text in the Markdown subset (R2; 13_aspects.js). inline: one plain paragraph comes back as a span. */
+const mdView = (text, { forLang = null, inline = false, cls = '' } = {}) => wordsEl('noema-lang-md', { text: String(text ?? ''), forLang: forLang || '', inline, cls });
+
+const CONNOTATION = { positive: '🙂', negative: '🙁', neutral: '😐', mixed: '🤔' };   // + lang.card.conn.<connotation> (13_aspects.js)
+/** A code of a word profile in words of the explanation language (a value the catalog does not know stays as the course wrote it):
+    registers lc.expl.reg.*, phrase kinds lc.expl.phraseKind.* (langcore's words), status lang.expl.status.*, domains lang.expl.domain.* (13_aspects.js). */
+const codeWord = (prefix, v) => v != null && v !== '' && window.NoemaI18n && NoemaI18n.has(prefix + v) ? LE(prefix + v) : v;
+const regWord = r => codeWord('lc.expl.reg.', r), regWords = rs => [].concat(rs || []).map(regWord).join(', ');
+/** The word profiles arrive after the course opens (13_aspects.js): wait for them (a few seconds at most), then draw. */
+function whenProfiles(c, draw, v) {
+  const ready = () => wordsPorts().words.profilesReady(c);
+  if (ready()) return draw();
+  v.append(h('p', { class: 'lx-note lx-wait' }, '⏳ ' + LT('lang.deep.loading')));
+  const hash = location.hash; let n = 0;
+  const t = setInterval(() => { if (location.hash !== hash) return clearInterval(t); if (ready() || ++n > 50) { clearInterval(t); render(); } }, 200);
+}
+
+/** The text of a word as it should be shown: all its marks, fewer as the word becomes known ("fading"), or none. force = 'full' for drills about the marks. */
+const shownMarks = (c, text, lex, force) => text == null ? text : NoemaCore.languages.translit.shown(UI.C, UI.L, UI.prefs, c, text, lex ? lex.id || lex : null, force);
+/** Until the letter stage is complete, Arabic and Hebrew words show their transliteration (§5.5). */
+const needTranslit = c => NoemaCore.languages.translit.needs(UI.C, UI.L, c);
+/** 🔊 everywhere: the texts get data-say (the stored text, not the faded display); noema-lang-speakers adds the buttons. */
+{
+  const w0 = word; word = (code, text, o = {}) => { const e = w0(code, text, o); if (e && text != null && e.dataset) { e.dataset.say = N.nfc(String(text)); e.dataset.sayl = code; } return e; };
+  const s0 = sentenceView; sentenceView = (c, s, unknown = []) => { const e = s0(c, s, unknown); if (e?.dataset && s?.text) { e.dataset.say = s.text; e.dataset.sayl = c; } return e; };
+}
+
+/* ---------- the course's home (10_shell.js VIEWS.home) and the frame (99z_frame.js) ---------- */
+/** D19: asked once in a language course while the native language is not known (until then: no comparisons, general texts only). */
+const nativeAsk = () => wordsPorts().words.askNative() ? wordsEl('noema-lang-native-ask') : null;
+/** D21: “Which languages do you want to study?” (loader.js studyChooser: every language the app offers, one, several or all). On the
+    home until the learner answers (until then the course teaches what it taught before); none: the learner chose languages this
+    course does not have — it asks for its own and shows nothing else. */
+function studyAsk(none = false) {
+  if (!none && (studyAnswer() || offeredLangs().length < 2)) return null;
+  const box = h('div', { class: 'lx-card lx-study-ask', 'data-ask': 'study' });
+  screenPart(box, 'study-chooser', 'lx-studypart', { course: UI.id, none, onDone: () => restudy() });
+  return box;
+}
+/** The same question at any time (the frame's ⋮): in a sheet. */
+const studySheet = () => wordsPorts().words.studyAll();
+/** Today's languages (§9.6): chosen on the home among the active ones, for today only. */
+function todayLangs() {
+  if (UI.scope) return [UI.scope];   // the page is about one language
+  const act = activeLangs(), t = UI.prefs.today;
+  if (!t || t.day !== today()) return act;
+  const l = act.filter(c => (t.langs || []).includes(c));
+  return l.length ? l : act;
+}
+/** The script part of the daily session (§5.5): a few items per language in the first weeks — never in the very first session. */
+function scriptSessionSteps() {
+  const out = [], day = today();
+  for (const c of activeLangs()) {
+    const seen = Object.values(UI.L.langs[c]?.items || {}).map(x => x.seen).filter(x => x != null);
+    if (!seen.length || Math.min(...seen) >= day) continue;
+    for (const x of N.scriptSession(UI.C, UI.L, c, day, { n: 3 })) out.push({ kind: 'script', lang: c, lex: null, it: x.item || null, intro: x.intro || null });
+  }
+  return out;
+}
+/** A part of the home (src/ui/screens/languages/lang-homeparts.ts, lang-gram.ts): drawn as it joins the page. */
+const homePart = (tag, props = {}) => Object.assign(document.createElement(tag), { course: wordsPorts().course, ...props });
+/** The home's polyglot part: today's languages, the compare lane and the polyglot drills. */
+const polyHome = () => homePart('noema-lang-polyhome', { port: wordsPorts().polyprod });
+/** The 🔤 buttons among the home's drills, one per language. */
+const scriptHomeButtons = () => [homePart('noema-lang-scriptbtns', { port: wordsPorts().script })];
+/** The lanes after the home's drills, before its map: 📐 grammar (what the open lessons teach and what can be practised now),
+    ✍️ 📖 🎓 writing, reading and the tutor, 🎧 listening — a row per language each (99_qa.js and 99z_frame.js arrange them). */
+function grammarLaneHome() {
+  const P = wordsPorts(), f = document.createDocumentFragment(), g = document.createElement('noema-lang-glane');
+  g.port = P.grammar;
+  f.append(g, homePart('noema-lang-prodlanes', { port: P.polyprod }), homePart('noema-lang-speechlanes'));
+  return f;
+}
+
+/* ---------- the polyglot and production group for the older views (14_screens.js, 99z_frame.js; the tests) ---------- */
+/** The ports of this group's screens (the legacy adapter, src/adapters/lang-legacy/polyprod.ts). */
+const polyPort = () => window.NoemaShell?.area5?.now()?.langPorts().polyprod || null;
+/** A screen element of this group made by an older view: this group's port and the course's (the words). */
+function polyEl(tag, props = {}) {
+  const e = document.createElement(tag);
+  Object.assign(e, { port: polyPort(), course: wordsPorts().course, ...props });
+  return e;
+}
+/** The bridges among the words of one concept (under the flag card's ⇄ table) and the way to the compare lane. */
+const polyConceptStrip = cid => polyEl('noema-lang-polystrip', { concept: cid });
+/** An AI can answer now (the learner's key on this device): 99z_frame.js's “Ask”. */
+const aiVendor = () => !!polyPort()?.aiReady();
+/** A run of production items in place of the page (the 🎧 lane's sets, speech.ts; the tests). */
+function runProd(items, { title, back = '#/', lang }) {
+  const m = $('.lx-main'), v = m.querySelector(':scope > .lx-view') || m.appendChild(h('div', { class: 'view lx-view' }));
+  const el = polyEl('noema-lang-prodrun', { model: { title, back, lang: lang || '', items } });
+  v.className = 'view lx-view'; v.replaceChildren(el); el.drawNow?.();
+}
+/** The tutor is the learner's character (main: NoemaThemes.current() everywhere): its name and face (99z_frame.js's “Ask”). */
+function tutorNameNow() { return polyPort()?.tutorName() || ''; }
+function tutorFaceNow() { return polyPort()?.tutorFace() || null; }
+/** Opens the tutor's drawer (src/ui/screens/languages/lang-prod.ts NoemaLangTutor, one on the page). */
+function openLangTutor(ctx) {
+  const P = polyPort(); if (!P) return;
+  let el = document.querySelector('noema-lang-tutor');
+  if (!el) { el = document.createElement('noema-lang-tutor'); document.body.append(el); }
+  Object.assign(el, { port: P, course: wordsPorts().course });
+  P.openTutor(ctx || {});
+}
+function closeLangTutor() { polyPort()?.closeTutor(); }
+function sendTutor(text) { return polyPort()?.sendTutor(text); }
+/** What the page reads of this group as window.NoemaLangUI.poly and .prod (99zz_rt.js hands them over; the shell's “Ask”, the tests). */
+const POLY_API = { runSession: (plan, o = {}) => wordsPorts().runs.session(plan, o), todayLangs, cmpLangs: () => polyPort()?.comparedLangs() || activeLangs() };
+const PROD_API = { runProd, openLangTutor, closeLangTutor, sendTutor };

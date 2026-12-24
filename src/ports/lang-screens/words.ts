@@ -176,7 +176,7 @@ export interface WordCardModel {
   readonly feeling: Md | null;
   readonly sections: readonly CardSection[];
   readonly notes: NotesModel;
-  /** P6: bridges and false friends across the learner's languages — drawn by engine/lang/80_poly.js until its port */
+  /** P6: bridges and false friends across the learner's languages (noema-lang-polywords) */
   readonly extras: Node | null;
   readonly synonymsNone: string;
   /** a word without a profile: its meaning */
@@ -291,7 +291,7 @@ export interface RecallModel {
   readonly code: string;
   readonly lang: { readonly flag: string; readonly label: string; readonly name: string };
   readonly total: number;
-  /** the answer field with its keyboards (engine/lang/90_script.js scriptInput until its port) */
+  /** the answer field with its keyboards (noema-lang-typein) */
   input(): { readonly el: Node; readonly input: HTMLInputElement };
   /** the word the learner typed, if it is one of the field's not named yet */
   find(

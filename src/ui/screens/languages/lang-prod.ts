@@ -9,6 +9,8 @@
  *      a run of production items (a writing set, the questions on a text, a set of the speech lane)
  *   <noema-lang-tutor .port .course></noema-lang-tutor>
  *      🎓 the tutor's drawer, one on the page (tutorDrawer): over the page, Esc closes it
+ *   <noema-lang-tutorrow .port .course .ctx=${{ lang, node }} .intents=${['quiz', 'chat']}></noema-lang-tutorrow>
+ *      the tutor's intents for a page as a row of buttons (outside the frame: under a lesson's head)
  *
  * Every AI answer is the learner's own key's (the key help says how to add one); its text is checked against the course.
  */
@@ -694,5 +696,46 @@ export class NoemaLangTutor extends PolyScreen {
         </button>
       </div>
     </aside>`;
+  }
+}
+
+/** The language tutor's intents for a page as a row of buttons (formerly engine/lang/85_prod.js tutorRow). No box of its own. */
+export class NoemaLangTutorRow extends PolyScreen {
+  static override properties = { ...PolyScreen.properties, ctx: { attribute: false }, intents: { attribute: false } };
+  declare ctx: Omit<TutorCtx, 'intent'> | null;
+  declare intents: readonly string[];
+
+  constructor() {
+    super();
+    this.ctx = null;
+    this.intents = [];
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.style.display = 'contents';
+  }
+
+  override render(): unknown {
+    const P = this.port,
+      C = this.course,
+      ctx = this.ctx;
+    if (!P || !C || !ctx) return nothing;
+    return html`<div class="row lx-tutorrow">
+      <span class="tiny">🎓 ${this.t('lang.tutor.rowLabel')} </span>
+      ${this.intents.map(
+        x =>
+          html`<button
+            class="btn ghost small"
+            type="button"
+            data-intent=${x}
+            @click=${() => {
+              openTutor(this.ownerDocument, P, C, { ...ctx, intent: x });
+            }}
+          >
+            ${INTENT_SIGN[x] ?? ''} ${this.t('lang.tutor.intent.' + x)}
+          </button>`,
+      )}
+    </div>`;
   }
 }

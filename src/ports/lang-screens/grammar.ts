@@ -82,7 +82,7 @@ export interface GramPoint {
   readonly notes: readonly Node[];
   readonly seeAlso: readonly { readonly label: string; readonly href: string; readonly note: Node | null }[];
   readonly across: readonly AcrossRow[] | null;
-  /** the side-by-side strip of the course's languages (engine/lang/80_poly.js) */
+  /** the side-by-side strip of the course's languages (noema-lang-fnstrip) */
   readonly strip: Node | null;
 }
 

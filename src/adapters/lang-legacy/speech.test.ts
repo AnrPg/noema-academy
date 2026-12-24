@@ -78,9 +78,6 @@ function fake(voices: VoiceInfo[] = [{ name: 'Markus', lang: 'de-DE' }]): Fake {
     }),
     langName: (c: string) => c,
     LT: (k: string, p?: Record<string, unknown>) => k + (p ? JSON.stringify(p) : ''),
-    toast: (t: string) => {
-      toasts.push(t);
-    },
     today: () => 100,
     todayLangs: () => ['de'],
     runProd: (items: readonly unknown[], o: { title: string; back: string }) => {
@@ -128,7 +125,17 @@ function fake(voices: VoiceInfo[] = [{ name: 'Markus', lang: 'de-DE' }]): Fake {
   return { rt, device, speech, said, outcomes, toasts, went, caps, saves: () => saves, ran };
 }
 
-const port = (f: Fake) => legacySpeech(f.rt, {} as WordPort, {} as TypingPort, f.speech, {} as Window);
+/** A page that keeps the text of each notice (the toast at the foot of the page). */
+const pageOf = (f: Fake): Window => {
+  const el = { textContent: '', setAttribute: () => undefined, remove: () => undefined, className: '' };
+  const document = {
+    querySelector: () => null,
+    createElement: () => ({ ...el }),
+    body: { append: (t: { textContent: string }) => f.toasts.push(t.textContent) },
+  };
+  return { document } as unknown as Window;
+};
+const port = (f: Fake) => legacySpeech(f.rt, {} as WordPort, {} as TypingPort, f.speech, pageOf(f));
 
 describe('legacySpeech', () => {
   test('a text goes to the speech service with the learner’s settings; said: nothing to tell', async () => {

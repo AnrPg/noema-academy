@@ -186,6 +186,12 @@ describe('legacyScript', () => {
     assert.equal(f.saves(), 1);
   });
 
+  test('what a lane is about, for its button on the home (no side effect)', () => {
+    const f = fake();
+    assert.deepEqual([port(f).about('de'), port(f).about('ar')], ['spelling', 'letters']);
+    assert.equal(f.saves(), 0);
+  });
+
   test('the Arabic lane: stage, groups, tiles and the rail', () => {
     const f = fake();
     const m = port(f).lane('ar');

@@ -178,6 +178,10 @@ function fake(o: { ai?: FakeAi } = {}) {
     },
     toHash: (h: string) => h,
     activeLangs: () => ['de', 'he'],
+    todayLangs: () => {
+      const t = UI.prefs['today'] as { day: number; langs: string[] } | undefined;
+      return t?.day === 100 ? t.langs : ['de', 'he'];
+    },
     gloss: (_c: string, id: string) => (id === 'de:Kaffee' ? 'coffee' : 'house'),
     shuffle: <T>(a: readonly T[]) => [...a],
     LT: (k: string, p?: Record<string, unknown>) => k + (p ? JSON.stringify(p) : ''),
@@ -202,7 +206,6 @@ function fake(o: { ai?: FakeAi } = {}) {
     wantRoman: () => false,
     romanTok: () => null,
     shownMarks: (_c: string, t: string) => t,
-    STATUS_LABEL: { periphrastic: '≈ periphrastic', absent: '— absent' },
     courseLang: (c: string) => ({ code: c, flag: '', label: c, name: c, known: 1, total: 2 }),
     railModel: () => null,
   };
@@ -305,7 +308,7 @@ describe('legacy adapter · polyglot and production', () => {
       m.rows.map(r => [r.code, r.status]),
       [
         ['de', null],
-        ['he', '≈ periphrastic'],
+        ['he', '≈ lang.gram.periphrastic'],
       ],
     );
     assert.deepEqual(m.rows[1]?.first, ['Add ', { code: 'he', text: 'ים', course: true }, '.']);
@@ -462,7 +465,7 @@ describe('legacy adapter · polyglot and production', () => {
     const st = P.fnStrip('fn.plural');
     assert.ok(st?.strip);
     assert.equal(st.n, 1);
-    assert.deepEqual(st.strip.status, ['✓ lang.poly.ownForm', '≈ periphrastic']);
+    assert.deepEqual(st.strip.status, ['✓ lang.poly.ownForm', '≈ lang.gram.periphrastic']);
     assert.deepEqual(P.comparedLangs(), ['de', 'he']);
   });
   test('exercises: only the items of this group; 🔤 which language hides the colours until the answer', () => {
@@ -689,5 +692,34 @@ describe('legacy adapter · polyglot and production', () => {
     assert.deepEqual(k.options[0]?.label, [{ clock: { h: 3, m: 15 }, digits: '3:15' }]);
     const q = ex({ type: 'readq', lang: 'de', prompt: 'Where?', text: ['s1'], options: ['a'], answer: 'a' });
     assert.ok(q.w === 'choice' && q.reader?.rows.length === 1 && q.ask?.[0] === 'Where?');
+  });
+
+  test('the home: today’s languages as switches (never none), the compare lane’s way and the polyglot drills with their sign', () => {
+    const { P, rt, log } = fake();
+    const h = P.polyHome();
+    assert.deepEqual(
+      h.today?.langs.map(l => [l.code, l.name, l.on]),
+      [
+        ['de', 'German', true],
+        ['he', 'Hebrew', true],
+      ],
+    );
+    assert.equal(h.today?.partial, false);
+    assert.deepEqual(
+      h.drills?.map(d => [d.type, d.sign, d.icon]),
+      [
+        ['which_language', '🔤', 'globe'],
+        ['cognate_bridge', '🌉', 'globe'],
+        ['parallel_translate', '🔀', 'edit'],
+        ['parallel_align', '🧷', 'globe'],
+        ['compare_rule', '⚖️', 'globe'],
+      ],
+    );
+    P.toggleToday('he');
+    assert.deepEqual(rt.UI.prefs['today'], { day: 100, langs: ['de'] });
+    assert.equal(P.polyHome().today?.partial, true);
+    P.toggleToday('de');
+    assert.deepEqual(rt.UI.prefs['today'], { day: 100, langs: ['de'] }, 'never none');
+    assert.equal(log.filter(x => x === 'render').length, 1, 'the page drawn again once');
   });
 });

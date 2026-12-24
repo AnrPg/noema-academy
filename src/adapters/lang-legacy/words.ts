@@ -5,6 +5,7 @@
  */
 import type { DeepItem, WordsPort } from '../../ports/lang-screens/words.ts';
 import type { LegacyLangRuntime } from './runtime.ts';
+import type { PortsNow } from './parts.ts';
 import { cardTools } from './words-card.ts';
 import { deepTools } from './words-deep.ts';
 import { notesTools, type RawContrast } from './words-notes.ts';
@@ -23,10 +24,10 @@ interface FrameShell {
   sheet?(title: string, build: (body: HTMLElement, close: () => void) => void): () => void;
 }
 
-export function legacyWords(rt: LegacyLangRuntime): WordsPort {
+export function legacyWords(rt: LegacyLangRuntime, P: PortsNow): WordsPort {
   const T = notesTools(rt),
-    K = cardTools(rt, T),
-    V = vocabTools(rt, K, T),
+    K = cardTools(rt, T, P),
+    V = vocabTools(rt, K, T, P),
     D = deepTools(rt, K, T);
   const settings = (): Record<string, unknown> => {
     if (!rt.UI.L) throw new Error('no course is open');

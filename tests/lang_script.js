@@ -379,7 +379,7 @@ console.log('— 3 · the app');
   for (const ch of it.answer) { if ('äöüßÄÖÜ'.includes(ch)) await page.click(`.lx-stage .lx-kbd-de .lx-key[data-key="${ch}"]`); else await page.keyboard.type(ch); }
   await page.keyboard.press('Enter'); await wait(80);
   ok(await page.locator('.lx-fb.ok').count() === 1, `spell (de): ${it.answer} typed${/[äöüß]/i.test(it.answer) ? ' with the umlaut buttons' : ''}`);
-  const umlaut = await page.evaluate(async () => { const box = NoemaLangUI.rt.scriptInput('de', {}); document.body.append(box.el); await box.el.updateComplete; box.input.focus(); box.el.querySelector('[data-key="ö"]').click(); const v = box.input.value; box.el.remove(); return v; });
+  const umlaut = await page.evaluate(async () => { const el = Object.assign(document.createElement('noema-lang-typein'), { port: NoemaShell.area5.now().langPorts().script, code: 'de' }); document.body.append(el); await el.updateComplete; el.input.focus(); el.querySelector('[data-key="ö"]').click(); const v = el.input.value; el.remove(); return v; });
   ok(umlaut === 'ö', 'the ö button types ö at the caret');
   for (const c of ['ar', 'he', 'zh', 'de']) { await drill(c, 'spell'); if (await over() > 1) { ok(false, `spell ${c} fits the phone`); } }
   ok(true, 'spelling fits the phone in all four languages');

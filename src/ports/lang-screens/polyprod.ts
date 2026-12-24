@@ -61,6 +61,18 @@ export interface PolyDrillTile {
   readonly icon: string;
 }
 
+/** The polyglot part of the course's home: today's languages and the polyglot drills. */
+export interface PolyHome {
+  /** today's languages (§9.6), chosen among the studied ones for today only; null: fewer than two studied */
+  readonly today: {
+    readonly langs: readonly (LangChip & { readonly name: string })[];
+    /** some are left out today (tomorrow all again) */
+    readonly partial: boolean;
+  } | null;
+  /** the compare lane's way and the polyglot drills with their sign; null: one language studied */
+  readonly drills: readonly (PolyDrillTile & { readonly sign: string })[] | null;
+}
+
 /** A word of a bridge. */
 export interface BridgeWord {
   readonly code: string;
@@ -519,6 +531,10 @@ export interface PolyProdPort extends PolyAiPort, TutorPort {
   /** null: no such concept */
   cmpConcept(cid: string): { readonly gloss: string; readonly pic: Node } | null;
   conceptBridges(cid: string): ConceptBridges;
+  /** the polyglot part of the course's home */
+  polyHome(): PolyHome;
+  /** today's languages: one more, or one fewer (never none); the course's page is drawn again */
+  toggleToday(code: string): void;
   /** the languages compared: two at least */
   toggleCmpLang(code: string): void;
   comparedLangs(): readonly string[];

@@ -260,16 +260,10 @@ export interface LegacyLangRuntime {
   railModel(concept: string | null, current: string, onPick: (code: string) => void): RailModel | null;
   /** the old views by name; a Lit view is served before them */
   readonly VIEWS: Record<string, LegacyView | undefined>;
-  /** a depth kind with its sign and name (75_vocab2.js, kept for the runs) */
-  readonly DEEP_LABEL: Readonly<Record<string, string | undefined>>;
-  /** today's languages (80_poly.js, until its port) */
+  /** today's languages (§9.6): chosen on the home among the active ones, for today only */
   todayLangs(): readonly string[];
-  /** the language tutor's intents for a page, as a row of buttons (85_prod.js, until its port) */
-  tutorRow(ctx: { lang: string; fn?: string; node?: string }, intents: readonly string[]): HTMLElement;
-  /** prose of language c with its foreign words linked (45_grammar.js, until its port) */
-  wordsIn(code: string, text: string): (string | Node)[];
-  /** an exercise drawn by the older runtime's widgets (45_grammar.js WIDGETS, until their ports) */
-  exItem(it: object, done: (ok: boolean) => void): HTMLElement;
+  /** a word of a language as the course draws it (its reading, its 🔊, its card on tap) */
+  word(code: string, text: string, o?: { lex?: unknown; sub?: boolean; marks?: string | null }): Node;
 }
 
 interface RuntimeWindow {

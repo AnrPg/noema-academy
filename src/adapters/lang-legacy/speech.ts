@@ -13,6 +13,7 @@ import type { AsyncResult } from '../../kernel/result.ts';
 import type { Unsubscribe } from '../../ports/common.ts';
 import type { Recording, RecordingClip, SpeechCapabilities, SpeechFailure, VoiceInfo } from '../../ports/speech.ts';
 import type { LegacyCourse, LegacyLearner } from './runtime.ts';
+import { toast as pageToast, wordsIn, type ItemWidgets } from './parts.ts';
 import { courseEl, reportError, type ScriptRuntime } from './script.ts';
 
 /** A bank sentence (the members the adapter reads). */
@@ -24,8 +25,7 @@ interface LegacySentence {
 /** The runtime as this group reads it (script.ts ScriptRuntime and the names of its own). */
 export interface SpeechRuntime extends ScriptRuntime {
   readonly N: ScriptRuntime['N'] & SpeechCore;
-  word(code: string, text: string, o?: { lex?: unknown; sub?: boolean; marks?: string | null }): Node;
-  /** a run of exercises with its bar and result (85_prod.js, until its port) */
+  /** a run of exercises with its bar and result in place of the page (00_base.js runProd) */
   runProd(items: readonly unknown[], o: { title: string; back: string; lang: string }): void;
 }
 /** What the group uses of the language runtime (window.NoemaLang) for speech. */
@@ -121,7 +121,7 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
   const noVoice = (c: string): void => {
     if (warned.has(c)) return;
     warned.add(c);
-    rt.toast('🔇 ' + rt.LT('lang.speech.noVoiceToast', { lang: label(c) }));
+    pageToast(win.document, '🔇 ' + rt.LT('lang.speech.noVoiceToast', { lang: label(c) }));
   };
   /** The service says it inside the click (Safari), then with the language only, then without vowel marks; here: what
       the learner is told. */
@@ -130,7 +130,7 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
     const done = speech.say(rt.UI.C, c, text, { slow, prefs: prefs() }).then(r => {
       if (r.ok) return true;
       if (r.reason === 'no-voice') noVoice(c);
-      else rt.toast(rt.LT('lang.speech.failed', { lang: label(c), code: r.code || 'no-start' }));
+      else pageToast(win.document, rt.LT('lang.speech.failed', { lang: label(c), code: r.code || 'no-start' }));
       return false;
     });
     if (!listed && can().synth) void load(); // for the next time
@@ -336,14 +336,14 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
     },
     inline(code, text) {
       const f = win.document.createDocumentFragment();
-      f.append(...rt.wordsIn(code, text));
+      f.append(...wordsIn(rt, win.document, text));
       return f;
     },
     picture: (concept, cls) => rt.conceptPic(concept, cls),
     langOf: lang,
     inputDir: c => (rt.LX(c).language['dir'] as string | undefined) ?? 'ltr',
     toast(text) {
-      rt.toast(text);
+      pageToast(win.document, text);
     },
   };
 }
@@ -351,12 +351,11 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
 /** The item types of the speech exercises (§6.8): noema-lang-speech-ex draws and records them. */
 export const SPEECH_TYPES = ['listen_pick', 'listen_tone', 'dictation', 'listen_meaning', 'shadowing', 'speak'] as const;
 
-/** The speech exercises as widgets of the older runtime (45_grammar.js exItem → WIDGETS[type]: the 🎧 lane's sets run by
-    85_prod.js runProd and the exercises' legacy task draw them, until those have their ports). Formerly registered by
-    engine/lang/98_speech.js. */
-export function registerSpeechWidgets(widgets: Record<string, unknown>, doc: Document, port: SpeechPort): void {
+/** The speech exercises as widgets of their item types (the 🎧 lane's sets in a production run and the exercises' legacy
+    task draw them). Formerly registered by engine/lang/98_speech.js. */
+export function registerSpeechWidgets(widgets: ItemWidgets, doc: Document, port: SpeechPort): void {
   for (const type of SPEECH_TYPES)
-    widgets[type] = (it: unknown, done: (ok: boolean) => void): HTMLElement =>
+    widgets[type] = (it: object, done: (ok: boolean) => void): HTMLElement =>
       courseEl(doc, 'noema-lang-speech-ex', { port, item: it }, done);
 }
 

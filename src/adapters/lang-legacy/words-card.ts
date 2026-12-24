@@ -17,6 +17,7 @@ import type {
 } from '../../ports/lang-screens/words.ts';
 import type { LegacyLangRuntime } from './runtime.ts';
 import type { NotesTools } from './words-notes.ts';
+import { polyWordExtras, type PortsNow } from './parts.ts';
 
 /** langcore's parameter rows (wordParams). */
 export interface RawParam {
@@ -71,10 +72,8 @@ interface Concept {
 
 declare module './runtime.ts' {
   interface LegacyLangRuntime {
-    /** §5.5: Arabic and Hebrew words show their transliteration until the letters are known (90_script.js, until its port) */
+    /** §5.5: Arabic and Hebrew words show their transliteration until the letters are known (00_base.js) */
     needTranslit(code: string): boolean;
-    /** P6: bridges and false friends of a word across the learner's languages (80_poly.js, until its port) */
-    polyWordExtras(code: string, lex: string): Node | null;
   }
   interface LangCore {
     wordParams(C: LegacyCourse, lex: string, code: string, L: LegacyLearner | null): RawParam[];
@@ -109,7 +108,7 @@ const DEEP_DATA = (x: Record<string, unknown>): boolean =>
   !!(x['profile'] || x['root'] || x['compound'] || ((x['contrasts'] as unknown[] | undefined) ?? []).length);
 export const hasDepthData = DEEP_DATA;
 
-export function cardTools(rt: LegacyLangRuntime, T: NotesTools): CardTools {
+export function cardTools(rt: LegacyLangRuntime, T: NotesTools, P: PortsNow): CardTools {
   const C = (): LegacyCourse => {
     if (!rt.UI.C) throw new Error('no course is open');
     return rt.UI.C;
@@ -344,7 +343,7 @@ export function cardTools(rt: LegacyLangRuntime, T: NotesTools): CardTools {
         .map(s => section(code, s))
         .filter((s): s is CardSection => !!s),
       notes: T.notes(profile?.notes, code),
-      extras: rt.polyWordExtras(code, lex),
+      extras: polyWordExtras(document, P(), code, lex), // P6: bridges and false friends across the learner's languages
       synonymsNone: c.synonymsNone,
       little: c.hasProfile ? null : gloss(code, lex),
     };

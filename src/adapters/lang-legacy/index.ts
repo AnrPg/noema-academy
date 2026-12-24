@@ -21,6 +21,7 @@ import { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
 import { legacyScript, legacyTyping, registerScriptWidgets, scriptStepEl } from './script.ts';
 import { legacySpeech, registerSpeechWidgets, sessionSpeechSteps, type CourseSpeech, type SpeechRuntime } from './speech.ts';
 import { legacyWords } from './words.ts';
+import { paramsBlock, registerDeepWidgets, scriptInput, type ItemWidgets, type PortsNow } from './parts.ts';
 
 export { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
 
@@ -32,9 +33,19 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
   if (have) return have;
   const base = rt.COURSE_PORT as CoursePort;
   let speech: SpeechPort | null = null; // made below (it needs the course port, which needs the runs, which need the exercises)
-  const ex = legacyExercises(rt, (code, lex, box) => {
-      speech?.introduced(code, lex, box);
-    }).port,
+  const widgets: ItemWidgets = {}, // the item types other groups draw (script, speech, depth): registered below
+    P: PortsNow = () => ports; // the ports of this course, for the pieces the models hand the screens (made below)
+  const ex = legacyExercises(
+      rt,
+      {
+        params: (code, params, o) => paramsBlock(win.document, P(), code, params, o),
+        typeIn: (code, o) => scriptInput(win.document, P(), code, o).el,
+        widgets,
+      },
+      (code, lex, box) => {
+        speech?.introduced(code, lex, box);
+      },
+    ).port,
     polyEx = legacyPolyEx(rt, win, ex); // the polyglot and production items (polyprod-ex.ts)
   const exercises = Object.freeze({
     ...wordPort(base),
@@ -47,6 +58,7 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
     },
     speechSteps: day => sessionSpeechSteps(ports.speech, day) as unknown as RunItem[], // a speech item is an item of the runs
     scriptStep: (a, done) => scriptStepEl(win.document, ports.script, a, done),
+    deepLabel: kind => ports.words.deepLabel(kind),
   });
   const course: CoursePort = Object.freeze({
     ...base,
@@ -54,9 +66,9 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
       rt.frameMenu(acts);
     },
     ...legacyDrills(rt),
-    ...legacyLessons(rt, runs.port),
+    ...legacyLessons(rt, runs.port, P),
   });
-  const grammar = Object.freeze({ ...wordPort(base), hint: (t: string) => base.hint(t), ...legacyGrammar(rt, runs.port) });
+  const grammar = Object.freeze({ ...wordPort(base), hint: (t: string) => base.hint(t), ...legacyGrammar(rt, runs.port, P) });
   const own = rt as SpeechRuntime, // the names of engine/lang/99zz_rt.js the script and speech groups read (script.ts, speech.ts)
     typing = legacyTyping(own);
   const ports: LangScreenPorts = Object.freeze({
@@ -64,14 +76,15 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
     exercises,
     runs: runs.port,
     grammar,
-    words: Object.freeze(legacyWords(rt)),
+    words: Object.freeze(legacyWords(rt, P)),
     claude: legacyClaude(rt, claudePageOf(win)),
     polyprod: legacyPolyProd(rt, win, exercises),
     script: legacyScript(own, course, typing, win),
     speech: (speech = legacySpeech(own, course, typing, pageSpeech(win), win)),
   });
-  registerScriptWidgets(own.WIDGETS, win.document, ports.script);
-  registerSpeechWidgets(own.WIDGETS, win.document, ports.speech);
+  registerScriptWidgets(widgets, win.document, ports.script);
+  registerSpeechWidgets(widgets, win.document, ports.speech);
+  registerDeepWidgets(widgets, win.document, P);
   made.set(rt, ports);
   return ports;
 }

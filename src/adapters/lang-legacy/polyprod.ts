@@ -42,6 +42,10 @@ const POLY_SIGN: Readonly<Record<string, string>> = {
   parallel_align: '🧷',
   compare_rule: '⚖️',
 };
+/** How a language has a grammar point, when not with a form of its own: ≈ periphrastic, — absent (formerly 45_grammar.js
+    STATUS_LABEL). */
+const statusLabel = (rt: Pick<LegacyLangRuntime, 'LT'>, s: string): string =>
+  s === 'periphrastic' ? '≈ ' + rt.LT('lang.gram.periphrastic') : s === 'absent' ? '— ' + rt.LT('lang.gram.absent') : s;
 const STATUS_MARK: Readonly<Record<string, string>> = { realized: '✓', periphrastic: '≈', absent: '—' };
 const TUTOR_INTENTS = ['explain', 'compare', 'quiz', 'chat'];
 const INTENT_SIGN: Readonly<Record<string, string>> = { explain: '📘', compare: '⇄', quiz: '❓', chat: '💬' };
@@ -97,7 +101,7 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: 
   };
   const strip = (cf: CompareFn): CmpStrip => ({
     langs: cf.langs.map(c => ({ code: c, flag: flag(c), label: rt.info(c).label })),
-    status: cf.rows.map(r => (r.status === 'realized' ? '✓ ' + rt.LT('lang.poly.ownForm') : (rt.STATUS_LABEL[r.status] ?? r.status))),
+    status: cf.rows.map(r => (r.status === 'realized' ? '✓ ' + rt.LT('lang.poly.ownForm') : statusLabel(rt, r.status))),
     features: cf.features.map(f => {
       const vals = cf.langs.map(c => f.values[c]?.value ?? null);
       return {
@@ -336,7 +340,7 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: 
           code: r.lang,
           flag: flag(r.lang),
           label: rt.info(r.lang).label,
-          status: r.status !== 'realized' ? (rt.STATUS_LABEL[r.status] ?? r.status) : null,
+          status: r.status !== 'realized' ? statusLabel(rt, r.status) : null,
           first: mixed(r.lang, r.first),
           example: example(r.lang),
         })),
@@ -410,6 +414,25 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: 
       else s.add(code);
       if (s.size < 2) return;
       rt.UI.prefs['cmpLangs'] = act.filter(x => s.has(x));
+      rt.save();
+      rt.render();
+    },
+    polyHome() {
+      const act = rt.activeLangs(),
+        cur = rt.todayLangs();
+      return {
+        today:
+          act.length < 2 ? null : { langs: chips(cur).map(l => ({ ...l, name: rt.info(l.code).name })), partial: cur.length < act.length },
+        drills: act.length > 1 ? drills().map(d => ({ ...d, sign: POLY_SIGN[d.type] ?? '' })) : null,
+      };
+    },
+    toggleToday(c) {
+      const act = rt.activeLangs(),
+        s = new Set(rt.todayLangs());
+      if (s.has(c)) s.delete(c);
+      else s.add(c);
+      if (!s.size) return;
+      rt.UI.prefs['today'] = { day: rt.today(), langs: act.filter(x => s.has(x)) };
       rt.save();
       rt.render();
     },

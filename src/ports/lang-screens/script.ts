@@ -189,6 +189,8 @@ export interface TypingPort {
 
 export interface ScriptPort extends WordPort, TypingPort {
   lane(code: string): ScriptLane | null;
+  /** what a language's 🔤 lane is about (the button on the course's home names it) */
+  about(code: string): ScriptLane['about'];
   language(code: string): CourseLang;
   card(code: string, key: string): GlyphCard | null;
   intro(code: string, key: string): GlyphIntro | null;

@@ -1,10 +1,11 @@
 /* The elements the script and speech groups hand the older runtime and the runs (in a DOM: happy-dom): the widgets of
-   their item types for exItem, a step of the session's letters, ⚙️ the vowel-mark levels, the session's speech step. */
+   their item types (the exercises' legacy task draws them), a step of the session's letters, ⚙️ the vowel-mark levels, the session's speech step. */
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { ScriptPort } from '../../ports/lang-screens/script.ts';
 import type { SpeechItem, SpeechPort } from '../../ports/lang-screens/speech.ts';
+import type { ItemWidgets } from './parts.ts';
 import type { LegacyLangRuntime } from './runtime.ts';
 import { courseEl, markLevelsEl, registerScriptWidgets, SCRIPT_TYPES, scriptStepEl } from './script.ts';
 import { registerSpeechWidgets, sessionSpeechSteps, SPEECH_TYPES } from './speech.ts';
@@ -47,12 +48,13 @@ describe('the script and speech elements', () => {
     assert.equal(got, true);
   });
 
-  test('the widgets of every script and speech type for the older runtime', () => {
-    const W: Record<string, unknown> = { slots: 'kept' };
+  test('the widgets of every script and speech type, beside the other groups’ ones', () => {
+    const kept = (): HTMLElement => document.createElement('div');
+    const W: ItemWidgets = { vpick: kept };
     registerScriptWidgets(W, document, scriptPort);
     registerSpeechWidgets(W, document, speechPort);
-    assert.equal(W['slots'], 'kept', "another file's widget stays");
-    const make = (t: string): Made => (W[t] as (it: unknown, done: (ok: boolean) => void) => Made)({ type: t }, () => undefined);
+    assert.equal(W['vpick'], kept, "another group's widget stays");
+    const make = (t: string): Made => W[t]?.({ type: t }, () => undefined) ?? assert.fail('no widget for ' + t);
     for (const t of SCRIPT_TYPES) assert.deepEqual([make(t).localName, make(t).port], ['noema-lang-script-ex', scriptPort], t);
     for (const t of SPEECH_TYPES) assert.deepEqual([make(t).localName, make(t).port], ['noema-lang-speech-ex', speechPort], t);
   });

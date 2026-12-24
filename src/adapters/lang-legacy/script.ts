@@ -19,6 +19,7 @@ import type {
   TypingPort,
 } from '../../ports/lang-screens/script.ts';
 import type { LangCore, LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyLexeme } from './runtime.ts';
+import { wordsIn, type ItemWidgets } from './parts.ts';
 
 /** A letter, mark or character of a script module (langcore scriptModule). */
 export interface LegacyGlyph {
@@ -77,10 +78,6 @@ export interface LegacyScriptState {
 export interface ScriptRuntime extends LegacyLangRuntime {
   readonly N: LangCore & ScriptCore;
   explName(code: string): string;
-  /** a short notice (70_grammar2.js, until its port) */
-  toast(text: string): void;
-  /** the widgets of the older runtime's item types (45_grammar.js, until its port): the script and speech exercises join them */
-  readonly WIDGETS: Record<string, unknown>;
 }
 /** What the group uses of engine/langcore.js besides the shared names. */
 export interface ScriptCore {
@@ -202,6 +199,7 @@ export function legacyScript(rt: ScriptRuntime, words: WordPort, typing: TypingP
   const port: ScriptPort = {
     ...words,
     ...typing,
+    about: code => rt.N.scriptModule(C(), code)?.kind ?? 'spelling',
     lane(code): ScriptLane | null {
       const c0 = rt.UI.C?.lang[code] ? code : rt.UI.lang;
       if (!c0 || !rt.UI.C?.lang[c0]) return null;
@@ -448,7 +446,7 @@ export function legacyScript(rt: ScriptRuntime, words: WordPort, typing: TypingP
     },
     inline(code, text) {
       const f = win.document.createDocumentFragment();
-      f.append(...rt.wordsIn(code, text));
+      f.append(...wordsIn(rt, win.document, text));
       return f;
     },
     picture: (concept, cls) => rt.conceptPic(concept, cls),
@@ -523,11 +521,11 @@ export function scriptStepEl(
     : courseEl(doc, 'noema-lang-script-ex', { port, item: a.it ?? null }, done);
 }
 
-/** The script exercises as widgets of the older runtime (45_grammar.js exItem → WIDGETS[type]: the older files' runs and
-    the exercises' legacy task draw them, until those have their ports). Formerly registered by engine/lang/90_script.js. */
-export function registerScriptWidgets(widgets: Record<string, unknown>, doc: Document, port: ScriptPort): void {
+/** The script exercises as widgets of their item types (the exercises' legacy task and the runs draw them). Formerly
+    registered by engine/lang/90_script.js. */
+export function registerScriptWidgets(widgets: ItemWidgets, doc: Document, port: ScriptPort): void {
   for (const type of SCRIPT_TYPES)
-    widgets[type] = (it: unknown, done: (ok: boolean) => void): HTMLElement =>
+    widgets[type] = (it: object, done: (ok: boolean) => void): HTMLElement =>
       courseEl(doc, 'noema-lang-script-ex', { port, item: it }, done);
 }
 

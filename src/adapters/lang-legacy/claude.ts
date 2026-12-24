@@ -18,6 +18,7 @@ import type {
 } from '../../ports/lang-screens/claude.ts';
 import type { ViewAct } from '../../ports/lang-screens/views.ts';
 import type { LangCore, LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyUiState } from './runtime.ts';
+import { wordsIn } from './parts.ts';
 
 /** The course data the old runtime holds (UI.C.data) as far as these views read it. */
 interface ClaudeCourseData {
@@ -329,7 +330,7 @@ export function legacyClaude(rt0: LegacyLangRuntime, page: ClaudePage): ClaudePo
         },
       };
     },
-    cellWords: (code, text) => rt.wordsIn(code, text),
+    cellWords: (_code, text) => wordsIn(rt, document, text),
     askMore(fn, code) {
       const t = J().queueRefill(acc(), C() as unknown as { id: string }, L(), refillCode(fn, code), fn);
       return t.id;

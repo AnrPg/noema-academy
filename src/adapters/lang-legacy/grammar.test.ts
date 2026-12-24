@@ -1,9 +1,10 @@
 /* A function's grammar card, the 📐 lane and the page of a function over a small fake of the older course runtime (a DOM for
-   the nodes the notes and the other files still draw). */
+   the nodes the notes and the comparison strip are drawn in). */
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { RunsPort } from '../../ports/lang-screens/runs.ts';
+import type { LangScreenPorts } from '../../ports/lang-screens/views.ts';
 import { legacyGrammar } from './grammar.ts';
 import type { LegacyLangRuntime } from './runtime.ts';
 
@@ -67,21 +68,10 @@ function fake() {
     nativeL: () => null,
     aspectOf: () => 'grammar',
     aspectText: () => 'Grammar · word forms',
-    mdView: (s: string) => el('span', s),
     sentenceView: (_c: string, s: { text: string }) => el('span', s.text),
     gloss: () => 'dog',
-    notesSections: () => [],
-    contrastL: () => ({}),
-    contrastView: () => [el('div', 'notes')],
-    polyFnStrip: () => null,
     word: (_c: string, t: string) => el('span', t),
     railModel: () => null,
-    tutorRow: () => {
-      const r = el('div');
-      r.append(el('button', '💡 Explain'), el('button', '⇄ Compare'), el('button', '🧪 Quiz me'));
-      r.querySelectorAll('button')[0]?.addEventListener('click', () => ran.push('explain'));
-      return r;
-    },
     h: (tag: string) => document.createElement(tag),
     activeLangs: () => ['de'],
     uniq: <T>(a: readonly T[]) => [...new Set(a)],
@@ -93,7 +83,16 @@ function fake() {
     practiseFn: (c: string, f: string) => ran.push(`practise ${c} ${f}`),
     practiseMixed: (c: string) => ran.push(`mixed ${c}`),
   } as unknown as RunsPort;
-  return { g: legacyGrammar(rt, runs), went, ran };
+  const notes = { yours: [{ title: 'n' }], learning: [], others: [] };
+  const ports = {
+    words: { notes: () => notes, contrast: () => notes },
+    course: {},
+    polyprod: {
+      fnStrip: () => null,
+      openTutor: (ctx: { intent?: string }) => ran.push('tutor ' + (ctx.intent ?? '')),
+    },
+  } as unknown as LangScreenPorts;
+  return { g: legacyGrammar(rt, runs, () => ports), went, ran };
 }
 
 describe('legacy adapter · grammar', () => {
@@ -164,10 +163,11 @@ describe('legacy adapter · grammar', () => {
     assert.equal(page.lang, 'de', 'a language not in the course: the one shown');
     assert.deepEqual(
       page.acts.map(a => a.label),
-      ['Explain', 'Compare', 'Quiz me'],
+      ['lang.tutor.intent.explain', 'lang.tutor.intent.compare', 'lang.tutor.intent.quiz'],
     );
     page.acts[0]?.run();
-    assert.deepEqual(ran, ['explain']);
+    assert.deepEqual(ran, ['tutor explain']);
+    assert.ok(document.querySelector('noema-lang-tutor'), 'the tutor’s drawer is on the page');
     assert.equal(g.fnPage('fn.nothing', 'de'), null);
   });
 });

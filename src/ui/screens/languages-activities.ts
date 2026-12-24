@@ -35,7 +35,10 @@
  *   noema-lang-cmp       ⇄ the compare lane, #/cmp[/fn|frame|c/<id>]; noema-lang-polystrip a concept's bridges; noema-lang-polyrun
  *                        the polyglot drills, #/poly/<type> (languages/lang-poly.ts)
  *   noema-lang-write     ✍️ #/write/<code>[/<set>]; noema-lang-read 📖 #/read/<code>[/<text>]; noema-lang-prodrun a run of their
- *                        items; noema-lang-tutor 🎓 the language tutor's drawer (languages/lang-prod.ts)
+ *                        items; noema-lang-tutor 🎓 the language tutor's drawer, noema-lang-tutorrow its intents as buttons
+ *                        (languages/lang-prod.ts)
+ *   noema-lang-polyhome  today's languages and the polyglot drills on the course's home; noema-lang-prodlanes ✍️ 📖 🎓,
+ *                        noema-lang-speechlanes 🎧, noema-lang-scriptbtns 🔤 the home's ways to the lanes (languages/lang-homeparts.ts)
  *   noema-lang-lesson    a lesson's page, #/lesson/<id>; noema-lang-run its run, noema-lang-result its end (languages/lang-lesson.ts)
  *   noema-lang-claude    ✨ the course's Claude task queue, #/claude (languages/lang-claude.ts; .port = the Claude port)
  *   noema-lang-refill    ⇄ Claude's comparison and ✨ the refill card under a grammar page (languages/lang-claude.ts)
@@ -73,7 +76,8 @@ import { NoemaLangAdded, NoemaLangClaude, NoemaLangNewCourse, NoemaLangRefill } 
 import type { NewCoursePort } from '../../ports/lang-screens/claude.ts';
 import { NoemaLangCmp, NoemaLangFnStrip, NoemaLangPolyRun, NoemaLangPolystrip, NoemaLangPolyWords } from './languages/lang-poly.ts';
 import { NoemaLangPolyEx } from './languages/lang-polyex.ts';
-import { NoemaLangProdRun, NoemaLangRead, NoemaLangTutor, NoemaLangWrite } from './languages/lang-prod.ts';
+import { NoemaLangProdRun, NoemaLangRead, NoemaLangTutor, NoemaLangTutorRow, NoemaLangWrite } from './languages/lang-prod.ts';
+import { NoemaLangPolyHome, NoemaLangProdLanes, NoemaLangScriptBtns, NoemaLangSpeechLanes } from './languages/lang-homeparts.ts';
 import { NoemaLangGlyphIntro, NoemaLangMarkLevels, NoemaLangScript, NoemaLangScriptRun } from './languages/lang-script.ts';
 import { NoemaLangScriptEx } from './languages/lang-script-ex.ts';
 import { NoemaLangTypein } from './languages/lang-typein.ts';
@@ -183,6 +187,11 @@ export const AREA5_ELEMENTS = {
   'noema-lang-read': NoemaLangRead,
   'noema-lang-prodrun': NoemaLangProdRun,
   'noema-lang-tutor': NoemaLangTutor,
+  'noema-lang-tutorrow': NoemaLangTutorRow,
+  'noema-lang-polyhome': NoemaLangPolyHome,
+  'noema-lang-prodlanes': NoemaLangProdLanes,
+  'noema-lang-speechlanes': NoemaLangSpeechLanes,
+  'noema-lang-scriptbtns': NoemaLangScriptBtns,
   'noema-lang-script': NoemaLangScript,
   'noema-lang-script-run': NoemaLangScriptRun,
   'noema-lang-glyph-intro': NoemaLangGlyphIntro,
@@ -254,6 +263,11 @@ declare global {
     'noema-lang-read': NoemaLangRead;
     'noema-lang-prodrun': NoemaLangProdRun;
     'noema-lang-tutor': NoemaLangTutor;
+    'noema-lang-tutorrow': NoemaLangTutorRow;
+    'noema-lang-polyhome': NoemaLangPolyHome;
+    'noema-lang-prodlanes': NoemaLangProdLanes;
+    'noema-lang-speechlanes': NoemaLangSpeechLanes;
+    'noema-lang-scriptbtns': NoemaLangScriptBtns;
     'noema-lang-script': NoemaLangScript;
     'noema-lang-script-run': NoemaLangScriptRun;
     'noema-lang-glyph-intro': NoemaLangGlyphIntro;

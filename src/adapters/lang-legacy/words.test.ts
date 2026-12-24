@@ -2,12 +2,16 @@
    only once the native language is known, a word's card (chips, parameters before the facade, the 🏋️ link, example
    badges only where the course gave them), tiles, a node's page, ⏱️ name them all (spellings, a review for each learned
    word named), the settings' commands, the peculiarities by filter and the depth items as reviews. */
+import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { DeepItem, WordsPort } from '../../ports/lang-screens/words.ts';
+import type { LangScreenPorts } from '../../ports/lang-screens/views.ts';
 import type { LegacyCourse, LegacyLangRuntime, LegacyLearner, LegacyUiState } from './runtime.ts';
 import { legacyWords } from './words.ts';
 import { notesTools } from './words-notes.ts';
+
+if (!GlobalRegistrator.isRegistered) GlobalRegistrator.register({ url: 'http://localhost/' });
 
 interface Fake {
   rt: LegacyLangRuntime;
@@ -182,8 +186,6 @@ function fake(o: { native?: boolean; world?: boolean; profiles?: boolean } = {})
     LLIST: (a: readonly string[]) => a.join(' & '),
     toHash: (h: string) => '#/lang/poly' + h.slice(1),
     needTranslit: () => false,
-    polyWordExtras: () => null,
-    tutorRow: () => ({ querySelectorAll: () => [] }),
     railModel: (_cid: string | null, current: string) => ({
       label: 'Languages',
       langs: [{ code: current, flag: '', title: '', on: true, state: null }],
@@ -209,10 +211,6 @@ function fake(o: { native?: boolean; world?: boolean; profiles?: boolean } = {})
       return null;
     },
     restudy: () => log.push('restudy'),
-    scriptInput: () => {
-      const input = document.createElement('input');
-      return { el: input, input };
-    },
     knowsL: () => [],
     nativeL: () => (acc['native'] ? { code: 'ru' } : null),
     langName: (c: string) => c + '-name',
@@ -223,7 +221,13 @@ function fake(o: { native?: boolean; world?: boolean; profiles?: boolean } = {})
     noteNew: (c: string, ids: readonly string[]) => log.push(`new ${c} ${ids.join(',')}`),
     newWordsList: () => null,
   } as unknown as LegacyLangRuntime; // a fake of the members the words' modules read
-  return { rt, W: legacyWords(rt), log, UI, L, acc };
+  const ports = {
+    words: {},
+    course: {},
+    script: {},
+    polyprod: { wordBridges: (_c: string, lex: string) => (lex === 'de.apfel' ? { bridges: [] } : null) },
+  } as unknown as LangScreenPorts;
+  return { rt, W: legacyWords(rt, () => ports), log, UI, L, acc };
 }
 
 describe('the notes (formerly 46_notes.js)', () => {
@@ -324,6 +328,7 @@ describe('the card of a word (formerly 20_cards.js)', () => {
     assert.deepEqual(ex.items[1]?.badges, [{ text: '📍 market', cls: 'ctx' }]);
     assert.equal(m.deep, '#/deep/de/de.karotte'); // a profile: depth items
     assert.equal(m.notes.yours.length, 0);
+    assert.equal(m.extras, null, 'no bridge: no 🌐 across your languages');
     assert.equal(W.card('de', 'nope'), null);
   });
   test('no parameters: the facade stays; a word without depth data has no 🏋️', () => {
@@ -331,6 +336,7 @@ describe('the card of a word (formerly 20_cards.js)', () => {
     const m = W.card('de', 'de.apfel');
     assert.ok(m);
     assert.equal(m.params, null);
+    assert.equal((m.extras as HTMLElement | null)?.tagName, 'NOEMA-LANG-POLYWORDS', 'its bridges across your languages');
     assert.deepEqual(
       m.sections.map(s => s.key),
       ['facade', 'examples'],

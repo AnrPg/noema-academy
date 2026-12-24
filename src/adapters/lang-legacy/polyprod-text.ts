@@ -108,10 +108,8 @@ export interface PolyRuntime extends LegacyLangRuntime {
   readonly N: PolyCore;
   wantRoman(code: string): boolean;
   romanTok(code: string, text: string, lex: string | null): string | null;
-  /** (90_script.js, until its port) */
+  /** a word's text with its vowel marks as far as the learner reads them (00_base.js) */
   shownMarks(code: string, text: string, lex: unknown, force?: string | null): string;
-  /** (45_grammar.js, until its port) */
-  readonly STATUS_LABEL: Readonly<Record<string, string | undefined>>;
 }
 
 export interface WinAi {
@@ -130,7 +128,7 @@ export type LangData = LegacyLangData & { readonly sentenceById: Readonly<Record
 
 const RTL = /^(ar|he|fa|ur|yi|ps|sd|ug|dv)$/;
 export const NO_SPACE = /^[.,!?;:،؟。，！？、)」]/;
-/* runs of Hebrew, Arabic or Chinese script inside a text of the explanation language (engine/lang/45_grammar.js wordsIn) */
+/* runs of Hebrew, Arabic or Chinese script inside a text of the explanation language (formerly engine/lang/45_grammar.js wordsIn) */
 const HE = '\u0590-\u05FF\uFB1D-\uFB4F',
   AR = '\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF',
   ZH = '\u3400-\u9FFF\uF900-\uFAFF\u3000-\u303F\uFF00-\uFFEF';
@@ -247,7 +245,7 @@ export function polyText(base: LegacyLangRuntime, win: Window) {
       unknown: rt.uniq(r.unknown),
     };
   };
-  /** A text of the explanation language with its runs of a course script (45_grammar.js wordsIn). */
+  /** A text of the explanation language with its runs of a course script (formerly 45_grammar.js wordsIn). */
   const mixed = (_c: string, text: unknown): Mixed => {
     const s = typeof text === 'string' ? text : typeof text === 'number' ? String(text) : '',
       out: (string | { code: string; text: string; course: boolean })[] = [];
