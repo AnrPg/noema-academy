@@ -27,15 +27,24 @@ test('a legacy widget that dispatches lang-ex-done itself: the run hears the ans
       const el = document.createElement('div');
       el.className = 'lx-ex';
       // the old widgets' wiring (98_speech.js speechEl): the callback first, then the event bubbles on
-      el.addEventListener('lang-ex-done', e => done((e as CustomEvent<ExDone>).detail.ok), { once: true });
+      el.addEventListener(
+        'lang-ex-done',
+        e => {
+          done((e as CustomEvent<ExDone>).detail.ok);
+        },
+        { once: true },
+      );
       widget = el;
       return el;
     },
   };
   const host = mount(),
     ex = document.createElement('noema-lang-ex'),
-    heard: ExDone[] = [];
+    heard: ExDone[] = [],
+    onEx: ExDone[] = [];
   Object.assign(ex, { port: { shown: () => undefined } as unknown as ExercisePort, model });
+  // the runs listen on the element itself (lang-poly.ts RunScreen, lang-run.ts) or above it
+  ex.addEventListener('lang-ex-done', e => onEx.push((e as CustomEvent<ExDone>).detail));
   host.addEventListener('lang-ex-done', e => heard.push((e as CustomEvent<ExDone>).detail));
   host.append(ex);
   await settle(host);
@@ -43,6 +52,10 @@ test('a legacy widget that dispatches lang-ex-done itself: the run hears the ans
   (widget as HTMLElement).dispatchEvent(new CustomEvent<ExDone>('lang-ex-done', { detail: { ok: true }, bubbles: true, composed: true }));
   assert.deepEqual(
     heard.map(d => d.ok),
+    [true],
+  );
+  assert.deepEqual(
+    onEx.map(d => d.ok),
     [true],
   );
 });

@@ -143,18 +143,18 @@ export class NoemaLangEx extends NoemaScreen {
     this.port = null;
     this.model = null;
     this.data = {};
+    // first of this element's listeners (the run's are added after it is made): an inner answer stops here
+    this.addEventListener('lang-ex-done', this.#inner);
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.style.display = 'contents';
     this.addEventListener('keydown', this.#enter);
-    this.addEventListener('lang-ex-done', this.#inner);
   }
 
   override disconnectedCallback(): void {
     this.removeEventListener('keydown', this.#enter);
-    this.removeEventListener('lang-ex-done', this.#inner);
     super.disconnectedCallback();
   }
 
@@ -215,10 +215,11 @@ export class NoemaLangEx extends NoemaScreen {
   }
 
   /** The `lang-ex-done` of the element inside (an added task's, or a legacy widget's such as noema-lang-speech-ex): it stops
-   *  here and this element reports it, once — the run listening on this element would otherwise hear the answer twice. */
+   *  here — before the run's listener on this element — and this element reports it, once: the run would otherwise hear
+   *  the answer twice. */
   readonly #inner = (e: Event): void => {
     if (e.target === this || !(e instanceof CustomEvent)) return;
-    e.stopPropagation();
+    e.stopImmediatePropagation();
     const d = e.detail as Partial<ExDone> | null;
     this.#report(d?.ok === true, d && typeof d.ok === 'boolean' ? (d as ExDone) : undefined);
   };

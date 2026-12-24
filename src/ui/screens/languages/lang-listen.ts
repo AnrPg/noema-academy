@@ -331,7 +331,7 @@ const GLUE_MAX = 24;
 /** Wide characters (Chinese, Japanese, Korean, full-width forms) take about two Latin letters' room on a line. */
 const WIDE = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/;
 /** The room a text takes on a line, in Latin letters (a phone's line holds a glued run of 24 of them, not 24 Chinese characters). */
-const lineRoom = (text: string): number => [...text.trim()].reduce((n, ch) => n + (WIDE.test(ch) ? 2 : 1), 0);
+const lineRoom = (text: string): number => Array.from(text.trim()).reduce((n, ch) => n + (WIDE.test(ch) ? 2 : 1), 0);
 
 /** The 🔊 of the page: decorates what the course draws, speaks on a click (one listener for all, so a re-drawn 🔊 works). */
 export class NoemaLangSpeakers extends NoemaScreen {
