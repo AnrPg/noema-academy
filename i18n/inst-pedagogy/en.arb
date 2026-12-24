@@ -103,5 +103,93 @@
   "inst.pedagogy.prediction.private": "Only you see your predictions. They are never a grade.",
   "@inst.pedagogy.prediction.private": {
     "description": "Note under a teacher’s predictions."
+  },
+  "inst.pedagogy.rule.question_before_reveal": "Ask before showing the answer",
+  "@inst.pedagogy.rule.question_before_reveal": {
+    "description": "A rule the app follows: question_before_reveal."
+  },
+  "inst.pedagogy.rule.hints_after_think_time": "Hints only after time to think",
+  "@inst.pedagogy.rule.hints_after_think_time": {
+    "description": "A rule the app follows: hints_after_think_time."
+  },
+  "inst.pedagogy.rule.warm_up_with_recall": "Warm up by recalling",
+  "@inst.pedagogy.rule.warm_up_with_recall": {
+    "description": "A rule the app follows: warm_up_with_recall."
+  },
+  "inst.pedagogy.rule.fsrs_schedule": "Review on a spaced schedule",
+  "@inst.pedagogy.rule.fsrs_schedule": {
+    "description": "A rule the app follows: fsrs_schedule."
+  },
+  "inst.pedagogy.rule.recheck_1_7_21_35": "Check again after 1, 7, 21 and 35 days",
+  "@inst.pedagogy.rule.recheck_1_7_21_35": {
+    "description": "A rule the app follows: recheck_1_7_21_35."
+  },
+  "inst.pedagogy.rule.confusables_blocked_until_first_distinction": "Keep look-alikes apart until they are told apart once",
+  "@inst.pedagogy.rule.confusables_blocked_until_first_distinction": {
+    "description": "A rule the app follows: confusables_blocked_until_first_distinction."
+  },
+  "inst.pedagogy.rule.then_mixed": "Then mix them",
+  "@inst.pedagogy.rule.then_mixed": {
+    "description": "A rule the app follows: then_mixed."
+  },
+  "inst.pedagogy.rule.stages_0_5": "Reflection in stages 0 to 5",
+  "@inst.pedagogy.rule.stages_0_5": {
+    "description": "A rule the app follows: stages_0_5."
+  },
+  "inst.pedagogy.rule.confidence_buttons": "Ask how sure the learner is",
+  "@inst.pedagogy.rule.confidence_buttons": {
+    "description": "A rule the app follows: confidence_buttons."
+  },
+  "inst.pedagogy.rule.fading_prompts": "Prompts that fade",
+  "@inst.pedagogy.rule.fading_prompts": {
+    "description": "A rule the app follows: fading_prompts."
+  },
+  "inst.pedagogy.rule.target_success_70_85": "Aim for 70–85 % right",
+  "@inst.pedagogy.rule.target_success_70_85": {
+    "description": "A rule the app follows: target_success_70_85."
+  },
+  "inst.pedagogy.rule.graded_hints": "Hints in steps",
+  "@inst.pedagogy.rule.graded_hints": {
+    "description": "A rule the app follows: graded_hints."
+  },
+  "inst.pedagogy.rule.fade_support": "Less help as the learner grows",
+  "@inst.pedagogy.rule.fade_support": {
+    "description": "A rule the app follows: fade_support."
+  },
+  "inst.pedagogy.rule.counterexample_for_misconception": "A counterexample for a misconception",
+  "@inst.pedagogy.rule.counterexample_for_misconception": {
+    "description": "A rule the app follows: counterexample_for_misconception."
+  },
+  "inst.pedagogy.rule.poe_when_trust": "Predict, observe, explain once there is trust",
+  "@inst.pedagogy.rule.poe_when_trust": {
+    "description": "A rule the app follows: poe_when_trust."
+  },
+  "inst.pedagogy.rule.one_probe_a_day": "At most one check a day",
+  "@inst.pedagogy.rule.one_probe_a_day": {
+    "description": "A rule the app follows: one_probe_a_day."
+  },
+  "inst.pedagogy.rule.no_probe_in_exam": "No checks during an exam",
+  "@inst.pedagogy.rule.no_probe_in_exam": {
+    "description": "A rule the app follows: no_probe_in_exam."
+  },
+  "inst.pedagogy.rule.reason_after_lucky_or_unsure_right": "Ask why after a lucky or unsure right answer",
+  "@inst.pedagogy.rule.reason_after_lucky_or_unsure_right": {
+    "description": "A rule the app follows: reason_after_lucky_or_unsure_right."
+  },
+  "inst.pedagogy.rule.questions_before_explanations": "Questions before explanations",
+  "@inst.pedagogy.rule.questions_before_explanations": {
+    "description": "A rule the app follows: questions_before_explanations."
+  },
+  "inst.pedagogy.rule.explanation_first": "Explain first",
+  "@inst.pedagogy.rule.explanation_first": {
+    "description": "A rule the app follows: explanation_first."
+  },
+  "inst.pedagogy.rule.finish_a_concept_before_the_next": "Finish one idea before the next",
+  "@inst.pedagogy.rule.finish_a_concept_before_the_next": {
+    "description": "A rule the app follows: finish_a_concept_before_the_next."
+  },
+  "inst.pedagogy.rule.survey_before_depth": "An overview before depth",
+  "@inst.pedagogy.rule.survey_before_depth": {
+    "description": "A rule the app follows: survey_before_depth."
   }
 }

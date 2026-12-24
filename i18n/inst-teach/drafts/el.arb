@@ -4,5 +4,8 @@
   "inst.teach.nav": "Διδασκαλία",
   "inst.teach.navSub": "Σχέδια μαθήματος, κατάλογος, εξάσκηση",
   "inst.teach.lead": "Τι περιμένει στη διδασκαλία",
-  "inst.teach.empty": "Δεν υπάρχει κάτι εδώ για τον ρόλο σου."
+  "inst.teach.empty": "Δεν υπάρχει κάτι εδώ για τον ρόλο σου.",
+  "inst.teach.tile.plans": "{n, plural, =0 {Σχέδια μαθήματος} one {Σχέδια μαθήματος · # πρόχειρο} other {Σχέδια μαθήματος · # πρόχειρα}}",
+  "inst.teach.tile.review": "{n, plural, one {# πρόχειρο του Claude για έλεγχο} other {# πρόχειρα του Claude για έλεγχο}}",
+  "inst.teach.tile.outcomes": "{n, plural, one {# αποτέλεσμα χωρίς κάλυψη} other {# αποτελέσματα χωρίς κάλυψη}}"
 }

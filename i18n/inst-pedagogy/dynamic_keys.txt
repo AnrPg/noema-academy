@@ -2,3 +2,4 @@ inst.pedagogy.level.*   # inst.pedagogy.level.<priority level>: the seven levels
 inst.pedagogy.reason.*   # inst.pedagogy.reason.<reason code>: why a term or a move was rejected (REASON_CODES)
 inst.pedagogy.standing.*   # inst.pedagogy.standing.<standing>: a term's coverage (TERM_STANDINGS)
 inst.pedagogy.prediction.*   # a teacher's predictions (plan.list_class_predictions)
+inst.pedagogy.rule.*   # inst.pedagogy.rule.<rule code>: a rule the app follows, in words (bindings of the pedagogy catalogue; the policy screen of plan UI-3 falls back to the code)

@@ -7,12 +7,13 @@
  * the catalogue has it, else English.
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
-import type { PlanGetLessonPlanOutput } from '../../../contracts/generated/ops-sdk.ts';
+import type { PlanGetLessonPlanOutput, PlanListTemplatesOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { icon, type IconName } from '../../../ui/kit/icons.ts';
 import { adoptInstCss, InstCommand, InstScreen } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 
 export type Plan = PlanGetLessonPlanOutput;
+export type Template = PlanListTemplatesOutput['templates'][number];
 export type Phase = Plan['phases'][number];
 export type PlanItem = NonNullable<Phase['items']>[number];
 export type AxisId = Plan['pedagogy'] extends infer P ? (P extends { terms: infer T } ? keyof T & string : never) : never;
@@ -41,19 +42,46 @@ interface TermWords {
  * The catalogue's words for the screens: terms (with the dimensions they need and those dimensions' values) and axes
  * (with their terms), read on demand from the server, each at most once per page.
  */
+const SHARED = new WeakMap<InstContext['ops'], CatalogWords>();
+
 export class CatalogWords {
   #terms = new Map<string, Promise<TermWords | null>>();
   #axes = new Map<string, Promise<{ readonly name: Names; readonly terms: readonly { id: string; name: Names }[] } | null>>();
   #done = new Map<string, TermWords | null>();
   #axisDone = new Map<string, { readonly name: Names; readonly terms: readonly { id: string; name: Names }[] } | null>();
-  readonly #ctx: InstContext;
-  constructor(ctx: InstContext) {
-    this.#ctx = ctx;
+  #templates: Promise<readonly Template[]> | null = null;
+  #tplDone: readonly Template[] = [];
+  readonly #ops: InstContext['ops'];
+  private constructor(ops: InstContext['ops']) {
+    this.#ops = ops;
+  }
+  /** the catalogue's words for this client: a release never changes, so the screens share what was read (a failed read is tried again) */
+  static of(ctx: Pick<InstContext, 'ops'>): CatalogWords {
+    let w = SHARED.get(ctx.ops);
+    if (!w) SHARED.set(ctx.ops, (w = new CatalogWords(ctx.ops)));
+    return w;
+  }
+  /** the templates a plan may follow (plan.list_templates), read once */
+  templates(): Promise<readonly Template[]> {
+    this.#templates ??= this.#ops.planListTemplates({}).then(
+      r => (this.#tplDone = r.templates),
+      () => {
+        this.#templates = null;
+        return [];
+      },
+    );
+    return this.#templates;
+  }
+  template(id: string): Template | undefined {
+    return this.#tplDone.find(t => t.id === id);
+  }
+  templateName(id: string, locale: string): string {
+    return nameIn(this.template(id)?.name, locale, id);
   }
   term(id: string): Promise<TermWords | null> {
     let p = this.#terms.get(id);
     if (!p) {
-      p = this.#ctx.ops.pedagogyGetTerm({ term: id }).then(
+      p = this.#ops.pedagogyGetTerm({ term: id }).then(
         r => {
           const dims = new Map(
             r.dimensions.map(d => [d.id, { name: d.name, values: new Map(d.values.map(v => [v.id, v.name as Names])) }]),
@@ -68,7 +96,7 @@ export class CatalogWords {
           return w;
         },
         () => {
-          this.#done.set(id, null);
+          this.#terms.delete(id);
           return null;
         },
       );
@@ -79,7 +107,7 @@ export class CatalogWords {
   axis(id: string): Promise<{ readonly name: Names; readonly terms: readonly { id: string; name: Names }[] } | null> {
     let p = this.#axes.get(id);
     if (!p) {
-      p = this.#ctx.ops.pedagogyGetAxis({ axis: id as AxisId }).then(
+      p = this.#ops.pedagogyGetAxis({ axis: id as AxisId }).then(
         r => {
           const a = { name: r.axis.name as Names, terms: r.terms.map(t => ({ id: t.id, name: t.name })) };
           this.#axisDone.set(id, a);
@@ -87,7 +115,7 @@ export class CatalogWords {
           return a;
         },
         () => {
-          this.#axisDone.set(id, null);
+          this.#axes.delete(id);
           return null;
         },
       );
@@ -113,6 +141,12 @@ export class CatalogWords {
     return this.#done.get(term)?.dims ?? new Map();
   }
 }
+
+/** a field of a form as text ('' for none or a file) */
+export const formText = (f: FormData, name: string): string => {
+  const v = f.get(name);
+  return typeof v === 'string' ? v : '';
+};
 
 /** every term a plan chose, with its axis */
 export const planTerms = (p: Pick<Plan, 'pedagogy'>): readonly { readonly axis: AxisId; readonly term: string }[] =>
@@ -366,5 +400,192 @@ export const PLAN_CSS = css`
       color: var(--ia-ink2);
       font-size: 0.85rem;
     }
+  }
+  /* a long option's text never widens its card (320 px) */
+  .ia-plan select,
+  .ia-plan input {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .ia-plan .lp-title {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  .ia-plan .lp-title h1 {
+    overflow-wrap: anywhere;
+  }
+  .ia-plan .lp-phasehead {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ia-plan .lp-grow {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+  .ia-plan .lp-min {
+    flex: 0 0 96px;
+  }
+  .ia-plan .lp-inline {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .ia-plan .lp-total {
+    text-align: end;
+  }
+  /* the three steps: numbered buttons, any one at any time */
+  .ia-plan .lp-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ia-plan .lp-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 4px 12px 4px 4px;
+    border: 1px solid var(--ia-line);
+    border-radius: 999px;
+    background: var(--ia-paper);
+    color: var(--ia-ink2);
+    font: inherit;
+    cursor: pointer;
+  }
+  .ia-plan .lp-step b {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--bg, #f6f4ef);
+  }
+  .ia-plan .lp-step[aria-current='step'] {
+    border-color: var(--ia-acc);
+    color: var(--ia-acc);
+  }
+  .ia-plan .lp-step[aria-current='step'] b {
+    background: var(--ia-acc);
+    color: var(--on-acc, #fff);
+  }
+  .ia-plan .lp-radio {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .ia-plan .lp-radio input {
+    margin-block-start: 4px;
+  }
+  .ia-plan .lp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .ia-plan .lp-x {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .ia-plan .lp-x svg.i {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+  }
+  /* the draft beside your plan: two columns that stack on a phone */
+  .ia-plan .lp-cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 8px 16px;
+  }
+  .ia-plan .lp-cols h3 {
+    margin: 0;
+    color: var(--ia-ink2);
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+  .ia-plan .lp-cols p {
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+  }
+  .ia-plan .lp-take[aria-pressed='true'],
+  .ia-plan .lp-keep[aria-pressed='true'] {
+    border-color: var(--ia-acc);
+    background: var(--ia-soft);
+    color: var(--ia-acc);
+  }
+  .ia-plan .lp-pctin {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ia-plan .lp-pctin input {
+    width: 4.5em;
+    min-height: 36px;
+    padding: 4px 8px;
+    border: 1px solid var(--ia-line);
+    border-radius: 8px;
+    background: var(--ia-paper);
+    color: var(--ia-ink);
+    font: inherit;
+  }
+  .ia-plan .lp-q {
+    margin: 4px 0;
+    overflow-wrap: anywhere;
+  }
+  .ia-plan .lp-answer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin: 0;
+  }
+  .ia-plan .lp-answer dt {
+    color: var(--ia-ink2);
+    font-size: 0.85rem;
+  }
+  .ia-plan .lp-answer dd {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+  .ia-plan .lp-predict caption {
+    padding-block-end: 6px;
+    text-align: start;
+  }
+  .ia-plan .lp-why {
+    margin: 6px 0 0;
+    padding-inline-start: 18px;
+    list-style: disc;
+  }
+  .ia-plan .lp-why li {
+    padding: 2px 0;
+  }
+  .ia-plan .linkish {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ia-acc);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .ia-plan .lp-move h2,
+  .ia-plan .lp-calib h2 {
+    margin: 0 0 4px;
+    font-size: 1rem;
   }
 `;

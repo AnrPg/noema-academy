@@ -25,4 +25,11 @@ const screen = (name: string, path: string, title: string, more: Pick<InstScreen
 export const TEACH_SCREENS: readonly InstScreenDef[] = [
   // after Grades (40), before the institution's own sections (50…): the first line of More for a teacher
   screen('home', 'teaching', 'inst.teach.title', { nav: { label: 'inst.teach.nav', icon: 'edit', order: 45, sub: 'inst.teach.navSub' } }),
+  screen('plans', 'teaching/plans', 'inst.plan.list.title', { parent: 'teach.home' }),
+  screen('plan', 'teaching/plans/:planId', 'inst.plan.title', { parent: 'teach.plans' }),
+  screen('pedagogy', 'teaching/plans/:planId/pedagogy', 'inst.plan.ped.title', { parent: 'teach.plan' }),
+  screen('draft', 'teaching/plans/:planId/draft', 'inst.plan.ai.title', { parent: 'teach.plans' }),
+  screen('predict', 'teaching/plans/:planId/predict', 'inst.plan.predict.title', { parent: 'teach.plan' }),
+  screen('policy', 'teaching/plans/:planId/policy', 'inst.plan.policy.title', { parent: 'teach.plan' }),
+  screen('outcomes', 'teaching/outcomes', 'inst.plan.cov.title', { parent: 'teach.home' }),
 ];
