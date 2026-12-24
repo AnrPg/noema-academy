@@ -2110,5 +2110,7 @@
   "engine.act.tool.noTools": "مهام الأدوات غير متاحة هنا.",
   "engine.act.tool.unreachable": "لم تستجب الأداة. هل LocalStack يعمل؟",
   "engine.act.tool.denied": "رفضت الأداة عرض عملك. راجع صلاحيات حسابك.",
-  "engine.act.tool.credentialMissing": "اربط حسابك أولًا."
+  "engine.act.tool.credentialMissing": "اربط حسابك أولًا.",
+  "engine.act.tool.unreachableAccount": "خدمة حسابك لم ترد. حاول مرة أخرى بعد قليل.",
+  "engine.act.tool.hostRefused": "هذا العنوان ليس من عناوين الأداة. استخدم عنوان مساحة العمل كما تعرضه الأداة."
 }

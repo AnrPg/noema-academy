@@ -28,6 +28,7 @@ curl localhost:8787/healthz
 | `NOEMA_AGENT_CLIENTS` | comma-separated OAuth client ids of agents: their tokens are agents' over HTTP too (docs/adr/024) |
 | `NOEMA_AUDIT_ANCHOR_KEY` | the secret the worker signs the audit chains' anchors with and the API checks them with (docs/adr/023); the database never sees it |
 | `NOEMA_DRAIN_MS` | how long `/readyz` answers 503 after SIGTERM before the server closes |
+| `NOEMA_PACKS_URL` | the public bucket of published packs (`https://<supabase>/storage/v1/object/public/noema-public`): `learn.check_tool_task` grades a published tool task with its pack's checks, not the device's (docs/adr/057); unset: the device's list, marked `assertionsFrom: "device"` |
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.
 

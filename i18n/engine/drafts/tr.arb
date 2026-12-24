@@ -2110,5 +2110,7 @@
   "engine.act.tool.noTools": "Araç görevleri burada kullanılamıyor.",
   "engine.act.tool.unreachable": "Araç yanıt vermedi. LocalStack çalışıyor mu?",
   "engine.act.tool.denied": "Araç çalışmanızı göstermeyi reddetti. Hesabınızın izinlerini kontrol edin.",
-  "engine.act.tool.credentialMissing": "Önce hesabınızı bağlayın."
+  "engine.act.tool.credentialMissing": "Önce hesabınızı bağlayın.",
+  "engine.act.tool.unreachableAccount": "Hesabınızın hizmeti yanıt vermedi. Birazdan yeniden deneyin.",
+  "engine.act.tool.hostRefused": "Bu adres aracın kendi adreslerinden biri değil. Çalışma alanınızın adresini aracın gösterdiği gibi kullanın."
 }

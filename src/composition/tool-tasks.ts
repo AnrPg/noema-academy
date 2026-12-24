@@ -12,8 +12,12 @@ import { TOOL_CATALOG, type ToolCheckReport, type ToolEnvironment } from '../con
 import type { PrepareReceipt, ResetReport, Tool, ToolCheckRequest, ToolGateway, ToolRegistry } from '../ports/tool.ts';
 import { awsTool } from '../adapters/aws/tool.ts';
 import type { AwsFetch } from '../adapters/aws/client.ts';
+import { databricksTool } from '../adapters/databricks/tool.ts';
+import { fabricTool } from '../adapters/fabric/tool.ts';
+import { foundryTool } from '../adapters/foundry/tool.ts';
 
 export interface ToolDeps {
+  /** the server's: src/adapters/tool-http/pinned-fetch.ts (public addresses only, no redirect) */
   readonly fetch: AwsFetch;
   readonly now: () => number;
   /** LocalStack's endpoint (config.js NOEMA_CONFIG.tools.localstack, or the learner's workspace) */
@@ -23,6 +27,9 @@ export interface ToolDeps {
 /** the adapter of each tool id */
 export const TOOL_ADAPTERS: Readonly<Record<string, (d: ToolDeps) => Tool>> = Object.freeze({
   'aws@1': d => awsTool({ fetch: d.fetch, now: d.now, ...(d.localstackUrl ? { localstackUrl: d.localstackUrl } : {}) }),
+  'databricks@1': d => databricksTool({ fetch: d.fetch, now: d.now }),
+  'fabric@1': d => fabricTool({ fetch: d.fetch, now: d.now }),
+  'foundry@1': d => foundryTool({ fetch: d.fetch, now: d.now }),
 });
 
 export function createToolRegistry(d: ToolDeps, extra: readonly Tool[] = []): ToolRegistry {
@@ -81,7 +88,13 @@ export function createToolGateway(d: GatewayDeps): ToolGateway {
           return err(new NoemaError('tool.credential_missing', 'link your own account first'));
         return d.remote(req);
       }
-      const o = await t.observe({ environment: req.environment, ...(req.region ? { region: req.region } : {}) });
+      const o = await t.observe({
+        environment: req.environment,
+        ...(req.region ? { region: req.region } : {}),
+        ...(req.host ? { host: req.host } : {}),
+        ...(req.scope ? { scope: req.scope } : {}),
+        ...(req.queries ? { queries: req.queries } : {}),
+      });
       if (!o.ok) return o;
       return t.check(req.assertions, o.value, { hintsUsed: req.hintsUsed, ...(req.pass !== undefined ? { pass: req.pass } : {}) });
     },

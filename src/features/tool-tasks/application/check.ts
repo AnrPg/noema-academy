@@ -11,14 +11,23 @@
  *  4. One event, ToolTaskChecked (ids and counts only), in the caller's unit of work; an institution's task (tenantId) also gets an
  *     entry in that tenant's audit log, failed checks too (the reason code only).
  *  A repeated Idempotency-Key answers the first receipt (the operation bus), so a retried check does not observe again.
+ *
+ *  Where the checks come from (docs/adr/057 "Assertions from the published pack"): when the input names the public pack the
+ *  task comes from (publisher and subject) and the deployment can read published packs (`published`), the server grades
+ *  with that pack's checks, pass and queries, not with the device's list; the answer says so (assertionsFrom "published",
+ *  the pack's hash in the provenance). An unpublished or local pack, or a deployment that cannot read packs, is graded with
+ *  the device's list, marked "device" — the same validation applies to both.
+ *  A tool whose hosts differ per learner (Databricks, Foundry) needs `host`, one of the tool's own (hostProblem); the
+ *  server's fetch also refuses a name that resolves to a private address (src/adapters/tool-http/pinned-fetch.ts).
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { sha256Hex } from '../../../kernel/bytes.ts';
 import { err, ok } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
-import { assertionProblems, type Assertion, type ToolEnvironment } from '../../../contracts/tool-task.ts';
+import { assertionProblems, hostProblem, type Assertion, type ToolEnvironment } from '../../../contracts/tool-task.ts';
+import { queryProblems, type ToolQuery } from '../../../contracts/tool-sql.ts';
 import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
-import type { ToolRegistry } from '../../../ports/tool.ts';
+import type { ToolRegistry, ToolTaskSource } from '../../../ports/tool.ts';
 import type { OperationBus } from '../../platform/application/operation-bus.ts';
 import { record } from '../../compliance/application/audit.ts';
 
@@ -29,6 +38,8 @@ export interface ToolCheckDeps {
   readonly newId: () => string;
   /** a signal that stops one observation in time (composition: AbortSignal.timeout(25 s), under the operation's 30 s) */
   readonly deadline?: () => AbortSignal;
+  /** the published packs, where the deployment can read them (NOEMA_PACKS_URL); none: the device's list is graded */
+  readonly published?: ToolTaskSource;
 }
 
 interface CheckInput {
@@ -38,6 +49,10 @@ interface CheckInput {
   readonly tool: string;
   readonly environment: ToolEnvironment;
   readonly region?: string;
+  readonly host?: string;
+  readonly scope?: string;
+  readonly queries?: readonly ToolQuery[];
+  readonly publisher?: string;
   readonly assertions: readonly Assertion[];
   readonly hintsUsed: number;
   readonly pass?: number;
@@ -56,8 +71,40 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
           params: { rule: 'tool.where' },
         }),
       );
-    for (const [i, a] of input.assertions.entries()) {
-      const why = assertionProblems(a, desc.observes);
+    // the checks: the published pack's when the server can read it, else the device's (marked so)
+    let assertions = input.assertions;
+    let pass = input.pass;
+    let queries = input.queries;
+    let from: 'published' | 'device' = 'device';
+    let packSha: string | null = null;
+    if (d.published && input.publisher && input.subject) {
+      const found = await d.published.find({ publisher: input.publisher, subject: input.subject, activityId: input.activityId });
+      if (found.ok && found.value) {
+        if (found.value.tool !== input.tool)
+          return err(
+            new NoemaError('input.constraint', `the published task ${input.activityId} is for ${found.value.tool}`, {
+              params: { rule: 'tool.published' },
+            }),
+          );
+        assertions = found.value.assertions;
+        pass = found.value.pass;
+        queries = found.value.queries;
+        from = 'published';
+        packSha = found.value.packSha256;
+      } else if (!found.ok) packSha = 'unreadable'; // the store failed: the device's list, and the provenance says why
+    }
+    if (!assertions.length) return err(new NoemaError('input.invalid', 'the task has no checks', { params: { path: '/assertions' } }));
+    if (desc.learnerHost) {
+      const why = hostProblem(input.host, desc.apiHosts);
+      if (why) return err(new NoemaError('input.invalid', `host: ${why}`, { params: { path: '/host', rule: 'tool.host' } }));
+    }
+    if (input.scope !== undefined && !(desc.scopePattern && new RegExp(desc.scopePattern).test(input.scope)))
+      return err(new NoemaError('input.invalid', `${input.tool} takes no such scope`, { params: { path: '/scope' } }));
+    const qwhy = queryProblems(queries, desc.queries);
+    if (qwhy.length)
+      return err(new NoemaError('input.invalid', `queries: ${qwhy[0] ?? ''}`, { params: { path: '/queries', rule: 'tool.sql' } }));
+    for (const [i, a] of assertions.entries()) {
+      const why = assertionProblems(a, desc.observes, desc.paths);
       if (why.length)
         return err(
           new NoemaError('input.invalid', `assertions[${String(i)}]: ${why[0] ?? ''}`, { params: { path: `/assertions/${String(i)}` } }),
@@ -78,6 +125,9 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
     const seen = await tool.observe({
       environment: input.environment,
       ...(input.region ? { region: input.region } : {}),
+      ...(input.host ? { host: input.host } : {}),
+      ...(input.scope ? { scope: input.scope } : {}),
+      ...(queries?.length ? { queries } : {}),
       ...(credential ? { credential } : {}),
       ...(signal ? { signal } : {}),
     });
@@ -88,9 +138,9 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       await audit('failed', [e.code]);
       return err(e);
     }
-    const graded = tool.check(input.assertions, seen.value, {
+    const graded = tool.check(assertions, seen.value, {
       hintsUsed: input.hintsUsed,
-      ...(input.pass !== undefined ? { pass: input.pass } : {}),
+      ...(pass !== undefined ? { pass } : {}),
     });
     if (!graded.ok) return graded;
     const report = graded.value;
@@ -133,9 +183,15 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
         results: report.results,
         observedAt: new Date(seen.value.at).toISOString(),
         ...(seen.value.partial ? { partial: seen.value.partial } : {}),
+        assertionsFrom: from,
       },
       events: [ev.id],
-      provenance: { snapshot: sha256Hex(JSON.stringify(seen.value.data)), tool: `${desc.id} ${input.environment}` },
+      provenance: {
+        snapshot: sha256Hex(JSON.stringify(seen.value.data)),
+        tool: `${desc.id} ${input.environment}`,
+        assertions: from,
+        ...(packSha ? { pack: packSha } : {}),
+      },
     });
   });
 }

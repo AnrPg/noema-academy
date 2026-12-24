@@ -2110,5 +2110,7 @@
   "engine.act.tool.noTools": "टूल वाले कार्य यहाँ उपलब्ध नहीं हैं।",
   "engine.act.tool.unreachable": "टूल ने जवाब नहीं दिया। क्या LocalStack चल रहा है?",
   "engine.act.tool.denied": "टूल ने आपका काम दिखाने से मना कर दिया। अपने खाते की अनुमतियाँ जाँचें।",
-  "engine.act.tool.credentialMissing": "पहले अपना खाता जोड़ें।"
+  "engine.act.tool.credentialMissing": "पहले अपना खाता जोड़ें।",
+  "engine.act.tool.unreachableAccount": "आपके खाते की सेवा ने जवाब नहीं दिया। थोड़ी देर में फिर कोशिश करें।",
+  "engine.act.tool.hostRefused": "यह पता इस टूल का नहीं है। अपने वर्कस्पेस का पता वैसे ही इस्तेमाल करें जैसे टूल उसे दिखाता है।"
 }

@@ -48,6 +48,18 @@ export interface ToolDescriptor {
   readonly prepares: readonly string[];
   /** the hosts its adapter may reach on our API (never a URL the learner or the author gives); {region} is filled in */
   readonly apiHosts: readonly string[];
+  /** the learner names their own host (a Databricks workspace, a Foundry stack): it must match one of apiHosts, where a
+      leading "*." stands for one or more DNS labels (hostProblem below); the server also refuses a name that resolves to a
+      private address (docs/adr/057 "Hosts that differ per learner") */
+  readonly learnerHost?: boolean;
+  /** the learner names where to look inside the tool (a Foundry folder or project): the scope must match this pattern */
+  readonly scopePattern?: string;
+  /** the tool can run fixed read-only queries the author declares (Databricks SQL): how many a task may declare and how
+      many rows each keeps (src/contracts/tool-sql.ts) */
+  readonly queries?: { readonly max: number; readonly rows: number };
+  /** the key paths of its snapshot, from the top (lists are not written; "*" is any key): an assertion's path and its
+      [key=value] filters must follow one of them (pathShapeProblem). A tool without paths is checked on its first key only */
+  readonly paths?: readonly string[];
 }
 
 /** every tool a pack may name (tool-task@1 "tool"); src/composition/tools.ts registers an adapter for each, and a test
@@ -69,6 +81,123 @@ export const TOOL_CATALOG: Readonly<Record<string, ToolDescriptor>> = Object.fre
       '*.s3.{region}.amazonaws.com',
       'lambda.{region}.amazonaws.com',
       'dynamodb.{region}.amazonaws.com',
+    ]),
+  }),
+  // Databricks (docs/TOOL_TASKS.md §10): the learner's own workspace (Free Edition, or a paid one), observed through the REST
+  // API with their personal access token; no emulator, so Noema prepares nothing and removes nothing
+  'databricks@1': Object.freeze({
+    id: 'databricks@1',
+    channel: 'B',
+    environments: Object.freeze([
+      Object.freeze({ id: 'free-account' as const, where: 'api' as const, cost: 'none' as const, credential: true }),
+      Object.freeze({ id: 'real' as const, where: 'api' as const, cost: 'paid' as const, credential: true }),
+    ]),
+    observes: Object.freeze(['unity', 'warehouses', 'jobs', 'clusters', 'workspace', 'sql']),
+    prepares: Object.freeze([]),
+    apiHosts: Object.freeze(['*.cloud.databricks.com', '*.azuredatabricks.net', '*.gcp.databricks.com']),
+    learnerHost: true,
+    queries: Object.freeze({ max: 5, rows: 50 }),
+    paths: Object.freeze([
+      'unity.catalogs.name',
+      'unity.catalogs.type',
+      'unity.catalogs.comment',
+      'unity.catalogs.schemas.name',
+      'unity.catalogs.schemas.comment',
+      'unity.catalogs.schemas.tables.name',
+      'unity.catalogs.schemas.tables.type',
+      'unity.catalogs.schemas.tables.format',
+      'unity.catalogs.schemas.tables.comment',
+      'unity.catalogs.schemas.tables.columns.name',
+      'unity.catalogs.schemas.tables.columns.type',
+      'unity.catalogs.schemas.tables.columns.nullable',
+      'unity.catalogs.schemas.tables.columns.position',
+      'unity.catalogs.schemas.tables.properties.key',
+      'unity.catalogs.schemas.tables.properties.value',
+      'warehouses.name',
+      'warehouses.state',
+      'warehouses.size',
+      'warehouses.type',
+      'warehouses.serverless',
+      'warehouses.autoStopMins',
+      'jobs.name',
+      'jobs.tasks.key',
+      'jobs.tasks.kind',
+      'jobs.tasks.notebook',
+      'jobs.tasks.dependsOn',
+      'jobs.schedule.cron',
+      'jobs.schedule.timezone',
+      'jobs.schedule.paused',
+      'clusters.name',
+      'clusters.state',
+      'clusters.sparkVersion',
+      'clusters.nodeType',
+      'clusters.workers',
+      'clusters.autoterminationMinutes',
+      'workspace.objects.path',
+      'workspace.objects.type',
+      'workspace.objects.language',
+      'sql.warehouse',
+      'sql.results.id',
+      'sql.results.state',
+      'sql.results.columns',
+      'sql.results.rowCount',
+      'sql.results.truncated',
+      'sql.results.rows.*',
+    ]),
+  }),
+  // Microsoft Fabric (docs/TOOL_TASKS.md §11): the learner's tenant (a trial capacity, or a paid one), observed through the
+  // Fabric REST API with a Microsoft Entra token (an app's client credentials, or a delegated token)
+  'fabric@1': Object.freeze({
+    id: 'fabric@1',
+    channel: 'B',
+    environments: Object.freeze([
+      Object.freeze({ id: 'free-account' as const, where: 'api' as const, cost: 'free-tier' as const, credential: true }),
+      Object.freeze({ id: 'real' as const, where: 'api' as const, cost: 'paid' as const, credential: true }),
+    ]),
+    observes: Object.freeze(['workspaces']),
+    prepares: Object.freeze([]),
+    apiHosts: Object.freeze(['api.fabric.microsoft.com', 'login.microsoftonline.com']),
+    paths: Object.freeze([
+      'workspaces.name',
+      'workspaces.type',
+      'workspaces.capacity',
+      'workspaces.items.name',
+      'workspaces.items.type',
+      'workspaces.items.description',
+      'workspaces.items.tables.name',
+      'workspaces.items.tables.type',
+      'workspaces.items.tables.format',
+    ]),
+  }),
+  // Palantir Foundry (docs/TOOL_TASKS.md §12): the learner's stack (the free Developer Tier, or an organisation's), observed
+  // through the public platform APIs (v2) with a token; datasets are looked for in the folder or project the learner names
+  'foundry@1': Object.freeze({
+    id: 'foundry@1',
+    channel: 'B',
+    environments: Object.freeze([
+      Object.freeze({ id: 'free-account' as const, where: 'api' as const, cost: 'free-tier' as const, credential: true }),
+      Object.freeze({ id: 'real' as const, where: 'api' as const, cost: 'paid' as const, credential: true }),
+    ]),
+    observes: Object.freeze(['ontologies', 'datasets']),
+    prepares: Object.freeze([]),
+    apiHosts: Object.freeze(['*.palantirfoundry.com', '*.palantirfoundry.co.uk']),
+    learnerHost: true,
+    scopePattern: '^ri\\.compass\\.main\\.folder\\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+    paths: Object.freeze([
+      'ontologies.apiName',
+      'ontologies.displayName',
+      'ontologies.objectTypes.apiName',
+      'ontologies.objectTypes.displayName',
+      'ontologies.objectTypes.status',
+      'ontologies.objectTypes.primaryKey',
+      'ontologies.objectTypes.properties.apiName',
+      'ontologies.objectTypes.properties.dataType',
+      'datasets.name',
+      'datasets.path',
+      'datasets.branches.name',
+      'datasets.schema.name',
+      'datasets.schema.type',
+      'datasets.schema.nullable',
     ]),
   }),
 });
@@ -262,7 +391,7 @@ export function patternProblem(p: unknown): string | null {
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /** assertionProblems(a) → the author's problems with one assertion ([] = fine); `observes`: the tool's top-level keys */
-export function assertionProblems(a: unknown, observes?: readonly string[]): string[] {
+export function assertionProblems(a: unknown, observes?: readonly string[], paths?: readonly string[]): string[] {
   if (!isRecord(a)) return ['an assertion is an object {id, path, op, …}'];
   const E: string[] = [];
   const known = new Set(['id', 'label', 'weight', 'path', 'op', 'value', 'pattern', 'min', 'max', 'quantifier']);
@@ -273,6 +402,10 @@ export function assertionProblems(a: unknown, observes?: readonly string[]): str
   if (!p.ok) E.push(`path: ${p.why}`);
   else if (observes && !observes.includes(p.path[0]?.key ?? ''))
     E.push(`path: the tool's snapshot has ${observes.join(', ')} (not ${p.path[0]?.key ?? ''})`);
+  else if (paths) {
+    const why = pathShapeProblem(p.path, paths);
+    if (why) E.push(`path: ${why}`);
+  }
   const op = a.op;
   if (typeof op !== 'string' || !(ASSERTION_OPS as readonly string[]).includes(op)) {
     E.push(`op must be one of ${ASSERTION_OPS.join(', ')}`);
@@ -309,6 +442,48 @@ export function assertionProblems(a: unknown, observes?: readonly string[]): str
   }
   if (has('quantifier') && a.quantifier !== 'all' && a.quantifier !== 'any') E.push('quantifier is "all" or "any"');
   return E;
+}
+
+/** why a path does not follow the tool's snapshot (null: it does): its keys, and the key of each [key=value] filter, must be a
+    beginning of one of `paths` (docs/TOOL_TASKS.md §3); "*" in a declared path stands for any one key */
+export function pathShapeProblem(path: readonly PathSegment[], paths: readonly string[]): string | null {
+  const shapes = paths.map(p => p.split('.'));
+  const fits = (keys: readonly string[]): boolean =>
+    shapes.some(sh => keys.length <= sh.length && keys.every((k, i) => sh[i] === k || sh[i] === '*'));
+  const keys: string[] = [];
+  for (const seg of path) {
+    keys.push(seg.key);
+    if (!fits(keys)) return `the snapshot has no ${keys.join('.')}`;
+    for (const f of seg.filters)
+      if (f.kind === 'where' && !fits([...keys, f.key])) return `the items of ${keys.join('.')} have no field ${f.key}`;
+  }
+  return null;
+}
+
+/* ---------- hosts that differ per learner ---------- */
+
+const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+/** why a host the learner names is refused (null: it is one of the tool's): a bare DNS name (no scheme, port, path, user or
+    IP literal), at most 253 characters, matching one of `patterns`, where a leading "*." stands for one or more labels. The
+    server checks besides that the name does not resolve to a private address (src/adapters/tool-http/pinned-fetch.ts). */
+export function hostProblem(host: unknown, patterns: readonly string[]): string | null {
+  if (typeof host !== 'string' || !host) return 'the host is a DNS name';
+  if (host.length > 253) return 'a host has at most 253 characters';
+  if (host !== host.toLowerCase()) return 'a host is written in lower case';
+  const labels = host.split('.');
+  if (labels.length < 2 || !labels.every(l => LABEL.test(l)))
+    return 'the host is a DNS name (letters, digits, - and .), no scheme, port or path';
+  if (/^\d+$/.test(labels[labels.length - 1] ?? '')) return 'an IP address is not a host of the tool';
+  for (const p of patterns) {
+    if (!p.startsWith('*.')) {
+      if (host === p) return null;
+      continue;
+    }
+    const suffix = p.slice(1);
+    if (host.endsWith(suffix) && host.length > suffix.length) return null;
+  }
+  return `the host must be one of the tool's own (${patterns.join(', ')})`;
 }
 
 /* ---------- evaluation ---------- */
@@ -423,12 +598,22 @@ export const holdsNoSecret = (text: string, secrets: readonly string[]): boolean
 /** the learner's own credential for a tool, as an adapter needs it for one call; nobody stores it but the learner's device,
     encrypted (docs/adr/057 "The token rule") */
 export interface ToolCredential {
-  /** "aws-keys" (an access key id, its secret, an optional session token) or "token" (a bearer token) */
-  readonly kind: 'aws-keys' | 'token';
+  /** "aws-keys" (an access key id, its secret, an optional session token), "token" (a bearer token: a Databricks personal
+      access token, a Foundry token, a delegated Microsoft Entra token for Fabric) or "entra-client" (a Microsoft Entra app:
+      its client id in `id`, its secret, and the `tenant` it signs in to; the server exchanges it for a token, client
+      credentials flow, and keeps neither) */
+  readonly kind: ToolCredentialKind;
   readonly id?: string;
   readonly secret: string;
   readonly session?: string;
+  /** entra-client: the directory (tenant) id or its domain name */
+  readonly tenant?: string;
 }
+export type ToolCredentialKind = 'aws-keys' | 'token' | 'entra-client';
+export const TOOL_CREDENTIAL_KINDS: readonly ToolCredentialKind[] = ['aws-keys', 'token', 'entra-client'];
+/** a Microsoft Entra tenant: its id (a GUID) or a domain name */
+export const ENTRA_TENANT_RE =
+  /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+)$/;
 
 /** the header form of a credential (HTTP Noema-Tool-Credential): base64url of its JSON */
 export const encodeToolCredential = (c: ToolCredential): string =>
@@ -445,15 +630,22 @@ export function decodeToolCredential(h: string): ToolCredential | null {
     const bytes = fromBase64(std + '='.repeat((4 - (std.length % 4)) % 4));
     if (!bytes) return null;
     const v = JSON.parse(utf8Text(bytes)) as unknown;
-    if (!isRecord(v) || (v.kind !== 'aws-keys' && v.kind !== 'token')) return null;
+    if (!isRecord(v) || !(TOOL_CREDENTIAL_KINDS as readonly unknown[]).includes(v.kind)) return null;
+    const kind = v.kind as ToolCredentialKind;
     const str = (x: unknown, max: number): x is string => typeof x === 'string' && x.length > 0 && x.length <= max;
     if (!str(v.secret, 2048) || (v.id !== undefined && !str(v.id, 256)) || (v.session !== undefined && !str(v.session, 2048))) return null;
-    for (const k of Object.keys(v)) if (!['kind', 'id', 'secret', 'session'].includes(k)) return null;
+    for (const k of Object.keys(v)) if (!['kind', 'id', 'secret', 'session', 'tenant'].includes(k)) return null;
+    // a tenant belongs to an Entra app only, and an Entra app needs its client id and its tenant
+    if (
+      kind === 'entra-client' ? !(str(v.id, 256) && typeof v.tenant === 'string' && ENTRA_TENANT_RE.test(v.tenant)) : v.tenant !== undefined
+    )
+      return null;
     return {
-      kind: v.kind,
+      kind,
       secret: v.secret,
       ...(typeof v.id === 'string' ? { id: v.id } : {}),
       ...(typeof v.session === 'string' ? { session: v.session } : {}),
+      ...(typeof v.tenant === 'string' ? { tenant: v.tenant } : {}),
     };
   } catch {
     return null;

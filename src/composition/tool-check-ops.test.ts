@@ -8,6 +8,7 @@ import { holdsNoSecret } from '../contracts/tool-task.ts';
 import { memoryOutbox } from '../adapters/memory/dispatch.ts';
 import { memoryTenancy } from '../adapters/memory/tenancy.ts';
 import { fakeTool } from '../adapters/memory/tool.ts';
+import { memoryToolTasks } from '../adapters/storage/public-tool-tasks.ts';
 import { createOperationBus, type CallContext } from '../features/platform/application/operation-bus.ts';
 import { handleTenancyOperations } from '../features/org/application/tenancy.ts';
 import { handleAuditOperations } from '../features/compliance/application/audit.ts';
@@ -128,4 +129,88 @@ test('an institution’s task: the check is in the tenant’s audit log, a faile
     ],
   );
   assert.ok(holdsNoSecret(JSON.stringify(log.value), [SECRET, 'wrong']));
+});
+
+const PUBLISHER = '0f8fad5b-d9cb-469f-a165-70867728950e';
+
+test('a published task is graded with its pack’s checks, not the device’s; an unpublished one with the device’s, marked so', async () => {
+  let n = 0;
+  const outbox = memoryOutbox(() => T0);
+  const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: () => T0 }, newId: () => `op${String(++n)}` });
+  const store = memoryTenancy(outbox);
+  const tool = fakeTool({ now: () => T0, secret: SECRET });
+  tool.act(() => [{ name: 'cube', value: { bevel: 0.5 } }]);
+  handleToolTaskOperations(bus, {
+    transact: store.transact,
+    now: () => T0,
+    newId: () => `id${String(++n).padStart(6, '0')}`,
+    tools: createToolRegistry({ fetch: () => Promise.reject(new Error('none')), now: () => T0 }, [tool]),
+    published: memoryToolTasks({
+      [`${PUBLISHER}/blender`]: {
+        id: 'blender',
+        activities: [
+          {
+            id: 'blender-bevel',
+            runtime: 'tool-task@1',
+            tool: 'fake@1',
+            checks: [{ id: 'bevel', path: 'items[name=cube].value.bevel', op: 'range', min: 0.09, max: 0.11 }],
+          },
+        ],
+      },
+    }),
+  });
+  // the device claims an easier check: the published one decides
+  const easy = { ...input, assertions: [{ id: 'cube', path: 'items[name=cube]', op: 'exists' }], hintsUsed: 0 };
+  const pub = await bus.call<{ passed: boolean; detail: string; assertionsFrom: string }>(
+    'learn.check_tool_task',
+    { ...easy, publisher: PUBLISHER, subject: 'blender' },
+    me({ toolCredential: KEY }),
+  );
+  assert.ok(pub.ok, pub.ok ? '' : pub.error.message);
+  assert.deepEqual([pub.value.data.passed, pub.value.data.detail, pub.value.data.assertionsFrom], [false, '-bevel', 'published']);
+  assert.equal(pub.value.provenance['assertions'], 'published');
+  assert.match(String(pub.value.provenance['pack']), /^[0-9a-f]{64}$/);
+  const local = await bus.call<{ passed: boolean; assertionsFrom: string }>(
+    'learn.check_tool_task',
+    { ...easy, publisher: PUBLISHER, subject: 'my-own-pack' },
+    me({ toolCredential: KEY }),
+  );
+  assert.ok(local.ok);
+  assert.deepEqual([local.value.data.passed, local.value.data.assertionsFrom], [true, 'device']);
+  assert.equal(local.value.provenance['assertions'], 'device');
+  const other = await bus.call(
+    'learn.check_tool_task',
+    { ...easy, tool: 'aws@1', publisher: PUBLISHER, subject: 'blender' },
+    me({ toolCredential: KEY }),
+  );
+  assert.ok(!other.ok && other.error.code === 'input.constraint', 'the published task names another tool');
+});
+
+test('a tool whose hosts differ per learner: the host must be the vendor’s, queries read-only, the scope its own', async () => {
+  const { bus } = setup();
+  const code = async (inp: unknown): Promise<string> => {
+    const r = await bus.call('learn.check_tool_task', inp, me({ toolCredential: { kind: 'token', secret: 'dapi-x' } }));
+    return r.ok ? 'ok' : `${r.error.code} ${String(r.error.params.rule ?? '')}`.trim();
+  };
+  const dbx = {
+    ...input,
+    tool: 'databricks@1',
+    environment: 'free-account',
+    assertions: [{ id: 'w', path: 'warehouses[*]', op: 'count', min: 1 }],
+  };
+  assert.equal(await code(dbx), 'input.invalid tool.host');
+  assert.equal(await code({ ...dbx, host: 'metadata.google.internal' }), 'input.invalid tool.host');
+  assert.equal(await code({ ...dbx, host: 'dbc-1.cloud.databricks.com.evil.io' }), 'input.invalid tool.host');
+  assert.equal(
+    await code({ ...dbx, host: 'dbc-1.cloud.databricks.com', queries: [{ id: 'q', sql: 'DELETE FROM t' }] }),
+    'input.invalid tool.sql',
+  );
+  assert.equal(await code({ ...dbx, host: 'dbc-1.cloud.databricks.com', scope: 'ri.x' }), 'input.invalid');
+  assert.equal(
+    await code({ ...dbx, host: 'dbc-1.cloud.databricks.com', assertions: [{ id: 'w', path: 'warehouses[*].colour', op: 'exists' }] }),
+    'input.invalid',
+    'a path the snapshot does not have',
+  );
+  // a valid call reaches the network (refused here: no network in this test)
+  assert.equal(await code({ ...dbx, host: 'dbc-1.cloud.databricks.com' }), 'tool.unreachable');
 });

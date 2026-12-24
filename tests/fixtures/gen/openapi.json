@@ -27074,7 +27074,7 @@
     "/v1/learn/check-tool-task": {
       "post": {
         "operationId": "learn.check_tool_task",
-        "summary": "Check a tool task in the learner’s own account (AWS…): observe the tool with the learner’s key and grade the task’s assertions.",
+        "summary": "Check a tool task in the learner’s own account (AWS, Databricks, Fabric, Foundry): observe the tool with the learner’s key and grade the task’s assertions.",
         "tags": [
           "learn"
         ],
@@ -27134,6 +27134,50 @@
                   "region": {
                     "type": "string",
                     "pattern": "^[a-z]{2}(-[a-z]+)+-\\d{1,2}$"
+                  },
+                  "host": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9.-]{2,252}$",
+                    "description": "the learner’s own host, for a tool whose hosts differ per learner (a Databricks workspace, a Foundry stack): one of the tool’s apiHosts, never an address"
+                  },
+                  "scope": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": "where inside the tool to look (a Foundry folder or project RID)"
+                  },
+                  "queries": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{0,40}$"
+                        },
+                        "sql": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4000
+                        },
+                        "rows": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 50
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "sql"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 5,
+                    "description": "the task’s fixed read-only SELECT statements (Databricks), as the pack declares them; refused unless each is one read-only SELECT"
+                  },
+                  "publisher": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                    "description": "the publisher of the public pack the task comes from: with subject, the server grades with the published task’s checks"
                   },
                   "assertions": {
                     "type": "array",
@@ -27312,6 +27356,13 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "assertionsFrom": {
+                          "enum": [
+                            "published",
+                            "device"
+                          ],
+                          "description": "where the checks graded came from: the published pack, or (an unpublished or local pack) the device"
                         }
                       },
                       "required": [
