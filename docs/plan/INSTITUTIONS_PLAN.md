@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 358 λειτουργίες API/MCP, 212 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 359 λειτουργίες API/MCP, 213 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1284,8 +1284,8 @@ flowchart TB
 - Προαπαιτεί: `PD1-CAT`.
 - Contexts: C18. ADR: 010. Μοτίβα: Simulation engine plugin.
 - Αρχεία: `src/features/teacher-dev`.
-- Λειτουργίες (7): `tdev.act`, `tdev.complete_episode`, `tdev.get_rehearsal`, `tdev.get_simulation_view`, `tdev.replay`, `tdev.start_rehearsal`, `tdev.start_simulation`.
-- Γεγονότα (5): `RehearsalStarted`, `SimulationActionTaken`, `SimulationCompleted`, `SimulationReplayed`, `SimulationStarted`.
+- Λειτουργίες (8): `tdev.act`, `tdev.complete_episode`, `tdev.get_rehearsal`, `tdev.get_simulation_view`, `tdev.replay`, `tdev.set_enabled`, `tdev.start_rehearsal`, `tdev.start_simulation`.
+- Γεγονότα (6): `RehearsalCompleted`, `RehearsalStarted`, `SimulationActionTaken`, `SimulationCompleted`, `SimulationReplayed`, `SimulationStarted`.
 - Παραδοτέα: Rehearsal; Σύντομα σενάρια.
 - Αποδοχή: Ένα σενάριο ξαναπαίζεται ντετερμινιστικά με seed.
 - Πύλη: tests/simulation_seed.js

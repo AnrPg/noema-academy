@@ -90,6 +90,7 @@ NOT_EXPORTED = {
     'tutor_availability': "a tutor's own calendar, as staff",
     'pedagogy_releases': "imported by a platform operator",
     'pedagogy_corrections': "proposals about the catalogue, not about a person",
+    'tdev_switches': "a manager's setting (teacher development's switch, docs/adr/061)",
 }
 iam = open(os.path.join(SQL, '028_iam.sql'), encoding='utf-8').read()
 xb = iam[iam.index('create or replace function inst.export_parts'):iam.index('revoke all on function inst.export_parts')]

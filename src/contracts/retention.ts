@@ -214,5 +214,8 @@ export const EXPORT_PARTS = [
   // C22 gradebook, C24 class insight
   'grade_entries',
   'class_reteach',
+  // C18 teacher development: the person's own rehearsals and runs
+  'tdev_rehearsals',
+  'tdev_simulations',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

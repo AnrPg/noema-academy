@@ -52292,6 +52292,3160 @@
         }
       }
     },
+    "/v1/tdev/act": {
+      "post": {
+        "operationId": "tdev.act",
+        "summary": "Take one action in a running simulation: a teaching move of the beat (dialogue@1) or an exercise of the bank asked as a probe (diagnosis@1). Answers the next view, with what happened.",
+        "tags": [
+          "tdev"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C18",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "SimulationActionTaken"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tdev:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "simulationId": {
+                    "type": "string",
+                    "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "choice": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,40}$"
+                  },
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "locale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "el",
+                      "ru",
+                      "de",
+                      "fr"
+                    ]
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "simulationId",
+                  "choice"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "rehearsalId": {
+                          "type": "string",
+                          "pattern": "^rh_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "scenarioId": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{2,60}$"
+                        },
+                        "scenarioVersion": {
+                          "type": "string",
+                          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+                        },
+                        "engine": {
+                          "type": "string",
+                          "enum": [
+                            "dialogue@1",
+                            "diagnosis@1"
+                          ]
+                        },
+                        "seed": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4294967295
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,40}$"
+                          },
+                          "maxItems": 40
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "running",
+                            "completed"
+                          ]
+                        },
+                        "result": {
+                          "type": "object",
+                          "properties": {
+                            "criteria": {
+                              "type": "object",
+                              "description": "criterion → 0 … 10 000"
+                            },
+                            "total": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            }
+                          },
+                          "required": [
+                            "criteria",
+                            "total"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "completedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "view": {
+                          "type": "object",
+                          "description": "The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks."
+                        },
+                        "debrief": {
+                          "type": "object",
+                          "description": "Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tenantId",
+                        "scenarioId",
+                        "scenarioVersion",
+                        "engine",
+                        "seed",
+                        "actions",
+                        "status",
+                        "startedAt",
+                        "revision",
+                        "view"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "state.stale_revision",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tdev/complete-episode": {
+      "post": {
+        "operationId": "tdev.complete_episode",
+        "summary": "End a dialogue simulation whose last beat is played: its criteria are scored from the moves chosen (0 … 10 000) and it gets its debrief. A diagnosis ends with tdev.submit_diagnosis instead.",
+        "tags": [
+          "tdev"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C18",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "SimulationCompleted",
+          "RehearsalCompleted"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tdev:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "simulationId": {
+                    "type": "string",
+                    "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "locale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "el",
+                      "ru",
+                      "de",
+                      "fr"
+                    ]
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "simulationId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "rehearsalId": {
+                          "type": "string",
+                          "pattern": "^rh_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "scenarioId": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{2,60}$"
+                        },
+                        "scenarioVersion": {
+                          "type": "string",
+                          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+                        },
+                        "engine": {
+                          "type": "string",
+                          "enum": [
+                            "dialogue@1",
+                            "diagnosis@1"
+                          ]
+                        },
+                        "seed": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4294967295
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,40}$"
+                          },
+                          "maxItems": 40
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "running",
+                            "completed"
+                          ]
+                        },
+                        "result": {
+                          "type": "object",
+                          "properties": {
+                            "criteria": {
+                              "type": "object",
+                              "description": "criterion → 0 … 10 000"
+                            },
+                            "total": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            }
+                          },
+                          "required": [
+                            "criteria",
+                            "total"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "completedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "view": {
+                          "type": "object",
+                          "description": "The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks."
+                        },
+                        "debrief": {
+                          "type": "object",
+                          "description": "Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tenantId",
+                        "scenarioId",
+                        "scenarioVersion",
+                        "engine",
+                        "seed",
+                        "actions",
+                        "status",
+                        "startedAt",
+                        "revision",
+                        "view"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tdev/get-diagnostic-profile": {
+      "get": {
+        "operationId": "tdev.get_diagnostic_profile",
+        "summary": "Your diagnostic competence over the diagnoses you made: per criterion (accuracy, probing, reconstruction, assessment) the mean, the mean of the latest three and the latest, and the weakest. Only you read it; nobody else can ask for it.",
+        "tags": [
+          "tdev"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C18",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "tdev:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "diagnoses": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "criteria": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "criterion": {
+                                "type": "string",
+                                "enum": [
+                                  "accuracy",
+                                  "probing",
+                                  "reconstruction",
+                                  "assessment"
+                                ]
+                              },
+                              "mean": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 10000
+                              },
+                              "recent": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 10000
+                              },
+                              "latest": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 10000
+                              }
+                            },
+                            "required": [
+                              "criterion"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "weakest": {
+                          "type": "string",
+                          "enum": [
+                            "accuracy",
+                            "probing",
+                            "reconstruction",
+                            "assessment"
+                          ]
+                        },
+                        "last": {
+                          "type": "object",
+                          "properties": {
+                            "criteria": {
+                              "type": "object",
+                              "properties": {
+                                "accuracy": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000
+                                },
+                                "probing": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000
+                                },
+                                "reconstruction": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000
+                                },
+                                "assessment": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "total": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            }
+                          },
+                          "required": [
+                            "total"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Each criterion of the scenario 0 … 10 000, and their mean."
+                        }
+                      },
+                      "required": [
+                        "diagnoses",
+                        "criteria"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tdev/get-rehearsal": {
+      "get": {
+        "operationId": "tdev.get_rehearsal",
+        "summary": "One of your rehearsals with the state of each of its simulations, or (without an id) your latest rehearsals; with your progress in training (runs completed, minutes, terms practised, best and last score per scenario) and the scenarios there are. Only you read it.",
+        "tags": [
+          "tdev"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C18",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "tdev:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "rehearsalId": {
+                      "type": "string",
+                      "pattern": "^rh_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "locale": {
+                      "type": "string",
+                      "enum": [
+                        "en",
+                        "el",
+                        "ru",
+                        "de",
+                        "fr"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "rehearsal": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^rh_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "tenantId": {
+                              "type": "string",
+                              "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "terms": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                "maxLength": 80
+                              },
+                              "maxItems": 20
+                            },
+                            "scenarios": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "scenarioId": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z0-9-]{2,60}$"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "engine": {
+                                    "type": "string",
+                                    "enum": [
+                                      "dialogue@1",
+                                      "diagnosis@1"
+                                    ]
+                                  },
+                                  "minutes": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "simulationId": {
+                                    "type": "string",
+                                    "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "open",
+                                      "running",
+                                      "completed"
+                                    ]
+                                  },
+                                  "total": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 10000
+                                  }
+                                },
+                                "required": [
+                                  "scenarioId",
+                                  "title",
+                                  "engine",
+                                  "minutes",
+                                  "status"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 4
+                            },
+                            "seed": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 4294967295
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                            },
+                            "completed": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "tenantId",
+                            "title",
+                            "terms",
+                            "scenarios",
+                            "seed",
+                            "createdAt",
+                            "completed"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "rehearsals": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^rh_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "tenantId": {
+                                "type": "string",
+                                "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120
+                              },
+                              "terms": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                  "maxLength": 80
+                                },
+                                "maxItems": 20
+                              },
+                              "scenarios": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "scenarioId": {
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z0-9-]{2,60}$"
+                                    },
+                                    "title": {
+                                      "type": "string"
+                                    },
+                                    "engine": {
+                                      "type": "string",
+                                      "enum": [
+                                        "dialogue@1",
+                                        "diagnosis@1"
+                                      ]
+                                    },
+                                    "minutes": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "simulationId": {
+                                      "type": "string",
+                                      "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "open",
+                                        "running",
+                                        "completed"
+                                      ]
+                                    },
+                                    "total": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 10000
+                                    }
+                                  },
+                                  "required": [
+                                    "scenarioId",
+                                    "title",
+                                    "engine",
+                                    "minutes",
+                                    "status"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "maxItems": 4
+                              },
+                              "seed": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 4294967295
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "completed": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "tenantId",
+                              "title",
+                              "terms",
+                              "scenarios",
+                              "seed",
+                              "createdAt",
+                              "completed"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "progress": {
+                          "type": "object",
+                          "properties": {
+                            "completed": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "minutes": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "terms": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                "maxLength": 80
+                              }
+                            },
+                            "scenarios": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "scenarioId": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z0-9-]{2,60}$"
+                                  },
+                                  "runs": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "completed": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "best": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 10000
+                                  },
+                                  "last": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 10000
+                                  },
+                                  "lastAt": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                  }
+                                },
+                                "required": [
+                                  "scenarioId",
+                                  "runs",
+                                  "completed"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "completed",
+                            "minutes",
+                            "terms",
+                            "scenarios"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "scenarios": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{2,60}$"
+                              },
+                              "version": {
+                                "type": "string"
+                              },
+                              "engine": {
+                                "type": "string",
+                                "enum": [
+                                  "dialogue@1",
+                                  "diagnosis@1"
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "summary": {
+                                "type": "string"
+                              },
+                              "terms": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                  "maxLength": 80
+                                }
+                              },
+                              "minutes": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "version",
+                              "engine",
+                              "title",
+                              "summary",
+                              "terms",
+                              "minutes"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "progress",
+                        "scenarios"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tdev/get-simulation-view": {
+      "get": {
+        "operationId": "tdev.get_simulation_view",
+        "summary": "One of your simulations as it stands, in the language asked; once it is over, with its result and its debrief. Only you read it.",
+        "tags": [
+          "tdev"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C18",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "tdev:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "simulationId": {
+                      "type": "string",
+                      "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "locale": {
+                      "type": "string",
+                      "enum": [
+                        "en",
+                        "el",
+                        "ru",
+                        "de",
+                        "fr"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "tenantId",
+                    "simulationId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "rehearsalId": {
+                          "type": "string",
+                          "pattern": "^rh_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "scenarioId": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{2,60}$"
+                        },
+                        "scenarioVersion": {
+                          "type": "string",
+                          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+                        },
+                        "engine": {
+                          "type": "string",
+                          "enum": [
+                            "dialogue@1",
+                            "diagnosis@1"
+                          ]
+                        },
+                        "seed": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4294967295
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,40}$"
+                          },
+                          "maxItems": 40
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "running",
+                            "completed"
+                          ]
+                        },
+                        "result": {
+                          "type": "object",
+                          "properties": {
+                            "criteria": {
+                              "type": "object",
+                              "description": "criterion → 0 … 10 000"
+                            },
+                            "total": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            }
+                          },
+                          "required": [
+                            "criteria",
+                            "total"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "completedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "view": {
+                          "type": "object",
+                          "description": "The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks."
+                        },
+                        "debrief": {
+                          "type": "object",
+                          "description": "Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tenantId",
+                        "scenarioId",
+                        "scenarioVersion",
+                        "engine",
+                        "seed",
+                        "actions",
+                        "status",
+                        "startedAt",
+                        "revision",
+                        "view"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tdev/get-training-suggestions": {
+      "get": {
+        "operationId": "tdev.get_training_suggestions",
+        "summary": "Private suggestions for your own training, from patterns in the classes you teach (the class picture as you may read it, cells under five learners held back) and from your own training: each names the pattern by its code, how many of your classes and cells show it, and scenarios and catalogue terms to practise. Worked out for you alone when you ask; never stored, never shown to anyone else (no head teacher, no manager).",
+        "tags": [
+          "tdev"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C18",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "tdev:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "locale": {
+                      "type": "string",
+                      "enum": [
+                        "en",
+                        "el",
+                        "ru",
+                        "de",
+                        "fr"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "suggestions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "misconceptions_in_class",
+                                  "stuck_items",
+                                  "learners_need_help",
+                                  "diagnostic_accuracy",
+                                  "diagnostic_probing",
+                                  "diagnostic_reconstruction",
+                                  "diagnostic_assessment",
+                                  "first_steps"
+                                ]
+                              },
+                              "scenarios": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z0-9-]{2,60}$"
+                                    },
+                                    "title": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "title"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "terms": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                  "maxLength": 80
+                                }
+                              },
+                              "classes": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "cells": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "scenarios",
+                              "terms",
+                              "classes",
+                              "cells"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "classes": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "suggestions",
+                        "classes"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tdev/replay": {
+      "post": {
+        "operationId": "tdev.replay",
+        "summary": "Play one of your simulations again from its seed and its actions, step by step, and check that it gives the same views and the same result (deterministic replay). Changes nothing.",
+        "tags": [
+          "tdev"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C18",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "SimulationReplayed"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tdev:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "simulationId": {
+                    "type": "string",
+                    "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "locale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "el",
+                      "ru",
+                      "de",
+                      "fr"
+                    ]
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "simulationId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "simulationId": {
+                          "type": "string",
+                          "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "seed": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4294967295
+                        },
+                        "steps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "description": "the view after each action, the first before any"
+                          },
+                          "maxItems": 41
+                        },
+                        "result": {
+                          "type": "object",
+                          "properties": {
+                            "criteria": {
+                              "type": "object",
+                              "description": "criterion → 0 … 10 000"
+                            },
+                            "total": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            }
+                          },
+                          "required": [
+                            "criteria",
+                            "total"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "same": {
+                          "type": "boolean",
+                          "description": "the replay gives the stored result"
+                        }
+                      },
+                      "required": [
+                        "simulationId",
+                        "seed",
+                        "steps",
+                        "same"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tdev/set-enabled": {
+      "post": {
+        "operationId": "tdev.set_enabled",
+        "summary": "Switch teacher development on or off for the tenant (setting tdev.enabled; on unless switched off). Off hides it from everyone; every rehearsal and run is kept. For the tenant’s managers.",
+        "tags": [
+          "tdev"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C18",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "SettingChanged"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tdev:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "enabled"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "setAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        }
+                      },
+                      "required": [
+                        "tenantId",
+                        "enabled",
+                        "setAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tdev/start-rehearsal": {
+      "post": {
+        "operationId": "tdev.start_rehearsal",
+        "summary": "Rehearse a lesson before teaching it: name it and the pedagogy catalogue’s terms it uses, and get up to four short simulations that practise them (with no term shared, one of each kind). For the teacher alone.",
+        "tags": [
+          "tdev"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C18",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "RehearsalStarted"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tdev:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "terms": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                      "maxLength": 80
+                    },
+                    "maxItems": 20
+                  },
+                  "seed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4294967295
+                  },
+                  "locale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "el",
+                      "ru",
+                      "de",
+                      "fr"
+                    ]
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "title"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^rh_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "terms": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                            "maxLength": 80
+                          },
+                          "maxItems": 20
+                        },
+                        "scenarios": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "scenarioId": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{2,60}$"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "engine": {
+                                "type": "string",
+                                "enum": [
+                                  "dialogue@1",
+                                  "diagnosis@1"
+                                ]
+                              },
+                              "minutes": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "simulationId": {
+                                "type": "string",
+                                "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "open",
+                                  "running",
+                                  "completed"
+                                ]
+                              },
+                              "total": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 10000
+                              }
+                            },
+                            "required": [
+                              "scenarioId",
+                              "title",
+                              "engine",
+                              "minutes",
+                              "status"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 4
+                        },
+                        "seed": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4294967295
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "completed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tenantId",
+                        "title",
+                        "terms",
+                        "scenarios",
+                        "seed",
+                        "createdAt",
+                        "completed"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tdev/start-simulation": {
+      "post": {
+        "operationId": "tdev.start_simulation",
+        "summary": "Start a short simulation of a scenario, from a seed (given, or drawn): the same seed and the same actions always give the same run. Optionally as part of one of your rehearsals. Answers the first view in the language asked.",
+        "tags": [
+          "tdev"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C18",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "SimulationStarted"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tdev:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "scenarioId": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{2,60}$"
+                  },
+                  "seed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4294967295
+                  },
+                  "rehearsalId": {
+                    "type": "string",
+                    "pattern": "^rh_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "locale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "el",
+                      "ru",
+                      "de",
+                      "fr"
+                    ]
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "scenarioId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "rehearsalId": {
+                          "type": "string",
+                          "pattern": "^rh_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "scenarioId": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{2,60}$"
+                        },
+                        "scenarioVersion": {
+                          "type": "string",
+                          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+                        },
+                        "engine": {
+                          "type": "string",
+                          "enum": [
+                            "dialogue@1",
+                            "diagnosis@1"
+                          ]
+                        },
+                        "seed": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4294967295
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,40}$"
+                          },
+                          "maxItems": 40
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "running",
+                            "completed"
+                          ]
+                        },
+                        "result": {
+                          "type": "object",
+                          "properties": {
+                            "criteria": {
+                              "type": "object",
+                              "description": "criterion → 0 … 10 000"
+                            },
+                            "total": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            }
+                          },
+                          "required": [
+                            "criteria",
+                            "total"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "completedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "view": {
+                          "type": "object",
+                          "description": "The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks."
+                        },
+                        "debrief": {
+                          "type": "object",
+                          "description": "Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tenantId",
+                        "scenarioId",
+                        "scenarioVersion",
+                        "engine",
+                        "seed",
+                        "actions",
+                        "status",
+                        "startedAt",
+                        "revision",
+                        "view"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tdev/submit-diagnosis": {
+      "post": {
+        "operationId": "tdev.submit_diagnosis",
+        "summary": "End a diagnosis of a virtual learner: your hypothesis (a misconception of the library, or none), the error reconstructed (what the learner would answer on the exercises kept back, and optionally the failure subtype of the error ontology behind it) and your judgements of which exercises tell which hypotheses apart. Graded by the four criteria of diagnostic competence — accuracy, probing (what your probes discriminate, so any good probe earns it), reconstruction and assessment of assessment — each 0 … 10 000, with the debrief. Only you see it.",
+        "tags": [
+          "tdev"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C18",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "DiagnosisSubmitted",
+          "RehearsalCompleted"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tdev:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "simulationId": {
+                    "type": "string",
+                    "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "hypothesis": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,40}$"
+                  },
+                  "predictions": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 20
+                    },
+                    "maxItems": 20
+                  },
+                  "failure": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                  },
+                  "judgements": {
+                    "type": "array",
+                    "items": {
+                      "type": "boolean"
+                    },
+                    "maxItems": 20
+                  },
+                  "locale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "el",
+                      "ru",
+                      "de",
+                      "fr"
+                    ]
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "simulationId",
+                  "hypothesis",
+                  "predictions",
+                  "judgements"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "rehearsalId": {
+                          "type": "string",
+                          "pattern": "^rh_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "scenarioId": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{2,60}$"
+                        },
+                        "scenarioVersion": {
+                          "type": "string",
+                          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+                        },
+                        "engine": {
+                          "type": "string",
+                          "enum": [
+                            "dialogue@1",
+                            "diagnosis@1"
+                          ]
+                        },
+                        "seed": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4294967295
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,40}$"
+                          },
+                          "maxItems": 40
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "running",
+                            "completed"
+                          ]
+                        },
+                        "result": {
+                          "type": "object",
+                          "properties": {
+                            "criteria": {
+                              "type": "object",
+                              "description": "criterion → 0 … 10 000"
+                            },
+                            "total": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            }
+                          },
+                          "required": [
+                            "criteria",
+                            "total"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "completedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "view": {
+                          "type": "object",
+                          "description": "The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks."
+                        },
+                        "debrief": {
+                          "type": "object",
+                          "description": "Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tenantId",
+                        "scenarioId",
+                        "scenarioVersion",
+                        "engine",
+                        "seed",
+                        "actions",
+                        "status",
+                        "startedAt",
+                        "revision",
+                        "view"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tutor/add-client": {
       "post": {
         "operationId": "tutor.add_client",
@@ -57912,6 +61066,8 @@
               "platform:read": "platform:read",
               "platform:write": "platform:write",
               "report:read": "report:read",
+              "tdev:read": "tdev:read",
+              "tdev:write": "tdev:write",
               "tutor:read": "tutor:read",
               "tutor:write": "tutor:write"
             }

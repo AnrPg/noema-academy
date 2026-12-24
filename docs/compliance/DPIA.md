@@ -322,3 +322,21 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 - **Risks:** free text may hold more than a correction. **Measures:** at most 20 open proposals per person; the event
   carries ids only; a person decides each proposal; nothing is applied by itself.
 - **Residual:** low. **Decision:** go.
+
+### TD0-BASE
+
+- **Processing:** a teacher's rehearsals and simulation runs, their moves and scores (ADR 061).
+- **Risks:** practice turned into appraisal; a run read by a manager. **Measures:** row-level security with no manager
+  rule; no operation takes another person; events carry ids only; practice is not audited; the per-tenant switch keeps
+  the data; erasure and export cover the runs.
+- **Residual:** low. **Decision:** go.
+
+### LX-TDX
+
+- **Processing:** a teacher's diagnoses of virtual learners, graded by four criteria, their diagnostic profile, and
+  training suggestions from the class picture of their own classes (ADR 062).
+- **Risks:** a teacher's weaknesses reaching a head teacher; a learner read off a suggestion. **Measures:** suggestions
+  are worked out when asked and never stored; nobody but the teacher reads them or the profile; they carry counts of
+  the k-anonymous picture only (no cell under five learners), never a learner, an exercise or a class; no event and no
+  audit entry carries them (`tests/training_suggestions.js`).
+- **Residual:** low. **Decision:** go.

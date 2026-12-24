@@ -882,6 +882,26 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     select: manager('tenant_id'),
     insert: { all: [manager('tenant_id'), { is: { column: 'status', value: 'pending' } }, { is: { column: 'replay', value: 'true' } }] },
   },
+  // teacher development (docs/adr/061, 062): a person's rehearsals and runs are theirs alone — no manager, no head
+  // teacher reads them; the tenant's switch is read by every member and set by its managers
+  {
+    table: 'tdev_switches',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [manager('tenant_id'), { self: 'set_by' }] },
+    update: manager('tenant_id'),
+    updateCheck: { all: [manager('tenant_id'), { self: 'set_by' }] },
+  },
+  {
+    table: 'tdev_rehearsals',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  {
+    table: 'tdev_simulations',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+    update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
 ];
 
 const ident = (c: string): string => {

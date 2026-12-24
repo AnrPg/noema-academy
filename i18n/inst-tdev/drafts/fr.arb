@@ -1,0 +1,17 @@
+{
+  "@@locale": "fr",
+  "inst.tdev.criterion.accuracy": "Justesse",
+  "inst.tdev.criterion.probing": "Questionnement",
+  "inst.tdev.criterion.reconstruction": "Reconstruction de l’erreur",
+  "inst.tdev.criterion.assessment": "Juger les questions",
+  "inst.tdev.engine.dialogue@1": "Moments de classe",
+  "inst.tdev.engine.diagnosis@1": "Diagnostiquer un élève",
+  "inst.tdev.suggestion.misconceptions_in_class": "{classes, plural, one {Une mauvaise réponse revient dans une de vos classes : entraînez-vous à trouver l’idée qui la cause} many {Une mauvaise réponse revient dans # de vos classes : entraînez-vous à trouver l’idée qui la cause} other {Une mauvaise réponse revient dans # de vos classes : entraînez-vous à trouver l’idée qui la cause}}",
+  "inst.tdev.suggestion.stuck_items": "{classes, plural, one {Une de vos classes bloque sur plusieurs exercices : entraînez-vous à la récupération et au retour} many {# de vos classes bloquent sur plusieurs exercices : entraînez-vous à la récupération et au retour} other {# de vos classes bloquent sur plusieurs exercices : entraînez-vous à la récupération et au retour}}",
+  "inst.tdev.suggestion.learners_need_help": "{classes, plural, one {Des élèves d’une de vos classes ont besoin d’aide : entraînez-vous au temps d’attente et aux questions ouvertes} many {Des élèves de # de vos classes ont besoin d’aide : entraînez-vous au temps d’attente et aux questions ouvertes} other {Des élèves de # de vos classes ont besoin d’aide : entraînez-vous au temps d’attente et aux questions ouvertes}}",
+  "inst.tdev.suggestion.diagnostic_accuracy": "Vos diagnostics manquent souvent l’idée cachée : entraînez-vous encore",
+  "inst.tdev.suggestion.diagnostic_probing": "Posez des questions qui distinguent les idées : entraînez-vous à un autre diagnostic",
+  "inst.tdev.suggestion.diagnostic_reconstruction": "Prévoyez ce que l’élève répondrait ensuite : entraînez-vous à un autre diagnostic",
+  "inst.tdev.suggestion.diagnostic_assessment": "Jugez quelles questions distinguent deux idées : entraînez-vous à un autre diagnostic",
+  "inst.tdev.suggestion.first_steps": "Commencez par deux courtes simulations : un moment de classe et un diagnostic"
+}

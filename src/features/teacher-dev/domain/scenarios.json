@@ -1,0 +1,2037 @@
+{
+  "format": "noema.tdev-scenarios/1",
+  "scenarios": [
+    {
+      "id": "wait-time",
+      "version": "1.0.0",
+      "engine": "dialogue@1",
+      "minutes": 4,
+      "title": {
+        "en": "Silence after a question",
+        "el": "Σιωπή μετά από μια ερώτηση",
+        "ru": "Тишина после вопроса",
+        "de": "Stille nach einer Frage",
+        "fr": "Le silence après une question"
+      },
+      "summary": {
+        "en": "You ask the class a question and nobody answers. Practise what to do with the silence, with a wrong answer and with the last minutes.",
+        "el": "Κάνετε μια ερώτηση στην τάξη και κανείς δεν απαντά. Εξασκηθείτε στο τι κάνετε με τη σιωπή, με μια λάθος απάντηση και με τα τελευταία λεπτά.",
+        "ru": "Вы задаёте классу вопрос, и никто не отвечает. Потренируйтесь: что делать с тишиной, с неверным ответом и с последними минутами урока.",
+        "de": "Sie stellen der Klasse eine Frage, und niemand antwortet. Üben Sie, was Sie mit der Stille, mit einer falschen Antwort und mit den letzten Minuten tun.",
+        "fr": "Vous posez une question à la classe et personne ne répond. Entraînez-vous à gérer le silence, une réponse fausse et les dernières minutes."
+      },
+      "terms": ["wait-time", "open-questions", "error-friendly-climate", "exit-ticket", "concept-checking-questions"],
+      "criteria": [
+        {
+          "id": "thinking",
+          "label": {
+            "en": "Every learner thinks",
+            "el": "Σκέφτεται κάθε μαθητής",
+            "ru": "Думает каждый ученик",
+            "de": "Alle denken mit",
+            "fr": "Chaque élève réfléchit"
+          }
+        },
+        {
+          "id": "climate",
+          "label": {
+            "en": "Safe to be wrong",
+            "el": "Ασφάλεια να κάνεις λάθος",
+            "ru": "Ошибаться не страшно",
+            "de": "Fehler sind erlaubt",
+            "fr": "Se tromper sans crainte"
+          }
+        }
+      ],
+      "beats": [
+        {
+          "id": "ask",
+          "variants": [
+            {
+              "id": "spoon",
+              "text": {
+                "en": "You ask the class: “Why does a metal spoon feel colder than a wooden one in the same room?” Silence. Two seconds pass.",
+                "el": "Ρωτάτε την τάξη: «Γιατί ένα μεταλλικό κουτάλι μοιάζει πιο κρύο από ένα ξύλινο στο ίδιο δωμάτιο;» Σιωπή. Περνούν δύο δευτερόλεπτα.",
+                "ru": "Вы спрашиваете класс: «Почему металлическая ложка кажется холоднее деревянной в той же комнате?» Тишина. Проходят две секунды.",
+                "de": "Sie fragen die Klasse: „Warum fühlt sich ein Metalllöffel im selben Raum kälter an als ein Holzlöffel?“ Stille. Zwei Sekunden vergehen.",
+                "fr": "Vous demandez à la classe : « Pourquoi une cuillère en métal semble-t-elle plus froide qu’une cuillère en bois dans la même pièce ? » Silence. Deux secondes passent."
+              }
+            },
+            {
+              "id": "thunder",
+              "text": {
+                "en": "You ask: “Why do we see the lightning before we hear the thunder?” Nobody answers. Two seconds pass.",
+                "el": "Ρωτάτε: «Γιατί βλέπουμε την αστραπή πριν ακούσουμε τη βροντή;» Κανείς δεν απαντά. Περνούν δύο δευτερόλεπτα.",
+                "ru": "Вы спрашиваете: «Почему мы видим молнию раньше, чем слышим гром?» Никто не отвечает. Проходят две секунды.",
+                "de": "Sie fragen: „Warum sehen wir den Blitz, bevor wir den Donner hören?“ Niemand antwortet. Zwei Sekunden vergehen.",
+                "fr": "Vous demandez : « Pourquoi voit-on l’éclair avant d’entendre le tonnerre ? » Personne ne répond. Deux secondes passent."
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "answer",
+              "text": {
+                "en": "Give the answer yourself, so the lesson keeps moving.",
+                "el": "Δίνετε εσείς την απάντηση, για να προχωρήσει το μάθημα.",
+                "ru": "Отвечаете сами, чтобы урок шёл дальше.",
+                "de": "Sie geben die Antwort selbst, damit es weitergeht.",
+                "fr": "Vous donnez la réponse vous-même pour avancer."
+              },
+              "terms": [],
+              "effects": {
+                "thinking": -2,
+                "climate": 0
+              },
+              "feedback": {
+                "en": "The class learns that waiting pays: you will answer for them. Nobody had to think.",
+                "el": "Η τάξη μαθαίνει ότι η αναμονή αποδίδει: θα απαντήσετε εσείς γι’ αυτούς. Κανείς δεν χρειάστηκε να σκεφτεί.",
+                "ru": "Класс усваивает, что ждать выгодно: вы ответите за них. Никому не пришлось думать.",
+                "de": "Die Klasse lernt, dass Warten sich lohnt: Sie antworten für sie. Niemand musste nachdenken.",
+                "fr": "La classe apprend qu’attendre paie : vous répondrez à sa place. Personne n’a eu à réfléchir."
+              }
+            },
+            {
+              "id": "wait",
+              "text": {
+                "en": "Wait three to five seconds more, calmly, then ask who wants to try.",
+                "el": "Περιμένετε ήρεμα τρία με πέντε δευτερόλεπτα ακόμη και μετά ρωτάτε ποιος θέλει να δοκιμάσει.",
+                "ru": "Спокойно ждёте ещё три–пять секунд, потом спрашиваете, кто хочет попробовать.",
+                "de": "Sie warten ruhig noch drei bis fünf Sekunden und fragen dann, wer es versuchen möchte.",
+                "fr": "Vous attendez calmement trois à cinq secondes de plus, puis demandez qui veut essayer."
+              },
+              "terms": ["wait-time"],
+              "effects": {
+                "thinking": 1,
+                "climate": 1
+              },
+              "feedback": {
+                "en": "After a longer pause more hands go up and the answers are longer. Wait time costs nothing.",
+                "el": "Μετά από μεγαλύτερη παύση σηκώνονται περισσότερα χέρια και οι απαντήσεις είναι πιο ολοκληρωμένες. Ο χρόνος αναμονής δεν κοστίζει τίποτα.",
+                "ru": "После более долгой паузы поднимается больше рук, ответы становятся полнее. Время ожидания ничего не стоит.",
+                "de": "Nach einer längeren Pause melden sich mehr, und die Antworten werden länger. Wartezeit kostet nichts.",
+                "fr": "Après une pause plus longue, plus de mains se lèvent et les réponses sont plus riches. Le temps d’attente ne coûte rien."
+              }
+            },
+            {
+              "id": "pairs",
+              "text": {
+                "en": "Say: “Talk it over with your neighbour for thirty seconds, then I will ask some pairs.”",
+                "el": "Λέτε: «Συζητήστε το με τον διπλανό σας για τριάντα δευτερόλεπτα και μετά θα ρωτήσω μερικά ζευγάρια.»",
+                "ru": "Говорите: «Обсудите с соседом тридцать секунд, потом я спрошу несколько пар».",
+                "de": "Sie sagen: „Besprecht es dreißig Sekunden mit eurem Nachbarn, dann frage ich einige Paare.“",
+                "fr": "Vous dites : « Discutez-en trente secondes avec votre voisin, puis j’interrogerai quelques binômes. »"
+              },
+              "terms": ["wait-time", "open-questions"],
+              "effects": {
+                "thinking": 2,
+                "climate": 2
+              },
+              "feedback": {
+                "en": "Every learner now rehearses an answer, and speaking for a pair feels safer than speaking alone.",
+                "el": "Τώρα κάθε μαθητής δοκιμάζει μια απάντηση, και το να μιλάς για ένα ζευγάρι είναι πιο ασφαλές από το να μιλάς μόνος.",
+                "ru": "Теперь каждый ученик проговаривает ответ, а говорить от имени пары спокойнее, чем одному.",
+                "de": "Jetzt probiert jeder eine Antwort aus, und für ein Paar zu sprechen fühlt sich sicherer an als allein.",
+                "fr": "Chaque élève prépare maintenant une réponse, et parler au nom d’un binôme rassure davantage que parler seul."
+              }
+            },
+            {
+              "id": "star",
+              "text": {
+                "en": "Call on the learner who usually knows.",
+                "el": "Δίνετε τον λόγο στον μαθητή που συνήθως ξέρει.",
+                "ru": "Вызываете ученика, который обычно знает ответ.",
+                "de": "Sie rufen die Person auf, die es meistens weiß.",
+                "fr": "Vous interrogez l’élève qui sait d’habitude."
+              },
+              "terms": [],
+              "effects": {
+                "thinking": -1,
+                "climate": -1
+              },
+              "feedback": {
+                "en": "You get a right answer from one learner; the others learn they can leave it to them.",
+                "el": "Παίρνετε μια σωστή απάντηση από έναν μαθητή· οι άλλοι μαθαίνουν ότι μπορούν να το αφήνουν σε εκείνον.",
+                "ru": "Вы получаете верный ответ от одного ученика; остальные понимают, что можно положиться на него.",
+                "de": "Sie bekommen eine richtige Antwort von einer Person; die anderen lernen, dass sie es ihr überlassen können.",
+                "fr": "Vous obtenez une bonne réponse d’un élève ; les autres apprennent qu’ils peuvent s’en remettre à lui."
+              }
+            }
+          ]
+        },
+        {
+          "id": "wrong",
+          "variants": [
+            {
+              "id": "laugh",
+              "text": {
+                "en": "A learner gives a wrong answer, sure of it. Some classmates laugh.",
+                "el": "Ένας μαθητής δίνει μια λάθος απάντηση, σίγουρος γι’ αυτήν. Κάποιοι συμμαθητές γελούν.",
+                "ru": "Ученик уверенно даёт неверный ответ. Некоторые одноклассники смеются.",
+                "de": "Jemand gibt überzeugt eine falsche Antwort. Einige lachen.",
+                "fr": "Un élève donne une réponse fausse, sûr de lui. Quelques camarades rient."
+              }
+            },
+            {
+              "id": "unsure",
+              "text": {
+                "en": "A learner gives a half-right answer and looks unsure.",
+                "el": "Ένας μαθητής δίνει μια μισοσωστή απάντηση και δείχνει αβέβαιος.",
+                "ru": "Ученик даёт наполовину верный ответ и выглядит неуверенно.",
+                "de": "Jemand gibt eine halb richtige Antwort und wirkt unsicher.",
+                "fr": "Un élève donne une réponse à moitié juste et semble hésitant."
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "correct",
+              "text": {
+                "en": "Say “No, that is wrong” and give the right answer.",
+                "el": "Λέτε «Όχι, αυτό είναι λάθος» και δίνετε τη σωστή απάντηση.",
+                "ru": "Говорите «Нет, это неверно» и даёте правильный ответ.",
+                "de": "Sie sagen „Nein, das ist falsch“ und geben die richtige Antwort.",
+                "fr": "Vous dites « Non, c’est faux » et donnez la bonne réponse."
+              },
+              "terms": ["explicit-correction"],
+              "effects": {
+                "thinking": -1,
+                "climate": -2
+              },
+              "feedback": {
+                "en": "The answer is fixed, but the class saw what being wrong costs; fewer will risk an answer next time.",
+                "el": "Η απάντηση διορθώθηκε, αλλά η τάξη είδε τι κοστίζει το λάθος· λιγότεροι θα ρισκάρουν την επόμενη φορά.",
+                "ru": "Ответ исправлен, но класс увидел, чего стоит ошибка; в следующий раз рискнут меньше учеников.",
+                "de": "Die Antwort ist korrigiert, aber die Klasse hat gesehen, was ein Fehler kostet; beim nächsten Mal wagen es weniger.",
+                "fr": "La réponse est corrigée, mais la classe a vu ce que coûte l’erreur ; moins d’élèves oseront la prochaine fois."
+              }
+            },
+            {
+              "id": "probe",
+              "text": {
+                "en": "Thank them, then ask: “What makes you think so? Who sees it another way?”",
+                "el": "Τον ευχαριστείτε και ρωτάτε: «Τι σε κάνει να το πιστεύεις; Ποιος το βλέπει αλλιώς;»",
+                "ru": "Благодарите и спрашиваете: «Почему ты так думаешь? Кто видит это иначе?»",
+                "de": "Sie bedanken sich und fragen: „Wie kommst du darauf? Wer sieht es anders?“",
+                "fr": "Vous remerciez, puis demandez : « Qu’est-ce qui te fait penser ça ? Qui voit les choses autrement ? »"
+              },
+              "terms": ["socratic-questioning", "error-friendly-climate"],
+              "effects": {
+                "thinking": 2,
+                "climate": 1
+              },
+              "feedback": {
+                "en": "The reasoning behind the error comes out, and the class works on it. A wrong answer became material for the lesson.",
+                "el": "Βγαίνει στην επιφάνεια ο συλλογισμός πίσω από το λάθος και η τάξη δουλεύει πάνω του. Μια λάθος απάντηση έγινε υλικό του μαθήματος.",
+                "ru": "Рассуждение за ошибкой выходит наружу, и класс с ним работает. Неверный ответ стал материалом урока.",
+                "de": "Die Überlegung hinter dem Fehler kommt zum Vorschein, und die Klasse arbeitet daran. Eine falsche Antwort wurde Stoff für den Unterricht.",
+                "fr": "Le raisonnement derrière l’erreur apparaît et la classe le travaille. Une réponse fausse est devenue matière à apprendre."
+              }
+            },
+            {
+              "id": "skip",
+              "text": {
+                "en": "Move on to another learner without comment.",
+                "el": "Περνάτε σε άλλον μαθητή χωρίς σχόλιο.",
+                "ru": "Без комментариев переходите к другому ученику.",
+                "de": "Sie gehen ohne Kommentar zur nächsten Person.",
+                "fr": "Vous passez à un autre élève sans commentaire."
+              },
+              "terms": [],
+              "effects": {
+                "thinking": 0,
+                "climate": -1
+              },
+              "feedback": {
+                "en": "The learner does not know what was wrong, and the laugh stays unanswered.",
+                "el": "Ο μαθητής δεν ξέρει τι ήταν λάθος και το γέλιο μένει αναπάντητο.",
+                "ru": "Ученик не знает, что было не так, а смех остаётся без ответа.",
+                "de": "Die Person weiß nicht, was falsch war, und das Lachen bleibt unbeantwortet.",
+                "fr": "L’élève ne sait pas ce qui n’allait pas, et les rires restent sans réponse."
+              }
+            },
+            {
+              "id": "praise",
+              "text": {
+                "en": "Say “Good try!” and explain the right answer.",
+                "el": "Λέτε «Καλή προσπάθεια!» και εξηγείτε τη σωστή απάντηση.",
+                "ru": "Говорите «Хорошая попытка!» и объясняете правильный ответ.",
+                "de": "Sie sagen „Guter Versuch!“ und erklären die richtige Antwort.",
+                "fr": "Vous dites « Bien essayé ! » et expliquez la bonne réponse."
+              },
+              "terms": [],
+              "effects": {
+                "thinking": -1,
+                "climate": 0
+              },
+              "feedback": {
+                "en": "Vague praise tells nobody what was good, and you did the thinking for them.",
+                "el": "Ο αόριστος έπαινος δεν λέει σε κανέναν τι ήταν καλό, και τη σκέψη την κάνατε εσείς για εκείνους.",
+                "ru": "Расплывчатая похвала никому не говорит, что было хорошо, а думали вы вместо них.",
+                "de": "Vages Lob sagt niemandem, was gut war, und das Denken haben Sie übernommen.",
+                "fr": "Un éloge vague ne dit à personne ce qui était bien, et c’est vous qui avez réfléchi à leur place."
+              }
+            }
+          ]
+        },
+        {
+          "id": "close",
+          "variants": [
+            {
+              "id": "five",
+              "text": {
+                "en": "Five minutes before the end you want to know who has understood.",
+                "el": "Πέντε λεπτά πριν από το τέλος θέλετε να μάθετε ποιος κατάλαβε.",
+                "ru": "За пять минут до конца вы хотите узнать, кто понял.",
+                "de": "Fünf Minuten vor Schluss wollen Sie wissen, wer es verstanden hat.",
+                "fr": "Cinq minutes avant la fin, vous voulez savoir qui a compris."
+              }
+            },
+            {
+              "id": "bell",
+              "text": {
+                "en": "The bell rings in five minutes and you are not sure the idea has landed.",
+                "el": "Το κουδούνι χτυπά σε πέντε λεπτά και δεν είστε σίγουροι ότι η ιδέα έγινε κατανοητή.",
+                "ru": "Звонок через пять минут, и вы не уверены, что идея усвоена.",
+                "de": "In fünf Minuten klingelt es, und Sie sind nicht sicher, ob die Idee angekommen ist.",
+                "fr": "La sonnerie retentit dans cinq minutes et vous n’êtes pas sûr que l’idée soit passée."
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "understood",
+              "text": {
+                "en": "Ask: “Does everyone understand?”",
+                "el": "Ρωτάτε: «Καταλάβατε όλοι;»",
+                "ru": "Спрашиваете: «Всем понятно?»",
+                "de": "Sie fragen: „Haben alle es verstanden?“",
+                "fr": "Vous demandez : « Tout le monde a compris ? »"
+              },
+              "terms": [],
+              "effects": {
+                "thinking": -1,
+                "climate": 0
+              },
+              "feedback": {
+                "en": "Few say no in front of the class; the nods tell you almost nothing.",
+                "el": "Λίγοι λένε όχι μπροστά στην τάξη· τα νεύματα δεν σας λένε σχεδόν τίποτα.",
+                "ru": "Мало кто скажет «нет» при всех; кивки почти ничего вам не говорят.",
+                "de": "Kaum jemand sagt vor der Klasse Nein; das Nicken sagt Ihnen fast nichts.",
+                "fr": "Peu d’élèves disent non devant la classe ; les hochements de tête ne vous apprennent presque rien."
+              }
+            },
+            {
+              "id": "exit",
+              "text": {
+                "en": "Give a one-question exit ticket that every learner answers on paper.",
+                "el": "Δίνετε ένα «εισιτήριο εξόδου» με μία ερώτηση, που κάθε μαθητής απαντά γραπτά.",
+                "ru": "Даёте «билет на выход» с одним вопросом, на который каждый отвечает письменно.",
+                "de": "Sie geben ein Exit-Ticket mit einer Frage, die alle schriftlich beantworten.",
+                "fr": "Vous donnez un ticket de sortie d’une question, auquel chaque élève répond par écrit."
+              },
+              "terms": ["exit-ticket", "concept-checking-questions"],
+              "effects": {
+                "thinking": 2,
+                "climate": 1
+              },
+              "feedback": {
+                "en": "Every learner answers, privately, and you leave with evidence for the next lesson.",
+                "el": "Κάθε μαθητής απαντά, ιδιωτικά, και φεύγετε με στοιχεία για το επόμενο μάθημα.",
+                "ru": "Каждый ученик отвечает — без свидетелей, — а вы уходите с данными для следующего урока.",
+                "de": "Alle antworten, für sich, und Sie gehen mit Belegen für die nächste Stunde.",
+                "fr": "Chaque élève répond, en privé, et vous repartez avec des indices pour la prochaine leçon."
+              }
+            },
+            {
+              "id": "summary",
+              "text": {
+                "en": "Sum up the lesson yourself.",
+                "el": "Κάνετε εσείς την ανακεφαλαίωση του μαθήματος.",
+                "ru": "Сами подводите итог урока.",
+                "de": "Sie fassen die Stunde selbst zusammen.",
+                "fr": "Vous résumez vous-même la leçon."
+              },
+              "terms": [],
+              "effects": {
+                "thinking": -1,
+                "climate": 0
+              },
+              "feedback": {
+                "en": "A tidy ending, but you still do not know who understood.",
+                "el": "Ένα τακτοποιημένο τέλος, αλλά ακόμη δεν ξέρετε ποιος κατάλαβε.",
+                "ru": "Аккуратный финал, но вы так и не знаете, кто понял.",
+                "de": "Ein sauberer Abschluss, aber Sie wissen immer noch nicht, wer es verstanden hat.",
+                "fr": "Une fin bien rangée, mais vous ne savez toujours pas qui a compris."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "retrieval-warm-up",
+      "version": "1.0.0",
+      "engine": "dialogue@1",
+      "minutes": 4,
+      "title": {
+        "en": "The first five minutes",
+        "el": "Τα πρώτα πέντε λεπτά",
+        "ru": "Первые пять минут",
+        "de": "Die ersten fünf Minuten",
+        "fr": "Les cinq premières minutes"
+      },
+      "summary": {
+        "en": "Today's lesson builds on an earlier one. Practise opening with retrieval, using what it shows, and planning when to come back to it.",
+        "el": "Το σημερινό μάθημα πατά σε ένα προηγούμενο. Εξασκηθείτε να ξεκινάτε με ανάκληση, να αξιοποιείτε ό,τι δείχνει και να σχεδιάζετε πότε θα επιστρέψετε σε αυτό.",
+        "ru": "Сегодняшний урок опирается на прошлый. Потренируйтесь начинать с припоминания, использовать то, что оно показало, и планировать возвращение к теме.",
+        "de": "Die heutige Stunde baut auf einer früheren auf. Üben Sie, mit Abrufen zu beginnen, das Ergebnis zu nutzen und die Wiederholung zu planen.",
+        "fr": "La leçon d’aujourd’hui s’appuie sur une précédente. Entraînez-vous à ouvrir par la récupération en mémoire, à exploiter ce qu’elle montre et à planifier le retour."
+      },
+      "terms": ["retrieval-warm-up", "testing-effect-retrieval-practice", "spaced-repetition", "feedback-model", "error-analysis"],
+      "criteria": [
+        {
+          "id": "memory",
+          "label": {
+            "en": "Lasting memory",
+            "el": "Μνήμη που διαρκεί",
+            "ru": "Прочное запоминание",
+            "de": "Dauerhaftes Behalten",
+            "fr": "Mémoire durable"
+          }
+        },
+        {
+          "id": "evidence",
+          "label": {
+            "en": "You see what they know",
+            "el": "Βλέπετε τι ξέρουν",
+            "ru": "Вы видите, что они знают",
+            "de": "Sie sehen, was sie wissen",
+            "fr": "Vous voyez ce qu’ils savent"
+          }
+        }
+      ],
+      "beats": [
+        {
+          "id": "open",
+          "variants": [
+            {
+              "id": "cell",
+              "text": {
+                "en": "Last week you taught the parts of a cell. Today's lesson builds on it.",
+                "el": "Την περασμένη εβδομάδα διδάξατε τα μέρη του κυττάρου. Το σημερινό μάθημα πατά σε αυτό.",
+                "ru": "На прошлой неделе вы объясняли строение клетки. Сегодняшний урок на этом строится.",
+                "de": "Letzte Woche haben Sie die Teile der Zelle behandelt. Die heutige Stunde baut darauf auf.",
+                "fr": "La semaine dernière, vous avez enseigné les parties de la cellule. La leçon d’aujourd’hui s’appuie dessus."
+              }
+            },
+            {
+              "id": "equations",
+              "text": {
+                "en": "Two weeks ago you taught how to solve linear equations. Today's lesson builds on it.",
+                "el": "Πριν από δύο εβδομάδες διδάξατε την επίλυση γραμμικών εξισώσεων. Το σημερινό μάθημα πατά σε αυτό.",
+                "ru": "Две недели назад вы объясняли, как решать линейные уравнения. Сегодняшний урок на этом строится.",
+                "de": "Vor zwei Wochen haben Sie lineare Gleichungen behandelt. Die heutige Stunde baut darauf auf.",
+                "fr": "Il y a deux semaines, vous avez enseigné la résolution des équations linéaires. La leçon d’aujourd’hui s’appuie dessus."
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "recap",
+              "text": {
+                "en": "Explain the key points of the last lesson again for five minutes.",
+                "el": "Εξηγείτε ξανά για πέντε λεπτά τα βασικά σημεία του προηγούμενου μαθήματος.",
+                "ru": "Пять минут заново объясняете главное с прошлого урока.",
+                "de": "Sie erklären fünf Minuten lang noch einmal die Kernpunkte der letzten Stunde.",
+                "fr": "Vous réexpliquez pendant cinq minutes les points clés de la dernière leçon."
+              },
+              "terms": [],
+              "effects": {
+                "memory": -1,
+                "evidence": -2
+              },
+              "feedback": {
+                "en": "Hearing it again feels familiar, which is not the same as remembering, and you learn nothing about what stuck.",
+                "el": "Το να το ακούν ξανά τους φαίνεται οικείο, που δεν είναι το ίδιο με το να το θυμούνται, και εσείς δεν μαθαίνετε τι έμεινε.",
+                "ru": "Услышанное снова кажется знакомым, но это не то же, что помнить, а вы ничего не узнаёте о том, что осталось в памяти.",
+                "de": "Es noch einmal zu hören, wirkt vertraut – das ist nicht dasselbe wie Erinnern –, und Sie erfahren nichts darüber, was hängen geblieben ist.",
+                "fr": "Réentendre donne une impression de déjà-vu, ce qui n’est pas se souvenir, et vous n’apprenez rien de ce qui est resté."
+              }
+            },
+            {
+              "id": "quiz",
+              "text": {
+                "en": "Ask three short questions from memory, books closed, no marks.",
+                "el": "Κάνετε τρεις σύντομες ερωτήσεις από μνήμης, με κλειστά βιβλία, χωρίς βαθμό.",
+                "ru": "Задаёте три коротких вопроса по памяти, учебники закрыты, без оценок.",
+                "de": "Sie stellen drei kurze Fragen aus dem Gedächtnis, Bücher zu, ohne Noten.",
+                "fr": "Vous posez trois questions courtes de mémoire, livres fermés, sans note."
+              },
+              "terms": ["retrieval-warm-up", "testing-effect-retrieval-practice"],
+              "effects": {
+                "memory": 2,
+                "evidence": 2
+              },
+              "feedback": {
+                "en": "Pulling it out of memory makes it stronger (the testing effect), and you see at once what stuck.",
+                "el": "Η ανάσυρση από τη μνήμη τη δυναμώνει (φαινόμενο της εξέτασης), και βλέπετε αμέσως τι έμεινε.",
+                "ru": "Извлечение из памяти укрепляет её (эффект тестирования), и вы сразу видите, что запомнилось.",
+                "de": "Das Abrufen festigt das Gedächtnis (Testeffekt), und Sie sehen sofort, was hängen geblieben ist.",
+                "fr": "Aller chercher en mémoire la renforce (l’effet test), et vous voyez tout de suite ce qui est resté."
+              }
+            },
+            {
+              "id": "questions",
+              "text": {
+                "en": "Ask: “Any questions about last time?”",
+                "el": "Ρωτάτε: «Υπάρχουν απορίες από την προηγούμενη φορά;»",
+                "ru": "Спрашиваете: «Есть вопросы по прошлому уроку?»",
+                "de": "Sie fragen: „Gibt es Fragen zur letzten Stunde?“",
+                "fr": "Vous demandez : « Des questions sur la dernière fois ? »"
+              },
+              "terms": [],
+              "effects": {
+                "memory": -1,
+                "evidence": -1
+              },
+              "feedback": {
+                "en": "Silence rarely means they remember; those who forgot most do not know what to ask.",
+                "el": "Η σιωπή σπάνια σημαίνει ότι θυμούνται· όσοι ξέχασαν τα περισσότερα δεν ξέρουν τι να ρωτήσουν.",
+                "ru": "Тишина редко означает, что они помнят; кто забыл больше всех, не знает, о чём спросить.",
+                "de": "Schweigen heißt selten, dass sie sich erinnern; wer am meisten vergessen hat, weiß nicht, was er fragen soll.",
+                "fr": "Le silence signifie rarement qu’ils se souviennent ; ceux qui ont le plus oublié ne savent pas quoi demander."
+              }
+            },
+            {
+              "id": "reread",
+              "text": {
+                "en": "Ask the learners to reread their notes quietly.",
+                "el": "Ζητάτε από τους μαθητές να ξαναδιαβάσουν σιωπηλά τις σημειώσεις τους.",
+                "ru": "Просите учеников молча перечитать конспект.",
+                "de": "Sie lassen die Klasse still ihre Notizen nachlesen.",
+                "fr": "Vous demandez aux élèves de relire leurs notes en silence."
+              },
+              "terms": [],
+              "effects": {
+                "memory": 0,
+                "evidence": -1
+              },
+              "feedback": {
+                "en": "Rereading feels productive but strengthens memory little, and there is nothing for you to see.",
+                "el": "Η επανάγνωση φαίνεται παραγωγική αλλά δυναμώνει λίγο τη μνήμη, και δεν έχετε τίποτα να δείτε.",
+                "ru": "Перечитывание кажется полезным, но мало укрепляет память, а вам нечего увидеть.",
+                "de": "Nachlesen fühlt sich nützlich an, festigt aber wenig, und Sie sehen nichts.",
+                "fr": "Relire semble utile mais renforce peu la mémoire, et vous n’avez rien à observer."
+              }
+            }
+          ]
+        },
+        {
+          "id": "results",
+          "variants": [
+            {
+              "id": "half",
+              "text": {
+                "en": "Half the class got the second question wrong.",
+                "el": "Η μισή τάξη απάντησε λάθος στη δεύτερη ερώτηση.",
+                "ru": "Половина класса ошиблась во втором вопросе.",
+                "de": "Die Hälfte der Klasse hat die zweite Frage falsch beantwortet.",
+                "fr": "La moitié de la classe s’est trompée à la deuxième question."
+              }
+            },
+            {
+              "id": "same",
+              "text": {
+                "en": "Most of the class got the second question wrong, with the same wrong answer.",
+                "el": "Οι περισσότεροι απάντησαν λάθος στη δεύτερη ερώτηση, με την ίδια λάθος απάντηση.",
+                "ru": "Большинство ошиблось во втором вопросе, и ответ у всех один и тот же.",
+                "de": "Die meisten haben die zweite Frage falsch beantwortet, mit derselben falschen Antwort.",
+                "fr": "La plupart se sont trompés à la deuxième question, avec la même réponse fausse."
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "reteach",
+              "text": {
+                "en": "Teach that part again from the start.",
+                "el": "Διδάσκετε ξανά αυτό το κομμάτι από την αρχή.",
+                "ru": "Объясняете эту часть заново с самого начала.",
+                "de": "Sie unterrichten den Teil noch einmal von vorn.",
+                "fr": "Vous réenseignez cette partie depuis le début."
+              },
+              "terms": [],
+              "effects": {
+                "memory": 0,
+                "evidence": 0
+              },
+              "feedback": {
+                "en": "It may be needed, but you do not yet know why they got it wrong, so you may repeat what did not work.",
+                "el": "Ίσως χρειάζεται, αλλά δεν ξέρετε ακόμη γιατί έκαναν λάθος, οπότε μπορεί να επαναλάβετε ό,τι δεν δούλεψε.",
+                "ru": "Возможно, это нужно, но вы ещё не знаете, почему они ошиблись, и можете повторить то, что не сработало.",
+                "de": "Vielleicht nötig, aber Sie wissen noch nicht, warum sie falsch lagen, und wiederholen womöglich, was nicht funktioniert hat.",
+                "fr": "C’est peut-être nécessaire, mais vous ne savez pas encore pourquoi ils se sont trompés : vous risquez de répéter ce qui n’a pas marché."
+              }
+            },
+            {
+              "id": "discuss",
+              "text": {
+                "en": "Show the right answer, ask pairs why the common wrong answer is tempting, then check with one more question.",
+                "el": "Δείχνετε τη σωστή απάντηση, ζητάτε από ζευγάρια να εξηγήσουν γιατί η συχνή λάθος απάντηση δελεάζει και ελέγχετε με μία ακόμη ερώτηση.",
+                "ru": "Показываете правильный ответ, просите пары объяснить, чем привлекателен частый неверный ответ, и проверяете ещё одним вопросом.",
+                "de": "Sie zeigen die richtige Antwort, lassen Paare erklären, warum die häufige falsche Antwort verlockt, und prüfen mit einer weiteren Frage.",
+                "fr": "Vous montrez la bonne réponse, demandez aux binômes pourquoi la réponse fausse fréquente est tentante, puis vérifiez avec une question de plus."
+              },
+              "terms": ["feedback-model", "error-analysis"],
+              "effects": {
+                "memory": 2,
+                "evidence": 2
+              },
+              "feedback": {
+                "en": "Feedback that works on the error itself, then a check: you learn whether it landed.",
+                "el": "Ανατροφοδότηση που δουλεύει πάνω στο ίδιο το λάθος, και μετά έλεγχος: μαθαίνετε αν έπιασε τόπο.",
+                "ru": "Обратная связь, работающая с самой ошибкой, а затем проверка: вы узнаёте, дошло ли.",
+                "de": "Rückmeldung, die am Fehler selbst arbeitet, dann eine Kontrolle: Sie erfahren, ob es angekommen ist.",
+                "fr": "Un retour qui travaille l’erreur elle-même, puis une vérification : vous savez si c’est acquis."
+              }
+            },
+            {
+              "id": "on",
+              "text": {
+                "en": "Note it and go on with the new lesson.",
+                "el": "Το σημειώνετε και συνεχίζετε με το νέο μάθημα.",
+                "ru": "Отмечаете это и переходите к новой теме.",
+                "de": "Sie notieren es und machen mit der neuen Stunde weiter.",
+                "fr": "Vous le notez et poursuivez la nouvelle leçon."
+              },
+              "terms": [],
+              "effects": {
+                "memory": -2,
+                "evidence": 0
+              },
+              "feedback": {
+                "en": "The new lesson now rests on a gap half the class has.",
+                "el": "Το νέο μάθημα τώρα πατά σε ένα κενό που έχει η μισή τάξη.",
+                "ru": "Новый урок теперь опирается на пробел, который есть у половины класса.",
+                "de": "Die neue Stunde baut nun auf einer Lücke auf, die die halbe Klasse hat.",
+                "fr": "La nouvelle leçon repose maintenant sur une lacune de la moitié de la classe."
+              }
+            },
+            {
+              "id": "marks",
+              "text": {
+                "en": "Collect the answers to grade them.",
+                "el": "Μαζεύετε τις απαντήσεις για να τις βαθμολογήσετε.",
+                "ru": "Собираете ответы, чтобы оценить их.",
+                "de": "Sie sammeln die Antworten ein, um sie zu benoten.",
+                "fr": "Vous ramassez les réponses pour les noter."
+              },
+              "terms": [],
+              "effects": {
+                "memory": -1,
+                "evidence": 1
+              },
+              "feedback": {
+                "en": "You will know more, but marks turn a low-stakes warm-up into a test, and the next ones feel risky.",
+                "el": "Θα ξέρετε περισσότερα, αλλά ο βαθμός κάνει ένα χαλαρό ζέσταμα εξέταση, και τα επόμενα μοιάζουν ριψοκίνδυνα.",
+                "ru": "Вы узнаете больше, но оценки превращают разминку без ставок в контрольную, и следующие покажутся рискованными.",
+                "de": "Sie wissen mehr, aber Noten machen aus dem lockeren Einstieg eine Prüfung, und die nächsten wirken riskant.",
+                "fr": "Vous en saurez plus, mais la note transforme l’échauffement sans enjeu en contrôle, et les suivants paraîtront risqués."
+              }
+            }
+          ]
+        },
+        {
+          "id": "later",
+          "variants": [
+            {
+              "id": "week",
+              "text": {
+                "en": "You are planning next week.",
+                "el": "Σχεδιάζετε την επόμενη εβδομάδα.",
+                "ru": "Вы планируете следующую неделю.",
+                "de": "Sie planen die nächste Woche.",
+                "fr": "Vous préparez la semaine prochaine."
+              }
+            },
+            {
+              "id": "unit",
+              "text": {
+                "en": "You are planning the next unit.",
+                "el": "Σχεδιάζετε την επόμενη ενότητα.",
+                "ru": "Вы планируете следующий раздел.",
+                "de": "Sie planen die nächste Einheit.",
+                "fr": "Vous préparez le prochain chapitre."
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "spaced",
+              "text": {
+                "en": "Put these questions into a warm-up again next week and in a month.",
+                "el": "Βάζετε ξανά αυτές τις ερωτήσεις σε ζέσταμα την επόμενη εβδομάδα και σε έναν μήνα.",
+                "ru": "Снова включаете эти вопросы в разминку через неделю и через месяц.",
+                "de": "Sie nehmen die Fragen nächste Woche und in einem Monat wieder in den Einstieg.",
+                "fr": "Vous reposez ces questions en échauffement la semaine prochaine et dans un mois."
+              },
+              "terms": ["spaced-repetition", "retrieval-warm-up"],
+              "effects": {
+                "memory": 2,
+                "evidence": 1
+              },
+              "feedback": {
+                "en": "Spaced retrieval is what makes it last, and each warm-up shows you who still needs it.",
+                "el": "Η ανάκληση με διαστήματα είναι αυτό που την κάνει να διαρκεί, και κάθε ζέσταμα σας δείχνει ποιος τη χρειάζεται ακόμη.",
+                "ru": "Именно разнесённое во времени припоминание делает знание прочным, а каждая разминка показывает, кому это ещё нужно.",
+                "de": "Verteiltes Abrufen macht es dauerhaft, und jeder Einstieg zeigt Ihnen, wer es noch braucht.",
+                "fr": "La récupération espacée fait durer l’apprentissage, et chaque échauffement vous montre qui en a encore besoin."
+              }
+            },
+            {
+              "id": "covered",
+              "text": {
+                "en": "Treat it as covered; the end-of-unit test will show.",
+                "el": "Το θεωρείτε καλυμμένο· θα φανεί στο διαγώνισμα της ενότητας.",
+                "ru": "Считаете тему пройденной; контрольная в конце раздела покажет.",
+                "de": "Sie betrachten es als erledigt; der Test am Ende zeigt es.",
+                "fr": "Vous considérez que c’est fait ; le contrôle de fin de chapitre le montrera."
+              },
+              "terms": [],
+              "effects": {
+                "memory": -2,
+                "evidence": -1
+              },
+              "feedback": {
+                "en": "Without coming back to it, most of it fades before the test, and by then it is too late to act.",
+                "el": "Χωρίς επιστροφή, τα περισσότερα ξεθωριάζουν πριν από το διαγώνισμα, και τότε είναι αργά για να κάνετε κάτι.",
+                "ru": "Без возвращения к теме большая часть забудется до контрольной, и тогда что-то менять будет поздно.",
+                "de": "Ohne Wiederholung verblasst das meiste vor dem Test, und dann ist es zu spät.",
+                "fr": "Sans y revenir, l’essentiel s’efface avant le contrôle, et il est alors trop tard pour agir."
+              }
+            },
+            {
+              "id": "massed",
+              "text": {
+                "en": "Give one long worksheet on this topic tonight only.",
+                "el": "Δίνετε ένα μεγάλο φύλλο εργασίας μόνο γι’ απόψε.",
+                "ru": "Задаёте один длинный лист упражнений только на сегодня.",
+                "de": "Sie geben nur für heute Abend ein langes Arbeitsblatt dazu.",
+                "fr": "Vous donnez une longue fiche sur ce thème pour ce soir seulement."
+              },
+              "terms": [],
+              "effects": {
+                "memory": 0,
+                "evidence": 0
+              },
+              "feedback": {
+                "en": "Massed practice feels effective tonight, but spacing the same amount of practice works better.",
+                "el": "Η συγκεντρωμένη εξάσκηση μοιάζει αποτελεσματική απόψε, αλλά η ίδια εξάσκηση μοιρασμένη στον χρόνο αποδίδει καλύτερα.",
+                "ru": "Массированная практика кажется эффективной сегодня, но та же практика, распределённая во времени, работает лучше.",
+                "de": "Geballtes Üben wirkt heute Abend wirksam, aber dieselbe Menge verteilt wirkt besser.",
+                "fr": "La pratique massée semble efficace ce soir, mais la même quantité répartie dans le temps marche mieux."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heavy-falls-faster",
+      "version": "1.0.0",
+      "engine": "dialogue@1",
+      "minutes": 5,
+      "title": {
+        "en": "Heavy things fall faster",
+        "el": "Τα βαριά πέφτουν πιο γρήγορα",
+        "ru": "Тяжёлое падает быстрее",
+        "de": "Schweres fällt schneller",
+        "fr": "Les objets lourds tombent plus vite"
+      },
+      "summary": {
+        "en": "A learner holds a strong everyday belief. Practise letting them predict, observe and explain instead of telling them they are wrong.",
+        "el": "Ένας μαθητής έχει μια ισχυρή καθημερινή πεποίθηση. Εξασκηθείτε να τον αφήνετε να προβλέψει, να παρατηρήσει και να εξηγήσει, αντί να του πείτε ότι κάνει λάθος.",
+        "ru": "У ученика сильное житейское убеждение. Потренируйтесь давать ему предсказать, понаблюдать и объяснить, вместо того чтобы сказать, что он неправ.",
+        "de": "Jemand hat eine starke Alltagsvorstellung. Üben Sie, vorhersagen, beobachten und erklären zu lassen, statt zu sagen, dass es falsch ist.",
+        "fr": "Un élève a une conviction quotidienne solide. Entraînez-vous à le faire prédire, observer et expliquer plutôt que de lui dire qu’il a tort."
+      },
+      "terms": ["predict-observe-explain", "cognitive-conflict", "socratic-questioning", "prediction"],
+      "criteria": [
+        {
+          "id": "conflict",
+          "label": {
+            "en": "The idea meets the evidence",
+            "el": "Η ιδέα συναντά τα δεδομένα",
+            "ru": "Идея сталкивается с фактами",
+            "de": "Die Vorstellung trifft auf Belege",
+            "fr": "L’idée rencontre les faits"
+          }
+        },
+        {
+          "id": "ownership",
+          "label": {
+            "en": "Learners do the reasoning",
+            "el": "Οι μαθητές κάνουν τη σκέψη",
+            "ru": "Рассуждают ученики",
+            "de": "Die Lernenden denken selbst",
+            "fr": "Les élèves raisonnent eux-mêmes"
+          }
+        }
+      ],
+      "beats": [
+        {
+          "id": "belief",
+          "variants": [
+            {
+              "id": "nod",
+              "text": {
+                "en": "A learner says: “Heavy things fall faster. Everyone knows that.” Several classmates nod.",
+                "el": "Ένας μαθητής λέει: «Τα βαριά πέφτουν πιο γρήγορα. Το ξέρουν όλοι.» Αρκετοί συμμαθητές γνέφουν.",
+                "ru": "Ученик говорит: «Тяжёлое падает быстрее. Это все знают». Несколько одноклассников кивают.",
+                "de": "Jemand sagt: „Schweres fällt schneller. Das weiß doch jeder.“ Mehrere nicken.",
+                "fr": "Un élève dit : « Les objets lourds tombent plus vite. Tout le monde le sait. » Plusieurs camarades approuvent."
+              }
+            },
+            {
+              "id": "lab",
+              "text": {
+                "en": "In the lab, a learner insists that the heavier ball will reach the floor well before the lighter one.",
+                "el": "Στο εργαστήριο, ένας μαθητής επιμένει ότι η βαρύτερη μπάλα θα φτάσει στο πάτωμα πολύ πριν από την ελαφρύτερη.",
+                "ru": "В лаборатории ученик настаивает, что тяжёлый шар долетит до пола намного раньше лёгкого.",
+                "de": "Im Labor besteht jemand darauf, dass die schwerere Kugel deutlich vor der leichteren am Boden ist.",
+                "fr": "Au labo, un élève affirme que la balle la plus lourde touchera le sol bien avant la plus légère."
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "tell",
+              "text": {
+                "en": "Tell them that, without air resistance, all objects fall at the same rate.",
+                "el": "Τους λέτε ότι, χωρίς αντίσταση του αέρα, όλα τα σώματα πέφτουν με τον ίδιο ρυθμό.",
+                "ru": "Говорите, что без сопротивления воздуха все тела падают одинаково.",
+                "de": "Sie sagen, dass ohne Luftwiderstand alles gleich schnell fällt.",
+                "fr": "Vous leur dites que, sans résistance de l’air, tous les objets tombent au même rythme."
+              },
+              "terms": [],
+              "effects": {
+                "conflict": -1,
+                "ownership": -2
+              },
+              "feedback": {
+                "en": "They write it down and keep believing the opposite: a told answer rarely displaces an idea that feels obvious.",
+                "el": "Το γράφουν και εξακολουθούν να πιστεύουν το αντίθετο: μια απάντηση που ακούς σπάνια εκτοπίζει μια ιδέα που μοιάζει αυτονόητη.",
+                "ru": "Они записывают и продолжают верить в обратное: услышанный ответ редко вытесняет идею, которая кажется очевидной.",
+                "de": "Sie schreiben es auf und glauben weiter das Gegenteil: Eine vorgesagte Antwort verdrängt selten eine Vorstellung, die offensichtlich wirkt.",
+                "fr": "Ils le notent et continuent de croire le contraire : une réponse entendue chasse rarement une idée qui paraît évidente."
+              }
+            },
+            {
+              "id": "predict",
+              "text": {
+                "en": "Ask every learner to write down which of two balls of different weight will land first, and why.",
+                "el": "Ζητάτε από κάθε μαθητή να γράψει ποια από δύο μπάλες διαφορετικού βάρους θα φτάσει πρώτη και γιατί.",
+                "ru": "Просите каждого записать, какой из двух шаров разного веса упадёт первым и почему.",
+                "de": "Sie lassen alle aufschreiben, welche von zwei unterschiedlich schweren Kugeln zuerst landet, und warum.",
+                "fr": "Vous demandez à chaque élève d’écrire laquelle de deux balles de poids différents arrivera la première, et pourquoi."
+              },
+              "terms": ["prediction", "predict-observe-explain"],
+              "effects": {
+                "conflict": 2,
+                "ownership": 2
+              },
+              "feedback": {
+                "en": "Everyone is now committed to a prediction, so what they see next will matter to them.",
+                "el": "Τώρα όλοι έχουν δεσμευτεί σε μια πρόβλεψη, οπότε ό,τι δουν μετά θα έχει σημασία γι’ αυτούς.",
+                "ru": "Теперь каждый связан своим предсказанием, и увиденное дальше будет для него важно.",
+                "de": "Alle haben sich jetzt festgelegt, also wird das, was sie gleich sehen, für sie zählen.",
+                "fr": "Chacun s’est engagé sur une prédiction : ce qu’il va voir comptera pour lui."
+              }
+            },
+            {
+              "id": "video",
+              "text": {
+                "en": "Show a video of astronauts dropping a hammer and a feather on the Moon.",
+                "el": "Δείχνετε ένα βίντεο με αστροναύτες που αφήνουν ένα σφυρί και ένα φτερό στη Σελήνη.",
+                "ru": "Показываете видео, где астронавты роняют молоток и перо на Луне.",
+                "de": "Sie zeigen ein Video, in dem Astronauten auf dem Mond einen Hammer und eine Feder fallen lassen.",
+                "fr": "Vous montrez une vidéo d’astronautes lâchant un marteau et une plume sur la Lune."
+              },
+              "terms": ["cognitive-conflict"],
+              "effects": {
+                "conflict": 1,
+                "ownership": 0
+              },
+              "feedback": {
+                "en": "Striking, but without a prediction first, many explain it away: “the Moon is different”.",
+                "el": "Εντυπωσιακό, αλλά χωρίς πρόβλεψη πρώτα, πολλοί το προσπερνούν: «η Σελήνη είναι αλλιώς».",
+                "ru": "Впечатляет, но без предварительного предсказания многие отмахиваются: «на Луне всё иначе».",
+                "de": "Eindrucksvoll, aber ohne vorherige Vorhersage erklären es viele weg: „Auf dem Mond ist das anders.“",
+                "fr": "Frappant, mais sans prédiction préalable, beaucoup l’écartent : « sur la Lune, c’est différent »."
+              }
+            },
+            {
+              "id": "later",
+              "text": {
+                "en": "Say it will be covered in a later lesson.",
+                "el": "Λέτε ότι θα το δούμε σε επόμενο μάθημα.",
+                "ru": "Говорите, что это будет в одном из следующих уроков.",
+                "de": "Sie sagen, das komme in einer späteren Stunde.",
+                "fr": "Vous dites que ce sera traité dans une prochaine leçon."
+              },
+              "terms": [],
+              "effects": {
+                "conflict": -2,
+                "ownership": -1
+              },
+              "feedback": {
+                "en": "The belief stays untouched, now with your silent approval.",
+                "el": "Η πεποίθηση μένει ανέγγιχτη, τώρα με τη σιωπηρή σας έγκριση.",
+                "ru": "Убеждение остаётся нетронутым — теперь с вашего молчаливого одобрения.",
+                "de": "Die Vorstellung bleibt unberührt, jetzt mit Ihrer stillen Zustimmung.",
+                "fr": "La croyance reste intacte, désormais avec votre accord tacite."
+              }
+            }
+          ]
+        },
+        {
+          "id": "observe",
+          "variants": [
+            {
+              "id": "little",
+              "text": {
+                "en": "The two balls land almost together. A learner says: “The heavy one was a little faster!”",
+                "el": "Οι δύο μπάλες φτάνουν σχεδόν μαζί. Ένας μαθητής λέει: «Η βαριά ήταν λίγο πιο γρήγορη!»",
+                "ru": "Шары падают почти одновременно. Ученик говорит: «Тяжёлый был чуть быстрее!»",
+                "de": "Die beiden Kugeln landen fast gleichzeitig. Jemand ruft: „Die schwere war ein bisschen schneller!“",
+                "fr": "Les deux balles arrivent presque ensemble. Un élève dit : « La lourde était un peu plus rapide ! »"
+              }
+            },
+            {
+              "id": "unfair",
+              "text": {
+                "en": "The balls land together. Some learners look puzzled; one says the experiment was not fair.",
+                "el": "Οι μπάλες φτάνουν μαζί. Κάποιοι μαθητές απορούν· ένας λέει ότι το πείραμα δεν ήταν δίκαιο.",
+                "ru": "Шары падают одновременно. Некоторые ученики озадачены; один говорит, что опыт был нечестным.",
+                "de": "Die Kugeln landen gleichzeitig. Einige sind verwirrt; jemand sagt, der Versuch sei unfair gewesen.",
+                "fr": "Les balles arrivent ensemble. Certains élèves sont perplexes ; l’un dit que l’expérience n’était pas juste."
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "explain",
+              "text": {
+                "en": "Explain the physics right away.",
+                "el": "Εξηγείτε αμέσως τη φυσική.",
+                "ru": "Сразу объясняете физику явления.",
+                "de": "Sie erklären sofort die Physik.",
+                "fr": "Vous expliquez tout de suite la physique."
+              },
+              "terms": [],
+              "effects": {
+                "conflict": 0,
+                "ownership": -1
+              },
+              "feedback": {
+                "en": "Correct, but you closed the moment when they were ready to rethink it themselves.",
+                "el": "Σωστό, αλλά κλείσατε τη στιγμή που ήταν έτοιμοι να το ξανασκεφτούν μόνοι τους.",
+                "ru": "Верно, но вы закрыли момент, когда они были готовы переосмыслить это сами.",
+                "de": "Richtig, aber Sie haben den Moment beendet, in dem sie bereit waren, selbst umzudenken.",
+                "fr": "Juste, mais vous avez refermé le moment où ils étaient prêts à reconsidérer eux-mêmes."
+              }
+            },
+            {
+              "id": "reconcile",
+              "text": {
+                "en": "Ask: “What did you predict, what did you see, and how can both be true?” Let pairs work it out.",
+                "el": "Ρωτάτε: «Τι προβλέψατε, τι είδατε και πώς μπορούν να ισχύουν και τα δύο;» Αφήνετε τα ζευγάρια να το λύσουν.",
+                "ru": "Спрашиваете: «Что вы предсказали, что увидели и как и то и другое может быть правдой?» Пусть пары разберутся.",
+                "de": "Sie fragen: „Was habt ihr vorhergesagt, was gesehen, und wie kann beides stimmen?“ Paare klären es.",
+                "fr": "Vous demandez : « Qu’aviez-vous prédit, qu’avez-vous vu, et comment les deux peuvent-ils être vrais ? » Les binômes cherchent."
+              },
+              "terms": ["predict-observe-explain", "socratic-questioning"],
+              "effects": {
+                "conflict": 2,
+                "ownership": 2
+              },
+              "feedback": {
+                "en": "The clash between prediction and observation is now theirs to resolve: the explain step of predict–observe–explain.",
+                "el": "Η σύγκρουση πρόβλεψης και παρατήρησης είναι τώρα δική τους να λυθεί: το βήμα «εξηγώ» του «προβλέπω–παρατηρώ–εξηγώ».",
+                "ru": "Противоречие между предсказанием и наблюдением теперь им разрешать самим: шаг «объясни» в «предскажи–наблюдай–объясни».",
+                "de": "Den Widerspruch zwischen Vorhersage und Beobachtung lösen sie jetzt selbst: der Erklär-Schritt von Vorhersagen–Beobachten–Erklären.",
+                "fr": "C’est à eux de résoudre le conflit entre prédiction et observation : l’étape « expliquer » de prédire–observer–expliquer."
+              }
+            },
+            {
+              "id": "paper",
+              "text": {
+                "en": "Drop a flat sheet and a crumpled sheet of the same paper, and ask what changed.",
+                "el": "Αφήνετε να πέσουν ένα ίσιο και ένα τσαλακωμένο φύλλο από το ίδιο χαρτί και ρωτάτε τι άλλαξε.",
+                "ru": "Роняете ровный и скомканный лист одной и той же бумаги и спрашиваете, что изменилось.",
+                "de": "Sie lassen ein glattes und ein zerknülltes Blatt desselben Papiers fallen und fragen, was sich geändert hat.",
+                "fr": "Vous lâchez une feuille plate et une feuille froissée du même papier, et demandez ce qui a changé."
+              },
+              "terms": ["cognitive-conflict"],
+              "effects": {
+                "conflict": 2,
+                "ownership": 1
+              },
+              "feedback": {
+                "en": "Same weight, different fall: the variable that matters, air, comes into view.",
+                "el": "Ίδιο βάρος, διαφορετική πτώση: φαίνεται η μεταβλητή που μετράει, ο αέρας.",
+                "ru": "Вес тот же, падение разное: становится видна переменная, которая важна, — воздух.",
+                "de": "Gleiches Gewicht, anderer Fall: Die Größe, auf die es ankommt – die Luft –, wird sichtbar.",
+                "fr": "Même poids, chute différente : la variable qui compte, l’air, devient visible."
+              }
+            },
+            {
+              "id": "dismiss",
+              "text": {
+                "en": "Say the small difference does not matter.",
+                "el": "Λέτε ότι η μικρή διαφορά δεν έχει σημασία.",
+                "ru": "Говорите, что небольшая разница не важна.",
+                "de": "Sie sagen, der kleine Unterschied sei egal.",
+                "fr": "Vous dites que la petite différence n’a pas d’importance."
+              },
+              "terms": [],
+              "effects": {
+                "conflict": -1,
+                "ownership": -1
+              },
+              "feedback": {
+                "en": "For them the difference is the whole point; brushing it aside keeps the old idea alive.",
+                "el": "Γι’ αυτούς η διαφορά είναι όλη η ουσία· αν την παραμερίσετε, η παλιά ιδέα μένει ζωντανή.",
+                "ru": "Для них разница и есть суть; отмахнувшись, вы сохраняете старую идею.",
+                "de": "Für sie ist der Unterschied der Kern; wer ihn abtut, hält die alte Vorstellung am Leben.",
+                "fr": "Pour eux, la différence est tout l’enjeu ; l’écarter maintient l’ancienne idée."
+              }
+            }
+          ]
+        },
+        {
+          "id": "after",
+          "variants": [
+            {
+              "id": "next",
+              "text": {
+                "en": "It is the next lesson.",
+                "el": "Είναι το επόμενο μάθημα.",
+                "ru": "Следующий урок.",
+                "de": "Es ist die nächste Stunde.",
+                "fr": "C’est la leçon suivante."
+              }
+            },
+            {
+              "id": "week",
+              "text": {
+                "en": "A week has passed.",
+                "el": "Έχει περάσει μία εβδομάδα.",
+                "ru": "Прошла неделя.",
+                "de": "Eine Woche ist vergangen.",
+                "fr": "Une semaine a passé."
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "transfer",
+              "text": {
+                "en": "Ask a new prediction about a different pair of objects, to see whether the new idea holds.",
+                "el": "Ζητάτε μια νέα πρόβλεψη για ένα άλλο ζευγάρι αντικειμένων, για να δείτε αν η νέα ιδέα στέκει.",
+                "ru": "Просите новое предсказание для другой пары предметов, чтобы проверить, держится ли новая идея.",
+                "de": "Sie lassen etwas Neues vorhersagen, mit einem anderen Paar Gegenstände, um zu sehen, ob die neue Vorstellung hält.",
+                "fr": "Vous demandez une nouvelle prédiction sur une autre paire d’objets pour voir si la nouvelle idée tient."
+              },
+              "terms": ["prediction"],
+              "effects": {
+                "conflict": 1,
+                "ownership": 2
+              },
+              "feedback": {
+                "en": "Old ideas come back; a fresh case shows whether the change lasted.",
+                "el": "Οι παλιές ιδέες επιστρέφουν· μια νέα περίπτωση δείχνει αν η αλλαγή κράτησε.",
+                "ru": "Старые идеи возвращаются; новый случай показывает, закрепилось ли изменение.",
+                "de": "Alte Vorstellungen kehren zurück; ein neuer Fall zeigt, ob die Änderung hält.",
+                "fr": "Les anciennes idées reviennent ; un cas nouveau montre si le changement a tenu."
+              }
+            },
+            {
+              "id": "recite",
+              "text": {
+                "en": "Ask them to recite the rule.",
+                "el": "Τους ζητάτε να πουν απέξω τον κανόνα.",
+                "ru": "Просите их повторить правило наизусть.",
+                "de": "Sie lassen die Regel aufsagen.",
+                "fr": "Vous leur demandez de réciter la règle."
+              },
+              "terms": [],
+              "effects": {
+                "conflict": -1,
+                "ownership": -1
+              },
+              "feedback": {
+                "en": "Reciting shows they remember the words, not that they changed their mind.",
+                "el": "Η απαγγελία δείχνει ότι θυμούνται τις λέξεις, όχι ότι άλλαξαν γνώμη.",
+                "ru": "Пересказ показывает, что они помнят слова, а не что они изменили мнение.",
+                "de": "Aufsagen zeigt, dass sie die Worte kennen, nicht dass sie umgedacht haben.",
+                "fr": "Réciter montre qu’ils se souviennent des mots, pas qu’ils ont changé d’avis."
+              }
+            },
+            {
+              "id": "assume",
+              "text": {
+                "en": "Assume it is settled and move on.",
+                "el": "Θεωρείτε ότι το θέμα έκλεισε και προχωράτε.",
+                "ru": "Считаете вопрос закрытым и идёте дальше.",
+                "de": "Sie nehmen an, es sei geklärt, und machen weiter.",
+                "fr": "Vous considérez la question réglée et passez à la suite."
+              },
+              "terms": [],
+              "effects": {
+                "conflict": -2,
+                "ownership": -1
+              },
+              "feedback": {
+                "en": "One surprising demonstration rarely settles a belief built over years.",
+                "el": "Μία εντυπωσιακή επίδειξη σπάνια κλείνει μια πεποίθηση χτισμένη επί χρόνια.",
+                "ru": "Одна удивительная демонстрация редко отменяет убеждение, сложившееся за годы.",
+                "de": "Eine überraschende Vorführung erledigt selten eine Vorstellung, die über Jahre gewachsen ist.",
+                "fr": "Une démonstration surprenante règle rarement une croyance bâtie pendant des années."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decimals-larger",
+      "version": "1.0.0",
+      "engine": "diagnosis@1",
+      "minutes": 6,
+      "title": {
+        "en": "Which decimal is larger?",
+        "el": "Ποιος δεκαδικός είναι μεγαλύτερος;",
+        "ru": "Какая десятичная дробь больше?",
+        "de": "Welche Dezimalzahl ist größer?",
+        "fr": "Quel nombre décimal est le plus grand ?"
+      },
+      "summary": {
+        "en": "A learner compares decimal numbers and some answers are wrong. Ask a few questions, find the idea behind the errors, and judge which questions can tell the ideas apart.",
+        "el": "Ένας μαθητής συγκρίνει δεκαδικούς αριθμούς και κάποιες απαντήσεις του είναι λάθος. Κάντε λίγες ερωτήσεις, βρείτε την ιδέα πίσω από τα λάθη και κρίνετε ποιες ερωτήσεις ξεχωρίζουν τις ιδέες μεταξύ τους.",
+        "ru": "Ученик сравнивает десятичные дроби, и некоторые ответы неверны. Задайте несколько вопросов, найдите представление, стоящее за ошибками, и оцените, какие вопросы различают эти представления.",
+        "de": "Jemand vergleicht Dezimalzahlen, und manche Antworten sind falsch. Stellen Sie wenige Fragen, finden Sie die Vorstellung hinter den Fehlern und beurteilen Sie, welche Fragen die Vorstellungen unterscheiden.",
+        "fr": "Un élève compare des nombres décimaux et certaines réponses sont fausses. Posez quelques questions, trouvez l’idée derrière les erreurs et jugez quelles questions distinguent les idées."
+      },
+      "terms": ["diagnostic-test", "error-analysis", "concept-checking-questions"],
+      "concept": {
+        "en": "Comparing decimal numbers",
+        "el": "Σύγκριση δεκαδικών αριθμών",
+        "ru": "Сравнение десятичных дробей",
+        "de": "Dezimalzahlen vergleichen",
+        "fr": "Comparer des nombres décimaux"
+      },
+      "held": 2,
+      "judge": 3,
+      "maxProbes": 4,
+      "library": {
+        "misconceptions": [
+          {
+            "id": "longer-is-larger",
+            "concept": "decimal-order",
+            "status": "supported",
+            "rivals": ["shorter-is-larger"],
+            "remediation": ["representation_switch", "counterexample"],
+            "source": "Steinle & Stacey, decimal comparison test (longer-is-larger thinking)",
+            "wrong": {
+              "en": "Longer decimals are larger: 0.25 > 0.3, because 25 > 3 (the digits after the point read as a whole number).",
+              "el": "Οι μακρύτεροι δεκαδικοί είναι μεγαλύτεροι: 0,25 > 0,3, επειδή 25 > 3 (τα ψηφία μετά την υποδιαστολή διαβάζονται σαν ακέραιος).",
+              "ru": "Более длинная десятичная дробь больше: 0,25 > 0,3, потому что 25 > 3 (цифры после запятой читаются как целое число).",
+              "de": "Längere Dezimalzahlen sind größer: 0,25 > 0,3, weil 25 > 3 (die Ziffern nach dem Komma werden wie eine ganze Zahl gelesen).",
+              "fr": "Les décimaux plus longs sont plus grands : 0,25 > 0,3, car 25 > 3 (les chiffres après la virgule lus comme un nombre entier)."
+            },
+            "right": {
+              "en": "Compare place by place, tenths first: 0.3 has 3 tenths, 0.25 only 2.",
+              "el": "Συγκρίνουμε θέση προς θέση, πρώτα τα δέκατα: το 0,3 έχει 3 δέκατα, το 0,25 μόνο 2.",
+              "ru": "Сравниваем разряд за разрядом, сначала десятые: в 0,3 три десятых, в 0,25 только две.",
+              "de": "Stelle für Stelle vergleichen, zuerst die Zehntel: 0,3 hat 3 Zehntel, 0,25 nur 2.",
+              "fr": "On compare rang par rang, d’abord les dixièmes : 0,3 a 3 dixièmes, 0,25 seulement 2."
+            }
+          },
+          {
+            "id": "shorter-is-larger",
+            "concept": "decimal-order",
+            "status": "supported",
+            "rivals": ["longer-is-larger"],
+            "remediation": ["representation_switch", "contrastive_pair"],
+            "source": "Steinle & Stacey, decimal comparison test (shorter-is-larger thinking)",
+            "wrong": {
+              "en": "Shorter decimals are larger: 0.4 > 0.45, because hundredths are smaller than tenths (fraction-like thinking).",
+              "el": "Οι κοντύτεροι δεκαδικοί είναι μεγαλύτεροι: 0,4 > 0,45, επειδή τα εκατοστά είναι μικρότερα από τα δέκατα (σκέψη σαν με κλάσματα).",
+              "ru": "Более короткая десятичная дробь больше: 0,4 > 0,45, потому что сотые меньше десятых (рассуждение как с обыкновенными дробями).",
+              "de": "Kürzere Dezimalzahlen sind größer: 0,4 > 0,45, weil Hundertstel kleiner sind als Zehntel (Denken wie bei Brüchen).",
+              "fr": "Les décimaux plus courts sont plus grands : 0,4 > 0,45, car les centièmes sont plus petits que les dixièmes (raisonnement de type fraction)."
+            },
+            "right": {
+              "en": "More digits do not make a number smaller: 0.45 is 0.40 plus 0.05.",
+              "el": "Περισσότερα ψηφία δεν κάνουν τον αριθμό μικρότερο: το 0,45 είναι 0,40 συν 0,05.",
+              "ru": "Больше цифр не делает число меньше: 0,45 — это 0,40 плюс 0,05.",
+              "de": "Mehr Ziffern machen eine Zahl nicht kleiner: 0,45 ist 0,40 plus 0,05.",
+              "fr": "Plus de chiffres ne rendent pas un nombre plus petit : 0,45, c’est 0,40 plus 0,05."
+            }
+          }
+        ],
+        "exercises": [
+          {
+            "id": "d1",
+            "type": "mcq",
+            "q": {
+              "en": "Which number is larger?",
+              "el": "Ποιος αριθμός είναι μεγαλύτερος;",
+              "ru": "Какое число больше?",
+              "de": "Welche Zahl ist größer?",
+              "fr": "Quel nombre est le plus grand ?"
+            },
+            "options": [
+              {
+                "en": "0.25",
+                "el": "0,25",
+                "ru": "0,25",
+                "de": "0,25",
+                "fr": "0,25"
+              },
+              {
+                "en": "0.3",
+                "el": "0,3",
+                "ru": "0,3",
+                "de": "0,3",
+                "fr": "0,3"
+              },
+              {
+                "en": "They are equal",
+                "el": "Είναι ίσοι",
+                "ru": "Они равны",
+                "de": "Sie sind gleich",
+                "fr": "Ils sont égaux"
+              }
+            ],
+            "answer": 1,
+            "whyTags": [
+              {
+                "misconception": "longer-is-larger",
+                "failure": "proactive_interference"
+              },
+              null,
+              null
+            ]
+          },
+          {
+            "id": "d2",
+            "type": "mcq",
+            "q": {
+              "en": "Which number is larger?",
+              "el": "Ποιος αριθμός είναι μεγαλύτερος;",
+              "ru": "Какое число больше?",
+              "de": "Welche Zahl ist größer?",
+              "fr": "Quel nombre est le plus grand ?"
+            },
+            "options": [
+              {
+                "en": "0.4",
+                "el": "0,4",
+                "ru": "0,4",
+                "de": "0,4",
+                "fr": "0,4"
+              },
+              {
+                "en": "0.45",
+                "el": "0,45",
+                "ru": "0,45",
+                "de": "0,45",
+                "fr": "0,45"
+              },
+              {
+                "en": "They are equal",
+                "el": "Είναι ίσοι",
+                "ru": "Они равны",
+                "de": "Sie sind gleich",
+                "fr": "Ils sont égaux"
+              }
+            ],
+            "answer": 1,
+            "whyTags": [
+              {
+                "misconception": "shorter-is-larger",
+                "failure": "analogy_overreach"
+              },
+              null,
+              null
+            ]
+          },
+          {
+            "id": "d3",
+            "type": "mcq",
+            "q": {
+              "en": "Which number is larger?",
+              "el": "Ποιος αριθμός είναι μεγαλύτερος;",
+              "ru": "Какое число больше?",
+              "de": "Welche Zahl ist größer?",
+              "fr": "Quel nombre est le plus grand ?"
+            },
+            "options": [
+              {
+                "en": "0.5",
+                "el": "0,5",
+                "ru": "0,5",
+                "de": "0,5",
+                "fr": "0,5"
+              },
+              {
+                "en": "0.123",
+                "el": "0,123",
+                "ru": "0,123",
+                "de": "0,123",
+                "fr": "0,123"
+              },
+              {
+                "en": "They are equal",
+                "el": "Είναι ίσοι",
+                "ru": "Они равны",
+                "de": "Sie sind gleich",
+                "fr": "Ils sont égaux"
+              }
+            ],
+            "answer": 0,
+            "whyTags": [
+              null,
+              {
+                "misconception": "longer-is-larger",
+                "failure": "proactive_interference"
+              },
+              null
+            ]
+          },
+          {
+            "id": "d4",
+            "type": "mcq",
+            "q": {
+              "en": "Which number is larger?",
+              "el": "Ποιος αριθμός είναι μεγαλύτερος;",
+              "ru": "Какое число больше?",
+              "de": "Welche Zahl ist größer?",
+              "fr": "Quel nombre est le plus grand ?"
+            },
+            "options": [
+              {
+                "en": "0.7",
+                "el": "0,7",
+                "ru": "0,7",
+                "de": "0,7",
+                "fr": "0,7"
+              },
+              {
+                "en": "0.75",
+                "el": "0,75",
+                "ru": "0,75",
+                "de": "0,75",
+                "fr": "0,75"
+              },
+              {
+                "en": "They are equal",
+                "el": "Είναι ίσοι",
+                "ru": "Они равны",
+                "de": "Sie sind gleich",
+                "fr": "Ils sont égaux"
+              }
+            ],
+            "answer": 1,
+            "whyTags": [
+              {
+                "misconception": "shorter-is-larger",
+                "failure": "analogy_overreach"
+              },
+              null,
+              null
+            ]
+          },
+          {
+            "id": "d5",
+            "type": "mcq",
+            "q": {
+              "en": "Which number is larger?",
+              "el": "Ποιος αριθμός είναι μεγαλύτερος;",
+              "ru": "Какое число больше?",
+              "de": "Welche Zahl ist größer?",
+              "fr": "Quel nombre est le plus grand ?"
+            },
+            "options": [
+              {
+                "en": "4.8",
+                "el": "4,8",
+                "ru": "4,8",
+                "de": "4,8",
+                "fr": "4,8"
+              },
+              {
+                "en": "4.63",
+                "el": "4,63",
+                "ru": "4,63",
+                "de": "4,63",
+                "fr": "4,63"
+              },
+              {
+                "en": "They are equal",
+                "el": "Είναι ίσοι",
+                "ru": "Они равны",
+                "de": "Sie sind gleich",
+                "fr": "Ils sont égaux"
+              }
+            ],
+            "answer": 0,
+            "whyTags": [
+              null,
+              {
+                "misconception": "longer-is-larger",
+                "failure": "proactive_interference"
+              },
+              null
+            ]
+          },
+          {
+            "id": "d6",
+            "type": "mcq",
+            "q": {
+              "en": "Which number is larger?",
+              "el": "Ποιος αριθμός είναι μεγαλύτερος;",
+              "ru": "Какое число больше?",
+              "de": "Welche Zahl ist größer?",
+              "fr": "Quel nombre est le plus grand ?"
+            },
+            "options": [
+              {
+                "en": "0.6",
+                "el": "0,6",
+                "ru": "0,6",
+                "de": "0,6",
+                "fr": "0,6"
+              },
+              {
+                "en": "0.60",
+                "el": "0,60",
+                "ru": "0,60",
+                "de": "0,60",
+                "fr": "0,60"
+              },
+              {
+                "en": "They are equal",
+                "el": "Είναι ίσοι",
+                "ru": "Они равны",
+                "de": "Sie sind gleich",
+                "fr": "Ils sont égaux"
+              }
+            ],
+            "answer": 2,
+            "whyTags": [
+              {
+                "misconception": "shorter-is-larger",
+                "failure": "analogy_overreach"
+              },
+              {
+                "misconception": "longer-is-larger",
+                "failure": "proactive_interference"
+              },
+              null
+            ]
+          },
+          {
+            "id": "d7",
+            "type": "mcq",
+            "q": {
+              "en": "Which number is larger?",
+              "el": "Ποιος αριθμός είναι μεγαλύτερος;",
+              "ru": "Какое число больше?",
+              "de": "Welche Zahl ist größer?",
+              "fr": "Quel nombre est le plus grand ?"
+            },
+            "options": [
+              {
+                "en": "0.15",
+                "el": "0,15",
+                "ru": "0,15",
+                "de": "0,15",
+                "fr": "0,15"
+              },
+              {
+                "en": "0.9",
+                "el": "0,9",
+                "ru": "0,9",
+                "de": "0,9",
+                "fr": "0,9"
+              },
+              {
+                "en": "They are equal",
+                "el": "Είναι ίσοι",
+                "ru": "Они равны",
+                "de": "Sie sind gleich",
+                "fr": "Ils sont égaux"
+              }
+            ],
+            "answer": 1,
+            "whyTags": [
+              {
+                "misconception": "longer-is-larger",
+                "failure": "proactive_interference"
+              },
+              null,
+              null
+            ]
+          },
+          {
+            "id": "d8",
+            "type": "mcq",
+            "q": {
+              "en": "Which number is larger?",
+              "el": "Ποιος αριθμός είναι μεγαλύτερος;",
+              "ru": "Какое число больше?",
+              "de": "Welche Zahl ist größer?",
+              "fr": "Quel nombre est le plus grand ?"
+            },
+            "options": [
+              {
+                "en": "0.81",
+                "el": "0,81",
+                "ru": "0,81",
+                "de": "0,81",
+                "fr": "0,81"
+              },
+              {
+                "en": "0.8",
+                "el": "0,8",
+                "ru": "0,8",
+                "de": "0,8",
+                "fr": "0,8"
+              },
+              {
+                "en": "They are equal",
+                "el": "Είναι ίσοι",
+                "ru": "Они равны",
+                "de": "Sie sind gleich",
+                "fr": "Ils sont égaux"
+              }
+            ],
+            "answer": 0,
+            "whyTags": [
+              null,
+              {
+                "misconception": "shorter-is-larger",
+                "failure": "analogy_overreach"
+              },
+              null
+            ]
+          },
+          {
+            "id": "d9",
+            "type": "mcq",
+            "q": {
+              "en": "Which number is larger?",
+              "el": "Ποιος αριθμός είναι μεγαλύτερος;",
+              "ru": "Какое число больше?",
+              "de": "Welche Zahl ist größer?",
+              "fr": "Quel nombre est le plus grand ?"
+            },
+            "options": [
+              {
+                "en": "0.2",
+                "el": "0,2",
+                "ru": "0,2",
+                "de": "0,2",
+                "fr": "0,2"
+              },
+              {
+                "en": "0.9",
+                "el": "0,9",
+                "ru": "0,9",
+                "de": "0,9",
+                "fr": "0,9"
+              },
+              {
+                "en": "They are equal",
+                "el": "Είναι ίσοι",
+                "ru": "Они равны",
+                "de": "Sie sind gleich",
+                "fr": "Ils sont égaux"
+              }
+            ],
+            "answer": 1,
+            "whyTags": [null, null, null]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fractions-compare-add",
+      "version": "1.0.0",
+      "engine": "diagnosis@1",
+      "minutes": 6,
+      "title": {
+        "en": "Comparing and adding fractions",
+        "el": "Σύγκριση και πρόσθεση κλασμάτων",
+        "ru": "Сравнение и сложение дробей",
+        "de": "Brüche vergleichen und addieren",
+        "fr": "Comparer et additionner des fractions"
+      },
+      "summary": {
+        "en": "A learner works with fractions and makes errors. Find out whether one idea is behind them, which one, and which questions show it.",
+        "el": "Ένας μαθητής δουλεύει με κλάσματα και κάνει λάθη. Βρείτε αν πίσω τους κρύβεται μία ιδέα, ποια είναι και ποιες ερωτήσεις τη δείχνουν.",
+        "ru": "Ученик работает с дробями и ошибается. Выясните, стоит ли за ошибками одно представление, какое именно и какие вопросы его выявляют.",
+        "de": "Jemand rechnet mit Brüchen und macht Fehler. Finden Sie heraus, ob eine Vorstellung dahintersteckt, welche, und welche Fragen sie zeigen.",
+        "fr": "Un élève travaille sur les fractions et fait des erreurs. Découvrez si une idée se cache derrière, laquelle, et quelles questions la révèlent."
+      },
+      "terms": ["diagnostic-test", "error-analysis", "socratic-questioning"],
+      "concept": {
+        "en": "Fractions: their size and their sum",
+        "el": "Κλάσματα: το μέγεθος και το άθροισμά τους",
+        "ru": "Дроби: их величина и сумма",
+        "de": "Brüche: ihre Größe und ihre Summe",
+        "fr": "Les fractions : leur taille et leur somme"
+      },
+      "held": 2,
+      "judge": 3,
+      "maxProbes": 4,
+      "library": {
+        "misconceptions": [
+          {
+            "id": "bigger-denominator-bigger",
+            "concept": "fraction-size",
+            "status": "supported",
+            "rivals": ["add-across"],
+            "remediation": ["representation_switch", "counterexample"],
+            "source": "whole-number bias in fraction comparison (Ni & Zhou 2005)",
+            "wrong": {
+              "en": "A fraction with a larger denominator is larger: 1/4 > 1/3, because 4 > 3.",
+              "el": "Ένα κλάσμα με μεγαλύτερο παρονομαστή είναι μεγαλύτερο: 1/4 > 1/3, επειδή 4 > 3.",
+              "ru": "Дробь с большим знаменателем больше: 1/4 > 1/3, потому что 4 > 3.",
+              "de": "Ein Bruch mit größerem Nenner ist größer: 1/4 > 1/3, weil 4 > 3.",
+              "fr": "Une fraction de plus grand dénominateur est plus grande : 1/4 > 1/3, car 4 > 3."
+            },
+            "right": {
+              "en": "With the same numerator, more equal parts means smaller parts: 1/3 > 1/4.",
+              "el": "Με τον ίδιο αριθμητή, περισσότερα ίσα μέρη σημαίνει μικρότερα μέρη: 1/3 > 1/4.",
+              "ru": "При одинаковом числителе больше равных частей — значит, части меньше: 1/3 > 1/4.",
+              "de": "Bei gleichem Zähler bedeuten mehr gleiche Teile kleinere Teile: 1/3 > 1/4.",
+              "fr": "À numérateur égal, plus de parts égales veut dire des parts plus petites : 1/3 > 1/4."
+            }
+          },
+          {
+            "id": "add-across",
+            "concept": "fraction-sum",
+            "status": "supported",
+            "rivals": ["bigger-denominator-bigger"],
+            "remediation": ["representation_switch", "rule_scope"],
+            "source": "adding numerators and denominators (Kerslake 1986)",
+            "wrong": {
+              "en": "Fractions add top with top and bottom with bottom: 1/2 + 1/3 = 2/5.",
+              "el": "Τα κλάσματα προστίθενται αριθμητής με αριθμητή και παρονομαστής με παρονομαστή: 1/2 + 1/3 = 2/5.",
+              "ru": "Дроби складывают числитель с числителем, знаменатель со знаменателем: 1/2 + 1/3 = 2/5.",
+              "de": "Brüche addiert man Zähler plus Zähler und Nenner plus Nenner: 1/2 + 1/3 = 2/5.",
+              "fr": "On additionne les fractions numérateur avec numérateur et dénominateur avec dénominateur : 1/2 + 1/3 = 2/5."
+            },
+            "right": {
+              "en": "Only parts of the same size add: 1/2 + 1/3 = 3/6 + 2/6 = 5/6.",
+              "el": "Προστίθενται μόνο μέρη ίδιου μεγέθους: 1/2 + 1/3 = 3/6 + 2/6 = 5/6.",
+              "ru": "Складывать можно только части одного размера: 1/2 + 1/3 = 3/6 + 2/6 = 5/6.",
+              "de": "Nur gleich große Teile lassen sich addieren: 1/2 + 1/3 = 3/6 + 2/6 = 5/6.",
+              "fr": "On n’additionne que des parts de même taille : 1/2 + 1/3 = 3/6 + 2/6 = 5/6."
+            }
+          }
+        ],
+        "exercises": [
+          {
+            "id": "f1",
+            "type": "mcq",
+            "q": {
+              "en": "Which fraction is larger?",
+              "el": "Ποιο κλάσμα είναι μεγαλύτερο;",
+              "ru": "Какая дробь больше?",
+              "de": "Welcher Bruch ist größer?",
+              "fr": "Quelle fraction est la plus grande ?"
+            },
+            "options": [
+              {
+                "en": "1/3",
+                "el": "1/3",
+                "ru": "1/3",
+                "de": "1/3",
+                "fr": "1/3"
+              },
+              {
+                "en": "1/4",
+                "el": "1/4",
+                "ru": "1/4",
+                "de": "1/4",
+                "fr": "1/4"
+              },
+              {
+                "en": "They are equal",
+                "el": "Είναι ίσα",
+                "ru": "Они равны",
+                "de": "Sie sind gleich",
+                "fr": "Elles sont égales"
+              }
+            ],
+            "answer": 0,
+            "whyTags": [
+              null,
+              {
+                "misconception": "bigger-denominator-bigger",
+                "failure": "proactive_interference"
+              },
+              null
+            ]
+          },
+          {
+            "id": "f2",
+            "type": "mcq",
+            "q": {
+              "en": "1/2 + 1/3 = ?",
+              "el": "1/2 + 1/3 = ;",
+              "ru": "1/2 + 1/3 = ?",
+              "de": "1/2 + 1/3 = ?",
+              "fr": "1/2 + 1/3 = ?"
+            },
+            "options": [
+              {
+                "en": "5/6",
+                "el": "5/6",
+                "ru": "5/6",
+                "de": "5/6",
+                "fr": "5/6"
+              },
+              {
+                "en": "2/5",
+                "el": "2/5",
+                "ru": "2/5",
+                "de": "2/5",
+                "fr": "2/5"
+              },
+              {
+                "en": "2/6",
+                "el": "2/6",
+                "ru": "2/6",
+                "de": "2/6",
+                "fr": "2/6"
+              }
+            ],
+            "answer": 0,
+            "whyTags": [
+              null,
+              {
+                "misconception": "add-across",
+                "failure": "rule_misfire"
+              },
+              null
+            ]
+          },
+          {
+            "id": "f3",
+            "type": "mcq",
+            "q": {
+              "en": "Which fraction is larger?",
+              "el": "Ποιο κλάσμα είναι μεγαλύτερο;",
+              "ru": "Какая дробь больше?",
+              "de": "Welcher Bruch ist größer?",
+              "fr": "Quelle fraction est la plus grande ?"
+            },
+            "options": [
+              {
+                "en": "2/5",
+                "el": "2/5",
+                "ru": "2/5",
+                "de": "2/5",
+                "fr": "2/5"
+              },
+              {
+                "en": "2/7",
+                "el": "2/7",
+                "ru": "2/7",
+                "de": "2/7",
+                "fr": "2/7"
+              },
+              {
+                "en": "They are equal",
+                "el": "Είναι ίσα",
+                "ru": "Они равны",
+                "de": "Sie sind gleich",
+                "fr": "Elles sont égales"
+              }
+            ],
+            "answer": 0,
+            "whyTags": [
+              null,
+              {
+                "misconception": "bigger-denominator-bigger",
+                "failure": "proactive_interference"
+              },
+              null
+            ]
+          },
+          {
+            "id": "f4",
+            "type": "mcq",
+            "q": {
+              "en": "1/4 + 1/4 = ?",
+              "el": "1/4 + 1/4 = ;",
+              "ru": "1/4 + 1/4 = ?",
+              "de": "1/4 + 1/4 = ?",
+              "fr": "1/4 + 1/4 = ?"
+            },
+            "options": [
+              {
+                "en": "1/2",
+                "el": "1/2",
+                "ru": "1/2",
+                "de": "1/2",
+                "fr": "1/2"
+              },
+              {
+                "en": "2/8",
+                "el": "2/8",
+                "ru": "2/8",
+                "de": "2/8",
+                "fr": "2/8"
+              },
+              {
+                "en": "1/8",
+                "el": "1/8",
+                "ru": "1/8",
+                "de": "1/8",
+                "fr": "1/8"
+              }
+            ],
+            "answer": 0,
+            "whyTags": [
+              null,
+              {
+                "misconception": "add-across",
+                "failure": "rule_misfire"
+              },
+              null
+            ]
+          },
+          {
+            "id": "f5",
+            "type": "mcq",
+            "q": {
+              "en": "Which fraction is larger?",
+              "el": "Ποιο κλάσμα είναι μεγαλύτερο;",
+              "ru": "Какая дробь больше?",
+              "de": "Welcher Bruch ist größer?",
+              "fr": "Quelle fraction est la plus grande ?"
+            },
+            "options": [
+              {
+                "en": "3/8",
+                "el": "3/8",
+                "ru": "3/8",
+                "de": "3/8",
+                "fr": "3/8"
+              },
+              {
+                "en": "3/4",
+                "el": "3/4",
+                "ru": "3/4",
+                "de": "3/4",
+                "fr": "3/4"
+              },
+              {
+                "en": "They are equal",
+                "el": "Είναι ίσα",
+                "ru": "Они равны",
+                "de": "Sie sind gleich",
+                "fr": "Elles sont égales"
+              }
+            ],
+            "answer": 1,
+            "whyTags": [
+              {
+                "misconception": "bigger-denominator-bigger",
+                "failure": "proactive_interference"
+              },
+              null,
+              null
+            ]
+          },
+          {
+            "id": "f6",
+            "type": "mcq",
+            "q": {
+              "en": "2/3 + 1/3 = ?",
+              "el": "2/3 + 1/3 = ;",
+              "ru": "2/3 + 1/3 = ?",
+              "de": "2/3 + 1/3 = ?",
+              "fr": "2/3 + 1/3 = ?"
+            },
+            "options": [
+              {
+                "en": "1",
+                "el": "1",
+                "ru": "1",
+                "de": "1",
+                "fr": "1"
+              },
+              {
+                "en": "3/6",
+                "el": "3/6",
+                "ru": "3/6",
+                "de": "3/6",
+                "fr": "3/6"
+              },
+              {
+                "en": "2/9",
+                "el": "2/9",
+                "ru": "2/9",
+                "de": "2/9",
+                "fr": "2/9"
+              }
+            ],
+            "answer": 0,
+            "whyTags": [
+              null,
+              {
+                "misconception": "add-across",
+                "failure": "rule_misfire"
+              },
+              null
+            ]
+          },
+          {
+            "id": "f7",
+            "type": "mcq",
+            "q": {
+              "en": "Which fraction is larger?",
+              "el": "Ποιο κλάσμα είναι μεγαλύτερο;",
+              "ru": "Какая дробь больше?",
+              "de": "Welcher Bruch ist größer?",
+              "fr": "Quelle fraction est la plus grande ?"
+            },
+            "options": [
+              {
+                "en": "1/2",
+                "el": "1/2",
+                "ru": "1/2",
+                "de": "1/2",
+                "fr": "1/2"
+              },
+              {
+                "en": "3/6",
+                "el": "3/6",
+                "ru": "3/6",
+                "de": "3/6",
+                "fr": "3/6"
+              },
+              {
+                "en": "They are equal",
+                "el": "Είναι ίσα",
+                "ru": "Они равны",
+                "de": "Sie sind gleich",
+                "fr": "Elles sont égales"
+              }
+            ],
+            "answer": 2,
+            "whyTags": [
+              null,
+              {
+                "misconception": "bigger-denominator-bigger",
+                "failure": "proactive_interference"
+              },
+              null
+            ]
+          },
+          {
+            "id": "f8",
+            "type": "mcq",
+            "q": {
+              "en": "Which fraction is larger?",
+              "el": "Ποιο κλάσμα είναι μεγαλύτερο;",
+              "ru": "Какая дробь больше?",
+              "de": "Welcher Bruch ist größer?",
+              "fr": "Quelle fraction est la plus grande ?"
+            },
+            "options": [
+              {
+                "en": "1/5",
+                "el": "1/5",
+                "ru": "1/5",
+                "de": "1/5",
+                "fr": "1/5"
+              },
+              {
+                "en": "4/5",
+                "el": "4/5",
+                "ru": "4/5",
+                "de": "4/5",
+                "fr": "4/5"
+              },
+              {
+                "en": "They are equal",
+                "el": "Είναι ίσα",
+                "ru": "Они равны",
+                "de": "Sie sind gleich",
+                "fr": "Elles sont égales"
+              }
+            ],
+            "answer": 1,
+            "whyTags": [null, null, null]
+          },
+          {
+            "id": "f9",
+            "type": "mcq",
+            "q": {
+              "en": "Which fraction is larger?",
+              "el": "Ποιο κλάσμα είναι μεγαλύτερο;",
+              "ru": "Какая дробь больше?",
+              "de": "Welcher Bruch ist größer?",
+              "fr": "Quelle fraction est la plus grande ?"
+            },
+            "options": [
+              {
+                "en": "1/3 + 1/3",
+                "el": "1/3 + 1/3",
+                "ru": "1/3 + 1/3",
+                "de": "1/3 + 1/3",
+                "fr": "1/3 + 1/3"
+              },
+              {
+                "en": "2/6",
+                "el": "2/6",
+                "ru": "2/6",
+                "de": "2/6",
+                "fr": "2/6"
+              },
+              {
+                "en": "They are equal",
+                "el": "Είναι ίσα",
+                "ru": "Они равны",
+                "de": "Sie sind gleich",
+                "fr": "Elles sont égales"
+              }
+            ],
+            "answer": 0,
+            "whyTags": [
+              null,
+              {
+                "misconception": "bigger-denominator-bigger",
+                "failure": "proactive_interference"
+              },
+              {
+                "misconception": "add-across",
+                "failure": "rule_misfire"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

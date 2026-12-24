@@ -168,6 +168,10 @@ statement-level answer marks, the recount that judges voided exercises afresh, a
 need the scopes `plan:read` and `plan:write`, `plan.import_framework` a manager, and `pedagogy.suggest_from_class_data`
 the scope `pedagogy:read` (docs/adr/059). Publishing a plan Claude drafted (`plan.draft_with_ai`) settles the review item
 of its drafting call (the trigger `inst.lesson_plan_ai_settle` of the same file, docs/adr/060).
+`034_teacher_dev.sql` (teacher development, docs/adr/061 and 062: a teacher's rehearsals and simulation runs, each the
+teacher's own, and the tenant's switch `tdev.enabled`) runs after `032_features_r2.sql` and before `090_policies.sql`,
+with `006_retention.sql` and `028_iam.sql` again (erasure and export of the runs); the `tdev.*` operations need the
+scopes `tdev:read` and `tdev:write`, which every person's token carries.
 
 ## noema-worker
 

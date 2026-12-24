@@ -65,3 +65,5 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [059](059-identifiers-noema-academy.md) | The identifiers are renamed noema-academy, the addresses move to noema-academy.com | accepted |
 | [059](059-lesson-plans-outcomes-dimension-check.md) | Lesson plans with outcomes, pedagogy per axis, templates and the dimension check | accepted |
 | [060](060-lesson-plan-ai-draft.md) | Claude's draft of a lesson plan, for review: a proposal that a person approves by publishing it | accepted |
+| [061](061-teacher-rehearsal-and-simulations.md) | Teacher training: rehearsals, short simulations from a seed, and the teacher's own progress | accepted |
+| [062](062-diagnostic-competence-and-training-suggestions.md) | Diagnostic competence: virtual learners with a hidden misconception, four criteria, and private suggestions | accepted |

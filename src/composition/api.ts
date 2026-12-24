@@ -36,6 +36,8 @@ import { catalogReader, handlePedagogyOperations } from '../features/pedagogy/ap
 import { handlePlanDraftOperations } from '../features/planning/application/draft.ts';
 import { handleLessonPlanOperations } from '../features/planning/application/lesson.ts';
 import { handleToolTaskOperations } from '../features/tool-tasks/application/check.ts';
+import { handleTrainingOperations } from '../features/teacher-dev/application/training.ts';
+import { teachingEngines } from '../engines/teaching/index.ts';
 import { createToolRegistry } from './tool-tasks.ts';
 import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
 import type { ToolFetch } from '../adapters/tool-http/rest.ts';
@@ -164,6 +166,9 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   // the pedagogy catalogue: read it and propose corrections (importing a release is pedagogy:import, a service's only)
   'pedagogy:read',
   'pedagogy:write',
+  // teacher development: a person's own rehearsals, runs, diagnoses and suggestions (docs/adr/061, 062)
+  'tdev:read',
+  'tdev:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -341,6 +346,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handlePedagogyOperations(own, { transact: pedagogy, now, newId }, catalog);
     // lesson plans with their pedagogy, learning outcomes and the dimension check (docs/adr/059)
     handlePlanDraftOperations(own, handleLessonPlanOperations(own, { transact: tenancy, catalog: pedagogy, reader: catalog, now, newId }));
+    // teacher development: rehearsals, simulations on the teaching engines (plugins of kind simulation), diagnoses of
+    // virtual learners and private training suggestions (docs/adr/061, 062)
+    handleTrainingOperations(own, { transact: tenancy, now, newId, engines: teachingEngines() });
     // a tool task checked in the learner's own account (docs/adr/057): the tools' own hosts only (a learner's workspace or stack
     // must be of the vendor's domains and resolve to a public address: pinnedFetch), no redirect, the key for that call only;
     // the checks of a published task come from its public pack where the deployment can read packs (NOEMA_PACKS_URL)

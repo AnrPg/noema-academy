@@ -3089,10 +3089,12 @@
     "tdev.get_rehearsal",
     "tdev.get_simulation_view",
     "tdev.replay",
+    "tdev.set_enabled",
     "tdev.start_rehearsal",
     "tdev.start_simulation"
    ],
    "events": [
+    "RehearsalCompleted",
     "RehearsalStarted",
     "SimulationActionTaken",
     "SimulationCompleted",
@@ -3103,7 +3105,7 @@
    "gate_fixture": "tests/simulation_seed.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "PD2-AI",
@@ -3257,7 +3259,7 @@
    "gate_fixture": "tests/diagnostic_competence.js + tests/training_suggestions.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "UI-3",

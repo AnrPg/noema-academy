@@ -170,5 +170,8 @@
 "workshop": 45,
 "workshop_shared": 8,
 "xapi": 1,
-"code_sqlview": 8
+"code_sqlview": 8,
+"simulation_seed": 1,
+"diagnostic_competence": 1,
+"training_suggestions": 1
 }

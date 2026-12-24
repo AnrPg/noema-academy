@@ -292,6 +292,15 @@ begin
       execute 'update inst.outcome_maps set made_by = $3 where tenant_id = $1 and made_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('outcome_maps_made_by', n);
     end if;
+    -- teacher development (034_teacher_dev.sql): the person's own rehearsals and runs go; a switch they set stays, anonymised
+    if to_regclass('inst.tdev_simulations') is not null then
+      execute 'delete from inst.tdev_simulations where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; if n > 0 then e := e || jsonb_build_object('tdev_simulations', n); end if;
+      execute 'delete from inst.tdev_rehearsals where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; if n > 0 then e := e || jsonb_build_object('tdev_rehearsals', n); end if;
+      execute 'update inst.tdev_switches set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; if n > 0 then a := a || jsonb_build_object('tdev_switches_set_by', n); end if;
+    end if;
     if to_regclass('inst.grade_entries') is not null then
       -- the gradebook (022): the learner's entries go; who recorded others', set a gradebook or made a scale stays, anonymised
       execute 'delete from inst.grade_entries where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;

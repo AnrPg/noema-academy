@@ -1,9 +1,20 @@
 /* The plugin manifest of the microkernel (docs/ARCHITECTURE.md "Microkernel"): what a plugin is, before any of its code is loaded.
    A manifest is data: the app reads every manifest at start (cheap), and loads a plugin's code only when something needs it. */
 
-/** what a plugin adds to the app (the last six: docs/adr/020, the contracts catalogue §4) */
+/** what a plugin adds to the app (scale … provider: docs/adr/020, the contracts catalogue §4; simulation: docs/adr/061) */
 export type PluginKind =
-  'engine' | 'runtime' | 'exercise-type' | 'theme' | 'mascot' | 'scale' | 'signal-detector' | 'agent' | 'variant' | 'export' | 'provider';
+  | 'engine'
+  | 'runtime'
+  | 'exercise-type'
+  | 'theme'
+  | 'mascot'
+  | 'scale'
+  | 'signal-detector'
+  | 'agent'
+  | 'variant'
+  | 'export'
+  | 'provider'
+  | 'simulation';
 export const PLUGIN_KINDS: readonly PluginKind[] = [
   'engine',
   'runtime',
@@ -16,6 +27,7 @@ export const PLUGIN_KINDS: readonly PluginKind[] = [
   'variant',
   'export',
   'provider',
+  'simulation',
 ];
 
 /** who wrote it: first-party code ships with the app; third-party code must run in a sandbox (ADR 020) */

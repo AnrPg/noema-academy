@@ -1,0 +1,346 @@
+/**
+ * Teacher development (context C18; plans TD0-BASE, docs/adr/061, and LX-TDX, docs/adr/062), on the server (noema-api):
+ * rehearsals before a lesson, short simulations of teaching run by engines from a seed (they replay exactly), the
+ * teacher's progress, diagnoses of virtual learners with a hidden misconception graded by the four criteria of
+ * diagnostic competence, and private training suggestions from patterns in the teacher's own classes. Everything is the
+ * teacher's own: no operation takes another person, and nobody else reads it; events carry ids only.
+ */
+import { command, query } from '../define.ts';
+import { arr, bool, int, obj, open, str } from '../schemas.ts';
+import type { OperationDescriptor } from '../descriptor.ts';
+import { PEDAGOGY_ID_PATTERN } from '../../pedagogy.ts';
+import {
+  DIAGNOSTIC_CRITERIA,
+  ENGINE_IDS,
+  MAX_ACTIONS,
+  MAX_REHEARSAL_SCENARIOS,
+  MAX_REHEARSAL_TERMS,
+  MAX_REHEARSAL_TITLE,
+  MAX_SEED,
+  PART_ID_PATTERN,
+  REHEARSAL_ID_PATTERN,
+  SCENARIO_ID_PATTERN,
+  SIMULATION_ID_PATTERN,
+  TDEV_LOCALES,
+} from '../../tdev.ts';
+
+const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
+const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$' });
+const SIM_ID = str({ pattern: SIMULATION_ID_PATTERN });
+const RH_ID = str({ pattern: REHEARSAL_ID_PATTERN });
+const SCENARIO = str({ pattern: SCENARIO_ID_PATTERN });
+const TERM = str({ pattern: PEDAGOGY_ID_PATTERN, maxLength: 80 });
+const PART = str({ pattern: PART_ID_PATTERN });
+const LOCALE = str({ enum: [...TDEV_LOCALES] });
+const SEED = int({ minimum: 0, maximum: MAX_SEED });
+const BP = int({ minimum: 0, maximum: 10_000 });
+const COUNT = int({ minimum: 0 });
+const FAILURE = str({ pattern: '^[a-z][a-z0-9_]{0,63}$' });
+const SUGGESTION = str({
+  enum: ['misconceptions_in_class', 'stuck_items', 'learners_need_help', ...DIAGNOSTIC_CRITERIA.map(c => `diagnostic_${c}`), 'first_steps'],
+});
+
+const result = obj({ criteria: obj(Object.fromEntries(DIAGNOSTIC_CRITERIA.map(c => [c, BP]))), total: BP }, ['total'], {
+  description: 'Each criterion of the scenario 0 … 10 000, and their mean.',
+});
+// a dialogue's criteria are its own (ids of the scenario): their scores are an open map
+const anyResult = obj({ criteria: open('criterion → 0 … 10 000'), total: BP }, ['criteria', 'total']);
+const simulation = obj(
+  {
+    id: SIM_ID,
+    tenantId: TENANT_ID,
+    rehearsalId: RH_ID,
+    scenarioId: SCENARIO,
+    scenarioVersion: str({ pattern: '^\\d+\\.\\d+\\.\\d+$' }),
+    engine: str({ enum: [...ENGINE_IDS] }),
+    seed: SEED,
+    actions: arr(PART, { maxItems: MAX_ACTIONS }),
+    status: str({ enum: ['running', 'completed'] }),
+    result: anyResult,
+    startedAt: WHEN,
+    completedAt: WHEN,
+    revision: int({ minimum: 1 }),
+    view: open(
+      'The run now, as its engine shows it in the language asked: dialogue@1 a situation and its moves; diagnosis@1 the probes, the learner’s answers and what the diagnosis asks.',
+    ),
+    debrief: open(
+      'Once the run is over: each step, what was best and why; for a diagnosis the hidden misconception and what each probe told apart.',
+    ),
+  },
+  ['id', 'tenantId', 'scenarioId', 'scenarioVersion', 'engine', 'seed', 'actions', 'status', 'startedAt', 'revision', 'view'],
+);
+const rehearsal = obj(
+  {
+    id: RH_ID,
+    tenantId: TENANT_ID,
+    title: str({ minLength: 1, maxLength: MAX_REHEARSAL_TITLE }),
+    terms: arr(TERM, { maxItems: MAX_REHEARSAL_TERMS }),
+    scenarios: arr(
+      obj(
+        {
+          scenarioId: SCENARIO,
+          title: str(),
+          engine: str({ enum: [...ENGINE_IDS] }),
+          minutes: COUNT,
+          simulationId: SIM_ID,
+          status: str({ enum: ['open', 'running', 'completed'] }),
+          total: BP,
+        },
+        ['scenarioId', 'title', 'engine', 'minutes', 'status'],
+      ),
+      { maxItems: MAX_REHEARSAL_SCENARIOS },
+    ),
+    seed: SEED,
+    createdAt: WHEN,
+    completed: bool(),
+  },
+  ['id', 'tenantId', 'title', 'terms', 'scenarios', 'seed', 'createdAt', 'completed'],
+);
+const progress = obj(
+  {
+    completed: COUNT,
+    minutes: COUNT,
+    terms: arr(TERM),
+    scenarios: arr(
+      obj({ scenarioId: SCENARIO, runs: COUNT, completed: COUNT, best: BP, last: BP, lastAt: WHEN }, ['scenarioId', 'runs', 'completed']),
+    ),
+  },
+  ['completed', 'minutes', 'terms', 'scenarios'],
+);
+const scenarioCard = obj(
+  { id: SCENARIO, version: str(), engine: str({ enum: [...ENGINE_IDS] }), title: str(), summary: str(), terms: arr(TERM), minutes: COUNT },
+  ['id', 'version', 'engine', 'title', 'summary', 'terms', 'minutes'],
+);
+const ids = { tenantId: TENANT_ID, simulationId: SIM_ID };
+
+export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
+  command({
+    name: 'tdev.start_rehearsal',
+    context: 'C18',
+    summary:
+      'Rehearse a lesson before teaching it: name it and the pedagogy catalogue’s terms it uses, and get up to four short simulations that practise them (with no term shared, one of each kind). For the teacher alone.',
+    audiences: ['teacher', 'admin'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        title: str({ minLength: 1, maxLength: MAX_REHEARSAL_TITLE }),
+        terms: arr(TERM, { maxItems: MAX_REHEARSAL_TERMS }),
+        seed: SEED,
+        locale: LOCALE,
+      },
+      ['tenantId', 'title'],
+    ),
+    output: rehearsal,
+    emits: ['RehearsalStarted'],
+    errors: ['state.not_found', 'input.constraint'],
+    nextActions: ['tdev.start_simulation', 'tdev.get_rehearsal'],
+    examples: [
+      {
+        title: 'A lesson with a warm-up and a prediction',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', title: 'Falling bodies', terms: ['retrieval-warm-up', 'predict-observe-explain'] },
+      },
+    ],
+    runs: 'server',
+  }),
+  query({
+    name: 'tdev.get_rehearsal',
+    context: 'C18',
+    summary:
+      'One of your rehearsals with the state of each of its simulations, or (without an id) your latest rehearsals; with your progress in training (runs completed, minutes, terms practised, best and last score per scenario) and the scenarios there are. Only you read it.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, rehearsalId: RH_ID, locale: LOCALE }, ['tenantId']),
+    output: obj({ rehearsal, rehearsals: arr(rehearsal), progress, scenarios: arr(scenarioCard) }, ['progress', 'scenarios']),
+    errors: ['state.not_found'],
+    nextActions: ['tdev.start_simulation', 'tdev.start_rehearsal'],
+    examples: [{ title: 'My training', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
+    runs: 'server',
+  }),
+  command({
+    name: 'tdev.start_simulation',
+    context: 'C18',
+    summary:
+      'Start a short simulation of a scenario, from a seed (given, or drawn): the same seed and the same actions always give the same run. Optionally as part of one of your rehearsals. Answers the first view in the language asked.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, scenarioId: SCENARIO, seed: SEED, rehearsalId: RH_ID, locale: LOCALE }, ['tenantId', 'scenarioId']),
+    output: simulation,
+    emits: ['SimulationStarted'],
+    errors: ['state.not_found', 'input.constraint'],
+    nextActions: ['tdev.act', 'tdev.get_simulation_view'],
+    examples: [
+      {
+        title: 'Silence after a question, seed 7',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', scenarioId: 'wait-time', seed: 7 },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'tdev.act',
+    context: 'C18',
+    summary:
+      'Take one action in a running simulation: a teaching move of the beat (dialogue@1) or an exercise of the bank asked as a probe (diagnosis@1). Answers the next view, with what happened.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ ...ids, choice: PART, expectedRevision: int({ minimum: 1 }), locale: LOCALE }, ['tenantId', 'simulationId', 'choice']),
+    output: simulation,
+    emits: ['SimulationActionTaken'],
+    errors: ['state.not_found', 'input.constraint', 'state.stale_revision'],
+    nextActions: ['tdev.act', 'tdev.complete_episode', 'tdev.submit_diagnosis'],
+    examples: [
+      { title: 'Wait a little longer', audience: 'teacher', input: { tenantId: 'tn_abc123', simulationId: 'sim_abc123', choice: 'wait' } },
+    ],
+    runs: 'server',
+    idempotent: false,
+  }),
+  query({
+    name: 'tdev.get_simulation_view',
+    context: 'C18',
+    summary:
+      'One of your simulations as it stands, in the language asked; once it is over, with its result and its debrief. Only you read it.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ ...ids, locale: LOCALE }, ['tenantId', 'simulationId']),
+    output: simulation,
+    errors: ['state.not_found'],
+    nextActions: ['tdev.act', 'tdev.complete_episode', 'tdev.replay'],
+    examples: [{ title: 'Where was I?', audience: 'teacher', input: { tenantId: 'tn_abc123', simulationId: 'sim_abc123', locale: 'el' } }],
+    runs: 'server',
+  }),
+  command({
+    name: 'tdev.complete_episode',
+    context: 'C18',
+    summary:
+      'End a dialogue simulation whose last beat is played: its criteria are scored from the moves chosen (0 … 10 000) and it gets its debrief. A diagnosis ends with tdev.submit_diagnosis instead.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ ...ids, locale: LOCALE }, ['tenantId', 'simulationId']),
+    output: simulation,
+    emits: ['SimulationCompleted', 'RehearsalCompleted'],
+    errors: ['state.not_found', 'input.constraint'],
+    nextActions: ['tdev.replay', 'tdev.get_rehearsal'],
+    examples: [{ title: 'Done', audience: 'teacher', input: { tenantId: 'tn_abc123', simulationId: 'sim_abc123' } }],
+    runs: 'server',
+  }),
+  command({
+    name: 'tdev.replay',
+    context: 'C18',
+    summary:
+      'Play one of your simulations again from its seed and its actions, step by step, and check that it gives the same views and the same result (deterministic replay). Changes nothing.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ ...ids, locale: LOCALE }, ['tenantId', 'simulationId']),
+    output: obj(
+      {
+        simulationId: SIM_ID,
+        seed: SEED,
+        steps: arr(open('the view after each action, the first before any'), { maxItems: MAX_ACTIONS + 1 }),
+        result: anyResult,
+        same: bool({ description: 'the replay gives the stored result' }),
+      },
+      ['simulationId', 'seed', 'steps', 'same'],
+    ),
+    emits: ['SimulationReplayed'],
+    errors: ['state.not_found'],
+    examples: [{ title: 'Watch it again', audience: 'teacher', input: { tenantId: 'tn_abc123', simulationId: 'sim_abc123' } }],
+    runs: 'server',
+  }),
+  command({
+    name: 'tdev.submit_diagnosis',
+    context: 'C18',
+    summary:
+      'End a diagnosis of a virtual learner: your hypothesis (a misconception of the library, or none), the error reconstructed (what the learner would answer on the exercises kept back, and optionally the failure subtype of the error ontology behind it) and your judgements of which exercises tell which hypotheses apart. Graded by the four criteria of diagnostic competence — accuracy, probing (what your probes discriminate, so any good probe earns it), reconstruction and assessment of assessment — each 0 … 10 000, with the debrief. Only you see it.',
+    audiences: ['teacher', 'admin'],
+    input: obj(
+      {
+        ...ids,
+        hypothesis: PART,
+        predictions: arr(int({ minimum: 0, maximum: 20 }), { maxItems: 20 }),
+        failure: FAILURE,
+        judgements: arr(bool(), { maxItems: 20 }),
+        locale: LOCALE,
+      },
+      ['tenantId', 'simulationId', 'hypothesis', 'predictions', 'judgements'],
+    ),
+    output: simulation,
+    emits: ['DiagnosisSubmitted', 'RehearsalCompleted'],
+    errors: ['state.not_found', 'input.constraint'],
+    nextActions: ['tdev.get_diagnostic_profile', 'tdev.replay'],
+    examples: [
+      {
+        title: 'Longer is larger',
+        audience: 'teacher',
+        input: {
+          tenantId: 'tn_abc123',
+          simulationId: 'sim_abc123',
+          hypothesis: 'longer-is-larger',
+          predictions: [1, 0],
+          failure: 'proactive_interference',
+          judgements: [true, false, true],
+        },
+      },
+    ],
+    runs: 'server',
+  }),
+  query({
+    name: 'tdev.get_diagnostic_profile',
+    context: 'C18',
+    summary:
+      'Your diagnostic competence over the diagnoses you made: per criterion (accuracy, probing, reconstruction, assessment) the mean, the mean of the latest three and the latest, and the weakest. Only you read it; nobody else can ask for it.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID }, ['tenantId']),
+    output: obj(
+      {
+        diagnoses: COUNT,
+        criteria: arr(obj({ criterion: str({ enum: [...DIAGNOSTIC_CRITERIA] }), mean: BP, recent: BP, latest: BP }, ['criterion'])),
+        weakest: str({ enum: [...DIAGNOSTIC_CRITERIA] }),
+        last: result,
+      },
+      ['diagnoses', 'criteria'],
+    ),
+    errors: ['state.not_found'],
+    nextActions: ['tdev.get_training_suggestions', 'tdev.start_simulation'],
+    examples: [{ title: 'How do I diagnose?', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
+    runs: 'server',
+  }),
+  query({
+    name: 'tdev.get_training_suggestions',
+    context: 'C18',
+    summary:
+      'Private suggestions for your own training, from patterns in the classes you teach (the class picture as you may read it, cells under five learners held back) and from your own training: each names the pattern by its code, how many of your classes and cells show it, and scenarios and catalogue terms to practise. Worked out for you alone when you ask; never stored, never shown to anyone else (no head teacher, no manager).',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, locale: LOCALE }, ['tenantId']),
+    output: obj(
+      {
+        suggestions: arr(
+          obj(
+            {
+              code: SUGGESTION,
+              scenarios: arr(obj({ id: SCENARIO, title: str() }, ['id', 'title'])),
+              terms: arr(TERM),
+              classes: COUNT,
+              cells: COUNT,
+            },
+            ['code', 'scenarios', 'terms', 'classes', 'cells'],
+          ),
+        ),
+        classes: COUNT,
+      },
+      ['suggestions', 'classes'],
+    ),
+    errors: ['state.not_found'],
+    nextActions: ['tdev.start_simulation', 'tdev.start_rehearsal'],
+    examples: [{ title: 'What should I practise?', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
+    runs: 'server',
+  }),
+  command({
+    name: 'tdev.set_enabled',
+    context: 'C18',
+    summary:
+      'Switch teacher development on or off for the tenant (setting tdev.enabled; on unless switched off). Off hides it from everyone; every rehearsal and run is kept. For the tenant’s managers.',
+    audiences: ['admin'],
+    input: obj({ tenantId: TENANT_ID, enabled: bool() }, ['tenantId', 'enabled']),
+    output: obj({ tenantId: TENANT_ID, enabled: bool(), setAt: WHEN }, ['tenantId', 'enabled', 'setAt']),
+    emits: ['SettingChanged'],
+    errors: ['state.not_found'],
+    examples: [{ title: 'Off for now', audience: 'admin', input: { tenantId: 'tn_abc123', enabled: false } }],
+    runs: 'server',
+  }),
+];
