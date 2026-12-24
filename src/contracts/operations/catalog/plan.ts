@@ -31,6 +31,7 @@ import {
   MAX_FRAMEWORK_OUTCOMES,
   MAX_ITEM_VALUES,
   MAX_OUTCOME_TEXT,
+  MAX_ITEM_TITLE,
   MAX_PHASE_ITEMS,
   MAX_PHASES,
   MAX_PLAN_MINUTES,
@@ -122,7 +123,11 @@ const outcomeMap = obj(
 
 /* ---------- plans ---------- */
 const dimValues = obj({ dimension: ID, values: arr(ID, { minItems: 1, maxItems: MAX_ITEM_VALUES }) }, ['dimension', 'values']);
-const planItem = obj({ subject: KEY, item: KEY, dims: arr(dimValues, { maxItems: 30 }) }, ['subject', 'item', 'dims']);
+const planItem = obj({ subject: KEY, item: KEY, title: text(MAX_ITEM_TITLE), dims: arr(dimValues, { maxItems: 30 }) }, [
+  'subject',
+  'item',
+  'dims',
+]);
 const phase = obj(
   {
     title: text(MAX_PLAN_TITLE),

@@ -14,17 +14,31 @@
  *    where it is fixed); notes (open axes, a variant, an older release) fold below.
  *
  * A published plan is read only. Claude's draft (aiDrafted) says so, its review opens beside it, and its Publish says it
- * approves it: learners see nothing before a person publishes (docs/adr/061).
+ * approves it: learners see nothing before a person publishes (docs/adr/061). Its "Approve and publish" waits until the
+ * draft was reviewed part by part (until then the main button opens the review), and every publish asks first, naming
+ * who will see the plan and that a published plan is never changed nor taken back (phase-3 review S3-01).
+ *
+ * Unsaved changes of the phases are never lost (S3-02): another change (an outcome, a check's fix) saves them with it;
+ * a change of the pedagogy keeps them; they are kept for the tab (sessionStorage) when the person goes elsewhere in the
+ * app, brought back when they return, and the browser asks before the page is closed with them. A line above the tabs
+ * says they are unsaved, with Save and Discard. A phase's minutes are whole minutes from 1 to 600, checked before saving
+ * (S3-15). Exercises are picked by name from those the plans and the class picture know, or given with a name (S3-03).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PlanCheckLessonPlanOutput, PlanListOutcomesOutput } from '../../../contracts/generated/ops-sdk.ts';
+import { MAX_PLAN_MINUTES } from '../../../contracts/planning.ts';
+import type { IconName } from '../../../ui/kit/icons.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { instMenu } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import {
   btn,
   CatalogWords,
+  draftReviewed,
+  exerciseKey,
+  ExerciseNames,
   kindOf,
+  type Exercise,
   phasesInput,
   planItems,
   planTerms,
@@ -40,6 +54,20 @@ type Finding = PlanCheckLessonPlanOutput['findings'][number];
 type Outcome = PlanListOutcomesOutput['outcomes'][number];
 const TABS = ['phases', 'outcomes', 'pedagogy', 'check'] as const;
 type Tab = (typeof TABS)[number];
+const TAB_ICON: Readonly<Record<Tab, IconName>> = { phases: 'list', outcomes: 'target', pedagogy: 'book', check: 'done' };
+/** a phase's minutes as typed: a number, or NaN while the field is empty */
+const minutesOf = (v: string): number => (v.trim() === '' ? NaN : Number(v));
+const minutesOk = (m: number): boolean => Number.isInteger(m) && m >= 1 && m <= MAX_PLAN_MINUTES;
+const phaseOk = (ph: Phase): boolean => !!ph.title.trim() && minutesOk(ph.minutes);
+/** the unsaved phases of a plan, kept for the tab while the person is elsewhere in the app */
+const editKey = (c: InstContext, planId: string): string => `noema.inst.plan.edit:${c.person}:${c.tenant.id}:${planId}`;
+const session = (): Storage | null => {
+  try {
+    return globalThis.sessionStorage;
+  } catch {
+    return null;
+  }
+};
 /** the codes whose fix is on another tab or screen */
 const TO_PHASES = new Set(['no_phases', 'time_over', 'time_under', 'dimension_no_items']);
 const TO_PEDAGOGY = new Set(['template_locked', 'template_restricted', 'dimension_conflict']);
@@ -68,6 +96,9 @@ export class TeachPlan extends PlanScreen {
     failed: { state: true },
     drawn: { state: true },
     adding: { state: true },
+    asking: { state: true },
+    restored: { state: true },
+    another: { state: true },
   };
   declare plan: Plan | null;
   declare check: PlanCheckLessonPlanOutput | null;
@@ -80,6 +111,16 @@ export class TeachPlan extends PlanScreen {
   /** bumps when catalogue words arrive (a redraw) */
   declare drawn: number;
   declare adding: '' | 'pick' | 'new';
+  /** the publish's question is open */
+  declare asking: boolean;
+  /** the unsaved phases were brought back from before */
+  declare restored: boolean;
+  /** the phase whose new exercise is given by hand (another exercise than those known) */
+  declare another: number | null;
+  /** the other plans the person reads (the names they give their exercises) */
+  #others: readonly Plan[] = [];
+  /** the exercises the class picture knows (answered by the class) */
+  #picture: readonly Exercise[] = [];
   #cat: CatalogWords | null = null;
   #for: InstContext | null = null;
 
@@ -93,6 +134,24 @@ export class TeachPlan extends PlanScreen {
     this.failed = null;
     this.drawn = 0;
     this.adding = '';
+    this.asking = false;
+    this.restored = false;
+    this.another = null;
+  }
+
+  readonly #leaving = (e: BeforeUnloadEvent): void => {
+    if (this.phases === null) return;
+    e.preventDefault();
+  };
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    globalThis.addEventListener('beforeunload', this.#leaving);
+  }
+
+  override disconnectedCallback(): void {
+    globalThis.removeEventListener('beforeunload', this.#leaving);
+    super.disconnectedCallback();
   }
 
   override willUpdate(): void {
@@ -132,16 +191,84 @@ export class TeachPlan extends PlanScreen {
             () => '',
           )
         : '';
-      this.#took(plan);
+      this.#took(plan, this.#kept(c, plan));
+      void this.#exercises(c, plan);
     } catch (e) {
       this.failed = e;
     }
   }
 
-  /** a plan the server answered: drawn, its check read again, its terms' words read */
-  #took(plan: Plan): void {
+  /** the unsaved phases kept for this plan from before (only when made on the revision read) */
+  #kept(c: InstContext, plan: Plan): Phase[] | null {
+    const raw = session()?.getItem(editKey(c, plan.id));
+    if (!raw) return null;
+    try {
+      const v = JSON.parse(raw) as { revision?: unknown; phases?: unknown };
+      if (plan.status !== 'draft' || v.revision !== plan.revision || !Array.isArray(v.phases)) throw new Error('stale');
+      this.restored = true;
+      return (v.phases as Phase[]).map(ph => ({ ...ph, minutes: typeof ph.minutes === 'number' ? ph.minutes : NaN }));
+    } catch {
+      this.#keep(null);
+      return null;
+    }
+  }
+
+  /** keeps (or, with null, forgets) the unsaved phases for the tab */
+  /** → false when the tab could not keep them (storage off or full: the edits stay on the page only) */
+  #keep(phases: readonly Phase[] | null): boolean {
+    const c = this.ctx,
+      p = this.plan;
+    if (!c) return false;
+    const key = editKey(c, p?.id ?? this.#id);
+    try {
+      if (phases && p) session()?.setItem(key, JSON.stringify({ revision: p.revision, phases }));
+      else session()?.removeItem(key);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** the exercises the person may pick by name: those of the other plans they read, and those the class answered */
+  async #exercises(c: InstContext, plan: Plan): Promise<void> {
+    const [plans, picture] = await Promise.all([
+      c.ops.planListLessonPlans({ tenantId: c.tenant.id, limit: 200 }).then(
+        r => r.plans.filter(x => x.id !== plan.id),
+        () => [] as Plan[],
+      ),
+      plan.classId
+        ? c.ops.reportGetClassInsight({ tenantId: c.tenant.id, classId: plan.classId }).then(
+            r => [...r.knows.items, ...r.stuck].map(x => ({ subject: x.subject, item: x.item })),
+            () => [] as Exercise[],
+          )
+        : Promise.resolve([] as Exercise[]),
+    ]);
+    this.#others = plans;
+    this.#picture = picture;
+    this.drawn++;
+  }
+
+  /** the phases as the person sees them: the edited ones, else the saved */
+  get #now(): readonly Phase[] {
+    return this.phases ?? this.plan?.phases ?? [];
+  }
+
+  /** the names of the exercises: this plan's (as edited), then the other plans' */
+  get #names(): ExerciseNames {
+    return new ExerciseNames().add([{ phases: [...this.#now] }, ...this.#others]);
+  }
+
+  /**
+   * a plan the server answered: drawn, its check read again, its terms' words read; `keep`: the unsaved phases that stay
+   * (a change of the pedagogy keeps them; a save of the phases, null, forgets them)
+   */
+  #took(plan: Plan, keep: Phase[] | null = null): void {
     this.plan = plan;
-    this.phases = null;
+    this.phases = keep;
+    if (!keep) {
+      this.restored = false;
+      this.#keep(null);
+    } else this.#keep(keep);
     void this.#check();
     const cat = this.#cat;
     if (!cat) return;
@@ -172,18 +299,25 @@ export class TeachPlan extends PlanScreen {
     const c = this.ctx,
       p = this.plan;
     if (!c || !p) return false;
+    // the unsaved phases go with any other change (never dropped by it); a phase that is not valid stops it
+    const withEdits = what !== 'phases' && this.phases !== null;
+    const phases = change.phases ?? this.phases ?? undefined;
+    if (phases && !phases.every(phaseOk)) {
+      this.fail(what, this.t('inst.plan.phase.fixFirst'));
+      return false;
+    }
     const input = {
       tenantId: c.tenant.id,
       planId: p.id,
       revision: p.revision,
       ...change,
-      ...(change.phases ? { phases: phasesInput(change.phases) } : {}),
+      ...(phases ? { phases: phasesInput(phases) } : {}),
     };
     const out = await this.command(
       what,
       input,
       key => c.ops.planUpdateLessonPlan(input, { idempotencyKey: key }),
-      this.t('inst.plan.saved'),
+      this.t(withEdits ? 'inst.plan.savedWithPhases' : 'inst.plan.saved'),
     );
     if (out) this.#took(out);
     return !!out;
@@ -200,7 +334,16 @@ export class TeachPlan extends PlanScreen {
       key => c.ops.planPublishLessonPlan(input, { idempotencyKey: key }),
       this.t(p.aiDrafted ? 'inst.plan.ai.approved' : 'inst.plan.published'),
     );
-    if (out) this.#took(out.plan);
+    if (out) {
+      this.asking = false;
+      this.#took(out.plan);
+    }
+  }
+
+  /** the publish's question: who will see the plan, and that it is final */
+  #ask(): void {
+    this.asking = true;
+    void this.updateComplete.then(() => this.querySelector<HTMLElement>('.lp-confirm .lp-main')?.focus());
   }
 
   override render(): TemplateResult {
@@ -219,10 +362,7 @@ export class TeachPlan extends PlanScreen {
   }
 
   #error(): TemplateResult {
-    return html`<div class="ia-state ia-error" role="alert">
-      <p>${this.t('inst.plan.notFound')}</p>
-      ${btn(this.t('inst.state.retry'), 'regenerate', () => void this.#load())}
-    </div>`;
+    return this.readFailure(this.failed, 'inst.plan.notFound', () => void this.#load());
   }
 
   #page(c: InstContext, p: Plan): TemplateResult {
@@ -250,8 +390,13 @@ export class TeachPlan extends PlanScreen {
     const tabs = TABS.map(id => ({
       id,
       label: this.t('inst.plan.tab.' + id),
+      icon: TAB_ICON[id],
       ...(id === 'check' && fix ? { badge: fix } : {}),
     }));
+    const dirty = this.phases !== null;
+    // Claude's draft is approved only once it was reviewed part by part beside the person's plan (S3-01)
+    const review = this.#draft && p.aiDrafted && !draftReviewed(c, p.id);
+    const publishWords = this.t(p.aiDrafted ? 'inst.plan.ai.approve' : 'inst.plan.publish');
     return html`<div class="ia-head">
         <div class="lp-title">
           <h1>${p.title}</h1>
@@ -261,23 +406,38 @@ export class TeachPlan extends PlanScreen {
         </div>
         <div class="ia-actions">
           ${
-            this.#draft
-              ? btn(this.t(p.aiDrafted ? 'inst.plan.ai.approve' : 'inst.plan.publish'), 'send', () => void this.#publish(), {
-                  main: true,
-                  cls: 'lp-publish',
-                  disabled: !!this.busy || !this.check?.publishable || this.phases !== null,
-                })
-              : nothing
+            review
+              ? html`<a class="ia-btn lp-main lp-reviewfirst" href=${c.href('teach.draft', { planId: p.id })}
+                  >${icon('spark')}<span>${this.t('inst.plan.ai.review')}</span></a
+                >`
+              : this.#draft
+                ? btn(
+                    publishWords,
+                    'send',
+                    () => {
+                      this.#ask();
+                    },
+                    {
+                      main: true,
+                      cls: 'lp-publish',
+                      expanded: this.asking,
+                      disabled: !!this.busy || !this.check?.publishable || dirty,
+                    },
+                  )
+                : nothing
           }
           ${menu}
         </div>
       </div>
-      ${this.errOf('publish')}
+      ${this.asking && this.#draft && !review ? this.#confirm(p, publishWords) : nothing} ${this.errOf('publish')}
       ${
-        this.#draft && this.check && !this.check.publishable
-          ? html`<p class="ia-muted lp-why">${this.t('inst.plan.fixFirst')}</p>`
-          : nothing
+        review
+          ? html`<p class="ia-muted lp-why">${this.t('inst.plan.ai.reviewFirst')}</p>`
+          : this.#draft && this.check && !this.check.publishable
+            ? html`<p class="ia-muted lp-why">${this.t('inst.plan.fixFirst')}</p>`
+            : nothing
       }
+      ${dirty && this.#draft ? this.#unsaved() : nothing}
       ${
         ai
           ? html`<p class="lp-note" role="note">
@@ -288,6 +448,7 @@ export class TeachPlan extends PlanScreen {
       }
       <noema-tabs
         class="lp-tabs"
+        compact
         label=${this.t('inst.plan.tabs')}
         .tabs=${tabs}
         selected=${this.tab}
@@ -302,11 +463,54 @@ export class TeachPlan extends PlanScreen {
       </noema-tabs>`;
   }
 
+  /** publishing asks first: who will see the plan, that Claude's draft becomes the person's, and that it is final */
+  #confirm(p: Plan, words: string): TemplateResult {
+    return html`<div class="ia-card lp-confirm" role="group" aria-label=${words}>
+      <p>
+        <b
+          >${p.classId && this.#className ? this.t('inst.plan.publish.askClass', { name: this.#className }) : this.t('inst.plan.publish.ask')}</b
+        >
+      </p>
+      ${p.aiDrafted ? html`<p>${this.t('inst.plan.ai.approveAsk')}</p>` : nothing}
+      <p class="ia-muted">${this.t('inst.plan.publish.final')}</p>
+      <div class="ia-actions">
+        ${btn(words, 'send', () => void this.#publish(), { main: true, cls: 'lp-confirmpublish', disabled: !!this.busy })}
+        ${btn(this.t('inst.plan.publish.notYet'), 'close', () => (this.asking = false), { cls: 'lp-ghost' })}
+      </div>
+    </div>`;
+  }
+
+  /** the phases have unsaved changes: said above the tabs on every tab, with Save and Discard */
+  #unsaved(): TemplateResult {
+    return html`<div class="lp-unsaved" role="status">
+        ${icon('edit')}<span>${this.t(this.restored ? 'inst.plan.unsaved.restored' : 'inst.plan.unsaved.now')}</span>
+        ${btn(this.t('inst.plan.save'), 'check', () => void this.#save('phases', { phases: [...this.#now] }), {
+          main: true,
+          cls: 'lp-sm lp-saveedits',
+          disabled: !!this.busy,
+        })}
+        ${btn(
+          this.t('inst.plan.unsaved.discard'),
+          'undo',
+          () => {
+            this.phases = null;
+            this.restored = false;
+            this.another = null;
+            this.#keep(null);
+          },
+          { cls: 'lp-sm lp-ghost lp-discard' },
+        )}
+      </div>
+      ${this.errOf('phases')}`;
+  }
+
   /* ---------- Phases ---------- */
 
   #edit(f: (ph: Phase[]) => Phase[]): void {
-    const now = (this.phases ?? this.plan?.phases ?? []).map(ph => ({ ...ph }));
+    const now = this.#now.map(ph => ({ ...ph }));
     this.phases = f(now);
+    this.restored = false;
+    this.#keep(this.phases);
   }
 
   #phasesTab(p: Plan): TemplateResult {
@@ -332,6 +536,8 @@ export class TeachPlan extends PlanScreen {
                             name="title"
                             required
                             maxlength="200"
+                            aria-invalid=${String(!ph.title.trim())}
+                            aria-describedby=${ph.title.trim() ? nothing : `lp-title-err-${String(i)}`}
                             .value=${ph.title}
                             @input=${(e: Event) => {
                               at(i, x => ({ ...x, title: (e.target as HTMLInputElement).value }));
@@ -343,13 +549,31 @@ export class TeachPlan extends PlanScreen {
                             type="number"
                             name="minutes"
                             min="1"
-                            max="600"
-                            .value=${String(ph.minutes)}
+                            max=${MAX_PLAN_MINUTES}
+                            step="1"
+                            inputmode="numeric"
+                            aria-invalid=${String(!minutesOk(ph.minutes))}
+                            aria-describedby=${minutesOk(ph.minutes) ? nothing : `lp-min-err-${String(i)}`}
+                            .value=${Number.isFinite(ph.minutes) ? String(ph.minutes) : ''}
                             @input=${(e: Event) => {
-                              at(i, x => ({ ...x, minutes: Number((e.target as HTMLInputElement).value) }));
+                              at(i, x => ({ ...x, minutes: minutesOf((e.target as HTMLInputElement).value) }));
                             }}
                         /></label>
                       </div>
+                      ${
+                        ph.title.trim()
+                          ? nothing
+                          : html`<span class="lp-fielderr" id=${`lp-title-err-${String(i)}`}
+                              >${this.t('inst.plan.phase.titleMissing')}</span
+                            >`
+                      }
+                      ${
+                        minutesOk(ph.minutes)
+                          ? nothing
+                          : html`<span class="lp-fielderr lp-minerr" id=${`lp-min-err-${String(i)}`}
+                              >${this.t('inst.plan.phase.minutesInvalid', { max: MAX_PLAN_MINUTES })}</span
+                            >`
+                      }
                       <label class="ia-field"
                         ><span>${this.t('inst.plan.phase.text')}</span
                         ><textarea
@@ -388,34 +612,59 @@ export class TeachPlan extends PlanScreen {
         ro
           ? nothing
           : html`<div class="ia-actions">
-                ${btn(
-                  this.t('inst.plan.phase.add'),
-                  'plus',
-                  () => {
-                    this.#edit(all => [...all, { title: this.t('inst.plan.phase.new', { n: all.length + 1 }), minutes: 5 }]);
-                  },
-                  { cls: 'lp-addphase' },
-                )}
-                ${btn(this.t('inst.plan.save'), 'check', () => void this.#save('phases', { phases: [...phases] }), {
-                  main: true,
-                  cls: 'lp-savephases',
-                  disabled: this.phases === null || !!this.busy,
-                })}
-              </div>
-              ${this.errOf('phases')}`
+              ${btn(
+                this.t('inst.plan.phase.add'),
+                'plus',
+                () => {
+                  this.#edit(all => [...all, { title: this.t('inst.plan.phase.new', { n: all.length + 1 }), minutes: 5 }]);
+                },
+                { cls: 'lp-addphase' },
+              )}
+              ${btn(this.t('inst.plan.save'), 'check', () => void this.#save('phases', { phases: [...phases] }), {
+                main: true,
+                cls: 'lp-savephases',
+                disabled: this.phases === null || !!this.busy,
+              })}
+            </div>`
       }`;
+  }
+
+  /** the exercises one may add to a phase by name: the other phases', the other plans' (of the plan's subject) and the class's */
+  #known(p: Plan, ph: Phase): readonly Exercise[] {
+    const here = new Set((ph.items ?? []).map(exerciseKey));
+    const out = new Map<string, Exercise>();
+    const subject = (x: Exercise): boolean => !p.subject || x.subject === p.subject;
+    const all: Exercise[] = [
+      ...this.#now.flatMap(x => x.items ?? []),
+      ...this.#others.flatMap(o => o.phases.flatMap(x => x.items ?? [])).filter(subject),
+      ...this.#picture.filter(subject),
+    ];
+    for (const x of all) if (!here.has(exerciseKey(x)) && !out.has(exerciseKey(x))) out.set(exerciseKey(x), x);
+    const names = this.#names;
+    return [...out.values()].sort((a, b) => names.text(a).localeCompare(names.text(b), this.i18n.locale(), { numeric: true }));
   }
 
   #phaseItems(ph: Phase, i: number, ro: boolean): TemplateResult {
     const items = ph.items ?? [];
     const loc = this.i18n.locale();
+    const names = this.#names;
+    const p = this.plan;
+    const known = p && !ro ? this.#known(p, ph) : [];
+    const byHand = !known.length || this.another === i;
     const add = (e: Event): void => {
       e.preventDefault();
       const f = new FormData(e.target as HTMLFormElement);
-      const subject = formText(f, 'subject').trim(),
-        item = formText(f, 'item').trim();
+      const pick = formText(f, 'pick');
+      const chosen = pick && pick !== 'other' ? known[Number(pick)] : undefined;
+      const subject = chosen?.subject ?? formText(f, 'subject').trim(),
+        item = chosen?.item ?? formText(f, 'item').trim(),
+        title = chosen ? (names.named(chosen) ? names.name(chosen) : '') : formText(f, 'title').trim();
       if (!subject || !item) return;
-      this.#edit(all => all.map((x, j) => (j === i ? { ...x, items: [...(x.items ?? []), { subject, item, dims: [] }] } : x)));
+      this.#edit(all =>
+        all.map((x, j) => (j === i ? { ...x, items: [...(x.items ?? []), { subject, item, ...(title ? { title } : {}), dims: [] }] } : x)),
+      );
+      this.another = null;
+      (e.target as HTMLFormElement).reset();
     };
     return html`<details class="lp-items">
       <summary>${icon('list')}${this.t('inst.plan.items', { n: items.length })}</summary>
@@ -424,15 +673,14 @@ export class TeachPlan extends PlanScreen {
           it =>
             html`<li class="lp-split">
               <span
-                ><b>${it.subject} · ${it.item}</b> ${it.dims.map(d =>
-                  d.values.map(v => html`<span class="ia-pill">${this.#valueWord(d.dimension, v, loc)}</span>`),
-                )}</span
+                >${names.label(it)}
+                ${it.dims.map(d => d.values.map(v => html`<span class="ia-pill">${this.#valueWord(d.dimension, v, loc)}</span>`))}</span
               >
               ${
                 ro
                   ? nothing
                   : btn(
-                      this.t('inst.plan.item.remove', { item: it.item }),
+                      this.t('inst.plan.item.remove', { item: names.name(it) }),
                       'close',
                       () => {
                         this.#edit(all =>
@@ -449,12 +697,38 @@ export class TeachPlan extends PlanScreen {
         ro
           ? nothing
           : html`<form class="lp-fields lp-additem" aria-label=${this.t('inst.plan.item.add')} @submit=${add}>
-              <label class="ia-field"
-                ><span>${this.t('inst.plan.item.subject')}</span><input name="subject" required maxlength="120" autocomplete="off"
-              /></label>
-              <label class="ia-field"
-                ><span>${this.t('inst.plan.item.item')}</span><input name="item" required maxlength="120" autocomplete="off"
-              /></label>
+              ${
+                known.length
+                  ? html`<label class="ia-field"
+                      ><span>${this.t('inst.plan.item.pick')}</span
+                      ><select
+                        name="pick"
+                        required
+                        @change=${(e: Event) => {
+                          this.another = (e.target as HTMLSelectElement).value === 'other' ? i : null;
+                        }}
+                      >
+                        <option value="">${this.t('inst.plan.choose')}</option>
+                        ${known.map((x, k) => html`<option value=${k}>${names.text(x)}</option>`)}
+                        <option value="other" ?selected=${this.another === i}>${this.t('inst.plan.item.other')}</option>
+                      </select></label
+                    >`
+                  : nothing
+              }
+              ${
+                byHand
+                  ? html`<label class="ia-field"
+                        ><span>${this.t('inst.plan.item.name')}</span><input name="title" maxlength="200" autocomplete="off"
+                      /></label>
+                      <label class="ia-field"
+                        ><span>${this.t('inst.plan.item.subject')}</span
+                        ><input name="subject" required maxlength="120" autocomplete="off" .value=${p?.subject ?? ''}
+                      /></label>
+                      <label class="ia-field"
+                        ><span>${this.t('inst.plan.item.item')}</span><input name="item" required maxlength="120" autocomplete="off"
+                      /></label>`
+                  : nothing
+              }
               <div class="ia-actions">
                 <button type="submit" class="ia-btn">${icon('plus')}<span>${this.t('inst.plan.item.add')}</span></button>
               </div>
@@ -508,7 +782,7 @@ export class TeachPlan extends PlanScreen {
                       () =>
                         void this.#save('outcomes', {
                           outcomes: mine.filter(x => x !== id),
-                          phases: p.phases.map(ph => ({ ...ph, outcomes: (ph.outcomes ?? []).filter(x => x !== id) })),
+                          phases: this.#now.map(ph => ({ ...ph, outcomes: (ph.outcomes ?? []).filter(x => x !== id) })),
                         }),
                       { cls: 'lp-sm lp-ghost' },
                     )}
@@ -708,7 +982,8 @@ export class TeachPlan extends PlanScreen {
     if (!this.check) return html`<p class="ia-muted" role="status">${this.t('inst.state.loading')}</p>`;
     const fix = findings.filter(f => f.severity !== 'info');
     const notes = findings.filter(f => f.severity === 'info');
-    return html`<div class="lp-split">
+    return html`${this.phases !== null ? html`<p class="lp-note" role="note">${icon('info')}<span>${this.t('inst.plan.check.unsaved')}</span></p>` : nothing}
+      <div class="lp-split">
         <h2>${this.t('inst.plan.check.title')}</h2>
         ${
           fix.length
@@ -777,7 +1052,7 @@ export class TeachPlan extends PlanScreen {
           () =>
             void this.#save('fix', {
               outcomes: p.outcomes.filter(x => x !== id),
-              phases: p.phases.map(ph => ({ ...ph, outcomes: (ph.outcomes ?? []).filter(x => x !== id) })),
+              phases: this.#now.map(ph => ({ ...ph, outcomes: (ph.outcomes ?? []).filter(x => x !== id) })),
             }),
           { cls: 'lp-sm' },
         )}
@@ -786,12 +1061,13 @@ export class TeachPlan extends PlanScreen {
     if (f.code === 'outcome_unserved') {
       const id = str(pr['outcome']);
       const sel = `lp-serve-${String(i)}`;
-      return p.phases.length
+      const now = this.#now;
+      return now.length
         ? html`<div class="lp-fields">
             <label class="ia-field" for=${sel}
               ><span>${this.t('inst.plan.check.servePhase')}</span
               ><select id=${sel}>
-                ${p.phases.map((ph, j) => html`<option value=${j}>${j + 1}. ${ph.title}</option>`)}
+                ${now.map((ph, j) => html`<option value=${j}>${j + 1}. ${ph.title}</option>`)}
               </select></label
             >
             <div class="ia-actions">
@@ -801,7 +1077,7 @@ export class TeachPlan extends PlanScreen {
                 () => {
                   const j = Number(this.querySelector<HTMLSelectElement>(`#${sel}`)?.value ?? 0);
                   void this.#save('fix', {
-                    phases: p.phases.map((ph, k) => (k === j ? { ...ph, outcomes: [...new Set([...(ph.outcomes ?? []), id])] } : ph)),
+                    phases: now.map((ph, k) => (k === j ? { ...ph, outcomes: [...new Set([...(ph.outcomes ?? []), id])] } : ph)),
                   });
                 },
                 { main: true, cls: 'lp-sm' },
@@ -815,7 +1091,7 @@ export class TeachPlan extends PlanScreen {
       if (!target) return nothing;
       return html`<div class="ia-actions">
         ${btn(
-          this.t('inst.plan.check.drop', { item: itemId }),
+          this.t('inst.plan.check.drop', { item: this.#names.name(target.item) }),
           'trash',
           () =>
             void this.#items(it => {
@@ -837,7 +1113,7 @@ export class TeachPlan extends PlanScreen {
           ${lacking.map(
             (x, k) =>
               html`<label class="ia-field" for=${pre + String(k)}
-                ><span>${x.item.subject} · ${x.item.item}</span
+                ><span>${this.#names.text(x.item)}</span
                 ><select id=${pre + String(k)} data-item=${x.item.item} data-subject=${x.item.subject}>
                   <option value="">${this.t('inst.plan.choose')}</option>
                   ${opts.map(v => html`<option value=${v}>${this.#cat?.valueName(term, dim, v, loc) ?? v}</option>`)}
@@ -873,7 +1149,7 @@ export class TeachPlan extends PlanScreen {
           <label class="ia-field" for=${sel}
             ><span>${this.t('inst.plan.check.item')}</span
             ><select id=${sel}>
-              ${candidates.map((x, k) => html`<option value=${k}>${x.item.subject} · ${x.item.item}</option>`)}
+              ${candidates.map((x, k) => html`<option value=${k}>${this.#names.text(x.item)}</option>`)}
             </select></label
           >
           ${
@@ -910,9 +1186,8 @@ export class TeachPlan extends PlanScreen {
 
   /** every item of the plan changed by f, saved */
   async #items(f: (it: PlanItem) => PlanItem): Promise<void> {
-    const p = this.plan;
-    if (!p) return;
-    await this.#save('fix', { phases: p.phases.map(ph => (ph.items ? { ...ph, items: ph.items.map(f) } : ph)) });
+    if (!this.plan) return;
+    await this.#save('fix', { phases: this.#now.map(ph => (ph.items ? { ...ph, items: ph.items.map(f) } : ph)) });
   }
 
   async #takeOut(axis: AxisId, term: string): Promise<void> {
@@ -922,6 +1197,7 @@ export class TeachPlan extends PlanScreen {
     const terms = (p.pedagogy?.terms[axis] ?? []).filter(t => t !== term);
     const input = { tenantId: c.tenant.id, planId: p.id, revision: p.revision, axis, terms };
     const out = await this.command('fix', input, key => c.ops.planSetPedagogy(input, { idempotencyKey: key }), this.t('inst.plan.saved'));
-    if (out) this.#took(out);
+    // a change of the pedagogy keeps the unsaved phases (S3-02)
+    if (out) this.#took(out, this.phases);
   }
 }

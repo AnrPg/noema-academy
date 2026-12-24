@@ -4,7 +4,7 @@
   "inst.teach.nav": "Enseignement",
   "inst.teach.navSub": "Plans de cours, catalogue, entraînement",
   "inst.teach.lead": "Ce qui attend dans l’enseignement",
-  "inst.teach.empty": "Rien ici pour votre rôle.",
+  "inst.teach.empty": "Rien ici pour ton rôle.",
   "inst.teach.tile.plans": "{n, plural, =0 {Plans de cours} one {Plans de cours · # brouillon} many {Plans de cours · # brouillons} other {Plans de cours · # brouillons}}",
   "inst.teach.tile.review": "{n, plural, one {# brouillon de Claude à relire} many {# brouillons de Claude à relire} other {# brouillons de Claude à relire}}",
   "inst.teach.tile.outcomes": "{n, plural, one {# objectif non couvert} many {# objectifs non couverts} other {# objectifs non couverts}}"

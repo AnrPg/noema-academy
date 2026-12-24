@@ -142,7 +142,9 @@ export class TeachPolicy extends PlanScreen {
     return html`<section class="ia-page ia-plan">
       ${
         this.failed
-          ? html`<p class="ia-state ia-error" role="alert">${this.t('inst.plan.notFound')}</p>`
+          ? this.readFailure(this.failed, 'inst.plan.notFound', () => {
+              if (this.#cat) void this.#load(c, this.#cat);
+            })
           : !p || !v
             ? html`<div class="ia-state" role="status">${this.t('inst.state.loading')}</div>`
             : this.#page(c, p, v)

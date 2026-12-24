@@ -9,6 +9,7 @@
  *  · "Fractions 2", a draft for Maths B with three phases (q3, q4, q5) and FR.2, following the template named by
  *    `template` (whatever the catalogue holds first), not yet checked;
  *  · "Fractions 2 (Claude)", Claude's draft of the same lesson (plan.draft_with_ai), waiting for the teacher's review;
+ *  · the exercises named as the plans give them (q5 and q7 by their id only);
  *  · predictions of the teacher for "Fractions 1" on q1 and q2, before the answers (so they are compared).
  */
 import { readFileSync } from 'node:fs';
@@ -36,7 +37,15 @@ export async function importPedagogy(fake: FakeInstitutions): Promise<void> {
   const release = JSON.parse(readFileSync(RELEASE, 'utf8')) as PedagogyImportReleaseInput['release'];
   await fake.client('platform', true).pedagogyImportRelease({ release });
 }
-const item = (id: string) => ({ subject: SUBJECT, item: id, dims: [] });
+/** an exercise of the demo's subject; most with the name the plan gives it (q5 and q7 with none: shown by their id) */
+const NAMES: Readonly<Record<string, string>> = {
+  q1: 'Which is bigger: 1/2 or 1/4?',
+  q2: 'Compare 3/8 and 5/8',
+  q3: 'What does 3/4 mean?',
+  q4: '1/5 + 2/5 = ?',
+  q6: '2/7 + 3/7 = ?',
+};
+const item = (id: string) => ({ subject: SUBJECT, item: id, ...(NAMES[id] ? { title: NAMES[id] } : {}), dims: [] });
 
 export async function seedPlanDemo(fake: FakeInstitutions): Promise<PlanDemo> {
   const demo = await seedClassDemo(fake);
