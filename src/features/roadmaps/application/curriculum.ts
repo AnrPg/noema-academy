@@ -42,13 +42,14 @@ interface StageLog {
   tick?: (n: number) => void;
 }
 
-/** What is kept beside a stored error text: its code, so it is shown in the UI language of the moment. */
+/** What is kept beside a stored error text: its code, so it is shown in the UI language of the moment. Only a text code
+    names an entry of the catalog (a DOMException's number does not): anything else keeps no code. */
 export function errInfo(e: unknown): { code: string; params: Record<string, unknown>; message: string } | null {
   if (!e || typeof e !== 'object') return null;
   const x = e as { code?: unknown; params?: unknown; message?: unknown };
-  if (!x.code) return null;
+  if (typeof x.code !== 'string' || !x.code) return null;
   return {
-    code: typeof x.code === 'string' ? x.code : JSON.stringify(x.code),
+    code: x.code,
     params: x.params && typeof x.params === 'object' ? { ...(x.params as Record<string, unknown>) } : {},
     message: typeof x.message === 'string' ? x.message : '',
   };
@@ -353,7 +354,8 @@ function createCurriculumCore(deps: CurriculumDeps) {
       onLog(c.log?.at(-1)?.m ?? '', c);
       return c;
     }
-    if (!llm.pick(acc, c.provider)) throw new Error(rt('roadmap.build.needKey'));
+    if (!llm.pick(acc, c.provider))
+      throw new NoemaError('dependency.unavailable', rt('roadmap.build.needKey'), { params: { key: 'roadmap.build.needKey' } });
     const on: StageLog = (m, extra) => {
       logTo(c, m);
       onLog(m, c, extra);

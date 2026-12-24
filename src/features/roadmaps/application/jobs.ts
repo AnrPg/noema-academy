@@ -70,7 +70,7 @@ import {
 } from '../domain/work.ts';
 import type { RoadmapEventLog, RoadmapPacks } from './ports.ts';
 import { applyProposal, declineProposal } from './restructure.ts';
-import { failure, plainErr, type ServiceDeps } from './services.ts';
+import { plainErr, refusal, type ServiceDeps } from './services.ts';
 
 export interface JobsDeps extends ServiceDeps {
   /** the learning log's Roadmap events (a restructuring the learner approves is one); absent: no decisions here (the connector) */
@@ -104,6 +104,7 @@ export function createJobs(deps: JobsDeps) {
     W = deps.world;
   const rt: Translate = (k, p) => textsOr(deps.texts?.()?.t)(k, p);
   const errW = (e: unknown): string => deps.texts?.()?.err(e) ?? plainErr(e);
+  const refuse = refusal(rt);
   const now = () => deps.now();
   const schemaCheck = (schema: unknown, data: unknown): string[] => W.llm().check(schema, data);
   const locales: LocalesOf = (lang, scope) => W.content()?.requiredLocales(lang, scope) ?? null;
@@ -219,7 +220,7 @@ export function createJobs(deps: JobsDeps) {
     if (n.pack?.assigned) return false; // 📦 the learner attached their own subject to this step since — it is not replaced
     if (n.pack?.status === 'ready' && n.pack.id === e.packId && (!e.version || n.pack.version === e.version)) return false;
     const pack = await W.library().getPackById(acc, e.packId);
-    if (!isSubjectPack(pack)) throw failure(rt('roadmap.jobs.notPack'));
+    if (!isSubjectPack(pack)) throw refuse('input.invalid', 'roadmap.jobs.notPack');
     await C().Gen.finish(c, e.nid, pack, { stored: true, via: 'claude-app' });
     notice('🧭 ' + rt('roadmap.jobs.stepReady', { title: n.title }), 4000);
     return true;
@@ -331,7 +332,7 @@ export function createJobs(deps: JobsDeps) {
               C().save(acc, c);
               n++;
             } else {
-              W.warn('roadmap.jobs.i18n', new Error('translation refused: ' + errs.join('; ')));
+              W.warn('roadmap.jobs.i18n', new NoemaError('input.invalid', 'translation refused: ' + errs.join('; ')));
               if (a < 7 * 864e5) continue; // 🛡 e.g. a step this copy does not have yet: try again later, never lose it at once
             }
           } else if (e.kind === 'extend') {
@@ -344,7 +345,7 @@ export function createJobs(deps: JobsDeps) {
               n++;
               notice('🌱 ' + rt('roadmap.jobs.partAdded', { title: x.part?.title ?? '', n: Object.keys(x.nodes ?? {}).length }), 5000);
             } else if (errs[0] !== 'applied') {
-              W.warn('roadmap.jobs.extend', new Error('part refused: ' + errs.join('; ')));
+              W.warn('roadmap.jobs.extend', new NoemaError('input.invalid', 'part refused: ' + errs.join('; ')));
               if (a < 7 * 864e5) continue; // 🛡 e.g. this copy has not got a step it links to yet: try again later
             }
           } else if (e.kind === 'link') {
@@ -357,7 +358,7 @@ export function createJobs(deps: JobsDeps) {
               n++;
               notice('🔗 ' + rt('roadmap.jobs.linksAdded', lr), 5000);
             } else if (errs[0] !== 'applied') {
-              W.warn('roadmap.jobs.link', new Error('links refused: ' + errs.join('; ')));
+              W.warn('roadmap.jobs.link', new NoemaError('input.invalid', 'links refused: ' + errs.join('; ')));
               if (a < 7 * 864e5) continue; // 🛡 e.g. this copy has not got a step yet: try again later
             }
           } else if (e.kind === 'restructure') {
@@ -370,7 +371,7 @@ export function createJobs(deps: JobsDeps) {
               n++;
               notice('🪜 ' + rt('roadmap.levels.proposal.notice', { title: C().shownTitle(c) }), 8000);
             } else if (errs[0] !== 'applied') {
-              W.warn('roadmap.jobs.restructure', new Error('proposal refused: ' + errs.join('; ')));
+              W.warn('roadmap.jobs.restructure', new NoemaError('input.invalid', 'proposal refused: ' + errs.join('; ')));
               if (a < 7 * 864e5) continue; // 🛡 e.g. a step this copy does not have yet: try again later
             }
           } else if (e.kind === 'chapters') {
@@ -384,7 +385,7 @@ export function createJobs(deps: JobsDeps) {
               n++;
               notice('📑 ' + rt('roadmap.jobs.chaptersAdded', { step: C().shownNode(c, x.nid)?.title || x.nid, n: added.length }), 5000);
             } else if (errs[0] !== 'applied') {
-              W.warn('roadmap.jobs.chapters', new Error('chapters refused: ' + errs.join('; ')));
+              W.warn('roadmap.jobs.chapters', new NoemaError('input.invalid', 'chapters refused: ' + errs.join('; ')));
               if (a < 7 * 864e5) continue; // 🛡 e.g. a step this copy does not have yet: try again later
             }
           } else if (e.kind === 'languages') {
@@ -395,7 +396,7 @@ export function createJobs(deps: JobsDeps) {
                 C().save(acc, c);
                 n++;
               }
-            } else W.warn('roadmap.jobs.languages', new Error('languages refused: ' + lr.errors.join('; ')));
+            } else W.warn('roadmap.jobs.languages', new NoemaError('input.invalid', 'languages refused: ' + lr.errors.join('; ')));
           } else {
             const t = byId(c, e.task); // null: applied already (an earlier check) — or out of date
             // 🛡 an answer is never deleted unread: one for steps this copy does not have yet (a new part still on its way) or one
@@ -411,7 +412,7 @@ export function createJobs(deps: JobsDeps) {
                 C().save(acc, c);
                 n++;
               } else {
-                W.warn('roadmap.jobs.answer', new Error('answer refused: ' + errs.join('; ')));
+                W.warn('roadmap.jobs.answer', new NoemaError('input.invalid', 'answer refused: ' + errs.join('; ')));
                 if (a < 7 * 864e5) continue;
               }
             } else if (pending && a < 7 * 864e5) continue;
@@ -488,7 +489,7 @@ export function createJobs(deps: JobsDeps) {
       try {
         const L = W.library();
         const got = await L.getPackById(acc, id);
-        if (!got) return fail(new Error(id));
+        if (!got) return fail(new NoemaError('state.not_found', id));
         const pack = await L.inlineTranslations(acc, JSON.parse(JSON.stringify(got)) as JsonObject);
         const translations: Record<string, TranslationLike> = {};
         for (const [loc, t] of Object.entries((pack['translations'] ?? {}) as Record<string, JsonObject | null>))
@@ -645,9 +646,9 @@ export function createJobs(deps: JobsDeps) {
     async bundle(acc: string, cid: string, nid: string): Promise<{ missing: string[]; name: string }> {
       const c = C().get(acc, cid);
       const t: StepTask | null = c ? stepSpec(c, nid) : null;
-      if (!c || !t) throw failure(rt('roadmap.stepNotFound'));
+      if (!c || !t) throw refuse('state.not_found', 'roadmap.stepNotFound');
       const z = await W.viewer()?.newZip();
-      if (!z) throw failure(rt('roadmap.jobs.noZip'));
+      if (!z) throw refuse('files.no_writer', 'roadmap.jobs.noZip');
       const lines: string[] = [],
         missing: string[] = [];
       const SF = W.sourceFiles();
@@ -689,16 +690,16 @@ export function createJobs(deps: JobsDeps) {
         try {
           pack = JSON.parse(await file.text());
         } catch {
-          throw failure(rt('roadmap.jobs.notPackage'));
+          throw refuse('input.invalid', 'roadmap.jobs.notPackage');
         }
       const p = (pack && typeof pack === 'object' ? pack : {}) as JsonObject;
-      if (!isSubjectPack(p)) throw failure(rt('roadmap.jobs.notPack')); // a pack is an object with a list of chapters
+      if (!isSubjectPack(p)) throw refuse('input.invalid', 'roadmap.jobs.notPack'); // a pack is an object with a list of chapters
       const res = await W.content()?.checkPack(p); // the engines its activities name check their models
       if (res?.errors.length)
-        throw failure(rt('roadmap.jobs.packErrors', { n: res.errors.length, list: res.errors.slice(0, 3).join('; ') })); // the errors themselves: English diagnostics (src/features/content)
+        throw refuse('input.invalid', 'roadmap.jobs.packErrors', { n: res.errors.length, list: res.errors.slice(0, 3).join('; ') }); // the errors themselves: English diagnostics (src/features/content)
       const c = C().get(acc, cid),
         n = c?.nodes[nid];
-      if (!c || !n) throw failure(rt('roadmap.stepNotFound'));
+      if (!c || !n) throw refuse('state.not_found', 'roadmap.stepNotFound');
       C().Gen.start(acc);
       await C().Gen.finish(c, nid, p, { files, via: 'claude-chat' });
       return { title: n.title };

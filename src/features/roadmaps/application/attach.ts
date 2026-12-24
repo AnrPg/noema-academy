@@ -17,12 +17,13 @@ export interface AttachDeps {
     subjectId: string,
     o: { from: string },
   ): Promise<{ error?: unknown; replan?: boolean }>;
-  /** the curriculum's plan of these steps: queued for the Claude app, or the steps whose answer came too late */
+  /** the curriculum's plan of these steps: queued for the Claude app, or the steps whose answer came too late — or its
+      refusal (the Roadmap is gone: deleted on another device while the plan ran) */
   plan(
     account: string,
     roadmapId: string,
     stepIds: readonly string[],
-  ): Promise<{ queued?: boolean; stale?: readonly string[] } | null | undefined>;
+  ): Promise<{ queued?: boolean; stale?: readonly string[]; error?: unknown } | null | undefined>;
   detach(account: string, roadmapId: string, stepId: string): { error?: unknown };
   /** this AI can plan here (its key is on this device) */
   keyReady(account: string, provider: string): boolean;
@@ -65,7 +66,8 @@ export function createStepAttach(deps: AttachDeps, tell: (news: AttachNews) => v
         again.delete(key);
         r = await deps.plan(acc, cid, [nid]);
       } while ((again.has(key) || !!r?.stale?.includes(nid)) && !!deps.get(acc, cid)?.nodes[nid]?.replan);
-      if (r?.queued) tell({ kind: 'appReplans', title });
+      if (r?.error) tell({ kind: 'replanFail', title, error: r.error });
+      else if (r?.queued) tell({ kind: 'appReplans', title });
       else tell({ kind: 'newPlan', title, assigned: !!deps.get(acc, cid)?.nodes[nid]?.pack?.assigned });
     } catch (e) {
       tell({ kind: 'replanFail', title, error: e });

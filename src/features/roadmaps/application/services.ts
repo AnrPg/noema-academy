@@ -3,7 +3,8 @@
    hands its I18n port and Clock; the connector and the node tools hand no words (the services fall back to English or the
    key: nothing there is for a learner). */
 import type { RoadmapWorld } from '../../../ports/roadmap-world.ts';
-import type { Translate } from '../domain/texts.ts';
+import { NoemaError, type ErrorCode } from '../../../kernel/errors.ts';
+import type { TextParams, Translate } from '../domain/texts.ts';
 import type { CurriculumApi } from './curriculum-api.ts';
 
 export interface ServiceTexts {
@@ -21,5 +22,13 @@ export interface ServiceDeps {
 
 /** An error's words without an I18n port: its message. */
 export const plainErr = (e: unknown): string => (e instanceof Error ? e.message : String(e));
-/** A failure for the older callers, which catch and show `.message`. */
-export const failure = (message: string): Error => new Error(message);
+/** A failure the learner reads (ADR 004): a NoemaError whose code says what failed and whose message is the learner's words
+    (the older callers catch and show `.message`; `NoemaError extends Error`). key: the i18n key of those words, kept in
+    params so a later screen can say them again in another language. */
+export const failure = (code: ErrorCode, message: string, key?: string): NoemaError =>
+  new NoemaError(code, message, key ? { params: { key } } : {});
+/** failure() with the words of a key: refusal(rt)('state.not_found', 'roadmap.notFound'). */
+export const refusal =
+  (rt: Translate) =>
+  (code: ErrorCode, key: string, params?: TextParams): NoemaError =>
+    failure(code, rt(key, params), key);

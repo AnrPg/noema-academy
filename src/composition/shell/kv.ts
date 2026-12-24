@@ -74,7 +74,10 @@ export class AccountKv {
     this.kv.delete(key);
     this.touch(key);
   }
+  /** Note a write of an account's key for the sync. A key outside the namespace (noema-device:…, this device only) has no
+      account: it is never timed, marked dirty nor told to the listeners. */
   touch(key: string): void {
+    if (!key.startsWith(P)) return;
     const acc = key.slice(P.length).split(':')[0] ?? '';
     const mk = `${P}${acc}:meta:mtime`;
     const m = jsonOf<Record<string, number>>(this.kv, mk, {});

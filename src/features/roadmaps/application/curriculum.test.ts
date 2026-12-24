@@ -84,6 +84,7 @@ const idsIn = (prompt: string): string[] => (/node IDs: ([^\n]+)\./.exec(prompt)
 interface Fakes {
   deps: CurriculumDeps;
   store: Map<string, string>;
+  device: Map<string, string>;
   calls: string[];
   now: { t: number };
   timers: (() => void)[];
@@ -99,7 +100,8 @@ function fakes(
     packs?: Record<string, unknown>;
   } = {},
 ): Fakes {
-  const store = new Map<string, string>();
+  const store = new Map<string, string>(),
+    device = new Map<string, string>();
   const now = { t: T0 };
   const calls: string[] = [];
   const timers: (() => void)[] = [];
@@ -107,7 +109,7 @@ function fakes(
   const imported: Fakes['imported'] = [];
   let seq = 0;
   const base = detachedCurriculumDeps({ now: () => now.t, random: () => (seq = (seq + 0.137) % 1) });
-  const f: Fakes = { deps: base, store, calls, now, timers, notices, imported, pushes: 0 };
+  const f: Fakes = { deps: base, store, device, calls, now, timers, notices, imported, pushes: 0 };
   const answer =
     o.answer ??
     ((req: LlmJsonRequest<unknown>) =>
@@ -129,6 +131,12 @@ function fakes(
         store.delete(k);
       },
       keys: p => [...store.keys()].filter(k => k.startsWith(p)),
+    },
+    device: {
+      get: k => device.get(k) ?? null,
+      set: (k, v) => {
+        device.set(k, v);
+      },
     },
     words: { t: (k, p) => (p ? `${k} ${JSON.stringify(p)}` : k), err: e => (e instanceof Error ? e.message : String(e)) },
     clock: {

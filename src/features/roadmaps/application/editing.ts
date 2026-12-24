@@ -21,6 +21,7 @@ import {
   type StepPatch,
   type SubjectPack,
 } from '../domain/editing.ts';
+import { NoemaError } from '../../../kernel/errors.ts';
 import type { PlanResult } from '../domain/curriculum.ts';
 import { planBatch } from '../domain/work.ts';
 import { ROLES, type MaterialFile, type Roadmap, type Step } from '../domain/model.ts';
@@ -392,7 +393,7 @@ export function createEditing(C: CurriculumCore, inner: CurriculumInternals, dep
     onLog: (m: string) => void = () => undefined,
   ): Promise<string> {
     let c = C.get(acc, cid);
-    if (!c) throw new Error(rt('roadmap.notFound'));
+    if (!c) throw new NoemaError('state.not_found', rt('roadmap.notFound'), { params: { key: 'roadmap.notFound' } });
     const name = file.name ?? '';
     const same = Object.entries(filesOf(c)).find(([, x]) => x.name === name && x.size === file.size);
     if (same) return same[0];

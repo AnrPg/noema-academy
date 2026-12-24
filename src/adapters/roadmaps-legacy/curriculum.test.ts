@@ -57,3 +57,26 @@ test('the cloud is pushed only when signed in; a failed push is reported, not th
   await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(reports, ['roadmaps.cloud.push']);
 });
+
+test("this device's keys go straight to its store, never through Noema.kv (which would time them as an account's)", () => {
+  const store = new Map<string, string>();
+  const synced: string[] = [];
+  const g: CurriculumGlobals = {
+    NoemaCore: {
+      storage: {
+        kv: {
+          get: k => store.get(k) ?? null,
+          set: (k, v) => store.set(k, v),
+          delete: k => store.delete(k),
+          keys: p => [...store.keys()].filter(k => k.startsWith(p)),
+        },
+      },
+    },
+    Noema: { kv: { set: k => synced.push(k), del: k => synced.push(k) } },
+  };
+  const P = legacyCurriculumPorts(() => g);
+  P.device.set('noema-device:curgen:paused', '1');
+  assert.equal(P.device.get('noema-device:curgen:paused'), '1');
+  assert.deepEqual(synced, []);
+  assert.deepEqual([...store.keys()], ['noema-device:curgen:paused']);
+});

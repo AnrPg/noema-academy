@@ -6,6 +6,7 @@
    ("I already know this").
 
    The surface is the old window.NoemaCurriculum.Gen. */
+import { NoemaError } from '../../../kernel/errors.ts';
 import type { TimerHandle } from '../../../ports/clock.ts';
 import { isSubjectPack, packTest, type PlacementQuestion, type SubjectPack } from '../domain/editing.ts';
 import { LANG, placementTestPrompt, S_TEST, TEST_SYSTEM, validateTest, type TestAnswer } from '../domain/agents.ts';
@@ -50,9 +51,9 @@ export function createGeneration(C: CurriculumCore, inner: CurriculumInternals, 
     if (i >= 0) priority.splice(i, 1);
   };
   const shared = (): boolean => SH.available();
-  const paused = (): boolean => kv.get(PAUSED_KEY) === '1';
+  const paused = (): boolean => deps.device.get(PAUSED_KEY) === '1';
   function setPaused(v: boolean): void {
-    kv.set(PAUSED_KEY, v ? '1' : '0');
+    deps.device.set(PAUSED_KEY, v ? '1' : '0'); // this device only: never through the account's (synced) store
     if (v) ctl?.abort();
     else kick();
     emit();
@@ -191,7 +192,7 @@ export function createGeneration(C: CurriculumCore, inner: CurriculumInternals, 
           ? await viaClaude(c, nid, pid, say)
           : await deps.packGen.generate({ acc, curriculum: c, nodeId: nid, packId: pid, onLog: say, signal });
       if (!raw) return;
-      if (!isSubjectPack(raw)) throw new Error(rt('roadmap.gen.noPack'));
+      if (!isSubjectPack(raw)) throw new NoemaError('input.invalid', rt('roadmap.gen.noPack'), { params: { key: 'roadmap.gen.noPack' } });
       say('📥 ' + rt('roadmap.gen.saving'));
       await finish(c, nid, raw, { files: (raw._bundleFiles as Record<string, Blob> | undefined) ?? null });
       say('✅ ' + rt('roadmap.gen.ready'));
@@ -398,7 +399,13 @@ export function createGeneration(C: CurriculumCore, inner: CurriculumInternals, 
         say('💰 ' + (job.error ?? ''));
         return null;
       }
-      throw Object.assign(new Error(job.error || rt('roadmap.gen.noPack')), { kind: job.status === 'paused' ? 'aborted' : 'api' });
+      // the job's own code (engine/claude.js errorInfo), else a stop or a failed call; kind: what aborted() reads
+      const stopped = job.status === 'paused',
+        info = (job.errorInfo ?? {}) as { code?: unknown; params?: unknown };
+      throw Object.assign(
+        NoemaError.fromInfo({ ...info, message: job.error || rt('roadmap.gen.noPack') }, stopped ? 'ai.job.stopped' : 'ai.api'),
+        { kind: stopped ? 'aborted' : 'api' },
+      );
     }
   }
 

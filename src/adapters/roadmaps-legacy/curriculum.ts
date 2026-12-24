@@ -177,6 +177,20 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals) {
       },
       keys: (prefix: string): readonly string[] => store().keys(prefix),
     },
+    /* this device's keys go straight to its store: Noema.kv would time them for the sync as an account's */
+    device: {
+      get: (k: string): string | null => {
+        try {
+          return store().get(k);
+        } catch (e) {
+          report('roadmaps.device', e, 'warning');
+          return null;
+        }
+      },
+      set: (k: string, v: string): void => {
+        store().set(k, v);
+      },
+    },
     words: {
       t: (k: string, p?: Readonly<Rec>): string => {
         const I = page().NoemaI18n;

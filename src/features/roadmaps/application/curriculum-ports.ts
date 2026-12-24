@@ -16,6 +16,12 @@ export interface RoadmapKv {
   keys(prefix: string): readonly string[];
 }
 
+/** This device's own store (noema-device:… keys): never synced, never an account's. */
+export interface DeviceStore {
+  get(key: string): string | null;
+  set(key: string, text: string): void;
+}
+
 export type WordParams = Readonly<Record<string, string | number | boolean | null | undefined>>;
 /** The learner's words: a key of i18n/roadmaps in the UI language; an error's words (its code's message, else its text). */
 export interface RoadmapWords {
@@ -213,6 +219,8 @@ export interface RoadmapShare {
 /** Everything the three services need. */
 export interface CurriculumDeps {
   readonly kv: RoadmapKv;
+  /** the step generator's ⏸ of "prepare ahead" (this device only) */
+  readonly device: DeviceStore;
   readonly words: RoadmapWords;
   readonly reporter: RoadmapReporter;
   readonly clock: Pick<Clock, 'now' | 'setTimeout' | 'clearTimeout' | 'setInterval' | 'clearInterval'>;

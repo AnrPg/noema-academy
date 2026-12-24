@@ -16,6 +16,7 @@ export function detachedCurriculumDeps(o: { now: () => number; random: () => num
   const noTimers = refuse('timers');
   return {
     kv: { get: () => null, set: refuse('store'), delete: refuse('store'), keys: () => [] },
+    device: { get: () => null, set: refuse('device store') },
     words: { t: k => k, err: e => (e instanceof Error ? e.message : String(e)) },
     reporter: { report: () => undefined },
     clock: {

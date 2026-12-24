@@ -30,7 +30,7 @@ import {
   type SourcePlanResult,
 } from '../domain/source-plan.ts';
 import { textsOr, type Translate } from '../domain/texts.ts';
-import { failure, type ServiceDeps } from './services.ts';
+import { failure, refusal, type ServiceDeps } from './services.ts';
 
 /** A file of the material as the page gives it (a File; `hint`: its path in a zip). */
 export type MaterialFile = Blob & MaterialLike & { name: string };
@@ -38,6 +38,7 @@ export type MaterialFile = Blob & MaterialLike & { name: string };
 export function createSourcePlan(deps: ServiceDeps) {
   const W = deps.world;
   const rt: Translate = (k, p) => textsOr(deps.texts?.()?.t, SOURCES_EN)(k, p);
+  const refuse = refusal(rt);
   /* ---------- 1. what the material is ---------- */
   /** files → [{ path, name, size, type, kind, pages (a PDF's pages, else parts of ~3000 characters), paged, outline, excerpt }],
       in the order of their paths (numbers counted as numbers: “2 …” before “10 …”). */
@@ -92,7 +93,7 @@ export function createSourcePlan(deps: ServiceDeps) {
       ...o
     }: PromptOptions & { provider?: string; signal?: AbortSignal; onLog?: (m: string) => void } = {},
   ): Promise<SourcePlanResult> {
-    if (!inv.length) throw failure(rt('roadmap.src.needFiles'));
+    if (!inv.length) throw refuse('input.invalid', 'roadmap.src.needFiles');
     const L = W.llm();
     const { data } = await L.json<CheckedDraft>({
       acc,
@@ -114,7 +115,7 @@ export function createSourcePlan(deps: ServiceDeps) {
     inventory,
     estimate: (inv: readonly SourceItem[], o: { title?: string } = {}): SourcePlanResult => {
       const r = estimate(inv, o, rt);
-      if ('error' in r) throw failure(r.error);
+      if ('error' in r) throw failure('input.invalid', r.error);
       return r;
     },
     propose,
@@ -128,7 +129,7 @@ export function createSourcePlan(deps: ServiceDeps) {
     check: checkPlan,
     roadmapImport: (plan: SourcePlanResult, inv: readonly SourceItem<MaterialFile>[]) => {
       const r = roadmapImport(plan, inv, rt);
-      if ('error' in r) throw failure(r.error);
+      if ('error' in r) throw failure('input.invalid', r.error);
       return r;
     },
     mapText,

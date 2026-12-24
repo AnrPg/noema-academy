@@ -26,7 +26,7 @@ import {
   type StepRow,
 } from '../domain/share.ts';
 import { asText, textsOr, type Translate } from '../domain/texts.ts';
-import { failure, plainErr, type ServiceDeps } from './services.ts';
+import { plainErr, refusal, type ServiceDeps } from './services.ts';
 
 const enc = encodeURIComponent;
 const one = (cid: string, nid: string): string => `${T.steps}?curriculum=eq.${enc(cid)}&node_id=eq.${enc(nid)}`; // i18n-ignore (REST queries)
@@ -222,12 +222,13 @@ const filesOfStep = (n: Step | undefined): { fileId?: string; srcId?: string; na
 export function createShare(deps: ServiceDeps) {
   const rt: Translate = (k, p) => textsOr(deps.texts?.()?.t)(k, p);
   const errW = (e: unknown): string => deps.texts?.()?.err(e) ?? plainErr(e);
+  const refuse = refusal(rt);
   const Core = shareCore(() => deps.now(), rt);
   const C = () => deps.curriculum(),
     W = deps.world;
   const CL = () => {
     const c = W.cloud();
-    if (!c) throw failure(rt('roadmap.share.needCloud'));
+    if (!c) throw refuse('dependency.unavailable', 'roadmap.share.needCloud');
     return c;
   };
   const SF = () => W.sourceFiles();
@@ -255,7 +256,7 @@ export function createShare(deps: ServiceDeps) {
       }
   };
   const need = (acc: string): void => {
-    if (!cloudOn(acc)) throw failure(rt('roadmap.share.needCloud'));
+    if (!cloudOn(acc)) throw refuse('dependency.unavailable', 'roadmap.share.needCloud');
   };
   const save = (acc: string, c: Roadmap): void => {
     C().save(acc, c);
@@ -349,12 +350,13 @@ export function createShare(deps: ServiceDeps) {
     ): Promise<Roadmap | null> {
       need(acc);
       let c = C().get(acc, cid);
-      if (!c) throw failure(rt('roadmap.notFound'));
+      if (!c) throw refuse('state.not_found', 'roadmap.notFound');
       const sh = sharedOf(c);
-      if (isMember(c)) throw failure(rt('roadmap.share.notOwner', { owner: sh?.ownerName ?? '', known: sh?.ownerName ? 'yes' : 'no' }));
+      if (isMember(c))
+        throw refuse('auth.forbidden', 'roadmap.share.notOwner', { owner: sh?.ownerName ?? '', known: sh?.ownerName ? 'yes' : 'no' });
       if (!Object.keys(c.nodes).length || (!c['imported'] && ['dag', 'audit', 'expand'].includes(c.stage ?? '') && c.status !== 'ready'))
-        throw failure(rt('roadmap.share.notReady'));
-      if (!/^c[a-z0-9]{2,30}$/.test(c.id)) throw failure(rt('roadmap.share.oldId'));
+        throw refuse('input.constraint', 'roadmap.share.notReady');
+      if (!/^c[a-z0-9]{2,30}$/.test(c.id)) throw refuse('input.constraint', 'roadmap.share.oldId');
       const rec = Core.strip(asRec(c)),
         h = Core.hash(rec),
         at = nowIso();
@@ -384,7 +386,7 @@ export function createShare(deps: ServiceDeps) {
       meta['files'] = files;
       await api(`${T.cur}?id=eq.${enc(cid)}`, { method: 'PATCH', body: { meta }, headers: { Prefer: 'return=minimal' } }); // i18n-ignore (REST queries)
       c = C().get(acc, cid);
-      if (!c) throw failure(rt('roadmap.notFound'));
+      if (!c) throw refuse('state.not_found', 'roadmap.notFound');
       c.shared = {
         id: cid,
         role: 'owner',
@@ -577,12 +579,12 @@ export function createShare(deps: ServiceDeps) {
     async invite(acc: string, cid: string, email: string, message = ''): Promise<void> {
       need(acc);
       const to = (email || '').trim().toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) throw failure(rt('roadmap.share.badEmail'));
-      if (to === (CL().user()?.email ?? '').toLowerCase()) throw failure(rt('roadmap.share.ownEmail'));
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) throw refuse('share.invalid_email', 'roadmap.share.badEmail');
+      if (to === (CL().user()?.email ?? '').toLowerCase()) throw refuse('share.own_email', 'roadmap.share.ownEmail');
       const old = rowsOf<MemberRow>(
         await api(`${T.mem}?select=status&curriculum=eq.${enc(cid)}&email=eq.${enc(to)}`).catch(quiet('roadmap.share.invite')),
       )[0]; // i18n-ignore (REST queries)
-      if (old?.status === 'joined') throw failure(rt('roadmap.share.alreadyIn', { email: to }));
+      if (old?.status === 'joined') throw refuse('input.constraint', 'roadmap.share.alreadyIn', { email: to });
       if (old) await api(`${T.mem}?curriculum=eq.${enc(cid)}&email=eq.${enc(to)}`, { method: 'DELETE' }); // invited again (after a “no”, leaving or removal) · i18n-ignore (REST queries)
       await api(T.mem, {
         method: 'POST',
@@ -671,8 +673,8 @@ export function createShare(deps: ServiceDeps) {
     async join(acc: string, cid: string, { viaRoom = false }: { viaRoom?: boolean } = {}): Promise<Roadmap | null> {
       need(acc);
       const row = rowsOf<SharedRow>(await api(`${T.cur}?select=*&id=eq.${enc(cid)}`))[0]; // i18n-ignore (REST queries)
-      if (!row) throw failure(rt('roadmap.share.gone'));
-      if (row.owner === me()) throw failure(rt('roadmap.share.own'));
+      if (!row) throw refuse('state.not_found', 'roadmap.share.gone');
+      if (row.owner === me()) throw refuse('input.constraint', 'roadmap.share.own');
       const em = (CL().user()?.email ?? '').toLowerCase(),
         body = { status: 'joined', user_id: me(), name: myName(acc), responded_at: nowIso() };
       const upd = rowsOf<MemberRow>(
@@ -681,14 +683,14 @@ export function createShare(deps: ServiceDeps) {
           body,
           headers: { Prefer: 'return=representation' },
         }).catch((e: unknown) => {
-          throw /row-level|403|permission/i.test(plainErr(e)) ? failure(rt('roadmap.share.cannotJoin')) : e;
+          throw /row-level|403|permission/i.test(plainErr(e)) ? refuse('auth.forbidden', 'roadmap.share.cannotJoin') : e;
         }),
       ); // i18n-ignore (REST queries)
       if (!upd.length) {
-        if (!row.public && !viaRoom) throw failure(rt('roadmap.share.inviteOnly'));
+        if (!row.public && !viaRoom) throw refuse('auth.forbidden', 'roadmap.share.inviteOnly');
         await api(T.mem, { method: 'POST', body: [{ curriculum: cid, email: em, ...body }], headers: { Prefer: 'return=minimal' } }).catch(
           (e: unknown) => {
-            throw duplicate(e) || /row-level|403/i.test(plainErr(e)) ? failure(rt('roadmap.share.removed')) : e;
+            throw duplicate(e) || /row-level|403/i.test(plainErr(e)) ? refuse('auth.forbidden', 'roadmap.share.removed') : e;
           },
         );
       }
@@ -887,7 +889,7 @@ export function createShare(deps: ServiceDeps) {
       }
       const L = W.library();
       const raw = await L.getPackById(acc, pid);
-      if (!raw) throw failure(rt('roadmap.share.notPrepared'));
+      if (!raw) throw refuse('state.not_found', 'roadmap.share.notPrepared');
       const pack = await L.inlineTranslations(acc, raw); // the shared copy carries its translations (docs/i18n.md §10)
       const store = curStore(cid),
         S = SF(),
@@ -967,8 +969,8 @@ export function createShare(deps: ServiceDeps) {
       const job = (async (): Promise<string> => {
         const c = await Share.refresh(acc, cid);
         const x = remoteAt(c, nid);
-        if (c?.nodes[nid]?.pack?.assigned) throw failure(rt('roadmap.share.ownSubject'));
-        if (!c || x?.status !== 'ready' || !x.path) throw failure(rt('roadmap.share.notPrepared'));
+        if (c?.nodes[nid]?.pack?.assigned) throw refuse('input.constraint', 'roadmap.share.ownSubject');
+        if (!c || x?.status !== 'ready' || !x.path) throw refuse('state.not_found', 'roadmap.share.notPrepared');
         const pid = packId(c, nid);
         const blob = await CL().getFile(BUCKET, x.path, Number(x.meta['chunks']) || 0, { type: 'application/json' });
         const pack = JSON.parse(await blob.text()) as JsonObject & {
