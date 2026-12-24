@@ -223,3 +223,51 @@ once for every adapter:
 * `timeMs` is clamped once, by `clampTime` (`src/runtimes/code/types.ts`, also exported by `grade.ts`), for the activity and every
   runner; the limits the runtime copies from `CODE_LIM` (`OUT_MAX`, `ROWS_MAX`, the time bounds, the Python imports of
   `PY_IMPORTS`) are checked against it by `src/composition/code-limits.test.ts`.
+
+## The code workshop (#/playground)
+
+A free place to write and run code, beside the activities: `src/composition/shell/workshop-page.ts` (the page, its tab, who sees
+it), `src/composition/workshop-screen.ts` (the screen, the lazy piece build/workshop.js) and `src/features/workshop/domain` (the
+projects as data, with their unit tests). It reuses code@1's parts: the editor door, the browser sandbox (JavaScript, TypeScript,
+SQL) and the Python runner on the app's Pyodide service, each Run with a 10 s budget; the SQL view (Result · Plan · Schema) and the
+Python debugger come in as plugins of the piece (`src/composition/workshop-piece.ts`).
+
+* **Projects.** A project is a few files in one language (Python, JavaScript, TypeScript or SQL: the list at the top), with the
+  file Run starts and what the Input box holds. They are kept in the account's store (`noema1:<account>:a:workshop` and one key
+  per project, `workshop.p.<id>`), so the backups and the sync carry them; at most 16 files and 200,000 characters a project.
+  The side list (one button on a phone) has the projects, the open project's files, each with ⋮ Rename · Duplicate · Delete
+  (Undo for 8 s), and Examples (two or three per language) at its foot; an example opens as a new project.
+* **History.** Each Run keeps a copy of the files (none when nothing changed since the last one), the last 20. History brings one
+  back; the files as they were are kept first, so that step can be taken back too.
+* **From an activity.** code@1's "Open in workshop" (`RuntimeHost.openWorkshop`, only where the app has the workshop) opens the
+  activity's own project: made from the learner's files the first time (an SQL item's `sql.setup` as `setup.sql`), the same
+  project every later time, with the learner's own changes. "Back to exercise" returns to the page the activity was on;
+  ⋮ › "Take the exercise's code again" brings its files back (the project's files kept in History first). The model answer and the
+  tests never go to the workshop.
+* **SQL.** `setup.sql` and `schema.sql` build the database; Run runs the open query file on it.
+* **Who sees the tab.** Settings › What I learn › Code workshop: Automatic (the default), Show or Hide. Automatic shows it to a
+  learner who met a coding activity (the activity core notes each subject whose pack has one), studies a subject of a
+  programming, computer-science or data field (the registry's group `ai-cs` or `data-cloud`, or a pack that teaches code), or
+  already has projects. The page is always reachable by its address.
+
+`tests/workshop.js` checks it in the built app (and `src/features/workshop/domain/projects.test.ts` the projects).
+
+### The Python step-through (Debug)
+
+Debug runs a Python project under `sys.settrace` (`src/runtimes/code/debug/`, the harness's `trace` step in
+`src/runtimes/code/python.ts`) and shows it as a memory picture: a timeline above the editor (call-depth bars, a green mark where a
+step prints), frames and objects with arrows from names to objects, the call stack as a trail, and what the step printed. The
+step's line is marked in the editor. Only the learner's own files are traced (library frames are not followed). Caps: 1,000 steps,
+60 % of the run's time, 40 frames (the global one and the innermost calls; the rest counted), 120 objects at most 12 links deep,
+40 items a container, 80 characters a text value; a class's own `__repr__` is never called. The trace comes back in pages under
+the runner's reply limit. The view has keyboard steps (arrows, Home, End) and a text alternative for screen readers.
+`tests/code_debug.js` checks it in a browser.
+
+### The SQL view (Result · Plan · Schema)
+
+After a SQL Run the workshop asks the sandbox for `sqlInfo(setup, query)` (`src/runtimes/code/sandbox.ts`): in the same sealed
+frame, on a fresh database, the setup and the query's earlier statements run, then SQLite's `EXPLAIN QUERY PLAN` of the last
+statement, and the schema is read (columns with types, primary and foreign keys, NOT NULL, indexes, row counts), within 2 s.
+`src/runtimes/code/sqlview.ts` shows Result · Plan · Schema as tabs: the plan as a foldable tree with plain-language hints (a scan
+reads every row, a search jumps by an index, a temporary b-tree sorts…), and a click on a table or column name puts it into the
+editor. `tests/code_sqlview.js` checks it in a browser.

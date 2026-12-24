@@ -65,6 +65,8 @@ const ACT = (() => {
   /* i18n-ignore-start */
   const reg = Noema.pack?.activities;
   const ITEMS = {}; for (const a of (reg && Array.isArray(reg.items) ? reg.items : [])) if (a && typeof a.id === 'string') ITEMS[a.id] = a;
+  // a pack with a coding activity: the learner may want the code workshop (its tab shows; src/features/workshop/domain/projects.ts workshopEligible)
+  if (Object.values(ITEMS).some(a => a.runtime === 'code@1')) try { window.NoemaShell?.workshop?.noteCode(SUBJ.id); } catch (e) { console.warn('[noema] workshop', e); }
   const PARTS = reg && reg.parts && typeof reg.parts === 'object' && !Array.isArray(reg.parts) ? reg.parts : {};   // activities/_parts: the parts a spec reuses ({use, with}, docs/INTERACTIVE.md §12.8)
   const RUNTIMES = {}, GRADERS = {}, ENGINES = {};
   // every runtime is on unless config.js switches it off (docs/adr/001 §4 "Feature flags"): NOEMA_CONFIG.activities['py-module@1'] = false;
@@ -132,6 +134,8 @@ const ACT = (() => {
     items: () => ITEMS, expr: () => LIBR()?.expr || null, loadedRuntime: id => RUNTIMES[id] || null,
     config: k => window.NOEMA_CONFIG?.[k], num: (n, o) => window.NoemaI18n?.fmt ? NoemaI18n.fmt.number(n, o) : o?.maximumFractionDigits != null ? n.toFixed(o.maximumFractionDigits) : String(n),
     simView: (box, c, o) => (RUNTIMES[SIM] ? RUNTIMES[SIM].view(box, c, o) : null),   // loaded before the item mounts (needs)
+    // the code workshop (#/playground, src/composition/shell/workshop-page.ts): code@1's "Open in workshop", only where the frame has it
+    ...(window.NoemaShell?.workshop?.available() ? { openWorkshop: p => window.NoemaShell.workshop.open({ ...p, subjectId: SUBJ.id || null, back: location.hash || '#/' }) } : {}),
   });
   const SIM = 'sim-spec@1';
   /** the typed runtimes an item needs before it mounts: its own, and the sim-spec view that the runtimes built on it draw with

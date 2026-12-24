@@ -118,3 +118,51 @@ export interface CodeRunner {
   stop?(): void;
   close(): void;
 }
+
+/* ---------- the SQL view of the code workshop (sqlview.ts; sandbox.ts sqlInfo) ---------- */
+
+/** one step of SQLite's EXPLAIN QUERY PLAN, with the steps under it (sqlview.ts planTree builds them from the plan's rows) */
+export interface PlanNode {
+  /** the row's id (EXPLAIN QUERY PLAN's first column) */
+  readonly id: number;
+  /** SQLite's own text of the step, as it gives it (SCAN t, SEARCH t USING INDEX i (a=?), USE TEMP B-TREE FOR ORDER BY…) */
+  readonly detail: string;
+  readonly children: readonly PlanNode[];
+}
+
+/** a column of a table as PRAGMA table_info gives it */
+export interface SchemaColumn {
+  readonly name: string;
+  /** the declared type ('' when none was declared) */
+  readonly type: string;
+  /** its place in the primary key (1, 2…), 0 when it is not part of it */
+  readonly pk: number;
+  readonly notNull: boolean;
+  /** a foreign key: the table and column it points to ("students.id") */
+  readonly ref?: string;
+}
+
+/** an index of a table (PRAGMA index_list / index_info) */
+export interface SchemaIndex {
+  readonly name: string;
+  readonly columns: readonly string[];
+  readonly unique: boolean;
+  /** SQLite made it for a PRIMARY KEY or UNIQUE constraint (not a CREATE INDEX) */
+  readonly auto: boolean;
+}
+
+/** a table (or view) of the database after the setup and the query's statements */
+export interface SchemaTable {
+  readonly name: string;
+  readonly kind: 'table' | 'view';
+  readonly columns: readonly SchemaColumn[];
+  readonly indexes: readonly SchemaIndex[];
+  /** how many rows it holds (tables only; missing for a view) */
+  readonly rows?: number;
+}
+
+/** what sqlInfo answers: the plan of the query's last statement and the tables, or why there is nothing (a code: offline, build,
+    unavailable, timeout, setup, closed). planError: SQLite's message when the last statement cannot be planned (a syntax error) or an
+    earlier statement failed; the schema is then the database as far as it got. */
+export type SqlInfo =
+  { readonly plan: readonly PlanNode[]; readonly schema: readonly SchemaTable[]; readonly planError?: string } | { readonly fail: string };

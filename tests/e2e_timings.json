@@ -14,6 +14,7 @@
 "circuit": 2,
 "circuit2": 67,
 "claude_api": 23,
+"code_debug": 10,
 "connector": 15,
 "curriculum": 54,
 "curriculum_app": 95,
@@ -162,5 +163,7 @@
 "visual": 34,
 "visual_pack": 174,
 "weblate_tools": 1,
-"xapi": 1
+"workshop": 45,
+"xapi": 1,
+"code_sqlview": 8
 }
