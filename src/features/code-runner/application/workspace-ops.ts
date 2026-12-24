@@ -12,14 +12,22 @@
  * servers of WebRTC with TURN credentials good 10 minutes (the TURN REST scheme: src/ports/turn.ts); code.stream_test a
  * stream of a small test desktop of its own (Settings › Advanced › Test my connection), which leaves the learner's
  * workspace alone and closes after 10 minutes.
+ *
+ * Who may open what (review R7, docs/adr/072 "Review 1"): a task of a published pack (publisher, subject) is read from the
+ * pack (the ToolTaskSource of learn.check_tool_task): it must be a terminal@1 or desktop@1 task, and its image, files and
+ * folder are opened, never the device's. A local pack's task cannot be checked by the server, so it opens a terminal
+ * workspace (1 CPU) bounded by the person's caps, and a desktop only where the deployment says so (NOEMA_RUNNER_DESKTOPS:
+ * published by default, all, off). Desktops, the test's included, have a rate of their own per person. code.stream_ice mints
+ * TURN credentials only for the person's own open desktop that offers selkies, good while it is open (review R8, R4).
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import { WORKSPACE_IMAGES, ownerKey, workspaceFilesProblem, type WorkspaceState } from '../../../contracts/workspaces.ts';
-import { DESKTOP_LIM, STREAM_TEST_ACTIVITY } from '../../../contracts/desktops.ts';
+import { DESKTOP_LIM, STREAM_TEST_ACTIVITY, type DesktopPolicy } from '../../../contracts/desktops.ts';
 import type { StreamKind } from '../../../contracts/streams.ts';
 import type { TurnCredentials } from '../../../ports/turn.ts';
+import type { PublishedToolTask, ToolTaskSource } from '../../../ports/tool.ts';
 import type { RateLimiter } from '../../../ports/rate-limit.ts';
 import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import type { WorkspaceRunner } from '../../../ports/workspaces.ts';
@@ -39,6 +47,14 @@ export interface WorkspaceOpsDeps {
   readonly ticketLimiter?: RateLimiter;
   /** the TURN server's credentials (phase 4c); null: no WebRTC stream is offered */
   readonly turn?: TurnCredentials | null;
+  /** the published tool tasks (NOEMA_PACKS_URL): a published pack's task is opened as its pack names it (review R7) */
+  readonly published?: ToolTaskSource;
+  /** which desktops this API opens (NOEMA_RUNNER_DESKTOPS); default published */
+  readonly desktops?: DesktopPolicy;
+  /** the desktops one person may open, Test my connection's included (api.ts: 6 an hour) */
+  readonly desktopLimiter?: RateLimiter;
+  /** a person's owner key (api.ts: keyed with NOEMA_RUNNER_SECRET, review R15); default the unkeyed ownerKey (tests) */
+  readonly ownerKey?: (personId: string) => string;
 }
 
 /** where the terminal's WebSocket is on the API */
@@ -48,6 +64,9 @@ export const STREAM_PATH = '/v1/workspaces/stream';
 
 interface OpenInput {
   readonly activityId: string;
+  /** the published pack the task comes from (both or neither) */
+  readonly publisher?: string;
+  readonly subject?: string;
   /** terminal or desktop: when given, the image must be of this kind (the default image of desktop is desktop) */
   readonly kind?: 'terminal' | 'desktop';
   readonly workspaceId?: string;
@@ -61,10 +80,38 @@ const closedWorkspace = (why: string): NoemaError =>
 
 const noRunner = (): NoemaError =>
   new NoemaError('runner.unavailable', 'Workspaces run on our code server, which cannot be reached right now. Try again in a moment.', {
-    params: { language: 'bash' },
+    params: { language: 'workspace' },
   });
 
+/** a workspace the API will not open (review R7): never retryable, the device says why */
+const notOpened = (rule: 'workspace.published' | 'workspace.desktops', reason: string, message: string): NoemaError =>
+  new NoemaError('input.constraint', message, { params: { rule, reason } });
+
+/** the tools whose tasks run in a workspace, and the kind of image each needs */
+const WORKSPACE_TOOLS: Readonly<Record<string, 'terminal' | 'desktop'>> = { 'terminal@1': 'terminal', 'desktop@1': 'desktop' };
+
 export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps): void {
+  const ownerKeyOf = d.ownerKey ?? ownerKey;
+  const desktops: DesktopPolicy = d.desktops ?? 'published';
+  /** the workspace a published pack's task names, null for a local pack's task (nothing named), or why it is refused */
+  const publishedWorkspace = async (input: OpenInput): Promise<NoemaError | PublishedToolTask['workspace'] | null> => {
+    if (input.publisher === undefined && input.subject === undefined) return null;
+    if (!input.publisher || !input.subject)
+      return new NoemaError('input.invalid', 'publisher and subject name the pack together', { params: { path: '/subject' } });
+    if (!d.published)
+      return notOpened('workspace.published', 'no-source', 'this server cannot read published packs, so it cannot open this task');
+    const found = await d.published.find({ publisher: input.publisher, subject: input.subject, activityId: input.activityId });
+    if (!found.ok)
+      return found.error.retryable
+        ? found.error
+        : notOpened('workspace.published', 'unreadable', `the published pack cannot be read: ${found.error.message}`);
+    const kind = found.value ? WORKSPACE_TOOLS[found.value.tool] : undefined;
+    const w = found.value?.workspace;
+    const image = w && Object.prototype.hasOwnProperty.call(WORKSPACE_IMAGES, w.image) ? WORKSPACE_IMAGES[w.image] : undefined;
+    if (!kind || !w || image?.kind !== kind)
+      return notOpened('workspace.published', 'no-task', `no published workspace task ${input.activityId} in that pack`);
+    return w;
+  };
   const limited = async (limiter: RateLimiter | undefined, key: string): Promise<NoemaError | null> => {
     if (!limiter) return null;
     const r = await limiter.take(key);
@@ -96,8 +143,20 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
       : null;
   };
 
-  bus.handle('code.open_workspace', async (input: OpenInput, ctx) => {
+  bus.handle('code.open_workspace', async (asked: OpenInput, ctx) => {
     const person = ctx.principal.id;
+    // review R7: a published pack's task opens what its pack names, never what the device sends (a reconnect opens nothing)
+    const task = asked.workspaceId ? null : await publishedWorkspace(asked);
+    if (task instanceof NoemaError) return err(task);
+    const input: OpenInput = task
+      ? {
+          activityId: asked.activityId,
+          ...(asked.kind ? { kind: asked.kind } : {}),
+          image: task.image,
+          files: Object.entries(task.files ?? {}).map(([path, text]) => ({ path, text })),
+          ...(task.cwd !== undefined ? { cwd: task.cwd } : {}),
+        }
+      : asked;
     const imageId = input.image ?? (input.kind === 'desktop' ? 'desktop' : 'workspace');
     const image = Object.prototype.hasOwnProperty.call(WORKSPACE_IMAGES, imageId) ? WORKSPACE_IMAGES[imageId] : undefined;
     if (image && input.kind && image.kind !== input.kind)
@@ -111,10 +170,14 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
     }
     const why = workspaceFilesProblem(files, input.cwd);
     if (why) return err(new NoemaError('input.invalid', why, { params: { path: '/files' } }));
+    // a desktop (2 CPUs, 2 GB, a shell): only for a published task by default, never when the deployment has them off
+    if (desktop && !input.workspaceId) {
+      if (desktops === 'off') return err(notOpened('workspace.desktops', 'off', 'this server opens no desktops'));
+      if (desktops === 'published' && !task)
+        return err(notOpened('workspace.desktops', 'local', 'a desktop opens only for a task of a published course here'));
+    }
     if (!d.runner || !d.tickets) return err(noRunner());
-    const owner = ownerKey(person);
-    const overTicket = await limited(d.ticketLimiter, `workspace_ticket:${person}`);
-    if (overTicket) return err(overTicket);
+    const owner = ownerKeyOf(person);
     let reused = false;
     let state: WorkspaceState;
     if (input.workspaceId) {
@@ -130,7 +193,9 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
       state = st.value;
       reused = true;
     } else {
-      const overOpen = await limited(d.openLimiter, `workspace_open:${person}`);
+      const overOpen =
+        (await limited(d.openLimiter, `workspace_open:${person}`)) ??
+        (desktop ? await limited(d.desktopLimiter, `workspace_desktop:${person}`) : null);
       if (overOpen) return err(overOpen);
       const before = d.now();
       const r = await d.runner.open({
@@ -157,6 +222,9 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
       const streams = (state.streams ?? ['kasmvnc']).filter(k => servable().includes(k));
       return ok({ data: { workspace: state, workspaceId: state.id, reused, streams }, events: [ev.id] });
     }
+    // a ticket counts when one is issued, not for an open the runner refused (review R18)
+    const overTicket = await limited(d.ticketLimiter, `workspace_ticket:${person}`);
+    if (overTicket) return err(overTicket);
     const t = d.tickets.issue({ owner, workspace: state.id });
     return ok({
       data: {
@@ -176,7 +244,7 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
     if (!d.runner || !d.tickets) return err(noRunner());
     const over = await limited(d.ticketLimiter, `workspace_ticket:${person}`);
     if (over) return err(over);
-    const owner = ownerKey(person);
+    const owner = ownerKeyOf(person);
     const st = await d.runner.state(input.workspaceId, owner);
     if (!st.ok) return st;
     const offered = (st.value.streams ?? []).filter(k => servable().includes(k));
@@ -194,15 +262,31 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
     return ok({ data: { ...t, purpose: input.purpose, workspaceId: st.value.id }, events: [ev.id] });
   });
 
-  bus.handle('code.stream_ice', async (_input: Readonly<Record<string, never>>, ctx) => {
+  bus.handle('code.stream_ice', async (input: { readonly workspaceId: string }, ctx) => {
     const person = ctx.principal.id;
     const over = await limited(d.ticketLimiter, `workspace_ticket:${person}`);
     if (over) return err(over);
     const now = d.now();
-    // no TURN server: no ICE server either (and no desktop offers selkies); the label of the credentials is no person's id
-    const ice = d.turn
-      ? d.turn.mint(`b${ownerKey(person).slice(0, 16)}`, now, DESKTOP_LIM.iceMs)
-      : { iceServers: [], iceTransportPolicy: 'all' as const, expiresAt: now };
+    // no TURN server: no ICE server either (and no desktop offers selkies)
+    let ice: { readonly iceServers: readonly unknown[]; readonly iceTransportPolicy: 'relay' | 'all'; readonly expiresAt: number } = {
+      iceServers: [],
+      iceTransportPolicy: 'all',
+      expiresAt: now,
+    };
+    if (d.turn) {
+      // review R8: credentials only for the person's own open desktop that offers selkies, and (R4) good while it is open:
+      // its closesAt and a margin, so the username is the same on every call for that desktop (coturn's user-quota then
+      // counts per person) and coturn's Refresh and CreatePermission keep passing; the label is no person's id
+      if (!d.runner) return err(noRunner());
+      const owner = ownerKeyOf(person);
+      const st = await d.runner.state(input.workspaceId, owner);
+      if (!st.ok) return st;
+      if (st.value.status === 'closed') return err(closedWorkspace(st.value.end ?? 'closed'));
+      if (st.value.kind !== 'desktop' || !(st.value.streams ?? []).includes('selkies'))
+        return err(new NoemaError('input.invalid', 'this workspace serves no selkies stream', { params: { path: '/workspaceId' } }));
+      const until = Math.min(st.value.closesAt + DESKTOP_LIM.iceMarginMs, now + DESKTOP_LIM.iceMaxMs);
+      ice = d.turn.mint(`b${owner.slice(0, 16)}`, until);
+    }
     const ev = event(person, 'noema.code.TurnCredentialsIssued.v1', { expiresAt: ice.expiresAt }, ctx.correlationId);
     await d.transact(person, tx => tx.outbox.append([ev]));
     return ok({
@@ -220,11 +304,15 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
           params: { path: '/purpose' },
         }),
       );
-    // a test counts as a new workspace (10 in 10 minutes) and as a ticket
+    if (desktops === 'off') return err(notOpened('workspace.desktops', 'off', 'this server opens no desktops'));
+    // a test counts as a desktop and as a ticket, and in a bucket of new workspaces of its own (review R11: tests do not
+    // use up the 10 opens in 10 minutes of the learner's tasks)
     const over =
-      (await limited(d.openLimiter, `workspace_open:${person}`)) ?? (await limited(d.ticketLimiter, `workspace_ticket:${person}`));
+      (await limited(d.openLimiter, `workspace_test:${person}`)) ??
+      (await limited(d.desktopLimiter, `workspace_desktop:${person}`)) ??
+      (await limited(d.ticketLimiter, `workspace_ticket:${person}`));
     if (over) return err(over);
-    const owner = ownerKey(person);
+    const owner = ownerKeyOf(person);
     const before = d.now();
     const r = await d.runner.open({
       owner,
@@ -260,7 +348,7 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
   bus.handle('code.close_workspace', async (input: { readonly workspaceId: string }, ctx) => {
     const person = ctx.principal.id;
     if (!d.runner) return err(noRunner());
-    const r = await d.runner.close(input.workspaceId, ownerKey(person));
+    const r = await d.runner.close(input.workspaceId, ownerKeyOf(person));
     if (!r.ok) return r;
     const ev = event(person, 'noema.code.WorkspaceClosed.v1', { workspaceId: input.workspaceId }, ctx.correlationId);
     await d.transact(person, tx => tx.outbox.append([ev]));

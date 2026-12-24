@@ -165,6 +165,19 @@ function contract(w, e, what, enParams) {
   const ev = await r.json(); ok(r.status === 403 && ev.error.code === 'img.origin', 'other websites → img.origin');
   ok(w.NoemaI18n.t('err.' + ev.error.code, ev.error.params, 'en') === ev.error.message, 'the English catalog text equals the proxy’s message');
 
+  console.log('the server runner: a workspace’s words, not a language’s (review R20)');
+  {
+    const I = w.NoemaI18n;
+    const ws = I.t('err.runner.unavailable', { language: 'workspace' }, 'en'), go = I.t('err.runner.unavailable', { language: 'go' }, 'en');
+    ok(ws === 'Workspaces run on our code server, which cannot be reached right now. Try again in a moment.', 'language workspace → ' + ws);
+    ok(go === 'Programs in go run on our code server, which cannot be reached right now. Try again in a moment.', 'a language → ' + go);
+    const src = ['src/features/code-runner/application/workspace-ops.ts', 'src/adapters/runner-http/workspaces-http.ts', 'src/adapters/terminal/tool.ts', 'src/adapters/device/terminal-gateway.ts', 'src/adapters/device/stream-gateway.ts']
+      .map(f => fs.readFileSync(path.join(ROOT, f), 'utf8'));
+    ok(src.every(t => t.includes("'" + ws + "'") && /params: \{ language: 'workspace'/.test(t) && !/language: '(?:bash|desktop)'/.test(t)), 'every workspace’s runner.unavailable is raised with language workspace and the catalog’s words');
+    const el = I.t('err.runner.unavailable', { language: 'workspace' }, 'el');
+    ok(/χώροι εργασίας/.test(el) && !/\{/.test(el), 'and in a draft language (el): ' + el);
+  }
+
   console.log('the contract table (docs/i18n.md §6)');
   const doc = fs.readFileSync(path.join(ROOT, 'docs/i18n.md'), 'utf8'), at6 = doc.indexOf('## 6.'), end6 = doc.indexOf('\n## ', at6 + 1);
   const sec = doc.slice(at6, end6 > 0 ? end6 : undefined);   // §6 only: later sections have tables of files (`config.js` …), not codes

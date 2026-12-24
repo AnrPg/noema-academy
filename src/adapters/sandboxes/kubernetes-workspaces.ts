@@ -17,6 +17,9 @@
  *   tunnel  an exec without a TTY of `socat STDIO TCP:127.0.0.1:<port>` with stdin (phase 4c, a desktop's streamers):
  *           what is written goes on channel 0, channel 1 comes back; no Service, no ingress to the pod
  *   remove  DELETE the Pod (grace 0) and the ConfigMap; list: the runner's label and the workspace kind
+ * Flow control (attach, tunnel): write answers the WebSocket's socket's write, pause stops reading it, so the API server, the
+ * kubelet and then the TTY or the streamer wait for a reader that falls behind. The channel byte goes into the frame with
+ * the bytes (one copy).
  * A desktop with network "stream" is labelled noema.run/net=stream: the NetworkPolicy "noema-runner-desktop-stream"
  * (cloud/runner/k8s/components/turn) lets the TURN server reach its one UDP port; every other desktop is noema.run/net=none.
  */
@@ -27,6 +30,8 @@ import {
   WORKSPACE_KIND,
   WORKSPACE_KIND_LABEL,
   WORKSPACE_NET_LABEL,
+  WORKSPACE_RUNNER_LABEL,
+  RUNNER_INSTANCE,
   type ByteStream,
   type ExecResult,
   type TerminalStream,
@@ -38,6 +43,7 @@ import { TERMINAL_COMMAND, WORKSPACE_HOME, WORKSPACE_ID_RE, WORKSPACE_KEEPALIVE,
 import { tunnelCommand } from '../../contracts/desktops.ts';
 import { WsConn } from '../websocket/websocket.ts';
 import type { KubeAnswer, KubeHttp, KubeUpgrade } from './kube-config.ts';
+import { quotaBusy, quotaExceeded } from './kube-quota.ts';
 
 export interface KubeWorkspaceOptions {
   readonly http: KubeHttp;
@@ -51,9 +57,15 @@ export interface KubeWorkspaceOptions {
   readonly readyMs?: number;
   readonly pullPolicy?: 'IfNotPresent' | 'Always' | 'Never';
   readonly pullSecret?: string;
+  /** the runner's instance (WORKSPACE_RUNNER_LABEL; default RUNNER_INSTANCE): list() gives only its own and unlabelled ones */
+  readonly instance?: string;
 }
 
 export const EXEC_PROTOCOLS = ['v5.channel.k8s.io', 'v4.channel.k8s.io'] as const;
+/** create's worst case: the pod polled until it runs, then the exec that waits for its ready file (the API waits longer:
+    OPEN_TIMEOUT_MS of src/adapters/runner-http/workspaces-http.ts, review R29) */
+export const KUBE_POD_READY_MS = 90_000;
+export const KUBE_READY_EXEC_MS = 30_000;
 const NAME = (id: string): string => `noema-ws-${id}`;
 const SELECTOR = encodeURIComponent(`${SANDBOX_LABEL.partOf}=${SANDBOX_LABEL.partOfValue},${WORKSPACE_KIND_LABEL}=${WORKSPACE_KIND}`);
 const STUCK = new Set([
@@ -73,6 +85,7 @@ export function workspacePodSpec(
     readonly now: number;
     readonly pullPolicy: string;
     readonly pullSecret?: string;
+    readonly instance?: string;
   },
 ): unknown {
   const name = NAME(spec.id);
@@ -93,6 +106,7 @@ export function workspacePodSpec(
         [SANDBOX_LABEL.id]: spec.id,
         [WORKSPACE_KIND_LABEL]: WORKSPACE_KIND,
         [WORKSPACE_NET_LABEL]: spec.network === 'stream' ? 'stream' : 'none',
+        [WORKSPACE_RUNNER_LABEL]: o.instance ?? RUNNER_INSTANCE,
       },
       annotations: { [SANDBOX_LABEL.deadline]: String(spec.deadlineAt) },
     },
@@ -177,6 +191,8 @@ export function kubernetesWorkspaces(o: KubeWorkspaceOptions): Workspaces {
         // not JSON: the API's text is kept as it came
         message = message.trim();
       }
+      // the namespace's ResourceQuota is used up: busy, not broken (review R13)
+      if (quotaExceeded(ans.status, message)) return quotaBusy(what);
       return new NoemaError('sandbox.failed', `kubernetes ${what}: ${message}`, {
         params: { step: what, status: ans.status },
         retryable: ans.status >= 500 || ans.status === 429,
@@ -281,7 +297,12 @@ export function kubernetesWorkspaces(o: KubeWorkspaceOptions): Workspaces {
       const meta = {
         name: NAME(spec.id),
         namespace: o.namespace,
-        labels: { [SANDBOX_LABEL.partOf]: SANDBOX_LABEL.partOfValue, [SANDBOX_LABEL.id]: spec.id, [WORKSPACE_KIND_LABEL]: WORKSPACE_KIND },
+        labels: {
+          [SANDBOX_LABEL.partOf]: SANDBOX_LABEL.partOfValue,
+          [SANDBOX_LABEL.id]: spec.id,
+          [WORKSPACE_KIND_LABEL]: WORKSPACE_KIND,
+          [WORKSPACE_RUNNER_LABEL]: o.instance ?? RUNNER_INSTANCE,
+        },
         annotations: { [SANDBOX_LABEL.deadline]: String(spec.deadlineAt) },
       };
       const cm = await step('configmap', 'POST', cms, [201], {
@@ -303,6 +324,7 @@ export function kubernetesWorkspaces(o: KubeWorkspaceOptions): Workspaces {
           now: o.now(),
           pullPolicy: o.pullPolicy ?? 'IfNotPresent',
           ...(o.pullSecret ? { pullSecret: o.pullSecret } : {}),
+          ...(o.instance ? { instance: o.instance } : {}),
         }),
       );
       if (!pod.ok) return pod;
@@ -316,7 +338,7 @@ export function kubernetesWorkspaces(o: KubeWorkspaceOptions): Workspaces {
           { metadata: { ownerReferences: [{ apiVersion: 'v1', kind: 'Pod', name: NAME(spec.id), uid }] } },
           'application/merge-patch+json',
         );
-      const until = o.now() + (o.readyMs ?? 90_000);
+      const until = o.now() + (o.readyMs ?? KUBE_POD_READY_MS);
       for (;;) {
         const r = await step('wait', 'GET', `${pods}/${NAME(spec.id)}`, [200]);
         if (!r.ok) return r;
@@ -351,7 +373,7 @@ export function kubernetesWorkspaces(o: KubeWorkspaceOptions): Workspaces {
         await sleep(pollMs);
       }
       const ready = await exec(spec.id, readyCommand(spec.readyPath ?? `${WORKSPACE_HOME}/.noema/history`), {
-        timeoutMs: 30_000,
+        timeoutMs: KUBE_READY_EXEC_MS,
         maxBytes: 4096,
       });
       if (!ready.ok) return ready;
@@ -376,25 +398,27 @@ export function kubernetesWorkspaces(o: KubeWorkspaceOptions): Workspaces {
       conn.onMessage(m => {
         if (m.kind !== 'binary' || !m.bytes.length) return;
         const ch = m.bytes[0];
-        if (ch === 1 || ch === 2) for (const l of data) l(new Uint8Array(m.bytes.subarray(1)));
+        if (ch === 1 || ch === 2) for (const l of data) l(m.bytes.subarray(1));
       });
       conn.onClose(() => {
         ended = true;
         for (const l of ends) l();
       });
-      const send = (ch: number, b: Uint8Array): void => {
-        const f = Buffer.alloc(b.length + 1);
-        f[0] = ch;
-        f.set(b, 1);
-        conn.sendBinary(f);
-      };
+      const send = (ch: number, b: Uint8Array): boolean => conn.sendBinary(b, ch);
       const resize = (cols: number, rows: number): void => {
         send(4, Buffer.from(JSON.stringify({ Width: cols, Height: rows })));
       };
       resize(a.cols, a.rows);
       const stream: TerminalStream = {
-        write: b => {
-          if (!ended) send(0, b);
+        write: b => (ended ? true : send(0, b)),
+        onDrain: l => {
+          conn.onDrain(l);
+        },
+        pause: () => {
+          conn.pause();
+        },
+        resume: () => {
+          conn.resume();
         },
         resize,
         onData: l => {
@@ -426,19 +450,23 @@ export function kubernetesWorkspaces(o: KubeWorkspaceOptions): Workspaces {
       let ended = false;
       conn.onMessage(m => {
         if (m.kind !== 'binary' || !m.bytes.length) return;
-        if (m.bytes[0] === 1) for (const l of data) l(new Uint8Array(m.bytes.subarray(1)));
+        if (m.bytes[0] === 1) for (const l of data) l(m.bytes.subarray(1));
       });
       conn.onClose(() => {
         ended = true;
         for (const l of ends) l();
       });
       const t: ByteStream = {
-        write: b => {
-          if (ended) return;
-          const f = Buffer.alloc(b.length + 1);
-          f[0] = 0;
-          f.set(b, 1);
-          conn.sendBinary(f);
+        // channel 0 (stdin) in the frame's first byte, without a copy of the bytes first
+        write: b => (ended ? true : conn.sendBinary(b, 0)),
+        onDrain: l => {
+          conn.onDrain(l);
+        },
+        pause: () => {
+          conn.pause();
+        },
+        resume: () => {
+          conn.resume();
         },
         onData: l => {
           data.push(l);
@@ -473,6 +501,7 @@ export function kubernetesWorkspaces(o: KubeWorkspaceOptions): Workspaces {
         ).items ?? []) {
           const id = item.metadata?.labels?.[SANDBOX_LABEL.id] ?? '';
           if (item.metadata?.labels?.[WORKSPACE_KIND_LABEL] !== WORKSPACE_KIND) continue;
+          if ((item.metadata.labels[WORKSPACE_RUNNER_LABEL] ?? o.instance ?? RUNNER_INSTANCE) !== (o.instance ?? RUNNER_INSTANCE)) continue;
           const deadline = Number(item.metadata.annotations?.[SANDBOX_LABEL.deadline] ?? '0');
           if (WORKSPACE_ID_RE.test(id) && !out.has(id)) out.set(id, { id, deadlineAt: Number.isFinite(deadline) ? deadline : 0 });
         }

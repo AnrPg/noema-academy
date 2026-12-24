@@ -28,9 +28,16 @@ export interface TicketClaims {
 export interface Tickets {
   issue(claims: TicketClaims): { readonly ticket: string; readonly expiresAt: number };
   /** the ticket's claims, once, when it is for `purpose` (default terminal); a second time, another purpose, a stale,
-      forged or malformed ticket: workspace.ticket */
+      forged or malformed ticket: workspace.ticket; more tickets taken and still live than the API keeps (MAX_TAKEN): rate.limited */
   take(ticket: string, purpose?: TicketPurpose): Result<TicketClaims & { readonly purpose: TicketPurpose }>;
+  /** the same checks as take, without taking it (review R18: the caller checks its own per-person limits first, so a refusal
+      there does not use the ticket up) */
+  check(ticket: string, purpose?: TicketPurpose): Result<TicketClaims & { readonly purpose: TicketPurpose }>;
 }
+
+/** the tickets taken and still live one API keeps; past that a ticket is refused (retryable) rather than one forgotten, which
+    could then be taken again (review R19). Each is good 30 s: 100 000 live ones is an attack, not a class */
+export const MAX_TAKEN = 100_000;
 
 const b64url = (b: Uint8Array): string => toBase64(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64url = (s: string): Uint8Array | null =>
@@ -48,12 +55,51 @@ export function createTickets(o: {
   readonly now: () => number;
   readonly nonce: () => string;
   readonly ttlMs?: number;
+  /** MAX_TAKEN by default (tests: fewer) */
+  readonly maxTaken?: number;
 }): Tickets {
   const key = hmacSha256Hex(o.secret, 'noema-terminal-ticket');
   const ttl = o.ttlMs ?? WORKSPACE_LIM.ticketMs;
+  // the tickets taken, each until its expiry: in the order they were taken, which is close to their expiry's (all are good
+  // ttl from their issue), so the forgetting stops at the first that is still live; one that expired behind a live one stays
+  // at most ttl longer (review R19: no scan of the whole map on every take)
   const taken = new Map<string, number>();
+  const max = o.maxTaken ?? MAX_TAKEN;
   const refused = (why: string): NoemaError =>
     new NoemaError('workspace.ticket', `terminal ticket: ${why}`, { params: { why }, status: 401 });
+  const forget = (now: number): void => {
+    for (const [k, at] of taken) {
+      if (at > now) break;
+      taken.delete(k);
+    }
+  };
+  /** the checks of a ticket for `purpose`: its claims and its MAC (the key of the taken map), or the refusal */
+  const read = (
+    ticket: string,
+    purpose: TicketPurpose,
+  ): Result<{ readonly claims: TicketClaims & { readonly purpose: TicketPurpose }; readonly mac: string; readonly e: number }> => {
+    if (!TICKET_RE.test(ticket)) return err(refused('malformed'));
+    const [, body = '', mac = ''] = ticket.split('.');
+    if (!same(hmacSha256Hex(key, body), mac)) return err(refused('bad signature'));
+    const raw = unb64url(body);
+    let c: { o?: unknown; w?: unknown; e?: unknown; p?: unknown } = {};
+    try {
+      c = raw ? (JSON.parse(utf8Text(raw)) as typeof c) : {};
+    } catch {
+      return err(refused('malformed'));
+    }
+    const now = o.now();
+    if (typeof c.e !== 'number' || c.e <= now) return err(refused('expired'));
+    if (typeof c.o !== 'string' || !OWNER_RE.test(c.o) || typeof c.w !== 'string' || !WORKSPACE_ID_RE.test(c.w))
+      return err(refused('malformed'));
+    const p = c.p === undefined ? 'terminal' : c.p;
+    if (!(TICKET_PURPOSES as readonly unknown[]).includes(p)) return err(refused('malformed'));
+    // checked before it is taken: a ticket shown for another purpose stays good for its own
+    if (p !== purpose) return err(refused('purpose'));
+    forget(now);
+    if (taken.has(mac)) return err(refused('used'));
+    return ok({ claims: { owner: c.o, workspace: c.w, purpose: p as TicketPurpose }, mac, e: c.e });
+  };
   return {
     issue(c) {
       const expiresAt = o.now() + ttl;
@@ -62,29 +108,21 @@ export function createTickets(o: {
       return { ticket: `v1.${body}.${hmacSha256Hex(key, body)}`, expiresAt };
     },
     take(ticket, purpose = 'terminal') {
-      if (!TICKET_RE.test(ticket)) return err(refused('malformed'));
-      const [, body = '', mac = ''] = ticket.split('.');
-      if (!same(hmacSha256Hex(key, body), mac)) return err(refused('bad signature'));
-      const raw = unb64url(body);
-      let c: { o?: unknown; w?: unknown; e?: unknown; p?: unknown } = {};
-      try {
-        c = raw ? (JSON.parse(utf8Text(raw)) as typeof c) : {};
-      } catch {
-        return err(refused('malformed'));
-      }
-      const now = o.now();
-      if (typeof c.e !== 'number' || c.e <= now) return err(refused('expired'));
-      if (typeof c.o !== 'string' || !OWNER_RE.test(c.o) || typeof c.w !== 'string' || !WORKSPACE_ID_RE.test(c.w))
-        return err(refused('malformed'));
-      const p = c.p === undefined ? 'terminal' : c.p;
-      if (!(TICKET_PURPOSES as readonly unknown[]).includes(p)) return err(refused('malformed'));
-      // checked before it is taken: a ticket shown for another purpose stays good for its own
-      if (p !== purpose) return err(refused('purpose'));
-      for (const [k, at] of taken) if (at <= now) taken.delete(k);
-      if (taken.has(mac)) return err(refused('used'));
-      if (taken.size > 100_000) taken.delete(taken.keys().next().value ?? '');
-      taken.set(mac, c.e);
-      return ok({ owner: c.o, workspace: c.w, purpose: p as TicketPurpose });
+      const r = read(ticket, purpose);
+      if (!r.ok) return r;
+      if (taken.size >= max)
+        return err(
+          new NoemaError('rate.limited', 'too many tickets are in use: try again in a moment', {
+            retryable: true,
+            params: { why: 'full', retryAfterMs: ttl },
+          }),
+        );
+      taken.set(r.value.mac, r.value.e);
+      return ok(r.value.claims);
+    },
+    check(ticket, purpose = 'terminal') {
+      const r = read(ticket, purpose);
+      return r.ok ? ok(r.value.claims) : r;
     },
   };
 }

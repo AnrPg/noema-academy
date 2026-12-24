@@ -25,8 +25,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with: { node-version: '22', cache: npm }
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
@@ -40,20 +40,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Tag
         id: tag
         run: |
           ts=$(date -u +%Y%m%d%H%M%S)
           if [ "${GITHUB_REF_TYPE}" = tag ]; then echo "tag=release-${ts}" >> "$GITHUB_OUTPUT"; else echo "tag=main-${ts}" >> "$GITHUB_OUTPUT"; fi
           echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/noema-api" >> "$GITHUB_OUTPUT"
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           load: true
@@ -93,20 +93,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Tag
         id: tag
         run: |
           ts=$(date -u +%Y%m%d%H%M%S)
           if [ "${GITHUB_REF_TYPE}" = tag ]; then echo "tag=release-${ts}" >> "$GITHUB_OUTPUT"; else echo "tag=main-${ts}" >> "$GITHUB_OUTPUT"; fi
           echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/noema-web" >> "$GITHUB_OUTPUT"
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           file: docker/web.Dockerfile
@@ -134,8 +134,8 @@ jobs:
           done
           exit 1
 
-  # The noema-run-<lang> images of the server runner and its workspace image noema-run-workspace (cloud/runner/README.md,
-  # docs/adr/072): built when something under
+  # The noema-run-<lang> images of the server runner, its workspace image noema-run-workspace and its desktop image
+  # noema-run-desktop (cloud/runner/README.md, docs/adr/072): built when something under
   # cloud/runner/images/ (or their test) changed in this push, on every v* tag and on a manual run. Each is tested under
   # gVisor (tools/runner_images_test.sh) before it is pushed. Tags: main-<UTC timestamp> and <VERSION>-main on main;
   # release-<UTC timestamp> and <VERSION> on a v* tag. VERSION (cloud/runner/images/VERSION) is the image contract's
@@ -147,7 +147,7 @@ jobs:
     outputs:
       build: ${{ steps.changes.outputs.build }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Changes under cloud/runner/images/
         id: changes
         env:
@@ -173,28 +173,34 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # workspace: the machine of a terminal workspace (phase 4b), not a language; the same build, test and tags
-        lang: [go, rust, java, c-cpp, ruby, php, bash, r, workspace]
+        # workspace: the machine of a terminal workspace (phase 4b), not a language; the same build, test and tags.
+        # desktop: the machine of a streamed program (phase 4c; review R3): its build context is its own folder
+        lang: [go, rust, java, c-cpp, ruby, php, bash, r, workspace, desktop]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Tag
         id: tag
         run: |
           ts=$(date -u +%Y%m%d%H%M%S)
           version=$(tr -d ' \n' < cloud/runner/images/VERSION)
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/noema-run-${{ matrix.lang }}"
-          if [ "${GITHUB_REF_TYPE}" = tag ]; then tags="${image}:release-${ts} ${image}:${version}"; else tags="${image}:main-${ts} ${image}:${version}-main"; fi
+          # on a v* tag also <VERSION>-<the git tag> (1-v2.3.0): the same tag on every image of that release, pushed once, so
+          # gitops can set the runner's NOEMA_RUNNER_IMAGE_TAG to it and the nodes never keep a stale :1 (review R16)
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            ref=$(printf '%s' "${GITHUB_REF_NAME}" | tr -c 'A-Za-z0-9_.-' '-')
+            tags="${image}:release-${ts} ${image}:${version} ${image}:${version}-${ref}"
+          else tags="${image}:main-${ts} ${image}:${version}-main"; fi
           echo "tags=${tags}" >> "$GITHUB_OUTPUT"
           { echo "list<<EOF"; for t in ${tags}; do echo "$t"; done; echo "noema-run-${{ matrix.lang }}:ci"; echo "EOF"; } >> "$GITHUB_OUTPUT"
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
-          context: cloud/runner/images
+          context: ${{ matrix.lang == 'desktop' && 'cloud/runner/images/desktop' || 'cloud/runner/images' }}
           file: cloud/runner/images/${{ matrix.lang }}/Dockerfile
           load: true
           tags: ${{ steps.tag.outputs.list }}
@@ -205,22 +211,29 @@ jobs:
           cache-to: type=gha,mode=max,scope=run-${{ matrix.lang }}
       # the cluster runs these images under gVisor: so does the test (runsc as a Docker runtime). A dated release, checked
       # by its sha512 (gVisor publishes releases/release/<YYYYMMDD>/<arch>/gvisor.tar.bz2 and .sha512, runsc inside; there
-      # is no latest/<arch>/runsc). Move GVISOR_RELEASE on deliberately (tools/runner_k3d.sh pins the same one).
+      # is no latest/<arch>/runsc). Move GVISOR_RELEASE on deliberately (tools/runner_k3d.sh and runner-k3d.yml pin the same
+      # one and the same hashes).
       - name: gVisor
+        # GVISOR_SHA512_*: pinned here, not read from the server the archive comes from (review R16); its runsc was checked
+        # against the runsc of gVisor's apt repository, whose InRelease is signed by key 6F1DF85E3A71C24918E727D56FC6D554E32BD943
+        # (tools/runner_gvisor_pin.sh does both when GVISOR_RELEASE moves, and prints these lines)
         env:
           GVISOR_RELEASE: '20261223'
+          GVISOR_SHA512_X86_64: 43e83acfca44dbabf59ba62c65aff363e1cea217b224b9a6994d9f608d736ad86f256e3091b2d3ae62ff79771d20793030554587e4295fc53b00429ade794b94
+          GVISOR_SHA512_AARCH64: 61475bae831ca4b7296965fb228d5efad5ac0eca235ba9b9cc43fb127330e4d18731c324f15d400b89c522e7ba1ad929a1199dabc142d98c808e60254a8141b8
         run: |
           arch=$(uname -m)
+          case "$arch" in x86_64) want=$GVISOR_SHA512_X86_64 ;; aarch64) want=$GVISOR_SHA512_AARCH64 ;; *) echo "no pinned gVisor for $arch"; exit 1 ;; esac
           url="https://storage.googleapis.com/gvisor/releases/release/${GVISOR_RELEASE}/${arch}"
-          curl -fsSLO "${url}/gvisor.tar.bz2" -O "${url}/gvisor.tar.bz2.sha512"
-          sha512sum -c gvisor.tar.bz2.sha512
+          curl -fsSLO "${url}/gvisor.tar.bz2"
+          echo "${want}  gvisor.tar.bz2" | sha512sum -c
           tar xjf gvisor.tar.bz2 runsc
           sudo install -m 0755 runsc /usr/local/bin/runsc
           sudo /usr/local/bin/runsc install
           sudo systemctl reload docker || sudo systemctl restart docker
           runsc --version
           docker info --format '{{json .Runtimes}}' | grep -q '"runsc"'
-      - name: Test under gVisor (a language - hello, stdin, compile error, runtime error, args; the workspace - bash, git, home)
+      - name: Test under gVisor (a language - hello, stdin, compile error, runtime error, args; the workspace - bash, git, home; the desktop - ready, RFB greeting, Selkies, no network)
         run: NOEMA_RUN_NO_BUILD=1 NOEMA_RUN_TAG=ci tools/runner_images_test.sh ${{ matrix.lang }}
       # ghcr.io now and then answers "unknown blob" mid-push: try again
       - name: Push

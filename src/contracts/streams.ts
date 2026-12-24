@@ -3,7 +3,7 @@
 
    A desktop workspace is a workspace of the server runner whose program (Blender, later Wireshark…) draws on a virtual
    screen; the browser sees it as a video stream of one of two kinds:
-     · selkies — WebRTC (selkies-gstreamer): smooth, little delay; some networks block it;
+     · selkies — WebRTC (Selkies 2, no longer selkies-gstreamer): smooth, little delay; some networks block it;
      · kasmvnc — RFB (VNC) over an ordinary WebSocket (KasmVNC, read with noVNC): gets through proxies and strict firewalls.
    The learner's setting (the account's "streamMode") is auto, selkies or kasmvnc; auto tries Selkies first and takes KasmVNC
    when Selkies has not shown its first picture within STREAM_LIM.autoMs. */

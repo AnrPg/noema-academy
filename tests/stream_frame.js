@@ -15,11 +15,17 @@
        "Connection lost", reconnects by itself (KasmVNC again, no second try of Selkies); Check my work → desktop@1, scope;
      B Selkies works (auto): no toast, Connected, the delay in ms; mouse and keys reach the data channel ("m,…", "kd,…");
      C a forced KasmVNC (Settings) never asks for a Selkies ticket; a forced Selkies that fails says so, with Stream settings;
-     D 320 px: the stream at once, view only (banner, chip, no input reaches the program), nothing scrolls sideways;
+     D 320 px: the stream at once, view only (banner, chip, no input reaches the program), nothing scrolls sideways; a tablet
+       (a touch screen, 1024 px) starts view only too and ⋮ › Use anyway lets its input through; a narrow window on a
+       computer (600 px, a mouse) is not a phone: no view only (review R21);
      E Settings › Advanced (the piece's page in the host): three radio cards, picked → saved, Test my connection → Selkies
        blocked, KasmVNC works, what Auto will use; at 320 px nothing scrolls sideways;
      F the app: Settings has Advanced as its last item only where streamed programs are on; #/me/advanced saves the choice
-       in the account's settings.
+       in the account's settings;
+     G fresh TURN credentials before they expire (review R4; code.stream_ice answers credentials good a few seconds): the
+       screen asks code.stream_ice again and restarts ICE in place (the desktop answers the browser's offer); a desktop that
+       does not answer gets a fresh Selkies stream swapped in at its first picture, and later renewals go straight to that;
+       the picture never shows Connection lost.
    Screenshots in $SHOTS (default /tmp/noema_shots): stream_*.png. */
 const fs = require('fs'), path = require('path'), http = require('http'), cp = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
@@ -110,6 +116,14 @@ window.makeOffer = async function () {
   return pc.localDescription.toJSON();
 };
 window.setAnswer = function (a) { return pc.setRemoteDescription(a); };
+window.OFFERS = 0;
+window.answerOffer = async function (o) {
+  OFFERS++;
+  await pc.setRemoteDescription(o);
+  await pc.setLocalDescription(await pc.createAnswer());
+  await new Promise(function (r) { if (pc.iceGatheringState === 'complete') return r(); pc.onicegatheringstatechange = function () { if (pc.iceGatheringState === 'complete') r(); }; setTimeout(r, 3000); });
+  return pc.localDescription.toJSON();
+};
 window.addIce = function (c) { return pc.addIceCandidate(c).catch(function () {}); };
 window.closePeer = function () { if (pc) pc.close(); };
 </script>`;
@@ -128,7 +142,7 @@ const server = http.createServer((q, r) => {
 
 /* ---------- the API and the streams, faked ---------- */
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-expose-headers': '*' };
-const API = { calls: [], n: 0, ws: null, closed: new Set(), selkies: 'error', kasm: 'rfb', rfb: [], signals: [], peer: null };
+const API = { calls: [], n: 0, ws: null, closed: new Set(), selkies: 'error', kasm: 'rfb', rfb: [], signals: [], peer: null, iceLife: 600000, restart: 'answer' };
 const wsId = () => ('dk' + String(++API.n).padStart(18, '0'));
 async function routes(ctx) {
   await ctx.route('https://api.noema.test/**', async route => {
@@ -151,7 +165,8 @@ async function routes(ctx) {
     const tk = (id, extra) => { const t = 'tk-' + API.calls.length; return send({ path: `${at()}/${input.purpose}/${id}?ticket=${t}`, ticket: t, expiresAt: Date.now() + 30000, purpose: input.purpose, workspaceId: API.ws || 'dk' + '0'.repeat(18), ...extra }); };
     if (op === '/v1/code/stream-ticket') return tk(input.workspaceId, {});
     if (op === '/v1/code/stream-test') return tk('test', { streams: ['selkies', 'kasmvnc'] });
-    if (op === '/v1/code/stream-ice') return send({ iceServers: [], iceTransportPolicy: 'all', expiresAt: Date.now() + 600000 });
+    // G: a STUN server nobody answers (host candidates still connect the two pages) with credentials good API.iceLife
+    if (op === '/v1/code/stream-ice') return send(API.iceLife < 600000 ? { iceServers: [{ urls: ['stun:127.0.0.1:9'] }], iceTransportPolicy: 'all', expiresAt: Date.now() + API.iceLife } : { iceServers: [], iceTransportPolicy: 'all', expiresAt: Date.now() + 600000 });
     if (op === '/v1/code/close-workspace') { API.closed.add(input.workspaceId); return send({ closed: true }); }
     if (op === '/v1/learn/check-tool-task') {
       const results = (input.assertions || []).map(a => ({ id: a.id, label: a.label ?? null, ok: true, weight: 1, found: 1 }));
@@ -164,8 +179,10 @@ async function routes(ctx) {
 /* Selkies' signalling: HELLO, then the desktop's offer (from the peer page), the client's answer and candidates back to it */
 function selkiesServer(sock, req) {
   {
-    const ws = { send: t => sock.send(t), onMessage: f => sock.on('message', (d, bin) => f(bin ? d : String(d))) };
-    const s = { url: new URL(req.url, 'ws://127.0.0.1'), got: [] };
+    // a message that comes after its test closed the peer page (a late candidate) is dropped, not a crash
+    const ws = { send: t => sock.send(t), onMessage: f => sock.on('message', (d, bin) => { Promise.resolve(f(bin ? d : String(d))).catch(e => { if (!/closed/.test(String(e && e.message))) console.log('  ✗ the fake Selkies: ' + e); }); }) };
+    const s = { url: new URL(req.url, 'ws://127.0.0.1'), got: [], open: true };
+    sock.on('close', () => { s.open = false; });
     API.signals.push(s);
     ws.onMessage(async m => {
       const text = typeof m === 'string' ? m : Buffer.from(m).toString('utf8');
@@ -185,6 +202,12 @@ function selkiesServer(sock, req) {
       // the client speaks to the desktop's peer as `1 {json}`
       if (!text.startsWith('1 ')) return;
       let msg = null; try { msg = JSON.parse(text.slice(2)); } catch { return; }
+      // the browser's ICE restart: answered by the desktop's peer, or (API.restart 'ignore') never
+      if (msg.sdp && msg.sdp.type === 'offer') {
+        s.offers = (s.offers || 0) + 1;
+        if (API.restart === 'answer') ws.send('1 ' + JSON.stringify({ sdp: await API.peer.evaluate(o => window.answerOffer(o), msg.sdp) }));
+        return;
+      }
       if (msg.sdp) await API.peer.evaluate(a => window.setAnswer(a), msg.sdp);
       else if (msg.ice) await API.peer.evaluate(c => window.addIce(c), msg.ice);
     });
@@ -418,6 +441,103 @@ async function phone(browser, base) {
   API.peer = null;
 }
 
+async function tablet(browser, base) {
+  console.log('D2 · a tablet (touch, 1024 px): view only, ⋮ › Use anyway; a narrow window with a mouse is not a phone (review R21)');
+  API.selkies = 'peer';
+  let ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true });
+  await routes(ctx);
+  API.peer = await ctx.newPage();
+  await API.peer.goto(base + '/peer.html');
+  let { p, errs } = await open(ctx, base);
+  await start(p);
+  ok(await connected(p, 15000), 'Connected on a tablet');
+  ok(/View only on a touch screen/.test(await text(p, '.tt-vobar')) && (await p.evaluate(() => !document.querySelector('.tt-vochip').hidden)), 'the touch screen’s banner and the View only chip — ' + (await text(p, '.tt-vobar')));
+  await shot(p, '/stream_tablet_viewonly.png');
+  let v = await (await p.$('.tt-streambox video')).boundingBox();
+  await p.touchscreen.tap(v.x + v.width / 2, v.y + v.height / 2);
+  await sleep(300);
+  ok((await API.peer.evaluate(() => window.INPUT.length)) === 0, 'no input reaches the program yet');
+  await p.focus('.tt-pill');
+  await p.click('.tt-pill [data-k=menu]');
+  const mi = await p.$$eval('.tt-pill [role=menuitem]', b => b.map(x => x.textContent.trim()));
+  ok(mi.includes('Use anyway'), '⋮ offers Use anyway — ' + mi.join(' · '));
+  await p.click('.tt-pill [data-k=mi-input]');
+  ok(await p.evaluate(() => document.querySelector('.tt-vobar').hidden && document.querySelector('.tt-vochip').hidden), 'Use anyway: no banner, no chip');
+  v = await (await p.$('.tt-streambox video')).boundingBox();
+  await p.mouse.click(v.x + v.width / 2, v.y + v.height / 2);
+  await sleep(400);
+  ok((await API.peer.evaluate(() => window.INPUT.filter(x => /^m,/.test(x)).length)) > 0, 'and the taps reach the program');
+  await p.focus('.tt-pill');
+  await p.click('.tt-pill [data-k=menu]');
+  ok((await p.$$eval('.tt-pill [role=menuitem]', b => b.map(x => x.textContent.trim()))).includes('Back to view only'), '⋮ then offers Back to view only');
+  ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  await ctx.close();
+
+  ctx = await browser.newContext({ viewport: { width: 600, height: 700 } });
+  await routes(ctx);
+  API.peer = await ctx.newPage();
+  await API.peer.goto(base + '/peer.html');
+  ({ p, errs } = await open(ctx, base));
+  await start(p);
+  ok(await connected(p, 15000), 'Connected in a 600 px window with a mouse');
+  ok(await p.evaluate(() => document.querySelector('.tt-vobar').hidden && document.querySelector('.tt-vochip').hidden), 'a narrow window on a computer is not a phone: no view only');
+  v = await (await p.$('.tt-streambox video')).boundingBox();
+  await p.mouse.click(v.x + v.width / 2, v.y + v.height / 2);
+  await sleep(400);
+  ok((await API.peer.evaluate(() => window.INPUT.filter(x => /^m,/.test(x)).length)) > 0, 'its clicks reach the program');
+  ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  await ctx.close();
+  API.peer = null;
+}
+
+async function renewal(browser, base) {
+  for (const mode of ['answer', 'ignore']) {
+    console.log(`G · fresh TURN credentials before they expire (review R4): the desktop ${mode === 'answer' ? 'answers the ICE restart' : 'does not answer: a fresh stream is swapped in'}`);
+    API.selkies = 'peer'; API.iceLife = 6000; API.restart = mode;
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 820 } });
+    await routes(ctx);
+    API.peer = await ctx.newPage();
+    await API.peer.goto(base + '/peer.html');
+    const { p, errs } = await open(ctx, base);
+    const t0 = opsOf('/v1/code/stream-ticket').length, i0 = opsOf('/v1/code/stream-ice').length, s0 = API.signals.length;
+    await start(p);
+    ok(await connected(p, 15000), 'Selkies connected');
+    await p.evaluate(() => {
+      window.SAW_LOST = false;
+      new MutationObserver(() => { const o = document.querySelector('.tt-termover'); if (o && /Connection lost/.test(o.innerText)) window.SAW_LOST = true; })
+        .observe(document.querySelector('.tt-stwrap'), { subtree: true, childList: true, characterData: true });
+    });
+    const sel = () => opsOf('/v1/code/stream-ticket').slice(t0).filter(c => c.input.purpose === 'selkies').length;
+    if (mode === 'answer') {
+      ok(await waitFor(p, () => true, null, 1).then(async () => { for (let i = 0; i < 40 && opsOf('/v1/code/stream-ice').length - i0 < 2; i++) await sleep(250); return opsOf('/v1/code/stream-ice').length - i0 >= 2; }), 'code.stream_ice is asked again before the credentials expire');
+      for (let i = 0; i < 40 && !(API.signals[s0] && API.signals[s0].offers); i++) await sleep(250);
+      ok(API.signals[s0] && API.signals[s0].offers >= 1 && (await API.peer.evaluate(() => window.OFFERS)) >= 1, 'the browser offers an ICE restart over the same signalling; the desktop answers');
+      await sleep(1500);
+      ok(sel() === 1, 'no second Selkies ticket: renewed in place');
+      const iceAsks = opsOf('/v1/code/stream-ice').slice(i0).map(c => c.input.workspaceId);
+      ok(iceAsks.every(w => w === API.ws), 'each code.stream_ice names the desktop: ' + iceAsks.join(','));
+    } else {
+      for (let i = 0; i < 60 && sel() < 2; i++) await sleep(250);
+      ok(sel() >= 2 && API.signals[s0] && API.signals[s0].offers >= 1, 'no answer to the ICE restart → a second Selkies ticket (a fresh stream)');
+      ok(await waitFor(p, () => document.querySelectorAll('.tt-streambox').length === 1 && !document.querySelector('.tt-renew') && document.querySelectorAll('.tt-streambox video').length === 1, null, 12000), 'swapped in: one picture box, one video, no hidden one left');
+      ok(await waitFor(p, () => { const v = document.querySelector('.tt-streambox video'); return !!v && v.videoWidth === 640; }, null, 5000), 'the fresh stream’s picture is drawn');
+      await sleep(500);
+      ok(!API.signals[s0].open, 'the old stream’s signalling is closed');
+      const offers = API.signals.slice(s0).reduce((n, x) => n + (x.offers || 0), 0);
+      for (let i = 0; i < 60 && sel() < 3; i++) await sleep(250);
+      ok(sel() >= 3 && API.signals.slice(s0).reduce((n, x) => n + (x.offers || 0), 0) === offers, 'the next renewal opens a fresh stream straight away (no second restart offer)');
+    }
+    ok(await waitFor(p, () => { const e = document.querySelector('.tt-pill'); return !!e && !e.hidden && /Connected|Slow|\d+ ms/.test(e.getAttribute('aria-label') + e.innerText) && document.querySelector('.tt-termover').hidden; }, null, 3000), 'still connected — ' + (await pillText(p)).replace(/\s+/g, ' ') + ' | overlay: ' + (await p.evaluate(() => { const o = document.querySelector('.tt-termover'); return o.hidden ? 'hidden' : o.innerText; })));
+    ok(!(await p.evaluate(() => window.SAW_LOST)), 'the picture never showed Connection lost');
+    await shot(p, `/stream_renew_${mode}.png`);
+    await p.click('[data-k=close]');
+    ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+    await ctx.close();
+    API.peer = null;
+  }
+  API.iceLife = 600000; API.restart = 'answer';
+}
+
 async function advanced(browser, base) {
   console.log('E · Settings › Advanced (the piece’s page)');
   API.selkies = 'error'; API.kasm = 'rfb';
@@ -500,8 +620,10 @@ async function shellApp(browser) {
     if (!only || only.includes('B')) await selkies(browser, base);
     if (!only || only.includes('C')) await forced(browser, base);
     if (!only || only.includes('D')) await phone(browser, base);
+    if (!only || only.includes('D')) await tablet(browser, base);
     if (!only || only.includes('E')) await advanced(browser, base);
     if (!only || only.includes('F')) await shellApp(browser);
+    if (!only || only.includes('G')) await renewal(browser, base);
   } catch (e) { fails++; console.log('  ✗ ' + (e && e.stack || e)); }
   await browser.close();
   server.close();

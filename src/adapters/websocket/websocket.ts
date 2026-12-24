@@ -24,21 +24,56 @@ export const acceptKey = (key: string): string =>
 
 export const OP = { cont: 0, text: 1, binary: 2, close: 8, ping: 9, pong: 10 } as const;
 
-/** one frame: FIN set; masked with a random key when `mask` (a client's frames) */
-export function encodeFrame(opcode: number, payload: Uint8Array, mask: boolean, fin = true): Buffer {
-  const len = payload.length;
+/**
+ * XOR `len` bytes of `buf` from `start` with the 4-byte key (RFC 6455 §5.3), in place: a 32-bit word at a time where the
+ * bytes are aligned (they are in the buffers encodeFrame and FrameReader make), byte by byte for the rest. A stream of
+ * hundreds of KB per frame (a KasmVNC framebuffer) goes through here on the runner.
+ */
+export function maskInPlace(buf: Uint8Array, start: number, len: number, key: Uint8Array): void {
+  const k0 = key[0] ?? 0,
+    k1 = key[1] ?? 0,
+    k2 = key[2] ?? 0,
+    k3 = key[3] ?? 0;
+  let i = 0;
+  const off = buf.byteOffset + start;
+  if ((off & 3) === 0 && len >= 16) {
+    const words = len >>> 2;
+    const w = new Uint32Array(buf.buffer, off, words);
+    // the key as the platform reads 4 bytes: the same order as the words it is applied to
+    const k = new Uint32Array(Uint8Array.of(k0, k1, k2, k3).buffer)[0] ?? 0;
+    for (let j = 0; j < words; j++) w[j] = (w[j] ?? 0) ^ k;
+    i = words << 2;
+  }
+  for (; i < len; i++) {
+    const at = start + i;
+    const m = (i & 3) === 0 ? k0 : (i & 3) === 1 ? k1 : (i & 3) === 2 ? k2 : k3;
+    buf[at] = (buf[at] ?? 0) ^ m;
+  }
+}
+
+/** one frame: FIN set; masked with a random key when `mask` (a client's frames). `prefix`: one byte put before the payload
+    (the channel byte of Kubernetes' exec streams), so the caller need not copy the payload to add it. One buffer, one copy
+    of the payload, its start aligned for maskInPlace. */
+export function encodeFrame(opcode: number, payload: Uint8Array, mask: boolean, fin = true, prefix?: number): Buffer {
+  const pre = prefix === undefined ? 0 : 1;
+  const len = payload.length + pre;
   const ext = len < 126 ? 0 : len < 65536 ? 2 : 8;
-  const head = Buffer.alloc(2 + ext + (mask ? 4 : 0));
-  head[0] = (fin ? 0x80 : 0) | (opcode & 0x0f);
-  head[1] = (mask ? 0x80 : 0) | (ext === 0 ? len : ext === 2 ? 126 : 127);
-  if (ext === 2) head.writeUInt16BE(len, 2);
-  else if (ext === 8) head.writeBigUInt64BE(BigInt(len), 2);
-  if (!mask) return Buffer.concat([head, payload]);
-  const key = randomBytes(4);
-  key.copy(head, 2 + ext);
-  const body = Buffer.from(payload);
-  for (let i = 0; i < body.length; i++) body[i] = (body[i] ?? 0) ^ (key[i & 3] ?? 0);
-  return Buffer.concat([head, body]);
+  const headLen = 2 + ext + (mask ? 4 : 0);
+  const raw = Buffer.allocUnsafe(headLen + len + 3);
+  const pad = (4 - ((raw.byteOffset + headLen) & 3)) & 3;
+  const out = raw.subarray(pad, pad + headLen + len);
+  out[0] = (fin ? 0x80 : 0) | (opcode & 0x0f);
+  out[1] = (mask ? 0x80 : 0) | (ext === 0 ? len : ext === 2 ? 126 : 127);
+  if (ext === 2) out.writeUInt16BE(len, 2);
+  else if (ext === 8) out.writeBigUInt64BE(BigInt(len), 2);
+  if (pre) out[headLen] = (prefix ?? 0) & 0xff;
+  out.set(payload, headLen + pre);
+  if (mask) {
+    const key = randomBytes(4);
+    key.copy(out, 2 + ext);
+    maskInPlace(out, headLen, len, key);
+  }
+  return out;
 }
 
 export interface Frame {
@@ -48,9 +83,13 @@ export interface Frame {
   readonly payload: Buffer;
 }
 
-/** frames out of a byte stream; `onError` with a close code when the stream breaks the protocol */
+/** frames out of a byte stream; `onError` with a close code when the stream breaks the protocol. The chunks of a frame
+    that has not all come are kept in a list and joined once, when the frame is whole (not one Buffer.concat per chunk). */
 export class FrameReader {
-  private buf: Buffer = Buffer.alloc(0);
+  private chunks: Buffer[] = [];
+  private len = 0;
+  /** the bytes needed before the next frame can be read further */
+  private need = 2;
   private readonly maxFrame: number;
   private readonly onFrame: (f: Frame) => void;
   private readonly onError: (code: number, why: string) => void;
@@ -61,11 +100,25 @@ export class FrameReader {
     this.onError = onError;
   }
   push(chunk: Buffer): void {
-    if (this.failed) return;
-    this.buf = this.buf.length ? Buffer.concat([this.buf, chunk]) : chunk;
+    if (this.failed || !chunk.length) return;
+    this.chunks.push(chunk);
+    this.len += chunk.length;
+    if (this.len < this.need) return;
+    let b = this.chunks.length === 1 ? (this.chunks[0] ?? Buffer.alloc(0)) : Buffer.concat(this.chunks, this.len);
+    this.chunks = [];
+    this.len = 0;
+    const keep = (need: number): void => {
+      if (b.length) {
+        this.chunks = [b];
+        this.len = b.length;
+      }
+      this.need = need;
+    };
     for (;;) {
-      const b = this.buf;
-      if (b.length < 2) return;
+      if (b.length < 2) {
+        keep(2);
+        return;
+      }
       const b0 = b[0] ?? 0,
         b1 = b[1] ?? 0;
       if (b0 & 0x70) {
@@ -76,11 +129,17 @@ export class FrameReader {
       let len = b1 & 0x7f;
       let at = 2;
       if (len === 126) {
-        if (b.length < 4) return;
+        if (b.length < 4) {
+          keep(4);
+          return;
+        }
         len = b.readUInt16BE(2);
         at = 4;
       } else if (len === 127) {
-        if (b.length < 10) return;
+        if (b.length < 10) {
+          keep(10);
+          return;
+        }
         const big = b.readBigUInt64BE(2);
         if (big > BigInt(this.maxFrame)) {
           this.fail(1009, 'frame too large');
@@ -94,14 +153,17 @@ export class FrameReader {
         return;
       }
       const need = at + (masked ? 4 : 0) + len;
-      if (b.length < need) return;
-      let payload = b.subarray(at + (masked ? 4 : 0), need);
+      if (b.length < need) {
+        keep(need);
+        return;
+      }
+      let payload: Buffer;
       if (masked) {
-        const key = b.subarray(at, at + 4);
-        payload = Buffer.from(payload);
-        for (let i = 0; i < payload.length; i++) payload[i] = (payload[i] ?? 0) ^ (key[i & 3] ?? 0);
-      } else payload = Buffer.from(payload);
-      this.buf = b.subarray(need);
+        // a copy (the socket's chunk stays as it came), unmasked in place
+        payload = Buffer.from(b.subarray(at + 4, need));
+        maskInPlace(payload, 0, len, b.subarray(at, at + 4));
+      } else payload = b.subarray(at, need);
+      b = b.subarray(need);
       const opcode = b0 & 0x0f;
       const fin = (b0 & 0x80) !== 0;
       if (opcode >= 8 && (!fin || len > 125)) {
@@ -115,6 +177,8 @@ export class FrameReader {
   }
   private fail(code: number, why: string): void {
     this.failed = true;
+    this.chunks = [];
+    this.len = 0;
     this.onError(code, why);
   }
 }
@@ -184,11 +248,28 @@ export class WsConn {
   get open(): boolean {
     return !this.closing && !this.ended;
   }
-  sendText(text: string): void {
-    this.raw(OP.text, Buffer.from(text, 'utf8'));
+  /** false when the socket's buffer is past its high-water mark: send no more until onDrain (flow control, docs/adr/072) */
+  sendText(text: string): boolean {
+    return this.raw(OP.text, Buffer.from(text, 'utf8'));
   }
-  sendBinary(bytes: Uint8Array): void {
-    this.raw(OP.binary, bytes);
+  /** `prefix`: one byte before the bytes, in the same frame (a Kubernetes exec channel), without copying them first */
+  sendBinary(bytes: Uint8Array, prefix?: number): boolean {
+    return this.raw(OP.binary, bytes, prefix);
+  }
+  /** the bytes written and not yet taken by the socket */
+  get bufferedAmount(): number {
+    return this.socket.writableLength;
+  }
+  /** the socket's buffer has emptied after a send answered false */
+  onDrain(l: () => void): void {
+    this.socket.on('drain', l);
+  }
+  /** no more messages are read until resume: the peer then blocks once the buffers between fill */
+  pause(): void {
+    this.socket.pause();
+  }
+  resume(): void {
+    this.socket.resume();
   }
   /** the close handshake: our close frame, then the socket ends when theirs comes (or after 2 s) */
   close(code = 1000, reason = ''): void {
@@ -203,12 +284,13 @@ export class WsConn {
       this.socket.destroy();
     }, 2000).unref();
   }
-  private raw(op: number, payload: Uint8Array): void {
-    if (!this.open) return;
-    this.write(encodeFrame(op, payload, this.role === 'client'));
+  private raw(op: number, payload: Uint8Array, prefix?: number): boolean {
+    if (!this.open) return true;
+    return this.write(encodeFrame(op, payload, this.role === 'client', true, prefix));
   }
-  private write(b: Buffer): void {
-    if (!this.socket.destroyed && this.socket.writable) this.socket.write(b);
+  private write(b: Buffer): boolean {
+    if (!this.socket.destroyed && this.socket.writable) return this.socket.write(b);
+    return true;
   }
   private end(code: number, reason: string): void {
     if (this.ended) return;
@@ -260,7 +342,7 @@ export class WsConn {
     }
     this.parts.push(f.payload);
     if (!f.fin) return;
-    const all = Buffer.concat(this.parts);
+    const all = this.parts.length === 1 ? (this.parts[0] ?? Buffer.alloc(0)) : Buffer.concat(this.parts, this.partsLen);
     const op = this.partOp;
     this.parts = [];
     this.partsLen = 0;
@@ -392,28 +474,53 @@ export async function clientHandshake(
   return { socket: outcome.socket, head: outcome.head, protocol };
 }
 
-/** an `open` for clientHandshake over node:http(s): the request made by `make`, its upgrade or its answer */
+/**
+ * An `open` for clientHandshake over node:http(s): the request made by `make`, its upgrade or its answer. Within
+ * `timeoutMs` (default 30 s), and within the request's own `timeout` option of silence, or the request is destroyed and
+ * the answer is 504: a peer that takes the connection and never answers holds nobody's socket (or a count of open
+ * terminals) for ever. The socket of a 101 has its idle timeout cleared (a terminal may be quiet for minutes).
+ */
 export function upgradeVia(
   make: (headers: Record<string, string>) => ClientRequest,
+  o: { readonly timeoutMs?: number } = {},
 ): (headers: Record<string, string>) => Promise<UpgradeOutcome> {
   return headers =>
     new Promise(resolve => {
+      let done = false;
+      const finish = (r: UpgradeOutcome): boolean => {
+        if (done) return false;
+        done = true;
+        clearTimeout(timer);
+        resolve(r);
+        return true;
+      };
       const req = make(headers);
+      const late = (): void => {
+        if (finish({ ok: false, status: 504, body: 'no answer in time' })) req.destroy();
+      };
+      const timer = setTimeout(late, o.timeoutMs ?? 30_000);
+      timer.unref();
+      req.on('timeout', late);
       req.on('upgrade', (res, socket, head) => {
-        resolve({ ok: true, socket, head, headers: res.headers });
+        socket.setTimeout(0);
+        if (!finish({ ok: true, socket, head, headers: res.headers })) socket.destroy();
       });
       req.on('response', res => {
         const chunks: Buffer[] = [];
-        res.on('data', (c: Buffer) => chunks.push(c));
+        let size = 0;
+        res.on('data', (c: Buffer) => {
+          size += c.length;
+          if (size <= 4000) chunks.push(c);
+        });
         res.on('end', () => {
-          resolve({ ok: false, status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString('utf8').slice(0, 2000) });
+          finish({ ok: false, status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString('utf8').slice(0, 2000) });
         });
         res.on('error', () => {
-          resolve({ ok: false, status: res.statusCode ?? 0, body: '' });
+          finish({ ok: false, status: res.statusCode ?? 0, body: '' });
         });
       });
       req.on('error', e => {
-        resolve({ ok: false, status: 0, body: e.message });
+        finish({ ok: false, status: 0, body: e.message });
       });
       req.end();
     });
@@ -421,7 +528,7 @@ export function upgradeVia(
 
 /** a stream of bytes both ways that is not a socket (a tunnel into a sandbox: src/ports/workspaces.ts ByteStream) */
 export interface ByteChannel {
-  write(bytes: Uint8Array): void;
+  write(bytes: Uint8Array): unknown;
   onData(listener: (bytes: Uint8Array) => void): void;
   onEnd(listener: () => void): void;
   close(): void;

@@ -65,6 +65,20 @@ const versionOf = (pack: unknown): string | undefined => {
   return typeof v === 'string' && v && v.length <= 64 ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : undefined;
 };
 
+/** a workspace task's "workspace" ({image, files?, cwd?}: terminal@1, desktop@1), as far as it is well formed; the validator
+    (src/features/content/domain/activities/tool-task.ts) checked the rest when the pack was built, and the API checks the
+    image and the files again before it opens anything */
+function workspaceOf(w: unknown): PublishedToolTask['workspace'] | undefined {
+  if (!isO(w) || typeof w.image !== 'string') return undefined;
+  const files: Record<string, string> = {};
+  if (isO(w.files)) for (const [k, v] of Object.entries(w.files)) if (typeof v === 'string') files[k] = v;
+  return {
+    image: w.image,
+    ...(Object.keys(files).length ? { files } : {}),
+    ...(typeof w.cwd === 'string' ? { cwd: w.cwd } : {}),
+  };
+}
+
 /** one built tool-task item as the server grades it */
 function published(a: O, packSha256: string, packVersion?: string): PublishedToolTask | null {
   if (typeof a.tool !== 'string' || !Array.isArray(a.checks)) return null;
@@ -72,9 +86,11 @@ function published(a: O, packSha256: string, packVersion?: string): PublishedToo
   const hints = Array.isArray(a.steps)
     ? (a.steps as unknown[]).reduce<number>((n, st) => n + (isO(st) && Array.isArray(st.hints) ? st.hints.length : 0), 0)
     : 0;
+  const workspace = workspaceOf(a.workspace);
   return {
     tool: a.tool,
     assertions: (a.checks as unknown[]).filter(isO) as unknown as Assertion[],
+    ...(workspace ? { workspace } : {}),
     ...(typeof a.pass === 'number' ? { pass: a.pass } : {}),
     ...(queries.length ? { queries } : {}),
     hints,

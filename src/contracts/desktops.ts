@@ -48,15 +48,35 @@ export interface IceServer {
 }
 
 export const DESKTOP_LIM = Object.freeze({
-  /** a browser's TURN credentials are good this long */
-  iceMs: 10 * 60_000,
+  /** a browser's TURN credentials are good until the desktop's closesAt and this much longer (review R4/R8: coturn checks the
+      username's time on every Refresh and CreatePermission, so they must outlive the stream; and one username per desktop
+      makes coturn's user-quota count per person) */
+  iceMarginMs: 10 * 60_000,
+  /** and never longer than this from the moment they are minted (a desktop's 2 hours and the margin) */
+  iceMaxMs: 2 * 60 * 60_000 + 10 * 60_000,
   /** streams one person may hold at once on one API (a page and a reconnect) */
   streamsPerPerson: 2,
-  /** the test desktop of Test my connection closes this long after it opened */
-  testMs: 10 * 60_000,
+  /** the test desktop of Test my connection closes this long after it opened at the latest (review R11: a test takes
+      seconds; the runner's start is not inside the browser's 8 s per kind, code.stream_test answers once it is up) */
+  testMs: 3 * 60_000,
+  /** and this long after its last stream went away, once it had one (the browser's test is over) */
+  testGraceMs: 20_000,
+  /** the test desktop is lighter than a task's (review R11): what a test pattern and the two streamers need, and it is not
+      counted in the person's rate of new workspaces (code.stream_test has a bucket of its own) */
+  testCpus: 1,
+  testMemoryMb: 1024,
+  testHomeMb: 64,
   /** what the browser sends on a stream keeps the desktop open (as typing keeps a terminal): counted once in this long */
   activityThrottleMs: 5_000,
 });
+
+/** which desktops the API opens (NOEMA_RUNNER_DESKTOPS, review R7): a desktop is 2 CPUs and 2 GB with a shell, so by
+    default only for a task of a published pack the API reads itself (`published`); `all` also for a local pack's task (the
+    API cannot check it: only the person's caps bound it); `off` none, Test my connection included. Terminal workspaces are
+    not affected */
+export type DesktopPolicy = 'off' | 'published' | 'all';
+export const desktopPolicy = (setting: string | undefined): DesktopPolicy =>
+  setting === 'off' || setting === 'all' ? setting : 'published';
 
 /** the activity of Test my connection (a desktop that belongs to no task) */
 export const STREAM_TEST_ACTIVITY = 'stream-connection-test';

@@ -1,8 +1,17 @@
 # coturn's settings. The relay addresses are the TURN pod's own (the desktop sends to them inside the cluster); the
 # browser only ever talks to the listening ports. Peers: only the desktops' pod network (allowed-peer-ip, which wins over
 # denied-peer-ip): nobody can use this server to reach anything else, the internet included. Patch allowed-peer-ip to the
-# cluster's pod CIDR (default here: 10.42.0.0/16, k3s'), and realm to the public name. The static auth secret comes as an
-# argument from the Secret noema-turn (coturn reads it from no file).
+# cluster's pod CIDR (default here: 10.42.0.0/16, k3s'), or better to the runner namespace's own IP pool (cloud/runner/
+# README.md "Streamed programs": coturn has no peer list per user, so the narrowest range is the desktops' own), and realm
+# to the public name.
+# Limits (docs/adr/072 "Review 1", review R8, R9): the API gives one username per desktop (good while it is open), so
+# user-quota counts the allocations of one person's desktop: a peer connection takes one per TURN URL (udp, tcp, tls: 3),
+# and a reconnect may overlap the old one, so 6; total-quota (20 desktops × 6) and bps-capacity bound the whole server; max-bps bounds one session in each direction (bytes per second: 625000 = 5 Mbit/s, a 1280×800
+# H.264 stream at 30 fps fits); max-allocate-lifetime makes a browser refresh every few minutes (each Refresh checks the
+# username's time again); no-tcp-relay: the desktop is reached on UDP 59000 only.
+# The static auth secret is not here and not on coturn's command line (review R17): render.sh, run by the init container,
+# writes this file and the secret (from the Secret noema-turn, mounted as a file) into a memory emptyDir, mode 0600, and
+# coturn reads that file (-c).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -21,9 +30,12 @@ data:
     use-auth-secret
     realm=turn.noema.invalid
     stale-nonce=600
-    max-allocate-lifetime=3600
-    user-quota=12
-    total-quota=1200
+    max-allocate-lifetime=600
+    user-quota=6
+    total-quota=120
+    max-bps=625000
+    bps-capacity=25000000
+    no-tcp-relay
     no-multicast-peers
     no-rfc5780
     denied-peer-ip=0.0.0.0-255.255.255.255
@@ -35,3 +47,13 @@ data:
     simple-log
     pidfile=/var/tmp/turnserver.pid
     userdb=/var/tmp/turndb
+  # the init container's script (POSIX sh, the coturn image's): the settings above and the secret, read from its file (never
+  # an argument or a variable of any process), into the file coturn reads
+  render.sh: |
+    set -eu
+    umask 077
+    secret=$(cat /etc/coturn/secret/static-auth-secret)
+    if [ "${#secret}" -lt 32 ]; then echo "noema-turn: static-auth-secret has fewer than 32 characters" >&2; exit 1; fi
+    case $secret in *[!A-Za-z0-9+/=_.-]*) echo "noema-turn: static-auth-secret has a character other than A-Z a-z 0-9 + / = _ . -" >&2; exit 1 ;; esac
+    { cat /etc/coturn/noema/turnserver.conf; printf 'static-auth-secret=%s\n' "$secret"; } >/run/coturn/turnserver.conf.new
+    mv /run/coturn/turnserver.conf.new /run/coturn/turnserver.conf

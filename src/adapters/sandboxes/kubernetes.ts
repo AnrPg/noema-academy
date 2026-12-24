@@ -33,6 +33,7 @@ import {
 } from '../../ports/sandboxes.ts';
 import type { KubeAnswer, KubeHttp } from './kube-config.ts';
 import { WORKSPACE_KIND, WORKSPACE_KIND_LABEL } from '../../ports/workspaces.ts';
+import { quotaBusy, quotaExceeded } from './kube-quota.ts';
 
 export interface KubeSandboxOptions {
   readonly http: KubeHttp;
@@ -204,6 +205,8 @@ export function kubernetesSandboxes(o: KubeSandboxOptions): Sandboxes {
         // not JSON: the API's text is kept as it came
         message = message.trim();
       }
+      // the namespace's ResourceQuota is used up: busy, not broken (review R13)
+      if (quotaExceeded(ans.status, message)) return quotaBusy(what);
       return new NoemaError('sandbox.failed', `kubernetes ${what}: ${message}`, {
         params: { step: what, status: ans.status },
         retryable: ans.status >= 500 || ans.status === 429,

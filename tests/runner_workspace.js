@@ -7,7 +7,8 @@
      the WebSocket the test types the Git task of tools/activities_examples/git-first-commit as a learner would, then checks
      it with terminal@1 (the runner's probe, the shared assertion engine): every check passes; a reconnect gets the same
      shell and its scrollback; the box has no network and no curl; Restart (close, open) starts again from the task's files;
-     every container is removed at the end.
+     `yes` with a browser that stops reading keeps the runner's memory bounded (flow control, review R1) and Ctrl-C still
+     works; every container is removed at the end.
    Skipped, with a message, when no Docker daemon answers. Run: node tests/runner_workspace.js */
 const cp = require('child_process'), fs = require('fs'), path = require('path'), http = require('http');
 const ROOT = path.resolve(__dirname, '..');
@@ -71,11 +72,29 @@ const until = async (f, ms = 15_000) => { const end = Date.now() + ms; while (Da
   const { WsConn, clientHandshake, upgradeVia } = await imp('src/adapters/websocket/websocket.ts');
 
   const SECRET = 'runner-workspace-test-only-'.padEnd(48, 'q');
+  // review R2: a workspace a runner of this instance left (it stopped) goes at start, long before its deadline; one of
+  // another instance on the same daemon is not this runner's to remove
+  const { dockerWorkspaces } = await imp('src/adapters/sandboxes/docker-workspaces.ts');
+  const { WORKSPACE_BASHRC } = await imp('src/contracts/workspaces.ts');
+  const leftBy = inst => dockerWorkspaces({ runtime, now: Date.now, instance: inst });
+  const spec = id => ({ id, image: IMAGE, files: { '.noema/bashrc': WORKSPACE_BASHRC }, env: { NOEMA_CWD: '' },
+    limits: { cpus: 1, memoryMb: 256, pids: 64, homeMb: 32 }, deadlineAt: Date.now() + 2 * 3600_000 });
+  const pidId = String(process.pid).padStart(8, '0').slice(-8);
+  const orphanId = `orphan${pidId}000000`, otherId = `others${pidId}000000`;
+  const other = leftBy(`other-${process.pid}`);
+  const madeOrphan = await leftBy(`test-${process.pid}`).create(spec(orphanId));
+  const madeOther = await other.create(spec(otherId));
+  ok(madeOrphan.ok && madeOther.ok, 'two workspaces left before the runner starts: one of its instance, one of another');
   const running = startRunner(
-    { PORT: '0', NOEMA_RUNNER_SECRET: SECRET, NOEMA_RUNNER_BACKEND: 'docker', NOEMA_RUNNER_DOCKER_RUNTIME: runtime, NOEMA_RUNNER_IMAGES: `ws-workspace=${IMAGE}` },
+    { PORT: '0', NOEMA_RUNNER_SECRET: SECRET, NOEMA_RUNNER_INSTANCE: `test-${process.pid}`, NOEMA_RUNNER_BACKEND: 'docker', NOEMA_RUNNER_DOCKER_RUNTIME: runtime, NOEMA_RUNNER_IMAGES: `ws-workspace=${IMAGE}` },
     { log: () => undefined },
   );
   const url = `http://127.0.0.1:${await running.port}`;
+  const exists = id => sh('docker', ['ps', '-aq', '--filter', `name=noema-ws-${id}`]).stdout.trim() !== '';
+  ok(await until(() => !exists(orphanId), 20_000), 'what this instance left is removed at start (R2)');
+  await sleep(500);
+  ok(exists(otherId), 'another instance’s workspace stays');
+  await other.remove(otherId);
   const runner = workspacesHttp({ url, secret: SECRET, now: Date.now });
   const tickets = createTickets({ secret: SECRET, now: Date.now, nonce: () => Math.random().toString(36).slice(2) });
   let n = 0;
@@ -134,12 +153,34 @@ const until = async (f, ms = 15_000) => { const end = Date.now() + ms; while (Da
     ok(snap2 && snap2.ok && snap2.value.data.git.repos.length === 0 && snap2.value.data.files.some(f => f.path === 'project/README.md'), 'Restart: the task’s files, no repository');
     const theirs = await tool.observe({ environment: 'workspace', scope: fresh.value.data.workspace.id, owner: ownerKey('someone-else') });
     ok(!theirs.ok && theirs.error.code === 'workspace.closed', 'another person’s probe: workspace.closed');
+    // flow control (review R1): `yes` in the terminal and a browser that stops reading: the shell waits, the runner (this
+    // process) does not buffer what it prints; Ctrl-C still reaches the shell, and once the browser reads again it is usable
+    const fr = await bus.call('code.open_workspace', { activityId: 'git-first-commit', workspaceId: fresh.value.data.workspace.id }, me);
+    const t3 = await terminal(fr.value.data.path);
+    ok(await t3.type('echo ready-$((3*3))', /ready-9/), 'a terminal for the flood');
+    let flooded = 0;
+    t3.conn.socket.on('data', b => { flooded += b.length; });
+    t3.conn.sendBinary(Buffer.from('yes "$(printf %4000s | tr " " y)"\r')); // long lines: as fast as the box prints
+    ok(await until(() => flooded > 1 << 20, 10_000), 'yes prints: ' + flooded + ' bytes');
+    t3.conn.socket.pause(); // the browser stops reading
+    await sleep(1000);
+    const rss0 = process.memoryUsage().rss;
+    let rssMax = rss0;
+    for (let i = 0; i < 25; i++) { await sleep(200); rssMax = Math.max(rssMax, process.memoryUsage().rss); }
+    const grew = rssMax - rss0;
+    ok(grew < 16 * 1024 * 1024, `the runner’s memory stays bounded while nobody reads: grew ${(grew / 1048576).toFixed(1)} MB in 5 s`);
+    t3.conn.sendBinary(Buffer.from('\x03'));
+    t3.conn.socket.resume();
+    await sleep(500);
+    t3.seen.text = '';
+    ok(await t3.type('echo after-$((6*7))', /after-42/), 'Ctrl-C reached the shell and the terminal answers again');
+    t3.conn.close(1000, '');
   } finally {
     await running.close();
     api.close();
   }
   await sleep(500);
-  const left = sh('docker', ['ps', '-aq', '--filter', 'label=noema.run/kind=workspace']).stdout.trim();
+  const left = sh('docker', ['ps', '-aq', '--filter', 'label=noema.run/kind=workspace', '--filter', `label=noema.run/runner=test-${process.pid}`]).stdout.trim();
   ok(left === '', 'every workspace container removed' + (left ? ': ' + left : ''));
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

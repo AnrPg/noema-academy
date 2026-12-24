@@ -68,6 +68,8 @@ export interface ToolCheckDeps {
   readonly limiter?: RateLimiter;
   /** how many checks of one person may run at once (default 2) */
   readonly concurrent?: number;
+  /** a person's workspace owner key, the same as code.open_workspace's (api.ts: keyed with NOEMA_RUNNER_SECRET, review R15) */
+  readonly ownerKey?: (personId: string) => string;
 }
 
 interface CheckInput {
@@ -247,7 +249,7 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       ...(input.host ? { host: input.host } : {}),
       ...(input.scope ? { scope: input.scope } : {}),
       // a terminal workspace (terminal@1) must be the asker's own: the runner refuses another's as closed
-      ...(desc.workspace ? { owner: ownerKey(person) } : {}),
+      ...(desc.workspace ? { owner: (d.ownerKey ?? ownerKey)(person) } : {}),
       ...(queries?.length && parts.includes('sql') ? { queries } : {}),
       ...(credential ? { credential } : {}),
       ...(signal ? { signal } : {}),

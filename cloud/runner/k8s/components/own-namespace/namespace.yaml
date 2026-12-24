@@ -1,0 +1,18 @@
+# The runner's own namespace (review R10): the runner's Role (pods, pods/exec, pods/attach) then reaches only the runs,
+# workspaces and desktops it made, never the API's, web's or worker's pods and their environment (the database URL, the
+# runner's and the TURN server's secrets). Pod Security "restricted" is enforced: a pod that asks for privilege, a host
+# path, a host network, root or a capability beyond NET_BIND_SERVICE is refused at admission, whatever the runner sends.
+# The name is the gitops repository's: its kustomization's `namespace:` renames this object too (kustomize does so for a
+# Namespace), e.g. tenant-m4-runs.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: noema-runs
+  labels:
+    app.kubernetes.io/part-of: noema-runner
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: latest

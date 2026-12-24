@@ -88,7 +88,7 @@ export interface RuntimeHost {
   readonly streams?: StreamGateway | null;
   /** a stream's client on the screen (Selkies in build/tools.js; KasmVNC's noVNC in build/vnc.js, loaded the first time) */
   readonly streamClient?: ((kind: StreamKind) => Promise<StreamClient>) | null;
-  /** code.run_server through our API (src/composition/code-server.ts), for code@1's server languages (docs/INTERACTIVE_CODE.md
+  /** code.run_server through our API (src/adapters/device/code-server.ts), for code@1's server languages (docs/INTERACTIVE_CODE.md
       "The server runner: the screens"); missing or null where this app has no API: those languages then say they need a
       connection */
   readonly runServer?: ServerCall | null;

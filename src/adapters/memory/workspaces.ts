@@ -2,7 +2,8 @@
  * Workspaces in memory (docs/adr/072 "Phase 4b"): a fake for unit tests. Nothing runs: a terminal echoes what it gets (a
  * prompt after Enter, `exit` ends it), and `exec` answers what `run(argv, workspace)` says (default: exit 0, nothing
  * printed); a tunnel echoes what it gets, or answers what `tunnel(port, bytes)` says. It keeps the port's rules: create needs a fresh id, attach and exec on a removed workspace answer
- * workspace.closed, remove is idempotent, list shows what is left.
+ * workspace.closed, remove is idempotent, list shows what is left; a paused terminal or tunnel keeps what it would print until
+ * it is resumed (write always takes the bytes: its buffer never fills).
  */
 import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok, OK_VOID } from '../../kernel/result.ts';
@@ -69,8 +70,12 @@ export function memoryWorkspaces(
       const data: ((b: Uint8Array) => void)[] = [];
       const ends: (() => void)[] = [];
       let ended = false;
+      let paused = false;
+      const held: Uint8Array[] = [];
       const emit = (t: string): void => {
-        for (const l of data) l(enc.encode(t));
+        const b = enc.encode(t);
+        if (paused) held.push(b);
+        else for (const l of data) l(b);
       };
       const end = (): void => {
         if (ended) return;
@@ -83,14 +88,25 @@ export function memoryWorkspaces(
       });
       const s: TerminalStream = {
         write(b) {
-          if (ended || !all.has(id)) return;
+          if (ended || !all.has(id)) return true;
           const t = dec.decode(b);
           ws.typed += t;
           if (t === 'exit\r') {
             end();
-            return;
+            return true;
           }
           emit(t.replace(/\r/g, '\r\n$ '));
+          return true;
+        },
+        onDrain() {
+          // never full
+        },
+        pause() {
+          paused = true;
+        },
+        resume() {
+          paused = false;
+          for (const b of held.splice(0)) for (const l of data) l(b);
         },
         resize(cols, rows) {
           ws.sizes.push({ cols, rows });
@@ -134,14 +150,28 @@ export function memoryWorkspaces(
         for (const l of ends) l();
       };
       const server = o.tunnel?.(port, ws) ?? ((b: Uint8Array): Uint8Array => b);
+      let paused = false;
+      const held: Uint8Array[] = [];
       const t: ByteStream = {
         write(b) {
-          if (ended || !all.has(id)) return;
+          if (ended || !all.has(id)) return true;
           const back = server(b);
           if (back)
             queueMicrotask(() => {
-              for (const l of data) l(back);
+              if (paused) held.push(back);
+              else for (const l of data) l(back);
             });
+          return true;
+        },
+        onDrain() {
+          // never full
+        },
+        pause() {
+          paused = true;
+        },
+        resume() {
+          paused = false;
+          for (const b of held.splice(0)) for (const l of data) l(b);
         },
         onData(l) {
           data.push(l);

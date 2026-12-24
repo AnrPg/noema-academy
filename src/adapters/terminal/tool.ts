@@ -42,7 +42,7 @@ export function terminalTool(
             'runner.unavailable',
             'Workspaces run on our code server, which cannot be reached right now. Try again in a moment.',
             {
-              params: { language: 'bash' },
+              params: { language: 'workspace' },
             },
           ),
         );

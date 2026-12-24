@@ -1475,6 +1475,11 @@ html.tt-open {
   min-width: 0;
   min-height: 0;
 }
+/* a renewal's fresh stream (review R4): drawn over the picture, out of sight, until its first frame */
+.tt-streambox.tt-renew {
+  opacity: 0;
+  pointer-events: none;
+}
 .tt-streambox video {
   object-fit: contain;
   background: #1f2126;

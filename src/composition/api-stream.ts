@@ -4,8 +4,9 @@
  * (30 s, bound to the person, the workspace and the stream's kind) is in the address, as the terminal's is. Then:
  *
  *   1. the Origin must be one of NOEMA_API_ORIGINS when that is set;
- *   2. the ticket is taken for this kind (workspace.ticket 401 otherwise: a terminal's ticket or another kind's opens
- *      nothing here) and the person may hold DESKTOP_LIM.streamsPerPerson streams at once (429);
+ *   2. the ticket is checked for this kind (workspace.ticket 401 otherwise: a terminal's ticket or another kind's opens
+ *      nothing here), the person may hold DESKTOP_LIM.streamsPerPerson streams at once (429, the ticket stays good), then
+ *      the ticket is taken; a browser that goes while the runner is asked frees its place at once;
  *   3. the runner's stream is opened first, signed, with the sub-protocols the browser offered (KasmVNC's client offers
  *      "binary"): a closed workspace is 410 workspace.closed before any 101;
  *   4. the browser gets its 101 with the sub-protocol the desktop's streamer chose, and the two sockets are joined byte for
@@ -59,17 +60,26 @@ export function streamProxy(d: StreamProxyDeps): (req: IncomingMessage, socket: 
         refuseUpgrade(socket, 503, 'Programs run on our code server, which cannot be reached right now.', 'runner.unavailable');
         return;
       }
-      const taken = d.tickets.take(url.searchParams.get('ticket') ?? '', kind);
-      if (!taken.ok) {
-        log('noema.api.stream_refused', { why: String(taken.error.params['why'] ?? '') });
-        refuseUpgrade(socket, 401, taken.error.message, 'workspace.ticket');
+      // the ticket is checked, the person's count, and only then the ticket is taken: a 429 leaves it good (review R18)
+      const ticket = url.searchParams.get('ticket') ?? '';
+      const checked = d.tickets.check(ticket, kind);
+      if (!checked.ok) {
+        log('noema.api.stream_refused', { why: String(checked.error.params['why'] ?? '') });
+        refuseUpgrade(socket, 401, checked.error.message, 'workspace.ticket');
         return;
       }
-      const { owner, workspace } = taken.value;
-      if ((open.get(owner) ?? 0) >= most) {
+      if ((open.get(checked.value.owner) ?? 0) >= most) {
         refuseUpgrade(socket, 429, 'two streams are open already', 'rate.limited');
         return;
       }
+      const taken = d.tickets.take(ticket, kind);
+      if (!taken.ok) {
+        log('noema.api.stream_refused', { why: String(taken.error.params['why'] ?? '') });
+        if (taken.error.code === 'rate.limited') refuseUpgrade(socket, 429, taken.error.message, 'rate.limited');
+        else refuseUpgrade(socket, 401, taken.error.message, 'workspace.ticket');
+        return;
+      }
+      const { owner, workspace } = taken.value;
       open.set(owner, (open.get(owner) ?? 0) + 1);
       let counted = true;
       const release = (): void => {
@@ -79,6 +89,19 @@ export function streamProxy(d: StreamProxyDeps): (req: IncomingMessage, socket: 
         if (n > 0) open.set(owner, n);
         else open.delete(owner);
       };
+      // a browser that goes while the runner is asked frees its place at once (review R5). The socket of an upgrade is
+      // half-open and not read: it is read now (a browser sends nothing before its 101; what comes is kept for the runner)
+      const early: Buffer[] = [];
+      const keep = (c: Buffer): void => {
+        early.push(c);
+      };
+      const gone = (): void => {
+        release();
+        socket.destroy();
+      };
+      socket.on('data', keep);
+      socket.once('end', gone);
+      socket.once('close', release);
       const r = await d.connect(workspace, owner, kind, offeredProtocols(req)).catch((e: unknown) => ({
         ok: false as const,
         status: 0,
@@ -98,7 +121,10 @@ export function streamProxy(d: StreamProxyDeps): (req: IncomingMessage, socket: 
         runner.destroy();
         return;
       }
+      socket.off('data', keep);
+      socket.off('end', gone);
       if (head.length) runner.write(head);
+      for (const c of early) runner.write(c);
       if (r.head.length) socket.write(r.head);
       socket.pipe(runner);
       runner.pipe(socket);

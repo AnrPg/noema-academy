@@ -81,6 +81,35 @@ export function workspacesContract(name: string, make: () => WorkspaceHarness, o
       assert.ok(!late.ok && late.error.code === 'workspace.closed', 'a removed workspace answers workspace.closed');
     });
 
+    test('flow control: a paused terminal gives nothing until it is resumed, then what it held (review R1)', { timeout }, async () => {
+      const h = make();
+      const s = spec(h);
+      assert.ok((await h.workspaces.create(s)).ok);
+      try {
+        const a = await h.workspaces.attach(s.id, { cols: 80, rows: 24 });
+        assert.ok(a.ok, a.ok ? '' : a.error.message);
+        const got = { text: '' };
+        a.value.onData(b => {
+          got.text += Buffer.from(b).toString('utf8');
+        });
+        a.value.onDrain(() => undefined);
+        // a first command answered, so the shell is there
+        a.value.write(Buffer.from(h.real ? 'echo "r$((1+1))s"\r' : 'echo ready\r'));
+        assert.ok(await until(got, h.real ? 'r2s' : 'echo ready', 8000), `ready: ${JSON.stringify(got.text.slice(-200))}`);
+        a.value.pause();
+        await new Promise(r => setTimeout(r, 200));
+        const before = got.text.length;
+        assert.equal(typeof a.value.write(Buffer.from(h.real ? 'echo "p$((40+3))q"\r' : 'echo paused\r')), 'boolean');
+        await new Promise(r => setTimeout(r, 700));
+        assert.equal(got.text.length, before, `nothing while paused: ${JSON.stringify(got.text.slice(before, before + 200))}`);
+        a.value.resume();
+        assert.ok(await until(got, h.real ? 'p43q' : 'echo paused', 8000), `after resume: ${JSON.stringify(got.text.slice(-300))}`);
+        a.value.close();
+      } finally {
+        await h.workspaces.remove(s.id);
+      }
+    });
+
     test(
       'tunnel: bytes to a port of the sandbox’s loopback and back; a removed workspace answers workspace.closed',
       { timeout },

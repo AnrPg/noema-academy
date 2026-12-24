@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
 # The runner's Kubernetes side on a throw-away k3d cluster (cloud/runner/README.md "Tests"):
 #   1. a k3d cluster (k3s in Docker; k3d from PATH, /tmp/k3d, or downloaded: v5.8.3)
-#   2. the images imported into it: noema-run-go, noema-run-c-cpp and noema-run-workspace (built and tested by
-#      tools/runner_images_test.sh when missing) as ghcr.io/anrpg/noema-run-<x>:<VERSION>, and the noema-api image built
-#      from this tree as ghcr.io/anrpg/noema-api:k3d (NOEMA_K3D_API_IMAGE names a local image to use instead)
-#   3. kubectl apply -k cloud/runner/k8s/overlays/k3d in namespace noema-runner-test (+ the Secret noema-runner), the
-#      runner's RBAC checked
+#   2. the images imported into it: noema-run-go, noema-run-c-cpp, noema-run-workspace and noema-run-desktop (built and
+#      tested by tools/runner_images_test.sh when missing) as ghcr.io/anrpg/noema-run-<x>:<VERSION>, coturn, and the
+#      noema-api image built from this tree as ghcr.io/anrpg/noema-api:k3d (NOEMA_K3D_API_IMAGE names a local image)
+#   3. kubectl apply -k cloud/runner/k8s/overlays/k3d (with the TURN component) in namespace noema-runner-test, labelled
+#      with Pod Security "restricted" as components/own-namespace labels the runner's own namespace (every pod below must
+#      pass it; review R10), with the Secrets noema-runner and noema-turn; the runner's RBAC checked; the TURN server ready
+#      after its init container wrote its configuration, its secret on no command line (review R17)
 #   4. a run pod made by hand the way the runner makes one (ConfigMap at /in, the same pod spec), its log, the
 #      NOEMA-RESULT line; a second run pod that tries the network and must find it closed (NetworkPolicy "runs")
 #   5. the runner Deployment (NOEMA_RUNNER_BACKEND=kubernetes) ready, then tests/runner_k3d.js through a port-forward:
 #      POST /v1/run signed (go and c: output, stdin, args, compile error, exit code, timeout, oom, the network closed), a
 #      terminal workspace (POST /v1/workspaces, its terminal over pods/exec v5.channel.k8s.io, `echo hi`, the probe,
-#      DELETE), nothing of the runner's label left afterwards
+#      DELETE), a desktop (labelled for the stream network, KasmVNC's RFB greeting through the runner's stream route;
+#      review R3), nothing of the runner's label left afterwards
 #   6. NOEMA_K3D_GVISOR=1: gVisor in the node's containerd (runsc and containerd-shim-runsc-v1 of the dated release
 #      GVISOR_RELEASE, sha512-checked; a runtime "runsc" in config.toml.tmpl; RuntimeClass gvisor), then step 5 again
 #      with NOEMA_RUNNER_RUNTIME_CLASS=gvisor
@@ -25,12 +28,18 @@ NS=noema-runner-test
 VERSION=$(tr -d ' \n' <"$ROOT/cloud/runner/images/VERSION")
 RUN_IMAGE=ghcr.io/anrpg/noema-run-go:$VERSION
 # the images the end-to-end test runs: go, c (c-cpp) and the terminal workspace
-RUN_IMAGES="go c-cpp workspace"
+RUN_IMAGES="go c-cpp workspace desktop"
+# the TURN component's coturn (imported by its tag; the component pins it by digest, the k3d overlay by tag)
+COTURN=coturn/coturn:4.19.2@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f
 API_IMAGE=${NOEMA_K3D_API_IMAGE:-ghcr.io/anrpg/noema-api:k3d}
 # gVisor for NOEMA_K3D_GVISOR=1: a dated release (the same as .github/workflows/image.yml). Its containerd shim speaks
 # the shim protocol 3 of containerd 2, so the cluster is then a k3s with containerd 2 (k3d's default k3s, v1.31, has 1.7)
 # (v1.34: containerd 2, and a kubelet that still starts on a cgroup v1 host, which 1.35's does not by default)
 GVISOR_RELEASE=${GVISOR_RELEASE:-20261223}
+# the archive's sha512 per architecture, pinned here as in .github/workflows/image.yml (review R16: not read from the server
+# the archive comes from); tools/runner_gvisor_pin.sh prints them for another release. Another GVISOR_RELEASE needs both
+GVISOR_SHA512_X86_64=${GVISOR_SHA512_X86_64:-43e83acfca44dbabf59ba62c65aff363e1cea217b224b9a6994d9f608d736ad86f256e3091b2d3ae62ff79771d20793030554587e4295fc53b00429ade794b94}
+GVISOR_SHA512_AARCH64=${GVISOR_SHA512_AARCH64:-61475bae831ca4b7296965fb228d5efad5ac0eca235ba9b9cc43fb127330e4d18731c324f15d400b89c522e7ba1ad929a1199dabc142d98c808e60254a8141b8}
 K3S_IMAGE=${NOEMA_K3D_K3S_IMAGE:-}
 if [ -z "$K3S_IMAGE" ] && [ -n "${NOEMA_K3D_GVISOR:-}" ]; then K3S_IMAGE=rancher/k3s:v1.34.13-k3s1; fi
 K3D_VERSION=v5.8.3
@@ -121,7 +130,8 @@ if [ -n "${NOEMA_K3D_GVISOR:-}" ]; then
   if [ ! -x "$gv/runsc" ] || [ ! -x "$gv/containerd-shim-runsc-v1" ] || [ ! -d "$gv/gvisor-bin" ]; then
     mkdir -p "$gv"
     url="https://storage.googleapis.com/gvisor/releases/release/$GVISOR_RELEASE/$ARCH"
-    (cd "$gv" && curl -fsSLO "$url/gvisor.tar.bz2" -O "$url/gvisor.tar.bz2.sha512" && sha512sum -c gvisor.tar.bz2.sha512 >/dev/null \
+    case "$ARCH" in x86_64) want=$GVISOR_SHA512_X86_64 ;; aarch64) want=$GVISOR_SHA512_AARCH64 ;; *) echo "no pinned gVisor for $ARCH"; exit 1 ;; esac
+    (cd "$gv" && curl -fsSLO "$url/gvisor.tar.bz2" && echo "$want  gvisor.tar.bz2" | sha512sum -c - >/dev/null \
       && tar xjf gvisor.tar.bz2 runsc containerd-shim-runsc-v1 gvisor-bin && rm -f gvisor.tar.bz2) || { echo "gVisor $GVISOR_RELEASE: download or sha512 failed"; exit 1; }
   fi
   echo "gVisor: $("$gv/runsc" --version | head -n 1)"
@@ -202,14 +212,24 @@ for i in $sys_images; do docker image inspect "$i" >/dev/null 2>&1 || docker pul
 # shellcheck disable=SC2086 # a list of image names
 import_images $sys_images
 for img in $RUN_IMAGES; do import_images "ghcr.io/anrpg/noema-run-$img:$VERSION"; done
+docker image inspect "$COTURN" >/dev/null 2>&1 || docker pull -q "$COTURN" >/dev/null
+docker tag "$COTURN" coturn/coturn:4.19.2
+import_images coturn/coturn:4.19.2
 import_images ghcr.io/anrpg/noema-api:k3d
 docker exec "$NODE" crictl images | sed 's/^/  /'
 
 # ---- the runner's objects -------------------------------------------------------------------------------------------
 say "apply overlays/k3d in $NS"
 "$KUBECTL" create namespace "$NS" >/dev/null
+# Pod Security "restricted", the labels of the runner's own namespace (components/own-namespace): every pod of the test
+# (the runner, coturn, the runs, the workspace, the desktop, the hand-made ones) must pass its admission
+mapfile -t pss < <(grep -oE 'pod-security\.kubernetes\.io/[a-z-]+: [a-z0-9.]+' "$ROOT/cloud/runner/k8s/components/own-namespace/namespace.yaml" | sed 's/: /=/')
+[ "${#pss[@]}" -ge 2 ] || fail "no Pod Security labels in components/own-namespace"
+"$KUBECTL" label namespace "$NS" "${pss[@]}" >/dev/null
 SECRET=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
 "$KUBECTL" -n "$NS" create secret generic noema-runner --from-literal=NOEMA_RUNNER_SECRET="$SECRET" >/dev/null
+TURN_SECRET=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
+"$KUBECTL" -n "$NS" create secret generic noema-turn --from-literal=static-auth-secret="$TURN_SECRET" >/dev/null
 "$KUBECTL" -n "$NS" apply -k "$ROOT/cloud/runner/k8s/overlays/k3d"
 # the runner's account may do what the runner needs, and no more
 for check in "create pods" "delete pods" "create configmaps" "patch configmaps" "get pods/log" "create pods/exec" "watch pods" "create pods/attach"; do
@@ -223,6 +243,16 @@ for check in "create secrets" "get secrets" "create deployments" "patch pods" "c
   [ "$r" = no ] || fail "noema-runner may $check"
 done
 echo "RBAC: as designed"
+# the TURN server: its init container renders the configuration with the secret (a file, never an argument)
+if "$KUBECTL" -n "$NS" rollout status deployment/noema-turn --timeout=120s >/dev/null; then
+  cmd=$("$KUBECTL" -n "$NS" exec deployment/noema-turn -c coturn -- sh -c 'tr "\000" " " </proc/1/cmdline; echo; stat -c "%a %U" /run/coturn/turnserver.conf')
+  if grep -q "$TURN_SECRET" <<<"$cmd" || ! grep -q '^600 nobody$' <<<"$cmd"; then fail "coturn's secret or configuration is exposed: $cmd"; fi
+  echo "TURN: ready under Pod Security restricted; command line: $(head -n 1 <<<"$cmd")"
+else
+  "$KUBECTL" -n "$NS" get pods -l app=noema-turn -o wide || true
+  "$KUBECTL" -n "$NS" logs deployment/noema-turn --all-containers --tail=20 2>/dev/null | sed 's/^/  | /' || true
+  fail "noema-turn is not ready"
+fi
 
 # ---- a run made by hand ---------------------------------------------------------------------------------------------
 # run_pod <id> <dir with main.go, .stdin, .args> [run-label]: the ConfigMap and pod the runner's kubernetes adapter makes;

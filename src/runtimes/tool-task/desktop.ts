@@ -9,20 +9,25 @@
      · when Selkies could not connect and KasmVNC took over: the toast "Switched to a compatible stream" (ⓘ says why);
      · the overlays: opening, trying a compatible stream, connection lost (Reconnect now; reconnects by itself after a few
        seconds), no stream got through, the workspace closed;
-     · on a phone (narrower than 700 px) the stream shows at once, view only: no input reaches the program, a banner says so;
-     · Check my work: the runner's read-only probe through our API (learn.check_tool_task, desktop@1, the workspace as scope).
+     · on a phone (a touch screen without hover, narrower than 700 px) the stream shows at once, view only: no input reaches
+       the program, a banner says so; a wider touch screen (a tablet) starts view only too, and ⋮ › Use anyway lets its
+       keyboard and touches through (review R21: a narrow window on a computer is not a phone);
+     · Check my work: the runner's read-only probe through our API (learn.check_tool_task, desktop@1, the workspace as scope);
+     · Selkies' TURN credentials are short-lived (review R4): before they expire the screen asks code.stream_ice again and gives
+       them to the live connection (an ICE restart); when the desktop does not take a restart, a fresh Selkies stream opens out
+       of sight with them and is swapped in at its first picture, so the picture never stops.
    The workspace stays on the server when the screen closes. Every word comes through the host's t() (engine.act.tool.desk.*;
    the session's shared words are terminal@1's engine.act.tool.term.*). */
 import type { NoemaError } from '../../kernel/errors.ts';
 import { STREAM_LIM, signalBars, type StreamKind, type StreamMode } from '../../contracts/streams.ts';
 import type { Assertion } from '../../contracts/tool-task.ts';
-import type { OpenedDesktop, StreamClient, StreamGateway, StreamSession, StreamStats } from '../../ports/stream.ts';
+import type { OpenedDesktop, StreamClient, StreamGateway, StreamIce, StreamSession, StreamStats } from '../../ports/stream.ts';
 import { h } from '../dom.ts';
 import { icon } from './icons.ts';
 import { btn, chip, info, spinner, tile, type T } from './kit.ts';
 import { resultList, scoreWords, verdictWords } from './result.ts';
 import { gradedChecks, type TaskModel, type TaskSession } from './session.ts';
-import { connectStream, type PolicyTimers, type Run, type Outcome } from './stream-policy.ts';
+import { ICE_RENEW_MIN_MS, connectStream, iceRenewInMs, type PolicyTimers, type Run, type Outcome } from './stream-policy.ts';
 
 export interface DesktopTaskDeps {
   readonly t: T;
@@ -51,10 +56,16 @@ export interface DesktopTaskDeps {
 /* i18n-ignore-start */ // the streams' own names
 const KIND_NAME: Readonly<Record<StreamKind, string>> = { selkies: 'Selkies', kasmvnc: 'KasmVNC' };
 /* i18n-ignore-end */
+/** a touch screen (review R21: decided by the pointer, not by the width alone) */
+export const TOUCH_QUERY = '(hover: none) and (pointer: coarse)';
+/** a phone's width (a touch screen narrower than this is a phone) */
+export const NARROW_QUERY = '(max-width: 699px)';
 /** the picture lost: reconnect by itself after this */
 const RECONNECT_MS = 3_000;
 /** the toast goes by itself after this */
 const TOAST_MS = 15_000;
+/** a renewal of the TURN credentials that failed is tried again after this (the old ones still have time: ICE_RENEW_LEAD_MS) */
+const RENEW_RETRY_MS = 20_000;
 
 type Phase =
   | { readonly k: 'starting' }
@@ -104,8 +115,16 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
   let error = '';
   let gone = false;
   const isGone = (): boolean => gone;
-  const phoneQ = win?.matchMedia ? win.matchMedia('(max-width: 699px)') : null;
-  const phone = (): boolean => !!phoneQ?.matches;
+  const query = (q: string): MediaQueryList | null => (win?.matchMedia ? win.matchMedia(q) : null);
+  /** a touch screen: no hover and a coarse pointer (a phone or a tablet; not a computer, however narrow its window) */
+  const touchQ = query(TOUCH_QUERY);
+  const narrowQ = query(NARROW_QUERY);
+  const touch = (): boolean => !!touchQ?.matches;
+  /** a phone: a narrow touch screen, always view only (the owner's pick 4 B) */
+  const phone = (): boolean => touch() && !!narrowQ?.matches;
+  /** a tablet's Use anyway (⋮): its keyboard and touches reach the program */
+  let anyway = false;
+  const viewOnly = (): boolean => phone() || (touch() && !anyway);
 
   /* ---------- the parts drawn once ---------- */
   const closeBtn = btn(t('engine.act.tool.backToLesson'), {
@@ -122,7 +141,8 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
   const stepbar = h('div', { class: 'tt-stepbar' });
   const more = h('div', { class: 'tt-stepmore', id: `tt-sm-${task.id}` });
   const voBanner = h('div', { class: 'tt-idlebar tt-vobar', role: 'note', hidden: true });
-  const box = h('div', { class: 'tt-streambox' });
+  /** the picture's box (a renewal swaps in a new one: see renew) */
+  let box = h('div', { class: 'tt-streambox' });
   const overlay = h('div', { class: 'tt-termover', hidden: true });
   const toastEl = h('div', { class: 'tt-sttoast', role: 'status', hidden: true });
   const pill = h('div', { class: 'tt-pill', role: 'group', tabindex: '0', 'data-k': 'pill', hidden: true });
@@ -239,6 +259,15 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
         },
         !opened,
       ),
+      // a tablet: Use anyway lets its keyboard and touches through, and back (a phone stays view only)
+      touch() && !phone()
+        ? item('mi-input', 'eye', t(anyway ? 'engine.act.tool.desk.backToViewOnly' : 'engine.act.tool.desk.useAnyway'), () => {
+            anyway = !anyway;
+            drawViewOnly();
+            drawPill();
+            stream?.focus();
+          })
+        : '',
       d.settings
         ? item('mi-settings', 'gear', t('engine.act.tool.desk.streamSettings'), () => {
             d.settings?.();
@@ -303,12 +332,16 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
     );
   };
   const drawViewOnly = (): void => {
-    const vo = phone();
+    const vo = viewOnly();
     voBanner.hidden = !vo;
     voChip.hidden = !(vo && phase.k === 'on');
-    if (vo) voBanner.replaceChildren(icon(doc, 'eye'), h('span', { class: 'grow' }, t('engine.act.tool.desk.phoneBanner')));
+    if (vo)
+      voBanner.replaceChildren(
+        icon(doc, 'eye'),
+        h('span', { class: 'grow' }, t(phone() ? 'engine.act.tool.desk.phoneBanner' : 'engine.act.tool.desk.touchBanner')),
+      );
     voChip.replaceChildren(icon(doc, 'eye'), h('span', {}, t('engine.act.tool.desk.viewOnly')));
-    voChip.dataset.tip = t('engine.act.tool.desk.viewOnlyTip');
+    voChip.dataset.tip = t(phone() ? 'engine.act.tool.desk.viewOnlyTip' : 'engine.act.tool.desk.viewOnlyTouchTip');
     voChip.tabIndex = vo ? 0 : -1;
     stream?.setViewOnly(vo);
   };
@@ -376,7 +409,8 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
     else if (p.k === 'failed') d.say(p.words);
     else if (p.k === 'connecting' && p.fallback) d.say(t('engine.act.tool.desk.trying'));
   };
-  phoneQ?.addEventListener('change', drawViewOnly);
+  touchQ?.addEventListener('change', drawViewOnly);
+  narrowQ?.addEventListener('change', drawViewOnly);
 
   /* ---------- the delay and frames a second, while connected ---------- */
   const statsTick = setInterval(() => {
@@ -399,6 +433,7 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
     gen++;
     run?.cancel();
     run = null;
+    stopRenew();
     stream?.close();
     stream = null;
     stats = { delayMs: null, fps: null };
@@ -422,13 +457,15 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
     const mine = gen;
     const set = d.mode();
     const mode: StreamMode = set === 'auto' && sticky ? sticky : set;
+    // the ICE servers come after this (counted from here, a renewal is a little early, never late)
+    const began = d.now();
     const r = connectStream({
       gateway: d.gateway,
       client: d.client,
       timers,
       now: d.now,
       box,
-      viewOnly: phone(),
+      viewOnly: viewOnly(),
       label: t('engine.act.tool.desk.label', { title: d.title }),
       mode,
       workspaceId: opened.workspaceId,
@@ -461,13 +498,8 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
       }, TOAST_MS);
     }
     const s = o.session;
-    s.onEnd(why => {
-      if (s !== stream || gone) return;
-      stream = null;
-      setPhase({ k: 'lost' });
-      // the picture went: try again by itself once, after a moment (the overlay offers Reconnect now meanwhile)
-      if (why !== 'failed') lostTimer = timers.setTimeout(() => void reconnect(), RECONNECT_MS);
-    });
+    watch(s);
+    renewLater(s, o.ice, { got: began });
     setPhase({ k: 'on', kind: o.kind });
     if (o.fellBack) d.say(t('engine.act.tool.desk.switched'));
     void s.stats().then(
@@ -481,6 +513,106 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
     );
     s.focus();
   }
+  /** the stream on the screen: its end shows Connection lost */
+  function watch(s: StreamSession): void {
+    s.onEnd(why => {
+      if (s !== stream || gone) return;
+      stream = null;
+      stopRenew();
+      setPhase({ k: 'lost' });
+      // the picture went: try again by itself once, after a moment (the overlay offers Reconnect now meanwhile)
+      if (why !== 'failed') lostTimer = timers.setTimeout(() => void reconnect(), RECONNECT_MS);
+    });
+  }
+
+  /* ---------- fresh TURN credentials before they expire (review R4) ---------- */
+  let renewTimer: unknown = null;
+  let renewRun: Run<Outcome> | null = null;
+  /** the desktop took an ICE restart in place; once it did not, renewals open a fresh stream */
+  let inPlace = true;
+  function stopRenew(): void {
+    if (renewTimer !== null) timers.clearTimeout(renewTimer);
+    renewTimer = null;
+    renewRun?.cancel();
+    renewRun = null;
+    for (const b of wrap.querySelectorAll('.tt-renew')) b.remove();
+  }
+  /** renews s's credentials before they expire; got: when they came (the time since counts against them) */
+  function renewLater(s: StreamSession, ice: StreamIce | undefined, o: { readonly ms?: number; readonly got?: number } = {}): void {
+    if (renewTimer !== null) timers.clearTimeout(renewTimer);
+    renewTimer = null;
+    if (s.kind !== 'selkies' || !ice || ice.expiresAt === undefined || !ice.iceServers.length) return;
+    const got = o.got ?? d.now();
+    const ms = o.ms ?? Math.max(ICE_RENEW_MIN_MS, iceRenewInMs(ice.expiresAt, got) - (d.now() - got));
+    renewTimer = timers.setTimeout(() => void renew(s, ice), ms);
+  }
+  async function renew(s: StreamSession, was: StreamIce): Promise<void> {
+    renewTimer = null;
+    const g = d.gateway,
+      c = d.client,
+      w = opened;
+    if (s !== stream || gone || !g || !c || !w) return;
+    const mine = gen;
+    const still = (): boolean => mine === gen && s === stream && !gone;
+    const r = await g.ice(w.workspaceId);
+    const got = d.now();
+    if (!still()) return;
+    if (!r.ok) {
+      renewLater(s, was, { ms: RENEW_RETRY_MS });
+      return;
+    }
+    if (inPlace && s.updateIce) {
+      const yes = await s.updateIce(r.value);
+      if (!still()) return;
+      if (yes) {
+        renewLater(s, r.value, { got });
+        return;
+      }
+      inPlace = false;
+    }
+    // a fresh Selkies stream with the fresh credentials, drawn out of sight over the picture; swapped in at its first frame
+    const nb = h('div', { class: 'tt-streambox tt-renew', inert: '' });
+    box.after(nb);
+    const rr = connectStream({
+      gateway: g,
+      client: c,
+      timers,
+      now: d.now,
+      box: nb,
+      viewOnly: viewOnly(),
+      label: t('engine.act.tool.desk.label', { title: d.title }),
+      mode: 'selkies',
+      workspaceId: w.workspaceId,
+      offered: ['selkies'],
+      ice: r.value,
+    });
+    renewRun = rr;
+    const o = await rr.done;
+    if (renewRun === rr) renewRun = null;
+    if (!still()) {
+      if (o.ok) o.session.close();
+      nb.remove();
+      return;
+    }
+    if (!o.ok) {
+      // the picture still runs on the old credentials for a while: try again
+      nb.remove();
+      renewLater(s, was, { ms: RENEW_RETRY_MS });
+      return;
+    }
+    const focused = box.contains(doc.activeElement);
+    stream = o.session;
+    watch(o.session);
+    s.close();
+    box.remove();
+    nb.classList.remove('tt-renew');
+    nb.removeAttribute('inert');
+    box = nb;
+    o.session.setViewOnly(viewOnly());
+    if (focused) o.session.focus();
+    renewLater(o.session, o.ice, { got });
+  }
+
   /** opens (or gets back) the task's workspace; with an id, that one only */
   async function start(workspaceId: string | null): Promise<void> {
     if (gone) return;
@@ -773,7 +905,8 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
       gone = true;
       clearInterval(statsTick);
       if (toastTimer !== null) timers.clearTimeout(toastTimer);
-      phoneQ?.removeEventListener('change', drawViewOnly);
+      touchQ?.removeEventListener('change', drawViewOnly);
+      narrowQ?.removeEventListener('change', drawViewOnly);
       doc.removeEventListener('fullscreenchange', onFsChange);
       if (doc.fullscreenElement) void doc.exitFullscreen().catch(() => undefined);
       dropStream();

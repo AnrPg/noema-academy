@@ -3,6 +3,10 @@
  * signed like /v1/run (signature.ts, over the path with its query). `runnerTerminal` opens the runner's terminal WebSocket
  * for the API's proxy: a signed upgrade request, the socket after the 101.
  * A runner that does not answer is runner.unavailable (retryable); its problem details come back as their NoemaError.
+ * Time limits (reviews R5, R29): opening a workspace waits OPEN_TIMEOUT_MS, longer than the runner's own worst case (a pod
+ * polled 90 s, then its ready check up to 30 s), so the API does not give up on a workspace the runner is still making; the
+ * other calls CALL_TIMEOUT_MS; the WebSockets' upgrade is destroyed when the runner does not answer it in time (upgradeVia).
+ * NOEMA_RUNNER_URL is an origin only (runnerOrigin, review R26).
  */
 import { randomBytes } from 'node:crypto';
 import { request } from 'node:http';
@@ -15,28 +19,39 @@ import type { WorkspaceSnapshot, WorkspaceState } from '../../contracts/workspac
 import type { WorkspaceRunner } from '../../ports/workspaces.ts';
 import { clientHandshake, upgradeVia } from '../websocket/websocket.ts';
 import { SIGNATURE_HEADER, signRequest } from './signature.ts';
+import { runnerOrigin } from './runner-http.ts';
+
+/** the runner's worst case for a new workspace (kubernetes-workspaces: 90 s for the pod, 30 s for its ready check) and a margin */
+export const OPEN_TIMEOUT_MS = 150_000;
+/** state, close, the probe (its exec is bounded by WORKSPACE_LIM.probeMs on the runner) */
+export const CALL_TIMEOUT_MS = 30_000;
+/** the runner's answer to a terminal's upgrade (it answers at once: the shell comes after the 101) */
+export const TERMINAL_UPGRADE_MS = 15_000;
+/** the runner's answer to a stream's upgrade: its tunnel into the sandbox (15 s) and the handshake there (15 s) first */
+export const STREAM_UPGRADE_MS = 45_000;
 
 export interface WorkspacesHttpOptions {
   readonly url: string;
   readonly secret: string;
   readonly now: () => number;
   readonly fetch?: (url: string, init: RequestInit) => Promise<Response>;
-  /** a workspace's start (the image is pulled ahead) and a probe (default 90 s) */
+  /** a workspace's start (default OPEN_TIMEOUT_MS; the other calls: at most CALL_TIMEOUT_MS) */
   readonly timeoutMs?: number;
 }
 
 const unavailable = (why: string, cause?: unknown): NoemaError =>
   new NoemaError('runner.unavailable', 'Workspaces run on our code server, which cannot be reached right now. Try again in a moment.', {
-    params: { language: 'bash', detail: why },
+    params: { language: 'workspace', detail: why },
     retryable: true,
     ...(cause !== undefined ? { cause } : {}),
   });
 
 export function workspacesHttp(o: WorkspacesHttpOptions): WorkspaceRunner {
-  const base = o.url.replace(/\/+$/, '');
+  const base = runnerOrigin(o.url);
   const f = o.fetch ?? ((u: string, init: RequestInit) => fetch(u, init));
-  const timeout = o.timeoutMs ?? 90_000;
-  async function call(method: string, path0: string, body?: unknown): AsyncResult<unknown> {
+  const openTimeout = o.timeoutMs ?? OPEN_TIMEOUT_MS;
+  const callTimeout = Math.min(openTimeout, CALL_TIMEOUT_MS);
+  async function call(method: string, path0: string, body?: unknown, timeout = callTimeout): AsyncResult<unknown> {
     // n: a fresh value in every signed address, so the same call twice in one second is not taken for a replay
     const path = `${path0}${path0.includes('?') ? '&' : '?'}n=${randomBytes(12).toString('hex')}`;
     const text = body === undefined ? '' : JSON.stringify(body);
@@ -70,7 +85,7 @@ export function workspacesHttp(o: WorkspacesHttpOptions): WorkspaceRunner {
   const q = (owner: string): string => `?owner=${encodeURIComponent(owner)}`;
   return {
     async open(input) {
-      const r = await call('POST', '/v1/workspaces', input);
+      const r = await call('POST', '/v1/workspaces', input, openTimeout);
       return r.ok ? ok((r.value as { workspace: WorkspaceState }).workspace) : r;
     },
     async state(id, owner) {
@@ -98,23 +113,30 @@ export type RunnerTerminal = (
   | { readonly ok: false; readonly status: number; readonly body: string }
 >;
 
-export function runnerTerminal(o: { readonly url: string; readonly secret: string; readonly now: () => number }): RunnerTerminal {
-  const base = new URL(o.url);
+export function runnerTerminal(o: {
+  readonly url: string;
+  readonly secret: string;
+  readonly now: () => number;
+  readonly timeoutMs?: number;
+}): RunnerTerminal {
+  const base = new URL(runnerOrigin(o.url));
   const make = base.protocol === 'https:' ? httpsRequest : request;
   return async (id, owner, size) => {
-    const path = `${base.pathname.replace(/\/+$/, '')}/v1/workspaces/${encodeURIComponent(id)}/terminal?owner=${encodeURIComponent(owner)}&cols=${String(size.cols)}&rows=${String(size.rows)}&n=${randomBytes(12).toString('hex')}`; // n: two connects in the same second sign differently (the replay cache)
+    const path = `/v1/workspaces/${encodeURIComponent(id)}/terminal?owner=${encodeURIComponent(owner)}&cols=${String(size.cols)}&rows=${String(size.rows)}&n=${randomBytes(12).toString('hex')}`; // n: two connects in the same second sign differently (the replay cache)
     const r = await clientHandshake(
-      upgradeVia(headers =>
-        make({
-          protocol: base.protocol,
-          hostname: base.hostname.replace(/^\[|\]$/g, ''),
-          port: base.port || (base.protocol === 'https:' ? 443 : 80),
-          method: 'GET',
-          path,
-          headers: { ...headers, [SIGNATURE_HEADER]: signRequest(o.secret, 'GET', path, '', o.now()) },
-          agent: false,
-          timeout: 15_000,
-        }),
+      upgradeVia(
+        headers =>
+          make({
+            protocol: base.protocol,
+            hostname: base.hostname.replace(/^\[|\]$/g, ''),
+            port: base.port || (base.protocol === 'https:' ? 443 : 80),
+            method: 'GET',
+            path,
+            headers: { ...headers, [SIGNATURE_HEADER]: signRequest(o.secret, 'GET', path, '', o.now()) },
+            agent: false,
+            timeout: o.timeoutMs ?? TERMINAL_UPGRADE_MS,
+          }),
+        { timeoutMs: o.timeoutMs ?? TERMINAL_UPGRADE_MS },
       ),
     );
     return 'socket' in r ? { ok: true, socket: r.socket, head: r.head } : { ok: false, status: r.status, body: r.body };
@@ -133,24 +155,31 @@ export type RunnerStream = (
   | { readonly ok: false; readonly status: number; readonly body: string }
 >;
 
-export function runnerStream(o: { readonly url: string; readonly secret: string; readonly now: () => number }): RunnerStream {
-  const base = new URL(o.url);
+export function runnerStream(o: {
+  readonly url: string;
+  readonly secret: string;
+  readonly now: () => number;
+  readonly timeoutMs?: number;
+}): RunnerStream {
+  const base = new URL(runnerOrigin(o.url));
   const make = base.protocol === 'https:' ? httpsRequest : request;
   return async (id, owner, kind, protocols) => {
     // n: two connects in the same second sign differently (the replay cache)
-    const path = `${base.pathname.replace(/\/+$/, '')}/v1/workspaces/${encodeURIComponent(id)}/stream/${kind}?owner=${encodeURIComponent(owner)}&n=${randomBytes(12).toString('hex')}`;
+    const path = `/v1/workspaces/${encodeURIComponent(id)}/stream/${kind}?owner=${encodeURIComponent(owner)}&n=${randomBytes(12).toString('hex')}`;
     const r = await clientHandshake(
-      upgradeVia(headers =>
-        make({
-          protocol: base.protocol,
-          hostname: base.hostname.replace(/^\[|\]$/g, ''),
-          port: base.port || (base.protocol === 'https:' ? 443 : 80),
-          method: 'GET',
-          path,
-          headers: { ...headers, [SIGNATURE_HEADER]: signRequest(o.secret, 'GET', path, '', o.now()) },
-          agent: false,
-          timeout: 30_000,
-        }),
+      upgradeVia(
+        headers =>
+          make({
+            protocol: base.protocol,
+            hostname: base.hostname.replace(/^\[|\]$/g, ''),
+            port: base.port || (base.protocol === 'https:' ? 443 : 80),
+            method: 'GET',
+            path,
+            headers: { ...headers, [SIGNATURE_HEADER]: signRequest(o.secret, 'GET', path, '', o.now()) },
+            agent: false,
+            timeout: o.timeoutMs ?? STREAM_UPGRADE_MS,
+          }),
+        { timeoutMs: o.timeoutMs ?? STREAM_UPGRADE_MS },
       ),
       protocols.length ? { protocols } : {},
     );

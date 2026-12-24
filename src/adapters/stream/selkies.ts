@@ -1,6 +1,6 @@
 /**
- * Selkies (selkies-gstreamer's web client protocol, the minimum; docs/TOOL_TASKS.md §20): the fast stream of a desktop
- * workspace, WebRTC.
+ * Selkies (Selkies 2.x's web client protocol, the minimum: Selkies 2 is no longer selkies-gstreamer, docs/adr/072 "Phase 4c";
+ * docs/TOOL_TASKS.md §20): the fast stream of a desktop workspace, WebRTC.
  *   · signalling (Selkies 2.3.1, read from its own web client and checked against the desktop image, tests/runner_desktop.js):
  *     a WebSocket at the ticket's address. On open the client says `HELLO client <json>` with
  *     {client_type:"controller", display_id:"primary", display_position:"right", client_tab_id, resume_key}; the server
@@ -13,15 +13,31 @@
  *     (src/adapters/stream/keysyms.ts), `kr` (all keys up, when the picture loses focus) and `r,<W>x<H>` (the size to fit).
  *     View only sends nothing.
  *   · stats: RTCPeerConnection.getStats() — the selected candidate pair's round trip and the video's frames a second.
+ *   · fresh TURN credentials (review R4: coturn checks the credentials' time on every Refresh and CreatePermission, so a
+ *     relay dies once they expire): updateIce() gives them to the peer connection (setConfiguration) and restarts ICE — a
+ *     new offer from the browser `<peer> {"sdp": offer}`, answered `<peer> {"sdp": answer}` within RESTART_MS. A desktop
+ *     that does not answer (or says ERROR meanwhile) leaves the connection as it was (rolled back) and updateIce says
+ *     false; the screen then opens a fresh stream with the new credentials (src/runtimes/tool-task/desktop.ts).
  * The WebSocket and RTCPeerConnection come from the page unless the caller gives its own (tests).
  */
-import type { StreamClient, StreamEnd, StreamSession, StreamStats } from '../../ports/stream.ts';
+import type { StreamClient, StreamEnd, StreamIce, StreamSession, StreamStats } from '../../ports/stream.ts';
 import { keysym } from './keysyms.ts';
 
 export interface SelkiesDeps {
   readonly socket?: (url: string) => WebSocket;
   readonly peer?: (config: RTCConfiguration) => RTCPeerConnection;
+  /** how long an ICE restart waits for the desktop's answer (default RESTART_MS) */
+  readonly restartMs?: number;
 }
+
+/** an ICE restart's answer comes within this, or the restart is given up (the connection stays as it was) */
+export const RESTART_MS = 5_000;
+
+/** the peer connection's configuration for the ICE servers */
+const rtcConfig = (iceServers: readonly RTCIceServer[] | undefined, policy: RTCIceTransportPolicy | undefined): RTCConfiguration => ({
+  iceServers: [...(iceServers ?? [])],
+  ...(policy ? { iceTransportPolicy: policy } : {}),
+});
 
 interface Rect {
   readonly x: number;
@@ -83,10 +99,9 @@ export function selkiesClient(d: SelkiesDeps = {}): StreamClient {
         framed = true;
         for (const l of frames) l();
       };
-      const pc = makePeer({
-        iceServers: [...(o.iceServers ?? [])],
-        ...(o.iceTransportPolicy ? { iceTransportPolicy: o.iceTransportPolicy } : {}),
-      });
+      const pc = makePeer(rtcConfig(o.iceServers, o.iceTransportPolicy));
+      /** an ICE restart waiting for the desktop's answer */
+      let restart: ((answered: boolean) => void) | null = null;
       let ws: WebSocket | null = null;
       try {
         ws = makeSocket(o.url);
@@ -122,7 +137,9 @@ export function selkiesClient(d: SelkiesDeps = {}): StreamClient {
           return;
         }
         if (text.startsWith('ERROR')) {
-          end('failed');
+          // a refused restart: the connection itself goes on
+          if (restart) restart(false);
+          else end('failed');
           return;
         }
         // `<peer> {json}`: what the desktop sends
@@ -135,15 +152,32 @@ export function selkiesClient(d: SelkiesDeps = {}): StreamClient {
         } catch {
           return;
         }
-        if (m?.sdp) {
+        if (m?.sdp?.type === 'answer') {
+          // the answer to our ICE restart's offer
           const sdp = m.sdp;
+          const done = restart;
+          if (!done || pc.signalingState !== 'have-local-offer') return;
+          pc.setRemoteDescription(sdp).then(
+            () => {
+              done(true);
+            },
+            () => {
+              done(false);
+            },
+          );
+        } else if (m?.sdp) {
+          const sdp = m.sdp;
+          const done = restart;
           void (async () => {
+            // an offer while our restart waits: the desktop restarts itself (the browser rolls its own offer back)
             await pc.setRemoteDescription(sdp);
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
             send({ sdp: pc.localDescription?.toJSON() ?? answer });
+            done?.(true);
           })().catch(() => {
-            end('failed');
+            if (done) done(false);
+            else end('failed');
           });
         } else if (m?.ice) {
           pc.addIceCandidate(m.ice).catch(() => {
@@ -282,6 +316,43 @@ export function selkiesClient(d: SelkiesDeps = {}): StreamClient {
           );
           return { delayMs, fps };
         },
+        async updateIce(ice: StreamIce): Promise<boolean> {
+          if (closed || ended) return false;
+          try {
+            // new allocations (any later gathering) use the fresh credentials
+            pc.setConfiguration(rtcConfig(ice.iceServers, ice.iceTransportPolicy ?? o.iceTransportPolicy));
+          } catch {
+            return false;
+          }
+          // the live allocations keep the old ones until ICE restarts: offer a restart to the desktop
+          if (!ws || ws.readyState !== 1 || !peerId || restart || pc.signalingState !== 'stable') return false;
+          let give: (yes: boolean) => void = () => undefined;
+          const answered = new Promise<boolean>(resolve => {
+            const finish = (yes: boolean): void => {
+              if (restart !== finish) return;
+              restart = null;
+              clearTimeout(timer);
+              resolve(yes);
+            };
+            const timer = setTimeout(() => {
+              finish(false);
+            }, d.restartMs ?? RESTART_MS);
+            restart = finish;
+            give = finish;
+          });
+          try {
+            const offer = await pc.createOffer({ iceRestart: true });
+            await pc.setLocalDescription(offer);
+            send({ sdp: pc.localDescription?.toJSON() ?? offer });
+          } catch {
+            give(false);
+          }
+          const yes = await answered;
+          // the state changed meanwhile (read again: the check above narrowed it)
+          const state = pc.signalingState as RTCSignalingState;
+          if (!yes && state === 'have-local-offer') await pc.setLocalDescription({ type: 'rollback' }).catch(() => undefined);
+          return yes && !closed;
+        },
         setViewOnly: on => {
           viewOnly = on;
           video.tabIndex = on ? -1 : 0;
@@ -292,6 +363,7 @@ export function selkiesClient(d: SelkiesDeps = {}): StreamClient {
         close: () => {
           if (closed) return;
           closed = true;
+          restart?.(false);
           ro?.disconnect();
           if (sizeTimer) clearTimeout(sizeTimer);
           ws?.close(1000);

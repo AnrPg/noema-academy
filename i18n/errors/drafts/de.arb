@@ -1,5 +1,7 @@
 {
   "@@locale": "de",
   "err.packgen.no_file_read": "Keine Datei dieser Etappe ließ sich auf diesem Gerät lesen.",
-  "err.packgen.invalid": "Das erzeugte Paket ist nicht gültig: {list}"
+  "err.packgen.invalid": "Das erzeugte Paket ist nicht gültig: {list}",
+  "err.runner.unavailable": "{language, select, workspace {Arbeitsbereiche laufen auf unserem Code-Server, der gerade nicht erreichbar ist. Versuchen Sie es gleich noch einmal.} other {Programme in {language} laufen auf unserem Code-Server, der gerade nicht erreichbar ist. Versuchen Sie es gleich noch einmal.}}",
+  "err.workspace.closed": "Dieser Arbeitsbereich wurde geschlossen, und seine Dateien sind gelöscht. Starten Sie einen neuen."
 }

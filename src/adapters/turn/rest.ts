@@ -17,8 +17,8 @@ export function turnRest(o: { readonly secret: string; readonly urls: readonly s
   const turn = o.urls.filter(u => /^turns?:/.test(u));
   const stun = o.urls.filter(u => u.startsWith('stun:'));
   return {
-    mint(user, now, ttlMs) {
-      const expires = Math.floor((now + ttlMs) / 1000);
+    mint(user, until) {
+      const expires = Math.floor(until / 1000);
       const username = `${String(expires)}:${user.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'noema'}`;
       return {
         iceServers: [

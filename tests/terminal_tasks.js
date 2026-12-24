@@ -7,7 +7,8 @@
      A build/terminal.js (xterm.js) is loaded only when a terminal task opens; Start task → "Starting workspace…" → "Connected";
        the slim rail of numbers with Check last; the step folded into one line (Step 1/3 · …) with Show/Hide; Show → the hints
        and the command with Paste (put at the prompt, not run); what is typed reaches the shell and its output is drawn;
-     B the idle warning ("Closes in 2 min" and the banner) and Stay; the connection lost → "Disconnected" with Reconnect, which
+     B the idle warning ("Closes in 2 min" and the banner) and Stay; the runner's clock 30 min ahead of the browser's: the
+       state's relative idleInMs decides, not its idleAt (review R25); the connection lost → "Disconnected" with Reconnect, which
        reconnects to the same workspace (workspaceId); the workspace closed → "Closed" and "Start a new workspace";
        ⋮ › Restart workspace… asks first (Cancel keeps it; Restart closes it and opens a new one);
      C Check my work → the check through the API with environment workspace and the workspace as scope; the result list;
@@ -201,6 +202,12 @@ async function desktop(browser, base) {
   ok(lastSocket().last === '{"t":"stay"}', 'Stay sends {"t":"stay"}');
   lastSocket().ws.send(JSON.stringify({ t: 'state', status: 'on', idleAt: Date.now() + 900000, closesAt: Date.now() + 7000000 }));
   ok(await waitState(p, /Connected/), 'on again: Connected');
+  // the runner's clock 30 minutes ahead of the browser's (review R25): idleAt says 32 min, idleInMs says 3 min
+  lastSocket().ws.send(JSON.stringify({ t: 'state', status: 'idle', idleAt: Date.now() + 32 * 60000, closesAt: Date.now() + 9000000, idleInMs: 3 * 60000 - 500, closesInMs: 7200000 }));
+  ok(await waitState(p, /Closes in 3 min/), 'a runner whose clock is not the browser’s: “Closes in 3 min” from idleInMs');
+  ok(/No typing for 12 min: this workspace closes in 3 min/.test(await text(p, '.tt-idlebar')), 'the banner counts from the 15 minutes of WORKSPACE_LIM.idleMs: ' + (await text(p, '.tt-idlebar')));
+  lastSocket().ws.send(JSON.stringify({ t: 'state', status: 'on', idleAt: Date.now() + 900000, closesAt: Date.now() + 7000000 }));
+  ok(await waitState(p, /Connected/), 'on again');
   const firstWs = API.ws;
   await lastSocket().ws.close({ code: 1011 });
   ok(await waitState(p, /Disconnected/), 'the connection lost: Disconnected');

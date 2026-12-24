@@ -13,6 +13,8 @@
  *           exit code from GET /exec/{id}/json; past timeoutMs the stream is dropped and the answer is timedOut
  *   tunnel  an exec without a TTY of `socat STDIO TCP:127.0.0.1:<port>` (phase 4c, a desktop's streamers): what is written
  *           goes to the exec's stdin as it is, its stdout comes back demultiplexed
+ * Flow control (attach, tunnel): write answers the socket's own write, pause and resume pause its reading, so a reader that
+ * falls behind makes the Engine's copy, then the TTY or the streamer, wait
  *   remove  DELETE …?force=1&v=1; list: the runner's label and the workspace kind
  * A desktop (spec.network "stream") joins NOEMA_RUNNER_DOCKER_DESKTOP_NETWORK, an internal network of the TURN server
  * (docker network create --internal); without that setting it has no network either.
@@ -26,6 +28,8 @@ import {
   WORKSPACE_KIND,
   WORKSPACE_KIND_LABEL,
   WORKSPACE_NET_LABEL,
+  WORKSPACE_RUNNER_LABEL,
+  RUNNER_INSTANCE,
   type ByteStream,
   type ExecResult,
   type TerminalStream,
@@ -46,6 +50,8 @@ export interface DockerWorkspaceOptions {
   readonly readyMs?: number;
   /** the network a desktop with network "stream" joins (an internal network with the TURN server); empty: none */
   readonly desktopNetwork?: string;
+  /** the runner's instance (WORKSPACE_RUNNER_LABEL; default RUNNER_INSTANCE): list() gives only its own and unlabelled ones */
+  readonly instance?: string;
 }
 
 interface Answer {
@@ -53,10 +59,13 @@ interface Answer {
   readonly body: Buffer;
 }
 export const WS_NAME = (id: string): string => `noema-ws-${id}`;
+/** create's wait for the workspace to be ready (default readyMs) */
+export const DOCKER_READY_MS = 30_000;
 const USER = '65532:65532';
 
 export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
   const socketPath = o.socketPath ?? '/var/run/docker.sock';
+  const instance = o.instance ?? RUNNER_INSTANCE;
 
   function call(method: string, path: string, body?: unknown, contentType = 'application/json'): Promise<Answer> {
     return new Promise((resolve, reject) => {
@@ -268,6 +277,7 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
           [SANDBOX_LABEL.deadline]: String(spec.deadlineAt),
           [WORKSPACE_KIND_LABEL]: WORKSPACE_KIND,
           [WORKSPACE_NET_LABEL]: net ? 'stream' : 'none',
+          [WORKSPACE_RUNNER_LABEL]: instance,
         },
         // NetworkDisabled takes the loopback too (gVisor then has no 127.0.0.1): an image's own main process (a desktop's
         // streamers) listens there for the runner's tunnel, so it keeps NetworkMode none with its loopback
@@ -310,7 +320,7 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
       const startedAt = o.now();
       // ready when the keep-alive has copied the files (it makes ~/.noema/history last), or the image's own ready file
       const ready = await exec(spec.id, readyCommand(spec.readyPath ?? `${WORKSPACE_HOME}/.noema/history`), {
-        timeoutMs: o.readyMs ?? 30_000,
+        timeoutMs: o.readyMs ?? DOCKER_READY_MS,
         maxBytes: 4096,
       });
       if (!ready.ok || ready.value.exitCode !== 0)
@@ -346,8 +356,15 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
       socket.on('close', end);
       socket.on('error', end);
       const stream: TerminalStream = {
-        write: b => {
-          if (!ended) socket.write(b);
+        write: b => (ended ? true : socket.write(b)),
+        onDrain: l => {
+          socket.on('drain', l);
+        },
+        pause: () => {
+          socket.pause();
+        },
+        resume: () => {
+          socket.resume();
         },
         resize: (cols, rows) => {
           void call('POST', `/exec/${execId}/resize?h=${String(rows)}&w=${String(cols)}`).catch(() => undefined);
@@ -400,8 +417,15 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
       socket.on('close', end);
       socket.on('error', end);
       const t: ByteStream = {
-        write: b => {
-          if (!ended) socket.write(b);
+        write: b => (ended ? true : socket.write(b)),
+        onDrain: l => {
+          socket.on('drain', l);
+        },
+        pause: () => {
+          socket.pause();
+        },
+        resume: () => {
+          socket.resume();
         },
         onData: l => {
           data.push(l);
@@ -429,6 +453,7 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
       const rows = jsonOf<{ Labels?: Record<string, string> }[]>(r.value);
       return ok(
         rows
+          .filter(c => (c.Labels?.[WORKSPACE_RUNNER_LABEL] ?? instance) === instance)
           .map(c => ({ id: c.Labels?.[SANDBOX_LABEL.id] ?? '', deadlineAt: Number(c.Labels?.[SANDBOX_LABEL.deadline] ?? '0') }))
           .filter(s => WORKSPACE_ID_RE.test(s.id))
           .map(s => ({ id: s.id, deadlineAt: Number.isFinite(s.deadlineAt) ? s.deadlineAt : 0 })),

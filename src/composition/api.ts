@@ -50,6 +50,8 @@ import { handleWorkspaceOperations } from '../features/code-runner/application/w
 import { createTickets, type Tickets } from '../features/code-runner/application/ticket.ts';
 import { turnFrom } from '../adapters/turn/rest.ts';
 import type { TurnCredentials } from '../ports/turn.ts';
+import { ownerKey, ownerKeyer } from '../contracts/workspaces.ts';
+import { desktopPolicy } from '../contracts/desktops.ts';
 import { teachingEngines } from '../engines/teaching/index.ts';
 import { createToolRegistry } from './tool-tasks.ts';
 import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
@@ -145,6 +147,25 @@ export interface ApiEnv {
   readonly NOEMA_TURN_SECRET?: string;
   /** the TURN URLs a browser is given, comma-separated (turn:host:3478?transport=udp,turns:host:443?transport=tcp) */
   readonly NOEMA_TURN_URLS?: string;
+  /** which desktops code.open_workspace opens (review R7): published (default: a published pack's task only), all (a local
+      pack's too), off (none, Test my connection included) */
+  readonly NOEMA_RUNNER_DESKTOPS?: string;
+}
+
+/** the published packs' tool tasks from their public bucket: streamed with a byte cap and cached a few minutes by
+    publisher/subject + ETag (review T6) */
+function packsFrom(baseUrl: string): ToolTaskSource {
+  return publicToolTasks({
+    baseUrl,
+    fetch: async (u, init) => {
+      const r = await fetch(u, {
+        ...(init.signal ? { signal: init.signal } : {}),
+        ...(init.headers ? { headers: init.headers } : {}),
+        redirect: 'error',
+      });
+      return { status: r.status, header: (n: string) => r.headers.get(n), body: r.body, text: () => r.text() };
+    },
+  });
 }
 
 /** the server runner from the environment, or none (both settings, and a secret long enough) */
@@ -445,6 +466,10 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // must be of the vendor's domains and resolve to a public address: pinnedFetch), no redirect, the key for that call only;
     // the checks of a published task come from its public pack where the deployment can read packs (NOEMA_PACKS_URL)
     packsUnread = !parts.toolTasks && !env.NOEMA_PACKS_URL;
+    const published = parts.toolTasks ?? (env.NOEMA_PACKS_URL ? packsFrom(env.NOEMA_PACKS_URL) : undefined);
+    // the owner key of a person on the runner, the tickets and terminal@1's check: keyed with the runner's secret (review R15)
+    const owners =
+      env.NOEMA_RUNNER_SECRET && env.NOEMA_RUNNER_SECRET.length >= MIN_SECRET_CHARS ? ownerKeyer(env.NOEMA_RUNNER_SECRET) : ownerKey;
     handleToolTaskOperations(own, {
       transact: tenancy,
       now,
@@ -454,24 +479,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       deadlineMs: 25_000,
       // a check fans out to many vendor calls: a rate of its own per person, beside the global one (review T29)
       limiter: memoryRateLimiter({ name: 'tool_checks', limit: 30, windowSec: 60 }, now),
-      ...(parts.toolTasks
-        ? { published: parts.toolTasks }
-        : env.NOEMA_PACKS_URL
-          ? {
-              published: publicToolTasks({
-                baseUrl: env.NOEMA_PACKS_URL,
-                // streamed with a byte cap and cached a few minutes by publisher/subject + ETag (review T6)
-                fetch: async (u, init) => {
-                  const r = await fetch(u, {
-                    ...(init.signal ? { signal: init.signal } : {}),
-                    ...(init.headers ? { headers: init.headers } : {}),
-                    redirect: 'error',
-                  });
-                  return { status: r.status, header: (n: string) => r.headers.get(n), body: r.body, text: () => r.text() };
-                },
-              }),
-            }
-          : {}),
+      ...(published ? { published } : {}),
+      ownerKey: owners,
     });
     // the server runner (docs/adr/072): a learner's program in a language the browser cannot run, through the runner
     // service (signed HTTP); 30 runs in 10 minutes and two at a time per person, beside the global rate
@@ -495,6 +504,11 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       ticketLimiter: memoryRateLimiter({ name: 'workspace_tickets', limit: 30, windowSec: 60 }, now),
       // desktops' WebRTC (phase 4c): TURN credentials of the REST scheme, or none (KasmVNC only)
       turn: parts.turn !== undefined ? parts.turn : turnFrom(env),
+      // who may open what (review R7): a published task as its pack names it; desktops per NOEMA_RUNNER_DESKTOPS, 6 an hour
+      ...(published ? { published } : {}),
+      desktops: desktopPolicy(env.NOEMA_RUNNER_DESKTOPS),
+      desktopLimiter: memoryRateLimiter({ name: 'workspace_desktops', limit: 6, windowSec: 3600 }, now),
+      ownerKey: owners,
     });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });

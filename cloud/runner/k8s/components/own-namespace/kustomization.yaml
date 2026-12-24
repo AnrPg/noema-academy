@@ -1,0 +1,22 @@
+# The runner, its runs, workspaces and desktops (and the TURN component, when added) in a namespace of their own (review
+# R10; cloud/runner/README.md "What the cluster admin provides"): the Namespace with Pod Security "restricted" enforced, and
+# the runner's NetworkPolicy opened to the API's pods in the API's namespace (patch the name: tenant-m4 here). The API then
+# calls http://noema-runner.<this namespace>.svc:8080 (NOEMA_RUNNER_URL), and its own egress policy must allow that.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - namespace.yaml
+patches:
+  - target:
+      kind: NetworkPolicy
+      name: noema-runner
+    patch: |-
+      - op: replace
+        path: /spec/ingress/0/from
+        value:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: tenant-m4
+            podSelector:
+              matchLabels:
+                app: noema-api

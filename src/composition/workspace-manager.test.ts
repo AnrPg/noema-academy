@@ -44,7 +44,9 @@ function client() {
   const tc: TerminalClient = {
     sendBytes: b => {
       c.bytes += Buffer.from(b).toString('utf8');
+      return true;
     },
+    onDrain: () => undefined,
     sendMessage: m => c.messages.push(m),
     close: (code, reason) => {
       c.closed = { code, reason };
@@ -206,19 +208,18 @@ test('probe: the nonce’s records only; a probe past its time is dependency.tim
   assert.ok(!gone.ok && gone.error.code === 'workspace.closed');
 });
 
-test('sweep: a workspace a dead runner left is removed a minute past its deadline, not before', async () => {
+test('sweep: a workspace this runner does not hold (a runner before it left it) is removed at once, whatever its deadline (R2)', async () => {
   const h = setup();
   const spec = {
     id: 'orphan00000000000000',
     image: 'x',
     files: {},
     limits: { cpus: 1, memoryMb: 64, pids: 16, homeMb: 16 },
-    deadlineAt: h.now() + 1000,
+    deadlineAt: h.now() + 2 * 60 * 60_000,
   };
   assert.ok((await h.memory.create(spec)).ok);
+  const mine = await h.manager.open({ owner: ME, activity: 'git-first-commit', image: 'workspace' });
+  assert.ok(mine.ok);
   await h.manager.sweep();
-  assert.deepEqual(h.memory.alive(), ['orphan00000000000000']);
-  h.tick(62_000);
-  await h.manager.sweep();
-  assert.deepEqual(h.memory.alive(), []);
+  assert.deepEqual(h.memory.alive(), [mine.value.id], 'the orphan went, the session stays');
 });

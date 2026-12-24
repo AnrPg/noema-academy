@@ -220,3 +220,42 @@ test('the setting, the order, the ticket in the address and the bars', () => {
   assert.equal(signalBars(null), 3);
   assert.equal(signalBars(30, 10), 1);
 });
+
+/* ---------- fresh TURN credentials before they expire (review R4) ---------- */
+
+test('iceRenewInMs: before the credentials expire, a fifth of their life or two minutes ahead; a skewed clock never late', async () => {
+  const { iceRenewInMs, ICE_RENEW_MIN_MS } = await import('../runtimes/tool-task/stream-policy.ts');
+  const { DESKTOP_LIM } = await import('../contracts/desktops.ts');
+  const now = 1_000_000;
+  assert.equal(iceRenewInMs(now + 10 * 60_000, now), 8 * 60_000, '10 min: renewed 2 min before');
+  assert.equal(iceRenewInMs(now + 6_000, now), ICE_RENEW_MIN_MS, 'a short life: half of it, not sooner than the minimum');
+  const long = iceRenewInMs(now + 2 * 60 * 60_000, now);
+  assert.ok(long > 60 * 60_000 && long <= 2 * 60 * 60_000 - 2 * 60_000, 'two hours: well before the end: ' + String(long));
+  // a browser clock far behind the server's sees a life longer than the server ever mints: counted at most iceMaxMs
+  assert.ok(iceRenewInMs(now + 10 * DESKTOP_LIM.iceMaxMs, now) < DESKTOP_LIM.iceMaxMs);
+  // a browser clock far ahead sees them expired: counted as the longest life, not renewed in a loop
+  assert.ok(iceRenewInMs(now - 60_000, now) > 60 * 60_000);
+});
+
+test('the outcome of a Selkies connection carries its ICE servers and when they expire; a given ICE is not asked again', async () => {
+  const servers = [{ urls: ['turn:turn.example.org:3478'], username: '1:b', credential: 'c' }];
+  const s = setup(
+    'selkies',
+    { selkies: { k: 'works', connectMs: 100, frameMs: 200 }, kasmvnc: { k: 'works', connectMs: 100, frameMs: 200 } },
+    { ice: servers, iceExpiresAt: 123_456 },
+  );
+  const run = connectStream(s.deps);
+  await flush();
+  s.clock.advance(300);
+  const r = await run.done;
+  assert.ok(r.ok);
+  assert.deepEqual(r.ice, { iceServers: servers, expiresAt: 123_456 });
+  const asked = s.gateway.calls.filter(c => c.op === 'ice').length;
+  const again = connectStream({ ...s.deps, ice: { iceServers: servers, expiresAt: 999 } });
+  await flush();
+  s.clock.advance(300);
+  const r2 = await again.done;
+  assert.ok(r2.ok);
+  assert.equal(r2.ice?.expiresAt, 999);
+  assert.equal(s.gateway.calls.filter(c => c.op === 'ice').length, asked, 'a renewal brings its own ICE servers');
+});

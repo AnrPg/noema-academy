@@ -15073,6 +15073,22 @@
   "@engine.act.tool.desk.viewOnlyTip": {
     "description": "Tooltip of the 'View only' chip."
   },
+  "engine.act.tool.desk.touchBanner": "View only on a touch screen. With a keyboard attached, choose Use anyway in the ⋮ menu to work in the program.",
+  "@engine.act.tool.desk.touchBanner": {
+    "description": "Banner above the picture on a touch screen wider than a phone (a tablet): no input reaches the program until the learner chooses 'Use anyway' in the pill's ⋮ menu (engine.act.tool.desk.useAnyway). ⋮ is the menu's icon, keep it."
+  },
+  "engine.act.tool.desk.viewOnlyTouchTip": "On a touch screen you can watch the program. Use anyway (⋮) lets your keyboard and taps reach it.",
+  "@engine.act.tool.desk.viewOnlyTouchTip": {
+    "description": "Tooltip of the 'View only' chip on a tablet. 'Use anyway' is engine.act.tool.desk.useAnyway."
+  },
+  "engine.act.tool.desk.useAnyway": "Use anyway",
+  "@engine.act.tool.desk.useAnyway": {
+    "description": "Item of the pill's ⋮ menu on a tablet: lets the keyboard and taps reach the program (turns View only off)."
+  },
+  "engine.act.tool.desk.backToViewOnly": "Back to view only",
+  "@engine.act.tool.desk.backToViewOnly": {
+    "description": "Item of the pill's ⋮ menu on a tablet after 'Use anyway': turns View only on again."
+  },
   "engine.act.tool.desk.label": "{title}: the program on our server",
   "@engine.act.tool.desk.label": {
     "description": "Accessible name of the streamed picture; {title} is the task's title."

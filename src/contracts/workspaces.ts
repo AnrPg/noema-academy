@@ -144,7 +144,16 @@ export interface WorkspaceState {
 /** a message of the terminal's WebSocket in a text frame (binary frames are the terminal's bytes) */
 export type TerminalClientMessage = { readonly t: 'resize'; readonly cols: number; readonly rows: number } | { readonly t: 'stay' };
 export type TerminalServerMessage =
-  | { readonly t: 'state'; readonly status: 'on' | 'idle'; readonly idleAt: number; readonly closesAt: number }
+  | {
+      readonly t: 'state';
+      readonly status: 'on' | 'idle';
+      /** the runner's epoch ms (another clock than the browser's: read idleInMs and closesInMs instead) */
+      readonly idleAt: number;
+      readonly closesAt: number;
+      /** how long from now until the idle close and the 2 h cap, by the runner's clock (review R25; an older runner leaves them out) */
+      readonly idleInMs?: number;
+      readonly closesInMs?: number;
+    }
   | { readonly t: 'closed'; readonly why: WorkspaceEnd };
 
 /** a client's text frame, or null when it is not one of TerminalClientMessage */
@@ -397,7 +406,16 @@ export function parseProbe(out: string, nonce: string): WorkspaceSnapshot {
 /** the snapshot as the Tool port's JSON (src/contracts/tool-task.ts ToolSnapshot.data) */
 export const snapshotData = (s: WorkspaceSnapshot): { readonly [k: string]: Json } => s as unknown as { readonly [k: string]: Json };
 
-/** the owner key the runner keeps for a workspace: a hash of the person's id (the runner never sees the id itself) */
+/** the owner key the runner keeps for a workspace: an HMAC of the person's id (the runner never sees the id itself) */
 export const OWNER_RE = /^[0-9a-f]{64}$/;
-/** the owner key of a person: what the runner, the ticket and terminal@1's session hold instead of the id */
+/** the owner key of a person under a public, fixed key: for tests and a deployment without a runner secret only. Anyone with a
+    list of person ids could compute it, so the API keys it with its secret instead (ownerKeyer, review R15) */
 export const ownerKey = (personId: string): string => hmacSha256Hex('noema-workspace-owner', personId);
+/** the owner keys of a deployment (review R15): HMAC-SHA256 of the person's id under a key derived from the API's secret
+    (NOEMA_RUNNER_SECRET, label "noema-workspace-owner"), so the runner's and the TURN server's logs (which hold a prefix of it)
+    cannot be linked to people by someone who only holds person ids. What the runner, the ticket and terminal@1's session hold
+    instead of the id */
+export function ownerKeyer(secret: string): (personId: string) => string {
+  const key = hmacSha256Hex(secret, 'noema-workspace-owner');
+  return personId => hmacSha256Hex(key, personId);
+}

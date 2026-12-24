@@ -12,7 +12,9 @@
  *                   an exec of `socat STDIO TCP:127.0.0.1:<port>` inside it, so the sandbox needs no ingress; it ends when
  *                   either side closes
  *   remove(id)      gone, with everything it held; removing one that is gone is fine
- *   list()          every workspace of this runner still there (by label), for the sweeper
+ *   list()          every workspace of this runner still there (by label, WORKSPACE_RUNNER_LABEL), for the sweeper: what is
+ *                   not one of the runner's sessions was left by a runner that stopped (one runner per backend and
+ *                   instance) and is removed at once
  * Adapters: src/adapters/sandboxes/{docker,kubernetes}-workspaces.ts, src/adapters/memory/workspaces.ts; contract:
  * src/ports/contract/workspaces.contract.ts.
  */
@@ -28,7 +30,7 @@ export interface WorkspaceSpec {
   readonly files: Readonly<Record<string, string>>;
   readonly env?: Readonly<Record<string, string>>;
   readonly limits: { readonly cpus: number; readonly memoryMb: number; readonly pids: number; readonly homeMb: number };
-  /** the hard cap (epoch ms): the backend kills it then (activeDeadlineSeconds) and the sweeper removes it 60 s after */
+  /** the hard cap (epoch ms): the backend kills it then (activeDeadlineSeconds); the runner removes it at the cap */
   readonly deadlineAt: number;
   /** the main process (default WORKSPACE_KEEPALIVE; a desktop: DESKTOP_MAIN) */
   readonly command?: readonly string[];
@@ -41,12 +43,22 @@ export interface WorkspaceSpec {
   readonly shmMb?: number;
 }
 
-/** a stream of bytes both ways (a tunnel; the terminal adds resize) */
+/**
+ * A stream of bytes both ways (a tunnel; the terminal adds resize), with flow control both ways (docs/adr/072 "Flow
+ * control"): the runner holds every learner's streams in one process, so it never buffers what a slow side cannot take.
+ *   write   false when the stream's own buffer is past its high-water mark: write no more until onDrain's listener runs
+ *   pause   no more onData until resume: the sandbox's side then blocks once the buffers between fill (the TTY's own flow
+ *           control, a streamer that waits on its socket), so a learner's `yes` or a 30 fps desktop cannot fill the runner
+ */
 export interface ByteStream {
-  write(bytes: Uint8Array): void;
+  write(bytes: Uint8Array): boolean;
   onData(listener: (bytes: Uint8Array) => void): void;
   /** the other side ended or the stream broke; called once */
   onEnd(listener: () => void): void;
+  /** the buffer that made write answer false has emptied (called each time it does) */
+  onDrain(listener: () => void): void;
+  pause(): void;
+  resume(): void;
   close(): void;
 }
 
@@ -86,10 +98,17 @@ export const WORKSPACE_NET_LABEL = 'noema.run/net';
 /** the label that tells a workspace from a run's sandbox (both carry SANDBOX_LABEL.partOf) */
 export const WORKSPACE_KIND_LABEL = 'noema.run/kind';
 export const WORKSPACE_KIND = 'workspace';
+/** the runner that made a workspace (NOEMA_RUNNER_INSTANCE, default RUNNER_INSTANCE): list() gives this runner's and the ones
+    without the label (made before it existed), so a runner's sweeper never removes another runner's on the same backend
+    (two test runs on one Docker daemon; review R2) */
+export const WORKSPACE_RUNNER_LABEL = 'noema.run/runner';
+export const RUNNER_INSTANCE = 'main';
+export const RUNNER_INSTANCE_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
 /**
  * The API's way to the runner's workspaces (src/adapters/runner-http/workspaces-http.ts, signed HTTP): the operations
- * code.open_workspace and code.close_workspace, and terminal@1's observation. The owner is the sha256 of the person's id (ownerKey).
+ * code.open_workspace and code.close_workspace, and terminal@1's observation. The owner is an HMAC of the person's id under a
+ * key derived from the API's secret (ownerKeyer, review R15).
  * The terminal's own bytes do not go through this port: the API's Node server joins the browser's WebSocket to the
  * runner's (src/composition/api-node.ts).
  */
