@@ -180,7 +180,12 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
       // already says another revision is a conflict (412), and an If-Match that is no revision is refused.
       const ifMatch = req.headers.get('if-match');
       if (ifMatch && op.concurrency?.expectedRevision && input && typeof input === 'object' && !Array.isArray(input)) {
-        const tag = ifMatch.trim().replace(/^W\//, '').replace(/^"|"$/g, '');
+        // the ETag of a query whose data has a revision ("3-…", R2-S1-10) is taken back as that revision
+        const tag = ifMatch
+          .trim()
+          .replace(/^W\//, '')
+          .replace(/^"|"$/g, '')
+          .replace(/^(\d{1,15})-[0-9a-f]{24}$/, '$1');
         if (!/^\d{1,15}$/.test(tag))
           return problem(
             new NoemaError('input.invalid', 'If-Match must be the revision you read, e.g. "3"', {
@@ -242,7 +247,14 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
       if (op.kind === 'query') {
         // a weak validator over everything a client may cache (the receipt changes on every call and is left out)
         const cached = [result.data, result.reasons, result.nextActions, result.warnings, result.provenance];
-        const etag = `W/"${sha256Hex(JSON.stringify(cached)).slice(0, 32)}"`;
+        // data with a revision gets a strong tag that starts with it ("<revision>-<hash>"): a client that follows HTTP
+        // sends it back as If-Match on the command that changes it (R2-S1-10); anything else a weak content tag
+        const digest = sha256Hex(JSON.stringify(cached));
+        const revision = (result.data as { revision?: unknown } | null)?.revision;
+        const etag =
+          typeof revision === 'number' && Number.isSafeInteger(revision) && revision >= 0
+            ? `"${String(revision)}-${digest.slice(0, 24)}"`
+            : `W/"${digest.slice(0, 32)}"`;
         const opaque = (t: string): string => t.trim().replace(/^W\//, '');
         const none = req.headers.get('if-none-match');
         if (none && none.split(',').some(t => opaque(t) === opaque(etag) || t.trim() === '*'))
