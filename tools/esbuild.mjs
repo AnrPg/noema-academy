@@ -31,6 +31,11 @@
      inst.js       src/composition/inst-piece.ts — the institutions area (#/inst, docs/adr/054), kind "lazy" on build/ui.js's Lit
                    and kit: the door in build/ui.js (src/composition/inst-door.ts) runs it the first time the page opens, only
                    when the site's config switches the area on.
+     workshop.js   src/composition/workshop-piece.ts — the code workshop (#/playground, docs/adr/056), kind "lazy" with
+                   `shared: 'runtimes'`: the code@1 runners it reuses are read from build/runtimes.js (runtimesShared below), which the
+                   page runs first.
+     roadmap-dialogs.js  src/composition/roadmap-dialogs-piece.ts — 🧭 the Roadmap dialogs (src/features/roadmaps/ui/dialogs),
+                   kind "lazy" on build/ui.js's Lit: NoemaShell.roadmaps (window.NoemaCurMap) loads it the first time one opens.
      viewer.js     src/composition/viewer.ts — 👁 the file viewer (src/features/viewer: its readers, libraries' loader and screen),
                    kind "lazy" on build/ui.js's Lit: NoemaCore.viewer loads it the first time a file is opened or read.
      roadmaps-node.cjs  src/composition/roadmaps-node.ts — the Roadmaps domain and the bridges' lookup, CommonJS, for the node
@@ -83,11 +88,11 @@ const BROWSERS = ['chrome111', 'edge111', 'firefox114', 'safari16.4']; // Baseli
 /** kind: page = a script of the site; worker = a Worker of the app; sw = the service worker;
     harness = a browser script for pages other than the app (not in the site); dev = a browser script the development pages load
     on demand (not in the site); node = a bundle for Node (format esm | cjs)
-    @typedef {{ name: string, in: string, kind: 'page' | 'lazy' | 'worker' | 'sw' | 'harness' | 'dev' | 'node', out: string, budgetKB: number, format?: 'esm' | 'cjs', shared?: 'ui' | 'inst', templates?: 'collapse', defaultExport?: true }} Entry */
+    @typedef {{ name: string, in: string, kind: 'page' | 'lazy' | 'worker' | 'sw' | 'harness' | 'dev' | 'node', out: string, budgetKB: number, format?: 'esm' | 'cjs', shared?: 'ui' | 'inst' | 'runtimes', templates?: 'collapse', defaultExport?: true }} Entry */
 /** defaultExport (a cjs node bundle): module.exports is the entry's default export itself (require(…) gives that object, as the older
     CommonJS files did), not a namespace with a `default` field */
 /** lazy = a script of the site the page runs only when it needs it (build/<name>.js, loaded by URL) */
-const APP_KB = 680; // + 40 KB the 6 language-progress event types of the learning log (lang.*, noema.events/v1: a language course's progress as events, FSRS-6; ADR 053), whose compiled contract is on the start path like every event's; + 54 KB attempt v2 and the 9 learner-action event types of the learning log (noema.events/v1: error.cause_reported, hint.used, self_explanation.given, prediction.recorded, reflection.recorded, study_method.chosen, alternative.chosen, disagreement.recorded, tutor.exercise_graded; ADR 025), whose compiled contract is on the start path like every event's; + 2 KB indexed sources (rag:<id> pp. a–b) counted in a step's material coverage (roadmaps/domain/agents.ts indexedFiles); + 4 KB the Roadmap chapters lined up with their pack (roadmaps/domain/chapters.ts alignPackChapters, matchChapters); + 8 KB the device store (src/adapters/browser/kv-mirror.ts: the account in IndexedDB, no 5 MB cap); + 20 KB (TD-13 C): the 🌐 translator, the 文A bridges' service and the viewer's door (NoemaCore.mt, .bridges, .viewer), from engine/mt.js and engine/bridge.js (64 KB of start-path scripts deleted); + 8 KB the Roadmaps domain's chapters added to a step and its languages (chapters.ts); + 24 KB (area 4, phase 3): the community's eager half (the search's, the vault's and the reports' models, the host; the screens are build/community.js); + 8 KB the language courses service (NoemaCore.languages). The core of the start path (with build/ui.js): phase 2's core (the learning log, sync, read models, Roadmaps
+const APP_KB = 840; // + 104 KB (TD-13, P3 L2): the Roadmaps' services — jobs for the Claude app, sharing, importing a map, From your sources (src/features/roadmaps/application, NoemaCore.roadmaps.jobs/share/import/sourcePlan) — from engine/curjobs.js, curshare.js, curimport.js and sourceplan.js (172 KB of start-path scripts deleted); + 56 KB (TD-13, P3 L1): the Roadmap builder, its step generator and its map editor (src/features/roadmaps/application curriculum.ts, generation.ts, editing.ts; NoemaCore.roadmaps.curriculum = window.NoemaCurriculum), from engine/curriculum.js (75 KB of start-path script deleted); + 40 KB the 6 language-progress event types of the learning log (lang.*, noema.events/v1: a language course's progress as events, FSRS-6; ADR 053), whose compiled contract is on the start path like every event's; + 54 KB attempt v2 and the 9 learner-action event types of the learning log (noema.events/v1: error.cause_reported, hint.used, self_explanation.given, prediction.recorded, reflection.recorded, study_method.chosen, alternative.chosen, disagreement.recorded, tutor.exercise_graded; ADR 025), whose compiled contract is on the start path like every event's; + 2 KB indexed sources (rag:<id> pp. a–b) counted in a step's material coverage (roadmaps/domain/agents.ts indexedFiles); + 4 KB the Roadmap chapters lined up with their pack (roadmaps/domain/chapters.ts alignPackChapters, matchChapters); + 8 KB the device store (src/adapters/browser/kv-mirror.ts: the account in IndexedDB, no 5 MB cap); + 20 KB (TD-13 C): the 🌐 translator, the 文A bridges' service and the viewer's door (NoemaCore.mt, .bridges, .viewer), from engine/mt.js and engine/bridge.js (64 KB of start-path scripts deleted); + 8 KB the Roadmaps domain's chapters added to a step and its languages (chapters.ts); + 24 KB (area 4, phase 3): the community's eager half (the search's, the vault's and the reports' models, the host; the screens are build/community.js); + 8 KB the language courses service (NoemaCore.languages). The core of the start path (with build/ui.js): phase 2's core (the learning log, sync, read models, Roadmaps
 // with the agents' prompts that left engine/curriculum.js, community: about 360 KB) and the learning log's event contract
 // (about 140 KB), the engines' catalogue (about 28 KB) and the language courses before one is loaded (NoemaCore.languages, about 5 KB); the engines, the other contracts and the content checks are lazy pieces.
 // 520 since the runtimes' manifests (src/runtimes) and the study pages' bridge and route table (src/composition/study-ui.ts) joined it
@@ -100,14 +105,14 @@ export const ENTRIES = [
   { name: 'contracts', in: 'src/composition/contracts.ts', kind: 'lazy', out: 'contracts.js', budgetKB: 2288 }, // (2288: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 2240: the error tags of distractors and the chapter's misconception library, with the error ontology they are checked against, CONTENT_SPEC Q4d, ADR 026; 2144: Q5d, the checks of picture exercises, cues, layout, variants and axes, docs/VISUAL.md §5 rule 9; 2112: the app's glossary — Wikidata items, the field of a pack, how a lookup answers each term, docs/GLOSSARY.md §3b; 2080: one card per idea (glossary.merge), DNA sequences are not acronyms and the drill builder of the glossary kit, docs/GLOSSARY.md; 2048: the multimedia registry, media/animation blocks and the animation and media-search rules, docs/MULTIMEDIA.md; 2016: the glossary rule (Q11), its schema and the lesson update's glossary op, docs/GLOSSARY.md; 1952: the four tools of tutor mode in noema.mcp-tools.v1, docs/TUTOR_MODE.md; 1920: the six tools of the index of sources in noema.mcp-tools.v1, docs/RAG.md; 1888: the answer-leak checks and bots; 1856: Q0 mentions, inherited known, the chapter checks in the audit; number prefixes, axis ticks, expression lines on series plots, the pictures' and fallbacks' words per language, map.plainText) the compiled data contracts and the content checks: loaded after the first screen, before a subject opens (src/contracts/lazy.ts)
   { name: 'study', in: 'src/composition/study-pages.ts', kind: 'lazy', out: 'study.js', budgetKB: 472 }, // the study area's pages (src/features/study/ui): loaded before the first subject opens (src/composition/study-ui.ts); 472 since the #/run look-back and the traps' fix label met Q5d on main (2026-12-20); 440 since the ontology map's filters (a type of node alone, families of relation, the relations' filters) and the per-chapter view in the field's classification (2026-12-17, docs/GLOSSARY.md §5); 424 since the bookmarks, media frames, animation player and learner uploads (2026-12-16, docs/BOOKMARKS.md, docs/MULTIMEDIA.md); 400 since the glossary, the term drills and the ontology map (2026-12-16); 340 since the tutor chat's branches, files and formulas (2026-11-21)
   { name: 'author', in: 'src/composition/author.ts', kind: 'lazy', out: 'author.js', budgetKB: 160 },
-  { name: 'workshop', in: 'src/composition/workshop-piece.ts', kind: 'lazy', out: 'workshop.js', budgetKB: 384 }, // the code workshop (#/playground): its page, the code@1 runners (sandbox with sucrase, the Python harness) and the SQL view and debugger it reuses (353 KB on 2026-12-24); loaded on the first visit (src/composition/shell/workshop-page.ts)
+  { name: 'workshop', in: 'src/composition/workshop-piece.ts', kind: 'lazy', shared: 'runtimes', out: 'workshop.js', budgetKB: 96 }, // the code workshop (#/playground): its page, the SQL view and debugger, loaded on the first visit after build/runtimes.js (src/composition/shell/workshop-page.ts). The code@1 runners (the sandbox with sucrase, the Python harness, the py runner) are build/runtimes.js's, listed in RUNTIMES_SHARED of src/composition/runtimes.ts (runtimesShared below: 64 KB instead of about 380 KB, ADR 056)
   { name: 'editor', in: 'src/composition/editor-piece.ts', kind: 'lazy', out: 'editor.js', budgetKB: 640 }, // the code editor (CodeMirror 6 with Python, JavaScript/TypeScript and SQL): run by the editor door the first time a code editor opens (src/runtimes/code/editor-door.ts; docs/INTERACTIVE_CODE.md §5)
   { name: 'learner', in: 'src/composition/learner-piece.ts', kind: 'lazy', out: 'learner.js', budgetKB: 360 }, // (360: the phase 2 review's operations and fields in the registry — tutor.list_my_clients, tutor.get_availability, tutor.list_bookings, pedagogy.list_my_corrections, an import's decisions, an excused learner, a ward's class titles; ADR 042, 046, 055; the IAM operations of members, roles, relations and names, audit.resume_erasure and export v2 in the registry, phase-2 review S1-04, S1-12, S1-13; 352: the learner's local day in the streak freeze, kernel/day.ts, P4 2026-12-24; 344: the pedagogy catalogue's five operations in the registry, ADR 055) the learning loop and the learning helpers' operations (learn.*, agents.*: the learner model, diagnosis, the session's next step, progress): loaded the first time Today or Progress asks (NoemaCore.learner, src/composition/learner-door.ts); 336 since the class picture's operations joined the registry it carries (2026-12-23, ADR 047), with room for the other phase-2 analytics   // the activity author (#/author): its forms, checks and files; loaded on the first visit (src/composition/shell/author-page.ts)
   { name: 'pwa', in: 'src/composition/pwa.ts', kind: 'page', out: 'pwa.js', budgetKB: 16 },
   { name: 'worker', in: 'src/composition/worker.ts', kind: 'worker', out: 'worker.js', budgetKB: 600 },
   { name: 'sw', in: 'src/composition/sw.ts', kind: 'sw', out: 'sw.js', budgetKB: 24 },
   { name: 'harness', in: 'src/composition/harness.ts', kind: 'harness', out: 'harness.js', budgetKB: 6336 }, // the contracts + the engine library (6336: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 6272: code@1 — its runtime inline with sucrase, the TypeScript → JavaScript step, ADR 052; 5984: attempt v2, the learner-action events, the error tags and the misconception library, ADR 025–026; 5888: Q5d, the checks of picture exercises (visual.ts); 5856: the app's glossary; 5824: glossary.merge and the drill builder; 5792: the multimedia contracts and rules; 5760: the glossary rule and schema; 5696: tutor mode's tool contracts; 5664: the index of sources' tool contracts)
-  { name: 'ui', in: 'src/composition/ui.ts', kind: 'page', out: 'ui.js', budgetKB: 480 }, // (480: the code workshop's page, its Workshop tab and who sees it, and the Settings switch, src/composition/shell/workshop-page.ts, 2026-12-24 — its screen is build/workshop.js; 472: the learning loop on Today and Progress — the next step and why, the alternatives, the quiet helpers, the skills, mistakes and metacognition stages, src/ui/screens/shell/learning.ts; their operations are build/learner.js; 456: the 🔔 rows and news of lesson updates, src/composition/lesson-updates-door.ts, 2026-11-21; 448: the treasure map laid out across its room — measured titles, crossing minimisation, lanes for long paths; 440, TD-13 C: the 🌐 and 文A screens, NoemaShell.mt and .bridge, from the deleted engine/mt.js and engine/bridge.js) the app's UI root: Lit, the kit, the frame and the shell's screens (src/ui), the Roadmap screens (src/features/roadmaps/ui), the tutor's conversations window (src/features/tutor/ui/conversations.ts; 400 since it joined; 408: the public Roadmaps and the review of a shared Roadmap's changes, from engine/curmap.js)
+  { name: 'ui', in: 'src/composition/ui.ts', kind: 'page', out: 'ui.js', budgetKB: 612 }, // (612, TD-13 A/B: the library, the Shelf's chips, the subject picker, sharing, Explore and the study area's adapter — src/features/library, community, study and src/composition/{library,community,study}-area.ts — from the deleted engine/app/library.js, community.js and study.js, 109 KB of start-path scripts gone; 528, TD-13 B: the Roadmaps and Claude area — Knowledge, a map's page and overlays, ✨ the Claude guides, the connector's consent — from the deleted engine/app/roadmaps.js (51 KB loaded beside it before); 480: the Roadmap dialogs' door and data port, NoemaShell.roadmaps, whose dialogs are build/roadmap-dialogs.js, from the deleted engine/curmap.js; 472: the learning loop on Today and Progress — the next step and why, the alternatives, the quiet helpers, the skills, mistakes and metacognition stages, src/ui/screens/shell/learning.ts; their operations are build/learner.js; 456: the 🔔 rows and news of lesson updates, src/composition/lesson-updates-door.ts, 2026-11-21; 448: the treasure map laid out across its room — measured titles, crossing minimisation, lanes for long paths; 440, TD-13 C: the 🌐 and 文A screens, NoemaShell.mt and .bridge, from the deleted engine/mt.js and engine/bridge.js) the app's UI root: Lit, the kit, the frame and the shell's screens (src/ui), the Roadmap screens (src/features/roadmaps/ui), the tutor's conversations window (src/features/tutor/ui/conversations.ts; 400 since it joined; 408: the public Roadmaps and the review of a shared Roadmap's changes, from engine/curmap.js); 480: the code workshop's page, its Workshop tab and who sees it, and the Settings switch, src/composition/shell/workshop-page.ts, 2026-12-24 — its screen is build/workshop.js; 472: the learning loop on Today and Progress — the next step and why, the alternatives, the quiet helpers, the skills, mistakes and metacognition stages, src/ui/screens/shell/learning.ts; their operations are build/learner.js; 456: the 🔔 rows and news of lesson updates, src/composition/lesson-updates-door.ts, 2026-11-21; 448: the treasure map laid out across its room — measured titles, crossing minimisation, lanes for long paths; 440, TD-13 C: the 🌐 and 文A screens, NoemaShell.mt and .bridge, from the deleted engine/mt.js and engine/bridge.js) the app's UI root: Lit, the kit, the frame and the shell's screens (src/ui), the Roadmap screens (src/features/roadmaps/ui), the tutor's conversations window (src/features/tutor/ui/conversations.ts; 400 since it joined; 408: the public Roadmaps and the review of a shared Roadmap's changes, from engine/curmap.js)
   { name: 'ui-kit', in: 'src/composition/ui-kit.ts', kind: 'dev', out: 'ui-kit.js', budgetKB: 256 }, // the kit's demo; loaded only on #/ui-kit
   {
     name: 'lang-activities',
@@ -118,6 +123,14 @@ export const ENTRIES = [
     budgetKB: 256,
   }, // the screens of languages and activities on build/ui.js's Lit and kit; loaded on the first language page
   { name: 'viewer', in: 'src/composition/viewer.ts', kind: 'lazy', shared: 'ui', out: 'viewer.js', budgetKB: 64 },
+  {
+    name: 'roadmap-dialogs',
+    in: 'src/composition/roadmap-dialogs-piece.ts',
+    kind: 'lazy',
+    shared: 'ui',
+    out: 'roadmap-dialogs.js',
+    budgetKB: 128,
+  }, // 🧭 the Roadmap dialogs (src/features/roadmaps/ui/dialogs: a new Roadmap and its planning, subjects on steps, the step editor and sources, importing a map, the settings), from the deleted engine/curmap.js (89 KB of start-path script); loaded the first time one opens (NoemaShell.roadmaps, alias window.NoemaCurMap)
   {
     name: 'lesson-updates',
     in: 'src/composition/lesson-updates-piece.ts',
@@ -141,7 +154,7 @@ export const ENTRIES = [
   { name: 'engines-node', in: 'src/engines/node.ts', kind: 'node', format: 'cjs', out: 'engines-node.cjs', budgetKB: 4096 },
   { name: 'noema-tools', in: 'src/composition/noema-tools.ts', kind: 'node', format: 'cjs', out: 'noema-tools.cjs', budgetKB: 6144 }, // (6144: the explanation facades' extract, parity, lint, tasks and round trip, src/features/languages/domain/facade-*.ts, which replace tools/lang_facade.py; 6080: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 6016: the language courses' validator, script check and langlib, src/features/languages/domain, which replace tools/validate_lang.py; 5888: the error tags of distractors and the misconception library with the error ontology, CONTENT_SPEC Q4d; 5792: Q5d, the checks of picture exercises; 5760: glossary.merge and the drill builder of the glossary kit, glossary_drills.py) the engine library + the content checks + the runtimes' checks (src/runtimes) + engine/src/38
   { name: 'runtimes-node', in: 'src/runtimes/node.ts', kind: 'node', format: 'cjs', out: 'runtimes-node.cjs', budgetKB: 600 }, // the runtimes' checks and code for the node suites (600: code@1's sandbox, grading, Python harness with its tracer and the SQL info, ADR 052 / 056)
-  { name: 'roadmaps-node', in: 'src/composition/roadmaps-node.ts', kind: 'node', format: 'cjs', out: 'roadmaps-node.cjs', budgetKB: 256 },
+  { name: 'roadmaps-node', in: 'src/composition/roadmaps-node.ts', kind: 'node', format: 'cjs', out: 'roadmaps-node.cjs', budgetKB: 280 }, // + 24 KB (TD-13, P3 L2): the Roadmaps' services (jobs, sharing, import, From your sources) the node suites hand the vm, beside the Roadmap builder
   // the language runtime (src/features/languages/domain, the port of engine/langcore.js, phase P1): NoemaLang for a page or a script
   // (IIFE, globalThis.NoemaLang) and for Node (require(…) is NoemaLang); not in the site until engine/langcore.js is deleted
   { name: 'langcore', in: 'src/composition/langcore.ts', kind: 'harness', out: 'langcore.js', budgetKB: 512 },
@@ -399,6 +412,66 @@ export function uiShared(root = ROOT, also = []) {
   };
 }
 
+/** The esbuild plugin of a lazy piece that reuses the runtimes' code (an entry with `shared: 'runtimes'`, build/workshop.js;
+    docs/adr/056-code-workshop.md): an import of a module that build/runtimes.js shares — the keys of RUNTIMES_SHARED in
+    src/composition/runtimes.ts, written `'src/…/x.ts': name,` one per line — reads it from globalThis.__noemaRuntimesShared, so the
+    page keeps one copy of the code@1 runners (the sandbox with sucrase, the Python harness, the py runner). The page runs
+    build/runtimes.js before such a piece (src/composition/shell/workshop-page.ts); a piece run without it fails at once with a clear
+    message. With no such table in runtimes.ts, nothing is shared and the piece holds its own copy, as before. */
+export function runtimesShared(root = ROOT) {
+  const file = path.join(root, 'src', 'composition', 'runtimes.ts');
+  const table = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  const keys = new Set([...table.matchAll(/^\s+'(src\/[\w./-]+\.ts)': \w+,$/gm)].map(m => m[1]));
+  const names = new Map(); // key → Promise<string[]> (the module's exports)
+  const exportsOf = (key, abs) => {
+    if (!names.has(key))
+      names.set(
+        key,
+        esbuild
+          .build({
+            stdin: { contents: `export * from ${JSON.stringify(abs)};`, resolveDir: root, loader: 'ts' },
+            bundle: true,
+            write: false,
+            format: 'esm',
+            metafile: true,
+            logLevel: 'silent',
+            tsconfig: path.join(root, 'tsconfig.json'),
+            platform: 'browser',
+          })
+          .then(r => Object.values(r.metafile.outputs)[0].exports),
+      );
+    return names.get(key);
+  };
+  return {
+    name: 'noema-runtimes-shared',
+    setup(b) {
+      if (!keys.size) return;
+      b.onResolve({ filter: /.*/ }, async a => {
+        if (a.pluginData?.runtimesShared || a.kind === 'entry-point') return undefined;
+        const r = await b.resolve(a.path, {
+          resolveDir: a.resolveDir,
+          kind: a.kind,
+          importer: a.importer,
+          pluginData: { runtimesShared: true },
+        });
+        if (r.errors.length) return { errors: r.errors };
+        const rel = path.relative(root, r.path).split(path.sep).join('/');
+        return keys.has(rel) ? { path: rel, namespace: 'noema-runtimes-shared', pluginData: { abs: r.path } } : r;
+      });
+      b.onLoad({ filter: /.*/, namespace: 'noema-runtimes-shared' }, async a => {
+        const ex = await exportsOf(a.path, a.pluginData.abs);
+        const m = `globalThis.__noemaRuntimesShared?.[${JSON.stringify(a.path)}]`;
+        return {
+          contents:
+            `const m = ${m};\nif (!m) throw new Error(${JSON.stringify('build/runtimes.js shares no ' + a.path + ': run it before this piece')});\n` +
+            (ex.length ? `export const { ${ex.join(', ')} } = m;\n` : ''),
+          loader: 'js',
+        };
+      });
+    },
+  };
+}
+
 /** The whitespace of Lit templates (an entry with `templates: 'collapse'`): in the static parts of every html``, svg`` and
     css`` tagged template of src/, a run of spaces and tabs becomes one space, and a run with line breaks keeps only its line
     breaks (the source map's lines stay where they were). HTML and CSS read any run of white space as one, so nothing
@@ -501,7 +574,9 @@ function options(e, workers) {
               ...(e.templates === 'collapse' ? [collapseTemplates()] : []),
             ],
           }
-        : {}),
+        : e.shared === 'runtimes'
+          ? { plugins: [...common.plugins, runtimesShared()] }
+          : {}),
   };
 }
 

@@ -197,6 +197,9 @@ NoemaCore.vault                         the vault (src/features/vault): FORMATS,
 NoemaCore.social                        people (src/features/social): state, onChange, refresh, search, putFile, the rules
 NoemaCore.reports · engineRequests      problem reports ⚑ and engine requests (src/features/reports); promised calls
                                         reject with a NoemaError
+NoemaCore.roadmaps                      the Roadmaps domain (src/features/roadmaps/domain), levels, restructure, and curriculum: the
+                                        Roadmap builder with .Gen and .Edit (src/features/roadmaps/application; window.NoemaCurriculum
+                                        is the same object, browser.ts GLOBAL_ALIASES)
 NoemaCore.languages                     the language courses before any is loaded (src/features/languages, §6.5)
 NoemaCore.mt                            🌐 the machine translation of shared texts (src/features/translation, docs/i18n.md §11):
                                         translate · estimate · detect · differs · check · provider · settings · cache · usage;
@@ -339,6 +342,8 @@ bridge's UI half and starts the app:
 | `window.NoemaThemes` | `src/composition/shell/themes.ts` over `src/features/shell/domain/characters.ts` | the characters on the tokens: the 5-minute try, free changes for 15 days, then one every 5 days |
 | `window.NoemaShell` | `src/composition/shell/host.ts`, `src/ui/screens/shell/` | the frame (`noema-shell-frame`), the router over every hash route (`routes.ts`), Today, Progress, Settings, the character gallery, the Me menu, the first-time questions, the profile picker; the toolkit the areas draw their pages with |
 | the areas | `engine/app/library.js`, `community.js`, `roadmaps.js`, `languages.js`, `study.js` | the older screens of each feature: they add their parts to `Noema`, their pages with `NoemaShell.registerPage` (the study area its pages of the open subject with `{ subject: true }`: the frame waits for the subject's engine; its host's frame part is `NoemaShell.studyFrame`), their steps of the start to `Noema.boot` (`openEngine`, `started`, `connectClaude`, `wanted`, `langBoot`, `startLanguage`); what one needs of another goes through `Noema.app` |
+| the Roadmaps and Claude area | `src/composition/roadmaps-area.ts`, `src/composition/claude-ui.ts`, the screens of `src/features/roadmaps/ui` (`claude-guide.ts`, `claude-connect.ts`, `overlay-parts.ts`) | TD-13 B: it replaced `engine/app/roadmaps.js` (deleted). The root installs it (`ui-root.ts`): Knowledge (`#/learn`) and a map (`#/map/<id>`), the classic overlays, ✨ Create with Claude, ❓ Set up Claude and the connector's OAuth consent; `Noema.curricula`, `Noema.curriculumMap`, `Noema.fromSources`, `Noema.claudeGuide`, `Noema.claudeSetupView`, `Noema.app.claudeGuide`, `Noema.app.reviewChanges` and `Noema.boot.connectClaude` keep their API |
+| the areas in typed code (TD-13 A/B) | `src/composition/library-area.ts`, `community-area.ts`, `study-area.ts` over `src/features/library`, `src/features/community`, `src/features/study` | the library (subjects, the Shelf and its chips, the subject picker, ✏️ edit, delete, hide, packs, their copies and translations, import and export), sharing, the 🔔 and 🌍 Explore, and the study area's adapter (its ⋮, the xAPI and cmi5 exports): the same parts of `Noema` and `Noema.app`, pages and steps of the start as the row above; `engine/app/library.js`, `community.js` and `study.js` are deleted, `roadmaps.js` and `languages.js` are the older areas left |
 | the activity author | `src/composition/shell/author-page.ts`, the piece `build/author.js` (`src/features/author`, `src/ui/screens/author`) | `#/author` (`NoemaShell.registerPage`; `Noema.app.author` for the classic router): `noema-schema-form`, a form from a JSON Schema, and `noema-author` (docs/activities-dev/authoring_ui.md) |
 
 `NoemaCore.notify` draws on the kit's toaster once the root has started (`NoemaCore.toasts.use`); what does not fit goes to
@@ -382,7 +387,13 @@ its ⋮ holding the legend, the view, sharing, settings and export) with the fra
 with `config.shell: false` (`Noema.curricula()`, `Noema.curriculumMap(id)`, `Noema.fromSources()`). What belongs to
 another screen (opening a subject, editing a step) a screen asks for by an event (`roadmap-study`, `roadmap-edit-step` …);
 the page that mounts it answers. The dialogs not yet in Lit (a new Roadmap, import, a step's editor, attaching subjects,
-the Roadmap's settings) stay in `engine/curmap.js`.
+the Roadmap's settings) stay in `engine/curmap.js`. Since phase P3 (helper S1, 2026-12-24) that file is gone: the
+Roadmap dialogs are Lit elements in the light DOM of an overlay (`src/features/roadmaps/ui/dialogs`, the same markup and
+classes as before), their rules in `src/features/roadmaps/domain/dialogs.ts` and `application/attach.ts`, the app's
+globals behind their port (`src/composition/roadmap-dialogs.ts`, `data.dialogs`); they are the lazy piece
+`build/roadmap-dialogs.js`, opened through `NoemaShell.roadmaps` (`src/composition/roadmap-dialogs-door.ts`;
+`window.NoemaCurMap` is its alias while `engine/app/*.js` call it by that name).
+Since TD-13 B that area is `src/composition/roadmaps-area.ts` (the file `engine/app/roadmaps.js` is gone).
 
 ### 6.4 The activity runtimes
 

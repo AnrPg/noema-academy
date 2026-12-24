@@ -13,6 +13,7 @@ test suites run that way. `tests/shell.js` checks the new homes.
 | Place | What is there |
 |---|---|
 | **Tabs** (bottom on phones, a rail on the left from 760 px) | Today · Knowledge · Languages (only if chosen) · Discover · Progress |
+| **Tabs, all of them** (src/composition/shell/host.ts `tabsList`, in this order) | Today · Knowledge (not for a learner of languages only) · Languages (only if chosen) · Discover · Vault · People (a cloud account with the community) · Workshop (only for the learners it makes sense for: "Code workshop" below) · Institutions (only where the site switches the area on, docs/adr/054) · Progress. With every one on there are nine: on a 320 px phone each tab is then about 35 px wide |
 | **Top bar** | ← back · crumbs (where you are; tap a crumb to go there) · the page's own buttons · **⋮** · 🔎 search (also `/`, Ctrl K; the page `#/search`, docs/SEARCH.md) · 🔖 bookmarks (the page `#/bookmarks`, docs/BOOKMARKS.md) · 🔔 · **Me** (your emoji, with the sync dot) |
 | **The character** (bottom right) | Ask the tutor. Full body on navigation pages, a small face while you read or practise |
 | **Share bar** (under the top bar) | Pending shares, invitations and updates: Accept / Join / Reject / Update / Keep mine / Later |
@@ -303,5 +304,9 @@ The rows **Notifications** and **Webhooks** of the table above; `tests/inst_noti
 | **Side list** (beside the editor from 840 px, else behind its button) | Projects (+, ⋮ Rename · Duplicate · History · Take the exercise's code again · Delete), Files (+, ⋮ Rename · Duplicate · Run this file first · Delete; ▸ marks the file Run starts), Examples (folded) |
 | **Editor · output** | Side by side from 640 px of the page, the output under the editor below it. The output side: Input for Run (not for SQL), then Output (SQL: Result · Plan · Schema) · Debug (after Debug) · History (the last 20 runs, Bring back) |
 | From an activity | code@1's Open in workshop opens the activity's own project (the same one every time); Delete offers Undo for 8 s |
+| **The bar under 480 px** | Two rows: ‹ (Back, an icon) and the projects-and-files button; then the language, Run, the bug icon (Debug) and the square (Stop). The icons' words are their accessible names and tooltips |
+| **The language** | With a project open, another language asks: New project in that language · Convert this project · Cancel. With no project, it picks the language of New |
+| **Under the editor** | The status line, and "Run <file>" when the open file is code that Run would not start (it runs once; the ▸ entry stays) |
+| **No project yet** | A card: New project (in the chosen language) and the Examples of every language, grouped |
 
 `tests/workshop.js` checks it at 320 px and on desktop.

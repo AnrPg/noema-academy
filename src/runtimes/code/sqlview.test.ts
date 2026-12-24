@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ident, planHint, planTree } from './sqlview.ts';
+import { ident, planHint, planTree } from './sqlplan.ts';
 
 // rows as SQLite 3.49 (sql.js 1.13.0) gives them: (id, parent, notused, detail), notused dropped
 const row = (id: number, parent: number, detail: string): { id: number; parent: number; detail: string } => ({ id, parent, detail });

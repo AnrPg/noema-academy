@@ -919,7 +919,7 @@ async function python(name) {
     ok(/numpy and scipy/.test(st1.line) && st1.btn === true, `after: what is on the device (${st1.line}); no button`);
     ok(VH.some(u => /scipy/.test(u)), 'Prepare fetched scipy too');
     const status = await p.evaluate(() => ACT.runtime('py-module@1').then(rt => rt.py.status()));
-    ok(status && status.groups && Object.values(status.groups).every(g => g.ready), 'the Python service status(): every group is cached ' + JSON.stringify(Object.fromEntries(Object.entries(status?.groups || {}).map(([k, g]) => [k, g.ready]))));
+    ok(status && status.groups && ['core', 'numpy', 'scipy'].every(k => status.groups[k]?.ready), 'the Python service status(): the groups Prepare keeps (core, numpy, scipy) are cached; the other packages (ADR 052) come on first use ' + JSON.stringify(Object.fromEntries(Object.entries(status?.groups || {}).map(([k, g]) => [k, g.ready]))));
     await p.evaluate(() => document.querySelectorAll('.modal').forEach(m => m.remove()));
 
     console.log('— py-module@1: offline after Prepare');

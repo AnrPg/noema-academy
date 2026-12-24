@@ -5,7 +5,7 @@
      · the app shell (index.html, the scripts and styles the page loads, the UI catalogs, the manifest and icons): precached on
        install into noema-shell-<build hash>, answered from there (navigations to the app get the cached index.html: offline
        after the first visit). A new deploy installs a new worker, which takes over at once (as a new deploy without a worker
-       did: an open tab of the older build is told so — build/pwa.js shows "update ready" — and engine/curjobs.js App.stale
+       did: an open tab of the older build is told so — build/pwa.js shows "update ready" — and NoemaCore.roadmaps.jobs App.stale
        still reloads it before it touches the cloud inbox);
      · packs and data (/library/…, /data/…): network first, the last copy when offline (noema-data);
      · any other same-origin file the app loads later (fonts, vendor libraries, lazy scripts): cache first, into

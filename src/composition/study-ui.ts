@@ -1,6 +1,6 @@
 /**
  * The study area's pages on the phase bridge (NoemaCore.studyUi). Their code is the lazy piece build/study.js
- * (src/composition/study-pages.ts): the library waits for `ready()` before it opens a subject (engine/app/library.js), then
+ * (src/composition/study-pages.ts): the library waits for `ready()` before it opens a subject (src/composition/library-area.ts), then
  * the engine hands the open subject to `mount(host)`, with the host adapter it builds (src/features/study/ui/host.ts), and
  * from then on draws every study address with `show(hash)`. The words are the app's I18n port, the time its Clock.
  *

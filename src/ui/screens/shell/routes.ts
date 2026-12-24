@@ -1,7 +1,7 @@
 /**
  * Every address of the app (docs/UI_MAP.md), as one typed table. The first segment names the page and its owner:
  * the shell's own pages (src/ui/screens/shell), the pages the other areas register into the frame (engine/app/*.js,
- * engine/curmap.js, the community screens of src/composition/community-ui.ts, the language world), and the
+ * src/features/roadmaps/ui, the community screens of src/composition/community-ui.ts, the language world), and the
  * open subject's pages, which the study engine draws (engine/src/*).
  */
 import { defineRoutes, splitHash } from '../../router/routes.ts';
@@ -38,7 +38,7 @@ export type AppRoutes = typeof APP_ROUTES.table;
 
 /** the first segments the open subject's engine draws (engine/src/40_views.js): #/engines, the engines of activities and
     requests for new ones. #/author, the activity author, is a page of its own (src/composition/shell/author-page.ts); the
-    study area registers its own pages of the subject (engine/app/study.js: NoemaShell.registerPage(…, { subject: true })). */
+    study area registers its own pages of the subject (src/composition/study-area.ts: NoemaShell.registerPage(…, { subject: true })). */
 export const ENGINE_ROUTES: ReadonlySet<string> = new Set(['engines']);
 
 /** An address as the frame dispatches it: the page (its first segment) and the rest of its path. */

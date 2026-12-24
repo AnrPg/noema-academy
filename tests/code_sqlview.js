@@ -10,6 +10,9 @@
      E with an insert callback, a click on a table or column name inserts it at the editor's cursor
      F a broken query: a clear message on the Result and Plan tabs, the schema still there; a broken setup is said as such
      G Run and its result are what they were (sqlInfo does not touch run)
+     I Stop ends a sqlInfo that is still working (SandboxRunner.stop and an AbortSignal): it answers fail "stopped" at once
+     J the Result's header row is a <thead> with th scope="col"; a run that ended without a database to read (timed out, stopped)
+       says why on Plan and Schema instead of waiting, and a stopped sqlInfo says "Stopped."
      H at 320 px nothing scrolls sideways on any tab; a screenshot at 320 px and at 1280 px (SHOTS=<dir>, default the temp folder) */
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http');
 let pw; try { pw = require(process.env.PW || 'playwright'); } catch (e) { console.log('SKIP: Playwright is not installed'); process.exit(0); }
@@ -179,6 +182,31 @@ WHERE s.year = 2 GROUP BY s.id ORDER BY avg_score DESC;`;
     const t0 = Date.now();
     r = await page.evaluate(() => runner.sqlInfo('', 'WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT count(*) FROM c WHERE x < 0;\nSELECT 1'));
     ok(r.fail === 'timeout' && Date.now() - t0 < 6000, 'G an endless earlier statement: sqlInfo stops at its budget (' + JSON.stringify(r) + ', ' + (Date.now() - t0) + ' ms)');
+
+    // I Stop ends a pending sqlInfo (stop() and an AbortSignal), at once
+    const SLOW = 'WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT count(*) FROM c WHERE x < 0;\nSELECT 1';
+    r = await page.evaluate(q => { const t0 = performance.now(); const p = runner.sqlInfo('', q); setTimeout(() => runner.stop(), 300); return p.then(x => ({ x, ms: performance.now() - t0 })); }, SLOW);
+    ok(r.x.fail === 'stopped' && r.ms < 1500, 'I stop() ends a pending sqlInfo at once (' + JSON.stringify(r.x) + ', ' + Math.round(r.ms) + ' ms)');
+    r = await page.evaluate(q => { const t0 = performance.now(); const c = new AbortController(); const p = runner.sqlInfo('', q, { signal: c.signal }); setTimeout(() => c.abort(), 300); return p.then(x => ({ x, ms: performance.now() - t0 })); }, SLOW);
+    ok(r.x.fail === 'stopped' && r.ms < 1500, 'I an aborted signal ends a pending sqlInfo at once (' + JSON.stringify(r.x) + ', ' + Math.round(r.ms) + ' ms)');
+    r = await page.evaluate(() => { const c = new AbortController(); c.abort(); return runner.sqlInfo('', 'SELECT 1', { signal: c.signal }); });
+    ok(r.fail === 'stopped', 'I a signal aborted before the call: fail "stopped"');
+    r = await page.evaluate(([s]) => runner.sqlInfo(s, 'SELECT count(*) FROM students'), [SETUP]);
+    ok(Array.isArray(r.plan) && r.schema?.length === 3, 'I after a stop, the next sqlInfo works (' + (r.fail || 'plan + schema') + ')');
+
+    // J the result table's head; Plan and Schema after a run that left nothing to read
+    await page.evaluate(([s, q]) => show(s, q), [SETUP, JOIN]);
+    await tab(1);
+    ok(await page.$eval('.code-sql-result table', t => t.tHead && t.tHead.rows.length === 1 && [...t.tHead.rows[0].cells].every(c => c.scope === 'col') && t.tBodies[0]?.rows.length === 2), 'J the header row is a <thead>, its cells scope="col"');
+    await page.evaluate(() => view.update({ result: { stdout: '', stderr: '', timeout: true } }));
+    await tab(2); txt = await panel();
+    ok(/ran past the time limit/.test(txt) && !/Reading the plan/.test(txt), 'J a run that timed out: Plan says so instead of "Reading the plan…" (' + txt + ')');
+    await tab(3); txt = await panel();
+    ok(/ran past the time limit/.test(txt) && !/Reading the tables/.test(txt), 'J … and so does Schema');
+    await page.evaluate(() => view.update({ result: { stdout: '', stderr: '', tables: [] }, infoFail: 'stopped' }));
+    txt = await panel();
+    ok(txt.trim() === 'Stopped.', 'J a stopped sqlInfo: "Stopped." (' + txt + ')');
+    ok(await page.$eval('[role=tab][aria-selected=true]', e => e.id.endsWith('-schema')), 'J update() keeps the chosen tab (Schema)');
 
     // H 320 px + screenshots
     await page.evaluate(([s, q]) => show(s, q), [SETUP, JOIN]);

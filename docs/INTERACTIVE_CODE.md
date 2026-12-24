@@ -237,6 +237,17 @@ Python debugger come in as plugins of the piece (`src/composition/workshop-piece
   per project, `workshop.p.<id>`), so the backups and the sync carry them; at most 16 files and 200,000 characters a project.
   The side list (one button on a phone) has the projects, the open project's files, each with ⋮ Rename · Duplicate · Delete
   (Undo for 8 s), and Examples (two or three per language) at its foot; an example opens as a new project.
+  There is no synced list of the projects: the list is the project keys that exist (`workshop.p.<id>`), so projects made on two
+  devices all stay once the sync has brought them, and which project is open is this device's own (`meta:workshop.current`, never
+  synced). A project's key holds its files only; its History (the snapshots, and the activity's files as last handed over) is a key
+  of its own, `workshop.s.<id>`, written only when a Run keeps a snapshot, so typing never rewrites the History. An older index
+  (`a:workshop`) gives its open project to the device and is removed; an older project's snapshots move to its History key the
+  next time it is saved.
+* **Language.** The language list never changes a project by itself. With a project open, picking another language asks: a new
+  project in that language, convert this one, or cancel. With no project, it picks the language of New. The Examples list every
+  language, grouped, the chosen language first.
+* **Run and the entry.** Run starts the project's entry (▸ in the file list; ⋮ › "Run this file first" moves it). When the open
+  file is other code of the project's language, "Run <file>" under the editor runs that file once, without moving the entry.
 * **History.** Each Run keeps a copy of the files (none when nothing changed since the last one), the last 20. History brings one
   back; the files as they were are kept first, so that step can be taken back too.
 * **From an activity.** code@1's "Open in workshop" (`RuntimeHost.openWorkshop`, only where the app has the workshop) opens the
@@ -252,6 +263,13 @@ Python debugger come in as plugins of the piece (`src/composition/workshop-piece
 
 `tests/workshop.js` checks it in the built app (and `src/features/workshop/domain/projects.test.ts` the projects).
 
+Since the first review of the workshop: it never makes a project by itself (with none it shows New and the examples), and a
+project opened from an activity also takes the activity's `setup` and `packages`, so a Python exercise that imports numpy runs in
+the workshop too. The runners are made once a page load and closed five minutes after the learner leaves; the first Python run
+says how much it downloads and shows the download's progress. A run or a trace that ends after the learner switched projects is
+kept with its own project. In the memory picture, an item whose object is far down the column shows that object's number
+(→ 3) instead of an arrow, and "Show all arrows" draws those too.
+
 ### The Python step-through (Debug)
 
 Debug runs a Python project under `sys.settrace` (`src/runtimes/code/debug/`, the harness's `trace` step in
@@ -263,6 +281,13 @@ step's line is marked in the editor. Only the learner's own files are traced (li
 the runner's reply limit. The view has keyboard steps (arrows, Home, End) and a text alternative for screen readers.
 `tests/code_debug.js` checks it in a browser.
 
+The trace keeps the objects it saw alive while it runs, so that an id is never given to another object, but within bounds: past
+64 MB of objects that only the trace still holds, it lets the oldest go (an object let go that shows up again counts as new), and
+when the trace ends it drops everything it held and collects the cycles, so a later Run starts with the memory it had before. A
+frame shows at most 60 variables (the rest counted). The picture is read without running the learner's code: names, attributes,
+items and sizes come from the built-in types' own slots, never from a class's `__repr__`, `__str__`, `__getattribute__` or
+properties, and an exception shows as its type's name and its arguments.
+
 ### The SQL view (Result · Plan · Schema)
 
 After a SQL Run the workshop asks the sandbox for `sqlInfo(setup, query)` (`src/runtimes/code/sandbox.ts`): in the same sealed
@@ -271,3 +296,9 @@ statement, and the schema is read (columns with types, primary and foreign keys,
 `src/runtimes/code/sqlview.ts` shows Result · Plan · Schema as tabs: the plan as a foldable tree with plain-language hints (a scan
 reads every row, a search jumps by an index, a temporary b-tree sorts…), and a click on a table or column name puts it into the
 editor. `tests/code_sqlview.js` checks it in a browser.
+
+The Result is drawn as soon as the run answers; Plan and Schema fill in when `sqlInfo` answers (they say "Reading the plan…" until
+then), and the chosen tab stays chosen across Runs. `sqlInfo` is not asked after a run that timed out, failed or met an error in the
+setup: Plan and Schema then say why they are empty. Stop ends a `sqlInfo` still working (`SandboxRunner.stop()`, or the
+`AbortSignal` its caller passes as `sqlInfo(setup, query, { signal })`), and so does a new Run. The pure parts of the view (the
+plan's tree, a step's hint, a name as SQL reads it) live in `src/runtimes/code/sqlplan.ts`, so the runner never imports the view.

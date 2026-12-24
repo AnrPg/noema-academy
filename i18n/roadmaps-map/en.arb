@@ -886,14 +886,6 @@
   "@roadmap.map.new.build": {
     "description": "Main button of the New Roadmap form."
   },
-  "roadmap.map.new.lead": "Four AI agents lay out what you need to learn: every prerequisite, the whole goal, and its applications.",
-  "@roadmap.map.new.lead": {
-    "description": "Subtitle of the New Roadmap form."
-  },
-  "roadmap.map.new.whichAi": "Which AI builds it?",
-  "@roadmap.map.new.whichAi": {
-    "description": "Step title in the New Roadmap form."
-  },
   "roadmap.map.new.whichAiApp": "**💬 Claude app (recommended): **your own Claude — the Claude app or claude.ai with your Free / Pro / Max plan — runs the four agents and prepares the steps. Noema Academy shows you one message to paste into a Claude chat; what Claude makes arrives here by itself (through the Noema Academy connector), or you paste it back by hand. No cost beyond your plan — usually the cheapest way, especially for big Roadmaps; your plan’s usage limits may spread the work over a few days.",
   "@roadmap.map.new.whichAiApp": {
     "description": "Info about the Claude-app option. Text between ** and ** is bold (keep the asterisks)."
@@ -904,7 +896,7 @@
   },
   "roadmap.map.new.what": "What do you want to master?",
   "@roadmap.map.new.what": {
-    "description": "Step title in the New Roadmap form."
+    "description": "Label of the goal field in the New Roadmap form."
   },
   "roadmap.map.new.whatTip": "One topic, as specific or as broad as you like. The agents find what you need before it (prerequisites) and where it is used (applications).",
   "@roadmap.map.new.whatTip": {
@@ -917,10 +909,6 @@
   "roadmap.map.new.start": "Your starting point",
   "@roadmap.map.new.start": {
     "description": "Field label: what the learner already knows."
-  },
-  "roadmap.map.new.howBig": "How big?",
-  "@roadmap.map.new.howBig": {
-    "description": "Step title in the New Roadmap form."
   },
   "roadmap.map.new.howBigTip": "Depth decides how finely the goal itself is split. The prerequisites are always as complete as needed for your starting point.",
   "@roadmap.map.new.howBigTip": {
@@ -938,6 +926,19 @@
   "@roadmap.map.new.more": {
     "description": "Collapsible section with more fields."
   },
+  "roadmap.map.new.builtBy": "Built by",
+  "@roadmap.map.new.builtBy": {
+    "description": "New Roadmap form: the quiet line before the chip with the AI that builds the Roadmap (“Built by [Claude app ▾]”). The chip opens the AI picker."
+  },
+  "roadmap.map.new.aiName": "{ai, select, claudeapp {Claude app} auto {Automatic choice} claude {Claude API key} other {Gemini key}}",
+  "@roadmap.map.new.aiName": {
+    "description": "New Roadmap form: the short name of the AI on the chip after “Built by”: the Claude app, the automatic choice of a key, a Claude API key, a Gemini key.",
+    "placeholders": {
+      "ai": {
+        "type": "String"
+      }
+    }
+  },
   "roadmap.map.new.scope": "Scope",
   "@roadmap.map.new.scope": {
     "description": "Field label: scope of the Roadmap."
@@ -945,10 +946,6 @@
   "roadmap.map.new.requirements": "Requirements",
   "@roadmap.map.new.requirements": {
     "description": "Field label: other requirements for the AI agents."
-  },
-  "roadmap.map.new.preparing": "Preparing the steps",
-  "@roadmap.map.new.preparing": {
-    "description": "Step title in the New Roadmap form."
   },
   "roadmap.map.new.preparingTip": "Every step becomes a full subject, made from official sources. Noema Academy prepares the next open steps in the background while the app is open, so they are ready when you get there.",
   "@roadmap.map.new.preparingTip": {
@@ -977,10 +974,6 @@
   "roadmap.map.new.attachFirst": "Let me attach my subjects to its steps before they are planned",
   "@roadmap.map.new.attachFirst": {
     "description": "Checkbox in the New Roadmap form."
-  },
-  "roadmap.map.new.buildStep": "Build",
-  "@roadmap.map.new.buildStep": {
-    "description": "Last step title in the New Roadmap form (above the build button)."
   },
   "roadmap.map.chg.none": "Nothing new to take — your copy is up to date.",
   "@roadmap.map.chg.none": {

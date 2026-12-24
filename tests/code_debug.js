@@ -14,6 +14,13 @@
      E input() reads the input; a syntax error gives no steps and says why; the runner still runs a plain Run after a trace
      G a deep recursion shows at most 40 frames and counts the rest; a list of 200,000 items and a long string are cut; a learner's
        own __repr__ (an endless loop) is not called
+     H (review W1, W12, W29, W11, W22) memory: after a Debug of a program that makes 150 lists of 8 MB the next Run finds one alive
+       (the trace let go of them), and while the trace runs it keeps a bounded number; big values: a 30 MB bytes object and
+       3,000 globals trace quickly, cut and counted ("more"); a trace past its size comes back with its steps and stop "size"
+       (not a failure); learner code is not run by the tracer: a class whose __repr__, __getattribute__, __len__, __iter__,
+       __str__ (and a metaclass's __getattribute__, a __class__ property) loop is shown without calling them; the picture: 40
+       objects with arrows drawn in under 16 ms a step (median), far references as chips "→ n" and their arrows behind "Show all
+       arrows"; the Memory heading keeps its 12 px under the page's h3 style
      F 320 px: the page never scrolls sideways (the picture scrolls inside itself); screenshots at 320 px and 1100 px */
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http'), cp = require('child_process');
 let pw; try { pw = require(process.env.PW || 'playwright'); } catch (e) { console.log('SKIP: Playwright is not installed'); process.exit(0); }
@@ -61,9 +68,9 @@ const EN = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'engine', 'en.arb'
 const CSS = ['engine/src/32_activities.css', 'src/runtimes/code/debug.css'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
 const HOST = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>debugger host</title>
 <style>:root{--line:#e3e1da;--bg:#fafaf7;--bg2:#f2f1ec;--card:#fff;--ink:#222;--ink2:#555;--ink3:#8a877f;--ok:#2f8f5b;--bad:#c0483f;--warn:#b7791f;--c:#4a6fa5;--c-bg:#e6ecf5;--c-ink:#2c4f80;--mono:ui-monospace,Menlo,Consolas,monospace;--font:system-ui,sans-serif}
-body{margin:8px;font-family:var(--font);color:var(--ink);background:var(--bg)} .btn{border:1px solid var(--line);background:var(--card);border-radius:8px;color:var(--ink2);cursor:pointer} .btn:disabled{opacity:.4}
+body{margin:8px;font-family:var(--font);color:var(--ink);background:var(--bg)} h3{font-size:18px;font-weight:750} body.ns-on h3{font-family:Georgia,serif;font-size:1.05rem} .btn{border:1px solid var(--line);background:var(--card);border-radius:8px;color:var(--ink2);cursor:pointer} .btn:disabled{opacity:.4}
 #wrap{display:grid;gap:10px;max-width:1100px;grid-template-columns:minmax(0,1fr)} #left,#box{min-width:0} @media (min-width:760px){#wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}
-${CSS}</style><body><div id="wrap"><div id="left"><div id="tl"></div><div id="ed" class="code-ed"></div></div><div id="box"></div></div><div id="hidden" hidden></div>
+${CSS}</style><body class="ns-on"><div id="wrap"><div id="left"><div id="tl"></div><div id="ed" class="code-ed"></div></div><div id="box"></div></div><div id="hidden" hidden></div>
 <script>window.NOEMA_CONFIG = { py: { sw: false } }; window.EN = ${JSON.stringify(EN)};
 ${ACTP_SRC}
 window.ACTP = ACTP;</script>
@@ -93,6 +100,16 @@ window.trace = async function (files, entry, stdin, timeMs) {
   view = DBG.mountDebugger(document.getElementById('box'), tr, { editor: Object.assign(Object.create(editor), spy), t: t, num: num, timelineBox: document.getElementById('tl') });
   window.VIEW = view;
   return { steps: tr.steps.length, stop: tr.stop || null, error: tr.error || null, fail: tr.fail || null, timeout: !!tr.timeout, ms: window.MS };
+};
+window.traceSetup = async function (files, entry, setup) {
+  if (view) { view.destroy(); view = null; }
+  var t0 = performance.now();
+  var tr = await DBG.traceRun(runner, { files: files, entry: entry, stdin: '', setup: setup });
+  window.TR = tr; window.MS = performance.now() - t0;
+  editor.set(files[entry], true);
+  view = DBG.mountDebugger(document.getElementById('box'), tr, { editor: editor, t: t, num: num, timelineBox: document.getElementById('tl') });
+  window.VIEW = view;
+  return { steps: tr.steps.length, stop: tr.stop || null, error: tr.error || null, fail: tr.fail || null, timeout: !!tr.timeout, ms: window.MS, stdout: tr.stdout };
 };
 window.plainRun = function (code) {
   return runner.run({ mode: 'run', language: 'python', files: { 'main.py': code }, entry: 'main.py', stdin: '', setup: '', sqlSetup: '', tests: [], timeMs: 5000 });
@@ -135,14 +152,14 @@ print(nums)
 const LOOP = `i = 0\nwhile True:\n    i += 1\n`;
 const ERR = `def inv(x):\n    return 1 / x\n\nvals = [2, 1, 0]\nfor v in vals:\n    print(inv(v))\n`;
 
-const st = p => p.evaluate(() => ({
+const st = p => p.evaluate(() => (VIEW.flush(), {
   step: VIEW.step,
   value: document.querySelector('.dbg-slider').value,
   valuetext: document.querySelector('.dbg-slider').getAttribute('aria-valuetext'),
   now: document.querySelector('.dbg-now').textContent,
   frames: [...document.querySelectorAll('.dbg-frame')].map(f => f.innerText.replace(/\s+/g, ' ').trim()),
   objs: document.querySelectorAll('.dbg-obj').length,
-  arrows: document.querySelectorAll('path.dbg-a').length,
+  arrows: Number(document.querySelector('svg.dbg-arrows').dataset.n || 0),
   dots: document.querySelectorAll('.dbg-pic .dbg-dot[data-to]:not(.dbg-far)').length,
   trail: [...document.querySelectorAll('.dbg-trail li')].map(l => l.textContent),
   sr: document.querySelector('.dbg-sr').innerText,
@@ -279,6 +296,84 @@ const frame = () => new Promise(r => setTimeout(r, 60));
   ok(big && big.items === 40 && big.more === 199960, 'a list of 200,000 items: 40 drawn, the rest counted — ' + JSON.stringify(big));
   const strv = await p.evaluate(() => { const f = TR.steps[TR.steps.length - 1].frames[0]; const v = f.vars.find(([k]) => k === 'text'); const l = f.vars.find(([k]) => k === 'loop'); return [v && v[1].text.length, l && l[1].text]; });
   ok(strv[0] <= 80 && strv[1] === '<Loop object>', 'a long string is cut, a learner’s __repr__ is not called — ' + JSON.stringify(strv));
+
+  // H memory, big values, learner code not run, the picture's speed (review W1, W12, W29, W11, W22)
+  console.log('H memory after a Debug, big values, no learner code, speed');
+  const W1 = 'import gc\nfor i in range(150):\n    x = [i] * 1000000\nprint(sum(1 for o in gc.get_objects() if type(o) is list and len(o) == 1000000))\n';
+  const before1 = await p.evaluate(c => plainRun(c), W1);
+  r = await p.evaluate(() => traceSetup({ 'main.py': 'for i in range(150):\n    x = [i] * 1000000\nprint(big())\n' }, 'main.py',
+    'import gc\ndef big():\n    return sum(1 for o in gc.get_objects() if type(o) is list and len(o) == 1000000)\n'));
+  ok(!r.fail && !r.timeout && !r.error && r.steps > 300, 'a program that makes 150 lists of 8 MB traces — ' + JSON.stringify(r));
+  ok(Number(r.stdout) >= 1 && Number(r.stdout) <= 12, 'while it is followed, at most a dozen of them are alive (the trace lets go of what only it holds): ' + r.stdout.trim());
+  const after1 = await p.evaluate(c => plainRun(c), W1);
+  ok(before1.stdout === '1\n' && after1.stdout === '1\n', 'after the Debug, a Run finds one such list alive, as before it (W1) — before ' + JSON.stringify(before1.stdout) + ', after ' + JSON.stringify(after1.stdout));
+  // W12: a 30 MB bytes value, 3,000 globals
+  r = await p.evaluate(() => traceSetup({ 'main.py': 'def f():\n    b = bytes(30_000_000)\n    ba = bytearray(b)\n    for i in range(100):\n        x = i\n    return len(ba)\n\nf()\n' }, 'main.py',
+    'for i in range(3000):\n    globals()["v%d" % i] = i\n'));
+  ok(!r.fail && !r.timeout && !r.error && !r.stop && r.steps > 200 && r.ms < 6000, 'a 30 MB bytes value and 3,000 globals trace in ' + Math.round(r.ms) + ' ms — ' + JSON.stringify({ ...r, stdout: undefined }));
+  const g12 = await p.evaluate(() => { const f = TR.steps[TR.steps.length - 1].frames[0]; const s = TR.steps.find(s => s.event === 'return'); const b = s && s.frames[1].vars.find(([k]) => k === 'b'); return { vars: f.vars.length, more: f.more, b: b && b[1].text.length }; });
+  ok(g12.vars === 60 && g12.more > 2900 && g12.b <= 80, 'at most 60 names a frame, the rest counted; the bytes cut before their repr — ' + JSON.stringify(g12));
+  const moreRow = await p.evaluate(() => { VIEW.go(TR.steps.length - 1); VIEW.flush(); return document.querySelector('.dbg-frame .dbg-more')?.textContent || ''; });
+  ok(/^[\d,]+ more$/.test(moreRow), 'and the frame says so: "' + moreRow + '"');
+  // W12: past its size the trace comes back with its steps
+  r = await p.evaluate(() => traceSetup({ 'main.py': 'for i in range(400):\n    s = "x" * 75 + str(i)\n    L[i % 30][i % 40] = L[(i + 7) % 30][i % 40] = L[(i + 13) % 30][i % 40] = s\n' }, 'main.py',
+    'L = [[0] * 40 for _ in range(30)]\n'));
+  ok(r.stop === 'size' && !r.fail && r.steps > 100, 'a trace past its size: its steps come back, stopped at "size" — ' + JSON.stringify({ ...r, stdout: undefined }));
+  const sizeNote = await p.evaluate(() => [...document.querySelectorAll('.dbg-note')].map(e => e.textContent).join(' '));
+  ok(/holds too much/.test(sizeNote), 'and says so: "' + sizeNote + '"');
+  // W29: no code of the learner's runs while the trace reads objects
+  const W29 = [
+    'class Loop:',
+    '    def __repr__(self):\n        while True: pass',
+    '    def __str__(self):\n        while True: pass',
+    '    def __getattribute__(self, k):\n        while True: pass',
+    '    def __len__(self):\n        while True: pass',
+    '    def __iter__(self):\n        while True: pass',
+    'class Meta(type):\n    def __getattribute__(cls, k):\n        while True: pass',
+    'class W(metaclass=Meta):\n    pass',
+    'class P:\n    __slots__ = ("a", "b")\n    def __init__(self):\n        self.a = 1\n    @property\n    def __class__(self):\n        while True: pass',
+    'class L(list):\n    def __len__(self):\n        while True: pass\n    def __iter__(self):\n        while True: pass',
+    'class E(Exception):\n    def __str__(self):\n        while True: pass',
+    'x = Loop()\nw = W()\np = P()\nl = L([1, 2, 3])\nd = {x: 1}\nkeys = d.keys()',
+    'try:\n    raise E(x)\nexcept E as e:\n    err = e',
+    'print("done")',
+  ].join('\n') + '\n';
+  r = await p.evaluate(c => trace({ 'main.py': c }, 'main.py'), W29);
+  ok(!r.fail && !r.timeout && !r.error && r.ms < 5000 && await p.evaluate(() => TR.stdout) === 'done\n', 'looping __repr__, __str__, __getattribute__, __len__, __iter__, a metaclass and a __class__ property: traced in ' + Math.round(r.ms) + ' ms — ' + JSON.stringify(r));
+  const g29 = await p.evaluate(() => {
+    const s = TR.steps[TR.steps.length - 1], f = s.frames[0];
+    const v = k => { const e = f.vars.find(([n]) => n === k); return e && e[1]; };
+    const o = k => { const x = v(k); return x && x.kind === 'ref' ? s.heap.get(x.ref) : null; };
+    return { x: o('x') && o('x').type + '/' + o('x').kind, p: o('p') && (o('p').pairs || []).map(([a, b]) => a.text + '=' + b.text).join(','),
+      l: o('l') && (o('l').items || []).map(i => i.text).join(','), err: v('err') && v('err').text,
+      exc: (TR.steps.find(s => s.event === 'exception') || {}).exception || '' };
+  });
+  ok(g29.x === 'Loop/instance' && g29.p === "'a'=1" && g29.l === '1,2,3' && g29.err === 'E: <Loop object>' && g29.exc === 'E: <Loop object>',
+    'each shown from its own data, none of its methods called — ' + JSON.stringify(g29));
+  // W11: 40 objects, arrows each step in under 16 ms (median); far references as chips; "Show all arrows"
+  const GRAPH = 'nodes = [{"id": i} for i in range(39)]\nfor i in range(39):\n    nodes[i]["next"] = nodes[(i + 1) % 39]\n    nodes[i]["far"] = nodes[(i * 7 + 3) % 39]\nt = 0\nfor k in range(40):\n    t += k\n';
+  r = await p.evaluate(c => trace({ 'main.py': c }, 'main.py'), GRAPH);
+  ok(!r.fail && !r.error && r.steps > 60, 'a graph of 40 objects traces — ' + JSON.stringify(r));
+  const perf = await p.evaluate(() => {
+    const from = TR.steps.findIndex(s => s.heap.size >= 40);
+    const ms = [];
+    for (let i = from; i < TR.steps.length; i++) { const t0 = performance.now(); VIEW.go(i); VIEW.flush(); ms.push(performance.now() - t0); }
+    ms.sort((a, b) => a - b);
+    return { from, n: ms.length, objs: document.querySelectorAll('.dbg-obj').length, median: ms[ms.length >> 1], max: ms[ms.length - 1],
+      arrows: Number(document.querySelector('svg.dbg-arrows').dataset.n), chips: document.querySelectorAll('.dbg-chip').length,
+      nums: document.querySelectorAll('.dbg-obj-n:not([hidden])').length, allHidden: document.querySelector('.dbg-all').hidden };
+  });
+  ok(perf.from >= 0 && perf.objs === 40 && perf.median < 16, '40 objects: a step with its arrows in ' + perf.median.toFixed(1) + ' ms (median; max ' + perf.max.toFixed(1) + ') — ' + JSON.stringify(perf));
+  ok(perf.chips > 0 && perf.nums > 0 && perf.arrows > 0 && !perf.allHidden, 'far references are chips "→ n" (their objects numbered), near ones arrows; "Show all arrows" is offered');
+  if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'debug-graph-chips-1100.png'), fullPage: true });
+  await p.click('.dbg-all'); await frame();
+  const allOn = await p.evaluate(() => (VIEW.flush(), { n: Number(document.querySelector('svg.dbg-arrows').dataset.n), pressed: document.querySelector('.dbg-all').getAttribute('aria-pressed') }));
+  ok(allOn.pressed === 'true' && allOn.n === perf.arrows + perf.chips, 'Show all arrows draws the chips\' arrows too — ' + JSON.stringify(allOn));
+  if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'debug-graph-1100.png'), fullPage: true });
+  await p.click('.dbg-all');
+  // W22: the heading keeps its size; the controls name the picture they move
+  const look = await p.evaluate(() => ({ h: getComputedStyle(document.querySelector('.dbg-mem-t')).fontSize, ctl: document.querySelector('.dbg-slider').getAttribute('aria-controls'), mem: document.querySelector('.dbg-mem').id }));
+  ok(look.h === '12px' && look.ctl && look.ctl === look.mem, 'the Memory heading is 12 px under the page\'s h3 style; the slider controls the picture — ' + JSON.stringify(look));
 
   // F 320 px
   console.log('F 320 px');

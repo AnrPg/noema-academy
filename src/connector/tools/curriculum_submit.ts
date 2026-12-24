@@ -2,7 +2,6 @@
 import { argStr, fail, text, type Tool, type ToolContext } from '../tool.ts';
 import type { Curriculum } from '../engine/api.ts';
 import { needsPlan } from '../../features/roadmaps/domain/index.ts';
-import type { Step } from '../../features/roadmaps/domain/model.ts';
 import { curState, pickCurriculum } from '../services/curricula.ts';
 import { BUSY, REPLAYED } from '../services/packsave.ts';
 import { sagaKey } from '../services/sagas.ts';
@@ -26,7 +25,7 @@ async function submitOne(ctx: ToolContext, c0: Curriculum, tid: string, raw: str
   const no = (t: string): Outcome => ({ ok: false, text: t, stored: [], missing: [] });
   const key = sagaKey('answer', c0.id, (await sha256Hex(tid + '\n' + raw)).slice(0, 40));
   const ids = /^plan:([^@]+)/.exec(tid)?.[1]?.split(',').filter(Boolean) ?? [];
-  const planned = (x: Curriculum, i: string): boolean => !!x.nodes[i]?.chapters?.length && !needsPlan(x.nodes[i] as Step);
+  const planned = (x: Curriculum, i: string): boolean => !!x.nodes[i]?.chapters?.length && !needsPlan(x.nodes[i]);
   // the Roadmap as it is now: the stored record read again (the app saves it before it deletes the answers it applied, so an
   // answer gone from the inbox is in the record by then), with its inbox
   const fresh = async (): Promise<Curriculum> => {

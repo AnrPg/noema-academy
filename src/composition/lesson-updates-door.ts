@@ -7,7 +7,7 @@
  *   send(record, { subject, chapter })   "Use this chat in a lesson" (the tutor's ⋮, Me › Conversations)
  *   review(id)                           the proposal's window (the 🔔 row's Review)
  *   decline(id) → Promise                the 🔔 row's ✕
- *   bell(acc) → rows                     the 🔔 rows (engine/app/community.js Notes.local, kind 'lessonupdate')
+ *   bell(acc) → rows                     the 🔔 rows (src/features/community/application/notes.ts Notes.local, kind 'lessonupdate')
  */
 import { noemaI18n } from '../adapters/browser/i18n.ts';
 import type { ChatRecord } from '../features/lesson-updates/domain/brief.ts';

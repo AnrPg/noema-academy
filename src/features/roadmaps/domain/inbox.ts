@@ -209,9 +209,9 @@ export const pendingProposal = (c: Pick<Roadmap, 'proposals'>): Proposal | null 
 
 export interface MergeHooks {
   now: number;
-  /** a task's answer ({ task, data }): checked and applied by the agents' code (engine/curjobs.js) */
+  /** a task's answer ({ task, data }): checked and applied by the agents' code (application/jobs.ts) */
   answer?: (c: Roadmap, e: Entry) => void;
-  /** 📦 a subject attached to a step: applied when the step can take it (engine/curjobs.js attachTo) */
+  /** 📦 a subject attached to a step: applied when the step can take it (application/jobs.ts attachTo) */
   assign?: (c: Roadmap, e: Entry) => void;
 }
 /** The Roadmap once the inbox is applied (a copy; the record is never changed): what the connector works on. */

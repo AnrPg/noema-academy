@@ -2,7 +2,7 @@
  * 🔔 What the bell lists of sharing: a subject someone wants to share with me, an invitation to a Roadmap (Accept / Join,
  * Reject; ⓘ the subject's details), a new version of something I took (Update / Get it / Review, or Keep mine), a piece of
  * news (✕ clears it; "Clear all" under the list). The same rows show in the subject picker's requests. What happens is
- * the host's (NotesHost over the older Notes: engine/app/community.js); the shared title can be read in the interface
+ * the host's (NotesHost over the Notes: src/features/community/application/notes.ts); the shared title can be read in the interface
  * language on request (🌐).
  */
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';

@@ -80,6 +80,10 @@ export interface WorkshopPayload {
   readonly sqlSetup?: string;
   /** what the Input box holds */
   readonly stdin?: string;
+  /** code run before the program (python, javascript, typescript) */
+  readonly setup?: string;
+  /** python: the packages the activity offers */
+  readonly packages?: readonly string[];
 }
 
 /** what the sim-spec@1 view gets from the runtime that hosts it */

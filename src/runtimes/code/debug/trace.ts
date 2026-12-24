@@ -37,6 +37,8 @@ export interface TraceFrame {
   readonly name: string;
   readonly line: number;
   readonly vars: readonly (readonly [string, TraceValue])[];
+  /** how many more names the frame holds than it shows (at most 60 are shown) */
+  readonly more?: number;
   /** the value the call returns (a return step, top frame only) */
   readonly ret?: TraceValue;
 }
@@ -140,6 +142,7 @@ function decodeFrame(f: unknown): TraceFrame | null {
     name: str(f.n, '?').slice(0, 120),
     line: int(f.l),
     vars,
+    ...(int(f.m) > 0 ? { more: int(f.m) } : {}),
     ...('r' in f ? { ret: decodeValue(f.r) } : {}),
   };
 }
