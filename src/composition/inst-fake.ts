@@ -180,6 +180,23 @@ export async function seedDemoSchool(fake: FakeInstitutions): Promise<DemoSchool
   const space = await teacher.classCreateSpace({ tenantId: school.id, title: 'Maths B' });
   const inv = await teacher.enrolCreateInvitation({ tenantId: school.id, role: 'learner', classId: space.id });
   for (const p of DEMO.learners) await as(p).enrolAcceptInvitation({ code: inv.code });
+  // the third demo learner gave the consent purpose `media`, which photos and recordings in a hand-in need (S2-02)
+  for (const p of DEMO.learners.slice(2, 3))
+    await fake.store.transact(p, tx =>
+      tx.consent.record({
+        id: `cs_media_${p}`,
+        tenantId: school.id,
+        subjectId: p,
+        purpose: 'media',
+        textVersion: 'media@2026-12-23',
+        basis: 'self',
+        givenBy: p,
+        status: 'given',
+        givenAt: fake.now(),
+        withdrawnBy: null,
+        withdrawnAt: null,
+      }),
+    );
   const assignment = await teacher.assignCreateFromBank({
     tenantId: school.id,
     classId: space.id,

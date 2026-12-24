@@ -9,10 +9,21 @@
  * Graded work is no longer pending.
  */
 import { lateness } from '../../assignments/domain/assignment.ts';
-import { MAX_BOARD_ITEMS, type PendingKind, type WorkFact } from '../../../contracts/pending.ts';
+import { DAY_MS } from '../../../contracts/assignments.ts';
+import { MAX_BOARD_ITEMS, PENDING_WINDOW_DAYS, type PendingKind, type WorkFact } from '../../../contracts/pending.ts';
 
+/** The board's window (S2-13): work due before this time is no longer late or missing on it. */
+export const pendingSince = (now: number): number => now - PENDING_WINDOW_DAYS * DAY_MS;
+
+/**
+ * Where the work stands at `now`, or null when it is not pending: graded, excused by the teacher (S2-13), or due
+ * longer ago than the board's window (PENDING_WINDOW_DAYS) and not handed in. Work waiting for a grade stays until
+ * it is graded, however old.
+ */
 export function kindOf(w: WorkFact, now: number): PendingKind | null {
   if (w.status === 'submitted') return w.gradedVersion !== null && w.gradedVersion >= w.version ? null : 'to_grade';
+  if (w.excused) return null;
+  if (w.dueAt !== null && w.dueAt < pendingSince(now)) return null;
   if (w.dueAt === null || now <= w.dueAt) return 'open';
   return lateness(w.latePolicy, w.dueAt, now).accepted ? 'late' : 'missing';
 }

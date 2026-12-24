@@ -291,7 +291,7 @@ export function submissionsContract(name: string, make: TenancyFactory): void {
           assignmentId: 'as_subm0001',
           submissionId: s.id,
           learnerId: 'l',
-          choices: [],
+          choices: [{ criterion: 'c1', level: 'hi', comment: '' }],
           comment: '',
           points: 3,
           maxPoints: 4,

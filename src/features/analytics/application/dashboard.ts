@@ -21,7 +21,7 @@ import type { OperationBus } from '../../platform/application/operation-bus.ts';
 import { mayReadAssignments } from '../../assignments/domain/assignment.ts';
 import { builtinScale, passes } from '../../gradebook/domain/scales.ts';
 import { finalGrade, outcomeProgress } from '../../gradebook/domain/book.ts';
-import { classBoards, learnerBoard, type Counts } from '../domain/pending.ts';
+import { classBoards, learnerBoard, pendingSince, type Counts } from '../domain/pending.ts';
 import { classTiles, learnerTiles, tenantTiles, type LearnerFigures, type PendingCounts, type Tile } from '../domain/dashboard.ts';
 
 export interface DashboardDeps {
@@ -112,9 +112,11 @@ export function handleDashboardOperations(bus: OperationBus, d: DashboardDeps): 
 
       // teaching: the classes the person teaches (a manager: all)
       const spaces = (await tx.classroom.spaces(input.tenantId)).map(s => s.id);
-      const standings = await Promise.all(spaces.map(id => tx.classroom.standing(input.tenantId, id)));
-      const taught = [...only(manager ? spaces : spaces.filter((_, i) => standings[i]?.teacher))].sort();
-      const work = taught.length ? await tx.pending.work({ tenantId: input.tenantId, classIds: taught, learnerId: null }) : [];
+      const standings = manager ? null : await tx.classroom.standings(input.tenantId);
+      const taught = [...only(standings === null ? spaces : spaces.filter(id => standings.get(id)?.teacher))].sort();
+      const work = taught.length
+        ? await tx.pending.work({ tenantId: input.tenantId, classIds: taught, learnerId: null, since: pendingSince(now) })
+        : [];
       const boards = new Map(classBoards(work, now).map(b => [b.classId, pc(b.counts)]));
       const classes = await Promise.all(
         taught.map(async classId => {
@@ -141,6 +143,7 @@ export function handleDashboardOperations(bus: OperationBus, d: DashboardDeps): 
         tenantId: input.tenantId,
         classIds: input.classId === undefined ? null : [input.classId],
         learnerId: person,
+        since: pendingSince(now),
       });
       const ownEntries = await tx.gradebook.entriesOf(input.tenantId, person);
       const learning = only([...new Set([...mine, ...ownEntries.map(e => e.classId), ...myFacts.map(f => f.classId)])]).filter(
@@ -162,11 +165,30 @@ export function handleDashboardOperations(bus: OperationBus, d: DashboardDeps): 
       ].sort();
       const wards = await Promise.all(
         wardIds.map(async learnerId => {
-          const facts = (await tx.pending.wardWork(input.tenantId, learnerId)).filter(
-            f => input.classId === undefined || f.classId === input.classId,
+          const [work, enrolled] = await Promise.all([
+            tx.pending.wardWork(input.tenantId, learnerId, pendingSince(now)),
+            tx.pending.wardClasses(input.tenantId, learnerId),
+          ]);
+          const facts = work.filter(f => input.classId === undefined || f.classId === input.classId);
+          // the ward's classes now, with their titles (a guardian reads no class otherwise), and those with work or grades
+          const titles = new Map(enrolled.map(c => [c.classId, c.title]));
+          const part = await learnerPart(
+            tx,
+            input.tenantId,
+            learnerId,
+            facts,
+            enrolled.map(c => c.classId),
+            now,
           );
-          const part = await learnerPart(tx, input.tenantId, learnerId, facts, [], now);
-          return { learnerId, classes: part.filter(c => input.classId === undefined || c.classId === input.classId) };
+          return {
+            learnerId,
+            classes: part
+              .filter(c => input.classId === undefined || c.classId === input.classId)
+              .map(c => {
+                const title = titles.get(c.classId);
+                return title !== undefined ? { ...c, title } : c;
+              }),
+          };
         }),
       );
 

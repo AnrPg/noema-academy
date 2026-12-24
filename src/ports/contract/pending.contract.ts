@@ -159,6 +159,44 @@ export function pendingContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(await run('t', tx => tx.pending.wardWork(TN, 'l')), [], 'not a teacher (they read the class)');
     });
 
+    test('a window forgets old work not handed in; an excused learner is marked; a guardian reads their ward’s class titles (S2-13)', async () => {
+      const { run } = await board();
+      const at = (since: number) =>
+        run('t', tx => tx.pending.work({ tenantId: TN, classIds: ['cl_tclass1'], learnerId: null, since })).then(ws =>
+          [...new Set(ws.map(w => w.assignmentId))].sort(),
+        );
+      assert.deepEqual(await at(T0 + 3 * DAY_MS), ['as_named001', 'as_whole001'], 'an extension into the window keeps its assignment');
+      assert.deepEqual(await at(T0 + 6 * DAY_MS), ['as_whole001'], 'past the window: only work handed in keeps its assignment');
+      assert.deepEqual(
+        (await run('g', tx => tx.pending.wardWork(TN, 'l', T0 + 6 * DAY_MS))).map(w => w.assignmentId),
+        ['as_whole001'],
+        'the guardian’s view reads the same window',
+      );
+      await run('t', tx =>
+        tx.assign.setVariant({
+          tenantId: TN,
+          classId: 'cl_tclass1',
+          assignmentId: 'as_whole001',
+          learnerId: 'n',
+          items: null,
+          extraDays: 0,
+          excused: true,
+          setBy: 't',
+          setAt: T0 + 4,
+        }),
+      );
+      const all = await run('t', tx => tx.pending.work({ tenantId: TN, classIds: ['cl_tclass1'], learnerId: null }));
+      assert.deepEqual(
+        all.filter(w => w.excused).map(w => [w.assignmentId, w.learnerId]),
+        [['as_whole001', 'n']],
+        'n is excused from it',
+      );
+      const title = (await run('t', tx => tx.classroom.space('cl_tclass1')))?.title;
+      assert.deepEqual(await run('g', tx => tx.pending.wardClasses(TN, 'l')), [{ classId: 'cl_tclass1', title }]);
+      assert.deepEqual(await run('g', tx => tx.pending.wardClasses(TN, 'n')), [], 'not someone else’s child');
+      assert.deepEqual(await run('n', tx => tx.pending.wardClasses(TN, 'l')), [], 'not a classmate');
+    });
+
     test('a reviewer reads the peer reviews they still have to write', async () => {
       const { run } = await board();
       await run('t', tx =>

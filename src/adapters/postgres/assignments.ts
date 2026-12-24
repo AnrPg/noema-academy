@@ -69,6 +69,7 @@ interface VariantRow {
   learner_id: string;
   items: string[] | null;
   extra_days: number;
+  excused: boolean;
   set_by: string;
   set_at: number | string;
 }
@@ -85,7 +86,7 @@ interface ExtensionRow {
 /** a JSON list (or null) as text[] */
 const list = (n: number): string => `(select array_agg(v) from jsonb_array_elements_text(($${String(n)}::text)::jsonb) v)`;
 
-const VARIANT = 'tenant_id, class_id, assignment_id, learner_id, items, extra_days, set_by, set_at';
+const VARIANT = 'tenant_id, class_id, assignment_id, learner_id, items, extra_days, excused, set_by, set_at';
 const variantOf = (r: VariantRow): AssignmentVariant => ({
   tenantId: r.tenant_id,
   classId: r.class_id,
@@ -93,6 +94,7 @@ const variantOf = (r: VariantRow): AssignmentVariant => ({
   learnerId: r.learner_id,
   items: r.items,
   extraDays: r.extra_days,
+  ...(r.excused ? { excused: true } : {}),
   setBy: r.set_by,
   setAt: Number(r.set_at),
 });
@@ -166,10 +168,11 @@ export function pgAssignmentStore(tx: SqlClient): AssignmentStore {
     },
     async setVariant(v) {
       await tx.query(
-        `insert into inst.assignment_variants (tenant_id, class_id, assignment_id, learner_id, items, extra_days, set_by, set_at)
-         values ($1, $2, $3, $4, ${list(5)}, $6, $7, $8)
+        `insert into inst.assignment_variants (tenant_id, class_id, assignment_id, learner_id, items, extra_days, set_by, set_at, excused)
+         values ($1, $2, $3, $4, ${list(5)}, $6, $7, $8, $9)
          on conflict (assignment_id, learner_id) do update
-           set items = excluded.items, extra_days = excluded.extra_days, set_by = excluded.set_by, set_at = excluded.set_at`,
+           set items = excluded.items, extra_days = excluded.extra_days, set_by = excluded.set_by, set_at = excluded.set_at,
+               excused = excluded.excused`,
         [
           v.tenantId,
           v.classId,
@@ -179,6 +182,7 @@ export function pgAssignmentStore(tx: SqlClient): AssignmentStore {
           v.extraDays,
           v.setBy,
           v.setAt,
+          v.excused === true,
         ],
       );
     },

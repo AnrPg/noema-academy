@@ -92,6 +92,7 @@ const learnerView = (a: Assignment, v: AssignmentVariant | null, x: Extension | 
     phase: phaseOf(a, due, now),
     ...(due !== a.dueAt ? { classDueAt: iso(a.dueAt) } : {}),
     adjusted: v !== null || x !== null,
+    ...(v?.excused === true ? { excused: true } : {}),
   };
 };
 
@@ -208,7 +209,17 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
             })
           : assignmentFrom.bank(draft, input['items'] as string[]);
       const problem = draftProblem(a, now);
-      if (problem) return err(rule(problem, problem === 'due_in_past' ? 'the due time has passed' : 'a section is named with its chapter'));
+      if (problem)
+        return err(
+          rule(
+            problem,
+            problem === 'title'
+              ? 'an assignment needs a title'
+              : problem === 'due_in_past'
+                ? 'the due time has passed'
+                : 'a section is named with its chapter',
+          ),
+        );
       await tx.assign.create(a);
       await audited(tx, ctx, now, a.tenantId, action, a.id, [a.classId]);
       const e = event(
@@ -315,7 +326,17 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
 
   bus.handle(
     'assign.set_variant_for',
-    async (input: { tenantId: string; assignmentId: string; learnerId: string; items?: readonly string[]; extraDays?: number }, ctx) => {
+    async (
+      input: {
+        tenantId: string;
+        assignmentId: string;
+        learnerId: string;
+        items?: readonly string[];
+        extraDays?: number;
+        excused?: boolean;
+      },
+      ctx,
+    ) => {
       const person = ctx.principal.id;
       const now = d.now();
       return d.transact(person, async tx => {
@@ -331,6 +352,7 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
           learnerId: input.learnerId,
           items: input.items?.length ? [...new Set(input.items)] : null,
           extraDays: input.extraDays ?? 0,
+          ...(input.excused === true ? { excused: true } : {}),
           setBy: person,
           setAt: now,
         };

@@ -17,7 +17,7 @@ import type { ReviewFact } from '../../../contracts/pending.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import type { OperationBus } from '../../platform/application/operation-bus.ts';
 import { mayReadAssignments } from '../../assignments/domain/assignment.ts';
-import { classBoards, learnerBoard, type Counts, type PendingItem } from '../domain/pending.ts';
+import { classBoards, learnerBoard, pendingSince, type Counts, type PendingItem } from '../domain/pending.ts';
 
 export interface PendingDeps {
   readonly transact: TenancyUnitOfWork;
@@ -58,9 +58,10 @@ export function handlePendingOperations(bus: OperationBus, d: PendingDeps): void
   /** the classes the person teaches in the tenant (a manager: all of them, null), or only `classId` when given */
   const teachingClasses = async (tx: TenancyTx, tenantId: string, manager: boolean, classId: string | undefined) => {
     if (manager) return classId === undefined ? null : [classId];
-    const ids = classId !== undefined ? [classId] : (await tx.classroom.spaces(tenantId)).map(c => c.id);
-    const standings = await Promise.all(ids.map(id => tx.classroom.standing(tenantId, id)));
-    return ids.filter((_, i) => standings[i]?.teacher);
+    // the person's standing in every class at once (S2-16)
+    const standings = await tx.classroom.standings(tenantId);
+    const ids = classId !== undefined ? [classId] : [...standings.keys()].sort();
+    return ids.filter(id => standings.get(id)?.teacher === true);
   };
 
   bus.handle('report.get_pending_work', async (input: { tenantId: string; classId?: string }, ctx) => {
@@ -83,13 +84,28 @@ export function handlePendingOperations(bus: OperationBus, d: PendingDeps): void
         .filter(r => r.subjectId === person && r.relation === 'guardian_of' && r.objectId !== person)
         .map(r => r.objectId)
         .sort();
+      // the board reads a window (S2-13): work due longer ago and never handed in is no longer pending
+      const since = pendingSince(now);
       const [taught, mine, reviews, wards] = await Promise.all([
         classes === null || classes.length > 0
-          ? tx.pending.work({ tenantId: input.tenantId, classIds: classes, learnerId: null })
+          ? tx.pending.work({ tenantId: input.tenantId, classIds: classes, learnerId: null, since })
           : Promise.resolve([]),
-        tx.pending.work({ tenantId: input.tenantId, classIds: input.classId === undefined ? null : [input.classId], learnerId: person }),
+        tx.pending.work({
+          tenantId: input.tenantId,
+          classIds: input.classId === undefined ? null : [input.classId],
+          learnerId: person,
+          since,
+        }),
         tx.pending.reviewsToWrite(input.tenantId),
-        Promise.all([...new Set(wardIds)].map(async id => ({ learnerId: id, facts: only(await tx.pending.wardWork(input.tenantId, id)) }))),
+        Promise.all(
+          [...new Set(wardIds)].map(async id => {
+            const [facts, classes] = await Promise.all([
+              tx.pending.wardWork(input.tenantId, id, since),
+              tx.pending.wardClasses(input.tenantId, id),
+            ]);
+            return { learnerId: id, facts: only(facts), classes: only(classes) };
+          }),
+        ),
       ]);
       const own = learnerBoard(mine, now);
       return ok({
@@ -108,7 +124,13 @@ export function handlePendingOperations(bus: OperationBus, d: PendingDeps): void
           },
           wards: wards.map(w => {
             const b = learnerBoard(w.facts, now);
-            return { learnerId: w.learnerId, counts: countsView(b.counts), items: b.items.map(i => itemView(i, false)) };
+            // the titles of the ward's classes, so the guardian reads names, not ids
+            return {
+              learnerId: w.learnerId,
+              classes: w.classes.map(c => ({ classId: c.classId, title: c.title })),
+              counts: countsView(b.counts),
+              items: b.items.map(i => itemView(i, false)),
+            };
           }),
         },
       });
