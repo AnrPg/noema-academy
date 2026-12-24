@@ -46,6 +46,11 @@ structure is decided by fixed rules. Lesson plans (ADR 060) already refuse an ag
   `inst.ai_review_rejected`): another member's item naming the ref, or a backdated one, decides nothing. Each function
   is defined once, in the file that made it (033, 018), so re-running any one file keeps the final version. Items that
   named no draft of their requester when 038 ran are closed as rejected by the migration (the app is unreleased).
+- **Superseded for upgrades (2026-12-24, phase-3 review S1R3-01, S1R3-05).** Production and staging never run an applied
+  file again (ADR 014 §Migrations): the final definitions of `lesson_plan_ai_settle` (and its trigger),
+  `assignment_ai_draft`, `assignment_ai_draft_settle` and `ai_review_rejected` are in `042_upgrade_v2.sql`, those of the
+  plan's guard and `plan_review_operations` in `041_plan_archive.sql`. The newest file that defines a function wins, and
+  an older file (018, 033, 038) is never run again alone, only every file in order.
 - **Approval is a person's publishing:** `plan.publish_lesson_plan` refuses an agent or a service (`person_publishes`,
   audited) and a plan whose check has errors (`check_failed`); a person who publishes a marked plan approves it — the
   database names them (`published_by` from the session's person, `published_at` from its clock: the API's role writes

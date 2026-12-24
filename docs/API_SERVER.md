@@ -207,6 +207,19 @@ The operator switches a feature of the institutions' area off for every tenant a
 (the keys `tdev.enabled`, `plan.enabled`, `pedagogy.enabled`). Off wins over every tenant's switch; deleting the row, or
 setting it to `true`, gives the tenants' own switches back.
 
+### Applying migrations (staging and production)
+
+The operator applies `cloud/sql/institutions/` with `psql -v ON_ERROR_STOP=1 -f <file>` as the database's owner, before
+the image that needs them rolls out. Each file runs once, when it is new, in the order of its name, and `090_policies.sql`
+runs again last whenever it changed; a file a release shipped is never edited and never run again alone (docs/adr/014
+§Migrations). A database on release v2.0.0's files (`001`–`035` and `090`) is upgraded by running, in this order:
+`036_plan_review_operations.sql`, `037_teacher_dev_plans.sql`, `038_phase3_r1.sql`, `039_feature_switches.sql`,
+`040_org_terms.sql`, `041_plan_archive.sql`, `042_upgrade_v2.sql`, then `090_policies.sql`. Every one of them is
+idempotent, so a database that already ran some of them (from a later commit) runs the whole list again just the same.
+To check a database, `select pg_get_functiondef('inst.erase_step(text,text,bigint)'::regprocedure)` must not name
+`tdev_switches` after 042. `tests/rls_isolation.py` builds a database from the newest release tag's files, runs the newer
+files the same way and compares the schema with a fresh build.
+
 ## noema-worker
 
 `npm run worker` (needs `NOEMA_DATABASE_URL`; the same telemetry settings as the API). Every second it moves new events
