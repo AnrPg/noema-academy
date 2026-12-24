@@ -76,7 +76,8 @@ export interface OperationBus {
   handled(): readonly string[];
 }
 
-const holds = (scopes: readonly string[], need: string): boolean =>
+/** whether these scopes hold one scope (an exact one, `area:*` or `*`) */
+export const holds = (scopes: readonly string[], need: string): boolean =>
   scopes.includes(need) || scopes.includes(`${need.split(':')[0] ?? ''}:*`) || scopes.includes('*');
 
 /**

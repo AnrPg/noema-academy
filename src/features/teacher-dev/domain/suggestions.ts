@@ -83,9 +83,10 @@ export function trainingSuggestions(
   }
   const help = classes.filter(c => c.needHelp > 0);
   if (help.length) {
-    // learners who struggle call for support, feedback and a formative check, not whole-class questioning (review S2-17)
+    // learners who struggle call for support, feedback and a formative check, not whole-class questioning (review S2-17);
+    // practised where scaffolding is: graded help for one learner, faded, then checked (round 2 S2-R2-05)
     const terms = ['scaffolding', 'feedback-model', 'exit-ticket'];
-    add('learners_need_help', terms, pick(withTerms(terms)), help.length, 0);
+    add('learners_need_help', terms, pick(withTerms(['scaffolding'])), help.length, 0);
   }
   for (const c of profile.criteria)
     if (c.mean !== null && c.mean < WEAK_BP)

@@ -13,6 +13,7 @@ import { NoemaError } from '../../kernel/errors.ts';
 import { toProblem } from '../../kernel/failure.ts';
 import { mcpName, mcpTool } from '../../contracts/operations/transport.ts';
 import type { OperationDescriptor } from '../../contracts/operations/descriptor.ts';
+import { bodyLimit, DEFAULT_BODY_LIMITS, readBody, type BodyLimits } from '../body.ts';
 import { corsFor, rateHeaders } from '../http/api.ts';
 import { correlationOf, IDEMPOTENCY_KEY_PATTERN, invoke, principalOf, rateKey, served, type ServerDeps } from '../invoke.ts';
 
@@ -38,7 +39,8 @@ type Id = string | number | null;
 export interface McpOptions {
   readonly allowedOrigins: readonly string[];
   readonly instructions?: string;
-  readonly maxBodyBytes?: number;
+  /** how much a request may carry, by caller (src/interfaces/body.ts; default DEFAULT_BODY_LIMITS) */
+  readonly bodyLimits?: BodyLimits;
 }
 
 export interface McpServer {
@@ -53,7 +55,7 @@ export function createMcpServer(d: ServerDeps, o: McpOptions): McpServer {
   for (const op of ops.values()) byTool.set(mcpName(op), op);
   const tools = [...ops.values()].map(mcpTool).sort((a, b) => (a.name < b.name ? -1 : 1));
   const serverInfo = { name: 'noema-api', title: 'noema-academy API', version: d.version };
-  const maxBody = o.maxBodyBytes ?? 1 << 20;
+  const limits = o.bodyLimits ?? DEFAULT_BODY_LIMITS;
 
   const reply = (status: number, body: unknown, headers: Record<string, string>): Response =>
     new Response(body === null ? null : JSON.stringify(body), {
@@ -94,8 +96,13 @@ export function createMcpServer(d: ServerDeps, o: McpOptions): McpServer {
       // stateless: no GET stream and no session to end
       if (req.method !== 'POST') return reply(405, null, { ...base, allow: 'POST, OPTIONS' });
 
-      const bytes = new Uint8Array(await req.arrayBuffer());
-      if (bytes.byteLength > maxBody) return reply(413, rpcError(null, ERR.invalid, 'request too large'), base);
+      // who calls, from the Authorization header before a byte of the body is read: the caller's limit, or the service's
+      // for a service-only tool that declares its own (src/interfaces/body.ts) — named by Mcp-Name, which 2026-07-28
+      // holds to the tool the body calls (checked below)
+      const caller = await principalOf(req.headers.get('authorization'), d, 'mcp');
+      const named = req.headers.get('mcp-protocol-version') === MCP_STATELESS ? byTool.get(req.headers.get('mcp-name') ?? '') : undefined;
+      const bytes = await readBody(req, bodyLimit(limits, caller.ok ? caller.value : null, named));
+      if (bytes === null) return reply(413, rpcError(null, ERR.invalid, 'request too large'), base);
       const text = utf8Text(bytes);
       let m: RpcRequest;
       try {
@@ -155,7 +162,7 @@ export function createMcpServer(d: ServerDeps, o: McpOptions): McpServer {
         case 'ping':
           return version === MCP_STATELESS ? reply(200, rpcError(id, ERR.method, 'ping is not part of 2026-07-28'), base) : ok({});
         case 'tools/list': {
-          const who = await principalOf(req.headers.get('authorization'), d, 'mcp');
+          const who = caller;
           if (!who.ok)
             return reply(401, rpcError(id, ERR.invalid, who.error.message), { ...base, 'www-authenticate': 'Bearer realm="noema-api"' });
           // listing counts against the caller's rate as a call does (S1-28)
@@ -172,7 +179,7 @@ export function createMcpServer(d: ServerDeps, o: McpOptions): McpServer {
           const name = typeof params['name'] === 'string' ? params['name'] : '';
           const op = byTool.get(name);
           if (!op) return reply(200, rpcError(id, ERR.params, `unknown tool ${name}`), base);
-          const who = await principalOf(req.headers.get('authorization'), d, 'mcp');
+          const who = caller;
           if (!who.ok)
             return reply(401, rpcError(id, ERR.invalid, who.error.message), { ...base, 'www-authenticate': 'Bearer realm="noema-api"' });
           const meta = (params['_meta'] && typeof params['_meta'] === 'object' ? params['_meta'] : {}) as { readonly [k: string]: unknown };

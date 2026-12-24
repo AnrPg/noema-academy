@@ -97,6 +97,10 @@ export interface ApprovedCorrection {
   readonly value: string | readonly string[];
   /** the proposal it comes from (pedagogy.propose_correction's id), approved when the release is imported */
   readonly proposal?: string;
+  /** the first release it belongs to (corrections.json): an older release is made without it, so it stays byte for byte */
+  readonly from?: string;
+  /** why (not applied) */
+  readonly note?: string;
 }
 
 /** The id tables: the source's term and template ids → noema-academy's (kept between imports: idmap.json). */

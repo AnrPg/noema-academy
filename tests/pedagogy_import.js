@@ -4,8 +4,9 @@
 // (revised Bloom, SOLO, Webb's DOK, Fink, Marzano) a sub-axis inside the planning model, every term's item dimensions
 // valid, the added terms there (cognitive conflict and predict–observe–explain, Robinson's task complexity, 4C/ID, DeFT),
 // no difficulty dimension, no graph of relations. The ACL maps a source-shaped snapshot deterministically and lets none
-// of the source's shape through; each release names its source commit, and when the source checkout is there a fresh
-// import from that commit gives the committed bytes. Over the
+// of the source's shape through; each release names its source commit and sha256, the ACL on the committed snapshot of
+// the source (a one-off copy) gives every release's bytes again, and when a local checkout is there a fresh import from
+// that commit does too. Over the
 // operation bus: importing the same release twice is idempotent (one PedagogyCatalogReleased), only a platform operator
 // imports, other content under a kept version is refused, reading and search work in every language, and a proposed
 // correction is announced (CorrectionProposed, ids only) and changes nothing until it is approved into a new release.
@@ -72,7 +73,8 @@ function snapshot() {
   ok(release.version + '.json' === latestFile, 'the file is named by its version');
   const problems = releaseProblems(release);
   ok(problems.length === 0, 'the release is sound: ' + problems.slice(0, 5).join('; '));
-  ok(Buffer.byteLength(JSON.stringify({ release })) < 1 << 20, 'the release fits in one API call (under 1 MB)');
+  const { MAX_RELEASE_BODY } = await src('contracts/pedagogy.ts');
+  ok(Buffer.byteLength(JSON.stringify({ release })) < MAX_RELEASE_BODY, 'the release fits in one call of pedagogy.import_release (docs/adr/029, "Body limits")');
   ok(release.axes.length === 20 && release.axes.every((a, i) => a.id === AXIS_IDS[i]), 'exactly the 20 axes, in order');
   const pm = release.axes.find(a => a.id === 'planning-model');
   ok(pm.subAxes.some(s => s.id === OBJECTIVE_TAXONOMY), 'objective-taxonomy is a sub-axis of planning-model');
@@ -146,31 +148,56 @@ function snapshot() {
   ok(tr.terms.find(t => t.id === 'testing-effect').summary.en === 'Retrieval strengthens memory.' && tr.terms.find(t => t.id === 'testing-effect').summary.ru === 'Ру', 'a summary’s translation fills only what it lacks');
   ok(tr.dimensions.find(d => d.id === 'cognitive-process').name.el === 'Γνωστική διεργασία' && trNotes.some(n => n.includes('nope')), 'dimension names are translated; an unknown id is noted');
   ok(translationsFor('1.0.0', { from: '1.1.0' }) === undefined && translationsFor('1.1.0', { from: '1.1.0' }) !== undefined, 'a release older than the translations is made without them (it stays byte for byte)');
+  { // layers (round 2 S2-R2-08): a later layer corrects an earlier one's text from its release on, older releases keep theirs
+    const file = { layers: [{ from: '1.1.0', terms: { essay: { de: 'Aufsatz', fr: 'Dissertation' } } }, { from: '1.2.0', terms: { essay: { fr: 'Rédaction' } }, summaries: { essay: { el: 'Έκθεση' } } }] };
+    const at11 = translationsFor('1.1.0', file), at12 = translationsFor('1.2.0', file), at13 = translationsFor('1.3.0', file);
+    ok(translationsFor('1.0.0', file) === undefined && at11.terms.essay.fr === 'Dissertation' && at11.summaries === undefined, 'a layer belongs to its release on: 1.1.0 is made without 1.2.0’s');
+    ok(at12.terms.essay.fr === 'Rédaction' && at12.terms.essay.de === 'Aufsatz' && at12.summaries.essay.el === 'Έκθεση' && JSON.stringify(at13) === JSON.stringify(at12), 'a later layer replaces a text in its language and keeps the others');
+  }
   const kept = aclRelease(snapshot(), { ...opts, idmap: { terms: { debate: 'debate-kept' }, templates: {} } });
   ok(kept.release.terms.some(t => t.id === 'debate-kept'), 'an id kept in idmap.json stays');
 
-  // 3. every release records the source commit it was made from; a fresh import from THAT commit gives the committed
-  // bytes (when the source checkout is here: git archive of its history, however far it has moved on)
+  // 3. every release records the source commit it was made from and its sha256. The source is a one-off copy (the owner,
+  // 2026-12-24): tools/pedagogy_import/source-snapshot.json holds what the ACL reads from Little Kenling at that commit, so
+  // CI makes every release again from it and compares the bytes, with no checkout of Little Kenling. Only a local
+  // checkout (local development) adds the fresh import from the commit itself; its absence never fails a run.
   const commits = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/pedagogy_import/sources.json'), 'utf8')).releases;
   ok(files.every(f => /^[0-9a-f]{40}$/.test(commits[f.replace(/\.json$/, '')]?.commit ?? '')), 'every release names the source commit it was made from');
+  for (const f of files) {
+    const v = f.replace(/\.json$/, '');
+    const r = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    ok(r.version === v && releaseProblems(r).length === 0, `release ${v} is sound and named by its version`);
+    ok(commits[v]?.sha256 === releaseHash(r), `release ${v} has the sha256 sources.json records (${String(commits[v]?.sha256).slice(0, 12)}…)`);
+  }
+  const importer = (...args) =>
+    require('child_process').spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', path.join(ROOT, 'tools/pedagogy_import/import.mts'), ...args], {
+      encoding: 'utf8',
+    });
+  const snapshotFile = path.join(ROOT, 'tools/pedagogy_import/source-snapshot.json');
+  const snapshotCommit = fs.existsSync(snapshotFile) ? JSON.parse(fs.readFileSync(snapshotFile, 'utf8')).commit : null;
+  ok(snapshotCommit !== null, 'the committed snapshot of the source is there');
+  // every release made from the snapshot's commit, not only the newest: a new release's inputs (translations.json,
+  // corrections with their `from`) never change an older one
+  const fromSnapshot = files.map(f => f.replace(/\.json$/, '')).filter(v => commits[v]?.commit === snapshotCommit);
+  ok(fromSnapshot.length >= 1, 'at least one release is made from the committed snapshot');
+  for (const version of fromSnapshot) {
+    const r = importer('--version', version, '--check');
+    ok(r.status === 0, `the ACL on the committed snapshot gives the committed release ${version} byte for byte: ` + (r.stderr || r.stdout).trim());
+  }
+  const { correctionsFor } = await import(path.join(ROOT, 'tools/pedagogy_import/import.mts'));
+  {
+    const all = [{ target: 'term', id: 'a', field: 'evidence', value: 'strong' }, { target: 'term', id: 'b', field: 'evidence', value: 'weak', from: '1.2.0' }];
+    ok(correctionsFor('1.1.0', all).length === 1 && correctionsFor('1.2.0', all).length === 2 && correctionsFor('1.10.0', all).length === 2, 'a correction belongs to its release on (by number, not text)');
+  }
   const source = process.env.PEDAGOGY_SOURCE || path.join(ROOT, '..', 'lil_greekling');
   if (fs.existsSync(path.join(source, 'src/domain/ontology/catalog.ts'))) {
-    // every release, not only the newest: a new release's inputs (translations.json, corrections) never change an older one
     for (const version of files.map(f => f.replace(/\.json$/, ''))) {
-      const r = require('child_process').spawnSync(
-        process.execPath,
-        ['--experimental-strip-types', '--no-warnings', path.join(ROOT, 'tools/pedagogy_import/import.mts'), '--source', source, '--version', version, '--check'],
-        { encoding: 'utf8' },
-      );
+      const r = importer('--source', source, '--version', version, '--check');
       ok(r.status === 0, `a fresh import of the source at ${commits[version]?.commit} gives the committed release ${version}: ` + (r.stderr || r.stdout).trim());
     }
-  } else if (process.env.CI === 'true' && process.env.PEDAGOGY_SOURCE_SKIP === 'fork')
-    // a fork's pull request gets no secrets: ci.yml says so in a notice, and the base repository's run checks it (S1R2-03)
-    console.log('  ⚠️ SKIPPED in this run: a pull request from a fork gets no PEDAGOGY_SOURCE_TOKEN, so the fresh import of each release is checked after the merge');
-  else if (process.env.CI === 'true')
-    // in CI the check must run (phase-3 review S1-15): .github/workflows/ci.yml fetches every recorded commit of the source
-    ok(false, `CI has no Little Kenling checkout at ${source}: the fresh import cannot run — the repository secret PEDAGOGY_SOURCE_TOKEN (a read-only token for AnrPg/lil_greekling) is missing (ci.yml)`);
-  else console.log('  (no Little Kenling checkout: the fresh import is skipped)');
+    const snap = importer('--source', source, '--write-snapshot', '--check');
+    ok(snap.status === 0, 'the committed snapshot is what the source gives at its commit: ' + (snap.stderr || snap.stdout).trim());
+  } else console.log('  (no Little Kenling checkout: the fresh import from the source itself is skipped; the committed snapshot was checked)');
 
   // 4. over the operation bus
   let n = 0;

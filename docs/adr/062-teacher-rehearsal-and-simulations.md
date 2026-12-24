@@ -29,7 +29,8 @@ nothing produced by AI reaching a learner.
   views, result and debrief, and that other seeds give other runs.
 - **Scenarios are data** (`src/features/teacher-dev/domain/scenarios.json`, format `noema.tdev-scenarios/1`): a few short
   ones (3–6 minutes) — silence after a question (wait time), a retrieval warm-up, a predict–observe–explain lesson on
-  falling bodies, and two diagnoses — each naming terms of the pedagogy catalogue (`library/pedagogy/1.0.0.json`), with
+  falling bodies, graded help for one stuck learner (scaffolding: the least help first, faded, then checked; phase-3
+  review round 2, S2-R2-05), and two diagnoses — each naming terms of the pedagogy catalogue (`library/pedagogy/1.0.0.json`), with
   every text in en, el, ru, de and fr. `scenarioProblems` checks them (texts in five languages, ids, effects within
   −2 … 2, beats that only move forward, catalogue terms, the misconception libraries by `checkErrorTags`); the domain
   test and the gate run it. A scenario carries a version; a run keeps the version it began with, and a run whose
