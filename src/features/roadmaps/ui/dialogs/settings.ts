@@ -176,7 +176,12 @@ export class NoemaRoadmapSettings extends RoadmapDialog {
                     this.t('roadmap.map.set.replanAgain')
                   }
                 </p>
-                <input class="noema-input" name="wish" placeholder=${this.t('roadmap.map.set.wishPh')} />
+                <input
+                  class="noema-input"
+                  name="wish"
+                  placeholder=${this.t('roadmap.map.set.wishPh')}
+                  aria-label=${this.t('roadmap.map.ed.wishLabel')}
+                />
                 <div class="row">
                   <button
                     class="btn small cm-replanall"

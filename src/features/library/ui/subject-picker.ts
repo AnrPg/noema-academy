@@ -189,14 +189,14 @@ export class NoemaSubjectPicker extends LibraryElement {
             : nothing
         }
       </div>
-      <div class="nx-reqs">
-        ${
-          this.shares.length
-            ? html`<div class="nx-lbl">${this.t('pick.shared', { n: this.shares.length })}</div>
-                ${this.shares}`
-            : nothing
-        }
-      </div>
+      ${
+        this.shares.length
+          ? html`<div class="nx-reqs">
+              <div class="nx-lbl">${this.t('pick.shared', { n: this.shares.length })}</div>
+              ${this.shares}
+            </div>`
+          : nothing
+      }
       <div class="pick-curs">${this.#roadmaps(P)}</div>
       <details
         class="pick-shelf"
@@ -222,6 +222,7 @@ export class NoemaSubjectPicker extends LibraryElement {
         <input
           class="noema-input noema-search"
           placeholder=${this.t('pick.search')}
+          aria-label=${this.t('pick.search').replace(/^\P{L}+/u, '')}
           .value=${this.term}
           @input=${(e: Event): void => {
             this.term = (e.target as HTMLInputElement).value;

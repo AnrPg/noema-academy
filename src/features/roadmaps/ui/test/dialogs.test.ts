@@ -113,6 +113,40 @@ test('a new Roadmap: the AI picker opens by itself when the AI chosen in the set
   assert.ok($('.cm-nr-ai').hidden, 'closed: the key is here');
 });
 
+test('a new Roadmap: each ⓘ sits beside its label (not in it), opens and closes as a toggle, and Escape closes it first', async () => {
+  const { api } = setup();
+  api.create('me');
+  await flush();
+  const goal = $('textarea[name=goal]', HTMLTextAreaElement);
+  assert.ok(goal.id);
+  assert.equal(document.querySelectorAll(`[id="${goal.id}"]`).length, 1, 'its id is unique (the ⓘ has its own)');
+  const label = $(`label[for="${goal.id}"]`);
+  assert.equal(label.textContent.trim(), 'What do you want to master?', 'the field is named by its label text alone');
+  assert.equal(label.querySelector('.cm-hint'), null);
+  for (const n of ['depth', 'prefetch']) {
+    const f = $(`select[name=${n}]`);
+    assert.ok(f.id && !$(`label[for="${f.id}"]`).querySelector('.cm-hint'), n);
+    assert.equal(document.querySelectorAll(`[id="${f.id}"]`).length, 1, n + ': a unique id');
+  }
+  const hint = $('.cg-field .cm-hint', HTMLButtonElement);
+  const body = $(`#${hint.getAttribute('aria-controls') ?? ''}`);
+  assert.equal(hint.getAttribute('aria-expanded'), 'false');
+  assert.ok(body.hidden);
+  hint.click();
+  await flush();
+  assert.equal(hint.getAttribute('aria-expanded'), 'true');
+  assert.equal(body.hidden, false, 'a tap opens it');
+  hint.click();
+  await flush();
+  assert.ok(body.hidden, 'a second tap closes it');
+  hint.click();
+  await flush();
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  await flush();
+  assert.ok(body.hidden, 'Escape closes it');
+  assert.ok($('noema-roadmap-new'), 'and not the dialog');
+});
+
 test('attach a subject to a step: search, pick, the warning, attach', async () => {
   const { d, api } = setup();
   d.dialogs.subjectList = [

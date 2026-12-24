@@ -24,6 +24,7 @@ import {
   type DeviceKv,
 } from './kv.ts';
 import { h, type Kid } from './dom.ts';
+import { makeModal, type Modal } from './modal.ts';
 import { LogStats, phase2 } from './learning.ts';
 import { legacy, type AreaBoot, type Convos, type NoemaAreas, type SubjectMeta } from './legacy.ts';
 import { OLD_FORMATS, oldData } from './migrate.ts';
@@ -326,7 +327,9 @@ export function createCore(core0: NoemaCoreBridge) {
     const o = h('div', { class: 'noema-overlay' }),
       box = h('div', { class: 'noema-ovbox' });
     o.append(box);
+    let modal: Modal | null = null;
     const close = (): void => {
+      modal?.release();
       o.classList.add('out');
       setTimeout(() => {
         o.remove();
@@ -339,6 +342,7 @@ export function createCore(core0: NoemaCoreBridge) {
     build(box, close);
     plainWatch(box);
     document.body.append(o);
+    if (!o.classList.contains('out')) modal = makeModal(o, box, close, closable); // role=dialog, named by its heading, focus kept inside, Escape, focus back
     return close;
   }
   const brandHead = (title: string, sub?: string | null): HTMLElement =>
