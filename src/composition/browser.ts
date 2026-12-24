@@ -24,7 +24,7 @@ import { createErrorReporter, JOURNAL_KEY } from '../adapters/local/error-report
 import { localTelemetry, TELEMETRY_KEY } from '../adapters/local/telemetry.ts';
 import { inlineCompute } from '../adapters/local/jobs.ts';
 import { STUDY_BRIDGE, STUDY_REGISTRATIONS } from './study.ts';
-import { STUDY_PIECE, STUDY_UI_BRIDGE } from './study-ui.ts';
+import { STUDY_PIECE, studyUiBridge } from './study-ui.ts';
 import type { StudyPiece } from './study-pages.ts';
 import { claudeAI } from '../adapters/claude/index.ts';
 import { geminiAI } from '../adapters/gemini/index.ts';
@@ -105,7 +105,7 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   // reader. In the page their validators are build/contracts.js (src/contracts/lazy.ts; the learning log's own contract is
   // in build/app.js, src/contracts/page.ts); the connector and the Node tools (build/noema-tools.cjs) bundle the same module.
   { name: 'contracts', build: r => r.get(CONTRACTS) },
-  // the engine library: the activity core (engine/src/32_activities.js), the content checks, the activity author and #/engines
+  // the engine library: the activity core (src/features/activities), the content checks, the activity author and #/engines
   { name: 'engines', build: r => r.get(ENGINES) },
   // the activity runtimes (src/runtimes): ACT.runtime(id) loads one (build/runtimes.js), the content checks read their checks
   { name: 'runtimes', build: r => r.get(RUNTIMES) },
@@ -170,7 +170,7 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   // the language courses before any course is loaded (src/features/languages): the Languages tab, Today, the loader
   languagesBridge,
   // NoemaCore.studyUi: the study area's pages (area 2), mounted by the older page for the open subject: src/composition/study-ui.ts
-  ...STUDY_UI_BRIDGE,
+  ...studyUiBridge(r => r.get(CONTENT)),
 ];
 
 /** the data contracts of the page, their validators loaded on demand (NoemaCore.contracts) */

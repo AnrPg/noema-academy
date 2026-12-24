@@ -16,16 +16,50 @@ import { STUDY_SEGMENTS } from '../features/study/ui/route-table.ts';
 import type { AiPort, TutorPort } from '../features/study/ui/parts.ts';
 import { NoemaError } from '../kernel/errors.ts';
 import type { BridgeExtension } from './bridge.ts';
-import { token } from './container.ts';
+import { token, type Resolver } from './container.ts';
 import type { StudyPiece } from './study-pages.ts';
 import type { TutorPageHost, TutorUi } from './tutor.ts';
 import type { EngineHooks, SubjectScope } from './subject-page.ts';
-import { CLOCK, ERRORS, I18N, LIFECYCLE, NOTIFIER } from './tokens.ts';
+import { CLOCK, ENGINES, ERRORS, I18N, LEARNING, LIFECYCLE, NOTIFIER, RUNTIMES } from './tokens.ts';
+import type { ActivitiesEnv } from './activities.ts';
+import type { ContentRules } from '../features/activities/application/ports.ts';
+import type { EventDraft } from '../features/study/domain/events/event.ts';
+import type { Exercise } from '../features/study/domain/pack.ts';
+import { gradeAnswer } from './study.ts';
+import { engineScope } from './activities-scope.ts';
 
 /** the one load of build/study.js (registered by the browser's composition: src/composition/browser.ts) */
 export const STUDY_PIECE = token<() => Promise<StudyPiece>>('core.studyPiece', 'the load of build/study.js');
 
-export const STUDY_UI_BRIDGE: readonly BridgeExtension[] = [
+/** what the activities of the open pack get from the app's core (src/composition/activities.ts) */
+function activitiesEnv(
+  r: Resolver,
+  content: () => ContentRules | null,
+  figure: (media: string) => HTMLElement | null,
+  subject: () => SubjectScope | null,
+): ActivitiesEnv {
+  const errors = r.get(ERRORS);
+  return {
+    i18n: r.get(I18N),
+    clock: r.get(CLOCK),
+    errors,
+    // the typed runtimes are made with the core's host (src/runtimes/types.ts RuntimeHost: the same shape, typed there)
+    runtimes: r.get(RUNTIMES) as unknown as ActivitiesEnv['runtimes'],
+    engines: r.get(ENGINES),
+    content,
+    progress: subject => r.get(LEARNING).progress(subject),
+    record: draft => {
+      const x = r.get(LEARNING).record(draft as unknown as EventDraft);
+      if (!x.ok) errors.report(x.error, { where: 'learning.record.' + draft.type, severity: 'error' });
+    },
+    grade: (ex, answer) => gradeAnswer(ex as unknown as Exercise, answer),
+    figure,
+    scope: engineScope(subject),
+  };
+}
+
+/** NoemaCore.studyUi; content: the content checks (NoemaCore.content) */
+export const studyUiBridge = (content: (r: Resolver) => ContentRules | null): readonly BridgeExtension[] => [
   {
     name: 'studyUi',
     build: r => {
@@ -39,6 +73,15 @@ export const STUDY_UI_BRIDGE: readonly BridgeExtension[] = [
           r
             .get(STUDY_PIECE)()
             .then(p => {
+              if (!piece)
+                p.installActivityGlobals(
+                  activitiesEnv(
+                    r,
+                    () => content(r),
+                    m => ui?.figure({ t: 'figure', media: m, explore: false }) ?? null,
+                    () => subject,
+                  ),
+                );
               piece = p;
             }),
         get loaded(): boolean {

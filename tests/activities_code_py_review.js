@@ -50,9 +50,8 @@ if (!siteOk()) {
   catch (e) { console.log('SKIP: tools/fetch_pyodide.py could not fetch Pyodide (network?)'); process.exit(0); }
 }
 
-const s32 = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.js'), 'utf8');
-const ACTP_SRC = s32.slice(s32.indexOf('const ACTP = '), s32.indexOf('const ACT = ('));
-const CSS = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.css'), 'utf8');
+const ACTP_SRC = require('./actp.js').page();   // the app's protocol checks (src/features/activities/domain/protocol.ts)
+const CSS = require('./actp.js').css();
 const esc = f => fs.readFileSync(path.join(ROOT, 'build', f), 'utf8').replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\x21--');
 const HOST = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>code host</title>
 <style>${CSS}</style><body><div id="box" class="act-box"></div>

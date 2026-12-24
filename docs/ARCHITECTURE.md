@@ -456,6 +456,18 @@ rules of `tools/h5p_allow.json` in `RUNTIME_CHECKS.h5p`, the frame's bootstrap, 
 the mount; the player is the app's own file, loaded through `host.asset`, which the core answers with the folder `engine.js` came
 from). No runtime is a script of `engine/src` any more.
 
+The activity core itself left `engine/src/32_activities.js` in P4 (2026-12-24, ADR 065): it is the feature
+`src/features/activities` — `domain/` (the protocol's checks `protocol.ts`, an item's words, state and box `activity.ts`, the
+graders `grading.ts`), `application/core.ts` (the registries, the sessions, the live slots and the watchdog over the ports of
+`application/ports.ts`) and `ui/` (Lit in the light DOM: `noema-activity`, the sim exercise `noema-sim-exercise`, the block and its
+text). `src/composition/activities.ts` wires it in the lazy piece `build/study.js`; the study bridge installs it before a subject's
+engine starts and keeps the page names the older engine calls (`ACT`, `interactiveBlock`, `interactiveAsText`, `simWidget`,
+`dropUnrunnable`, `checkRequires`). What it still reads of the engine's own scope is one interface, `EngineScope`
+(`src/composition/activities-scope.ts`). Its sheet `src/features/activities/ui/activities.css`, and the study pages' sheets
+`src/features/study/ui/css/visual.css` and `media.css`, are written into `engine/engine.css` at the place of the files they
+replaced (`tools/build.py` `ENGINE_CSS_AT`), so the cascade is the same. A page without the app (the skill's harness) checks
+messages with `NoemaCore.activityProtocol` of `build/harness.js`.
+
 ### 6.5 Area 5's screens: languages and activities (phase 3)
 
 The screens of area 5 are Lit elements in the light DOM (`src/ui/screens/screen.ts`, `NoemaScreen`): the page's sheets

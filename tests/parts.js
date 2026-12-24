@@ -15,13 +15,13 @@ const ok = (c, m) => { n++; if (c) console.log('✓ ' + m); else { fails++; cons
 const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
 globalThis.window = globalThis;
 const ENG = {};
-globalThis.ACT = { PARTS: {}, registerEngine: d => { ENG[d.id] = d; }, registerRuntime() { }, engine: id => ENG[id] || NoemaCore.engines.engine(id), engines: () => [...Object.keys(ENG), ...NoemaCore.engines.ids()] };   // = ACT of engine/src/32_activities.js: its own engines, then the library's
-ENG['formula@1'] = { id: 'formula@1', check: () => [], create: () => ({ run: () => ({}) }) };   // built into the activity core (engine/src/32_activities.js)
+globalThis.ACT = { PARTS: {}, registerEngine: d => { ENG[d.id] = d; }, registerRuntime() { }, engine: id => ENG[id] || NoemaCore.engines.engine(id), engines: () => [...Object.keys(ENG), ...NoemaCore.engines.ids()] };   // = ACT of src/features/activities/application/core.ts (engine/src/32_activities.js: its own engines, then the library's
+ENG['formula@1'] = { id: 'formula@1', check: () => [], create: () => ({ run: () => ({}) }) };   // built into the activity core (src/features/activities/application/core.ts)
 const ENGINES = require('./engines.cjs'); ENGINES.core();   // the engine library (src/engines), every engine loaded (globalThis.NoemaCore.engines)
 const NoemaExpr = ENGINES.kernel('expr'), NoemaLibCore = ENGINES.kernel('core'), NoemaEngineCatalog = ENGINES.lib.catalog, NoemaLibODE = ENGINES.mod('ode@1');
 const RTN = require(path.join(ROOT, 'build', 'runtimes-node.cjs'));   // the typed runtimes (npm run build): sim-spec@1's orchestrator and runner
 const PC = NoemaCore.content, A = globalThis.ACT;
-// what the activity core hands the sim runtime (src/runtimes/compute.ts ComputeHost, engine/src/32_activities.js HOST.compute)
+// what the activity core hands the sim runtime (src/runtimes/compute.ts ComputeHost, src/features/activities/application/core.ts HOST.compute)
 const CX = { compute: { engine: id => A.engine(id), engines: () => A.engines(), library: () => [...NoemaCore.engines.catalog.LIBRARY], compile: s => NoemaExpr.compile(s), content: () => PC, parts: () => A.PARTS }, warn: (...w) => console.warn(...w) };
 A.partsRunner = (spec, opts, onFail, deps) => RTN.partsRunner(CX, spec, opts, onFail, deps);
 A.engineRunner = (E, spec, opts, onFail) => RTN.engineRunner(E, spec, opts, onFail);
@@ -148,8 +148,7 @@ function runParts(spec, env, o) {
 
   // the mini-apps' noema.sim(spec).run(inputs) (src/runtimes/html-app/bridge.ts engineBridge): declared engines only, the spec checks, the orchestrator
   {
-    const vm = require('vm'), s32 = fs.readFileSync(path.join(SRC, '32_activities.js'), 'utf8');
-    const ACTP = vm.runInNewContext(s32.slice(s32.indexOf('const ACTP = '), s32.indexOf('const ACT = (')) + '; ACTP', { TextEncoder, JSON, Object, Array, Number, String, Math });
+    const ACTP = require('./actp.js').load();   // the app's protocol checks (src/features/activities/domain/protocol.ts)
     ok(ACTP.check({ p: 'noema.activity', v: 1, type: 'sim:run', id: 's1', payload: { spec: { parts: [] }, inputs: { D: 1 }, seed: 3 } }).ok && !ACTP.check({ p: 'noema.activity', v: 1, type: 'sim:run', payload: { spec: 'x' } }).ok, 'ACTP: sim:run {spec, inputs?, seed?}');
     const ctx = { __bridge: (act, seed, reply) => RTN.engineBridge(CX, act, seed, reply, { workers: true }) };   // (Node has no Worker: the parts run inline)
     const got = [], B = ctx.__bridge({ engines: ['med@1', 'ode@1'] }, 5, (type, payload, extra) => got.push({ type, payload, re: extra.re }));

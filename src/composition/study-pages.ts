@@ -6,6 +6,7 @@
 import { createStudyUi } from '../features/study/ui/root.ts';
 import { openSubjectPage } from './subject-page.ts';
 import { mountTutor } from './tutor.ts';
+import { installActivityGlobals } from './activities.ts';
 
 /** what build/study.js hands the page */
 export interface StudyPiece {
@@ -14,6 +15,13 @@ export interface StudyPiece {
   readonly mountTutor: typeof mountTutor;
   /** the open subject's page (src/composition/subject-page.ts): engine/engine.js opens it first thing */
   readonly openSubjectPage: typeof openSubjectPage;
+  /** the activities of the open pack (src/composition/activities.ts): installed once, before the subject's engine starts */
+  readonly installActivityGlobals: typeof installActivityGlobals;
 }
 
-(globalThis as { __noemaStudyPiece?: StudyPiece }).__noemaStudyPiece = { createStudyUi, mountTutor, openSubjectPage };
+(globalThis as { __noemaStudyPiece?: StudyPiece }).__noemaStudyPiece = {
+  createStudyUi,
+  mountTutor,
+  openSubjectPage,
+  installActivityGlobals,
+};

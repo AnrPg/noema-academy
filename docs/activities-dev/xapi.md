@@ -15,7 +15,7 @@ The app turns the result into a JSON file the learner downloads (`src/features/s
 `input = { attempts, answers?, pack?: {id, title, language}, chapters?: [chapter] }`, both from the learning log
 (`NoemaCore.learning.xapi(subject)`, `src/features/study/domain/events/xapi.ts`; only what counts: a reset or a restore leaves
 the rest out) — `attempts = [{exercise, id, seed, t0, t, hints, result: {score, passed, detail, checks?, t}, events: [{t, name,
-data}]}]`: every attempt of an interactive exercise in its last version (`activity.attempted`, engine/src/32_activities.js
+data}]}]`: every attempt of an interactive exercise in its last version (`activity.attempted`, src/features/activities/application/core.ts
 `saveAttempt`: its last 200 events); `answers = [{id, exercise, ok, t, conf?, n?, okCount?}]`: every answer to an ordinary
 exercise (`answer.given`, 10_core.js `record`; `id` is the event's), and one entry per exercise for the answers counted before
 the log (`answers.imported`: `n` answers, `okCount` right).

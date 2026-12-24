@@ -1,6 +1,6 @@
 /* The code editor of code@1 and the code workshop (docs/INTERACTIVE_CODE.md §5): CodeMirror 6 (MIT) with the language's syntax,
    line numbers, brackets, indentation, undo, search, completion of the language's words, and a marked line (the step the
-   debugger shows). Colours are classes (tok-*, @lezer/highlight's classHighlighter) that 32_activities.css paints with the app's
+   debugger shows). Colours are classes (tok-*, @lezer/highlight's classHighlighter) that src/features/activities/ui/activities.css paints with the app's
    tokens, so light and dark themes follow. Tab indents; Escape then Tab leaves the editor (CodeMirror's own rule, which the plain
    editor of editor-door.ts copies), and the activity's hint (aria-describedby) says so. */
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete';

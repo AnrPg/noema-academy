@@ -50,6 +50,6 @@ function rebuildOn(dirs, args, label) {
     catch (e) { console.warn(`dev: not watching ${d} (${e.message})`); }
   }
 }
-rebuildOn(['engine/src', 'engine/lang', 'i18n'], ['engine'], 'engine');
+rebuildOn(['engine/src', 'engine/lang', 'i18n', 'src/features/activities/ui', 'src/features/study/ui/css'], ['engine'], 'engine');   // (the two src/ folders: their .css is part of engine.css, tools/build.py ENGINE_CSS_AT)
 rebuildOn(['library/subjects', 'library/languages', 'accounts'], ['--no-validate'], 'packs');
 console.log(`dev: ${server.url}/  (Ctrl+C to stop)`);

@@ -210,6 +210,7 @@ weekly usage; start only when the owner says so (suggested split: three helpers 
 - **P4 (2026-12-24):** `engine/src/43_xapi.js` (the xAPI / cmi5 export) is replaced by `src/adapters/xapi` (ADR 021) with the use case
 `src/features/study/application/learning-record.ts`, `NoemaCore.xapi` and the lazy piece `build/xapi.js`, which the subject menus of `src/composition/study-area.ts` and
 `library-area.ts` call (no window.NoemaXAPI).
+- **P4 (2026-12-24):** the activity host `engine/src/32_activities.js` (with `32_activities.css`, `35_visual.css`, `38_media.css`) is replaced by `src/features/activities` (domain, application with ports, Lit `noema-activity` / `noema-sim-exercise`; ADR 065); its sheets moved beside their components.
 
 ### TD-14 · Point-in-time recovery for the database — ⏸ postponed by the owner (2026-12-22)
 Phase 2's plan (decision Δ7) proposed continuous backups of the self-hosted Supabase Postgres (pgBackRest or WAL-G:

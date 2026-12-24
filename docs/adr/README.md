@@ -73,3 +73,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [062](062-art-and-images-ported.md) | The characters' pictures and the picture finder in TypeScript (engine/art.js, engine/imglib.js retired) | accepted |
 | [063](063-cloud-files-and-packgen-in-src.md) | The account's cloud, the subject's files and the browser's pack generator in typed code | accepted |
 | [064](064-open-subject-page.md) | The open subject's page in TypeScript, reached by the older engine through one declared scope | accepted |
+| [065](065-activity-core-in-src.md) | The activity core in src: a feature with ports, the page's names kept through the bridge, its sheets at their old place | accepted |
