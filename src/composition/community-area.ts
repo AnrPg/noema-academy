@@ -6,7 +6,8 @@
  * them) and Discover (#/discover). It publishes on window.Noema (and Noema.app) what the other areas call, with the names and
  * arguments they always had. The one place sharing meets the globals (engine/cloud.js, NoemaCurShare, srcfiles.js).
  */
-import { roadmapDialogs, roadmapLogic } from './roadmaps-logic.ts';
+import { roadmapBuilder, roadmapDialogs, roadmapShare } from './roadmaps-logic.ts';
+import { asText } from '../kernel/text.ts';
 import { isCloudAccount } from '../ports/auth.ts';
 import { createExplore, type ExploreItem, type KnownSubject } from '../features/community/application/explore.ts';
 import { createNotes, createSubjectUpdates } from '../features/community/application/notes.ts';
@@ -43,24 +44,6 @@ interface Globals {
     publicRows(ids: string[]): Promise<PublicRow[] | null>;
     publicPackUrl(owner: string, id: string): string;
   };
-  NoemaCurShare?: {
-    invites(): Promise<Note[] | null>;
-    updates?(acc: string): Note[];
-    onChange?(f: () => void): void;
-    join(acc: string, cid: string): Promise<{ id: string; title?: string; goal?: string }>;
-    decline(cid: string): Promise<unknown>;
-    takeChanges(acc: string, cid: string, ids: string[]): Promise<unknown>;
-    download(acc: string, cid: string, nid: string): Promise<unknown>;
-    keepStep(acc: string, cid: string, nid: string): void;
-  };
-  NoemaCurriculum?: {
-    stepsOf?(
-      acc: string,
-      subject: string,
-    ): { c: { nodes: Record<string, { pack?: { assigned?: boolean } | null } | undefined> }; nid: string }[];
-    domainOf?(s: { group?: string | undefined; title?: string | undefined; description?: string | undefined }): string;
-  };
-  NoemaCurMap?: { create(acc: string | null): void; importMap(acc: string | null): void };
   NoemaSrcFiles?: { attachShared(acc: string, p: unknown, bucket: string): Promise<{ failed: string[] }> };
   NoemaShell?: { lessonUpdates?: { bell?(acc: string): Note[]; review(r: unknown): void; decline(r: unknown): Promise<unknown> } };
   NoemaThemes?: { world(): string };
@@ -114,12 +97,16 @@ export function installCommunity(win: Window, N: LibraryNoema, shell: AreaShell,
     return r.json();
   };
   const sharedRoadmaps = (): SharedRoadmaps | null => {
-    const S = roadmapLogic<Globals['NoemaCurShare']>(win, 'share');
+    const S = roadmapShare(win);
     if (!S) return null;
+    /* a row of the bell: its id as text (the invitations' rows get their own id from the notes, notes.ts) */
+    const note = (x: Readonly<Record<string, unknown>>): Note => ({ ...x, id: asText(x['id']) });
     return {
-      invites: () => S.invites(),
-      updates: acc => S.updates?.(acc) ?? [],
-      onChange: f => S.onChange?.(f),
+      invites: async () => (await S.invites()).map(note),
+      updates: acc => S.updates(acc).map(note),
+      onChange: f => {
+        S.onChange(f);
+      },
       join: (acc, c) => S.join(acc, c),
       decline: c => S.decline(c),
       takeChanges: (acc, c, ids) => S.takeChanges(acc, c, [...ids]),
@@ -130,10 +117,7 @@ export function installCommunity(win: Window, N: LibraryNoema, shell: AreaShell,
       keepStep: (acc, c, n) => {
         S.keepStep(acc, c, n);
       },
-      assignedSteps: (acc, id) =>
-        (roadmapLogic<Globals['NoemaCurriculum']>(win, 'curriculum')?.stepsOf?.(acc, id) ?? []).filter(
-          x => x.c.nodes[x.nid]?.pack?.assigned,
-        ).length,
+      assignedSteps: (acc, id) => (roadmapBuilder(win)?.stepsOf(acc, id) ?? []).filter(x => x.c.nodes[x.nid]?.pack?.assigned).length,
     };
   };
   const deps: CommunityDeps = {
@@ -212,7 +196,7 @@ export function installCommunity(win: Window, N: LibraryNoema, shell: AreaShell,
       };
       return x;
     },
-    domainOf: s => roadmapLogic<Globals['NoemaCurriculum']>(win, 'curriculum')?.domainOf?.(s) ?? 'other',
+    domainOf: s => roadmapBuilder(win)?.domainOf(s) ?? 'other',
     cloudWaitMs: 6000,
     timeout: ms =>
       new Promise((_, rej) =>
@@ -371,7 +355,7 @@ export function installCommunity(win: Window, N: LibraryNoema, shell: AreaShell,
           shell.go(h);
         },
         fromSources: () => (N['fromSources'] as ((a: string) => void) | undefined)?.(acc0()),
-        newRoadmap: () => roadmapDialogs<Globals['NoemaCurMap']>(win)?.create(acc0()),
+        newRoadmap: () => roadmapDialogs(win)?.create(acc0()),
         createWithClaude: () =>
           (N['claudeGuide'] as ((o: unknown) => void) | undefined)?.({
             onDone: (s: { id: string; title?: string }) => {
@@ -382,7 +366,7 @@ export function installCommunity(win: Window, N: LibraryNoema, shell: AreaShell,
         importFile: () => {
           lib.importFile();
         },
-        importMap: () => roadmapDialogs<Globals['NoemaCurMap']>(win)?.importMap(acc0()),
+        importMap: () => roadmapDialogs(win)?.importMap(acc0()),
         claudeApp: () => (N['claudeSetupView'] as ((a: string, o: unknown) => void) | undefined)?.(acc0(), { open: 'B' }),
         rag: RL,
       };

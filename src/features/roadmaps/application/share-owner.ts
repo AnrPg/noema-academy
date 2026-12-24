@@ -223,7 +223,7 @@ export function shareOwnerOps(k: ShareKit) {
     },
     /** Join (an invitation, or a public curriculum) → this person's copy of the map; their progress is their own.
       viaRoom: shared in a conversation or study group (docs/SOCIAL.md). */
-    async join(acc: string, cid: string, { viaRoom = false }: { viaRoom?: boolean } = {}): Promise<Roadmap | null> {
+    async join(acc: string, cid: string, { viaRoom = false }: { viaRoom?: boolean } = {}): Promise<Roadmap> {
       need(acc);
       const row = rowsOf<SharedRow>(await api(`${T.cur}?select=*&id=eq.${enc(cid)}`))[0]; // i18n-ignore (REST queries)
       if (!row) throw refuse('state.not_found', 'roadmap.share.gone');
@@ -281,7 +281,7 @@ export function shareOwnerOps(k: ShareKit) {
       save(acc, c);
       emit();
       await k.refresh(acc, cid).catch(quiet('roadmap.share.join'));
-      return C().get(acc, cid);
+      return C().get(acc, cid) ?? c; // the copy as refresh left it (saved just above, so always there)
     },
     async decline(cid: string): Promise<void> {
       const em = (CL().user()?.email ?? '').toLowerCase();

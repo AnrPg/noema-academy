@@ -330,8 +330,9 @@ export function createAppContainer(
   return c.freeze();
 }
 
-/** The older globals the engine scripts still call, as names of the bridge (the same objects, the same API): each goes
-    when grep finds no caller left. */
+/** The older globals the engine scripts (engine/*.js) and the node suites (tests/*.js) still call, as names of the bridge
+    (the same objects, the same API); the typed code of src/ reaches them by their types through roadmaps-logic.ts, never
+    by these names (review L2-4). Each goes when grep finds no caller left. */
 export const GLOBAL_ALIASES: readonly (readonly [global: string, path: readonly string[]])[] = [
   ['NoemaCurriculum', ['roadmaps', 'curriculum']], // the Roadmap builder, .Gen and .Edit (src/features/roadmaps/application)
   ['NoemaCurJobs', ['roadmaps', 'jobs']], // the Roadmaps' services (src/features/roadmaps/application/roadmap-services.ts)

@@ -8,15 +8,16 @@
  * Noema.app) every function the other areas and the engine call: their names and arguments are the ones they always were.
  * The one place the library meets those globals.
  */
-import { roadmapDialogs, roadmapLogic } from './roadmaps-logic.ts';
+import { roadmapBuilder, roadmapDialogs, type RoadmapBuilder, type RoadmapDialogs } from './roadmaps-logic.ts';
 import { isCloudAccount } from '../ports/auth.ts';
 import { accountRecordKey } from '../ports/storage.ts';
 import { createLibrary, type Library } from '../features/library/application/library.ts';
 import type { LibraryDeps, Roadmaps, SourceFiles } from '../features/library/application/ports.ts';
 import { contentTagOf, localizedSubject, translatedChapters } from '../features/library/domain/locale.ts';
 import { isPack, type Pack, type SubjectEntry, type TranslationFile } from '../features/library/domain/model.ts';
-import { solvedShare, type Group, type RoadmapView, type ViaStep } from '../features/library/domain/subjects.ts';
-import type { TreeRoadmap, TreeRoadmaps } from '../features/library/domain/tree.ts';
+import { solvedShare, type Group, type ViaStep } from '../features/library/domain/subjects.ts';
+import type { TreeRoadmaps } from '../features/library/domain/tree.ts';
+import type { Roadmap } from '../features/roadmaps/domain/model.ts';
 import { NoemaEditSubject } from '../features/library/ui/edit-subject.ts';
 import type { ChipActions, FrameKit, MenuEntry, SubjectLook } from '../features/library/ui/port.ts';
 import { NoemaShelfChips } from '../features/library/ui/shelf-chips.ts';
@@ -71,26 +72,6 @@ export interface LibraryGlobals {
     pullConvos(acc: string): Promise<unknown>;
   };
   NoemaSrcFiles?: SourceFiles & { put?: Fn };
-  NoemaCurriculum?: {
-    list(
-      acc: string,
-    ): (RoadmapView & TreeRoadmap & { title?: string; goal?: string; status?: string; shared?: { ended?: boolean } | null })[];
-    get(acc: string, id: string): (RoadmapView & { nodes: Record<string, { pack?: unknown } | undefined> }) | null;
-    save(acc: string, c: unknown): void;
-    stepsOf?(acc: string, subject: string): { c: RoadmapView; nid: string }[];
-    order?(c: unknown): string[];
-    shownTitle?(c: unknown): string;
-    shownNode?(c: unknown, id: string): { title?: string; chapters?: { title?: string }[] } | null;
-    summary(acc: string, c: unknown): { mastered: number; total: number; open: number };
-    onChange?(f: () => void): () => void;
-    Edit?: { detach(acc: string, cid: string, nid: string): void; refreshAssigned?(acc: string, id: string, p: unknown): void };
-  };
-  NoemaCurMap?: {
-    attachDialog?(acc: string, o: { subject: SubjectEntry; onDone?: () => void }): void;
-    create(acc: string | null): void;
-    importMap(acc: string | null): void;
-    progress(acc: string, c: unknown): void;
-  };
   NoemaClaude?: { fillWebPictures(p: Pack): Promise<{ embedded?: boolean }> };
   NoemaConvos?: {
     migrateLegacy(acc: string, subs: unknown): Promise<unknown>;
@@ -166,8 +147,8 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
     if (!c) throw new Error('no cloud on this page');
     return c;
   };
-  const CU = (): LibraryGlobals['NoemaCurriculum'] => roadmapLogic<LibraryGlobals['NoemaCurriculum']>(win, 'curriculum');
-  const CM = (): LibraryGlobals['NoemaCurMap'] => roadmapDialogs<LibraryGlobals['NoemaCurMap']>(win);
+  const CU = (): RoadmapBuilder | undefined => roadmapBuilder(win);
+  const CM = (): RoadmapDialogs | undefined => roadmapDialogs(win);
   function loadScript(src: string): Promise<void> {
     return new Promise((res, rej) => {
       const s = document.createElement('script');
@@ -211,7 +192,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
     return {
       list: () => C.list(acc),
       get: id => C.get(acc, id),
-      stepsOf: s => C.stepsOf?.(acc, s) ?? [],
+      stepsOf: s => C.stepsOf(acc, s),
       clearStep: (cid, nid) => {
         const c = C.get(acc, cid),
           n = c?.nodes[nid];
@@ -220,10 +201,10 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
         C.save(acc, c);
       },
       detach: (cid, nid) => {
-        C.Edit?.detach(acc, cid, nid);
+        C.Edit.detach(acc, cid, nid);
       },
       refreshAssigned: (id, p) => {
-        C.Edit?.refreshAssigned?.(acc, id, p);
+        C.Edit.refreshAssigned(acc, id, p);
       },
     };
   };
@@ -376,8 +357,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
   const shareDialog = (_acc: string, s: SubjectEntry): unknown =>
     (core() as unknown as { community: { share(s: unknown): unknown } }).community.share(s);
   function chipActions(acc: string, o: { pick: (s: SubjectEntry) => void; onChange: () => void }): ChipActions {
-    const cm = CM(),
-      attach = cm?.attachDialog?.bind(cm);
+    const cm = CM();
     return {
       groups: deps.registry().groups,
       groupTitle,
@@ -391,9 +371,11 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
         editSubject(acc, s, { onChange: o.onChange });
       },
       share: s => void shareDialog(acc, s),
-      toMap: attach
+      toMap: cm
         ? s => {
-            attach(acc, { subject: s, onDone: o.onChange });
+            cm.attachDialog(acc, { subject: { ...s, title: s.title ?? s.id }, onDone: o.onChange }).catch((e: unknown) => {
+              report(e, 'loader.attachDialog');
+            });
           }
         : null,
     };
@@ -447,7 +429,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
   }
   /** A subject that just arrived (imported, from 🌍 Explore, shared with you) is on the Shelf: say how to put it on a map. */
   function landed(acc: string, s: { id: string; title?: string } | null): void {
-    if (!s || !CM() || !CU() || (CU()?.stepsOf?.(acc, s.id) ?? []).length) return;
+    if (!s || !CM() || !CU() || (CU()?.stepsOf(acc, s.id) ?? []).length) return;
     setTimeout(() => {
       N.toast(tr('pick.onShelf', { title: s.title || s.id }), 6000);
     }, 3800);
@@ -509,7 +491,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
               C
                 ? C.list(acc).map((c): PickerRoadmap => ({
                     id: c.id,
-                    title: C.shownTitle?.(c) || c.title || c.goal || '',
+                    title: C.shownTitle(c) || c.title || c.goal || '',
                     shared: !!c.shared && !c.shared.ended,
                     summary: c.status === 'ready' ? C.summary(acc, c) : null,
                     open: () => {
@@ -518,7 +500,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
                     },
                   }))
                 : null,
-            onRoadmaps: f => C?.onChange?.(f) ?? (() => undefined),
+            onRoadmaps: f => C?.onChange(f) ?? (() => undefined),
             canMake: !!CM(),
             allRoadmaps: () => (N['curricula'] as (() => void) | undefined)?.(),
             newRoadmap: () => {
@@ -795,8 +777,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
   function subjectMenu(s: SubjectEntry, refresh: () => void, { hide = false }: { hide?: boolean } = {}): readonly MenuEntry[] {
     const own = s.origin !== 'library',
       hiddenNow = ((settings()['hiddenSubjects'] as string[] | undefined) ?? []).includes(s.id),
-      cm = CM(),
-      attach = cm?.attachDialog?.bind(cm);
+      cm = CM();
     return [
       {
         label: L('study'),
@@ -805,13 +786,15 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
           open(s.id);
         },
       },
-      attach
+      cm
         ? {
             label: L('putOnMap'),
             sub: L('putOnMapSub'),
             icon: 'map',
             run: () => {
-              attach(acc0(), { subject: s, onDone: refresh });
+              cm.attachDialog(acc0(), { subject: { ...s, title: s.title ?? s.id }, onDone: refresh }).catch((e: unknown) => {
+                report(e, 'loader.attachDialog');
+              });
             },
           }
         : null,
@@ -934,14 +917,14 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
       load: () => subjects(true),
       roadmaps: (): TreeRoadmaps | null => {
         const C = CU();
-        return C
-          ? {
-              list: () => C.list(acc0()),
-              order: c => C.order?.(c) ?? [],
-              title: c => C.shownTitle?.(c) ?? '',
-              node: (c, id) => C.shownNode?.(c, id) ?? null,
-            }
-          : null;
+        if (!C) return null;
+        const tree: TreeRoadmaps<Roadmap> = {
+          list: () => C.list(acc0()),
+          order: c => C.order(c),
+          title: c => C.shownTitle(c),
+          node: (c, id) => C.shownNode(c, id) ?? null,
+        };
+        return tree;
       },
       hidden: () => (settings()['hiddenSubjects'] as string[] | undefined) ?? [],
       read: sid => Object.keys(core().learning.progressOf(acc0(), sid)?.read ?? {}),
