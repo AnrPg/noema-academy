@@ -98,6 +98,8 @@ export interface SharedAnswer {
   readonly choice: string | null;
   readonly ms: number | null;
   readonly hints: number;
+  /** how many options the exercise offered, when the device sent it (S2-27: an option nobody chose is then known) */
+  readonly options?: number;
 }
 
 /** A newly raised flag, as DistractorFlagged carries it (ids only). */
@@ -120,6 +122,7 @@ export function sharedAnswer(
   const c = data['choice'];
   const ms = data['ms'];
   const hints = data['hints'];
+  const options = data['options'];
   return {
     person,
     item,
@@ -128,5 +131,6 @@ export function sharedAnswer(
     choice: typeof c === 'number' && Number.isInteger(c) && c >= 0 ? String(c) : typeof c === 'string' && c.length ? c : null,
     ms: typeof ms === 'number' && Number.isFinite(ms) && ms >= 0 ? Math.round(ms) : null,
     hints: typeof hints === 'number' && hints > 0 ? Math.round(hints) : 0,
+    ...(typeof options === 'number' && Number.isInteger(options) && options >= 2 && options <= 100 ? { options } : {}),
   };
 }
