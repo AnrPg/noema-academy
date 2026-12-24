@@ -5,6 +5,10 @@
  * from then on draws every study address with `show(hash)`. The words are the app's I18n port, the time its Clock.
  *
  *   await NoemaCore.studyUi.ready(); NoemaCore.studyUi.mount(host) → { app, show(hash), segments }
+ *
+ * The open subject's page (src/composition/subject-page.ts, src/features/subject) is the piece's too: engine/engine.js
+ * opens it first thing (`openSubject(hooks)` → the names it declares, ENGINE_SCOPE), and a module that needs the open
+ * subject (its settings saved now, its state) asks `subject()` → that scope, or null while no subject is open.
  */
 import type { StudyUi } from '../features/study/ui/root.ts';
 import type { StudyHost } from '../features/study/ui/host.ts';
@@ -15,7 +19,8 @@ import type { BridgeExtension } from './bridge.ts';
 import { token } from './container.ts';
 import type { StudyPiece } from './study-pages.ts';
 import type { TutorPageHost, TutorUi } from './tutor.ts';
-import { CLOCK, I18N } from './tokens.ts';
+import type { EngineHooks, SubjectScope } from './subject-page.ts';
+import { CLOCK, ERRORS, I18N, LIFECYCLE, NOTIFIER } from './tokens.ts';
 
 /** the one load of build/study.js (registered by the browser's composition: src/composition/browser.ts) */
 export const STUDY_PIECE = token<() => Promise<StudyPiece>>('core.studyPiece', 'the load of build/study.js');
@@ -26,7 +31,8 @@ export const STUDY_UI_BRIDGE: readonly BridgeExtension[] = [
     build: r => {
       let ui: StudyUi | null = null,
         tutor: TutorUi | null = null,
-        piece: StudyPiece | null = null;
+        piece: StudyPiece | null = null,
+        subject: SubjectScope | null = null;
       return Object.freeze({
         /** resolves once the study pages' code is in (loads it the first time) */
         ready: (): Promise<void> =>
@@ -51,6 +57,19 @@ export const STUDY_UI_BRIDGE: readonly BridgeExtension[] = [
           tutor = piece.mountTutor(host, r.get(I18N));
           return tutor;
         },
+        /** opens the page of the subject the loader put on the page (once per page: engine/engine.js) → its scope */
+        openSubject(hooks: EngineHooks): SubjectScope {
+          if (!piece) throw new NoemaError('invariant.failed', 'the study pages are not loaded yet: await NoemaCore.studyUi.ready() first');
+          subject = piece.openSubjectPage(hooks, {
+            errors: r.get(ERRORS),
+            clock: r.get(CLOCK),
+            lifecycle: r.get(LIFECYCLE),
+            notifier: r.get(NOTIFIER),
+          });
+          return subject;
+        },
+        /** the open subject's page (null before a subject opens) */
+        subject: (): SubjectScope | null => subject,
         /** the tutor mounted on this page (null before a subject opens) */
         currentTutor: (): TutorUi | null => tutor,
         /** the study area mounted on this page (null before a subject opens) */

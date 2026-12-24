@@ -10,7 +10,7 @@
  * network failure), as the old code threw.
  *
  * Page events it sends, as before (listeners: engine/engine.js, engine/app/study.js, engine/langui.js, engine/lang/*,
- * engine/src/15_inbox.js, src/features/bookmarks/ui, src/composition/{ui-root,lesson-updates-door,shell/learning}.ts):
+ * src/features/subject (the results inbox), src/features/bookmarks/ui, src/composition/{ui-root,lesson-updates-door,shell/learning}.ts):
  *   'noema:remote' { acc, keys }            device keys another device changed (a pull, a combined copy of a push)
  *   'noema:pulled' { acc, changed, keys }   a pull of the key/value channel ended
  */
@@ -59,7 +59,7 @@ interface Page {
     onChange(f: (acc: string, r: { id: string }) => void): void;
   };
   NoemaI18n?: { onChange?(f: () => void): void; ready?: unknown };
-  flushSave?: () => void;
+  NoemaCore?: { studyUi?: { subject?(): { flushSave(): void } | null } };
   dispatchEvent?: (e: Event) => boolean;
   CustomEvent?: typeof CustomEvent;
   confirm?: (message: string) => boolean;
@@ -272,7 +272,7 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
         pulled: (acc, keys) => {
           emit('noema:pulled', { acc, changed: keys.length, keys });
         },
-        beforeLeave: () => page.flushSave?.(), // what the open page holds is saved first (engine/src/10_core.js), then sent
+        beforeLeave: () => page.NoemaCore?.studyUi?.subject?.()?.flushSave(), // what the open page holds is saved first (src/features/subject/application/page-state.ts), then sent
       },
     }));
   const convoStore: ConversationStore = {

@@ -1,4 +1,4 @@
-/* ⚑ Problem reports (src/features/reports/ui, engine/src/85_locate.js, docs/REPORTS.md) against the Supabase emulator (rules of
+/* ⚑ Problem reports (src/features/reports/ui, src/features/subject/domain/locate.ts, docs/REPORTS.md) against the Supabase emulator (rules of
    cloud/supabase.sql §15) and the connector (src/connector: noema_reports, noema_report, noema_report_update).
    Without a browser: the brief and the repository paths from a locator.
    In the browser: the button at the foot of the side bar (a line icon, no emoji), the dialog with a screenshot of the

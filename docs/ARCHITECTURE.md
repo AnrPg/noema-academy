@@ -556,6 +556,36 @@ The mascot's help in lessons and exercises is `src/features/tutor` (formerly `en
   (`src/composition/authoring-piece.ts`, `NoemaCore.authoring.spec()`), bundled from `tools/CONTENT_SPEC.md` and
   `docs/VISUAL.md`; the generated `engine/authoring.js` is gone.
 
+### 6.8 The open subject's page (P4, 2026-12-24)
+
+What every older screen of an open subject shared (formerly `engine/src/05_i18n.js`, `10_core.js`, `15_inbox.js`,
+`75_help.js`, `80_math.js`, `85_locate.js`, `90_boot.js`) is `src/features/subject`:
+
+- **Domain** (pure): `domain/course.ts` (the indexes `CH`, `SEC`, `EX`, `PB`, `ALL_EX` and the back links `_i`, `_ch`, `_j`;
+  the tutor's defaults; a card's positional progress moved to its id), `domain/settings.ts` (the page's copy of
+  `a:settings` and the diff-save: a save writes only the keys changed on this page), `domain/inbox.ts` (the results inbox,
+  `noema.results/v1`), `domain/locate.ts` (⚑ the place of a report), `domain/guides.ts` (the setup guides and banner).
+- **Use cases**: `application/page-state.ts` (`S` over the learning log, `learnt`, `save` 150 ms later, `flushSave` when the
+  page is left: the Lifecycle port) and `application/inbox.ts` (record, flush, push, then delete; one check at a time); their
+  ports are `application/ports.ts`.
+- **Screens and adapters**: `ui/dom.ts` (`h`, `$`, `$$`), `ui/feedback.ts` (the modal box, yes/no, confetti, the theme),
+  `ui/help.ts` (ⓘ tips, guides, the setup banner); `src/adapters/browser/tones.ts` (Web Audio) and `math-typeset.ts`
+  (KaTeX's auto-render).
+- **Composition**: `src/composition/subject-page.ts`, in the lazy piece `build/study.js`. engine/engine.js opens it first
+  (`NoemaCore.studyUi.openSubject(hooks)`; the hooks hand it `route`, `FULL_COURSE`, `STUDY`, `accountSettings`,
+  `putAccountSettings` and `openAccountMenu` of the rest of engine/src) and declares every name of `ENGINE_SCOPE`, a line
+  tools/build.py writes from that list; the boot that ran in `90_boot.js` is `ENGINE_BOOT` in tools/build.py.
+
+**What it publishes, until no caller is left** (the rest of engine/src, `engine/app/study.js` and the browser suites read
+them by name): `t`, `tE`, `uiLang`, `errText`, `nf`, `COURSE`, `SUBJ`, `ACCOUNT`, `TUTOR`, `APP_TITLE`, `CH`, `SEC`, `EX`,
+`PB`, `ALL_EX`, `$`, `$$`, `h`, `fmt`, `LOG`, `S`, `learnt`, `save`, `flushSave`, `seeSettings`, `touchStreak`, `toast`,
+`modal`, `confirmBox`, `beep`, `confetti`, `applyTheme`, `sectionText`, `chapterOutline`, `locateItem`, `tip`, `GUIDES`,
+`guideBody`, `openGuide`, `guideBtn`, `setupStatus`, `setupBanner`, `checkInbox`. A TypeScript module never reads them as
+globals: a composition module asks the bridge, `NoemaCore.studyUi.subject()` → the `SubjectScope` of
+`src/composition/subject-page.ts` (null while no subject is open), and hands what it needs to its feature through a port;
+a feature imports the pure parts directly (`src/features/subject/domain/*`). A name leaves `ENGINE_SCOPE` when grep finds no
+caller in engine/ and tests/.
+
 ## 7. Patterns
 
 | Pattern | Where |

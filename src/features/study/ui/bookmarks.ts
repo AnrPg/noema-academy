@@ -591,7 +591,7 @@ export function watchExerciseText(app: StudyApp, card: HTMLElement, ex: Exercise
   const draw = (): void => {
     drawPlace(app, P);
   };
-  // a field's words change after the card is drawn (the formulas are typeset a moment later, engine/src/80_math.js): drawn
+  // a field's words change after the card is drawn (the formulas are typeset a moment later, src/adapters/browser/math-typeset.ts): drawn
   // again then. Only new elements count: a highlight drawn or taken away adds only marks and plain text, so it never loops.
   let later: ReturnType<typeof setTimeout> | null = null;
   const mo = new MutationObserver(ms => {

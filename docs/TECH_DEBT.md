@@ -199,6 +199,10 @@ the engine's modals):
   deleted, replaced by `src/features/cloud`, `src/features/sync` (the key/value and conversation channels),
   `src/features/source-files` and `src/features/packgen` (the lazy piece `build/packgen.js`); the old names
   `NoemaCloud`, `NoemaSrcFiles` and `NoemaPackGen` stay as `NoemaCore.cloud`, `.sourceFiles` and `.packgen` until no caller.
+- **P4 core (2026-12-24):** `engine/src/05_i18n.js`, `10_core.js`, `15_inbox.js`, `75_help.js`, `80_math.js`,
+  `85_locate.js` and `90_boot.js` are replaced by `src/features/subject` (the open subject's page: indexes, state and
+  diff-save, results inbox, ⚑ locator, help; unit tests), `src/adapters/browser/tones.ts` and `math-typeset.ts`, composed in
+  `src/composition/subject-page.ts` (build/study.js); engine.js reads their names through `ENGINE_SCOPE` until no caller is left.
 Each keeps its features and the CSS classes the suites read; the old code is deleted. Postponed to save the owner's
 weekly usage; start only when the owner says so (suggested split: three helpers along the three items).
 - **P4 (2026-12-23):** `engine/claude.js`, `engine/llm.js` and `engine/react.js` are deleted, replaced by `src/features/ai` (keys, JSON answers, the reply language: `NoemaCore.ai`, also `window.NoemaLLM` / `NoemaClaude` for the older scripts), `src/features/pack-builder` (the lazy piece `build/pack-builder.js`, the Claude agent `src/adapters/claude/agent.ts`) and the reactions in `src/features/shell` (Lit, `window.NoemaReact`; ADR 061).
