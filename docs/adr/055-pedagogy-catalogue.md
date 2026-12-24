@@ -118,6 +118,23 @@ by axis, Greek-only ideas) are its own and must not become noema-academy's. The 
   French). A later layer's text replaces an earlier one's from its release on; 1.0.0 and 1.1.0 stay byte for byte. Its
   warnings (`releaseWarnings`) now count a missing summary per language; 1.2.0 has none. Corrections name the first
   release they belong to (`from`), so a correction never changes an older release. The demo seeds import 1.2.0.
+- **Release 1.3.0 (phase-3 review round 3, S2-3-06, S2-3-07, S2-3-13; the owner's decision of 2026-12-24, "Rewrite
+  them, el and en only").** From the same source commit as 1.2.0. The source wrote many summaries for its own setting, a
+  Greek tutor of Russian-speaking adults ("for Russian speakers: …", Greek examples, the app's own name); noema-academy
+  teaches any subject to learners of any language, so 1.3.0 rewrites the en and el summaries of the 268 terms that named
+  that setting (found by the words Russian, Russia, Greek, Greece, Cyrillic and the app's name, and by Greek or Cyrillic
+  script in an English summary) in general wording, in the informal register (en "you", el εσύ), and keeps an example
+  from language teaching only where the term is about language teaching, in the language of the text. The two terms about
+  the Greek certificate itself (`certificate-of-attainment-in-greek`, `mock-greek-certificate-exam`) still name Greek.
+  The ru, de and fr summaries keep 1.2.0's drafts (docs/TECH_DEBT.md TD-16). The rewrites are approved corrections in
+  `corrections.json` (`field` `summary`, `from` 1.3.0), because they replace wording the source has, which a layer of
+  `translations.json` never does. The field `humanities` (history and literature sit under it) is named "Humanities",
+  «Ανθρωπιστικές επιστήμες» and «Гуманитарные науки» from 1.3.0 on, through a correction whose target is `field` (the
+  importer's own target: a person's proposal still names an axis, a term, a template or a dimension). The gate requires
+  that no en or el summary of 1.3.0 names the setting and that ru, de and fr are 1.2.0's; 1.0.0, 1.1.0 and 1.2.0 stay
+  byte for byte. The demo seeds, the screens' fake server and their tests import 1.3.0. The training scenarios
+  (`src/features/teacher-dev/domain/scenarios.json`) address the teacher in the informal Greek register too, each with
+  a new patch version, since a scenario's version names its content.
 - **Known: scaffolding's axis (S2-R2-06).** `scaffolding` (Wood, Bruner & Ross 1976) is an instructional strategy, and
   the zone of proximal development the theory; the release keeps it on `learning-theory`, as Little Kenling has it. The
   importer can move a term's axis (`corrections.json`, field `axis`), but three templates (`cognitive-apprenticeship`,
@@ -179,5 +196,6 @@ by axis, Greek-only ideas) are its own and must not become noema-academy's. The 
 - The terms a person opened lately are offered by the search; they are kept in the tab's session storage (ids and names of
   the public catalogue, per account), gone when the tab closes — nothing personal stays on the device.
 - The fake server of the screens' tests imports library/pedagogy/1.0.0.json as the operator does
-  (src/composition/inst-pedagogy-seed.ts, idempotent like every import).
+  (src/composition/inst-pedagogy-seed.ts, idempotent like every import). It imports the newest release, 1.3.0, since
+  that release (see above).
 

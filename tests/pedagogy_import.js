@@ -67,7 +67,7 @@ function snapshot() {
   const dir = path.join(ROOT, 'library/pedagogy');
   const files = fs.readdirSync(dir).filter(f => /^\d+\.\d+\.\d+\.json$/.test(f));
   ok(files.length >= 1, 'library/pedagogy has at least one release');
-  const latestFile = files.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).pop();
+  const latestFile = [...files].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).pop(); // a copy: files keeps the newest, so every release below is checked
   const text = fs.readFileSync(path.join(dir, latestFile), 'utf8');
   const release = JSON.parse(text);
   ok(release.version + '.json' === latestFile, 'the file is named by its version');
@@ -189,6 +189,38 @@ function snapshot() {
     const all = [{ target: 'term', id: 'a', field: 'evidence', value: 'strong' }, { target: 'term', id: 'b', field: 'evidence', value: 'weak', from: '1.2.0' }];
     ok(correctionsFor('1.1.0', all).length === 1 && correctionsFor('1.2.0', all).length === 2 && correctionsFor('1.10.0', all).length === 2, 'a correction belongs to its release on (by number, not text)');
   }
+  // release 1.3.0 (phase-3 review S2-3-06, -07, -13; the owner, 2026-12-24: "Rewrite them, el and en only"): made from the
+  // snapshot like the others, its en and el summaries speak to any teacher of any subject, not to a Greek tutor of Russian
+  // speakers, in the informal register; ru, de and fr keep 1.2.0's drafts (docs/TECH_DEBT.md TD-16)
+  ok(fromSnapshot.includes('1.3.0'), 'release 1.3.0 is made from the committed snapshot and checked byte for byte');
+  if (files.includes('1.3.0.json')) {
+    const r12 = JSON.parse(fs.readFileSync(path.join(dir, '1.2.0.json'), 'utf8'));
+    const r13 = JSON.parse(fs.readFileSync(path.join(dir, '1.3.0.json'), 'utf8'));
+    /** the setting's words: the languages, the countries, their scripts, the app */
+    const SETTING = { en: /\b(?:Russian|Russia|Greek|Greece|Cyrillic|Kenling)\b|[\u0400-\u04FF]|[\u0370-\u03FF\u1F00-\u1FFF]/u, el: /(?<!\p{L})(?:ρωσ|ελληνικ|ελλάδ|Kenling)|[\u0400-\u04FF]/iu };
+    /** terms about the Greek certificate itself may name Greek; none names Russian */
+    const ABOUT_GREEK = new Set(['certificate-of-attainment-in-greek', 'mock-greek-certificate-exam']);
+    const RUSSIAN = { en: /\bRussia|[\u0400-\u04FF]/u, el: /(?<!\p{L})ρωσ|[\u0400-\u04FF]/iu };
+    const setting = [];
+    for (const t of r13.terms)
+      for (const lang of ['en', 'el']) {
+        const m = (t.summary?.[lang] ?? '').match((ABOUT_GREEK.has(t.id) ? RUSSIAN : SETTING)[lang]);
+        if (m) setting.push(`${t.id} (${lang}): ${m[0]}`);
+      }
+    ok(setting.length === 0, 'no en or el summary of 1.3.0 is written for a Greek tutor of Russian speakers: ' + setting.slice(0, 5).join('; '));
+    const was = new Map(r12.terms.map(t => [t.id, t]));
+    const rewritten = r13.terms.filter(t => JSON.stringify(t.summary) !== JSON.stringify(was.get(t.id)?.summary));
+    ok(rewritten.length >= 250, `1.3.0 rewrites the summaries of the setting's terms (${rewritten.length})`);
+    ok(rewritten.every(t => ['ru', 'de', 'fr'].every(l => t.summary[l] === was.get(t.id).summary[l])), 'ru, de and fr keep 1.2.0’s texts (TD-16)');
+    // the informal register (S2-3-07): no reader addressed as σας / εσείς or with a plural verb; a plural that means "you
+    // and the learner together" (απαγγέλλετε, γελάτε, συζητάτε) and a quoted example are fine
+    const FORMAL = /(?<!\p{L})(?:σας|εσείς|δίνετε|σχεδιάζετε|δείχνετε|χτίζετε|ελέγχετε|διορθώνετε|εξηγείτε|κάνετε|χρησιμοποιείτε|μαθαίνετε|ζητάτε|ρωτάτε|γράφετε|ορίζετε|προσθέτετε|μειώστε|δείξτε|θέλετε|θυμάστε)(?!\p{L})/iu;
+    const formal = rewritten.filter(t => FORMAL.test(t.summary.el ?? '')).map(t => t.id);
+    ok(formal.length === 0, 'the rewritten el summaries address the reader informally (εσύ): ' + formal.slice(0, 5).join(', '));
+    const hum = r13.fields.find(f => f.id === 'humanities');
+    ok(hum.name.en === 'Humanities' && hum.name.el === 'Ανθρωπιστικές επιστήμες' && hum.name.ru === 'Гуманитарные науки', 'the field humanities is named for what it holds (S2-3-13)');
+    ok(r12.fields.find(f => f.id === 'humanities').name.en === 'Philology', '1.2.0 keeps its own name for it');
+  }
   const source = process.env.PEDAGOGY_SOURCE || path.join(ROOT, '..', 'lil_greekling');
   if (fs.existsSync(path.join(source, 'src/domain/ontology/catalog.ts'))) {
     for (const version of files.map(f => f.replace(/\.json$/, ''))) {
@@ -284,6 +316,8 @@ function snapshot() {
   const { applyCorrection } = await import(path.join(ROOT, 'tools/pedagogy_import/acl.mts'));
   const approved = { target: 'term', id: 'cognitive-conflict', field: 'name', lang: 'en', value: 'Cognitive conflict (conceptual change)', proposal: prop.value.data.id };
   const next = { ...applyCorrection(release, approved), version: '99.0.0' };
+  const renamed = applyCorrection(release, { target: 'field', id: 'humanities', field: 'name', lang: 'fr', value: 'Sciences humaines' });
+  ok(renamed.fields.find(f => f.id === 'humanities').name.fr === 'Sciences humaines' && renamed.fields.find(f => f.id === 'humanities').name.en === release.fields.find(f => f.id === 'humanities').name.en, 'a correction renames a field in one language (S2-3-13)');
   ok(releaseProblems(next).length === 0 && releaseHash(next) !== releaseHash(release), 'the approved correction makes a new release');
   // the author reads their proposals back; nobody else's (S2-26)
   const mineBefore = await bus.call('pedagogy.list_my_corrections', {}, person('t'));

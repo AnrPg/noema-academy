@@ -30,9 +30,9 @@ export interface PlanDemo extends ClassDemo {
 }
 
 const SUBJECT = 'maths-s01';
-const RELEASE = new URL('../../library/pedagogy/1.2.0.json', import.meta.url);
+const RELEASE = new URL('../../library/pedagogy/1.3.0.json', import.meta.url);
 
-/** The pedagogy catalogue 1.2.0 imported by the platform's service (pedagogy.import_release); once per fake is enough. */
+/** The pedagogy catalogue 1.3.0 imported by the platform's service (pedagogy.import_release); once per fake is enough. */
 export async function importPedagogy(fake: FakeInstitutions): Promise<void> {
   const release = JSON.parse(readFileSync(RELEASE, 'utf8')) as PedagogyImportReleaseInput['release'];
   await fake.client('platform', true).pedagogyImportRelease({ release });
