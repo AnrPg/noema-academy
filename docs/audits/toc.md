@@ -157,11 +157,11 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/ARCHITECTURE.md` | 65,335 | 16,333 | not shipped to agents (repository docs) | 411 | 182 |  |
 | `docs/i18n.md` | 60,722 | 15,180 | not shipped to agents (repository docs) | 429 | 256 |  |
 | `docs/ANSWER_LEAKS.md` | 45,998 | 11,499 | not shipped to agents (repository docs) | 236 | 138 |  |
-| `docs/UI_MAP.md` | 34,846 | 8,711 | not shipped to agents (repository docs) | 278 | 105 |  |
+| `docs/UI_MAP.md` | 36,666 | 9,166 | not shipped to agents (repository docs) | 290 | 111 |  |
 | `docs/CLAUDE_CONNECTOR.md` | 32,648 | 8,162 | not shipped to agents (repository docs) | 183 | 94 |  |
+| `docs/TOOL_TASKS.md` | 23,523 | 5,880 | not shipped to agents (repository docs) | 186 | 83 |  |
 | `docs/API_SERVER.md` | 20,228 | 5,057 | not shipped to agents (repository docs) | 128 | 68 |  |
 | `docs/TECH_DEBT.md` | 19,734 | 4,933 | not shipped to agents (repository docs) | 132 | 80 |  |
-| `docs/TOOL_TASKS.md` | 19,623 | 4,905 | not shipped to agents (repository docs) | 155 | 65 |  |
 | `docs/TUTOR_MODE.md` | 19,194 | 4,798 | not shipped to agents (repository docs) | 133 | 79 |  |
 | `docs/SYNC.md` | 15,780 | 3,945 | not shipped to agents (repository docs) | 121 | 68 |  |
 | `docs/SEARCH.md` | 12,506 | 3,126 | not shipped to agents (repository docs) | 90 | 37 |  |

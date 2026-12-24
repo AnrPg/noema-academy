@@ -12,7 +12,9 @@
  *   · turns an RFC 9457 problem (application/problem+json) into a NoemaError with the server's code and params, so the UI
  *     shows its words in the interface language (docs/i18n.md §6), and no answer into dependency.unavailable;
  *   · hands back the envelope's `data` (the SDK's output type); the rest of the envelope (receipt, reasons, nextActions)
- *     through `lastEnvelope` for a screen that needs it.
+ *     through `lastEnvelope` for a screen that needs it;
+ *   · sends a call's own headers when it has them (`callWith`: the learner's tool key in Noema-Tool-Credential, docs/adr/057),
+ *     only on a command (never in a URL or a kept query), and keeps nothing of them.
  * Nothing here knows a screen or a feature: it is the HTTP edge of the SDK's Transport port.
  */
 import type { Transport } from '../../contracts/generated/ops-sdk.ts';
@@ -53,7 +55,15 @@ export interface OpsEnvelope {
   readonly warnings?: readonly unknown[];
 }
 
+/** what one call may add: its own Idempotency-Key, and headers of its own (the API accepts Noema-Tool-Credential only) */
+export interface CallOptions {
+  readonly idempotencyKey?: string;
+  readonly headers?: Readonly<Record<string, string>>;
+}
+
 export interface HttpOpsTransport extends Transport {
+  /** a call with headers of its own (a command only: a query with them is refused) */
+  callWith<T>(operation: string, input: unknown, options: CallOptions): Promise<T>;
   /** the envelope of the last answer (without its data) */
   lastEnvelope(): OpsEnvelope | null;
   /** forgets every kept query (sign-out, another account) */
@@ -118,10 +128,12 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
     return Number.isFinite(after) && after > 0 ? Math.min(after, 30) * 1000 : 250 * 2 ** attempt;
   };
 
-  async function call<T>(operation: string, input: unknown, options?: { readonly idempotencyKey?: string }): Promise<T> {
+  async function call<T>(operation: string, input: unknown, options?: CallOptions): Promise<T> {
     const kind = s.kindOf(operation);
     if (!kind) throw new NoemaError('ops.unknown', `unknown operation ${operation}`, { params: { operation } });
     const query = kind === 'query';
+    if (query && options?.headers)
+      throw new NoemaError('input.constraint', 'a query takes no headers of its own', { params: { operation, rule: 'headers' } });
     // a secret (an invitation code) never goes into the URL: POST with the body, never cached (S1-21)
     const inUrl = query && !(s.inBody?.(operation) ?? false);
     const url = base + opPath(operation) + (inUrl ? `?input=${encodeURIComponent(JSON.stringify(input ?? {}))}` : '');
@@ -131,7 +143,7 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
       const token = await s.token();
       const ck = `${token ?? ''} ${url}`;
       const kept = inUrl ? cache.get(ck) : undefined;
-      const headers: Record<string, string> = { accept: 'application/json, application/problem+json' };
+      const headers: Record<string, string> = { ...(options?.headers ?? {}), accept: 'application/json, application/problem+json' };
       if (token) headers['authorization'] = `Bearer ${token}`;
       if (idem) headers['idempotency-key'] = idem;
       if (kept) headers['if-none-match'] = kept.etag;
@@ -178,6 +190,7 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
 
   return {
     call,
+    callWith: call,
     lastEnvelope: () => last,
     clear: () => {
       cache.clear();

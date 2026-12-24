@@ -32,7 +32,7 @@ const COMMON = [
   'sha256',
   'bytes',
 ];
-const STEP_KEYS = ['id', 'text', 'hints', 'checks', 'needs'];
+const STEP_KEYS = ['id', 'text', 'hints', 'checks', 'needs', 'expected'];
 
 /** checkToolTaskItem(item) → the problems of a tool-task@1 item in its pack form */
 export function checkToolTaskItem(a: Obj): string[] {
@@ -118,7 +118,7 @@ export function checkToolTaskItem(a: Obj): string[] {
     st.forEach((x, i) => {
       const w = `steps[${String(i)}]`;
       if (!isObj(x)) {
-        E.push(`${w} must be {id, text, hints, checks, needs?}`);
+        E.push(`${w} must be {id, text, hints, checks, needs?, expected?}`);
         return;
       }
       for (const k of Object.keys(x)) if (!STEP_KEYS.includes(k)) E.push(`${w}: unknown field ${k}`);
@@ -141,6 +141,11 @@ export function checkToolTaskItem(a: Obj): string[] {
           if (!ids.has(c)) E.push(`${w}.checks: no check ${qv(c)}`);
           used.add(c);
         }
+      // what the step's result looks like: shown, not graded, to a learner who only watches the step (LocalStack and a step
+      // that needs a real account, docs/TOOL_TASKS.md §6)
+      key(x.expected, `${w}.expected`, false);
+      if (x.expected != null && x.needs == null)
+        E.push(`${w}.expected is for a step that needs a real account ("needs"): only such a step is watched`);
       if (x.needs != null) {
         if (!(typeof x.needs === 'string' && known.includes(x.needs as ToolEnvironment) && x.needs !== 'localstack'))
           E.push(

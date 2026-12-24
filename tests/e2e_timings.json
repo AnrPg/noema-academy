@@ -15,6 +15,7 @@
 "circuit2": 67,
 "claude_api": 23,
 "code_debug": 10,
+"tool_tasks": 20,
 "connector": 15,
 "curriculum": 54,
 "curriculum_app": 95,
