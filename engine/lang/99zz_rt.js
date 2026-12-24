@@ -19,8 +19,6 @@ window.NoemaLangUI.rt = Object.freeze({
   // 14_screens.js
   scopeLangs, langAspects, langTools, KNOWN_STATES, courseLang, planFor, COURSE_PORT, screenHash, screenFailed, screenHost,
   screenEl, screenPart,
-  // 30_vocab.js (kept for 99z_frame.js)
-  studySheet,
   // 50_session.js
   runSession, addProfiles,
   // 45_grammar.js (until its port)

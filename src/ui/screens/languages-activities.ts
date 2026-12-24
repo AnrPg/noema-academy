@@ -26,7 +26,10 @@
  *   noema-lang-node, noema-lang-concept, noema-lang-wordpage, noema-lang-field   #/node, #/c, #/w, #/field (languages/lang-words.ts)
  *   noema-lang-wordcard  the card of a word (a page's, or over the page); noema-lang-params, noema-lang-paramline,
  *                        noema-lang-tile its parts (languages/lang-card.ts)
- *   noema-lang-recall, noema-lang-settings, noema-lang-native   #/recall, #/settings, the native language (languages/lang-vocab.ts)
+ *   noema-lang-notes, noema-lang-md, noema-lang-runs   a place's comparison notes, a Markdown text, a mixed text's runs, for the
+ *                        older views and the grammar's adapter (languages/lang-card.ts)
+ *   noema-lang-recall, noema-lang-settings, noema-lang-native   #/recall, #/settings, the native language (languages/lang-vocab.ts);
+ *                        noema-lang-native-ask the home's question for it
  *   noema-lang-deep      🏋️ #/deep/<lang>/<lex> and #/deepen/<node>/<lang>; noema-lang-deep-item one depth item (languages/lang-deep.ts)
  *   noema-lang-others    “In other languages” under a word; noema-lang-compare its table, #/cmp/c/<id> too (languages/lang-others.ts)
  *   noema-lang-cmp       ⇄ the compare lane, #/cmp[/fn|frame|c/<id>]; noema-lang-polystrip a concept's bridges; noema-lang-polyrun
@@ -76,9 +79,17 @@ import { NoemaLangScriptEx } from './languages/lang-script-ex.ts';
 import { NoemaLangTypein } from './languages/lang-typein.ts';
 import { NoemaLangListen, NoemaLangReadAloud, NoemaLangSpeakers, NoemaLangSpeechSettings } from './languages/lang-listen.ts';
 import { NoemaLangSpeechEx } from './languages/lang-speech-ex.ts';
-import { NoemaLangParamLine, NoemaLangParams, NoemaLangTile, NoemaLangWordCard } from './languages/lang-card.ts';
+import {
+  NoemaLangMd,
+  NoemaLangNotes,
+  NoemaLangParamLine,
+  NoemaLangParams,
+  NoemaLangRuns,
+  NoemaLangTile,
+  NoemaLangWordCard,
+} from './languages/lang-card.ts';
 import { NoemaLangDeep, NoemaLangDeepItem } from './languages/lang-deep.ts';
-import { NoemaLangNative, NoemaLangRecall, NoemaLangSettings } from './languages/lang-vocab.ts';
+import { NoemaLangNative, NoemaLangNativeAsk, NoemaLangRecall, NoemaLangSettings } from './languages/lang-vocab.ts';
 import { NoemaLangConcept, NoemaLangField, NoemaLangNode, NoemaLangWordPage } from './languages/lang-words.ts';
 import { NoemaLangEx } from './languages/lang-ex.ts';
 import { NoemaLangFn, NoemaLangGlane, NoemaLangGram, NoemaLangGrammar, NoemaLangTypology } from './languages/lang-gram.ts';
@@ -191,9 +202,13 @@ export const AREA5_ELEMENTS = {
   'noema-lang-params': NoemaLangParams,
   'noema-lang-paramline': NoemaLangParamLine,
   'noema-lang-tile': NoemaLangTile,
+  'noema-lang-notes': NoemaLangNotes,
+  'noema-lang-md': NoemaLangMd,
+  'noema-lang-runs': NoemaLangRuns,
   'noema-lang-recall': NoemaLangRecall,
   'noema-lang-settings': NoemaLangSettings,
   'noema-lang-native': NoemaLangNative,
+  'noema-lang-native-ask': NoemaLangNativeAsk,
   'noema-lang-deep': NoemaLangDeep,
   'noema-lang-deep-item': NoemaLangDeepItem,
   'noema-lang-ex': NoemaLangEx,
@@ -258,9 +273,13 @@ declare global {
     'noema-lang-params': NoemaLangParams;
     'noema-lang-paramline': NoemaLangParamLine;
     'noema-lang-tile': NoemaLangTile;
+    'noema-lang-notes': NoemaLangNotes;
+    'noema-lang-md': NoemaLangMd;
+    'noema-lang-runs': NoemaLangRuns;
     'noema-lang-recall': NoemaLangRecall;
     'noema-lang-settings': NoemaLangSettings;
     'noema-lang-native': NoemaLangNative;
+    'noema-lang-native-ask': NoemaLangNativeAsk;
     'noema-lang-deep': NoemaLangDeep;
     'noema-lang-deep-item': NoemaLangDeepItem;
     'noema-lang-ex': NoemaLangEx;

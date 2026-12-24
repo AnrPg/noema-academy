@@ -58,6 +58,22 @@ declare module './runtime.ts' {
 }
 
 const MET = ['seen', 'learning', 'known_r', 'known_p', 'mastered'];
+/** the sign of each kind of depth item (+ lang.deep.kind.<kind>) */
+const DEEP_SIGN: Readonly<Record<string, string>> = {
+  root_family: '🌳',
+  compound_split: '🧱',
+  sense_split: '🔀',
+  collocation: '🤝',
+  confusables: '👯',
+  intensity_scale: '📶',
+  register_pick: '🎭',
+  nuance_pick: '🔍',
+  connotation: '💭',
+  idiom_meaning: '🗝️',
+  example_cloze: '✏️',
+  sense_pick: '🧭',
+  etymology_link: '🏺',
+};
 
 export interface DeepTools {
   deepWord(code: string, lex: string): DeepPage | null;
@@ -66,6 +82,8 @@ export interface DeepTools {
   deepView(item: DeepItem): DeepView;
   deepRecord(item: DeepItem, ok: boolean, perLex?: Readonly<Record<string, boolean>>): void;
   profilesReady(code: string): boolean;
+  /** a kind of depth item with its sign and name (null: not a kind) */
+  deepLabel(kind: string): string | null;
 }
 
 export function deepTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools): DeepTools {
@@ -122,10 +140,15 @@ export function deepTools(rt: LegacyLangRuntime, K: CardTools, T: NotesTools): D
     types: [],
     empty: null,
   });
-  const label = (k: string): string => rt.DEEP_LABEL[k] ?? k;
+  const deepLabel = (k: string): string | null => {
+    const sign = Object.hasOwn(DEEP_SIGN, k) ? DEEP_SIGN[k] : undefined;
+    return sign ? sign + ' ' + rt.LT('lang.deep.kind.' + k) : null;
+  };
+  const label = (k: string): string => deepLabel(k) ?? k;
 
   return {
     profilesReady,
+    deepLabel,
     deepWord(c, lex) {
       const x = C().lang[c]?.lex[lex];
       if (!x) return null;
