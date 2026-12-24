@@ -4,7 +4,8 @@
 // (revised Bloom, SOLO, Webb's DOK, Fink, Marzano) a sub-axis inside the planning model, every term's item dimensions
 // valid, the added terms there (cognitive conflict and predict–observe–explain, Robinson's task complexity, 4C/ID, DeFT),
 // no difficulty dimension, no graph of relations. The ACL maps a source-shaped snapshot deterministically and lets none
-// of the source's shape through; when the source checkout is there, a fresh import gives the committed bytes. Over the
+// of the source's shape through; each release names its source commit, and when the source checkout is there a fresh
+// import from that commit gives the committed bytes. Over the
 // operation bus: importing the same release twice is idempotent (one PedagogyCatalogReleased), only a platform operator
 // imports, other content under a kept version is refused, reading and search work in every language, and a proposed
 // correction is announced (CorrectionProposed, ids only) and changes nothing until it is approved into a new release.
@@ -130,7 +131,10 @@ function snapshot() {
   const kept = aclRelease(snapshot(), { ...opts, idmap: { terms: { debate: 'debate-kept' }, templates: {} } });
   ok(kept.release.terms.some(t => t.id === 'debate-kept'), 'an id kept in idmap.json stays');
 
-  // 3. a fresh import from the source gives the committed bytes (when the source checkout is here)
+  // 3. every release records the source commit it was made from; a fresh import from THAT commit gives the committed
+  // bytes (when the source checkout is here: git archive of its history, however far it has moved on)
+  const commits = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/pedagogy_import/sources.json'), 'utf8')).releases;
+  ok(files.every(f => /^[0-9a-f]{40}$/.test(commits[f.replace(/\.json$/, '')]?.commit ?? '')), 'every release names the source commit it was made from');
   const source = process.env.PEDAGOGY_SOURCE || path.join(ROOT, '..', 'lil_greekling');
   if (fs.existsSync(path.join(source, 'src/domain/ontology/catalog.ts'))) {
     const r = require('child_process').spawnSync(
@@ -138,8 +142,7 @@ function snapshot() {
       ['--experimental-strip-types', '--no-warnings', path.join(ROOT, 'tools/pedagogy_import/import.mts'), '--source', source, '--version', release.version, '--check'],
       { encoding: 'utf8' },
     );
-    if (r.status !== 0 && /differs from a fresh import/.test(r.stderr)) console.log('  ⚠️ the source moved on since this release: ' + r.stderr.trim().split('\n')[0]);
-    else ok(r.status === 0, 'a fresh import of the source gives the committed release: ' + (r.stderr || r.stdout).trim());
+    ok(r.status === 0, `a fresh import of the source at ${commits[release.version]?.commit} gives the committed release: ` + (r.stderr || r.stdout).trim());
   } else console.log('  (no Little Kenling checkout: the fresh import is skipped)');
 
   // 4. over the operation bus

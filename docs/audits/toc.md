@@ -171,9 +171,9 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/VAULT.md` | 10,044 | 2,511 | not shipped to agents (repository docs) | 75 | 38 |  |
 | `docs/language-packs-status.md` | 8,206 | 2,051 | not shipped to agents (repository docs) | 69 | 21 |  |
 | `docs/BOOKMARKS.md` | 8,023 | 2,005 | not shipped to agents (repository docs) | 62 | 29 |  |
+| `docs/PEDAGOGY.md` | 7,854 | 1,963 | not shipped to agents (repository docs) | 61 | 34 |  |
 | `docs/CONVERSATIONS.md` | 7,730 | 1,932 | not shipped to agents (repository docs) | 78 | 25 |  |
 | `docs/SHARING.md` | 7,647 | 1,911 | not shipped to agents (repository docs) | 65 | 27 |  |
-| `docs/PEDAGOGY.md` | 7,292 | 1,823 | not shipped to agents (repository docs) | 58 | 32 |  |
 | `docs/SOURCES.md` | 7,215 | 1,803 | not shipped to agents (repository docs) | 63 | 26 |  |
 | `docs/REPORTS.md` | 6,997 | 1,749 | not shipped to agents (repository docs) | 47 | 13 |  |
 | `docs/SOCIAL.md` | 6,183 | 1,545 | not shipped to agents (repository docs) | 52 | 25 |  |

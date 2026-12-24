@@ -2985,7 +2985,7 @@
    "gate_fixture": "tests/pedagogy_import.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PD2-PLAN",
@@ -3050,7 +3050,7 @@
    "gate_fixture": "tests/dimension_check.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TD0-BASE",
@@ -3105,7 +3105,7 @@
    "gate_fixture": "tests/simulation_seed.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PD2-AI",
@@ -3149,7 +3149,7 @@
    "gate_fixture": "tests/draft_review.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "LX-PED",

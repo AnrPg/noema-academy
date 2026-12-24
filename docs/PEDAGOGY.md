@@ -45,6 +45,11 @@ node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts -
   dimension, and which catalogue term each policy term binds.
 - `corrections.json` lists approved corrections, applied after the ACL.
 - The release goes to `library/pedagogy/<version>.json`. A version is never rewritten: a change is a new version.
+- A release is made from a clean checkout, and the commit it was read from is recorded in `sources.json` (version →
+  commit). `--check` imports afresh from that commit (a `git archive` of the checkout's history into a temporary
+  folder) and compares the bytes, so the check holds however far Little Kenling has moved on; a checkout that lacks
+  the commit is fetched first (`git -C ../lil_greekling fetch`). Release 1.0.0 was made before commits were recorded:
+  its commit is the newest one of Little Kenling's main whose fresh import gives it byte for byte.
   The platform operator then imports it on the server (`pedagogy.import_release`, docs/API_SERVER.md); importing the
   same release again changes nothing and announces nothing.
 
