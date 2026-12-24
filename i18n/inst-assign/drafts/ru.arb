@@ -166,5 +166,22 @@
   "inst.assign.media.exif": "Фото могут показывать, где они сделаны.",
   "inst.assign.media.exifTip": "Файл фото может хранить место и время съёмки (данные EXIF). Отключи геолокацию для камеры или отправь снимок экрана, если не хочешь ими делиться.",
   "inst.assign.excused": "Освобождение",
-  "inst.assign.media.text": "Фото, записи и видео с тобой в работах и на занятиях хранятся и видны твоим учителям."
+  "inst.assign.media.text": "Фото, записи и видео с тобой в работах и на занятиях хранятся и видны твоим учителям.",
+  "inst.assign.classes.newShort": "Новое",
+  "inst.assign.classes.pickClass": "В каком классе?",
+  "inst.assign.classes.all": "Все классы",
+  "inst.assign.classes.colTitle": "Задание",
+  "inst.assign.classes.colPhase": "Этап",
+  "inst.assign.classes.colDue": "Срок",
+  "inst.assign.classes.colHanded": "Сдано",
+  "inst.assign.classes.handedTip": "Сколько учеников сдали из тех, кому оно задано. Освобождённые не считаются.",
+  "inst.assign.classes.handed": "{n} / {all}",
+  "inst.assign.classes.noHanded": "Пока нечего считать",
+  "inst.assign.classes.emptyAll": "Заданий пока нет.",
+  "inst.assign.item.tabs": "Разделы задания",
+  "inst.assign.item.tabDetails": "Детали",
+  "inst.assign.item.tabRules": "Правила",
+  "inst.assign.item.workLater": "Сдача откроется после публикации.",
+  "inst.assign.item.openWork": "Открыть сданные работы",
+  "inst.assign.peer.later": "Попросить взаимную проверку можно после публикации."
 }

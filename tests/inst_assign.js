@@ -1,7 +1,8 @@
 /* Gate of UI-2's area "assign" (docs/adr/035–041, docs/handoff/ui2-screens.md): the screens of assignments in a real
    browser, over noema-api in memory (tests/inst_harness.js, the demo school of src/composition/inst-fake.ts).
-     1 · a teacher at 320 px and at desktop width: the class's list, one assignment (rubric, late policy, groups, peer
-         review), the hand-ins, grading with the rubric — nothing scrolls sideways, axe finds no serious or critical
+     1 · a teacher at 320 px and at desktop width: every class's assignments in one table with hand-in progress, the
+         filter by class and New's choice of class, one assignment in tabs (Details, Rubric, Rules: late policy, groups,
+         peer review, Hand-ins; Publish on top of a draft), the hand-ins, grading with the rubric — nothing scrolls sideways, axe finds no serious or critical
          violation (WCAG 2.2 AA); a grade is saved;
      2 · a learner at 320 px: my assignments, the assignment page, a hand-in; another learner offline — the hand-in waits
          in the device's outbox and is sent with its key once the device is back online (counted once);
@@ -50,21 +51,66 @@ const look = async (page, what, name) => {
       { id: 'c2', title: 'Result', levels: [{ id: 'l1', label: 'Wrong', points: 0 }, { id: 'l2', label: 'Right', points: 10 }] },
     ],
   });
+  // a second class with a draft, so the table shows every class together, the filter and New's choice of class
+  const phys = await teacher.classCreateSpace({ tenantId: S, title: 'Physics A' });
+  const draft = await teacher.assignCreateFromBank({
+    tenantId: S, classId: phys.id, title: 'Worksheet 4', dueAt: new Date(fake.now() + 9 * 86400000).toISOString(),
+    latePolicy: { kind: 'accept' }, items: ['q1'], instructions: 'Every exercise of the sheet.',
+  });
   const browser = await chromium.launch();
   const base = `#/inst/assign/c/${C}/${A}`;
 
-  for (const vp of [{ label: '320 px', width: 320, height: 720 }, { label: 'desktop', width: 1280, height: 900 }]) {
+  for (const vp of [{ label: '320 px', width: 320, height: 720 }, { label: '1280 px', width: 1280, height: 900 }]) {
     console.log(`— 1 · a teacher, ${vp.label}`);
-    const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: SHOTS ? 2 : 1 });
     const page = await openInst(ctx, url, { fake, person: DEMO.teacher, hash: '#/inst/assign' });
-    ok(await page.waitForSelector('noema-inst-assign-classes a.ia-item', { timeout: 20000 }).then(() => true, () => false), 'the class’s assignments are listed');
-    ok(/Fractions/.test(await page.textContent('main')), 'the demo assignment is there');
+    ok(await page.waitForSelector('noema-inst-assign-classes table.asg-t a', { timeout: 20000 }).then(() => true, () => false), 'every class’s assignments are in one table');
+    const rowsAll = await page.$$eval('noema-inst-assign-classes tbody tr', trs => trs.map(t => t.textContent.replace(/\s+/g, ' ')));
+    ok(rowsAll.length === 2 && rowsAll.some(r => /Fractions/.test(r) && /Maths B/.test(r)) && rowsAll.some(r => /Worksheet 4/.test(r) && /Physics A/.test(r)), 'all classes together, each assignment with its class');
+    ok(rowsAll.some(r => /Fractions/.test(r) && /2 \/ 6/.test(r)) && rowsAll.some(r => /Worksheet 4/.test(r) && /—/.test(r)), 'hand-in progress: 2 / 6 for the published one, a dash for the draft');
+    ok((await page.$$('noema-inst-assign-classes .asg-meter i')).length === 1, 'a progress bar for the published assignment');
     ok(await page.$$eval('noema-inst-area nav a', as => as.some(a => a.getAttribute('href') === '#/inst/assign')), 'the nav has Assignments');
-    await look(page, `the class’s list, ${vp.label}`, `assign-list-${vp.width}`);
+    await look(page, `every class’s assignments, ${vp.label}`, `assign-list-${vp.width}`);
+    await page.click('noema-inst-assign-classes .asg-menu summary');
+    ok(await page.$$eval('noema-inst-assign-classes .asg-pop a', as => as.length === 2 && as.every(a => /#\/inst\/assign\/new\//.test(a.getAttribute('href')))), 'New with all classes asks which class');
+    await look(page, `New asks which class, ${vp.label}`, `assign-list-new-${vp.width}`);
+    await page.click('noema-inst-assign-classes .asg-menu summary');
+    await page.selectOption('noema-inst-assign-classes select.asg-filter', phys.id);
+    ok(await page.waitForFunction(() => { const r = document.querySelectorAll('noema-inst-assign-classes tbody tr'); return r.length === 1 && /Worksheet 4/.test(r[0].textContent); }, null, { timeout: 10000 }).then(() => true, () => false), 'the filter shows one class');
+    ok(await page.$eval('noema-inst-assign-classes a.asg-main', (a, id) => a.getAttribute('href').endsWith('/new/' + id), phys.id).catch(() => false), 'New goes straight to the class filtered');
+    await look(page, `one class’s assignments, ${vp.label}`, `assign-list-class-${vp.width}`);
     ok(await go(page, `#/inst/assign/new/${C}`, '#asg-new-title'), 'the form of a new assignment opens');
     await look(page, `a new assignment, ${vp.label}`, `assign-new-${vp.width}`);
     ok(await go(page, base, 'noema-inst-assign-item .ia-card'), 'one assignment opens');
-    await look(page, `one assignment, ${vp.label}`, `assign-item-${vp.width}`);
+    const tabsOf = () => page.$$eval('noema-inst-assign-item noema-tabs', ts => [...(ts[0]?.shadowRoot?.querySelectorAll('[role=tab]') || [])].map(b => b.textContent.trim()));
+    ok((await tabsOf()).join('|') === 'Details|Rubric|Rules|Hand-ins', 'the tabs: Details, Rubric, Rules, Hand-ins');
+    await look(page, `one assignment · details, ${vp.label}`, `assign-item-${vp.width}`);
+    const tab = async name => {
+      await page.locator('noema-inst-assign-item noema-tabs').getByRole('tab', { name }).click();
+      await wait(200);
+    };
+    await tab('Rubric');
+    ok(/Method/.test(await page.$eval('noema-inst-assign-item [slot=rubric]', e => e.assignedSlot ? e.textContent : '')), 'the Rubric tab shows the rubric');
+    await look(page, `one assignment · rubric, ${vp.label}`, `assign-item-rubric-${vp.width}`);
+    await tab('Rules');
+    ok(await page.isVisible('#asg-late') && await page.isVisible('#asg-size') && await page.isVisible('#asg-per'), 'the Rules tab: late work, groups, peer review');
+    await look(page, `one assignment · rules, ${vp.label}`, `assign-item-rules-${vp.width}`);
+    await tab('Hand-ins');
+    ok(/2 of 6 handed in/.test(await page.textContent('noema-inst-assign-item [slot=work]')), 'the Hand-ins tab counts the hand-ins');
+    ok(await page.isVisible(`noema-inst-assign-item a[href="${base}/work"]`), 'the Hand-ins tab opens the list');
+    await look(page, `one assignment · hand-ins, ${vp.label}`, `assign-item-work-${vp.width}`);
+    // a draft: Publish on top, hand-ins later, peer review once published
+    ok(await go(page, `#/inst/assign/c/${phys.id}/${draft.id}`, 'noema-inst-assign-item .ia-card'), 'a draft opens');
+    ok(await page.isVisible('noema-inst-assign-item section > .ia-head button:has-text("Publish")'), 'Publish stays on top');
+    await tab('Rules');
+    ok(/once it is published/.test(await page.textContent('noema-inst-assign-item [slot=rules]')), 'a draft: peer review once published');
+    await tab('Hand-ins');
+    ok(/after publishing/.test(await page.textContent('noema-inst-assign-item [slot=work]')), 'a draft: hand-ins open after publishing');
+    await look(page, `a draft, ${vp.label}`, `assign-draft-${vp.width}`);
+    if (vp.width === 1280) {
+      await page.click('noema-inst-assign-item section > .ia-head button:has-text("Publish")');
+      ok(await page.waitForFunction(() => !document.querySelector('noema-inst-assign-item section > .ia-head button') && /Open/.test(document.querySelector('noema-inst-assign-item section > .ia-head')?.textContent || ''), null, { timeout: 10000 }).then(() => true, () => false), 'published from the top: the draft is open');
+    }
     ok(await go(page, base + '/work', 'noema-inst-assign-work a.ia-item'), 'the hand-ins are listed');
     ok((await page.$$('noema-inst-assign-work .asg-submitted')).length === 2, 'two learners handed in');
     await look(page, `the hand-ins, ${vp.label}`, `assign-work-${vp.width}`);

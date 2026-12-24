@@ -77,6 +77,22 @@ test('the junk of a device-only key (noema1:evice:meta:*) is removed once; a pro
   assert.equal(b.kv.get('noema1:evice:meta:dirty'), '1');
 });
 
+test("the device junk goes; other accounts' meta:mtime and meta:dirty stay (review L2-6)", () => {
+  const { kv, m } = setup();
+  kv.set('noema1:evice:meta:mtime', '{"curgen:paused":1}');
+  kv.set('noema1:evice:meta:dirty', '1');
+  kv.set('noema1:u_u1:meta:mtime', '{"a:settings":1}');
+  kv.set('noema1:u_u1:meta:dirty', '1');
+  kv.set('noema1:local:meta:dirty', '1');
+  kv.set('noema1:device:a:x', '{}'); // another account whose name starts the same way
+  m.deviceJunk();
+  assert.deepEqual(kv.keys('noema1:evice:'), []);
+  assert.equal(kv.get('noema1:u_u1:meta:mtime'), '{"a:settings":1}');
+  assert.equal(kv.get('noema1:u_u1:meta:dirty'), '1');
+  assert.equal(kv.get('noema1:local:meta:dirty'), '1');
+  assert.equal(kv.get('noema1:device:a:x'), '{}');
+});
+
 test('Databricks Quest: carried over when its pack opens, as the state before the learning log; once', async () => {
   const { kv, m, carried } = setup();
   kv.set('noema1:anr:a:settings', JSON.stringify({ lang: 'el' }));

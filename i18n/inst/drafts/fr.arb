@@ -68,5 +68,14 @@
   "inst.people.lost": "Certains noms n’ont pas pu être chargés.",
   "inst.people.more": "Les {n, number} premiers sont affichés. Cherche par nom pour trouver les autres.",
   "inst.people.search": "Chercher par nom",
-  "inst.state.notFoundTitle": "Page introuvable"
+  "inst.state.notFoundTitle": "Page introuvable",
+  "inst.nav.more": "Plus",
+  "inst.tenant.switch": "Changer d’établissement",
+  "inst.tip": "Plus d’informations",
+  "inst.home.sections": "Toutes les sections",
+  "inst.home.tile.next": "Prochain cours",
+  "inst.home.tile.toGrade": "{n, plural, one {à noter} many {à noter} other {à noter}}",
+  "inst.home.tile.due": "{n, plural, one {à faire} many {à faire} other {à faire}}",
+  "inst.home.tile.late": "{n, plural, one {en retard} many {en retard} other {en retard}}",
+  "inst.home.tile.approve": "{n, plural, one {à approuver} many {à approuver} other {à approuver}}"
 }

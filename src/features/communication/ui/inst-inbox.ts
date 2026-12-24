@@ -1,6 +1,7 @@
 /**
- * #/inst/notify — the person's notifications from the server (docs/adr/033): newest first, in pages, unread ones marked,
- * what became of their e-mail or push; mark one or all read (the nav's badge follows). Every role has one. Each says
+ * #/inst/notify — the person's notifications from the server (docs/adr/033): newest first, in pages, grouped by day
+ * (Today, Yesterday, then the date), compact, a dot for an unread one, what became of their e-mail or push in an ⓘ; mark
+ * one or all read (the nav's badge follows); Mark all read, Unread only and Settings are under the ⋮. Every role has one. Each says
  * what it is about (the server's `subject`, else its class's title) and opens what it is about (the server's `link`, else
  * the screen of its kind and ids: inst-model.ts noticeTarget), marking it read and switching tenant first when it
  * belongs to another one (R2-S3-06). Commands run through the kit's InstCommand, their errors under the list (R2-S3-05).
@@ -8,12 +9,13 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { CommGetNotificationsOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
-import { adoptInstCss, InstCommand, InstLoad, InstScreen } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, InstCommand, InstLoad, InstScreen, instMenu, instTip } from '../../../ui/screens/inst/kit.ts';
 import { INST_BADGES_EVENT } from '../../../ui/screens/inst/registry.ts';
 import { deliveryKey, noticeTarget, type InstNotice } from './inst-model.ts';
 import { NOTIFY_CSS } from './inst-styles.ts';
 
 const PAGE = 30;
+const DAY = 86_400_000;
 
 export class NotifyInbox extends InstScreen {
   static override properties = { ...InstScreen.properties };
@@ -136,9 +138,16 @@ export class NotifyInbox extends InstScreen {
       : html`<span class="ia-pill">${this.t('inst.notify.inbox.otherTenant')}</span>`;
   }
 
-  #item(n: InstNotice): TemplateResult {
+  /** the words of a day's group: Today, Yesterday, else its date */
+  #day(iso: string, now: number): string {
+    const key = (t: number | string): string => new Date(t).toDateString();
+    if (key(iso) === key(now)) return this.t('inst.notify.inbox.today');
+    if (key(iso) === key(now - DAY)) return this.t('inst.notify.inbox.yesterday');
+    return this.i18n.format.date(iso, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  #item(n: InstNotice, now: number): TemplateResult {
     const c = this.ctx;
-    const now = this.services.clock.now();
     const unread = !n.readAt;
     const lines = (n.deliveries ?? []).map(d => this.t(deliveryKey(d, now)));
     const href = this.#href(n);
@@ -146,78 +155,99 @@ export class NotifyInbox extends InstScreen {
     const title = html`${unread ? html`<span class="ia-vh">${this.t('inst.notify.inbox.new')}: </span>` : nothing}${this.t(
       `inst.notify.kind.${n.kind}.title`,
     )}`;
-    return html`<li class="ia-item nt-item ${unread ? 'nt-unread' : ''}" data-id=${n.id}>
+    const head = href
+      ? html`<a
+          class="nt-open"
+          href=${href}
+          @click=${(e: Event) => {
+            this.#open(e, n, href);
+          }}
+          >${title}</a
+        >`
+      : unread
+        ? html`<button
+            type="button"
+            class="nt-open nt-plain-btn"
+            ?disabled=${this.#busy}
+            @click=${() => {
+              this.#markOne(n.id);
+            }}
+          >
+            ${title}
+          </button>`
+        : title;
+    return html`<li class="nt-item ${unread ? 'nt-unread' : ''}" data-id=${n.id}>
       <span class="nt-dot" aria-hidden="true"></span>
       <div>
-        <span class="nt-title"
-          >${
-            href
-              ? html`<a
-                  class="nt-open"
-                  href=${href}
-                  @click=${(e: Event) => {
-                    this.#open(e, n, href);
-                  }}
-                  >${title}</a
-                >`
-              : title
+        <span class="nt-title">${head}</span>
+        <span class="ia-row ia-muted nt-meta"
+          >${about ? html`<span class="nt-about">${about}</span>` : nothing}<time datetime=${n.createdAt}
+            >${this.i18n.format.date(n.createdAt, { timeStyle: 'short' })}</time
+          >${c && n.tenantId !== c.tenant.id ? this.#other(n.tenantId) : nothing}${
+            lines.length ? instTip(k => this.t(k), this.i18n.format.list(lines, { type: 'unit' })) : nothing
           }</span
         >
-        ${about ? html`<span class="nt-about">${about}</span>` : nothing}
-        <span class="ia-row ia-muted"
-          ><time datetime=${n.createdAt}>${this.i18n.format.date(n.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}</time>${
-            c && n.tenantId !== c.tenant.id ? this.#other(n.tenantId) : nothing
-          }</span
-        >
-        ${lines.length ? html`<span class="ia-muted">${this.i18n.format.list(lines, { type: 'unit' })}</span>` : nothing}
-        ${
-          unread
-            ? html`<span class="ia-actions"
-                ><button
-                  type="button"
-                  class="ia-btn ia-small nt-read"
-                  ?disabled=${this.#busy}
-                  @click=${() => {
-                    this.#markOne(n.id);
-                  }}
-                >
-                  ${icon('check')}<span>${this.t('inst.notify.inbox.markRead')}</span>
-                </button></span
-              >`
-            : nothing
-        }
       </div>
+      ${
+        unread
+          ? html`<button
+              type="button"
+              class="ia-btn nt-read"
+              aria-label=${this.t('inst.notify.inbox.markRead')}
+              title=${this.t('inst.notify.inbox.markRead')}
+              ?disabled=${this.#busy}
+              @click=${() => {
+                this.#markOne(n.id);
+              }}
+            >
+              ${icon('check')}
+            </button>`
+          : nothing
+      }
     </li>`;
   }
 
   #list(out: CommGetNotificationsOutput): TemplateResult {
     const all: InstNotice[] = [...out.notifications, ...this.#more];
-    return html`<p class="ia-muted nt-count" aria-live="polite">${this.t('inst.notify.inbox.unread', { n: out.unread })}</p>
-      ${
-        all.length
-          ? html`<ul class="ia-list">
-              ${all.map(n => this.#item(n))}
-            </ul>`
-          : html`<div class="ia-state ia-empty">
-              <p>${this.t(this.#unreadOnly ? 'inst.notify.inbox.emptyUnread' : 'inst.notify.inbox.empty')}</p>
-            </div>`
-      }
-      ${
-        this.#next
-          ? html`<div class="ia-actions">
-              <button
-                type="button"
-                class="ia-btn nt-more"
-                ?disabled=${this.#busy}
-                @click=${() => {
-                  void this.#showMore();
-                }}
-              >
-                ${icon('down')}<span>${this.t('inst.notify.inbox.more')}</span>
-              </button>
-            </div>`
-          : nothing
-      }`;
+    const now = this.services.clock.now();
+    const days: { readonly label: string; readonly items: InstNotice[] }[] = [];
+    for (const n of all) {
+      const label = this.#day(n.createdAt, now);
+      const last = days[days.length - 1];
+      if (last?.label === label) last.items.push(n);
+      else days.push({ label, items: [n] });
+    }
+    return html`${
+      all.length
+        ? days.map(
+            d =>
+              html`<section class="nt-day" aria-label=${d.label}>
+                <h2 class="nt-dayname">${d.label}</h2>
+                <ul class="nt-list">
+                  ${d.items.map(n => this.#item(n, now))}
+                </ul>
+              </section>`,
+          )
+        : html`<div class="ia-state ia-empty">
+            <p>${this.t(this.#unreadOnly ? 'inst.notify.inbox.emptyUnread' : 'inst.notify.inbox.empty')}</p>
+          </div>`
+    }
+    ${
+      this.#next
+        ? html`<div class="ia-actions">
+            <button
+              type="button"
+              class="ia-btn nt-more"
+              ?disabled=${this.#busy}
+              @click=${() => {
+                void this.#showMore();
+              }}
+            >
+              ${icon('down')}<span>${this.t('inst.notify.inbox.more')}</span>
+            </button>
+          </div>`
+        : nothing
+    }`;
   }
 
   override render(): TemplateResult {
@@ -225,37 +255,31 @@ export class NotifyInbox extends InstScreen {
     if (!c) return html``;
     const out = this.#data.value;
     return html`<section class="ia-page ia-notify">
-      <div class="ia-head">
-        <h1>${this.t('inst.notify.inbox.title')}</h1>
-        <div class="ia-actions">
-          <button
-            type="button"
-            class="ia-btn nt-filter"
-            aria-pressed=${this.#unreadOnly ? 'true' : 'false'}
-            @click=${() => {
-              this.#filter();
-            }}
-          >
-            ${icon('filter')}<span>${this.t('inst.notify.inbox.unreadOnly')}</span>
-          </button>
-          ${
-            out && out.unread > 0
-              ? html`<button
-                  type="button"
-                  class="ia-btn nt-all"
-                  ?disabled=${this.#busy}
-                  @click=${() => {
-                    this.#markAll();
-                  }}
-                >
-                  ${icon('done')}<span>${this.t('inst.notify.inbox.markAll')}</span>
-                </button>`
-              : nothing
-          }
-          <a class="ia-btn nt-settings" href=${c.href('notify.settings')}
-            >${icon('settings')}<span>${this.t('inst.notify.settings.nav')}</span></a
-          >
+      <div class="ia-head nt-headrow">
+        <div class="ia-row">
+          <h1>${this.t('inst.notify.inbox.title')}</h1>
+          ${out ? html`<span class="ia-muted nt-count" aria-live="polite">${this.t('inst.notify.inbox.unread', { n: out.unread })}</span>` : nothing}
         </div>
+        ${instMenu(this.t('inst.notify.inbox.actions'), [
+          {
+            label: this.t('inst.notify.inbox.markAll'),
+            icon: 'done',
+            cls: 'nt-all',
+            disabled: this.#busy || !out || out.unread === 0,
+            run: () => {
+              this.#markAll();
+            },
+          },
+          {
+            label: this.t(this.#unreadOnly ? 'inst.notify.inbox.showAll' : 'inst.notify.inbox.unreadOnly'),
+            icon: 'filter',
+            cls: 'nt-filter',
+            run: () => {
+              this.#filter();
+            },
+          },
+          { label: this.t('inst.notify.settings.nav'), icon: 'settings', cls: 'nt-settings', href: c.href('notify.settings') },
+        ])}
       </div>
       ${this.#cmd.failure()} ${this.#data.render(this.i18n, o => this.#list(o))}
     </section>`;

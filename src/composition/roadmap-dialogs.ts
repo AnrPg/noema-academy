@@ -1,15 +1,17 @@
 /**
  * The Roadmap dialogs' port (src/features/roadmaps/ui/dialogs/port.ts) over the app as it is today: the overlays and pages
- * of window.Noema, the Roadmaps and their editing of window.NoemaCurriculum (.Edit, .Gen), importing a map
- * (NoemaCurImport), leaving a shared one (NoemaCurShare), the AI keys (NoemaLLM, NoemaClaude), the cloud (NoemaCloud), the
+ * of window.Noema, the Roadmaps and their editing (NoemaCore.roadmaps.curriculum: .Edit, .Gen), importing a map
+ * (NoemaCore.roadmaps.import), leaving a shared one (NoemaCore.roadmaps.share), the AI keys (NoemaLLM, NoemaClaude), the cloud (NoemaCloud), the
  * files of the sources (NoemaSrcFiles) and the viewer (NoemaCore.viewer). Each global is read when it is used (the older
  * scripts load after build/ui.js); the lead swaps this file for the TypeScript services, never the dialogs.
  */
-import type { BlankOptions, FileMatch, PackSource, PackWithSources, SubjectChoice } from '../features/roadmaps/domain/dialogs.ts';
-import type { MaterialFile, Roadmap } from '../features/roadmaps/domain/model.ts';
-import type { StepStatus } from '../features/roadmaps/domain/status.ts';
-import type { DialogsPort, EditPort, ImportPort, ParsedMap, SourceAvailability } from '../features/roadmaps/ui/index.ts';
-import type { Unsubscribe } from '../ports/common.ts';
+import type { PackSource, PackWithSources, SubjectChoice } from '../features/roadmaps/domain/dialogs.ts';
+import type { DialogsPort, EditPort, SourceAvailability } from '../features/roadmaps/ui/index.ts';
+import { accountRecordKey } from '../ports/storage.ts';
+import { NoemaError } from '../kernel/errors.ts';
+import { asBuilding } from '../features/roadmaps/domain/building.ts';
+import { parsedBack, parsedView } from './roadmaps-ui-views.ts';
+import { roadmapBuilder, roadmapImport, roadmapShare, type RoadmapBuilder, type RoadmapImport } from './roadmaps-logic.ts';
 
 type Fn = (...a: never[]) => unknown;
 /** What the dialogs use of the older globals (engine/*.js). */
@@ -23,30 +25,6 @@ interface Globals {
     subjectsFor?: (acc: string) => Promise<SubjectChoice[]>;
     loadSubject?: (acc: string, id: string) => Promise<PackWithSources | null>;
   };
-  NoemaCurriculum?: {
-    blank(o: BlankOptions): Roadmap;
-    save(acc: string, c: Roadmap): void;
-    remove(acc: string, id: string): void;
-    build(
-      acc: string,
-      c: Roadmap,
-      o?: { signal?: AbortSignal; onLog?: (m: string, cur: Roadmap, extra?: { progress?: number }) => void },
-    ): Promise<Roadmap>;
-    onChange(f: (acc: string, c: Roadmap | null) => void): Unsubscribe;
-    stepsOf(acc: string, subjectId: string): { c: Roadmap; nid: string }[];
-    nodeStatus(acc: string, c: Roadmap, id: string): StepStatus | undefined;
-    materialFile(acc: string, c: Roadmap, sid: string, f: MaterialFile): Promise<{ blob?: Blob; type?: string } | null>;
-    Edit: EditPort;
-    Gen: { kick(): void; request(c: Roadmap, id: string, o: { resume: boolean }): void; paused(): boolean; setPaused(v: boolean): void };
-  };
-  NoemaCurImport?: {
-    parse: ImportPort['parse'];
-    aiRead: ImportPort['aiRead'];
-    matchFiles(parsed: ParsedMap, files: readonly File[]): FileMatch<File>[];
-    unzipMaterial(f: File): Promise<File[]>;
-    create: ImportPort['create'];
-  };
-  NoemaCurShare?: { leave(acc: string, cid: string): Promise<void> };
   NoemaLLM?: { pick(acc: string, provider: string): string | null };
   NoemaClaude?: {
     Key: { looksValid(k: string): boolean; set(acc: string, k: string, remember: boolean): void };
@@ -75,8 +53,12 @@ export function legacyDialogsPort(win: Window): DialogsPort {
     if (!v) throw new Error(`${file} is not loaded`);
     return v;
   };
-  const C = (): NonNullable<Globals['NoemaCurriculum']> => need('NoemaCurriculum', 'NoemaCore.roadmaps.curriculum');
-  const I = (): NonNullable<Globals['NoemaCurImport']> => need('NoemaCurImport', 'NoemaCore.roadmaps.import');
+  const there = <T>(v: T | undefined, name: string): T => {
+    if (v === undefined) throw new NoemaError('dependency.unavailable', `${name} is not ready`);
+    return v;
+  };
+  const C = (): RoadmapBuilder => there(roadmapBuilder(win), 'NoemaCore.roadmaps.curriculum');
+  const I = (): RoadmapImport => there(roadmapImport(win), 'NoemaCore.roadmaps.import');
   const N = (): NonNullable<Globals['Noema']> => need('Noema', 'build/ui.js');
   const call = <F extends Fn | undefined>(f: F, what: string): NonNullable<F> => {
     if (!f) throw new Error(`${what} is not loaded`);
@@ -85,15 +67,20 @@ export function legacyDialogsPort(win: Window): DialogsPort {
   const report = (where: string) => (e: unknown) => {
     g().NoemaCore?.errors?.report(e, { where, severity: 'warning' });
   };
+  /** a refusal of the editing (a Roadmap that is gone) → the error the dialog shows */
+  const granted = <T extends object>(r: T | { error: string; code?: string }): T => {
+    if ('error' in r) throw NoemaError.fromInfo({ code: r.code, message: r.error }, 'state.not_found');
+    return r;
+  };
   // the curriculum's editing, read at call time
-  const E = (): EditPort => C().Edit;
+  const E = (): RoadmapBuilder['Edit'] => C().Edit;
   const edit: EditPort = {
     possibleParents: (c, id) => E().possibleParents(c, id),
     possibleChildren: (c, id) => E().possibleChildren(c, id),
     update: (acc, cid, id, patch) => E().update(acc, cid, id, patch),
     add: (acc, cid, o) => E().add(acc, cid, o),
     remove: (acc, cid, id, o) => E().remove(acc, cid, id, o),
-    plan: (acc, cid, ids, o) => E().plan(acc, cid, ids, o),
+    plan: async (acc, cid, ids, o) => granted(await C().Edit.plan(acc, cid, ids, o)),
     replanAll: (acc, cid, o) => E().replanAll(acc, cid, o),
     assign: (acc, cid, nid, sid, o) => E().assign(acc, cid, nid, sid, o),
     detach: (acc, cid, nid) => E().detach(acc, cid, nid),
@@ -145,18 +132,25 @@ export function legacyDialogsPort(win: Window): DialogsPort {
     remove: (acc, id) => {
       C().remove(acc, id);
     },
-    build: (acc, c, o) => C().build(acc, c, o),
-    onSaved: f => C().onChange(f),
+    build: (acc, c, o) => C().build(acc, asBuilding(c), o),
+    onSaved: f =>
+      C().onChange((acc, c) => {
+        if (acc !== null) f(acc, c); // the guest's Roadmaps (no account) are not in the dialogs
+      }),
     stepsOf: (acc, sid) => C().stepsOf(acc, sid),
     nodeStatus: (acc, c, id) => C().nodeStatus(acc, c, id),
     materialFile: (acc, c, sid, f) => C().materialFile(acc, c, sid, f),
     edit,
     importer: {
-      parse: (text, o) => I().parse(text, o),
-      aiRead: (acc, text, o) => I().aiRead(acc, text, o),
-      matchFiles: (p, files) => I().matchFiles(p, files),
-      unzip: f => I().unzipMaterial(f),
-      create: (acc, p, o) => I().create(acc, p, o),
+      parse: (text, o) => parsedView(I().parse(text, { ...o, mode: o.mode === 'sequence' ? 'sequence' : 'parallel' })),
+      aiRead: async (acc, text, o) => parsedView(await I().aiRead(acc, text, o)),
+      matchFiles: (p, files) => I().matchFiles(parsedBack(p), files),
+      unzip: async f => (await I().unzipMaterial(f)).map(b => (b instanceof File ? b : new File([b], b.name, { type: b.type }))),
+      create: async (acc, p, o) => {
+        const c = await I().create(acc, parsedBack(p), o);
+        if (!c) throw new NoemaError('state.not_found', 'the imported Roadmap was not saved'); // i18n-ignore (never: create saves it first)
+        return c;
+      },
     },
     kick: () => {
       C().Gen.kick();
@@ -168,12 +162,14 @@ export function legacyDialogsPort(win: Window): DialogsPort {
     setPaused: on => {
       C().Gen.setPaused(on);
     },
-    leave: (acc, cid) => need('NoemaCurShare', 'NoemaCore.roadmaps.share').leave(acc, cid),
+    leave: async (acc, cid) => {
+      await there(roadmapShare(win), 'NoemaCore.roadmaps.share').leave(acc, cid);
+    },
 
     pick: (acc, provider) => g().NoemaLLM?.pick(acc, provider) ?? null,
     prefs(acc) {
       try {
-        const v = JSON.parse(g().NoemaCore?.storage.kv.get(`noema1:${acc}:a:settings`) ?? '{}') as unknown;
+        const v = JSON.parse(g().NoemaCore?.storage.kv.get(accountRecordKey(acc, 'settings')) ?? '{}') as unknown;
         return v && typeof v === 'object' ? v : {};
       } catch {
         return {}; // unreadable settings: the defaults

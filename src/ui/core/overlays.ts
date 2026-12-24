@@ -31,6 +31,19 @@ function prune(s: Stack): void {
   for (let i = s.items.length - 1; i >= 0; i--) if (!s.items[i]?.host.isConnected) s.items.splice(i, 1);
 }
 
+/** Whether the keyboard belongs to an aria-modal dialog that is not on the stack: the event passes through one that is
+    neither an overlay of the stack nor inside one, or (focus on the page itself) one was opened after the stack's top. */
+function foreignModal(path: readonly EventTarget[], s: Stack, top: Overlay, doc: Document): boolean {
+  const hosts = s.items.flatMap(o => [o.host, ...(o.keep ?? [])]);
+  const ours = (el: Element): boolean => hosts.some(h => h === el || h.contains(el));
+  const i = path.findIndex(t => t instanceof Element && t.getAttribute('aria-modal') === 'true');
+  if (i >= 0) return !path.slice(i).some(t => hosts.includes(t as Element));
+  if (path[0] !== doc.body && path[0] !== doc.documentElement && path[0] !== doc) return false;
+  return [...doc.querySelectorAll('[aria-modal="true"]')].some(
+    el => !ours(el) && (top.host.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+  );
+}
+
 function stackOf(doc: Document): Stack {
   let s = STACKS.get(doc);
   if (s) {
@@ -47,6 +60,9 @@ function stackOf(doc: Document): Stack {
       prune(made);
       const top = made.items.at(-1);
       if (!top) return;
+      // the keyboard is in a modal dialog that is not on this stack (an older screen's own dialog opened over ours, which
+      // closes on Escape itself): that Escape is its own, not the stack's
+      if (foreignModal(e.composedPath(), made, top, doc)) return;
       e.preventDefault(); // also stops a native <dialog> from closing on its own: the stack decides
       e.stopPropagation();
       if (top.escape !== false) top.close('escape');

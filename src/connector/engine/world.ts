@@ -3,6 +3,7 @@
    (NoemaCore.content). There is no learner's device here: no cloud of the app, no files, no viewer, no library, no page;
    what only the app's screens reach fails if it is ever called. */
 import { NoemaError } from '../../kernel/errors.ts';
+import { fromPromise, fromThrowable } from '../../kernel/result.ts';
 import type { LlmJsonRequest, RoadmapContent, RoadmapWorld } from '../../ports/roadmap-world.ts';
 import type { LegacyScope } from './legacy.ts';
 
@@ -18,6 +19,7 @@ interface ContentChecks {
   requiredLocales(language: string, scope: unknown): ReturnType<RoadmapContent['requiredLocales']>;
 }
 
+const wrap = (e: unknown): NoemaError => NoemaError.from(e);
 const notHere = (what: string): NoemaError => new NoemaError('dependency.unavailable', `${what} is not in the connector`);
 
 /** scope: the engine's scope (read at the call: it is filled by the files after the services are made). */
@@ -41,15 +43,20 @@ export function connectorWorld(scope: () => LegacyScope, content: ContentChecks)
     page: () => {
       throw notHere('a page');
     },
+    // what engine/llm.js throws becomes the Result's NoemaError here, at the edge (ADR 004)
     llm: () => ({
-      check: (s, d) => L().check(s, d),
-      parseJSON: t => L().parseJSON(t),
-      pick: (a, p) => L().pick(a, p),
-      json: o => L().json(o),
-      replyLang: () => L().replyLang?.() ?? null,
+      check: (s, d) => fromThrowable(() => L().check(s, d), wrap),
+      parseJSON: t => fromThrowable(() => L().parseJSON(t), wrap),
+      pick: (a, p) => (scope()['NoemaLLM'] as LlmGlobal | undefined)?.pick(a, p) ?? null,
+      json: o =>
+        fromPromise(
+          Promise.resolve().then(() => L().json(o)),
+          wrap,
+        ),
+      replyLang: () => (scope()['NoemaLLM'] as LlmGlobal | undefined)?.replyLang?.() ?? null,
     }),
     content: () => ({
-      checkPack: pack => Promise.resolve(content.checkPack(pack)),
+      checkPack: pack => Promise.resolve(fromThrowable(() => content.checkPack(pack), wrap)),
       requiredLocales(language, sc) {
         try {
           return content.requiredLocales(language, sc);

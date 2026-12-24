@@ -8,6 +8,10 @@
  *    event or daily totals, from when and until when, what is never shared; Accept or Decline (learn.set_share_contract);
  *    once it shares, what the class has seen (the same totals and events its teachers read, learn.get_shared_events) and
  *    Stop sharing.
+ *
+ * The owner's layout of the list (phase 2 choices, "B · One card per class with a switch"): one card per agreement with
+ * what the class sees; its switch starts sharing (Agree and share, or Decline, after the terms are shown) or stops it
+ * (after "Stop sharing?"); "Details" opens the agreement's own page; "Your data here" folds below.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { LearnGetShareContractOutput, LearnGetSharedEventsOutput } from '../../../contracts/generated/ops-sdk.ts';
@@ -32,6 +36,48 @@ class ShareBase extends ClassScreen {
   }
   protected kind(type: string): string {
     return this.t('inst.class.type.' + type);
+  }
+
+  /** answers a contract (learn.set_share_contract): accept, decline or end; → whether it worked (the toast said so) */
+  protected async answer(c: InstContext, contractId: string, action: 'accept' | 'decline' | 'end'): Promise<boolean> {
+    const done = await this.run(
+      'answer',
+      [contractId, action],
+      idempotencyKey => c.ops.learnSetShareContract({ tenantId: c.tenant.id, action, contractId }, { idempotencyKey }),
+      e => {
+        const r = ruleOf(e);
+        return r === 'no_consent' || r === 'erasing' || r === 'state' ? this.t('inst.class.share.refused.' + r) : null;
+      },
+    );
+    if (done) c.toast(this.t('inst.class.share.done.' + action));
+    return !!done;
+  }
+
+  /** the terms of a contract: with whom, which courses, what, how much detail, when */
+  protected terms(k: Contract, where: string): TemplateResult {
+    const pills = (xs: readonly string[], f: (x: string) => string) =>
+      html`<ul class="ic-pills">
+        ${xs.map(x => html`<li class="ia-pill">${f(x)}</li>`)}
+      </ul>`;
+    const T = (k2: string): string => this.t('inst.class.share.' + k2);
+    return html`<dl class="ic-terms ia-card">
+      <dt>${T('with')}</dt>
+      <dd><b>${where}</b></dd>
+      <dt>${T('subjects')}</dt>
+      <dd>${pills(k.subjects, s => s)}</dd>
+      <dt>${T('kinds')}</dt>
+      <dd>${pills(k.types, t => this.kind(t))}</dd>
+      <dt>${T('detail')}</dt>
+      <dd>${T('detail.' + k.detail)}</dd>
+      <dt>${T('when')}</dt>
+      <dd>${this.when(k)}</dd>
+    </dl>`;
+  }
+
+  protected when(k: Contract): string {
+    return k.until
+      ? this.t('inst.class.share.between', { from: this.day(k.from), until: this.day(k.until) })
+      : this.t('inst.class.share.from', { from: this.day(k.from) });
   }
 }
 
@@ -79,36 +125,102 @@ export class ShareList extends ShareBase {
     }, 1000);
   }
 
+  /** the card whose switch asks to be confirmed, and which way */
+  #ask: { readonly id: string; readonly on: boolean } | null = null;
+
+  #flip(k: Contract, on: boolean): void {
+    this.#ask = this.#ask?.id === k.id ? null : { id: k.id, on };
+    this.requestUpdate();
+    if (this.#ask) void this.updateComplete.then(() => this.querySelector<HTMLElement>('.ic-confirm button')?.focus());
+  }
+
+  async #answer(c: InstContext, k: Contract, action: 'accept' | 'decline' | 'end'): Promise<void> {
+    if (await this.answer(c, k.id, action)) {
+      this.#ask = null;
+      void this.#data.reload();
+    }
+  }
+
+  #confirm(c: InstContext, k: Contract, where: string): TemplateResult {
+    const off = !!this.busy;
+    const later = btn(this.t(this.#ask?.on ? 'inst.class.share.later' : 'inst.class.share.keep'), 'close', () => {
+      this.#flip(k, false);
+    });
+    return this.#ask?.on
+      ? html`<div class="ic-confirm ic-form">
+          <p>${this.t('inst.class.share.ask', { where })}</p>
+          ${this.terms(k, where)} ${muted(this.t('inst.class.share.never'))} ${this.failure('answer')}
+          ${row(
+            btn(this.t('inst.class.share.accept'), 'check', () => void this.#answer(c, k, 'accept'), { main: true, off }),
+            btn(this.t('inst.class.share.decline'), 'close', () => void this.#answer(c, k, 'decline'), { off }),
+            later,
+          )}
+        </div>`
+      : html`<div class="ic-confirm ic-form">
+          <p>${this.t('inst.class.share.stopAsk', { where })}</p>
+          ${this.failure('answer')}
+          ${row(
+            btn(this.t('inst.class.share.stop'), 'stop', () => void this.#answer(c, k, 'end'), { main: true, off }),
+            later,
+          )}
+        </div>`;
+  }
+
+  #card(c: InstContext, k: Contract, titles: ReadonlyMap<string, string>): TemplateResult {
+    const where = this.where(k, titles);
+    const on = k.state === 'active' || k.state === 'paused';
+    const can = on || k.state === 'proposed';
+    return html`<li class="ia-card ic-share">
+      <div class="ia-head">
+        <b>${where}</b>
+        <span class="ia-row"
+          ><span class="ia-muted">${this.t('inst.class.share.state.' + k.state)}</span>${
+            can
+              ? html`<button
+                  type="button"
+                  class="ic-sw"
+                  role="switch"
+                  aria-checked=${String(on)}
+                  aria-label=${this.t('inst.class.share.switch', { where })}
+                  @click=${() => {
+                    this.#flip(k, !on);
+                  }}
+                ></button>`
+              : nothing
+          }</span
+        >
+      </div>
+      ${
+        k.state === 'declined'
+          ? nothing
+          : html`<ul class="ic-pills">
+                ${k.types.map(t => html`<li class="ia-pill">${this.kind(t)}</li>`)}
+              </ul>
+              ${muted(this.t('inst.class.share.short.' + k.detail) + ' · ' + this.when(k))}`
+      }
+      ${k.state === 'paused' ? muted(this.t('inst.class.share.paused')) : nothing}
+      ${this.#ask?.id === k.id ? this.#confirm(c, k, where) : nothing}
+      <a class="ic-more" href=${c.href('class.contract', { contractId: k.id })}>${this.t('inst.class.share.details', { where })}</a>
+    </li>`;
+  }
+
   override render(): TemplateResult {
     const c = this.ctx;
     if (!c) return html``;
     const body = this.#data.render(this.i18n, d => {
       const g = groupContracts(d.contracts);
-      const group = (key: 'waiting' | 'sharing' | 'over') =>
-        g[key].length
-          ? part(
-              'ic-' + key,
-              this.t('inst.class.share.group.' + key),
-              html`<ul class="ia-list">
-                ${g[key].map(
-                  k =>
-                    html`<li>
-                      <a class="ia-item" href=${c.href('class.contract', { contractId: k.id })}
-                        ><span class="ia-row"><b>${this.where(k, d.titles)}</b>${this.state(k)}</span
-                        >${muted(this.t('inst.class.share.summary', { kinds: k.types.length, date: this.day(k.from) }))}</a
-                      >
-                    </li>`,
-                )}
-              </ul>`,
-            )
-          : nothing;
       const h = d.held;
-      return html`${d.contracts.length ? html`${group('waiting')}${group('sharing')}${group('over')}` : html`<p class="ia-card">${this.t('inst.class.share.none')}</p>`}
-        <div class="ia-card">
-          ${part(
-            'ic-held',
-            this.t('inst.class.share.held'),
-            html`${
+      return html`${
+          d.contracts.length
+            ? html`<ul class="ia-list">
+                ${[...g.waiting, ...g.sharing, ...g.over].map(k => this.#card(c, k, d.titles))}
+              </ul>`
+            : html`<p class="ia-card">${this.t('inst.class.share.none')}</p>`
+        }
+        <details class="ic-held">
+          <summary>${this.t('inst.class.share.held')}</summary>
+          <div class="ic-form">
+            ${
               h
                 ? html`<p>
                       ${this.t('inst.class.share.heldCounts', { enrolments: h.enrolments, contracts: h.contracts, events: h.sharedEvents })}
@@ -117,13 +229,19 @@ export class ShareList extends ShareBase {
                 : nothing
             }
             ${this.failure('export')}
-            ${row(btn(this.t('inst.class.share.export'), 'download', () => void this.#export(c), { off: !!this.busy }))}`,
-          )}
-        </div>`;
+            ${row(btn(this.t('inst.class.share.export'), 'download', () => void this.#export(c), { off: !!this.busy }))}
+          </div>
+        </details>`;
     });
     return html`<div class="ia-page ia-class ic-sharing">
       <h1>${this.t('inst.class.share.title')}</h1>
-      ${muted(this.t('inst.class.share.lead'))} ${body}
+      <p class="ia-row ia-muted">
+        ${this.t('inst.class.share.leadShort')}
+        <noema-tip topic=${this.t('inst.class.share.title')}
+          >${this.t('inst.class.share.lead')} ${this.t('inst.class.share.never')}</noema-tip
+        >
+      </p>
+      ${body}
     </div>`;
   }
 }
@@ -145,19 +263,8 @@ export class ShareContract extends ShareBase {
   #confirm = false;
 
   async #set(c: InstContext, action: 'accept' | 'decline' | 'end'): Promise<void> {
-    const done = await this.run(
-      'answer',
-      action,
-      idempotencyKey =>
-        c.ops.learnSetShareContract({ tenantId: c.tenant.id, action, contractId: c.params['contractId'] ?? '' }, { idempotencyKey }),
-      e => {
-        const r = ruleOf(e);
-        return r === 'no_consent' || r === 'erasing' || r === 'state' ? this.t('inst.class.share.refused.' + r) : null;
-      },
-    );
-    if (done) {
+    if (await this.answer(c, c.params['contractId'] ?? '', action)) {
       this.#confirm = false;
-      c.toast(this.t('inst.class.share.done.' + action));
       void this.#data.reload();
     }
   }
@@ -165,32 +272,6 @@ export class ShareContract extends ShareBase {
   #ask(on: boolean): void {
     this.#confirm = on;
     this.requestUpdate();
-  }
-
-  #terms(k: Contract, where: string): TemplateResult {
-    const pills = (xs: readonly string[], f: (x: string) => string) =>
-      html`<ul class="ic-pills">
-        ${xs.map(x => html`<li class="ia-pill">${f(x)}</li>`)}
-      </ul>`;
-    const T = (k2: string): string => this.t('inst.class.share.' + k2);
-    return html`<dl class="ic-terms ia-card">
-      <dt>${T('with')}</dt>
-      <dd><b>${where}</b></dd>
-      <dt>${T('subjects')}</dt>
-      <dd>${pills(k.subjects, s => s)}</dd>
-      <dt>${T('kinds')}</dt>
-      <dd>${pills(k.types, t => this.kind(t))}</dd>
-      <dt>${T('detail')}</dt>
-      <dd>${T('detail.' + k.detail)}</dd>
-      <dt>${T('when')}</dt>
-      <dd>
-        ${
-          k.until
-            ? this.t('inst.class.share.between', { from: this.day(k.from), until: this.day(k.until) })
-            : this.t('inst.class.share.from', { from: this.day(k.from) })
-        }
-      </dd>
-    </dl>`;
   }
 
   #seen(k: Contract, events: LearnGetSharedEventsOutput | null, failed: unknown): TemplateResult {
@@ -246,7 +327,7 @@ export class ShareContract extends ShareBase {
             ${this.state(k)}
           </div>
           ${k.state === 'proposed' ? html`<p>${this.t('inst.class.share.ask', { where })}</p>` : nothing}
-          ${k.state === 'paused' ? html`<p class="ia-card">${this.t('inst.class.share.paused')}</p>` : nothing} ${this.#terms(k, where)}
+          ${k.state === 'paused' ? html`<p class="ia-card">${this.t('inst.class.share.paused')}</p>` : nothing} ${this.terms(k, where)}
           ${muted(this.t('inst.class.share.never'))} ${muted(this.t('inst.class.share.same'))} ${this.failure('answer')}
           ${
             k.state === 'proposed'

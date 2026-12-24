@@ -13,6 +13,9 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import type { I18n, MessageParams } from '../../../ports/i18n.ts';
 import { defineOnce, LightElement } from '../../translation/ui/light.ts';
+import { openOverlay } from '../../../ui/core/overlays.ts';
+import { composedContains, holdModal } from '../../../ui/core/modal-layers.ts';
+import { deepActiveElement, rememberFocus } from '../../../ui/core/focus.ts';
 import { fetchFile } from '../application/fetch.ts';
 import type { FrameAnswer, PdfDoc, Raster, ViewerLibs, ViewerNet } from '../../../ports/viewer.ts';
 import { readFile, ViewerRefusal, type View } from '../application/read.ts';
@@ -267,9 +270,9 @@ export class NoemaFileViewer extends LightElement {
   #sheet = '';
   #closed = false;
   kind: ShownKind = 'unknown';
-  readonly #esc = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') this.close();
-  };
+  /** off the page's overlay stack (Escape) and modal layers (the page under it inert), once it closes */
+  #release: (() => void) | null = null;
+  #refocus: (() => void) | null = null;
   constructor(port: ViewerUiPort, o: OpenOptions) {
     super(port.i18n);
     this.#port = port;
@@ -283,11 +286,31 @@ export class NoemaFileViewer extends LightElement {
   }
   override connectedCallback(): void {
     super.connectedCallback();
-    this.ownerDocument.addEventListener('keydown', this.#esc);
+    // a modal layer on top of everything, a dialog of the older screens included: Escape closes the viewer first, Tab
+    // stays in it, and focus goes back to what opened it when it closes
+    const doc = this.ownerDocument;
+    this.#refocus ??= rememberFocus(doc);
+    if (this.#release) return;
+    const leave = openOverlay({
+        host: this,
+        lightDismiss: false,
+        close: () => {
+          this.close();
+        },
+      }),
+      letGo = holdModal(this, {}, doc);
+    this.#release = () => {
+      leave();
+      letGo();
+    };
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.ownerDocument.removeEventListener('keydown', this.#esc);
+    this.#release?.();
+    this.#release = null;
+    const at = deepActiveElement(this.ownerDocument);
+    if (!at || at === this.ownerDocument.body || composedContains(this, at)) this.#refocus?.();
+    this.#refocus = null;
     if (!this.#closed) this.#end();
   }
   #end(): void {

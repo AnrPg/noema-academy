@@ -2,7 +2,7 @@
    bell's list and its answers, and how a public subject is studied. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { publicCards, rowIds, subjectUpdates, type PublicCard, type PublicRow } from '../domain/updates.ts';
+import { publicCardOf, publicCards, rowIds, subjectUpdates, type PublicCard, type PublicRow } from '../domain/updates.ts';
 import { createExplore, type ExploreDeps, type KnownSubject } from './explore.ts';
 import { createNotes, createSubjectUpdates } from './notes.ts';
 import type { CommunityDeps, Note, PublicListRow, SharedRoadmaps } from './ports.ts';
@@ -274,5 +274,14 @@ test('explore: a cloud that does not answer never holds the library back', async
   assert.deepEqual(
     all.map(s => s.id),
     ['lib'],
+  );
+});
+
+test('publicCardOf: a stored card as a PublicCard — its fields of the right type, nothing else', () => {
+  assert.equal(publicCardOf(null), null);
+  assert.equal(publicCardOf({ title: 'no id' }), null);
+  assert.deepEqual(
+    publicCardOf({ id: 'p1', title: 'P', publicFrom: 'u2', version: null, publicAt: 5, publicSkip: '3', curriculum: 'c1' }),
+    { id: 'p1', title: 'P', publicFrom: 'u2', version: null, publicSkip: '3' },
   );
 });

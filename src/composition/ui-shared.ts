@@ -13,7 +13,9 @@ import * as repeat from 'lit/directives/repeat.js';
 import * as styleMap from 'lit/directives/style-map.js';
 import * as unsafeHtml from 'lit/directives/unsafe-html.js';
 import * as element from '../ui/core/element.ts';
+import * as focus from '../ui/core/focus.ts';
 import * as keys from '../ui/core/keys.ts';
+import * as modalLayers from '../ui/core/modal-layers.ts';
 import * as overlays from '../ui/core/overlays.ts';
 import * as services from '../ui/core/services.ts';
 import * as styles from '../ui/core/styles.ts';
@@ -39,7 +41,10 @@ export const UI_SHARED: Readonly<Record<string, object>> = Object.freeze({
   'lit/directives/style-map.js': styleMap,
   'lit/directives/unsafe-html.js': unsafeHtml,
   'src/ui/core/element.ts': element,
+  'src/ui/core/focus.ts': focus,
   'src/ui/core/keys.ts': keys,
+  // one stack of modal layers on the page: the file viewer (build/viewer.js) over a dialog of the older screens
+  'src/ui/core/modal-layers.ts': modalLayers,
   'src/ui/core/overlays.ts': overlays,
   'src/ui/core/services.ts': services,
   'src/ui/core/styles.ts': styles,

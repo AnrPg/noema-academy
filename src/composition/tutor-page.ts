@@ -29,11 +29,6 @@ export interface PageGlobals {
   };
   NoemaShell?: ShellApi;
   NoemaThemes?: { tutor?(): { emoji?: string } | null };
-  NoemaCurriculum?: {
-    stepsOf?(acc: string, sid: string): { c: { id: string }; nid: string }[];
-    shownTitle(c: unknown): string;
-    shownNode(c: unknown, nid: string): { title?: string } | null;
-  };
   Noema?: {
     account?: { id: string } | null;
     kv?: { acc?: string };
