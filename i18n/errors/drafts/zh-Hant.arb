@@ -94,6 +94,7 @@
   "err.img.unreadable": "該檔案不是可讀取的圖片",
   "err.img.picture_too_large": "圖片超過{max, number} MB",
   "err.img.url_scheme": "網址必須以 https:// 開頭",
+  "err.runner.unavailable": "{language} 程式在我們的程式碼伺服器上執行，該伺服器現在無法連線。請稍後再試。",
   "err.ui.selftest.step.signIn": "登入、權杖重新整理",
   "err.ui.selftest.step.profile": "個人檔案",
   "err.ui.selftest.step.progress": "鍵/值同步（路線圖、語言課程…）",
