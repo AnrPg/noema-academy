@@ -50,3 +50,4 @@ tools/vault_fields/.cache/
 src/contracts/generated/
 src/contracts/validate.ts
 src/contracts/validate-start.ts
+.pedagogy-source/

@@ -143,7 +143,10 @@ function snapshot() {
       { encoding: 'utf8' },
     );
     ok(r.status === 0, `a fresh import of the source at ${commits[release.version]?.commit} gives the committed release: ` + (r.stderr || r.stdout).trim());
-  } else console.log('  (no Little Kenling checkout: the fresh import is skipped)');
+  } else if (process.env.CI === 'true')
+    // in CI the check must run (phase-3 review S1-15): .github/workflows/ci.yml checks the source out at its commit
+    ok(false, `CI has no Little Kenling checkout at ${source}: the fresh import cannot run (the secret PEDAGOGY_SOURCE_TOKEN, ci.yml)`);
+  else console.log('  (no Little Kenling checkout: the fresh import is skipped)');
 
   // 4. over the operation bus
   let n = 0;

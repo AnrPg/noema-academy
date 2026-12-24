@@ -142,9 +142,31 @@ jobs:
         run: |
           v=$(ls /usr/lib/postgresql | sort -n | tail -1)
           for i in 1 2 3; do sudo apt-get install -y "postgresql-$v-pgvector" && exit 0; echo "::warning::attempt $i failed"; sudo apt-get update || true; sleep $((i * 15)); done; exit 1
+      # tests/pedagogy_import.js imports the pedagogy catalogue afresh from the Little Kenling commit each release records
+      # (tools/pedagogy_import/sources.json) and fails in CI without it (phase-3 review S1-15). The repository is private:
+      # the secret PEDAGOGY_SOURCE_TOKEN (a read-only token for it) lets the runner check it out; without the secret the
+      # checkout is skipped and the gate fails, saying so.
+      - name: the recorded commit of the pedagogy source
+        id: pedsrc
+        env: { HAS_TOKEN: '${{ secrets.PEDAGOGY_SOURCE_TOKEN != '''' }}' }
+        run: |
+          echo "commit=$(jq -r '[.releases[].commit] | last' tools/pedagogy_import/sources.json)" >> "$GITHUB_OUTPUT"
+          echo "token=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
+          [ "$HAS_TOKEN" = true ] || echo "::warning::no PEDAGOGY_SOURCE_TOKEN: Little Kenling is not checked out, and tests/pedagogy_import.js fails"
+      - name: Little Kenling at that commit (the source of the pedagogy catalogue)
+        if: steps.pedsrc.outputs.token == 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: AnrPg/lil_greekling
+          ref: '${{ steps.pedsrc.outputs.commit }}'
+          token: '${{ secrets.PEDAGOGY_SOURCE_TOKEN }}'
+          path: .pedagogy-source
+          fetch-depth: 1
+          persist-credentials: false
       - name: the suites of this shard
         run: bash tests/run_e2e.sh   # builds the repo first, then the suites of this shard (the accessibility check tests/a11y.js among them)
         env:
+          PEDAGOGY_SOURCE: '${{ github.workspace }}/.pedagogy-source'
           PW: '${{ github.workspace }}/node_modules/playwright'
           SHARD: '${{ matrix.shard }}/${{ strategy.job-total }}'
           E2E_TIMINGS_OUT: '${{ runner.temp }}/e2e-timings-${{ matrix.shard }}.json'

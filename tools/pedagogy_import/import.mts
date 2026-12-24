@@ -40,11 +40,16 @@ export const sourceCommits = (): SourceCommits => (fs.existsSync(SOURCES_FILE) ?
 
 const git = (root: string, ...args: string[]): string => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
 
-/** The checkout's commit, refused when what the importer reads has changes not committed (a release must be reproducible). */
+/**
+ * The checkout's commit, refused when what the importer reads has changes not committed, or when the commit is on no
+ * remote branch (a release must be reproducible: `--check` elsewhere fetches the commit it records; phase-3 review S1-15).
+ */
 const cleanCommit = (root: string): string => {
   const commit = git(root, 'rev-parse', 'HEAD');
   if (git(root, 'status', '--porcelain', '--', ...SOURCE_PATHS))
     throw new Error(`${root}: ${SOURCE_PATHS.join(', ')} have changes not committed; a release is made from a commit`);
+  if (!git(root, 'branch', '--remotes', '--contains', commit))
+    throw new Error(`${root}: ${commit} is on no remote branch; push it first, so that a check elsewhere can fetch it`);
   return commit;
 };
 
@@ -57,9 +62,15 @@ const sourceAt = (root: string, commit: string): string => {
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pedagogy-source-'));
   const tar = path.join(dir, 'source.tar');
-  execFileSync('git', ['-C', root, 'archive', '--format=tar', '-o', tar, commit, '--', ...SOURCE_PATHS]);
-  execFileSync('tar', ['-xf', tar, '-C', dir]);
-  fs.rmSync(tar);
+  try {
+    execFileSync('git', ['-C', root, 'archive', '--format=tar', '-o', tar, commit, '--', ...SOURCE_PATHS]);
+    execFileSync('tar', ['-xf', tar, '-C', dir]);
+    fs.rmSync(tar);
+  } catch (thrown) {
+    // nothing is left behind when the archive or its extraction fails
+    fs.rmSync(dir, { recursive: true, force: true });
+    throw thrown;
+  }
   return dir;
 };
 

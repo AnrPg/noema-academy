@@ -84,6 +84,12 @@ by axis, Greek-only ideas) are its own and must not become noema-academy's. The 
   separate store); the Postgres function is the one that runs in production.
 - Little Kenling's later changes reach noema-academy only through a new import and a new version; the gate
   (`tests/pedagogy_import.js`) re-imports from a checkout when one is there and reports when the source moved on.
+- **The gate runs in CI (phase-3 review S1-15).** The e2e job of `.github/workflows/ci.yml` checks Little Kenling out at
+  the commit `tools/pedagogy_import/sources.json` records for the newest release (into `.pedagogy-source`, passed as
+  `PEDAGOGY_SOURCE`); the repository is private, so it needs the secret `PEDAGOGY_SOURCE_TOKEN` (read-only). With
+  `CI=true` and no checkout, `tests/pedagogy_import.js` fails instead of skipping. The importer records only a commit
+  that is on a remote branch (so a check elsewhere can fetch it), and leaves no temporary folder behind when the archive
+  of a commit fails.
 - Five policy terms (wellbeing, hyper-correction, mastery learning, gradual introduction, quality) and two questionnaire
   answers have no catalogue term yet; they stay bound in the policy only, listed by the importer's notes.
 
