@@ -7,7 +7,7 @@
  */
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import { InstLoad } from '../../../ui/screens/inst/kit.ts';
+import { InstLoad, personName } from '../../../ui/screens/inst/kit.ts';
 import type { AssignFormGroupsOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { AsgScreen, localIn, maybe, toIso, type Assignment, type Rubric } from './inst-kit.ts';
 
@@ -105,8 +105,7 @@ export class AssignNew extends AsgScreen {
     if (!c || !classId) return;
     const title = (v['title'] ?? '').trim();
     if (!title || !v['due']) {
-      this.failed = { name: 'save', text: this.t('inst.assign.new.missing') };
-      this.requestUpdate();
+      this.fail('save', this.t('inst.assign.new.missing'));
       return;
     }
     const points = Number(v['points']);
@@ -124,18 +123,22 @@ export class AssignNew extends AsgScreen {
         .split(/[\s,]+/)
         .map(x => x.trim())
         .filter(Boolean);
-    const made = await this.act('save', key =>
-      this.#src === 'bank'
-        ? c.ops.assignCreateFromBank({ ...base, items: list(v['items']) }, { idempotencyKey: key })
-        : c.ops.assignCreateFromPack(
-            {
-              ...base,
-              packId: (v['pack'] ?? '').trim(),
-              ...(Number(v['chapter']) > 0 ? { chapter: Number(v['chapter']) } : {}),
-              ...(v['section']?.trim() ? { section: v['section'].trim() } : {}),
-            },
-            { idempotencyKey: key },
-          ),
+    const made = await this.act(
+      'save',
+      key =>
+        this.#src === 'bank'
+          ? c.ops.assignCreateFromBank({ ...base, items: list(v['items']) }, { idempotencyKey: key })
+          : c.ops.assignCreateFromPack(
+              {
+                ...base,
+                packId: (v['pack'] ?? '').trim(),
+                ...(Number(v['chapter']) > 0 ? { chapter: Number(v['chapter']) } : {}),
+                ...(v['section']?.trim() ? { section: v['section'].trim() } : {}),
+              },
+              { idempotencyKey: key },
+            ),
+      undefined,
+      [this.#src, v],
     );
     if (made) c.go(c.href('assign.item', { classId, assignmentId: made.id }));
   }
@@ -243,6 +246,7 @@ export class AssignItem extends AsgScreen {
       'rubric',
       key => c.ops.assignSetRubric({ ...this.#input(), criteria: e }, { idempotencyKey: key }),
       'inst.assign.saved',
+      e,
     );
     if (r) {
       this.#edit = null;
@@ -452,6 +456,7 @@ export class AssignItem extends AsgScreen {
                     'late',
                     key => c.ops.assignSetLatePolicy({ ...this.#input(), policy: this.policyOf }, { idempotencyKey: key }),
                     'inst.assign.saved',
+                    this.policyOf,
                   ),
               )}
             </div>
@@ -485,8 +490,12 @@ export class AssignItem extends AsgScreen {
                     'groups',
                     key => c.ops.assignFormGroups({ ...this.#input(), size: this.#size }, { idempotencyKey: key }),
                     'inst.assign.saved',
+                    this.#size,
                   );
-                  if (r) this.#groups = r.groups;
+                  if (r) {
+                    await c.people.load(r.groups.flatMap(g => g.members));
+                    this.#groups = r.groups;
+                  }
                 },
                 { icon: 'people' },
               )}
@@ -503,7 +512,7 @@ export class AssignItem extends AsgScreen {
             ${
               this.#groups
                 ? html`<ul class="ia-list">
-                    ${this.#groups.map(g => html`<li class="ia-muted"><b>${g.name ?? this.t('inst.assign.groups.n', { n: g.number })}</b> ${this.i18n.format.list(g.members)}</li>`)}
+                    ${this.#groups.map(g => html`<li class="ia-muted"><b>${g.name ?? this.t('inst.assign.groups.n', { n: g.number })}</b> ${this.i18n.format.list(g.members.map(m => personName(c, this.t.bind(this), m)))}</li>`)}
                   </ul>`
                 : nothing
             }
@@ -537,11 +546,15 @@ export class AssignItem extends AsgScreen {
                       'peer',
                       this.t('inst.assign.peer.assign'),
                       async () => {
-                        const r = await this.act('peer', key =>
-                          c.ops.assignAssignPeerReviews(
-                            { ...this.#input(), perWork: this.#per, anonymous: this.#anon },
-                            { idempotencyKey: key },
-                          ),
+                        const r = await this.act(
+                          'peer',
+                          key =>
+                            c.ops.assignAssignPeerReviews(
+                              { ...this.#input(), perWork: this.#per, anonymous: this.#anon },
+                              { idempotencyKey: key },
+                            ),
+                          undefined,
+                          [this.#per, this.#anon],
                         );
                         if (r) this.#reviews = r.reviews;
                       },
