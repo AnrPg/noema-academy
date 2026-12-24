@@ -7,7 +7,7 @@ import { css, html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { icon, type IconName } from '../../../ui/kit/icons.ts';
 import type { I18n } from '../../../ports/i18n.ts';
-import { adoptInstCss, errorText, InstScreen, personName } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, errorText, InstCommand, InstScreen, personName } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import type { ScaleDef } from '../../../contracts/gradebook.ts';
 import { toLabel } from '../domain/scales.ts';
@@ -147,47 +147,36 @@ export class GradesScreen extends InstScreen {
     adoptInstCss(this.ownerDocument, 'inst-grades', GRADES_CSS);
   }
 
-  #cmd = { key: null as string | null, busy: false, error: '' };
+  /**
+   * the screen's commands through the kit's InstCommand (R2-S3-05): the form's state is the command's input — a change of
+   * the form (changed()) is another input, so another key; the same form sent again after a lost answer keeps its key
+   */
+  #cmd = new InstCommand(this);
+  #form = 0;
 
   /** a command of the screen: one idempotency key while the person retries the same thing, forgotten on success or a change */
   protected async command(run: (idempotencyKey: string) => Promise<void>): Promise<void> {
-    const c = this.#cmd;
-    if (c.busy) return;
-    c.busy = true;
-    c.error = '';
-    this.requestUpdate();
-    try {
-      await run((c.key ??= crypto.randomUUID()));
-      c.key = null;
-    } catch (e) {
-      c.error = gradeError(this.i18n, e);
-    } finally {
-      c.busy = false;
-      this.requestUpdate();
-    }
+    await this.#cmd.run('save', this.#form, run, e => gradeError(this.i18n, e));
   }
 
   /** the person changed the form: another command (a new key), and the last error goes */
   protected changed(): void {
-    this.#cmd.key = null;
-    if (this.#cmd.error) {
-      this.#cmd.error = '';
-      this.requestUpdate();
-    }
+    this.#form++;
+    this.#cmd.clear();
   }
 
   protected fail(text: string): void {
-    this.#cmd.error = text;
-    this.requestUpdate();
+    this.#cmd.fail('save', text);
   }
 
   protected get busy(): boolean {
-    return this.#cmd.busy;
+    return !!this.#cmd.busy;
   }
 
   /** the command's error, in the area's words */
   protected errorView(): TemplateResult | typeof nothing {
-    return this.#cmd.error ? html`<p class="ia-err gr-err" role="alert">${this.#cmd.error}</p>` : nothing;
+    const f = this.#cmd.failed;
+    return f ? html`<p class="ia-err gr-err" role="alert">${f.text}</p>` : nothing;
   }
 
   /** a word of the area: g('board.title') is inst.grades.board.title */

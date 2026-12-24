@@ -7,7 +7,7 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import type { I18n } from '../../../ports/i18n.ts';
 import { icon, type IconName } from '../../../ui/kit/icons.ts';
-import { adoptInstCss, errorText, InstScreen } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, errorText, InstCommand, InstScreen } from '../../../ui/screens/inst/kit.ts';
 
 const DAY = 86_400_000;
 
@@ -114,18 +114,24 @@ export const values = (e: Event): Record<string, string> => {
   return Object.fromEntries([...new FormData(f).entries()].map(([k, v]) => [k, typeof v === 'string' ? v.trim() : '']));
 };
 
-/** The base of the tutor's screens: commands with a kept idempotency key, their error shown where they were asked. */
+/** The base of the tutor's screens: commands through the kit's InstCommand (R2-S3-05), their error shown where they were asked. */
 export class TutorScreen extends InstScreen {
-  static override properties = { ...InstScreen.properties, busy: { state: true }, problem: { state: true } };
-  declare busy: string;
-  /** the action that failed and its words */
-  declare problem: { readonly at: string; readonly text: string } | null;
-  #keys = new Map<string, string>();
+  /** one key per action and input, one command at a time, the error in the area's words (kit.ts InstCommand) */
+  #cmd = new InstCommand(this);
 
-  constructor() {
-    super();
-    this.busy = '';
-    this.problem = null;
+  /** the action now running ('' none) */
+  get busy(): string {
+    return this.#cmd.busy;
+  }
+
+  /** the action that failed and its words */
+  get problem(): { readonly at: string; readonly text: string } | null {
+    const f = this.#cmd.failed;
+    return f ? { at: f.what, text: f.text } : null;
+  }
+  set problem(p: { readonly at: string; readonly text: string } | null) {
+    if (p) this.#cmd.fail(p.at, p.text);
+    else this.#cmd.clear();
   }
 
   override connectedCallback(): void {
@@ -138,28 +144,17 @@ export class TutorScreen extends InstScreen {
    * same thing and forgotten on success; → its answer, or undefined when it was refused (the words show at `at`).
    */
   async command<T>(at: string, input: unknown, call: (key: string) => Promise<T>, done?: string): Promise<T | undefined> {
-    if (this.busy) return undefined; // one command at a time: a second press while one runs does nothing (S3-15)
-    const id = at + JSON.stringify(input);
-    const key = this.#keys.get(id) ?? globalThis.crypto.randomUUID();
-    this.#keys.set(id, key);
-    this.busy = at;
-    this.problem = null;
-    try {
-      const out = await call(key);
-      this.#keys.delete(id);
-      if (done) this.ctx?.toast(done);
-      return out;
-    } catch (e) {
-      this.problem = { at, text: tutorError(this.i18n, e) };
-      return undefined;
-    } finally {
-      this.busy = '';
-    }
+    // one command at a time: a second press while one runs does nothing (S3-15)
+    const r = await this.#cmd.attempt(at, input, call, e => tutorError(this.i18n, e));
+    if (!r.ok) return undefined;
+    if (done) this.ctx?.toast(done);
+    return r.value;
   }
 
   /** the refusal of the action `at`, where it was asked */
   said(at: string): TemplateResult | typeof nothing {
-    return this.problem?.at === at ? html`<p class="ia-err tt-problem" role="alert">${this.problem.text}</p>` : nothing;
+    const f = this.#cmd.failed;
+    return f?.what === at ? html`<p class="ia-err tt-problem" role="alert">${f.text}</p>` : nothing;
   }
 
   /** a figure: its label above, the value large */

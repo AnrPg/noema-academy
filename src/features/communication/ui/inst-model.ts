@@ -111,3 +111,49 @@ export function plausibleUrl(url: string): boolean {
     return false;
   }
 }
+
+/**
+ * What a notification is about, when the server says it (comm.get_notifications `subject`: a short title with no
+ * personal free text) and where it leads (`link`, a #/inst address); both optional (R2-S3-06).
+ */
+export type InstNotice = InstNotification & { readonly subject?: string; readonly link?: string };
+
+/** the screen a notification opens, by its kind and its ids (params), for a person with these roles; null: none */
+export function noticeTarget(
+  n: Pick<InstNotification, 'kind' | 'params'>,
+  roles: readonly string[],
+): { readonly screen: string; readonly params: Readonly<Record<string, string>> } | null {
+  const p = n.params as Readonly<Record<string, unknown>>;
+  const id = (k: string): string | null => (typeof p[k] === 'string' && p[k] ? p[k] : null);
+  const staff = roles.some(r => r === 'owner' || r === 'admin' || r === 'teacher' || r === 'staff');
+  const learner = roles.includes('learner') || roles.includes('guardian');
+  const assignment = id('assignmentId'),
+    klass = id('classId'),
+    client = id('clientId'),
+    report = id('reportId'),
+    contract = id('contractId');
+  switch (n.kind) {
+    case 'assign.published':
+    case 'assign.graded':
+    case 'assign.resubmit':
+    case 'assign.peer_review':
+      if (assignment && roles.includes('learner')) return { screen: 'assign.do', params: { assignmentId: assignment } };
+      if (assignment && klass && staff) return { screen: 'assign.item', params: { classId: klass, assignmentId: assignment } };
+      return klass ? { screen: 'class.space', params: { classId: klass } } : null;
+    case 'class.posted':
+      return klass ? { screen: 'class.space', params: { classId: klass } } : null;
+    case 'tutor.report':
+      if (client && report && learner) return { screen: 'tutor.lessonReport', params: { clientId: client, reportId: report } };
+      if (client && report && staff) return { screen: 'tutor.report', params: { clientId: client, reportId: report } };
+      return null;
+    case 'tutor.reminder':
+      if (client && learner) return { screen: 'tutor.lessons', params: { clientId: client } };
+      if (client && staff) return { screen: 'tutor.client', params: { clientId: client } };
+      return null;
+    case 'share.proposed':
+    case 'share.ended':
+      return contract && roles.includes('learner') ? { screen: 'class.contract', params: { contractId: contract } } : null;
+    default:
+      return null;
+  }
+}

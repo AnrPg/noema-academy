@@ -13,6 +13,7 @@ import { instScreens } from './inst-screens.ts';
 import {
   deliveryKey,
   filterEvents,
+  noticeTarget,
   plausibleUrl,
   prefsDraft,
   prefsInput,
@@ -21,7 +22,7 @@ import {
   toggleChannel,
   usesPush,
 } from '../features/communication/ui/inst-model.ts';
-import { keyBytes, pushOff, pushOn, pushState, type PushEnv, type PushSub } from '../features/communication/ui/inst-push.ts';
+import { keyBytes, pushOff, pushOn, pushRenew, pushState, type PushEnv, type PushSub } from '../features/communication/ui/inst-push.ts';
 import type { NoemaOpsClient } from '../contracts/generated/ops-sdk.ts';
 
 const fake = fakeInstitutions(),
@@ -114,6 +115,45 @@ test('another institution’s notification names it, and a press switches to it 
   el.remove();
 });
 
+test('R2-S3-06: a notification says what it is about and opens it, marked read on the way', async () => {
+  assert.deepEqual(noticeTarget({ kind: 'assign.graded', params: { assignmentId: 'a1', classId: 'c1' } }, ['learner']), {
+    screen: 'assign.do',
+    params: { assignmentId: 'a1' },
+  });
+  assert.deepEqual(
+    noticeTarget({ kind: 'assign.published', params: { assignmentId: 'a1', classId: 'c1' } }, ['teacher'])?.screen,
+    'assign.item',
+  );
+  assert.deepEqual(noticeTarget({ kind: 'class.posted', params: { classId: 'c1', postId: 'p' } }, ['guardian']), {
+    screen: 'class.space',
+    params: { classId: 'c1' },
+  });
+  assert.equal(noticeTarget({ kind: 'tutor.reminder', params: { bookingId: 'b', clientId: 'k' } }, ['learner'])?.screen, 'tutor.lessons');
+  assert.equal(noticeTarget({ kind: 'enrol.joined', params: {} }, ['owner']), null);
+  const learner = DEMO.learners[2] ?? '';
+  const went: string[] = [];
+  const ctx = await fake.context(learner, demo.school.id);
+  const el = await mountInstScreen('notify.inbox', {
+    ...ctx,
+    go: h => {
+      went.push(h);
+    },
+  });
+  const open = await until(() => el.querySelector<HTMLAnchorElement>('.nt-open'));
+  assert.equal(open.getAttribute('href'), '#/inst/assign/mine/' + encodeURIComponent(demo.assignmentId));
+  assert.match(el.querySelector('.nt-about')?.textContent ?? '', /Fractions|Maths B/);
+  const before = (await ctx.ops.commGetNotifications({ unreadOnly: true })).unread;
+  open.click();
+  assert.deepEqual(went, [open.getAttribute('href')]);
+  let after = before;
+  for (let i = 0; i < 100 && after >= before; i++) {
+    await new Promise(r => setTimeout(r, 10));
+    after = (await ctx.ops.commGetNotifications({ unreadOnly: true })).unread;
+  }
+  assert.ok(after < before, 'opened: read');
+  el.remove();
+});
+
 const stubPush = (): { env: PushEnv; subs: PushSub[] } => {
   const subs: PushSub[] = [];
   let perm: NotificationPermission = 'default';
@@ -150,8 +190,8 @@ const stubPush = (): { env: PushEnv; subs: PushSub[] } => {
 test('push on this device: no key, then on and off with the server told', async () => {
   const ops = fake.client(DEMO.learners[1] ?? 'p_ben');
   const { env, subs } = stubPush();
-  assert.equal(await pushState(null, ops), 'unsupported');
-  assert.equal(await pushState(env, ops), 'unavailable', 'the fake server has no VAPID key');
+  assert.equal((await pushState(null, ops)).state, 'unsupported');
+  assert.equal((await pushState(env, ops)).state, 'unavailable', 'the fake server has no VAPID key');
   const key = 'B' + 'A'.repeat(86);
   const told: string[] = [];
   const withKey: NoemaOpsClient = new Proxy(ops, {
@@ -166,10 +206,10 @@ test('push on this device: no key, then on and off with the server told', async 
     },
   });
   assert.equal(keyBytes(key).length, 65);
-  assert.equal(await pushState(env, withKey), 'off');
+  assert.equal((await pushState(env, withKey)).state, 'off');
   assert.equal(await pushOn(env, withKey, 'k1'), 'on');
   assert.equal(subs.length, 1);
-  assert.equal(await pushState(env, withKey), 'on');
+  assert.equal((await pushState(env, withKey)).state, 'on');
   assert.equal(await pushOff(env, withKey, 'k2'), 'off');
   assert.equal(subs.length, 0);
   assert.deepEqual(told, ['commSubscribePush', 'commUnsubscribePush']);
@@ -228,17 +268,38 @@ test('push belongs to the account, not the browser (S3-06): another account read
   const a = DEMO.learners[0] ?? '',
     b = DEMO.learners[1] ?? '';
   assert.equal(await pushOn(device, withKey(a), 'k1', a), 'on');
-  assert.equal(await pushState(device, withKey(a), a), 'on');
-  assert.equal(await pushState(device, withKey(b), b), 'off', 'B does not read A’s subscription as theirs');
+  assert.equal((await pushState(device, withKey(a), a)).state, 'on');
+  assert.equal((await pushState(device, withKey(b), b)).state, 'off', 'B does not read A’s subscription as theirs');
   assert.equal(await pushOn(device, withKey(b), 'k2', b), 'on');
   assert.deepEqual(dropped, ['https://push.example/1'], 'A’s subscription is dropped, not reused for B');
   assert.deepEqual(told, [`${a}:https://push.example/1`, `${b}:https://push.example/2`]);
-  assert.equal(await pushState(device, withKey(a), a), 'off');
+  assert.equal((await pushState(device, withKey(a), a)).state, 'off');
   // the browser renewed B's subscription (pushsubscriptionchange): told to the server at B's next look
   subs.length = 0;
   await device.manager().then(m => m?.subscribe({ userVisibleOnly: true, applicationServerKey: new Uint8Array() }));
-  assert.equal(await pushState(device, withKey(b), b), 'on');
+  const r = await pushState(device, withKey(b), b);
+  assert.equal(r.state, 'on');
+  assert.equal(told.at(-1), `${b}:https://push.example/2`, 'reading the state tells the server nothing (R2-S3-18)');
+  assert.ok(r.moved);
+  await pushRenew(device, withKey(b), r.moved, 'k3', b);
   assert.equal(told.at(-1), `${b}:https://push.example/3`);
+  assert.equal((await pushState(device, withKey(b), b)).moved, null);
+  // the server says whose the endpoint is (comm.get_push_state): its answer wins over the device's note
+  const asked: unknown[] = [];
+  const says = (subscribed: boolean, accountMatches: boolean): NoemaOpsClient =>
+    new Proxy(withKey(b), {
+      get(t, p, rcv) {
+        if (p === 'commGetPushState')
+          return (input: unknown) => {
+            asked.push(input);
+            return Promise.resolve({ subscribed, accountMatches });
+          };
+        return Reflect.get(t, p, rcv) as unknown;
+      },
+    });
+  assert.equal((await pushState(device, says(true, false), b, 'tn_x')).state, 'off');
+  assert.equal((await pushState(device, says(true, true), b, 'tn_x')).state, 'on');
+  assert.deepEqual(asked[0], { tenantId: 'tn_x', endpoint: 'https://push.example/3' });
 });
 
 test('the settings: the choices, saved; push says the server has none', async () => {

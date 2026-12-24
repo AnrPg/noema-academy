@@ -10,6 +10,9 @@
  * with another server key is made again; one the browser renewed (the worker's pushsubscriptionchange, src/composition/sw.ts)
  * is told to the server the next time the person opens their settings. Signing out drops the subscription
  * (src/composition/pwa.ts, on noema:signout).
+ * Since the second review, the server says whose an endpoint is (comm.get_push_state) where it can, and reading the state
+ * never writes: a renewed endpoint is told by pushRenew, a command of its own whose failure is only a note (R2-S3-18);
+ * signing out tells the server too (comm.unsubscribe_push).
  */
 import type { NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
 
@@ -101,27 +104,67 @@ export function keyBytes(b64url: string): Uint8Array {
   return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
 }
 
-/**
- * where this device stands for this person: 'on' only when the browser's subscription is theirs (the device's note) and
- * made with the server's key; a subscription the browser renewed for them is told to the server here
- */
-export async function pushState(env: PushEnv | null, ops: NoemaOpsClient, person = ''): Promise<PushState> {
-  if (!env) return 'unsupported';
-  const m = await env.manager();
-  if (!m) return 'unsupported';
-  const key = await ops.commGetPushKey({});
-  if (!key.available || !key.publicKey) return 'unavailable';
-  if (env.permission() === 'denied') return 'blocked';
-  const sub = await m.getSubscription();
-  if (!sub || env.permission() !== 'granted' || !sameKey(sub, keyBytes(key.publicKey))) return 'off';
-  if (!env.store) return 'on';
-  const n = note(env);
-  if (!n || n.person !== person) return 'off';
-  if (n.endpoint !== sub.endpoint) {
-    await tell(ops, sub, crypto.randomUUID());
-    setNote(env, { person, endpoint: sub.endpoint });
+/** comm.get_push_state (agreed in the second review): whether this endpoint is subscribed, and to this account */
+export interface PushStateOps {
+  commGetPushState?(input: {
+    readonly tenantId: string;
+    readonly endpoint: string;
+  }): Promise<{ readonly subscribed: boolean; readonly accountMatches: boolean }>;
+}
+
+/** the server's answer for this endpoint, or null where it cannot give one (an older server: the device's note decides) */
+async function serverState(
+  client: NoemaOpsClient,
+  tenantId: string,
+  endpoint: string,
+): Promise<{ readonly subscribed: boolean; readonly accountMatches: boolean } | null> {
+  const ops = client as NoemaOpsClient & PushStateOps;
+  if (!tenantId || typeof ops.commGetPushState !== 'function') return null;
+  try {
+    return await ops.commGetPushState({ tenantId, endpoint });
+  } catch (e) {
+    if ((e as { code?: unknown }).code === 'ops.unknown') return null;
+    throw e;
   }
-  return 'on';
+}
+
+/**
+ * where this device stands for this person — a read, it changes nothing (R2-S3-18): 'on' only when the browser's
+ * subscription is theirs and made with the server's key. The server says whose it is (comm.get_push_state); without its
+ * answer the device's note does. `moved`: the browser renewed the subscription (a new endpoint) and the server does not
+ * know it yet — pushRenew tells it.
+ */
+export async function pushState(
+  env: PushEnv | null,
+  ops: NoemaOpsClient,
+  person = '',
+  tenantId = '',
+): Promise<{ readonly state: PushState; readonly moved: PushSub | null }> {
+  const at = (state: PushState, moved: PushSub | null = null) => ({ state, moved });
+  if (!env) return at('unsupported');
+  const m = await env.manager();
+  if (!m) return at('unsupported');
+  const key = await ops.commGetPushKey({});
+  if (!key.available || !key.publicKey) return at('unavailable');
+  if (env.permission() === 'denied') return at('blocked');
+  const sub = await m.getSubscription();
+  if (!sub || env.permission() !== 'granted' || !sameKey(sub, keyBytes(key.publicKey))) return at('off');
+  const told = await serverState(ops, tenantId, sub.endpoint);
+  const n = note(env);
+  if (told) {
+    if (told.subscribed) return at(told.accountMatches ? 'on' : 'off');
+    // the server does not know this endpoint: renewed by the browser for this account (the note), else off
+    return n?.person === person ? at('on', sub) : at('off');
+  }
+  if (!env.store) return at('on');
+  if (!n || n.person !== person) return at('off');
+  return at('on', n.endpoint !== sub.endpoint ? sub : null);
+}
+
+/** tells the server of a subscription the browser renewed (best effort, its own kept key) and notes it */
+export async function pushRenew(env: PushEnv, ops: NoemaOpsClient, sub: PushSub, idempotencyKey: string, person = ''): Promise<void> {
+  await tell(ops, sub, idempotencyKey);
+  setNote(env, { person, endpoint: sub.endpoint });
 }
 
 /** asks the browser (the person's permission) and tells the server; → the new state */

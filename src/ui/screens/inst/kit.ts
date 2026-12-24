@@ -186,7 +186,7 @@ export function instPeople(ops: NoemaOpsClient, tenantId: string, onFail?: () =>
     const all = [...new Set(ids.filter((x): x is string => !!x))];
     const waits = all.map(id => pending.get(id)).filter((p): p is Promise<void> => !!p);
     const want = all.filter(id => !names.has(id) && !pending.has(id));
-    let lost = false;
+    const lost = { now: false };
     for (let i = 0; i < want.length; i += PEOPLE_BATCH) {
       const part = want.slice(i, i + PEOPLE_BATCH);
       const p = ops
@@ -201,7 +201,7 @@ export function instPeople(ops: NoemaOpsClient, tenantId: string, onFail?: () =>
           },
           () => {
             for (const id of part) failed.add(id); // no names: kept as failed, asked again by retry() or a later load
-            lost = true;
+            lost.now = true;
           },
         )
         .finally(() => {
@@ -211,7 +211,7 @@ export function instPeople(ops: NoemaOpsClient, tenantId: string, onFail?: () =>
       waits.push(p);
     }
     await Promise.all(waits);
-    if (lost) onFail?.();
+    if (lost.now) onFail?.();
   };
   return {
     load,
@@ -241,7 +241,9 @@ export class InstCommand {
   #host: InstScreen;
   #keys = new Map<string, string>();
   busy = '';
-  failed: { readonly what: string; readonly text: string } | null = null;
+  /** the last action run (a failure set by the screen itself belongs to it) */
+  last = '';
+  failed: { readonly what: string; readonly text: string; readonly error?: unknown } | null = null;
 
   constructor(host: InstScreen) {
     this.#host = host;
@@ -253,30 +255,55 @@ export class InstCommand {
     call: (idempotencyKey: string) => Promise<T>,
     explain?: (e: unknown) => string | null,
   ): Promise<T | null> {
-    if (this.busy) return null;
+    const r = await this.attempt(what, input, call, explain);
+    return r.ok ? r.value : null;
+  }
+
+  /** as run, telling a success (even one that answers nothing) from a failure or a press while busy */
+  async attempt<T>(
+    what: string,
+    input: unknown,
+    call: (idempotencyKey: string) => Promise<T>,
+    explain?: (e: unknown) => string | null,
+  ): Promise<{ readonly ok: true; readonly value: T } | { readonly ok: false }> {
+    if (this.busy) return { ok: false };
     const at = what + '\u0000' + JSON.stringify(input ?? null);
     let key = this.#keys.get(at);
     if (!key) this.#keys.set(at, (key = crypto.randomUUID()));
     this.busy = what;
+    this.last = what;
     this.failed = null;
     this.#host.requestUpdate();
     try {
-      const out = await call(key);
+      const value = await call(key);
       this.#keys.delete(at);
-      return out;
+      return { ok: true, value };
     } catch (e) {
-      this.failed = { what, text: explain?.(e) ?? errorText(this.#host.words, e) };
-      return null;
+      this.failed = { what, text: explain?.(e) ?? errorText(this.#host.words, e), error: e };
+      return { ok: false };
     } finally {
       this.busy = '';
       this.#host.requestUpdate();
     }
   }
 
-  /** the error of the command `what` (any command when absent), announced */
-  failure(what?: string): TemplateResult | typeof nothing {
+  /** a failure the screen found itself (a field it refuses before sending), shown like a command's */
+  fail(what: string, text: string, error?: unknown): void {
+    this.failed = { what, text, ...(error === undefined ? {} : { error }) };
+    this.#host.requestUpdate();
+  }
+
+  /** forgets the failure shown (the person changed the form) */
+  clear(): void {
+    if (!this.failed) return;
+    this.failed = null;
+    this.#host.requestUpdate();
+  }
+
+  /** the error of one of the commands `what` (any command when none is named), announced */
+  failure(...what: readonly string[]): TemplateResult | typeof nothing {
     const f = this.failed;
-    return f && (what === undefined || f.what === what) ? html`<p class="ia-err" role="alert">${f.text}</p>` : nothing;
+    return f && (!what.length || what.includes(f.what)) ? html`<p class="ia-err" role="alert">${f.text}</p>` : nothing;
   }
 }
 
@@ -491,10 +518,13 @@ export const peopleSelect = (
   id: string,
   name: string,
   people: readonly Member[],
-  t: (k: string) => string,
+  t: (k: string, p?: Record<string, number>) => string,
   o: { readonly required?: boolean; readonly value?: string } = {},
 ): TemplateResult =>
   html`<select id=${id} name=${name} ?required=${o.required !== false}>
-    <option value="">${t('inst.people.pick')}</option>
-    ${people.map(p => html`<option value=${p.id} ?selected=${p.id === o.value}>${p.name ?? t('inst.person.unnamed')}</option>`)}
-  </select>`;
+      <option value="">${t('inst.people.pick')}</option>
+      ${people.map(p => html`<option value=${p.id} ?selected=${p.id === o.value}>${p.name ?? t('inst.person.unnamed')}</option>`)}
+    </select>
+    ${
+      (people as Partial<Members>).truncated ? html`<span class="ia-muted">${t('inst.people.more', { n: people.length })}</span>` : nothing
+    }`;

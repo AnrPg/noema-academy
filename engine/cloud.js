@@ -492,7 +492,15 @@
     /** true once, right after an outside sign-in came back with a session: the start picks the cloud account. */
     takeSignedIn() { const y = !!st.justSignedIn; st.justSignedIn = false; return y; },
     async recover(email) { await call('/auth/v1/recover', { method: 'POST', auth: false, body: { email } }); },
-    async signOut() { try { dispatchEvent(new CustomEvent('noema:signout', { detail: { person: uid() || null } })); } catch (e) { NoemaCore.errors.report(e, { where: 'cloud.event.signout', severity: 'debug' }); } NoemaCore.sync.stop(); st.autoAcc = null; try { await call('/auth/v1/logout', { method: 'POST' }); } catch (e) { NoemaCore.errors.report(e, { where: 'cloud.signout', severity: 'info' }); } setSession(null); },
+    /** Signs out. Hand-ins of the institutions area still waiting on this device (localStorage noema-inst:outbox:<person>)
+        are dropped with the account (src/composition/pwa.ts), so the person is asked first; false: they chose to stay
+        signed in (phase-2 review S3-24, R2-S3-10). */
+    async signOut() {
+      const me = uid() || null;
+      let unsent = 0;
+      try { const v = me ? JSON.parse(localStorage.getItem('noema-inst:outbox:' + me) || '[]') : []; unsent = Array.isArray(v) ? v.length : 0; } catch (e) { unsent = 0; }
+      if (unsent && typeof confirm === 'function' && !confirm(ET('loader.signout.unsent', { n: unsent }))) return false;
+      try { dispatchEvent(new CustomEvent('noema:signout', { detail: { person: me } })); } catch (e) { NoemaCore.errors.report(e, { where: 'cloud.event.signout', severity: 'debug' }); } NoemaCore.sync.stop(); st.autoAcc = null; try { await call('/auth/v1/logout', { method: 'POST' }); } catch (e) { NoemaCore.errors.report(e, { where: 'cloud.signout', severity: 'info' }); } setSession(null); },
     async saveProfile(p) {
       const row = { user_id: uid(), display_name: p.name || null, emoji: p.emoji || null, learner: p.learner || null, updated_at: new Date().toISOString() };
       await call('/rest/v1/noema_profiles?on_conflict=user_id', { method: 'POST', body: [row], headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });

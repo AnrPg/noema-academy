@@ -9,7 +9,8 @@ interface I18n {
 }
 interface PwaWindow {
   NoemaI18n?: I18n;
-  NOEMA_CONFIG?: { pwa?: boolean };
+  NOEMA_CONFIG?: { pwa?: boolean; apiUrl?: unknown };
+  NoemaCloud?: { session?: () => { access_token?: string } | null };
 }
 
 const W = window as Window & PwaWindow;
@@ -47,28 +48,91 @@ function showUpdateReady(): void {
 
 const reg_ = (): Promise<ServiceWorkerRegistration | undefined> => navigator.serviceWorker.getRegistration();
 
+/** the device's note of whose push subscription it holds (src/features/communication/ui/inst-push.ts PUSH_NOTE) */
+const PUSH_NOTE = 'noema-inst:push';
+const OUTBOX = 'noema-inst:outbox:';
+const TUS = 'noema-inst:tus:';
+
+/**
+ * what signing `person` out drops on this device: only that account's unsent hand-ins (noema-inst:outbox:<person>) and
+ * the resumable uploads of their parts (noema-inst:tus:<part>) — another account's stay; and, when the device's push
+ * subscription is theirs, the subscription: the server is told first (comm.unsubscribe_push, with the session that is
+ * still valid while noema:signout runs), then the browser's is dropped
+ */
+export function forgetAccount(person: string, store: Storage | null = safeStorage(), w: Window & PwaWindow = W): void {
+  try {
+    const raw = store?.getItem(OUTBOX + person) ?? null;
+    const list: unknown = JSON.parse(raw ?? '[]');
+    const parts = Array.isArray(list)
+      ? list.flatMap(h =>
+          h && typeof h === 'object' && Array.isArray((h as { partIds?: unknown }).partIds) ? (h as { partIds: unknown[] }).partIds : [],
+        )
+      : [];
+    store?.removeItem(OUTBOX + person);
+    for (const p of parts) if (typeof p === 'string') store?.removeItem(TUS + p);
+  } catch (e) {
+    console.info('[noema] sign-out: the device storage was not cleared', e);
+  }
+  const note = readNote(store);
+  if (note?.person !== person) return; // the subscription is another account's (or none): it stays
+  try {
+    store?.removeItem(PUSH_NOTE);
+  } catch (e) {
+    console.info('[noema] sign-out: the push note was not cleared', e);
+  }
+  const api = typeof w.NOEMA_CONFIG?.apiUrl === 'string' ? w.NOEMA_CONFIG.apiUrl.replace(/\/+$/, '') : '';
+  const token = w.NoemaCloud?.session?.()?.access_token ?? null;
+  const endpoint = typeof note.endpoint === 'string' ? note.endpoint : '';
+  const told =
+    api && token && endpoint
+      ? fetch(api + '/v1/comm/unsubscribe-push', {
+          method: 'POST',
+          keepalive: true,
+          headers: {
+            'content-type': 'application/json',
+            authorization: 'Bearer ' + token,
+            'idempotency-key': 'signout-' + w.crypto.randomUUID(),
+          },
+          body: JSON.stringify({ endpoint }),
+        }).catch(() => undefined) // best effort: the server drops a dead endpoint at its next send
+      : Promise.resolve();
+  void told
+    .then(() => ('serviceWorker' in navigator ? reg_() : undefined))
+    .then(r => r?.pushManager.getSubscription())
+    .then(
+      s => s?.unsubscribe(),
+      () => undefined,
+    );
+}
+
+function readNote(store: Storage | null): { readonly person?: unknown; readonly endpoint?: unknown } | null {
+  try {
+    const v: unknown = JSON.parse(store?.getItem(PUSH_NOTE) ?? 'null');
+    return v && typeof v === 'object' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeStorage(): Storage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
 async function register(): Promise<void> {
   const sw = navigator.serviceWorker;
   const hadController = !!sw.controller;
   sw.addEventListener('controllerchange', () => {
     if (hadController) showUpdateReady();
   }); // a newer build took over this tab
-  // signing out (engine/cloud.js signOut, noema:signout): this device stops receiving the account's notifications (its
-  // push subscription is dropped: the server drops the dead endpoint at its next send) and keeps none of its unsent
-  // hand-ins (noema-inst:outbox:<person>, noema-inst:tus:*) — a shared or school device (S3-06, S3-24)
-  window.addEventListener('noema:signout', () => {
-    void reg_()
-      .then(r => r?.pushManager.getSubscription())
-      .then(
-        s => s?.unsubscribe(),
-        () => undefined,
-      );
-    try {
-      for (const k of Object.keys(localStorage))
-        if (k.startsWith('noema-inst:outbox:') || k.startsWith('noema-inst:tus:') || k === 'noema-inst:push') localStorage.removeItem(k);
-    } catch (e) {
-      console.info('[noema] sign-out: the device storage was not cleared', e);
-    }
+  // signing out (engine/cloud.js signOut, noema:signout): this device stops receiving the account's notifications and
+  // keeps none of its unsent hand-ins — a shared or school device (S3-06, S3-24, R2-S3-10)
+  window.addEventListener('noema:signout', (e: Event) => {
+    const person = (e as CustomEvent<{ person?: unknown } | null>).detail?.person;
+    if (typeof person === 'string' && person) forgetAccount(person);
   });
   // a press on a notification: the worker sends the address's hash, so the app moves there without a reload (S3-23)
   sw.addEventListener('message', (e: MessageEvent<unknown>) => {
