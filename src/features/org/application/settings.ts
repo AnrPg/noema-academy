@@ -43,6 +43,7 @@ const view = (s: OrgSettings): Record<string, unknown> => ({
   freeCancelHours: s.freeCancelHours,
   weekStart: s.weekStart,
   subjects: s.subjects,
+  terms: s.terms,
   saved: s.revision > 0,
   revision: s.revision,
   ...(s.revision > 0 ? { updatedAt: new Date(s.updatedAt).toISOString() } : {}),
@@ -94,6 +95,7 @@ export function handleOrgSettingsOperations(bus: OperationBus, d: OrgSettingsDep
         ...(input.freeCancelHours !== undefined ? { freeCancelHours: input.freeCancelHours } : {}),
         ...(input.weekStart !== undefined ? { weekStart: input.weekStart } : {}),
         ...(input.subjects !== undefined ? { subjects: input.subjects } : {}),
+        ...(input.terms !== undefined ? { terms: input.terms } : {}),
       };
       const problem = settingsProblem(patch);
       if (problem) {
@@ -103,6 +105,8 @@ export function handleOrgSettingsOperations(bus: OperationBus, d: OrgSettingsDep
           lesson_minutes: 'a lesson lasts 15 to 240 minutes',
           cancel_hours: 'the free-cancellation notice is 0 to 168 hours',
           subjects: 'at most 20 subjects of at most 60 characters',
+          terms: 'at most 200 renamed words, each a known term and language and a word of 1 to 60 characters',
+          terms_duplicate: 'a term is renamed at most once in each language',
         };
         return err(rule(problem, what[problem]));
       }

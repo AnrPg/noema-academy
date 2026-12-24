@@ -254,7 +254,7 @@ Example (teacher): Is lesson planning on?
 
 ## `org.get_settings`
 
-A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them.
+A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them. The words it renamed for itself come as terms (each a term of the app, a language and its word; empty: the words of its kind).
 
 | | |
 |---|---|
@@ -338,6 +338,56 @@ Output:
       },
       "maxItems": 50
     },
+    "terms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "enum": [
+              "class",
+              "classes",
+              "learner",
+              "learners",
+              "teacher",
+              "teachers",
+              "unit",
+              "units",
+              "period",
+              "periods",
+              "assignment",
+              "assignments",
+              "client",
+              "clients",
+              "lesson",
+              "lessons"
+            ]
+          },
+          "locale": {
+            "enum": [
+              "en",
+              "el",
+              "ru",
+              "de",
+              "fr"
+            ]
+          },
+          "word": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+          }
+        },
+        "required": [
+          "term",
+          "locale",
+          "word"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
     "saved": {
       "type": "boolean"
     },
@@ -358,6 +408,7 @@ Output:
     "freeCancelHours",
     "weekStart",
     "subjects",
+    "terms",
     "saved",
     "revision"
   ],
@@ -678,7 +729,7 @@ Example (admin): Lesson planning off for now
 
 ## `org.update_settings`
 
-Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects.
+Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects. The renamed words (terms, at most 200) replace the whole list, an empty list gives back the words of the tenant’s kind, and a term renamed twice in one language is refused.
 
 | | |
 |---|---|
@@ -747,6 +798,56 @@ Input:
         "maxLength": 200
       },
       "maxItems": 50
+    },
+    "terms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "enum": [
+              "class",
+              "classes",
+              "learner",
+              "learners",
+              "teacher",
+              "teachers",
+              "unit",
+              "units",
+              "period",
+              "periods",
+              "assignment",
+              "assignments",
+              "client",
+              "clients",
+              "lesson",
+              "lessons"
+            ]
+          },
+          "locale": {
+            "enum": [
+              "en",
+              "el",
+              "ru",
+              "de",
+              "fr"
+            ]
+          },
+          "word": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+          }
+        },
+        "required": [
+          "term",
+          "locale",
+          "word"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
     }
   },
   "required": [
@@ -809,6 +910,56 @@ Output:
       },
       "maxItems": 50
     },
+    "terms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "enum": [
+              "class",
+              "classes",
+              "learner",
+              "learners",
+              "teacher",
+              "teachers",
+              "unit",
+              "units",
+              "period",
+              "periods",
+              "assignment",
+              "assignments",
+              "client",
+              "clients",
+              "lesson",
+              "lessons"
+            ]
+          },
+          "locale": {
+            "enum": [
+              "en",
+              "el",
+              "ru",
+              "de",
+              "fr"
+            ]
+          },
+          "word": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+          }
+        },
+        "required": [
+          "term",
+          "locale",
+          "word"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
     "saved": {
       "type": "boolean"
     },
@@ -829,6 +980,7 @@ Output:
     "freeCancelHours",
     "weekStart",
     "subjects",
+    "terms",
     "saved",
     "revision"
   ],
@@ -846,6 +998,18 @@ Example (teacher): A time zone that does not exist
 
 ```json
 {"tenantId":"tn_abc123","revision":1,"timeZone":"Mars/Olympus"}
+```
+
+Example (teacher): A centre says “group” for a class in Greek
+
+```json
+{"tenantId":"tn_abc123","revision":1,"terms":[{"term":"class","locale":"el","word":"ομάδα"},{"term":"classes","locale":"el","word":"ομάδες"}]}
+```
+
+Example (teacher): The same term renamed twice in one language
+
+```json
+{"tenantId":"tn_abc123","revision":1,"terms":[{"term":"class","locale":"el","word":"ομάδα"},{"term":"class","locale":"el","word":"τμήμα"}]}
 ```
 
 ## `org.update_tenant`

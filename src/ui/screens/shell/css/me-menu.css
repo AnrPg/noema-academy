@@ -2,7 +2,8 @@
    Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
    in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
 /* ---------- Me ▾, My subjects, the page others see (2026-10-11) ---------- */
-.ns-pop.ns-mepop {
+.ns-pop.ns-mepop,
+.ns-pop.ns-fixpop {
   position: fixed;
   z-index: var(--z-popover);
 }

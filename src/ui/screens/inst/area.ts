@@ -1,17 +1,16 @@
 /**
- * <noema-inst-area> — the frame of the institutions area (docs/adr/054): #/inst/… in the shell's <main>. It reads the
- * person's tenants (iam.list_my_memberships), picks one (the last this account chose on this device, else the server's
- * active one, else the first), shows the tenant switcher and the nav entries the person's roles see (the registry), and
- * mounts the screen of the address with its InstContext. Switching tenant remembers it, tells the server
- * (iam.switch_membership) and hands every screen a new context, so their data loads again.
+ * <noema-inst-area> — the frame of the institutions area (docs/adr/054, docs/adr/073): #/inst/… in the shell's <main>. It
+ * reads the person's tenants (iam.list_my_memberships), picks one (the last this account chose on this device, else the
+ * server's active one, else the first) and mounts the screen of the address with its InstContext. Switching tenant
+ * remembers it, tells the server (iam.switch_membership) and hands every screen a new context, so their data loads again.
  *
- * The nav is one entry per area (its first entry the person sees, or the area's name when it has several), with the
- * area's own entries as a second row under the title. The title names the tenant, leads to the overview and holds the
- * switcher (a ⋮ menu of the person's tenants). On a phone the sections are a bar of four slots at the foot of the screen
- * (the first sections in the nav's order, the rest under More); on a desktop they are one row of tabs. A screen's element
- * is made anew for each address and tenant (nothing of the last address's state survives), and comes with its area's
- * lazy piece (build/inst-<area>.js) the first time a screen of that area opens. After a move between screens the page's
- * title names the screen and the focus moves to its heading.
+ * The area draws no bar of its own: the tenant is a space (docs/adr/073), whose name leads the app's top bar (the
+ * switcher) and whose sections are the app's tabs. The area tells the frame (deps.space) the space now shown, its
+ * sections (src/ui/screens/inst/spaces.ts, in the institution's words: its kind's or its own) and the one the screen is
+ * in; a section of two screens or more shows them as a row of links over the screen. A screen's element is made anew for
+ * each address and tenant (nothing of the last address's state survives), and comes with its area's lazy piece
+ * (build/inst-<area>.js) the first time a screen of that area opens. After a move between screens the page's title names
+ * the screen and the focus moves to its heading.
  *
  * States of its own: signed out, no server set, loading, error (Try again), no membership (with the invitation's code
  * field: the way in), an address that is no screen, one for other roles, or one for another of the person's tenants.
@@ -19,10 +18,21 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import type { NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
 import { ROLES, type Role } from '../../../contracts/tenancy.ts';
-import { icon, type IconName } from '../../kit/icons.ts';
-import { adoptInstCss, errorText, instEmpty, instError, instLoading, instMenu, instPeople, INST_CSS, InstScreen } from './kit.ts';
+import { icon } from '../../kit/icons.ts';
+import { adoptInstCss, errorText, instEmpty, instError, instLoading, instPeople, INST_CSS, InstScreen } from './kit.ts';
+import {
+  sectionOf,
+  spaceKindOf,
+  spaceSections,
+  termWord,
+  type SectionDef,
+  type SpaceKind,
+  type SpaceSection,
+  type TermOverride,
+} from './spaces.ts';
 import {
   INST_BADGES_EVENT,
+  INST_TERMS_EVENT,
   NO_TENANT,
   opens,
   sees,
@@ -51,6 +61,31 @@ export interface InstAreaDeps {
   signIn?(): void;
   /** the elements of an area's screens (its lazy piece); absent: they are defined already (tests) */
   loadArea?(area: InstArea): Promise<InstElements>;
+  /** the space now shown (docs/adr/073): the frame draws its sections as its tabs; told again whenever it changes */
+  space?(s: AreaSpace): void;
+}
+
+/** a section of a space as a tab of the frame */
+export interface AreaSpaceTab {
+  readonly key: string;
+  readonly href: string;
+  /** a line icon of the frame's art */
+  readonly icon: string;
+  readonly label: string;
+  readonly title: string;
+  readonly badge?: number;
+}
+
+/** the space the area shows: its tenant, kind, the person's roles in words, its sections and the one open */
+export interface AreaSpace {
+  readonly tenantId: string;
+  readonly name: string;
+  readonly kind: SpaceKind;
+  readonly role: string;
+  readonly tabs: readonly AreaSpaceTab[];
+  readonly tab: string | null;
+  /** every tenant the person is in */
+  readonly tenants: readonly InstTenant[];
 }
 
 type Load =
@@ -61,37 +96,6 @@ type Load =
 type Mounted = HTMLElement & { ctx?: InstContext | null; entries?: unknown; badges?: unknown; updateComplete?: Promise<unknown> };
 
 const isRole = (r: unknown): r is Role => (ROLES as readonly unknown[]).includes(r);
-
-/** the line icon of each area's nav entry */
-const AREA_ICON: Readonly<Record<InstArea, IconName>> = {
-  home: 'map',
-  tutor: 'user',
-  class: 'school',
-  assign: 'doc',
-  grades: 'progress',
-  admin: 'settings',
-  notify: 'bell',
-  teach: 'edit',
-  catalog: 'book',
-  training: 'target',
-};
-
-/** a group of the nav: an area and its entries the person sees */
-interface NavGroup {
-  readonly area: InstArea;
-  readonly items: readonly InstScreenDef[];
-}
-
-/** the nav entries grouped by area, in the order of each area's first entry */
-export function navGroups(entries: readonly InstScreenDef[]): readonly NavGroup[] {
-  const by = new Map<InstArea, InstScreenDef[]>();
-  for (const e of entries) {
-    const list = by.get(e.area);
-    if (list) list.push(e);
-    else by.set(e.area, [e]);
-  }
-  return [...by].map(([area, items]) => ({ area, items }));
-}
 
 /** the nav entry a screen belongs to: itself, else the nearest of its parents that is an entry */
 export function navOf(reg: InstRegistry, entries: readonly InstScreenDef[], here: InstScreenDef | undefined): InstScreenDef | null {
@@ -119,28 +123,6 @@ const AREA_CSS = css`
       opacity: 0;
     }
   }
-  .ia-area .ia-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px 10px;
-    min-width: 0;
-  }
-  .ia-area .ia-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    min-height: 44px;
-    padding: 2px 4px;
-    border-radius: 10px;
-    color: var(--ink, #1f2330);
-    text-decoration: none;
-  }
-  .ia-area .ia-title[aria-current='page'] {
-    color: var(--acc-text, #4b2fc4);
-  }
   .ia-area nav ul {
     display: flex;
     flex-wrap: wrap;
@@ -149,8 +131,7 @@ const AREA_CSS = css`
     padding: 0;
     list-style: none;
   }
-  .ia-area nav a,
-  .ia-area .ia-menu {
+  .ia-area nav a {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -163,6 +144,17 @@ const AREA_CSS = css`
     text-decoration: none;
     cursor: pointer;
   }
+  /* a computer: the section's row of screens stays under the top bar while the page scrolls (never half under it) */
+  @media (min-width: 760px) {
+    .ia-area nav.ia-sub {
+      position: sticky;
+      top: 56px;
+      z-index: 2;
+      margin-inline: -4px;
+      padding: 4px;
+      background: color-mix(in srgb, var(--bg, #faf8f3) 92%, transparent);
+    }
+  }
   .ia-area nav.ia-sub a {
     min-height: 32px;
     padding: 2px 10px;
@@ -173,14 +165,7 @@ const AREA_CSS = css`
     background: var(--acc-soft, #efebff);
     color: var(--acc-text, #4b2fc4);
   }
-  .ia-area nav.ia-top a[aria-current='page'],
-  .ia-area nav.ia-top a.ia-here,
-  .ia-area .ia-menu.ia-here {
-    color: var(--acc-text, #4b2fc4);
-  }
   .ia-area nav a:focus-visible,
-  .ia-area .ia-menu:focus-visible,
-  .ia-area .ia-title:focus-visible,
   .ia-area .ia-skip:focus-visible {
     outline: 2px solid var(--acc-text, #4b2fc4);
     outline-offset: 2px;
@@ -200,8 +185,7 @@ const AREA_CSS = css`
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  .ia-area nav svg.i,
-  .ia-area .ia-title svg.i {
+  .ia-area nav svg.i {
     width: 20px;
     height: 20px;
     fill: none;
@@ -219,107 +203,8 @@ const AREA_CSS = css`
   .ia-area .ia-flash:empty {
     display: none;
   }
-  /* a desktop (the app's side rail): every section as a tab in one row under the title, More is not needed */
-  @media (min-width: 760px) {
-    .ia-area nav.ia-top {
-      display: flex;
-      flex-wrap: wrap;
-      border-block-end: 1px solid var(--line, #ebe7dd);
-    }
-    .ia-area nav.ia-top ul {
-      gap: 2px;
-    }
-    .ia-area nav.ia-top a {
-      margin-block-end: -1px;
-      border-block-end: 2px solid transparent;
-      border-radius: 0;
-    }
-    .ia-area nav.ia-top a[aria-current='page'],
-    .ia-area nav.ia-top a.ia-here {
-      border-block-end-color: currentColor;
-    }
-    .ia-area .ia-more-li {
-      display: none;
-    }
-  }
-  /* a phone: the four slots at the foot of the screen, above the app's own tab bar (and down with it when it hides) */
-  @media (max-width: 759px) {
-    .ia-area nav.ia-top {
-      position: fixed;
-      inset-inline: 0;
-      bottom: calc(66px + env(safe-area-inset-bottom, 0px));
-      z-index: 29;
-      border-block-start: 1px solid var(--line, #ebe7dd);
-      background: var(--paper, #ffffff);
-      transition: bottom 0.25s ease;
-    }
-    body.ns-barshid .ia-area nav.ia-top {
-      bottom: env(safe-area-inset-bottom, 0px);
-    }
-    .ia-area nav.ia-top ul.ia-tabs {
-      display: grid;
-      grid-auto-columns: minmax(0, 1fr);
-      grid-auto-flow: column;
-      gap: 0;
-    }
-    .ia-area .ia-tabs a,
-    .ia-area .ia-menu {
-      position: relative;
-      display: grid;
-      justify-items: center;
-      align-content: center;
-      gap: 2px;
-      width: 100%;
-      min-height: 54px;
-      padding: 4px 2px;
-      font-size: 0.72rem;
-      line-height: 1.15;
-      text-align: center;
-    }
-    .ia-area .ia-tabs .ia-badge {
-      position: absolute;
-      top: 3px;
-      inset-inline-start: calc(50% + 6px);
-    }
-    .ia-area nav.ia-top ul.ia-more {
-      position: absolute;
-      bottom: calc(100% + 6px);
-      inset-inline-end: 8px;
-      flex-direction: column;
-      gap: 0;
-      min-width: 200px;
-      max-width: calc(100vw - 16px);
-      max-height: 60vh;
-      overflow-y: auto;
-      padding: 4px;
-      border: 1px solid var(--line, #ebe7dd);
-      border-radius: 12px;
-      background: var(--paper, #ffffff);
-      box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
-    }
-    .ia-area nav.ia-top:not(.ia-open) ul.ia-more {
-      display: none;
-    }
-    .ia-area .ia-more a {
-      display: flex;
-      border-radius: 8px;
-    }
-    body:has(.ia-area nav.ia-top) .ns-fab {
-      bottom: calc(66px + 66px + env(safe-area-inset-bottom, 0px));
-    }
-    body.ns-barshid:has(.ia-area nav.ia-top) .ns-fab {
-      bottom: calc(66px + env(safe-area-inset-bottom, 0px));
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .ia-area nav.ia-top {
-      transition: none;
-    }
-  }
 `;
 
-/** the slots of the bottom bar: with more sections, the last slot is More (docs/adr/054 §Frame) */
-const TAB_SLOTS = 4;
 /** how long the area's message stays (ms) */
 const FLASH_MS = 6000;
 /** how long a move waits for the new screen's heading before leaving the focus be (ms) */
@@ -354,13 +239,16 @@ export class NoemaInstArea extends InstScreen {
   /** the area's one message (a new one replaces the last) */
   #flash = '';
   #flashTimer: ReturnType<typeof setTimeout> | null = null;
-  #menuOpen = false;
   /** the address last drawn: a new one moves the focus to the screen's heading */
   #shown = '';
   /** the title names the screen (false after the area left the page: it gives the page's title back) */
   #titled = false;
   #focusWait: MutationObserver | null = null;
   #baseTitle = '';
+  /** each tenant's own words (org.get_settings terms), per person and tenant */
+  #terms = new Map<string, readonly TermOverride[] | 'asking'>();
+  /** what was last told to deps.space (so it is told once per change) */
+  #told = '';
   #onBadges = (): void => {
     this.#badgeKey = '';
     this.requestUpdate();
@@ -376,6 +264,7 @@ export class NoemaInstArea extends InstScreen {
     super.connectedCallback();
     adoptInstCss(this.ownerDocument, 'inst-area', INST_CSS, AREA_CSS);
     this.addEventListener(INST_BADGES_EVENT, this.#onBadges);
+    this.addEventListener(INST_TERMS_EVENT, this.#onTerms);
     this.#baseTitle ||= this.ownerDocument.title;
     this.#titled = false;
     this.requestUpdate(); // back on a page: the title names the screen again
@@ -384,6 +273,7 @@ export class NoemaInstArea extends InstScreen {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener(INST_BADGES_EVENT, this.#onBadges);
+    this.removeEventListener(INST_TERMS_EVENT, this.#onTerms);
     if (this.#baseTitle) this.ownerDocument.title = this.#baseTitle;
     // the shell moves this element into a new page on every move (host.ts page()): #shown is kept, so the next screen
     // is a move and its heading gets the focus (R2-S3-01); only new deps (another account) make the next one a first
@@ -499,10 +389,14 @@ export class NoemaInstArea extends InstScreen {
     });
   }
 
-  /** the focus is nowhere of the person's choosing: lost with the last page, or on the area's own frame */
+  /**
+   * the focus is nowhere of the person's choosing: lost with the last page, on the area's own frame, or on the app's
+   * frame that moved here (a space's section is a tab of the frame, the switcher and More are its lists: docs/adr/073)
+   */
   #focusFree(): boolean {
     const a = this.ownerDocument.activeElement;
     if (!a || a === this.ownerDocument.body || a === this.ownerDocument.documentElement) return true;
+    if (a.closest('.ns-tabs, .ns-pop, #ns-space')) return true;
     return this.contains(a) && !a.closest('.ia-outlet input, .ia-outlet select, .ia-outlet textarea, .ia-outlet [contenteditable]');
   }
 
@@ -512,22 +406,75 @@ export class NoemaInstArea extends InstScreen {
     h.focus();
   }
 
-  /** Escape closes the folded menu and gives the focus back to its button (R2-S3-12) */
-  #onBarKey = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape' || !this.#menuOpen) return;
-    e.preventDefault();
-    this.#menuOpen = false;
+  /** a screen saved the institution's words (Edit Ontology terms): read them again */
+  #onTerms = (): void => {
+    this.#terms.clear();
+    this.#told = '';
     this.requestUpdate();
-    this.querySelector<HTMLElement>('.ia-menu')?.focus();
   };
 
-  /** the focus left the bar (Tab past the last entry): the folded menu closes */
-  #onBarLeave = (e: FocusEvent): void => {
-    const to = e.relatedTarget;
-    if (!this.#menuOpen || !(to instanceof Node) || (e.currentTarget as HTMLElement).contains(to)) return;
-    this.#menuOpen = false;
-    this.requestUpdate();
-  };
+  /** the institution's own words of a tenant (read once per person and tenant; until then and on a failure: none) */
+  #own(tenant: InstTenant): readonly TermOverride[] {
+    const d = this.deps;
+    const k = (d?.person ?? '') + '|' + tenant.id;
+    const got = this.#terms.get(k);
+    if (got === 'asking') return [];
+    if (got) return got;
+    if (!d?.ops) return [];
+    this.#terms.set(k, 'asking');
+    d.ops.orgGetSettings({ tenantId: tenant.id }).then(
+      r => {
+        this.#terms.set(k, r.terms);
+        if (r.terms.length) this.requestUpdate();
+      },
+      () => {
+        this.#terms.set(k, []); // the kind's words
+      },
+    );
+    return [];
+  }
+
+  /** a term's word in a tenant: its own, else its kind's (docs/adr/073 §Words) */
+  term(term: string, tenant: InstTenant | null = this.tenant): string {
+    return termWord(this.i18n, term, tenant?.kind, this.i18n.locale(), tenant ? this.#own(tenant) : []);
+  }
+
+  /** a section's name in a tenant */
+  sectionName(def: SectionDef, tenant: InstTenant): string {
+    return 'term' in def.label ? this.term(def.label.term, tenant) : this.t(def.label.key);
+  }
+
+  /** tells the door the space now shown (its tabs with their badges), once per change */
+  #report(
+    ctx: InstContext,
+    tenants: readonly InstTenant[],
+    sections: readonly SpaceSection[],
+    cur: SpaceSection | undefined,
+    count: (items: readonly InstScreenDef[]) => number,
+  ): void {
+    const d = this.deps,
+      kind = spaceKindOf(ctx.tenant);
+    if (!d?.space || !kind) return;
+    const reg = d.registry;
+    const all = (x: SpaceSection): readonly InstScreenDef[] => (x.subs.length ? x.subs : [x.first]);
+    const space: AreaSpace = {
+      tenantId: ctx.tenant.id,
+      name: ctx.tenant.name,
+      kind,
+      role: ctx.tenant.roles.map(r => this.t('inst.role.' + r)).join(', '),
+      tabs: sections.map(x => {
+        const label = this.sectionName(x.def, ctx.tenant);
+        const n = count(all(x));
+        return { key: 'inst:' + x.def.key, href: reg.href(x.first.id), icon: x.def.icon, label, title: label, ...(n ? { badge: n } : {}) };
+      }),
+      tab: cur ? 'inst:' + cur.def.key : null,
+      tenants,
+    };
+    const key = JSON.stringify(space);
+    if (key === this.#told) return;
+    this.#told = key;
+    queueMicrotask(() => d.space?.(space));
+  }
 
   /** the tenant now shown (tests and the shell read it) */
   get tenant(): InstTenant | null {
@@ -546,13 +493,14 @@ export class NoemaInstArea extends InstScreen {
       this.#people.clear();
       this.#hasClass.clear();
       this.#setupDone.clear();
+      this.#terms.clear();
+      this.#told = '';
       this.#badges = new Map();
       this.#badgeKey = '';
       this.#screen = null;
       this.#shown = ''; // another account: its first screen keeps the focus where it is
       void this.reload();
     }
-    if (changed.has('hash')) this.#menuOpen = false;
   }
 
   /** reads the memberships again; `want`: the tenant to choose (one the person just joined) */
@@ -871,106 +819,21 @@ export class NoemaInstArea extends InstScreen {
         : nothing;
     };
     const open = here && opens(here, tenant) ? here : undefined;
-    const at = navOf(reg, entries, open);
-    const groups = navGroups(entries);
-    const group = at ? groups.find(g => g.area === at.area) : undefined;
-    const label = (g: NavGroup): string => {
-      const only = g.items.length === 1 ? g.items[0] : undefined;
-      if (only) return this.t(only.nav?.label ?? only.title);
-      // an area may be named for the tenant's kind ("My practice" for a tutor's own admin area)
-      const own = tenant.kind ? `inst.area.${g.area}.${tenant.kind}` : '';
-      return this.t(own && this.i18n.has(own) ? own : 'inst.area.' + g.area);
-    };
-    // the bottom bar (docs/adr/054 §Frame): the first sections in the nav's order fill its slots, the rest go under More
-    const sections = groups.filter(g => g.area !== 'home');
-    const slots = sections.length > TAB_SLOTS ? TAB_SLOTS - 1 : sections.length;
-    const tabs = sections.slice(0, slots),
-      extras = sections.slice(slots);
-    const link = (g: NavGroup, cls: string): TemplateResult | typeof nothing => {
-      const first = g.items[0];
-      if (!first) return nothing;
-      const cur = g === group;
-      return html`<li class=${cls}>
-        <a
-          href=${reg.href(first.id)}
-          class=${cur && at !== first ? 'ia-here' : ''}
-          aria-current=${cur && at === first ? 'page' : nothing}
-          data-screen=${first.id}
-          data-area=${g.area}
-          ><span class="ia-tab-ico" aria-hidden="true">${icon(AREA_ICON[g.area])}</span
-          ><span class="ia-tab-name">${label(g)}</span>${badge(g.items)}</a
-        >
-      </li>`;
-    };
-    const inMore = !!group && extras.includes(group);
-    const top = html`<nav
-      class=${this.#menuOpen ? 'ia-top ia-open' : 'ia-top'}
-      aria-label=${this.t('inst.nav.label')}
-      id="ia-top"
-      @keydown=${this.#onBarKey}
-      @focusout=${this.#onBarLeave}
-    >
-      <ul class="ia-tabs">
-        ${tabs.map(g => link(g, 'ia-tab'))}
-        ${
-          extras.length
-            ? html`<li class="ia-tab ia-more-li">
-                <button
-                  type="button"
-                  class=${inMore ? 'ia-menu ia-here' : 'ia-menu'}
-                  aria-expanded=${this.#menuOpen ? 'true' : 'false'}
-                  aria-controls="ia-more"
-                  @click=${() => {
-                    this.#menuOpen = !this.#menuOpen;
-                    this.requestUpdate();
-                  }}
-                >
-                  <span class="ia-tab-ico" aria-hidden="true">${icon('more')}</span
-                  ><span class="ia-tab-name">${this.t('inst.nav.more')}</span>${badge(extras.flatMap(g => g.items))}
-                </button>
-              </li>`
-            : nothing
-        }
-      </ul>
-      ${
-        extras.length
-          ? html`<ul class="ia-more" id="ia-more">
-              ${extras.map(g => link(g, 'ia-extra'))}
-            </ul>`
-          : nothing
-      }
-    </nav>`;
-    const atHome = here?.area === 'home';
-    const switcher =
-      L.tenants.length > 1
-        ? instMenu(
-            this.t('inst.tenant.switch'),
-            L.tenants.map(t => ({
-              label: t.name,
-              icon: t.id === tenant.id ? 'check' : t.kind === 'tutor' ? 'user' : 'school',
-              current: t.id === tenant.id,
-              cls: 'ia-tenant-opt',
-              run: () => {
-                void this.switchTo(t.id);
-              },
-            })),
-            'ia-tenant-pick',
-          )
-        : nothing;
-    const title = html`<div class="ia-bar">
-      <a class="ia-title" href=${reg.href('home.overview')} aria-current=${atHome ? 'page' : nothing}
-        ><span class="ia-tab-ico" aria-hidden="true">${icon(tenant.kind === 'tutor' ? 'user' : 'school')}</span
-        ><b class="ia-tenant">${tenant.name}</b><span class="ia-vh">${this.t('inst.nav.home')}</span></a
-      >${switcher}
-    </div>`;
+    // the space (docs/adr/073): its sections are the frame's tabs (handed to the door), the current one's screens the sub-tabs
+    const sections = spaceSections(reg, tenant, entries);
+    const kind = spaceKindOf(tenant);
+    const at = kind ? sectionOf(reg, kind, open ?? here) : undefined;
+    const cur = sections.find(x => x.def === at);
+    this.#report(ctx, L.tenants, sections, cur, count);
+    const subAt = cur ? (navOf(reg, cur.subs, open) ?? cur.subs.find(x => x === open)) : null;
     const sub =
-      group && group.items.length > 1
-        ? html`<nav class="ia-sub" aria-label=${label(group)}>
+      cur && cur.subs.length > 1
+        ? html`<nav class="ia-sub" aria-label=${this.sectionName(cur.def, tenant)}>
             <ul>
-              ${group.items.map(
+              ${cur.subs.map(
                 e =>
                   html`<li>
-                    <a href=${reg.href(e.id)} aria-current=${e === at ? 'page' : nothing} data-screen=${e.id}
+                    <a href=${reg.href(e.id)} aria-current=${e === subAt ? 'page' : nothing} data-screen=${e.id}
                       ><span>${this.t(e.nav?.label ?? e.title)}</span>${badge([e])}</a
                     >
                   </li>`,
@@ -1008,7 +871,7 @@ export class NoemaInstArea extends InstScreen {
       ${this.t('inst.nav.skip')}
     </button>`;
     return page(
-      html`${skip} ${title}${top} ${sub}${flash}${lost}
+      html`${skip} ${sub}${flash}${lost}
         <div class="ia-outlet">${body}</div>`,
     );
   }

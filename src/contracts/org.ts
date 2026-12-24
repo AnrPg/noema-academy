@@ -18,7 +18,41 @@ export const ORG_LIMITS = Object.freeze({
   maxCancelHours: 168,
   maxSubjects: 20,
   maxSubjectLength: 60,
+  maxTerms: 200,
+  maxTermLength: 60,
 });
+
+/**
+ * The words of the app an institution may rename for itself ("Edit Ontology terms"): each in the singular and the plural.
+ * Left alone, a tenant reads the words of its kind (a school's class, a centre's group, a university's course, a tutor's
+ * client); an override names the word it uses instead, in one of the app's languages.
+ */
+export const ORG_TERMS = [
+  'class',
+  'classes',
+  'learner',
+  'learners',
+  'teacher',
+  'teachers',
+  'unit',
+  'units',
+  'period',
+  'periods',
+  'assignment',
+  'assignments',
+  'client',
+  'clients',
+  'lesson',
+  'lessons',
+] as const;
+export type OrgTerm = (typeof ORG_TERMS)[number];
+
+/** One renamed word: the tenant says `word` for `term` in `locale` (at most one per term and locale). */
+export interface OrgTermOverride {
+  readonly term: OrgTerm;
+  readonly locale: OrgLocale;
+  readonly word: string;
+}
 
 export interface OrgSettings {
   readonly tenantId: string;
@@ -36,6 +70,8 @@ export interface OrgSettings {
   readonly weekStart: 1 | 7;
   /** what it teaches, as the tutor writes it */
   readonly subjects: readonly string[];
+  /** the words it renamed for itself (empty: the words of its kind) */
+  readonly terms: readonly OrgTermOverride[];
   /** epoch ms of the last save (0: never saved) */
   readonly updatedAt: number;
   /** grows by one on every save; 0 while the tenant still reads its defaults */
@@ -82,6 +118,7 @@ export function defaultOrgSettings(tenantId: string, country: string): OrgSettin
     freeCancelHours: 24,
     weekStart: c.weekStart,
     subjects: Object.freeze([]),
+    terms: Object.freeze([]),
     updatedAt: 0,
     revision: 0,
   });
