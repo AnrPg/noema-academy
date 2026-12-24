@@ -17,7 +17,7 @@ export const MAX_HEADER_BYTES = 32 * 1024;
  * read (an unknown path, a refused token) is read to its end and thrown away rather than the stream destroyed, which
  * would close the socket before the answer is written (the ingress caps how much a client can send).
  */
-export function toRequest(req: IncomingMessage, origin: string): { readonly request: Request; discard(): void } {
+export function toRequest(req: IncomingMessage, origin: string): { readonly request: Request; readonly discard: () => void } {
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
   const method = req.method ?? 'GET';

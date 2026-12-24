@@ -628,28 +628,27 @@ test('body limits over HTTP and MCP: by caller, and a catalogue release past the
 });
 
 test('a body is counted as it arrives: chunks without a length, a length over the limit refused before it is read', async () => {
-  let pulled = 0;
-  let cancelled = false;
+  const seen = { pulled: 0, cancelled: false };
+  const peek = (): { readonly pulled: number; readonly cancelled: boolean } => ({ ...seen });
   const chunked = (n: number, size: number): ReadableStream<Uint8Array> =>
     new ReadableStream<Uint8Array>({
       pull(c) {
-        if (pulled++ >= n) c.close();
+        if (seen.pulled++ >= n) c.close();
         else c.enqueue(new Uint8Array(size).fill(0x20));
       },
       cancel() {
-        cancelled = true;
+        seen.cancelled = true;
       },
     });
   const req = (stream: ReadableStream<Uint8Array>, headers: Record<string, string> = {}): Request =>
     new Request(`${BASE}/x`, { method: 'POST', headers, body: stream, duplex: 'half' } as RequestInit);
   assert.equal((await readBody(req(chunked(4, 100)), 1000))?.byteLength, 400);
-  pulled = 0;
+  Object.assign(seen, { pulled: 0 });
   assert.equal(await readBody(req(chunked(100, 100)), 1000), null);
-  assert.ok(cancelled && pulled < 20, 'a body past its limit stops being read');
-  pulled = 0;
-  cancelled = false;
+  assert.ok(peek().cancelled && peek().pulled < 20, 'a body past its limit stops being read');
+  Object.assign(seen, { pulled: 0, cancelled: false });
   assert.equal(await readBody(req(chunked(100, 100), { 'content-length': '10000' }), 1000), null);
-  assert.ok(cancelled && pulled <= 1, 'a declared length over the limit: refused before it is read');
+  assert.ok(peek().cancelled && peek().pulled <= 1, 'a declared length over the limit: refused before it is read');
 });
 
 test('api-node streams a body to the API and drains a refused one, so the 413 reaches the client', async () => {
@@ -678,7 +677,9 @@ test('api-node streams a body to the API and drains a refused one, so the 413 re
         },
         res => {
           res.resume();
-          res.on('end', () => done(res.statusCode ?? 0));
+          res.on('end', () => {
+            done(res.statusCode ?? 0);
+          });
         },
       );
       r.on('error', fail);
