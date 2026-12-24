@@ -46,6 +46,7 @@ import { buildJobRegistry } from './jobs.ts';
 import { browserLearning, learningBridge } from './learning.ts';
 import { LEARNER_PIECE, LEARNER_PIECE_KEY, learnerLoopBridge } from './learner-door.ts';
 import type { LearnerPiece } from './learner-loop.ts';
+import { ROADMAP_SERVICES_PIECE, ROADMAP_SERVICES_PIECE_KEY, type RoadmapServicesPiece } from './roadmap-services-door.ts';
 import { registerRoadmapServices, ROADMAP_CURRICULUM, ROADMAP_EVENTS, ROADMAP_SERVICES, roadmapsSurface } from './roadmaps.ts';
 import { bridgesBridge } from './bridges.ts';
 import { mtBridge } from './translation.ts';
@@ -221,6 +222,8 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   // 👁 the file viewer (src/features/viewer): build/viewer.js, on build/ui.js's Lit, loaded the first time a file is opened or read
   c.register(VIEWER_PIECE, () => pieceLoader<ViewerPiece>(script, 'viewer', VIEWER_PIECE_KEY));
   c.register(LEARNER_PIECE, () => pieceLoader<LearnerPiece>(script, 'learner', LEARNER_PIECE_KEY));
+  // 📥 importing a map and 📚 From your sources: build/roadmap-services.js, loaded the first time one is used (NoemaCore.roadmaps)
+  c.register(ROADMAP_SERVICES_PIECE, () => pieceLoader<RoadmapServicesPiece>(script, 'roadmap-services', ROADMAP_SERVICES_PIECE_KEY));
   // the language courses' runtime (src/features/languages/domain): build/langcore.js, loaded the first time a course opens
   c.register(LANG_RUNTIME, () => pieceLoader<NoemaLang>(script, 'langcore', LANG_RUNTIME_KEY));
   c.register(CONTRACTS, r => {

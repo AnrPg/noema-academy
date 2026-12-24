@@ -999,6 +999,7 @@ export function createApp(win: Window = window): App {
     void core.storage.persist().catch(core.errors.catcher('loader.storage.persist', { severity: 'info' }));
     // the data of the app's earlier versions on this device (its keys, its database), once (shell/migrate.ts)
     N.migrate.prefix();
+    N.migrate.deviceJunk();
     await N.migrate.idb().catch(core.errors.catcher('loader.migrate.idb', { severity: 'warning' }));
     const services = uiServices();
     provideServices(document.body, services);

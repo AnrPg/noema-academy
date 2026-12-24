@@ -6,6 +6,7 @@
  * Everything goes through NoemaCore.storage.kv (src/adapters/browser/storage.ts), so a full storage warns once.
  */
 import { slugify } from '../../kernel/text.ts';
+import { accountRecordKey } from '../../ports/storage.ts';
 
 /** The device's key/value storage (NoemaCore.storage.kv). */
 export interface DeviceKv {
@@ -53,7 +54,7 @@ export class AccountKv {
     return [this.frozen, this.sealed].some(a => !!a && key.startsWith(`${P}${a}:`) && !key.startsWith(`${P}${a}:meta:`));
   }
   accountKey(name: string, acc: string | null = this.acc): string {
-    return `${P}${acc ?? ''}:a:${name}`;
+    return accountRecordKey(acc ?? '', name);
   }
   subjectKey(name: string, subj: string | null = this.subj, acc: string | null = this.acc): string {
     return `${P}${acc ?? ''}:s:${subj ?? ''}:${name}`;
@@ -74,7 +75,10 @@ export class AccountKv {
     this.kv.delete(key);
     this.touch(key);
   }
+  /** Note a write of an account's key for the sync. A key outside the namespace (noema-device:…, this device only) has no
+      account: it is never timed, marked dirty nor told to the listeners. */
   touch(key: string): void {
+    if (!key.startsWith(P)) return;
     const acc = key.slice(P.length).split(':')[0] ?? '';
     const mk = `${P}${acc}:meta:mtime`;
     const m = jsonOf<Record<string, number>>(this.kv, mk, {});

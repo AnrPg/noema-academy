@@ -653,6 +653,7 @@ export class NoemaRoadmapImport extends RoadmapDialog {
             rows="12"
             spellcheck="false"
             placeholder=${this.t('roadmap.map.imp.textPh')}
+            aria-label=${this.t('roadmap.map.imp.s1')}
             @input=${() => {
               this.#aiParsed = null;
               this.#reparse();

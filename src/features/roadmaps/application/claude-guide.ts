@@ -4,6 +4,7 @@
  * sign-in and its OAuth 2.1 consent (engine/cloud.js). The composition root adapts the older globals to them at call time,
  * so phase P4 can swap the adapters without a change here.
  */
+import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type AsyncResult } from '../../../kernel/result.ts';
 import type { ClaudeJob, JobPack, Usage } from '../domain/claude-guide.ts';
 import { newSubjectId } from '../domain/claude-guide.ts';
@@ -94,14 +95,14 @@ export async function startJob(
   deps: { claude: ClaudeApi; prefs: ClaudePrefs; taken: (id: string) => boolean; now: () => number },
   f: StartForm,
   onLog: (text: string) => void,
-): AsyncResult<ClaudeJob, unknown> {
+): AsyncResult<ClaudeJob> {
   deps.prefs.setBudget(f.acc, f.budget);
   deps.prefs.setModel(f.acc, f.model);
   const subjectId = newSubjectId(f.title, deps.taken, deps.now());
   try {
     return ok(await deps.claude.create({ ...f, subjectId, onLog }));
   } catch (e) {
-    return err(e);
+    return err(NoemaError.from(e));
   }
 }
 
@@ -183,7 +184,7 @@ export type ConsentPlan =
 
 /** Reads the authorization: a sign-in the server no longer accepts (expired, or from another backend) is signed out here
     and asked once more (`retried`: it was asked already). */
-export async function consentPlan(cloud: CloudAuth, authId: string, retried: boolean): AsyncResult<ConsentPlan, unknown> {
+export async function consentPlan(cloud: CloudAuth, authId: string, retried: boolean): AsyncResult<ConsentPlan> {
   let det: OauthDetails | null;
   try {
     det = await cloud.oauthDetails(authId);
@@ -192,18 +193,18 @@ export async function consentPlan(cloud: CloudAuth, authId: string, retried: boo
       await cloud.signOut();
       return ok({ kind: 'signInAgain' });
     }
-    return err(e);
+    return err(NoemaError.from(e));
   }
   if (det?.redirect_url && !det.client) return ok({ kind: 'redirect', url: det.redirect_url });
   return ok({ kind: 'ask', details: det });
 }
 
 /** The learner's answer: → where the OAuth server sends them back (null: nowhere, the page says it is done). */
-export async function answerConsent(cloud: CloudAuth, authId: string, action: 'approve' | 'deny'): AsyncResult<string | null, unknown> {
+export async function answerConsent(cloud: CloudAuth, authId: string, action: 'approve' | 'deny'): AsyncResult<string | null> {
   try {
     const r = await cloud.oauthConsent(authId, action);
     return ok(r?.redirect_url || r?.redirect_to || null);
   } catch (e) {
-    return err(e);
+    return err(NoemaError.from(e));
   }
 }

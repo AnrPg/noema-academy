@@ -5,7 +5,7 @@
  *
  *   NoemaRoadmapStepEditor.open(port, account, cid, id, { mode: 'edit' | 'review' | 'add', onDone })
  */
-import { html, nothing, type TemplateResult } from 'lit';
+import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { parsePageRange, stepsSharingFile } from '../../domain/dialogs.ts';
 import { ROLES, type MaterialFile, type PlannedChapter, type Roadmap, type Step } from '../../domain/model.ts';
@@ -88,10 +88,24 @@ export class NoemaRoadmapStepEditor extends RoadmapDialog {
     this.planning = false;
   }
 
+  /** the Roadmap read once for the render under way (reading it parses the whole stored map); null between renders */
+  #drawn: Roadmap | null = null;
   get #c(): Roadmap {
+    if (this.#drawn) return this.#drawn;
     const c = this.data.roadmap(this.account, this.cid);
     if (!c) throw new Error(`no Roadmap ${this.cid}`);
     return c;
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed);
+    this.#drawn = null;
+    this.#drawn = this.#c;
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    this.#drawn = null; // handlers and saves read the stored Roadmap afresh
   }
   get #n(): Step | null {
     return this.stepId ? (this.#c.nodes[this.stepId] ?? null) : null;
@@ -154,7 +168,8 @@ export class NoemaRoadmapStepEditor extends RoadmapDialog {
 
   /** ⬅️ prerequisites · ➡️ the steps it opens */
   #links(label: string, cur: string[], set: (v: string[]) => void, possible: string[]): TemplateResult {
-    const opts = possible.filter(x => !cur.includes(x)).sort((a, b) => this.i18n.format.compare(this.#title(a), this.#title(b)));
+    const titles = new Map(possible.map(x => [x, this.#title(x)]));
+    const opts = possible.filter(x => !cur.includes(x)).sort((a, b) => this.i18n.format.compare(titles.get(a) ?? a, titles.get(b) ?? b));
     return html`<div class="cm-links">
       <div class="cm-linkchips">
         ${cur.map(
@@ -264,6 +279,7 @@ export class NoemaRoadmapStepEditor extends RoadmapDialog {
                 rows="2"
                 ?disabled=${locked}
                 placeholder=${this.t('roadmap.map.ed.chGoalsPh')}
+                aria-label=${this.t('roadmap.map.ed.chGoalsPh')}
                 .value=${live(ch.goals.join('\n'))}
                 @input=${(e: Event) => {
                   ch.goals = lines((e.target as HTMLTextAreaElement).value);
@@ -274,6 +290,7 @@ export class NoemaRoadmapStepEditor extends RoadmapDialog {
                 rows="2"
                 ?disabled=${locked}
                 placeholder=${this.t('roadmap.map.ed.coverPh')}
+                aria-label=${this.t('roadmap.map.ed.coverPh')}
                 .value=${live(ch.coverage.join('\n'))}
                 @input=${(e: Event) => {
                   ch.coverage = lines((e.target as HTMLTextAreaElement).value);
@@ -688,7 +705,12 @@ export class NoemaRoadmapStepEditor extends RoadmapDialog {
                       ${'✨ ' + (c.provider === 'claudeapp' ? this.t('roadmap.map.ed.replanApp') : this.t('roadmap.map.ed.replanAi'))}
                     </button>
                   </div>
-                  <input class="noema-input" name="wish" placeholder=${this.t('roadmap.map.ed.wishPh')} />
+                  <input
+                    class="noema-input"
+                    name="wish"
+                    placeholder=${this.t('roadmap.map.ed.wishPh')}
+                    aria-label=${this.t('roadmap.map.ed.wishLabel')}
+                  />
                 </div>`
         }
         <span class="tiny">${this.busy}</span>

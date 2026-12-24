@@ -11,6 +11,19 @@ import { createJobs } from '../../features/roadmaps/application/jobs.ts';
 import { shareBasics } from '../../features/roadmaps/application/roadmap-services.ts';
 import { createSourcePlan } from '../../features/roadmaps/application/source-plan.ts';
 import { connectorWorld } from './world.ts';
+import type { ServiceClock, ServiceTexts } from '../../features/roadmaps/application/services.ts';
+
+/** The connector's time: the services read the time only here (nothing waits or repeats: the app's timers are the app's). */
+const noTimers = (): never => {
+  throw new Error("the connector's Roadmap services keep no timers");
+};
+const connectorClock: ServiceClock = {
+  now: () => Date.now(),
+  setTimeout: noTimers,
+  clearTimeout: () => undefined,
+  setInterval: noTimers,
+  clearInterval: () => undefined,
+};
 
 /** A module the files must have made (its type is the one api.ts declares for it). */
 function need(scope: LegacyScope, name: string): unknown {
@@ -25,21 +38,30 @@ function need(scope: LegacyScope, name: string): unknown {
     Roadmap builder and its services (src/features/roadmaps/application) are typed code imported here. `lang`: the language
     courses' runtime (NoemaLang of src/composition/langcore-api.ts), used through the connector's own view of it (api.ts NoemaLang:
     the course data as the JSON the connector reads from storage; the runtime checks its shapes itself). */
-export function engineFrom(sources: readonly LegacySource[], provide: LegacyScope, lang: object): EngineApi {
+export function engineFrom(
+  sources: readonly LegacySource[],
+  provide: LegacyScope,
+  lang: object,
+  o: { words?: ServiceTexts | undefined } = {},
+): EngineApi {
   let s: LegacyScope = {};
   const core = (provide.NoemaCore ?? {}) as { engines?: EngineSource };
   if (!core.engines) throw new Error("the connector's engine needs NoemaCore.engines (the engine library) from its composition root");
   const content = contentChecks(core.engines, runtimeCheckers(RUNTIME_CHECKS));
   // the Roadmap builder (src/features/roadmaps/application): here it only computes (the connector never stores, builds or
   // prepares a Roadmap; the learner's app does), and the Roadmaps' services over it
-  const curriculum = createCurriculum(detachedCurriculumDeps({ now: () => Date.now(), random: Math.random }));
+  const clock = connectorClock;
+  // the words of what the connector stores and tells Claude: the app's English (the composition root's), else the keys
+  const words = o.words;
+  const curriculum = createCurriculum(detachedCurriculumDeps({ now: () => clock.now(), random: Math.random, words }));
   const deps = {
     curriculum: () => curriculum,
     world: connectorWorld(() => s, content),
-    now: () => Date.now(),
+    clock,
+    texts: () => words,
   };
   const jobs = createJobs(deps),
-    share = shareBasics(deps.now),
+    share = shareBasics(() => clock.now(), words?.t),
     curImport = createImport(deps),
     sourcePlan = createSourcePlan(deps);
   s = runLegacy([...sources], { ...provide, NoemaCore: Object.freeze({ ...core, content }) });
