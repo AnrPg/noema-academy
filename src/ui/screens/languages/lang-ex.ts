@@ -149,10 +149,12 @@ export class NoemaLangEx extends NoemaScreen {
     super.connectedCallback();
     this.style.display = 'contents';
     this.addEventListener('keydown', this.#enter);
+    this.addEventListener('lang-ex-done', this.#inner);
   }
 
   override disconnectedCallback(): void {
     this.removeEventListener('keydown', this.#enter);
+    this.removeEventListener('lang-ex-done', this.#inner);
     super.disconnectedCallback();
   }
 
@@ -205,12 +207,21 @@ export class NoemaLangEx extends NoemaScreen {
     }, 30);
   }
 
-  #report(ok: boolean): void {
+  #report(ok: boolean, inner?: ExDone): void {
     if (this.#reported) return;
     this.#reported = true;
-    const detail: ExDone = { ok, given: this.#given };
+    const detail: ExDone = inner ?? { ok, given: this.#given };
     this.emit('lang-ex-done', detail);
   }
+
+  /** The `lang-ex-done` of the element inside (an added task's, or a legacy widget's such as noema-lang-speech-ex): it stops
+   *  here and this element reports it, once — the run listening on this element would otherwise hear the answer twice. */
+  readonly #inner = (e: Event): void => {
+    if (e.target === this || !(e instanceof CustomEvent)) return;
+    e.stopPropagation();
+    const d = e.detail as Partial<ExDone> | null;
+    this.#report(d?.ok === true, d && typeof d.ok === 'boolean' ? (d as ExDone) : undefined);
+  };
 
   /** The main answer is in: the follow-up question, else the feedback. */
   #mainDone(ok: boolean, shown = false): void {
