@@ -117,7 +117,8 @@ export interface ApiEnv {
   readonly NOEMA_MAX_BODY_BYTES?: string;
   readonly NOEMA_MAX_SERVICE_BODY_BYTES?: string;
   readonly NOEMA_OPERATION_BODY_BYTES?: string;
-  /** the bytes of request bodies the process holds at once (default 1 GiB, at least 512 MiB); past it: 503, Retry-After */
+  /** the bytes of request bodies the process holds at once (default 1 GiB, keep it above 512 MiB); past it, or past a
+   *  caller's quarter of it: 503, Retry-After; a body larger than all of it: 413 (docs/adr/029, R4-01, R4-14) */
   readonly NOEMA_BODY_BUDGET_BYTES?: string;
   /** postgres://… the server's database (schema inst, cloud/sql/institutions); none: jobs live in memory */
   readonly NOEMA_DATABASE_URL?: string;
