@@ -832,7 +832,7 @@ export function createApp(win: Window = window): App {
   // #/author: the activity author (its code loads on the first visit: build/author.js)
   registerAuthorPage(shell, N);
   // #/inst: the institutions area when the site switches it on (docs/adr/054; its code loads on the first visit: build/inst.js)
-  instDoor(win, { document }, uiScript, shell);
+  instDoor(win, uiScript, shell);
   // the 5-minute try's bar, above the top bar
   const bar = document.createElement('noema-preview-bar');
   shell.preview.append(bar);

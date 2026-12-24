@@ -109,6 +109,7 @@
   "ARCHITECTURE:a73ad660": "owner decision 2026-12-23: file:// mode dropped",
   "INTERACTIVE_H5P:32149905": "owner decision 2026-12-23: file:// mode dropped",
   "INTERACTIVE_H5P:181ab5bf": "owner decision 2026-12-23: file:// mode dropped",
-  "INTERACTIVE_H5P:f8a98bb5": "owner decision 2026-12-23: file:// mode dropped"
+  "INTERACTIVE_H5P:f8a98bb5": "owner decision 2026-12-23: file:// mode dropped",
+  "TECH_DEBT:b4db75b0": "owner decision 2026-12-23 (redesign report): stale TD-12 sizes refreshed"
  }
 }

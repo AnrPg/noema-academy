@@ -139,7 +139,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/INTERACTIVE_CODE.md` | 18,271 | 4,567 | when the agent reads it (skill references/, connector guide) | 134 | 81 |  |
 | `docs/API_SERVER.md` | 18,207 | 4,551 | when the agent reads it (skill references/, connector guide) | 115 | 57 |  |
 | `docs/INTERACTIVE_PYTHON.md` | 18,055 | 4,513 | when the agent reads it (skill references/, connector guide) | 142 | 77 |  |
-| `docs/TECH_DEBT.md` | 17,573 | 4,393 | when the agent reads it (skill references/, connector guide) | 127 | 75 |  |
+| `docs/TECH_DEBT.md` | 17,629 | 4,407 | when the agent reads it (skill references/, connector guide) | 127 | 76 |  |
 | `docs/VISUAL.md` | 17,420 | 4,355 | when the agent reads it (skill references/, connector guide) | 142 | 65 | pictures (§5) |
 | `docs/INTERACTIVE_H5P.md` | 17,025 | 4,256 | when the agent reads it (skill references/, connector guide) | 124 | 56 |  |
 | `docs/SYNC.md` | 15,780 | 3,945 | when the agent reads it (skill references/, connector guide) | 121 | 68 |  |

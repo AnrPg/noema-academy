@@ -34,7 +34,7 @@ const MULTIMEDIA = ((all, loc) => {
 const FULL_COURSE = COURSE.slice();   // the pack's chapters before the source filter (15_inbox.js, the tutor's host, 85_locate.js)
 FULL_COURSE.forEach(c => c.flashcards.forEach((f, k) => { f._key = f.id || f._key || c.id + '#' + k; }));   // SRS keys: the card's id (packs without ids: its position), independent of filtering
 { /* tell sibling apps (Meletee, a:caps) that card progress is keyed by card id; each feature merges only its own flag */
-  const k = Noema.kv.accountKey('caps'); let c = {}; try { c = JSON.parse(Noema.kv.get(k) || '{}') || {}; } catch (e) { }
+  const k = Noema.kv.accountKey('caps'); let c = {}; try { c = JSON.parse(Noema.kv.get(k) || '{}') || {}; } catch (e) { NoemaCore.errors.report(e, { where: 'engine.views.caps', severity: 'debug' }); }
   if (!c.stableCardIds) Noema.kv.set(k, JSON.stringify({ ...c, stableCardIds: 1 }));
 }
 /** The engine's indexes (COURSE, CH, SEC, EX, PB, ALL_EX) follow the study area's course (the source filter): the tutor,
@@ -57,7 +57,7 @@ let TUTOR_UI = null;   // NoemaCore.studyUi.tutor(tutorHost()) at boot: { sessio
 /* i18n-ignore-start */   // the learner profile is part of the AI's prompts (English)
 function learnerProfile() {
   let learner = '';
-  try { learner = JSON.parse(Noema.kv.get(Noema.kv.accountKey('settings')) || '{}').learner || ''; } catch (e) { }   // no settings yet: the default profile
+  try { learner = JSON.parse(Noema.kv.get(Noema.kv.accountKey('settings')) || '{}').learner || ''; } catch (e) { NoemaCore.errors.report(e, { where: 'engine.views.settings', severity: 'debug' }); }   // unreadable settings: the default profile
   learner = learner || ACCOUNT.learner || `The learner (${ACCOUNT.name || 'the student'}) learns best when challenged, tested and given tightly structured, co-located information.`;
   return learner;   // the persona's prior is added once, by the prompts (src/features/tutor/domain/prompts.ts learnerOf)
 }
@@ -136,7 +136,7 @@ function enginesView() {
 /** draw the page again (another tab's answers, the settings, the theme): the frame's router */
 function route() { NoemaShell.route(); }
 // tell other apps (a:caps, synced) that #/ex/<id> exists; each feature merges its own flag
-{ const k = Noema.kv.accountKey('caps'); let c = {}; try { c = JSON.parse(Noema.kv.get(k) || '{}') || {}; } catch (e) { } if (!c.exerciseRoute) Noema.kv.set(k, JSON.stringify({ ...c, exerciseRoute: 1 })); }
+{ const k = Noema.kv.accountKey('caps'); let c = {}; try { c = JSON.parse(Noema.kv.get(k) || '{}') || {}; } catch (e) { NoemaCore.errors.report(e, { where: 'engine.views.caps', severity: 'debug' }); } if (!c.exerciseRoute) Noema.kv.set(k, JSON.stringify({ ...c, exerciseRoute: 1 })); }
 
 /* ---------- boot ---------- */
 function boot() {
@@ -147,5 +147,5 @@ function boot() {
     resumeConvo: () => TUTOR_UI.resumeAsked(), convoChanged: (id, patch) => TUTOR_UI.changed(id, patch),
     accView: (tab, body, close, opts) => ACC_VIEWS[tab](body, close, opts || {}), retheme: () => TUTOR_UI.refresh() });
   setTimeout(() => TUTOR_UI.resumeAsked(), 300);
-  if (S.settings.apiKey && !S.settings.models.length) TUTOR_UI.gemini.detect().catch(() => { });   // offline or a bad key: ⚙️ Settings says why
+  if (S.settings.apiKey && !S.settings.models.length) TUTOR_UI.gemini.detect().catch(NoemaCore.errors.catcher('engine.views.detect', { severity: 'info' }));   // offline or a bad key: ⚙️ Settings says why
 }
