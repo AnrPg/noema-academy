@@ -136,6 +136,7 @@ src/ui/screens/shell/learning.ts; library/subjects/learn-how-to-learn).
 | AB1–AB10 Backup & restore, AC1–AC13 Cloud | Me › Data and sync (cloud first, then backup and restore) |
 | — (new 2026-11-04) | Me › Data and sync: one quiet line **External activities: ask again** — “Outside activities that open without asking: PhET …” with its ⓘ and **Ask again** (forgets the choice; shown only while an outside provider is remembered; `external-embed@1`, off unless the site switches it on, docs/INTERACTIVE_EMBED.md) |
 | — (new 2026-12-24) | Me › Data and sync: one row **Linked tools** — “Your own AWS, Databricks, Fabric and Foundry accounts for tool tasks, kept on this device” → `#/me/tools` (Settings › Data and sync › Linked tools: the four tools; `#/me/tools/<tool>`: the masked key, address, folder, tenant, expiry, last use, used by, Test again · Replace key · Unlink (asked first); AWS also: the LocalStack address and where each course’s AWS tasks run). Shown only where `tool-task@1` is switched on; docs/TOOL_TASKS.md §16 |
+| — (new 2026-12-24) | Settings › **Advanced** (`#/me/advanced`, crumbs Settings › Advanced): the last item of Settings, after the others, shown only where streamed programs are on (`tool-task@1` switched on and `NOEMA_CONFIG.tools.streams`). One group, **Streamed programs**: three radio cards Auto (Recommended) · Selkies · KasmVNC, each with a line and an ⓘ, saved when picked (the setting `streamMode`; Auto is the setting left out), and **Test my connection** (which stream works here and what Auto will use). Owner's pick 5 A; docs/TOOL_TASKS.md §20 |
 | AH1–AH11 Help | Me ▾ › Help (`#/help`, unchanged guides) |
 | — | Me › Character: the gallery of 29 characters in three folded groups (pet friends and fruits · fairy tales · serious; the same groups at first start), "Try for 5 minutes" (everything — the tutor's name and face, the ask buttons, the reactions — follows the character on trial: `NoemaThemes.current()` is the one way to read it), change it as often as you like for the first 15 days, then once every 5 days (or fixed by an organisation: `config.js` `character`, `lockCharacter`). Characters from fairy tales keep their tale's name in every language. The Serious group holds the nine professions of 2026-10-09 (two philologists, two tech nerds, two maths-and-physics scientists, two biochemists, the polyglot Hydra), each with its props beside it and its own collection item |
 | — | Settings › What I learn: Knowledge / Languages / Both (shows or hides the Languages tab) |
@@ -375,6 +376,22 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 | Check | **Check my work** in the footer: each condition ✓/✗, **Back to the terminal** |
 
 `tests/terminal_tasks.js` checks it at 320 px and on desktop.
+
+**The streamed program (`desktop@1`, owner's pick 4 B, added 2026-12-24):**
+
+| Control | Where |
+|---|---|
+| Top bar | The tile, the title, ✕ (back to the lesson; the workspace stays) |
+| The step | One line over the picture: "Step i of n", the step's title, **Show** / **Hide**; shown, it unfolds the step's text, Hint, Back and Next |
+| Picture | The rest of the screen: the program's desktop, streamed (Selkies over WebRTC, or KasmVNC); mouse and keys go to the program, Esc included |
+| The pill | Floats over the picture's top right: a dot and the state (Connecting… · Connected · Slow · Connection lost), the delay in ms with signal bars (KasmVNC: not measured); on hover or focus it shows the stream's kind, **Full screen** and ⋮ (Reconnect · Restart workspace… · Stream settings) |
+| Fallback toast | "Switched to a compatible stream" with an ⓘ (Selkies did not get through, KasmVNC took over) and ✕; it goes by itself after 15 s |
+| Full screen | The picture alone, with **Exit full screen** |
+| Overlays | Starting the workspace; Trying a compatible stream…; Connection lost (it reconnects by itself, or **Reconnect now**); closed, and why, with **Start a new workspace**; could not connect with **Try again** and **Stream settings** |
+| Phone (under 700 px) | View only: a banner "View only on a phone…" and a **View only** chip on the picture; no input reaches the program |
+| Check | **Check my work** in the footer: each condition ✓/✗, **Back to the program** |
+
+`tests/stream_frame.js` checks it at 320 px and on desktop, and Settings › Advanced.
 
 ### Pedagogy catalogue (`#/inst/teaching/catalog…`, every member; docs/adr/055)
 Opened from its tile on the Teaching page (under More); no nav entry of its own.

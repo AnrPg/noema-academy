@@ -85,6 +85,13 @@ Input:
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{1,60}$"
     },
+    "kind": {
+      "enum": [
+        "terminal",
+        "desktop"
+      ],
+      "description": "when given, the image must be of this kind (desktop: default image desktop)"
+    },
     "workspaceId": {
       "type": "string",
       "pattern": "^[a-z0-9]{20}$",
@@ -93,9 +100,10 @@ Input:
     "image": {
       "enum": [
         "workspace",
-        "bash"
+        "bash",
+        "desktop"
       ],
-      "description": "the workspace image the task names (default workspace)"
+      "description": "the workspace image the task names (default workspace; a desktop task: desktop)"
     },
     "files": {
       "type": "array",
@@ -160,7 +168,8 @@ Output:
         "image": {
           "enum": [
             "workspace",
-            "bash"
+            "bash",
+            "desktop"
           ]
         },
         "activity": {
@@ -192,6 +201,23 @@ Output:
             "replaced",
             "failed"
           ]
+        },
+        "kind": {
+          "enum": [
+            "terminal",
+            "desktop"
+          ],
+          "description": "left out: terminal"
+        },
+        "streams": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "selkies",
+              "kasmvnc"
+            ]
+          },
+          "description": "a desktop: the streams it serves, the preferred first"
         }
       },
       "required": [
@@ -206,12 +232,17 @@ Output:
       ],
       "additionalProperties": false
     },
+    "workspaceId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{20}$"
+    },
     "reused": {
       "type": "boolean",
       "description": "the workspace was open already (its files are as the learner left them)"
     },
     "ticket": {
-      "type": "string"
+      "type": "string",
+      "description": "a terminal’s (a desktop gets a ticket per stream: code.stream_ticket)"
     },
     "path": {
       "type": "string",
@@ -221,14 +252,22 @@ Output:
       "type": "integer",
       "minimum": 0,
       "description": "the ticket is good until then (epoch ms)"
+    },
+    "streams": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "selkies",
+          "kasmvnc"
+        ]
+      },
+      "description": "a desktop: the streams it serves here (selkies only where the API has a TURN server)"
     }
   },
   "required": [
     "workspace",
-    "reused",
-    "ticket",
-    "path",
-    "expiresAt"
+    "workspaceId",
+    "reused"
   ],
   "additionalProperties": false
 }
@@ -238,6 +277,12 @@ Example (learner): A Git task
 
 ```json
 {"activityId":"git-first-commit","image":"workspace","files":[{"path":"project/README.md","text":"# My project\n"}],"cwd":"project"}
+```
+
+Example (learner): A desktop (a streamed program)
+
+```json
+{"activityId":"blender-first-cube","kind":"desktop","image":"desktop"}
 ```
 
 Example (learner): Reconnect to a workspace that closed
@@ -451,4 +496,283 @@ Example (learner): No runner in this deployment
 
 ```json
 {"language":"rust","files":[{"path":"main.rs","text":"fn main() {}\n"}]}
+```
+
+## `code.stream_ice`
+
+The ICE servers of a desktop’s WebRTC stream (Selkies): our TURN server with credentials good for 10 minutes.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C13 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/code/stream-ice` |
+| MCP | — |
+| Scopes | `code:write` |
+| Emits | `TurnCredentialsIssued` |
+| Errors | `auth.forbidden`, `input.invalid`, `rate.limited` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "iceServers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "username": {
+            "type": "string"
+          },
+          "credential": {
+            "type": "string",
+            "description": "the TURN REST scheme’s: good until expiresAt"
+          }
+        },
+        "required": [
+          "urls"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "iceTransportPolicy": {
+      "enum": [
+        "relay",
+        "all"
+      ]
+    },
+    "expiresAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "the credentials are good until then (epoch ms)"
+    }
+  },
+  "required": [
+    "iceServers",
+    "iceTransportPolicy",
+    "expiresAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): TURN over UDP and over TLS on 443
+
+```json
+{}
+```
+
+## `code.stream_test`
+
+Test my connection: a stream of a small test desktop of the learner’s own, and a one-time ticket for it.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C13 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/code/stream-test` |
+| MCP | — |
+| Scopes | `code:write` |
+| Emits | `WorkspaceOpened`, `StreamTicketIssued` |
+| Errors | `auth.forbidden`, `input.invalid`, `rate.limited`, `runner.busy`, `runner.unavailable`, `sandbox.failed` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "purpose": {
+      "enum": [
+        "selkies",
+        "kasmvnc"
+      ],
+      "description": "selkies (WebRTC) or kasmvnc (RFB over a WebSocket)"
+    }
+  },
+  "required": [
+    "purpose"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "the stream WebSocket’s path on the API, with the ticket (/v1/workspaces/stream/<kind>?ticket=…)"
+    },
+    "ticket": {
+      "type": "string"
+    },
+    "expiresAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "the ticket is good until then (epoch ms), once"
+    },
+    "purpose": {
+      "enum": [
+        "selkies",
+        "kasmvnc"
+      ],
+      "description": "selkies (WebRTC) or kasmvnc (RFB over a WebSocket)"
+    },
+    "workspaceId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{20}$"
+    },
+    "streams": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "selkies",
+          "kasmvnc"
+        ]
+      }
+    }
+  },
+  "required": [
+    "path",
+    "ticket",
+    "expiresAt",
+    "purpose",
+    "workspaceId",
+    "streams"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): KasmVNC
+
+```json
+{"purpose":"kasmvnc"}
+```
+
+Example (learner): No runner in this deployment
+
+```json
+{"purpose":"kasmvnc"}
+```
+
+## `code.stream_ticket`
+
+A one-time ticket for one stream of the learner’s desktop workspace (Selkies’ signalling or KasmVNC’s WebSocket).
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C13 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/code/stream-ticket` |
+| MCP | — |
+| Scopes | `code:write` |
+| Emits | `StreamTicketIssued` |
+| Errors | `auth.forbidden`, `input.invalid`, `rate.limited`, `runner.unavailable`, `workspace.closed` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "workspaceId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{20}$"
+    },
+    "purpose": {
+      "enum": [
+        "selkies",
+        "kasmvnc"
+      ],
+      "description": "selkies (WebRTC) or kasmvnc (RFB over a WebSocket)"
+    }
+  },
+  "required": [
+    "workspaceId",
+    "purpose"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "the stream WebSocket’s path on the API, with the ticket (/v1/workspaces/stream/<kind>?ticket=…)"
+    },
+    "ticket": {
+      "type": "string"
+    },
+    "expiresAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "the ticket is good until then (epoch ms), once"
+    },
+    "purpose": {
+      "enum": [
+        "selkies",
+        "kasmvnc"
+      ],
+      "description": "selkies (WebRTC) or kasmvnc (RFB over a WebSocket)"
+    },
+    "workspaceId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{20}$"
+    }
+  },
+  "required": [
+    "path",
+    "ticket",
+    "expiresAt",
+    "purpose",
+    "workspaceId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): KasmVNC
+
+```json
+{"workspaceId":"d3j9x0q2m8w1v7c5b4n6","purpose":"kasmvnc"}
+```
+
+Example (learner): A workspace that closed
+
+```json
+{"workspaceId":"d3j9x0q2m8w1v7c5b4n6","purpose":"selkies"}
 ```

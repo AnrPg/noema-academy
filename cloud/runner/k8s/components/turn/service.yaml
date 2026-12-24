@@ -1,0 +1,20 @@
+# What browsers reach: 3478 UDP (best), 3478 TCP, and TURN over TLS on 443 (5349 in the pod) for networks that let only
+# HTTPS out. A LoadBalancer with mixed protocols (Kubernetes 1.26+); the cluster admin may prefer a NodePort or hostPort
+# setup, or their own L4 load balancer: TURN over TLS needs TCP passthrough, an HTTP ingress cannot carry it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: noema-turn
+  labels:
+    app: noema-turn
+    app.kubernetes.io/name: noema-turn
+    app.kubernetes.io/part-of: noema-stream
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  selector:
+    app: noema-turn
+  ports:
+    - { name: turn-udp, port: 3478, targetPort: 3478, protocol: UDP }
+    - { name: turn-tcp, port: 3478, targetPort: 3478, protocol: TCP }
+    - { name: turns, port: 443, targetPort: 5349, protocol: TCP }

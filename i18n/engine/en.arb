@@ -14948,5 +14948,237 @@
   "engine.act.code.srv.rateTip": "Up to 30 runs on our server in 10 minutes and 2 at once, for each learner. Runs in your browser have no limit.",
   "@engine.act.code.srv.rateTip": {
     "description": "Tooltip of the \"too many runs\" message."
+  },
+  "engine.act.tool.desk.opening": "Opening the program on our server…",
+  "@engine.act.tool.desk.opening": {
+    "description": "Overlay of a streamed-program task (desktop@1) while its workspace and stream start."
+  },
+  "engine.act.tool.desk.connecting": "Connecting…",
+  "@engine.act.tool.desk.connecting": {
+    "description": "Pill of a streamed program while the stream connects."
+  },
+  "engine.act.tool.desk.trying": "Trying a compatible stream…",
+  "@engine.act.tool.desk.trying": {
+    "description": "Pill of a streamed program: the fast stream (Selkies) failed, the compatible one (KasmVNC) is tried."
+  },
+  "engine.act.tool.desk.tryingText": "The fast stream did not connect. Trying a compatible stream…",
+  "@engine.act.tool.desk.tryingText": {
+    "description": "Overlay over the picture while the compatible stream is tried."
+  },
+  "engine.act.tool.desk.connected": "Connected",
+  "@engine.act.tool.desk.connected": {
+    "description": "Pill and announcement: the program's picture is streaming."
+  },
+  "engine.act.tool.desk.slow": "Slow connection",
+  "@engine.act.tool.desk.slow": {
+    "description": "Pill of a streamed program when the delay is long."
+  },
+  "engine.act.tool.desk.slowTip": "The picture may lag; a wired network or a closer Wi-Fi helps.",
+  "@engine.act.tool.desk.slowTip": {
+    "description": "Part of the pill's tooltip on a slow connection."
+  },
+  "engine.act.tool.desk.lost": "Connection lost",
+  "@engine.act.tool.desk.lost": {
+    "description": "Overlay title and pill state: the program's picture stopped."
+  },
+  "engine.act.tool.desk.lostText": "Reconnecting in a few seconds. The program keeps running for 15 min.",
+  "@engine.act.tool.desk.lostText": {
+    "description": "Overlay text when the stream was lost."
+  },
+  "engine.act.tool.desk.reconnectNow": "Reconnect now",
+  "@engine.act.tool.desk.reconnectNow": {
+    "description": "Button on the 'Connection lost' overlay."
+  },
+  "engine.act.tool.desk.switched": "Switched to a compatible stream",
+  "@engine.act.tool.desk.switched": {
+    "description": "Toast: Selkies (WebRTC) failed and KasmVNC took over."
+  },
+  "engine.act.tool.desk.switchedTip": "The fast stream (Selkies, WebRTC) could not get through this network, so the program now streams with KasmVNC. It is a little less smooth. Settings › Advanced can fix the choice.",
+  "@engine.act.tool.desk.switchedTip": {
+    "description": "Tooltip (ⓘ) of the toast 'Switched to a compatible stream'. Selkies, WebRTC and KasmVNC are names: keep them."
+  },
+  "engine.act.tool.desk.dismiss": "Dismiss",
+  "@engine.act.tool.desk.dismiss": {
+    "description": "Icon button that closes the toast."
+  },
+  "engine.act.tool.desk.full": "Full screen",
+  "@engine.act.tool.desk.full": {
+    "description": "Icon button of the pill: show the program's picture full screen."
+  },
+  "engine.act.tool.desk.exitFull": "Exit full screen",
+  "@engine.act.tool.desk.exitFull": {
+    "description": "Button that leaves full screen."
+  },
+  "engine.act.tool.desk.pill": "Stream",
+  "@engine.act.tool.desk.pill": {
+    "description": "Accessible name of the pill over the picture (followed by its state)."
+  },
+  "engine.act.tool.desk.ms": "{ms} ms",
+  "@engine.act.tool.desk.ms": {
+    "description": "The delay in the pill, in milliseconds; {ms} is a number."
+  },
+  "engine.act.tool.desk.delay": "{ms} ms delay",
+  "@engine.act.tool.desk.delay": {
+    "description": "Part of the pill's tooltip: the round-trip delay in milliseconds."
+  },
+  "engine.act.tool.desk.noDelay": "delay not measured",
+  "@engine.act.tool.desk.noDelay": {
+    "description": "Part of the pill's tooltip when the stream kind cannot measure its delay (KasmVNC)."
+  },
+  "engine.act.tool.desk.fps": "{n} frames a second",
+  "@engine.act.tool.desk.fps": {
+    "description": "Part of the pill's tooltip: frames per second."
+  },
+  "engine.act.tool.desk.kindSelkies": "{name} (fast stream, WebRTC)",
+  "@engine.act.tool.desk.kindSelkies": {
+    "description": "Part of the pill's tooltip: {name} is Selkies."
+  },
+  "engine.act.tool.desk.kindKasm": "{name} (compatible stream, VNC over a web connection)",
+  "@engine.act.tool.desk.kindKasm": {
+    "description": "Part of the pill's tooltip: {name} is KasmVNC."
+  },
+  "engine.act.tool.desk.streamSettings": "Stream settings",
+  "@engine.act.tool.desk.streamSettings": {
+    "description": "Menu item and button: opens Settings › Advanced."
+  },
+  "engine.act.tool.desk.noStream": "Neither stream got through this network. Try again, or try another network.",
+  "@engine.act.tool.desk.noStream": {
+    "description": "Overlay when neither Selkies nor KasmVNC connected (setting Auto)."
+  },
+  "engine.act.tool.desk.forcedFailed": "{name} could not connect on this network. Settings › Advanced can switch to Auto.",
+  "@engine.act.tool.desk.forcedFailed": {
+    "description": "Overlay when the stream chosen in Settings › Advanced ({name}: Selkies or KasmVNC) did not connect."
+  },
+  "engine.act.tool.desk.noClient": "The stream could not be loaded. Reload the page and try again.",
+  "@engine.act.tool.desk.noClient": {
+    "description": "Overlay when the stream's code could not be loaded."
+  },
+  "engine.act.tool.desk.noServer": "Programs run on our server, which cannot be reached right now. Try again in a moment.",
+  "@engine.act.tool.desk.noServer": {
+    "description": "Error of a streamed-program task: the server is unreachable."
+  },
+  "engine.act.tool.desk.cannotOpen": "The program could not start. Try again in a moment.",
+  "@engine.act.tool.desk.cannotOpen": {
+    "description": "Error of a streamed-program task: the workspace did not start."
+  },
+  "engine.act.tool.desk.phoneBanner": "View only on a phone. Open the task on a larger screen to work in it.",
+  "@engine.act.tool.desk.phoneBanner": {
+    "description": "Banner above the picture on a phone (narrow screen): no input reaches the program."
+  },
+  "engine.act.tool.desk.viewOnly": "View only",
+  "@engine.act.tool.desk.viewOnly": {
+    "description": "Chip over the picture on a phone."
+  },
+  "engine.act.tool.desk.viewOnlyTip": "On a phone you can watch but not work in the program.",
+  "@engine.act.tool.desk.viewOnlyTip": {
+    "description": "Tooltip of the 'View only' chip."
+  },
+  "engine.act.tool.desk.label": "{title}: the program on our server",
+  "@engine.act.tool.desk.label": {
+    "description": "Accessible name of the streamed picture; {title} is the task's title."
+  },
+  "engine.act.tool.desk.checkIntro": "Noema looks at the files you saved in your workspace. Exact checks, no AI.",
+  "@engine.act.tool.desk.checkIntro": {
+    "description": "Intro of the Check view of a streamed-program task."
+  },
+  "engine.act.tool.desk.toProgram": "Back to the program",
+  "@engine.act.tool.desk.toProgram": {
+    "description": "Button of the Check view: back to the streamed program."
+  },
+  "engine.act.tool.desk.foot": "Tool task · a program on our server",
+  "@engine.act.tool.desk.foot": {
+    "description": "Foot line of a streamed-program task."
+  },
+  "engine.act.tool.adv.title": "Advanced",
+  "@engine.act.tool.adv.title": {
+    "description": "Title of Settings › Advanced and of its Settings item."
+  },
+  "engine.act.tool.adv.itemSub": "Streamed programs",
+  "@engine.act.tool.adv.itemSub": {
+    "description": "Line under the Advanced item in Settings."
+  },
+  "engine.act.tool.adv.streams": "Streamed programs",
+  "@engine.act.tool.adv.streams": {
+    "description": "Heading of the group in Settings › Advanced."
+  },
+  "engine.act.tool.adv.streamsSub": "How programs such as Blender reach your screen in tool tasks.",
+  "@engine.act.tool.adv.streamsSub": {
+    "description": "Line under 'Streamed programs'. Blender is a name."
+  },
+  "engine.act.tool.adv.auto": "Auto",
+  "@engine.act.tool.adv.auto": {
+    "description": "Choice of the stream: automatic (Selkies first, then KasmVNC)."
+  },
+  "engine.act.tool.adv.recommended": "Recommended",
+  "@engine.act.tool.adv.recommended": {
+    "description": "Badge on the Auto choice."
+  },
+  "engine.act.tool.adv.autoLine": "Tries Selkies first, then KasmVNC.",
+  "@engine.act.tool.adv.autoLine": {
+    "description": "Short line of the Auto choice. Selkies and KasmVNC are names."
+  },
+  "engine.act.tool.adv.autoTip": "Tries the fast stream (Selkies) first and switches to the compatible one (KasmVNC) by itself if it cannot connect. Right for almost everyone.",
+  "@engine.act.tool.adv.autoTip": {
+    "description": "Tooltip (ⓘ) of the Auto choice."
+  },
+  "engine.act.tool.adv.selkiesLine": "Fast and smooth. Some networks block it.",
+  "@engine.act.tool.adv.selkiesLine": {
+    "description": "Short line of the Selkies choice."
+  },
+  "engine.act.tool.adv.selkiesTip": "Streams over WebRTC: smooth video, little delay. Some school, office or hotel networks block it; then programs do not open.",
+  "@engine.act.tool.adv.selkiesTip": {
+    "description": "Tooltip (ⓘ) of the Selkies choice."
+  },
+  "engine.act.tool.adv.kasmvncLine": "Works on strict networks. A little slower.",
+  "@engine.act.tool.adv.kasmvncLine": {
+    "description": "Short line of the KasmVNC choice."
+  },
+  "engine.act.tool.adv.kasmvncTip": "Streams over an ordinary web connection, so it gets through proxies and strict firewalls. A little less smooth than Selkies.",
+  "@engine.act.tool.adv.kasmvncTip": {
+    "description": "Tooltip (ⓘ) of the KasmVNC choice."
+  },
+  "engine.act.tool.adv.saved": "Saved",
+  "@engine.act.tool.adv.saved": {
+    "description": "Shown after a choice is picked (it is saved at once)."
+  },
+  "engine.act.tool.adv.test": "Test my connection",
+  "@engine.act.tool.adv.test": {
+    "description": "Button in Settings › Advanced: tests both streams from this device."
+  },
+  "engine.act.tool.adv.testTip": "Opens a short test stream of each kind from our server; nothing is installed.",
+  "@engine.act.tool.adv.testTip": {
+    "description": "Tooltip of 'Test my connection'."
+  },
+  "engine.act.tool.adv.testing": "Testing…",
+  "@engine.act.tool.adv.testing": {
+    "description": "The test button while the test runs."
+  },
+  "engine.act.tool.adv.works": "{name}: works · {ms} ms",
+  "@engine.act.tool.adv.works": {
+    "description": "Test result line: the stream {name} works, with its delay {ms} in milliseconds."
+  },
+  "engine.act.tool.adv.worksNoDelay": "{name}: works",
+  "@engine.act.tool.adv.worksNoDelay": {
+    "description": "Test result line: the stream {name} works (no delay measured)."
+  },
+  "engine.act.tool.adv.blocked": "{name}: blocked on this network",
+  "@engine.act.tool.adv.blocked": {
+    "description": "Test result line: the stream {name} did not connect."
+  },
+  "engine.act.tool.adv.autoUses": "Auto will use {name} on this network.",
+  "@engine.act.tool.adv.autoUses": {
+    "description": "Test verdict: what the Auto setting will use here."
+  },
+  "engine.act.tool.adv.forcedBlocked": "Programs will not open with {name} here. Pick Auto or the other stream.",
+  "@engine.act.tool.adv.forcedBlocked": {
+    "description": "Test verdict when the chosen stream {name} is blocked."
+  },
+  "engine.act.tool.adv.none": "Neither stream gets through this network right now. Try another network, or try again later.",
+  "@engine.act.tool.adv.none": {
+    "description": "Test verdict when both streams failed."
+  },
+  "engine.act.tool.adv.noServer": "The test needs our server, which cannot be reached from here.",
+  "@engine.act.tool.adv.noServer": {
+    "description": "Test error: no server."
   }
 }

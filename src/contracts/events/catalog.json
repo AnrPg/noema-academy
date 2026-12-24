@@ -487,7 +487,7 @@
       "name": "WorkspaceOpened",
       "type": "noema.code.WorkspaceOpened.v1",
       "context": "C13",
-      "from": ["code.open_workspace"],
+      "from": ["code.open_workspace", "code.stream_test"],
       "process": false,
       "codes": ["ADR 072"],
       "privacy": "ids_only",
@@ -499,6 +499,41 @@
           "activityId": { "type": "string" },
           "image": { "type": "string" },
           "reused": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "StreamTicketIssued",
+      "type": "noema.code.StreamTicketIssued.v1",
+      "context": "C13",
+      "from": ["code.stream_ticket", "code.stream_test"],
+      "process": false,
+      "codes": ["ADR 072"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["workspaceId", "purpose"],
+        "properties": {
+          "workspaceId": { "type": "string" },
+          "purpose": { "type": "string", "enum": ["selkies", "kasmvnc"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "TurnCredentialsIssued",
+      "type": "noema.code.TurnCredentialsIssued.v1",
+      "context": "C13",
+      "from": ["code.stream_ice"],
+      "process": false,
+      "codes": ["ADR 072"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["expiresAt"],
+        "properties": {
+          "expiresAt": { "type": "integer" }
         },
         "additionalProperties": false
       }

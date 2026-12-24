@@ -70,6 +70,9 @@ export interface SettingsData {
   readonly workshop?: WorkshopSetting;
   /** Settings › Accounts (#/me/tools): the learner's own tool accounts, kept on this device (docs/TOOL_TASKS.md); only when tool tasks are on */
   readonly accounts?: { readonly title: string; readonly sub: string };
+  /** Settings › Advanced (#/me/advanced): how streamed programs reach the screen (docs/TOOL_TASKS.md §20), the last item; only
+      where streamed programs are on */
+  readonly advanced?: { readonly title: string; readonly sub: string };
 }
 export type WorkshopShow = 'auto' | 'on' | 'off';
 export interface WorkshopSetting {
@@ -176,6 +179,7 @@ export class NoemaSettings extends SettingsBase {
         })}
         ${d.accounts ? this.#item(this.ico('link', 3), d.accounts.title, d.accounts.sub, go('#/me/tools')) : nothing}
         ${this.#item(this.ico('cloud', 1), this.L('data'), this.L('dataSub'), go('#/me/data'))}
+        ${d.advanced ? this.#item(this.ico('settings', 2), d.advanced.title, d.advanced.sub, go('#/me/advanced')) : nothing}
       </div>
       <div class="ns-fitrow">
         <button

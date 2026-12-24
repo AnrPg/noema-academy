@@ -47,7 +47,10 @@ test('a good AWS task passes', () => {
 });
 
 test('the tool: unknown, and LocalStack first', () => {
-  assert.match(all({ ...good(), tool: 'blender@1' }), /not a tool of the app \(aws@1, databricks@1, fabric@1, foundry@1, terminal@1\)/);
+  assert.match(
+    all({ ...good(), tool: 'blender@1' }),
+    /not a tool of the app \(aws@1, databricks@1, desktop@1, fabric@1, foundry@1, terminal@1\)/,
+  );
   assert.match(all({ ...good(), environments: ['real', 'localstack'] }), /LocalStack comes first/);
   assert.match(all({ ...good(), environments: ['localstack', 'moon'] }), /no environment "moon"/);
   assert.match(all({ ...good(), costNote: undefined }), /costNote is required/);
@@ -161,4 +164,29 @@ test('a Databricks task: its own environments, read-only queries, paths the snap
   const noCost = { ...ok };
   delete noCost.costNote;
   assert.match(all(noCost), /costNote is required/, 'a real workspace may cost: the learner reads it first');
+});
+
+/** a streamed program (desktop@1, docs/TOOL_TASKS.md §20): a desktop workspace, files observed, no command to paste */
+const desk = (): Record<string, unknown> => ({
+  id: 'first-window',
+  runtime: 'tool-task@1',
+  entry: 'activities/first-window/task.json',
+  stateVersion: 1,
+  tool: 'desktop@1',
+  environments: ['workspace'],
+  goal: 'goal',
+  workspace: { image: 'desktop', files: { 'notes/plan.txt': 'a plan\n' }, cwd: 'notes' },
+  steps: [{ id: 'save', text: 's1', hints: ['h1'], checks: ['saved'] }],
+  checks: [{ id: 'saved', label: 'c1', path: 'files[path=notes/done.txt]', op: 'exists' }],
+  strings: { en: { goal: 'Save a file', s1: 'Save done.txt', h1: 'File › Save', c1: 'done.txt is saved' } },
+  fallback: { media: 'x.png', text: 'x'.repeat(40) },
+});
+
+test('a desktop@1 task: a desktop image, files observed, no command', () => {
+  assert.deepEqual(checkToolTaskItem(desk()), []);
+  assert.match(all({ ...desk(), workspace: { image: 'workspace' } }), /workspace\.image must be one of desktop/);
+  assert.match(all({ ...desk(), workspace: undefined }), /workspace is required for desktop@1/);
+  const steps = desk().steps as Record<string, unknown>[];
+  assert.match(all({ ...desk(), steps: [{ ...steps[0], command: 'ls' }] }), /command is for a terminal task/);
+  assert.match(all({ ...desk(), checks: [{ id: 'saved', path: 'git.repos', op: 'exists' }] }), /checks\[0\]: path/);
 });

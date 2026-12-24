@@ -418,3 +418,103 @@ export function upgradeVia(
       req.end();
     });
 }
+
+/** a stream of bytes both ways that is not a socket (a tunnel into a sandbox: src/ports/workspaces.ts ByteStream) */
+export interface ByteChannel {
+  write(bytes: Uint8Array): void;
+  onData(listener: (bytes: Uint8Array) => void): void;
+  onEnd(listener: () => void): void;
+  close(): void;
+}
+
+/**
+ * The client's side of a handshake over a ByteChannel (phase 4c: the runner to a desktop's streamer, through the tunnel):
+ * the GET with Host 127.0.0.1, the Origin when given and the sub-protocols offered, then the answer read up to its blank
+ * line. A 101 with the right Sec-WebSocket-Accept (and a sub-protocol that was offered, or none) → the chosen protocol and
+ * the bytes that came after the headers; anything else → the status and the start of the answer. No extension is offered,
+ * so the connection can be joined byte for byte to another.
+ */
+export function handshakeOver(
+  ch: ByteChannel,
+  o: { readonly path: string; readonly origin?: string; readonly protocols?: readonly string[]; readonly timeoutMs?: number },
+): Promise<
+  | { readonly ok: true; readonly protocol: string | null; readonly head: Buffer }
+  | { readonly ok: false; readonly status: number; readonly body: string }
+> {
+  const key = randomBytes(16).toString('base64');
+  return new Promise(resolve => {
+    let got = Buffer.alloc(0);
+    let done = false;
+    const finish = (r: Parameters<typeof resolve>[0]): void => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(r);
+    };
+    const timer = setTimeout(() => {
+      finish({ ok: false, status: 504, body: 'the server inside did not answer the handshake in time' });
+    }, o.timeoutMs ?? 15_000);
+    ch.onEnd(() => {
+      finish({ ok: false, status: 502, body: got.toString('latin1').slice(0, 300) || 'the server inside closed the connection' });
+    });
+    ch.onData(b => {
+      if (done) return;
+      got = Buffer.concat([got, Buffer.from(b)]);
+      const at = got.indexOf('\r\n\r\n');
+      if (at < 0) {
+        if (got.length > 16 * 1024) finish({ ok: false, status: 502, body: 'the answer’s headers are too long' });
+        return;
+      }
+      const lines = got.subarray(0, at).toString('latin1').split('\r\n');
+      const status = Number(/^HTTP\/1\.[01] (\d{3})/.exec(lines[0] ?? '')?.[1] ?? 0);
+      const headers = new Map<string, string>();
+      for (const l of lines.slice(1)) {
+        const i = l.indexOf(':');
+        if (i > 0) headers.set(l.slice(0, i).trim().toLowerCase(), l.slice(i + 1).trim());
+      }
+      if (status !== 101) {
+        finish({ ok: false, status: status || 502, body: got.subarray(0, 300).toString('latin1') });
+        return;
+      }
+      if (headers.get('sec-websocket-accept') !== acceptKey(key)) {
+        finish({ ok: false, status: 502, body: 'the server inside answered with a wrong Sec-WebSocket-Accept' });
+        return;
+      }
+      if (headers.has('sec-websocket-extensions')) {
+        finish({ ok: false, status: 502, body: 'the server inside chose an extension that was not offered' });
+        return;
+      }
+      const protocol = headers.get('sec-websocket-protocol') || null;
+      if (protocol && !o.protocols?.includes(protocol)) {
+        finish({ ok: false, status: 502, body: `the server inside chose a sub-protocol that was not offered (${protocol})` });
+        return;
+      }
+      finish({ ok: true, protocol, head: got.subarray(at + 4) });
+    });
+    ch.write(
+      Buffer.from(
+        [
+          `GET ${o.path} HTTP/1.1`,
+          'Host: 127.0.0.1',
+          ...(o.origin ? [`Origin: ${o.origin}`] : []),
+          'Upgrade: websocket',
+          'Connection: Upgrade',
+          'Sec-WebSocket-Version: 13',
+          `Sec-WebSocket-Key: ${key}`,
+          ...(o.protocols?.length ? [`Sec-WebSocket-Protocol: ${o.protocols.join(', ')}`] : []),
+          '',
+          '',
+        ].join('\r\n'),
+        'latin1',
+      ),
+    );
+  });
+}
+
+/** the sub-protocols a client's handshake offers (a proxy passes them on) */
+export const offeredProtocols = (req: IncomingMessage): readonly string[] =>
+  (req.headers['sec-websocket-protocol'] ?? '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(s => /^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$/.test(s))
+    .slice(0, 8);

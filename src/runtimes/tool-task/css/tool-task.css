@@ -1433,3 +1433,359 @@ html.tt-open {
     max-width: 640px;
   }
 }
+
+/* ---------- desktop@1: a streamed program (src/runtimes/tool-task/desktop.ts, the owner's pick 4 B of the server runner,
+   2026-12-24): the picture fills the task's area, a small pill floats in its corner (state dot, delay, bars; it opens on
+   hover or focus for the kind, Full screen and ⋮), the toast when KasmVNC took over, view only on a phone ---------- */
+.tt-tile.desk {
+  background: #e6eaf3;
+  color: #2f3b57;
+}
+:root[data-theme='dark'] .tt-tile.desk {
+  background: #262d3d;
+  color: #cdd5e6;
+}
+.tt-stwrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 220px;
+  min-width: 0;
+  border-radius: var(--tt-r);
+  overflow: hidden;
+  background: #1f2126;
+}
+.tt-stwrap.full {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  border-radius: 0;
+}
+.tt-stwrap:fullscreen {
+  border-radius: 0;
+}
+.tt-streambox {
+  position: absolute;
+  inset: 0;
+  display: grid;
+}
+.tt-streambox > * {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.tt-streambox video {
+  object-fit: contain;
+  background: #1f2126;
+  outline: none;
+}
+.tt-streambox .st-vnc > div {
+  width: 100% !important;
+  height: 100% !important;
+  background: #1f2126 !important;
+}
+.tt-streambox video:focus-visible,
+.tt-streambox .st-vnc:focus-within {
+  box-shadow: inset 0 0 0 2px var(--c);
+}
+.tt-pill {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgb(24 26 31 / 82%);
+  color: #f1f3f6;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 30%);
+}
+.tt-pill[hidden] {
+  display: none;
+}
+.tt-pill:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 2px;
+}
+.tt-pdot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9aa1ac;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.tt-pdot .tt-spin {
+  width: 10px;
+  height: 10px;
+}
+.tt-pdot.ok {
+  background: #3fbf6f;
+}
+.tt-pdot.warn {
+  background: #e6a43a;
+}
+.tt-pdot.bad {
+  background: #e05a5a;
+}
+.tt-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+.tt-bars i {
+  width: 3px;
+  border-radius: 1px;
+  background: rgb(255 255 255 / 30%);
+}
+.tt-bars i:nth-child(1) {
+  height: 5px;
+}
+.tt-bars i:nth-child(2) {
+  height: 8px;
+}
+.tt-bars i:nth-child(3) {
+  height: 12px;
+}
+.tt-bars[data-bars='1'] i:nth-child(1),
+.tt-bars[data-bars='2'] i:nth-child(-n + 2),
+.tt-bars[data-bars='3'] i {
+  background: currentcolor;
+}
+.tt-bars[data-bars='1'] {
+  color: #e6a43a;
+}
+.tt-pmore {
+  display: none;
+  align-items: center;
+  gap: 2px;
+}
+.tt-pill:hover .tt-pmore,
+.tt-pill:focus-within .tt-pmore,
+.tt-pill.open .tt-pmore {
+  display: inline-flex;
+}
+.tt-pkind {
+  color: #c6cbd3;
+  padding-inline: 2px 4px;
+}
+.tt-pill .tt-btn {
+  color: inherit;
+  min-height: 28px;
+  min-width: 28px;
+}
+.tt-pill .tt-menu {
+  color: var(--ink);
+}
+.tt-sttoast {
+  position: absolute;
+  inset-inline-start: 8px;
+  bottom: 8px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  padding: 4px 4px 4px 10px;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 30%);
+  font-size: 13px;
+}
+.tt-sttoast[hidden] {
+  display: none;
+}
+.tt-sttoast .tx {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tt-vochip {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(24 26 31 / 82%);
+  color: #f1f3f6;
+  font-size: 12px;
+}
+.tt-vochip[hidden] {
+  display: none;
+}
+.tt-vobar {
+  background: var(--info-bg, var(--bg2));
+}
+.tt-exitfull {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+}
+.tt-exitfull[hidden] {
+  display: none;
+}
+/* the program's picture: a sensible height on a phone (the page scrolls down, never sideways) */
+@media (max-width: 699px) {
+  .tt-fs.tt-desk .tt-stwrap {
+    min-height: 0;
+    flex: none;
+    aspect-ratio: 16 / 10;
+  }
+  .tt-fs.tt-desk .tt-termmain {
+    overflow-y: auto;
+  }
+}
+
+/* Settings › Advanced (src/runtimes/tool-task/stream-settings.ts, the owner's pick 5 A): three radio cards, Test my connection */
+.tt-advgroup {
+  display: grid;
+  gap: 10px;
+  max-width: 640px;
+}
+.tt-advgroup .tt-ctx {
+  margin: 0;
+}
+.tt-opts {
+  display: grid;
+  gap: 8px;
+}
+.tt-opt {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  cursor: pointer;
+}
+.tt-opt.on {
+  border-color: var(--c);
+  background: var(--c-bg);
+}
+.tt-opt:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 2px;
+}
+.tt-radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--ink3);
+  display: grid;
+  place-items: center;
+}
+.tt-opt.on .tt-radio {
+  border-color: var(--c);
+}
+.tt-opt.on .tt-radio::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.tt-optx {
+  display: grid;
+  min-width: 0;
+}
+.tt-optx b {
+  display: inline;
+}
+.tt-optx small {
+  color: var(--ink3);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.tt-rec {
+  justify-self: start;
+  margin-block: 2px;
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ok-bg);
+  color: color-mix(in srgb, var(--ok) 60%, var(--ink));
+}
+.tt-saveok {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  min-height: 20px;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--ok) 60%, var(--ink));
+}
+.tt-saveok .tt-i {
+  width: 16px;
+  height: 16px;
+}
+.tt-testarea {
+  display: grid;
+  gap: 8px;
+}
+.tt-tests ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.tt-tests li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.tt-tests .tt-dot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.tt-tests li.ok .tt-dot {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.tt-tests li.bad .tt-dot {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.tt-tests .tt-dot .tt-i {
+  width: 14px;
+  height: 14px;
+}
+.tt-tests p {
+  margin: 6px 0 0;
+}
+.tt-testbox {
+  position: fixed;
+  width: 160px;
+  height: 100px;
+  inset-inline-start: -10000px;
+  top: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.tt-advgroup .tt-sech {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}

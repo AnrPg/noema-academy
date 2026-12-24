@@ -43,8 +43,10 @@ export interface TaskModel {
   readonly pass: number | undefined;
   /** the author's fixed read-only queries (Databricks SQL), as the pack declares them */
   readonly queries: readonly ToolQuery[];
-  /** terminal@1's workspace, or null for every other tool */
+  /** terminal@1's (and desktop@1's) workspace, or null for every other tool */
   readonly workspace: TaskWorkspace | null;
+  /** the workspace is a streamed desktop (desktop@1, docs/TOOL_TASKS.md §20) */
+  readonly desktop: boolean;
 }
 
 type Obj = Readonly<Record<string, unknown>>;
@@ -85,11 +87,12 @@ export function readTask(act: Obj & { readonly id: string }): TaskModel | null {
     workspace:
       desc.workspace && w
         ? {
-            image: typeof w.image === 'string' ? w.image : 'workspace',
+            image: typeof w.image === 'string' ? w.image : desc.desktop ? 'desktop' : 'workspace',
             files: Object.fromEntries(Object.entries(wfiles).filter((e): e is [string, string] => typeof e[1] === 'string')),
             cwd: typeof w.cwd === 'string' && w.cwd ? w.cwd : null,
           }
         : null,
+    desktop: !!desc.desktop,
   };
 }
 

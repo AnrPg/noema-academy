@@ -241,6 +241,13 @@ export function fakeKubernetes(o: {
           out(1, b.replace(/\r/g, '\r\n$ '));
         } else if (ch === 255) conn.close(1000);
       });
+    } else if (url.searchParams.get('stdin') === 'true') {
+      // a tunnel (phase 4c: socat to a port of the pod's loopback): what comes on channel 0 goes back on channel 1
+      conn.onMessage(msg => {
+        if (msg.kind !== 'binary' || !msg.bytes.length) return;
+        if (msg.bytes[0] === 0) conn.sendBinary(Buffer.concat([Buffer.from([1]), msg.bytes.subarray(1)]));
+        else if (msg.bytes[0] === 255) conn.close(1000);
+      });
     } else {
       const r = o.exec?.(pod.body, command) ?? {};
       setImmediate(() => {

@@ -48,6 +48,8 @@ import type { WorkspaceRunner } from '../ports/workspaces.ts';
 import { workspacesHttp } from '../adapters/runner-http/workspaces-http.ts';
 import { handleWorkspaceOperations } from '../features/code-runner/application/workspace-ops.ts';
 import { createTickets, type Tickets } from '../features/code-runner/application/ticket.ts';
+import { turnFrom } from '../adapters/turn/rest.ts';
+import type { TurnCredentials } from '../ports/turn.ts';
 import { teachingEngines } from '../engines/teaching/index.ts';
 import { createToolRegistry } from './tool-tasks.ts';
 import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
@@ -139,6 +141,10 @@ export interface ApiEnv {
   readonly NOEMA_RUNNER_URL?: string;
   /** the key the API signs its calls to the runner with (the runner's NOEMA_RUNNER_SECRET; at least 32 characters) */
   readonly NOEMA_RUNNER_SECRET?: string;
+  /** the TURN server's static auth secret (coturn use-auth-secret; at least 32 characters): the WebRTC stream of desktops */
+  readonly NOEMA_TURN_SECRET?: string;
+  /** the TURN URLs a browser is given, comma-separated (turn:host:3478?transport=udp,turns:host:443?transport=tcp) */
+  readonly NOEMA_TURN_URLS?: string;
 }
 
 /** the server runner from the environment, or none (both settings, and a secret long enough) */
@@ -264,6 +270,8 @@ export interface ApiParts {
   readonly workspaceRunner?: WorkspaceRunner | null;
   /** the terminal tickets' nonces (tests) */
   readonly ticketNonce?: () => string;
+  /** the TURN credentials of desktops' WebRTC (default: from NOEMA_TURN_SECRET and NOEMA_TURN_URLS, or none) */
+  readonly turn?: TurnCredentials | null;
 }
 
 export interface Api {
@@ -485,6 +493,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       newId,
       openLimiter: memoryRateLimiter({ name: 'workspace_opens', limit: 10, windowSec: 600 }, now),
       ticketLimiter: memoryRateLimiter({ name: 'workspace_tickets', limit: 30, windowSec: 60 }, now),
+      // desktops' WebRTC (phase 4c): TURN credentials of the REST scheme, or none (KasmVNC only)
+      turn: parts.turn !== undefined ? parts.turn : turnFrom(env),
     });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });

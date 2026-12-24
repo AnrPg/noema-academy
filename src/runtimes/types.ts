@@ -4,6 +4,8 @@
    it needs from the app (words, the protocol's envelope, the learner's settings, the deployment's switches) comes in a RuntimeHost
    the core hands it when the runtime is created. */
 import type { TerminalGateway } from '../ports/terminal.ts';
+import type { StreamClient, StreamGateway } from '../ports/stream.ts';
+import type { StreamKind } from '../contracts/streams.ts';
 import type { ServerCall } from './code/types.ts';
 import type { PluginManifest } from '../plugins/index.ts';
 import type { ComputeHost } from './compute.ts';
@@ -81,6 +83,11 @@ export interface RuntimeHost {
   readonly terminals?: TerminalGateway | null;
   /** the terminal on the screen (xterm.js in build/terminal.js, loaded the first time a terminal task opens) */
   readonly terminalScreen?: (() => Promise<TerminalScreen>) | null;
+  /** the desktop workspaces of tool-task@1's desktop@1 (docs/TOOL_TASKS.md §20): workspace.open, the streams' tickets and
+      the ICE servers through our API, only where the app has an API */
+  readonly streams?: StreamGateway | null;
+  /** a stream's client on the screen (Selkies in build/tools.js; KasmVNC's noVNC in build/vnc.js, loaded the first time) */
+  readonly streamClient?: ((kind: StreamKind) => Promise<StreamClient>) | null;
   /** code.run_server through our API (src/composition/code-server.ts), for code@1's server languages (docs/INTERACTIVE_CODE.md
       "The server runner: the screens"); missing or null where this app has no API: those languages then say they need a
       connection */

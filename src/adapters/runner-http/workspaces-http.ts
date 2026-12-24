@@ -120,3 +120,42 @@ export function runnerTerminal(o: { readonly url: string; readonly secret: strin
     return 'socket' in r ? { ok: true, socket: r.socket, head: r.head } : { ok: false, status: r.status, body: r.body };
   };
 }
+
+/** a desktop's stream on the runner (phase 4c), for the API's proxy: the socket after the 101 and the sub-protocol chosen
+    inside the desktop, or the runner's refusal */
+export type RunnerStream = (
+  id: string,
+  owner: string,
+  kind: 'selkies' | 'kasmvnc',
+  protocols: readonly string[],
+) => Promise<
+  | { readonly ok: true; readonly socket: Duplex; readonly head: Buffer; readonly protocol: string | null }
+  | { readonly ok: false; readonly status: number; readonly body: string }
+>;
+
+export function runnerStream(o: { readonly url: string; readonly secret: string; readonly now: () => number }): RunnerStream {
+  const base = new URL(o.url);
+  const make = base.protocol === 'https:' ? httpsRequest : request;
+  return async (id, owner, kind, protocols) => {
+    // n: two connects in the same second sign differently (the replay cache)
+    const path = `${base.pathname.replace(/\/+$/, '')}/v1/workspaces/${encodeURIComponent(id)}/stream/${kind}?owner=${encodeURIComponent(owner)}&n=${randomBytes(12).toString('hex')}`;
+    const r = await clientHandshake(
+      upgradeVia(headers =>
+        make({
+          protocol: base.protocol,
+          hostname: base.hostname.replace(/^\[|\]$/g, ''),
+          port: base.port || (base.protocol === 'https:' ? 443 : 80),
+          method: 'GET',
+          path,
+          headers: { ...headers, [SIGNATURE_HEADER]: signRequest(o.secret, 'GET', path, '', o.now()) },
+          agent: false,
+          timeout: 30_000,
+        }),
+      ),
+      protocols.length ? { protocols } : {},
+    );
+    return 'socket' in r
+      ? { ok: true, socket: r.socket, head: r.head, protocol: r.protocol }
+      : { ok: false, status: r.status, body: r.body };
+  };
+}

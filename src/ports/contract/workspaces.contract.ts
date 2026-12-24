@@ -15,6 +15,11 @@ export interface WorkspaceHarness {
   readonly image: string;
   readonly now: () => number;
   readonly real?: boolean;
+  /** what a tunnel is tested with: these bytes to this port bring back an answer that holds `want` (default: an echo,
+      the fakes'; a real sandbox needs a server on its loopback: tests/runner_desktop.js) */
+  readonly tunnel?: { readonly port: number; readonly send: string; readonly want: string } | null;
+  /** more of the spec (a desktop image: its main process and ready file) */
+  readonly spec?: Partial<Pick<WorkspaceSpec, 'command' | 'readyPath' | 'network' | 'shmMb' | 'limits'>>;
 }
 
 let n = 0;
@@ -29,6 +34,7 @@ const spec = (h: WorkspaceHarness, files: Record<string, string> = {}): Workspac
   env: { NOEMA_CWD: 'project' },
   limits: { cpus: 1, memoryMb: 256, pids: 128, homeMb: 64 },
   deadlineAt: h.now() + 10 * 60_000,
+  ...(h.spec ?? {}),
 });
 
 /** what a terminal printed, until `want` shows up or `ms` pass */
@@ -74,6 +80,39 @@ export function workspacesContract(name: string, make: () => WorkspaceHarness, o
       const late = await h.workspaces.attach(s.id, { cols: 80, rows: 24 });
       assert.ok(!late.ok && late.error.code === 'workspace.closed', 'a removed workspace answers workspace.closed');
     });
+
+    test(
+      'tunnel: bytes to a port of the sandbox’s loopback and back; a removed workspace answers workspace.closed',
+      { timeout },
+      async () => {
+        const h = make();
+        const t = h.tunnel === undefined ? { port: 6901, send: 'ping\n', want: 'ping' } : h.tunnel;
+        if (!t) return;
+        const s = spec(h);
+        assert.ok((await h.workspaces.create(s)).ok);
+        try {
+          const tun = await h.workspaces.tunnel(s.id, t.port);
+          assert.ok(tun.ok, tun.ok ? '' : tun.error.message);
+          const got = { text: '' };
+          tun.value.onData(b => {
+            got.text += Buffer.from(b).toString('latin1');
+          });
+          tun.value.write(Buffer.from(t.send, 'latin1'));
+          assert.ok(await until(got, t.want, 8000), `answered: ${JSON.stringify(got.text.slice(0, 300))}`);
+          const end = { seen: false };
+          tun.value.onEnd(() => {
+            end.seen = true;
+          });
+          tun.value.close();
+          for (let i = 0; i < 100 && !end.seen; i++) await new Promise(r => setTimeout(r, 20));
+          assert.ok(end.seen, 'close ends it');
+        } finally {
+          await h.workspaces.remove(s.id);
+        }
+        const late = await h.workspaces.tunnel(s.id, t.port);
+        assert.ok(!late.ok && late.error.code === 'workspace.closed', 'a removed workspace answers workspace.closed');
+      },
+    );
 
     test('exec: the exit code and the output (the probe on a real shell)', { timeout }, async () => {
       const h = make();
