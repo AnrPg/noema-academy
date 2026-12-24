@@ -5,15 +5,19 @@
  * one; each group adds its line below. When the languages feature's domain is ready (P1), this adapter is pointed at it
  * and then goes.
  */
-import type { CoursePort } from '../../ports/lang-screens/course.ts';
+import type { CoursePort, WordPort } from '../../ports/lang-screens/course.ts';
 import type { LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
+import { browserSpeech } from '../browser/speech.ts';
 import { claudePageOf, legacyClaude } from './claude.ts';
 import { legacyDrills } from './drills.ts';
+import { legacyExercises } from './exercises.ts';
+import { legacyGrammar } from './grammar.ts';
+import { legacyLessons } from './lessons.ts';
 import { legacyPolyProd } from './polyprod.ts';
+import { legacyRuns } from './runs.ts';
 import { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
 import { legacyScript, legacyTyping, reportError } from './script.ts';
 import { legacySpeech, type SpeechRuntime } from './speech.ts';
-import { browserSpeech } from '../browser/speech.ts';
 import { legacyWords } from './words.ts';
 
 export { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
@@ -24,17 +28,25 @@ const made = new WeakMap<LegacyLangRuntime, LangScreenPorts>();
 export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): LangScreenPorts {
   const have = made.get(rt);
   if (have) return have;
+  const base = rt.COURSE_PORT as CoursePort;
+  const exercises = Object.freeze({ ...wordPort(base), ...legacyExercises(rt).port });
+  const runs = legacyRuns(rt, exercises);
   const course: CoursePort = Object.freeze({
-    ...(rt.COURSE_PORT as CoursePort),
+    ...base,
     menu: (acts: readonly ViewAct[]) => {
       rt.frameMenu(acts);
     },
     ...legacyDrills(rt),
+    ...legacyLessons(rt, runs.port),
   });
+  const grammar = Object.freeze({ ...wordPort(base), hint: (t: string) => base.hint(t), ...legacyGrammar(rt, runs.port) });
   const own = rt as SpeechRuntime, // the names of engine/lang/99zz_rt.js the script and speech groups read (script.ts, speech.ts)
     typing = legacyTyping(own);
   const ports: LangScreenPorts = Object.freeze({
     course,
+    exercises,
+    runs: runs.port,
+    grammar,
     words: Object.freeze(legacyWords(rt)),
     claude: legacyClaude(rt, claudePageOf(win)),
     polyprod: legacyPolyProd(rt, win),
@@ -52,6 +64,18 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
   made.set(rt, ports);
   return ports;
 }
+
+/** What every port that draws foreign words shares (the course's own answers). */
+const wordPort = (c: CoursePort): WordPort => ({
+  word: (code, text, o) => c.word(code, text, o),
+  openWord: (code, lex) => {
+    c.openWord(code, lex);
+  },
+  translit: () => c.translit(),
+  setTranslit: on => {
+    c.setTranslit(on);
+  },
+});
 
 /** The same, over a page (window.NoemaLangUI.rt). */
 export const legacyLangPortsOf = (win: Window): LangScreenPorts => legacyLangPorts(legacyRuntime(win), win);

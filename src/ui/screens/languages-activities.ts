@@ -44,6 +44,11 @@
  *   noema-lang-listen    🎧 listening and speaking, #/listen/<code>; noema-lang-speech-settings ⚙️ › 🎧, noema-lang-read-aloud
  *                        the reader's whole text, noema-lang-speakers the 🔊 of the page (languages/lang-listen.ts)
  *   noema-lang-speech-ex the speech exercises (languages/lang-speech-ex.ts)
+ *   noema-lang-ex        an exercise of the course: its model, the answer reported (languages/lang-ex.ts)
+ *   noema-lang-lesson    a lesson's page, #/lesson/<id>; noema-lang-result the end of its run (languages/lang-lesson.ts)
+ *   noema-lang-session   a run: today's session, a lesson's step, grammar practice (languages/lang-run.ts)
+ *   noema-lang-gram, -typology, -fn, -grammar, -glane   a grammar card, the four types, #/fn, #/grammar, the home's
+ *                        📐 lane (languages/lang-gram.ts)
  */
 import { defineRoutes, type RouteMatch } from '../router/routes.ts';
 import type { CoursePort } from './languages/course-port.ts';
@@ -59,7 +64,7 @@ import { NoemaLangTranslit, NoemaLangWord } from './languages/lang-word.ts';
 import { NoemaLangAspect } from './languages/lang-aspect.ts';
 import { NoemaLangParts, NoemaLangSort } from './languages/lang-drills.ts';
 import { NoemaLangPeculiar } from './languages/lang-peculiar.ts';
-import { NoemaLangLesson, NoemaLangResult, NoemaLangRun } from './languages/lang-lesson.ts';
+import { NoemaLangLesson, NoemaLangResult } from './languages/lang-lesson.ts';
 import { NoemaLangCompare, NoemaLangOthers } from './languages/lang-others.ts';
 import { NoemaLangAdded, NoemaLangClaude, NoemaLangNewCourse, NoemaLangRefill } from './languages/lang-claude.ts';
 import type { NewCoursePort } from '../../ports/lang-screens/claude.ts';
@@ -74,6 +79,9 @@ import { NoemaLangParamLine, NoemaLangParams, NoemaLangTile, NoemaLangWordCard }
 import { NoemaLangDeep, NoemaLangDeepItem } from './languages/lang-deep.ts';
 import { NoemaLangNative, NoemaLangRecall, NoemaLangSettings } from './languages/lang-vocab.ts';
 import { NoemaLangConcept, NoemaLangField, NoemaLangNode, NoemaLangWordPage } from './languages/lang-words.ts';
+import { NoemaLangEx } from './languages/lang-ex.ts';
+import { NoemaLangFn, NoemaLangGlane, NoemaLangGram, NoemaLangGrammar, NoemaLangTypology } from './languages/lang-gram.ts';
+import { NoemaLangSession } from './languages/lang-run.ts';
 
 export const AREA5_ROUTES = defineRoutes({
   languages: '/lang',
@@ -146,7 +154,6 @@ export const AREA5_ELEMENTS = {
   'noema-lang-parts': NoemaLangParts,
   'noema-lang-peculiar': NoemaLangPeculiar,
   'noema-lang-lesson': NoemaLangLesson,
-  'noema-lang-run': NoemaLangRun,
   'noema-lang-result': NoemaLangResult,
   'noema-lang-compare': NoemaLangCompare,
   'noema-lang-others': NoemaLangOthers,
@@ -185,6 +192,13 @@ export const AREA5_ELEMENTS = {
   'noema-lang-native': NoemaLangNative,
   'noema-lang-deep': NoemaLangDeep,
   'noema-lang-deep-item': NoemaLangDeepItem,
+  'noema-lang-ex': NoemaLangEx,
+  'noema-lang-gram': NoemaLangGram,
+  'noema-lang-typology': NoemaLangTypology,
+  'noema-lang-fn': NoemaLangFn,
+  'noema-lang-grammar': NoemaLangGrammar,
+  'noema-lang-glane': NoemaLangGlane,
+  'noema-lang-session': NoemaLangSession,
 } as const;
 
 declare global {
@@ -204,7 +218,6 @@ declare global {
     'noema-lang-parts': NoemaLangParts;
     'noema-lang-peculiar': NoemaLangPeculiar;
     'noema-lang-lesson': NoemaLangLesson;
-    'noema-lang-run': NoemaLangRun;
     'noema-lang-result': NoemaLangResult;
     'noema-lang-compare': NoemaLangCompare;
     'noema-lang-others': NoemaLangOthers;
@@ -243,6 +256,13 @@ declare global {
     'noema-lang-native': NoemaLangNative;
     'noema-lang-deep': NoemaLangDeep;
     'noema-lang-deep-item': NoemaLangDeepItem;
+    'noema-lang-ex': NoemaLangEx;
+    'noema-lang-gram': NoemaLangGram;
+    'noema-lang-typology': NoemaLangTypology;
+    'noema-lang-fn': NoemaLangFn;
+    'noema-lang-grammar': NoemaLangGrammar;
+    'noema-lang-glane': NoemaLangGlane;
+    'noema-lang-session': NoemaLangSession;
   }
 }
 
