@@ -364,7 +364,8 @@ export function validateCourse(t: CourseTree, root: string, o: ValidateOptions =
     const extra = new Set(iter(get(lj, 'extraTags')).map(S));
     const pcells = isObj(get(lj, 'paradigmCells')) ? (get(lj, 'paradigmCells') as Obj) : {};
     for (const [k, cells] of Object.entries(pcells))
-      for (const c of iter(cells)) for (const e of cellErrors(c, extra)) v.E(`${lw}/language.json · paradigmCells.${k}`, `${S(c)}: ${e}`);
+      for (const c of iter(cells))
+        for (const e of cellErrors(S(c), extra)) v.E(`${lw}/language.json · paradigmCells.${k}`, `${S(c)}: ${e}`);
     const typ = get(lj, 'typology');
     if (!sIn(TYPOLOGIES, typ)) v.E(`${lw}/language.json`, `typology must be one of ${sortedList(TYPOLOGIES)} (D10)`);
     // D14: the catalogue of phenomena comes first; the facade of every part of speech is declared from it
@@ -647,7 +648,7 @@ export function validateCourse(t: CourseTree, root: string, o: ValidateOptions =
         if (truthy(get(g, 'forYou'))) v.E(where, 'forYou is replaced by notes (D18): one note per language, {for, rel, text}');
         if (arr(get(g, 'quiz')).length < 3) v.E(where, 'quiz: at least 3 questions');
       }
-      for (const c of iter(get(g, 'paradigmCells'))) for (const e of cellErrors(c, extra)) v.E(where, `${S(c)}: ${e}`);
+      for (const c of iter(get(g, 'paradigmCells'))) for (const e of cellErrors(S(c), extra)) v.E(where, `${S(c)}: ${e}`);
       if (get(g, 'status') !== 'absent' && !overview) {
         const ev = truthy(get(g, 'evidence')) ? get(g, 'evidence') : {};
         for (const l of iter(get(ev, 'lemmas'))) if (!lex.has(S(l))) v.E(where, `evidence lemma “${S(l)}” is not in the lexicon`);
@@ -679,7 +680,7 @@ export function validateCourse(t: CourseTree, root: string, o: ValidateOptions =
       let want: string;
       if (truthy(f)) {
         const cm = new Map(Object.keys(forms).map(c => [canon(c), c]));
-        const c = cm.get(canon(f));
+        const c = cm.get(canon(S(f)));
         if (c === undefined) {
           v.E(w, `“${l}” has no cell ${S(f)}`);
           return [[l, S(f)]];
@@ -797,7 +798,7 @@ export function validateCourse(t: CourseTree, root: string, o: ValidateOptions =
           const tagsets: unknown[][] = tg.length && Array.isArray(tg[0]) ? tg.map(x => iter(x)) : tg.length ? [[...tg]] : [];
           let ok =
             used.some(([l]) => iter(get(ev, 'lemmas')).includes(l)) ||
-            used.some(([, f]) => f !== null && tagsets.some(ts => ts.length > 0 && ts.every(tt => cellParts(f).includes(S(tt))))) ||
+            used.some(([, f]) => f !== null && tagsets.some(ts => ts.length > 0 && ts.every(tt => cellParts(S(f)).includes(S(tt))))) ||
             toks.some(k => truthy(get(k, 'p')) && iter(get(ev, 'punct')).includes(get(k, 't'))); // e.g. a question mark
           if (ok && used.some(([l]) => iter(get(ev, 'exclude')).includes(l))) ok = false; // e.g. a wh-word: not a yes/no question
           if (!ok) v.E(w, `listed as ${fid}, but no word shows it (evidence ${pyRepr(ev)})`);

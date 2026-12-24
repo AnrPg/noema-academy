@@ -41,7 +41,7 @@ export function checkForms(
     else if (marks && letters(f).length > 1 && !hasMarks(L, f))
       v.E(w, `cell ${c}: “${f}” has no vowel marks (store ${L} forms fully vocalized)`);
   }
-  for (const c of iter(req)) if (!seen.has(canon(c))) v.E(w, `missing cell ${S(c)}`);
+  for (const c of iter(req)) if (!seen.has(canon(S(c)))) v.E(w, `missing cell ${S(c)}`);
   let plene = truthy(get(x, 'plene')) ? get(x, 'plene') : {};
   if (!isObj(plene)) {
     v.E(w, '“plene” must map cells to the full unvocalized spelling');
@@ -53,7 +53,7 @@ export function checkForms(
   }
   const cc = hasKey(citation, key) ? get(citation, key) : get(citation, S(pos));
   if (truthy(cc) && truthy(fobj)) {
-    const sc = seen.get(canon(cc));
+    const sc = seen.get(canon(S(cc)));
     if (sc === undefined) v.E(w, `missing citation cell ${S(cc)}`);
     else if (fobj[sc] !== get(x, 'lemma')) v.E(w, `the lemma “${S(get(x, 'lemma'))}” must be the ${S(cc)} form “${S(fobj[sc])}”`);
   }

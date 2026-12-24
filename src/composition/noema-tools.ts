@@ -29,6 +29,7 @@ import { ruleGate } from '../features/content/domain/switches.ts';
 import { leakGate } from '../features/content/domain/leaks.ts';
 import { createAuthoring } from '../features/author/application/index.ts';
 import { schemaApi } from '../features/author/domain/schema.ts';
+import { FACADE_OPS } from './noema-tools-facade.ts';
 import { LANG_OPS } from './noema-tools-lang.ts';
 
 /** the rule switches (src/features/content/domain/switches.ts RULE_SWITCHES, and the answer-leak gate LEAKS.enforced):
@@ -123,6 +124,7 @@ const OPS: Readonly<Record<string, Op>> = {
   'locales.required': (own, scope) => C.requiredLocales(own, scope),
   'exercise.check': (e, media) => C.checkExercise(e, media),
   ...LANG_OPS,
+  ...FACADE_OPS,
 };
 
 /** JSON for Python: a Set is its sorted list, a RegExp its source */
