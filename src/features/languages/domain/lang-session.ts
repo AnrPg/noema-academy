@@ -7,6 +7,7 @@
  */
 import { feasibility } from './lang-sentences.ts';
 import { functionState, known } from './lang-learner.ts';
+import { SESSION_STEPS } from './lang-registry.ts';
 import type { Course, Known, Learner } from './lang-types.ts';
 
 export const SECONDS = { review: 8, learn: 40, grammar: 300, extra: 120, lesson: 600 };
@@ -23,11 +24,8 @@ export type SessionStepFn = (
   day: number | undefined,
   seconds: number,
 ) => number;
-const SESSION_STEPS: SessionStepFn[] = [];
-/** Adds a section's step to every session plan (after the core's four). */
-export function registerSessionStep(step: SessionStepFn): void {
-  if (!SESSION_STEPS.includes(step)) SESSION_STEPS.push(step);
-}
+// the registry of the steps lives in the leaf module lang-registry.ts (see there why)
+export { registerSessionStep } from './lang-registry.ts';
 
 /** The next lesson of every language, languages at the same lesson together (D10: the steps are parallel): [{kind:'lesson', node, step, langs}] */
 export function nextLessons(

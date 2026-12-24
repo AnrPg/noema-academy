@@ -9,6 +9,7 @@
 import { canon, joinTokens, nfc, shuffled, stripMarks, uniqStr } from './lang-basics.ts';
 import { lessonFunctions } from './lang-course.ts';
 import { autoGenerators } from './lang-grammar-auto.ts';
+import { GEN } from './lang-registry.ts';
 import { cellLabel, GENDER_WORD, variantLabel } from './lang-labels.ts';
 import { known } from './lang-learner.ts';
 import { selectSentences, type Selected } from './lang-sentences.ts';
@@ -36,12 +37,8 @@ export interface GenContext {
 }
 export type GeneratorFn = (ctx: GenContext) => ExerciseItem[] | null | undefined;
 
-/** Generator registry: each section adds its exercise types here (GEN.paradigm = ctx => items), keeping exercises() one place. */
-export const GEN: Record<string, GeneratorFn> = {};
-/** Adds a section's generators to GEN (a later registration of a type replaces the earlier one, as an assignment would). */
-export function registerGenerators(gens: Readonly<Record<string, GeneratorFn>>): void {
-  Object.assign(GEN, gens);
-}
+// the generator registry lives in the leaf module lang-registry.ts (see there why)
+export { GEN, registerGenerators } from './lang-registry.ts';
 
 /** The pieces of a sentence a learner puts in order: its written words (a word with attached prefixes stays one tile). */
 export const sentenceTiles = (s: { tokens?: Token[] }): string[] => (s.tokens || []).filter(k => !k.p).map(k => k.t);
