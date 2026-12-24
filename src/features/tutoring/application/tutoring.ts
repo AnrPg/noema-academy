@@ -233,15 +233,15 @@ export function handleTutoringOperations(bus: OperationBus, d: TutoringDeps): vo
       if (!(await member(tx, input.tenantId))) return err(noTenant());
       const now = d.now();
       const clients = (await tx.tutoring.mine(input.tenantId)).slice(0, MAX_MINE);
-      const coming = await tx.tutoring.bookingsOf(
+      // one booking per client, the next (R2-S2-16)
+      const coming = await tx.tutoring.nextBookings(
         clients.map(c => c.id),
         now,
-        now + 366 * DAY,
       );
       return ok({
         data: {
           items: clients.map(c => {
-            const next = coming.find(b => b.clientId === c.id && b.status === 'confirmed');
+            const next = coming.find(b => b.clientId === c.id);
             return { ...clientView(c), ...(next ? { nextBooking: bookingView(next) } : {}) };
           }),
         },
@@ -351,16 +351,13 @@ export function handleTutoringOperations(bus: OperationBus, d: TutoringDeps): vo
       if (!(to > from) || to - from > MAX_SLOT_DAYS * DAY)
         return err(rule('span', `from before to, at most ${String(MAX_SLOT_DAYS)} days`));
       const person = ctx.principal.id;
-      const [bookings, clients] = await Promise.all([
-        tx.tutoring.bookings(input.tenantId, person, from, to),
-        tx.tutoring.clients(input.tenantId, person),
-      ]);
+      // only the clients of the lessons in the span are read (R2-S2-16)
+      const bookings = (await tx.tutoring.bookings(input.tenantId, person, from, to)).filter(b => b.tutorId === person);
+      const clients = await tx.tutoring.clientsByIds([...new Set(bookings.map(b => b.clientId))]);
       const names = new Map(clients.map(c => [c.id, c.name]));
       return ok({
         data: {
-          items: bookings
-            .filter(b => b.tutorId === person)
-            .map(b => ({ ...bookingView(b), ...(names.has(b.clientId) ? { clientName: names.get(b.clientId) } : {}) })),
+          items: bookings.map(b => ({ ...bookingView(b), ...(names.has(b.clientId) ? { clientName: names.get(b.clientId) } : {}) })),
         },
       });
     }),

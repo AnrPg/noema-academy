@@ -74,3 +74,6 @@ summer, so fixed UTC offsets are wrong twice a year.
   security or a trigger: `auth.forbidden` with action `db`, or `input.constraint` with rule `check`) rolls its unit of
   work back, and the denial is audited in a unit of work of its own; anything else (a lost connection, a bug) is not
   read as a refusal. The memory adapter answers those refusals with the same codes as PostgreSQL.
+- Phase 2 review, round 2 (R2-S2-16): `tutor.list_my_clients` reads each client's next booking only
+  (`TutoringStore.nextBookings`), and `tutor.list_bookings` reads only the clients of the lessons it returns
+  (`TutoringStore.clientsByIds`).

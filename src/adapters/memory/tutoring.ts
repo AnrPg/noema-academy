@@ -183,6 +183,22 @@ export function tutoringFor(db: { t: TutoringTables }, f: RowFacts): TutoringSto
         [...db.t.tutorBookings.values()].filter(b => ids.has(b.clientId) && overlaps(b, from, to) && seenBooking(b)).sort(byStart),
       );
     },
+    nextBookings(clientIds, after) {
+      const ids = new Set(clientIds);
+      const next = new Map<string, Booking>();
+      for (const b of [...db.t.tutorBookings.values()].sort((p, q) => byStart(p, q) || (p.id < q.id ? -1 : 1)))
+        if (ids.has(b.clientId) && b.status === 'confirmed' && b.endsAt > after && seenBooking(b) && !next.has(b.clientId))
+          next.set(b.clientId, b);
+      return Promise.resolve([...next.values()].sort((p, q) => (p.clientId < q.clientId ? -1 : p.clientId > q.clientId ? 1 : 0)));
+    },
+    clientsByIds(clientIds) {
+      const ids = new Set(clientIds);
+      return Promise.resolve(
+        [...db.t.tutorClients.values()]
+          .filter(c => ids.has(c.id) && seenClient(c))
+          .sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1)),
+      );
+    },
     cancel(id, at, late, chargePercent, reason) {
       const b = db.t.tutorBookings.get(id);
       if (!b || !pb.update || !seenBooking(b) || !rowAllowed(pb.update, brow(b), f) || b.status !== 'confirmed')

@@ -32,6 +32,11 @@ export interface TutoringStore {
   bookings(tenantId: string, tutorId: string, from: number, to: number): Promise<readonly Booking[]>;
   /** The bookings the person may see of these clients in [from, to), by start (at most 200 clients). */
   bookingsOf(clientIds: readonly string[], from: number, to: number): Promise<readonly Booking[]>;
+  /** Each of these clients' next confirmed booking the person may see that ends after `after` (at most one per client,
+   *  at most 200 clients), by client (R2-S2-16). */
+  nextBookings(clientIds: readonly string[], after: number): Promise<readonly Booking[]>;
+  /** These clients, as the person may see them, by name (R2-S2-16: a week's lessons name only their own clients). */
+  clientsByIds(clientIds: readonly string[]): Promise<readonly Client[]>;
   /** Confirmed → cancelled, by the person, with the share charged as the policy says then (false: it was not confirmed,
    *  or they may not; the learner's side cancels only before the lesson starts). */
   cancel(id: string, at: number, late: boolean, chargePercent: number, reason: string): Promise<boolean>;
