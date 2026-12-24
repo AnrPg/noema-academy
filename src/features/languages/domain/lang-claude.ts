@@ -1348,7 +1348,7 @@ function checkBank(
       } else one(k, tw, first);
       first = false;
     });
-    const joined = joinTokens(toks as { t: string }[], lj.tokenJoin as string | undefined);
+    const joined = joinTokens(toks, lj.tokenJoin);
     if (joined !== s.text) E.push(`${w}: text “${T(s.text)}” ≠ the tokens joined “${joined}”`);
     if (only) {
       const out = used.map(u => u[0]).filter(l => !only.has(l));

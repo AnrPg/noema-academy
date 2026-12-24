@@ -546,15 +546,15 @@ for (const dir of COURSES) {
   }
   check('toKV', name + ' after deepRecord', (R, w) => [C[w], LR[w]]);
   // a learner who knows every word (the depth types need met words): items, the session's deepening and grammar
-  const LK = { old: OLD.newLearner(C.old, {}), new: NEW.newLearner(C.new, {}) };
-  for (const code of langs) for (const id of Object.keys(C0.lang[code].lex)) for (let d = 1; d < 6; d++) for (const w of ['old', 'new']) { const R = w === 'old' ? OLD : NEW; R.review(C[w], LK[w], code, id, 'r', 'good', d); R.review(C[w], LK[w], code, id, 'p', 'good', d); }
+  const LD = { old: OLD.newLearner(C.old, {}), new: NEW.newLearner(C.new, {}) };
+  for (const code of langs) for (const id of Object.keys(C0.lang[code].lex)) for (let d = 1; d < 6; d++) for (const w of ['old', 'new']) { const R = w === 'old' ? OLD : NEW; R.review(C[w], LD[w], code, id, 'r', 'good', d); R.review(C[w], LD[w], code, id, 'p', 'good', d); }
   for (const code of langs) {
-    const KK = { old: OLD.known(C.old, LK.old, code), new: NEW.known(C.new, LK.new, code) };
-    for (const id of sample(Object.keys(C0.lang[code].lex), 80, 5)) check('deepItems', `${code} ${id} all known`, (R, w) => [C[w], LK[w], code, [id], { k: KK[w], rng: rngOf(id.length), max: 99 }]);
-    check('deepItems', `${code} all known many`, (R, w) => [C[w], LK[w], code, Object.keys(C0.lang[code].lex), { k: KK[w], rng: rngOf(6), max: 60 }]);
+    const KK = { old: OLD.known(C.old, LD.old, code), new: NEW.known(C.new, LD.new, code) };
+    for (const id of sample(Object.keys(C0.lang[code].lex), 80, 5)) check('deepItems', `${code} ${id} all known`, (R, w) => [C[w], LD[w], code, [id], { k: KK[w], rng: rngOf(id.length), max: 99 }]);
+    check('deepItems', `${code} all known many`, (R, w) => [C[w], LD[w], code, Object.keys(C0.lang[code].lex), { k: KK[w], rng: rngOf(6), max: 60 }]);
   }
-  for (const day of [6, 9]) check('deepenPlan', `${name} all known d${day}`, (R, w) => [C[w], LK[w], { day, n: 6, rng: rngOf(day) }]);
-  check('sessionGrammar', name + ' all known', (R, w) => [C[w], LK[w], { rng: rngOf(4), words }]);
+  for (const day of [6, 9]) check('deepenPlan', `${name} all known d${day}`, (R, w) => [C[w], LD[w], { day, n: 6, rng: rngOf(day) }]);
+  check('sessionGrammar', name + ' all known', (R, w) => [C[w], LD[w], { rng: rngOf(4), words }]);
   check('ruleLangs', name, (R, w) => [C[w], L[w], R.nativeOf(C[w], { code: 'ru' })]);
   for (const nat of [{ code: 'el' }, { code: 'ar' }, { name: 'Quenya', family: 'Semitic' }]) check('nativeOf', `${name} ${show(nat)}`, (R, w) => [C[w], nat]);
   console.log(`  ${name}: ${((Date.now() - t0) / 1000).toFixed(1)} s`);
