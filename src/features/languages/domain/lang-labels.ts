@@ -88,7 +88,7 @@ export function cellLabel(cell: unknown): string {
   return p.map(label).join(' · ') || lcX('lc.expl.basicForm');
 }
 /** What a variant asks for (“Make it plural”): {parameter: {value: key}} — the change of a transform / agree / rewrite item. */
-const VARIANT_KEY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+export const VARIANT_KEY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   Polarity: { NEG: 'lc.ui.variant.negative', POS: 'lc.ui.variant.positive' },
   Mood: { INT: 'lc.ui.variant.question', IMP: 'lc.ui.variant.command' },
   Number: { PL: 'lc.ui.variant.plural', SG: 'lc.ui.variant.singular', DU: 'lc.ui.variant.dual' },

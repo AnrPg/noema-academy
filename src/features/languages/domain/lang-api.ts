@@ -137,12 +137,6 @@ export {
   textMarkLevel,
   toneSandhi,
 } from './lang-script.ts';
-// P5 — grammar lane (lang-grammar.ts; the rest of the section is still in engine/langcore.js)
-export { autoGenerators, P5_TYPES } from './lang-grammar.ts';
-// P6 — polyglot layer (lang-poly.ts; the rest of the section is still in engine/langcore.js)
-export { glossKey, hash36, meaningKeyOf, seeded } from './lang-poly.ts';
-// P7 — production and reading (lang-prod.ts; the rest of the section is still in engine/langcore.js)
-export { clockOf, dateOf, MONTHS, WEEKDAYS } from './lang-prod.ts';
 // P9 — listening and speaking (lang-speech.ts)
 export {
   checkDictation,
@@ -166,3 +160,57 @@ export {
   spokenTones,
   voicesFor,
 } from './lang-speech.ts';
+// P6 — polyglot layer (lang-poly.ts; registers its generators and the session step polyPlan)
+export {
+  bridges,
+  bridgesOf,
+  compareFn,
+  equivalents,
+  glossKey,
+  hash36,
+  knownLinks,
+  meaningKeyOf,
+  mentionsIn,
+  parallelGroups,
+  parallelOf,
+  POLY_TYPES,
+  polyItems,
+  romanOf,
+  rootsCorrespond,
+  seeded,
+} from './lang-poly.ts';
+// P7 — production and reading (lang-prod.ts; registers its generators)
+export {
+  aiTask,
+  checkText,
+  clockItems,
+  clockOf,
+  composeCheck,
+  composeTask,
+  countingItems,
+  dateItems,
+  dateOf,
+  dialogueItems,
+  digitsIn,
+  frameFamily,
+  heAnd,
+  MONTHS,
+  numberItems,
+  numberWord,
+  numberWords,
+  readerProblems,
+  readerQuestions,
+  readerTask,
+  readerTexts,
+  registerItems,
+  rewriteItems,
+  sameWords,
+  translateItems,
+  TUTOR_INTENTS,
+  TUTOR_RULE,
+  tutorContext,
+  tutorTask,
+  turnsOf,
+  typedAnswer,
+  WEEKDAYS,
+} from './lang-prod.ts';

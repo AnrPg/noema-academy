@@ -33,7 +33,6 @@ const NEW = require(NEW_FILE);
 const PENDING = {
   exercises: 'generators of P4–P9 (GEN): only the calls whose generators include one; the core types must agree',
   lessonCheck: 'generators of P4–P9 (GEN), through exercises: only the lessons with such a function',
-  planSession: 'P6 polyPlan (the session step registered by lang-poly)',
 };
 /** The generator types the core builds itself (lang-exercises.ts); any other type comes from a later section (GEN). */
 const CORE_TYPES = new Set(['inflect', 'principal_parts', 'gender_article', 'measure_word', 'sentence_meaning', 'build_sentence', 'word_order', 'transform', 'quiz']);
@@ -43,6 +42,8 @@ const GEN_PORTED = [   // the GEN types ported so far by the sections' porters: 
   'connotation', 'idiom_meaning', 'example_cloze', 'sense_pick', 'etymology_link',
   'glyph_form', 'transliterate', 'vowelize', 'tone_mark', 'char_compose', 'trace', 'spell',   // P4 (lang-script)
   'listen_pick', 'listen_tone', 'dictation', 'listen_meaning', 'shadowing', 'speak',         // P9 (lang-speech)
+  'parallel_translate', 'parallel_align', 'which_language', 'cognate_bridge', 'compare_rule',   // P6
+  'translate', 'rewrite', 'expand', 'number_words', 'clock', 'date', 'register', 'dialogue_turn',   // P7
 ];
 /** Does exercises(C, …, code, fid, {auto}) use a generator of a section not ported yet? */
 function genPending(C, code, fid, auto) {
@@ -416,6 +417,109 @@ for (const dir of COURSES) {
   check('parallelLanes', name + ' some', (R, w) => [C[w], langs.slice(1), { order: C0.order.slice().reverse() }]);
   for (const day of [1, 20, 90]) for (const caps of [undefined, null, { noSpeak: true }, { recognize: false }, { noListen: true }]) check('speechPlan', `${name} d${day} ${show(caps)}`, (R, w) => [C[w], L[w], caps === undefined ? { day } : { day, caps, n: 3 }]);
   check('speechPlan', name + ' default', (R, w) => [C[w], L[w]]);
+  // P6 — the polyglot layer: parallel sentences, bridges, comparisons, polyglot items (the learner after its history)
+  check('parallelGroups', name, (R, w) => [C[w]]);
+  check('bridges', name, (R, w) => [C[w]]);
+  {   // through a facade (D19): the master's sentences are not shown, a note is in the facade's own translation
+    const fac2 = { locale: 'el', status: 'on', texts: { ...fac.texts } };
+    for (const code of langs) for (const f of Object.values(D.old.langs[code].lexicon)) for (const x of (f.lexemes || [])) (Array.isArray(x.profile?.notes) ? x.profile.notes : []).forEach((n, i) => { if (n && typeof n.text === 'string') fac2.texts[`x:${x.id}/profile/notes/${i}/text`] = '[el] ' + n.text; });
+    const CF = { old: OLD.course(OLD.applyFacade(D.old, fac2)), new: NEW.course(NEW.applyFacade(D.new, fac2)) };
+    check('bridges', name + ' facade', (R, w) => [CF[w]]);
+    check('polyItems', name + ' facade cognate_bridge', (R, w) => [CF[w], R.newLearner(CF[w], { knows: KNOWS[2] }), 'cognate_bridge', { rng: rngOf(5) }]);
+  }
+  const firstFn = Object.keys(C0.functions)[0];
+  for (const fid of Object.keys(C0.functions)) { check('compareFn', `${name} ${fid}`, (R, w) => [C[w], fid]); check('compareFn', `${name} ${fid} some`, (R, w) => [C[w], fid, langs.slice(1)]); }
+  for (const code of langs) {
+    const X = C0.lang[code], other = langs.find(c => c !== code) || code;
+    for (const s of sample(X.sentences, 40)) {
+      check('parallelOf', `${code} ${s.id}`, (R, w) => [C[w], code, s.id]);
+      check('equivalents', `${code} ${s.id} → ${other}`, (R, w) => [C[w], code, s.id, other]);
+    }
+    for (const id of sample(Object.keys(X.lex), 60)) {
+      check('bridgesOf', `${code} ${id}`, (R, w) => [C[w], code, id]);
+      check('knownLinks', `${code} ${id}`, (R, w) => [C[w], code, id]);
+      check('knownLinks', `${code} ${id} knows`, (R, w) => [C[w], code, id, KNOWS[2]]);
+      check('romanOf', `${code} ${id}`, (R, w) => [C[w], code, C[w].lang[code].lex[id]]);
+      const p = X.lex[id].profile;
+      for (const t of [p?.etymology?.text, ...(p?.pitfalls || []), ...((Array.isArray(p?.notes) ? p.notes : []).map(n => n && n.text))].filter(Boolean))
+        check('mentionsIn', `${code} ${id} ${show(t)}`, (R, w) => [C[w], t, code]);
+    }
+  }
+  for (const t of ['From Arabic كتاب (book), compare Hebrew כתב.', 'A false friend: German Gift (poison) and English gift.', 'Borrowed from French café via Russian кафе.', '']) for (const code of langs) check('mentionsIn', `${code} ${show(t)}`, (R, w) => [C[w], t, code]);
+  const POLY_OPTS = [{}, { max: 3 }, { fn: firstFn }, { from: langs[0], to: langs[1] }, { from: langs[1], to: [langs[0], langs[2]] }, { pivot: langs[0] }, { knows: KNOWS[2] }, { knows: [{ code: 'en', level: 'native' }] }, { focus: langs[1] }, { langs: langs.slice(0, 2), max: 10 }, { langs: [langs[0]] }];
+  // a learner who knows every word (reviewed for both tracks): the items that need known words are built
+  const wellKnown = (R, CC) => { const LL = R.newLearner(CC, { knows: KNOWS[2] }); for (const c of langs) for (const id of Object.keys(CC.lang[c].lex)) { R.introduce(CC, LL, c, id, 1); for (let d = 1; d < 4; d++) { R.review(CC, LL, c, id, 'r', 'good', d); R.review(CC, LL, c, id, 'p', 'good', d); } } return LL; };
+  const LK = { old: wellKnown(OLD, C.old), new: wellKnown(NEW, C.new) };
+  for (const type of [...OLD.POLY_TYPES, 'nope']) for (const [i, o] of POLY_OPTS.entries()) {
+    check('polyItems', `${name} ${type} ${show(o)}`, (R, w) => [C[w], L[w], type, { ...o, rng: rngOf(i * 13 + type.length) }]);
+    check('polyItems', `${name} ${type} ${show(o)} known`, (R, w) => [C[w], LK[w], type, { ...o, rng: rngOf(i * 7 + type.length) }]);
+  }
+  for (const day of [2, 3, 40]) for (const minutes of [4, 5, 30]) check('planSession', `${name} known d${day} ${minutes}'`, (R, w) => [C[w], LK[w], { day, minutes }]);
+
+  // the generators of P6 and P7 (GEN), on every function of a copy of the course that lists them all
+  {
+    const GENS = [...OLD.POLY_TYPES.map(type => ({ type })), { type: 'parallel_translate', to: langs.slice(-1) }, { type: 'which_language', langs: langs.slice(0, 2) },
+      ...['translate', 'rewrite', 'expand', 'clock', 'date', 'register', 'dialogue_turn'].map(type => ({ type })), { type: 'translate', mode: 'typed' }];
+    const withGens = () => { const d = JSON.parse(JSON.stringify(D.old)); for (const code of langs) Object.values(d.langs[code].grammar).forEach((g, i) => { g.generators = i ? GENS : [...GENS, { type: 'number_words' }]; }); return d; };   // number_words (every number 0–1000) once
+    const CG = { old: OLD.course(withGens()), new: NEW.course(withGens()) };
+    for (const code of langs) for (const fid of Object.keys(C0.lang[code].grammar).slice(0, QUICK ? 3 : 12))
+      for (const [who, LW] of [['L', L], ['LK', LK]]) check('exercises', `${code} ${fid} P6+P7 ${who}`, (R, w) => [CG[w], LW[w], code, fid, { rng: rngOf(fid.length + 5), max: 40 }]);
+  }
+  // P7 — production and reading: the learner after its history (L) and the one who knows every word (LK)
+  for (const code of langs) {
+    const X = C0.lang[code], KK = { old: { L: OLD.known(C.old, L.old, code), LK: OLD.known(C.old, LK.old, code) }, new: { L: NEW.known(C.new, L.new, code), LK: NEW.known(C.new, LK.new, code) } };
+    for (const who of ['L', 'LK']) {
+      const LW = who === 'L' ? L : LK, tag = `${code} ${who}`;
+      if (who === 'LK') for (const fid of sample(Object.keys(C0.functions), 8)) check('exercises', `${tag} ${fid} auto`, (R, w) => [C[w], LW[w], code, fid, { auto: true, k: KK[w][who], rng: rngOf(fid.length * 17 + 3) }], { pending: genPending(C0, code, fid, true) });
+      for (const [i, o] of [{}, { max: 3 }, { mode: 'typed' }, { mode: 'tiles', fn: Object.keys(C0.functions)[0] }, { strictKnown: true }, { variants: false, functions: Object.keys(C0.functions).slice(0, 1) }].entries())
+        check('translateItems', `${tag} ${show(o)}`, (R, w) => [C[w], LW[w], code, { ...o, rng: rngOf(i + 1) }]);
+      for (const [i, o] of [{}, { kind: 'rewrite' }, { kind: 'expand', max: 3 }, { kind: 'rewrite', storedOnly: true }].entries())
+        check('rewriteItems', `${tag} ${show(o)}`, (R, w) => [C[w], LW[w], code, { ...o, rng: rngOf(i + 11) }]);
+      for (const nid of [undefined, ...C0.order.slice(0, 6)]) check('composeTask', `${tag} ${nid}`, (R, w) => [C[w], LW[w], code, { node: nid, rng: rngOf(5) }]);
+      for (const [i, o] of [{}, { size: 4, perFamily: 1 }, { maxUnknown: 3 }].entries()) check('readerTexts', `${tag} ${show(o)}`, (R, w) => [C[w], LW[w], code, o]);
+      for (const t of OLD.readerTexts(C.old, LK.old, code).slice(0, 6)) check('readerQuestions', `${tag} ${t.id}`, (R, w) => [C[w], LW[w], code, t, { rng: rngOf(t.id.length), n: 4 }]);
+      for (const fn of ['numberItems', 'countingItems', 'clockItems', 'dateItems', 'registerItems', 'dialogueItems'])   // numberItems says every number 0–1000: one call per learner
+        for (const [i, o] of (fn === 'numberItems' ? [{}] : [{}, { max: 3 }, { max: 0 }]).entries()) check(fn, `${tag} ${show(o)}`, (R, w) => [C[w], LW[w], code, { ...o, rng: rngOf(i * 5 + fn.length) }]);
+      for (const ctx of [{}, { fn: Object.keys(C0.functions)[0], intent: 'explain' }, { fn: Object.keys(C0.functions)[1], intent: 'compare' }, { node: C0.order[2], intent: 'quiz' }, { node: 'nope', intent: 'chat' }])
+        for (const o of [{}, { cap: 5, chatLang: 'el', native: { code: 'ru', name: 'Russian', supported: true }, tutorName: 'Ada' }]) {
+          check('tutorContext', `${tag} ${show([ctx, o])}`, (R, w) => [C[w], LW[w], code, ctx, o]);
+          check('tutorTask', `${tag} ${show([ctx, o])}`, (R, w) => [C[w], LW[w], code, ctx, o]);
+        }
+      const s0 = X.sentences.find(s => s.gloss) || X.sentences[0];
+      const tasks = [{ kind: 'translate', gloss: s0?.gloss, reference: [s0?.text], answer: 'x' }, { kind: 'rewrite', source: s0?.text, sourceGloss: s0?.gloss, constraint: 'Make it plural · Say it in other words', reference: [], answer: 'y' },
+        { kind: 'rewrite', source: 'a', constraint: 'z', reference: ['b'], answer: 'c' }, { kind: 'expand', source: 'a', sourceGloss: 'b', constraint: 'Add when it happens', answer: 'd' },
+        { kind: 'compose', textType: 'message', topic: 'Food', required: Object.keys(X.lex).slice(0, 3), answer: 'e' }, { kind: 'compose', prompt: 'Write.', answer: 'f' }];
+      for (const t of tasks) for (const o of [{}, { cap: 3, chatLang: 'de', native: { code: 'el', name: 'Greek', supported: true } }]) check('aiTask', `${tag} ${show([t, o])}`, (R, w) => [C[w], LW[w], code, t, o]);
+      for (const o of [{}, { cap: 4, sentences: 3, topic: 'home', chatLang: 'ru' }]) {
+        check('readerTask', `${tag} ${show(o)}`, (R, w) => [C[w], LW[w], code, o]);
+        const data = { sentences: X.sentences.slice(0, 4).map(s => ({ text: s.text, gloss: s.gloss })).concat([{ text: 'qqq zzz', gloss: '?' }]) };
+        check('readerTask', `${tag} ${show(o)} validate`, (R, w) => [C[w], LW[w], code, o], { post: r => r.validate(data) });
+        check('readerTask', `${tag} ${show(o)} validate few`, (R, w) => [C[w], LW[w], code, o], { post: r => r.validate({ sentences: [{ text: 'qqq zzz' }, { text: 'www' }] }) });
+      }
+    }
+    const K = { old: OLD.known(C.old, LK.old, code).R, new: NEW.known(C.new, LK.new, code).R };
+    for (const s of sample(X.sentences, 40)) {
+      const plainText = s.text.normalize('NFD').replace(/[\u064B-\u0652\u0591-\u05C7]/g, '').normalize('NFC');
+      for (const t of [s.text, plainText, s.text.toUpperCase(), s.text.toLowerCase(), ...(s.alts || []), 'nope', '', '  ']) {
+        check('typedAnswer', `${code} ${s.id} ${show(t)}`, (R, w) => [C[w], code, s, t]);
+        check('sameWords', `${code} ${s.id} ${show(t)}`, (R, w) => [C[w], code, s, t]);
+      }
+      check('typedAnswer', `${code} ${s.id} alts`, (R, w) => [C[w], code, s, 'extra answer', ['extra answer']]);
+      check('checkText', `${code} ${s.id}`, (R, w) => [C[w], code, s.text, K[w]]);
+      check('checkText', `${code} ${s.id} no set`, (R, w) => [C[w], code, s.text]);
+      check('composeCheck', `${code} ${s.id}`, (R, w) => [C[w], code, s.text + ' ' + s.text, { required: (s.tokens || []).map(k => k.l).filter(Boolean).slice(0, 2).concat(['nope']) }, K[w]]);
+      check('turnsOf', `${code} ${s.id}`, () => [s]);
+      check('frameFamily', `${s.frame}`, () => [s.frame]);
+      check('readerProblems', `${code} ${s.id}`, (R, w) => [C[w], code, { sentences: [{ text: s.text }, { text: s.text + ' qqq' }] }, K[w]]);
+    }
+    check('readerProblems', `${code} none`, (R, w) => [C[w], code, {}]);
+    check('numberWords', code, (R, w) => [C[w], code]);
+    check('numberWords', `${code} known`, (R, w) => [C[w], code, K[w]]);
+    for (const n of [-1, 0, 1, 2, 3, 7, 10, 11, 13, 16, 19, 20, 21, 22, 30, 31, 42, 58, 60, 77, 99, 100, 101, 1000, 1001, 2.5]) for (const g of ['MASC', 'FEM', undefined]) {
+      check('numberWord', `${code} ${n} ${g}`, (R, w) => [C[w], code, n, { gender: g }]);
+      check('numberWord', `${code} ${n} ${g} K`, (R, w) => [C[w], code, n, { gender: g, K: K[w] }]);
+    }
+  }
   check('nextLessons', name, (R, w) => [C[w], L[w], langs, Object.fromEntries(langs.map(c => [c, R.known(C[w], L[w], c)]))]);
   for (const day of [1, 20, 40, 90]) for (const minutes of [5, 30]) check('planSession', `${name} d${day} ${minutes}'`, (R, w) => [C[w], L[w], { day, minutes }]);
   check('planSession', `${name} no day`, (R, w) => [C[w], L[w]]);
@@ -464,6 +568,10 @@ check('setSpeechCaps', 'reset', () => [null]);
 for (const it of [null, {}, { seen: 1 }, { seen: 1, r: { ivl: 4, streak: 2 } }, { r: { ivl: 4, streak: 2 }, p: { ivl: 30, streak: 3 } }, { r: { ivl: 4, streak: 2 }, p: { ivl: 4, streak: 2 } }]) check('glyphTrackState', show(it), () => [it]);
 check('dayNumber', 'a date', () => [new Date(Date.UTC(2026, 11, 24, 12))]);
 for (const loc of ['el', null]) check('setExplainLocale', show(loc), () => [loc]);   // Node has no NoemaI18n: the English catalog either way
+for (const c of ['de', 'ar', 'he', 'zh']) for (const n of [0, 7, 42, '13']) check('digitsIn', `${c} ${n}`, () => [c, n]);
+for (const w of ['שָׁלוֹשׁ', 'בַּיִת', 'בְּ', 'מַיִם', 'אֲנִי', 'אֱמֶת', 'חֳדָשִׁים', 'עֶשֶׂר', '', 'x']) check('heAnd', w, () => [w]);
+for (const f of ['fr.like', 'fr.notlike', 'x', '', null, 'a.b.c']) check('frameFamily', show(f), () => [f]);
+for (const [a, b] of [['كتب', 'כתב'], ['سلم', 'שלם'], ['ك ت ب', 'כ־ת־ב'], ['xy', 'כת'], [null, 'כתב'], ['ab', null]]) check('rootsCorrespond', show([a, b]), () => [a, b]);
 for (const seed of [0, 1, 12345]) { check('seeded', String(seed), () => [seed], { post: f => [f(), f(), f()] }); check('shuffled', String(seed), () => [[1, 2, 3, 4, 5, 6], rngOf(seed)]); }
 
 /* the report */
