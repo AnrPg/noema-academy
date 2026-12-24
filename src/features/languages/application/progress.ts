@@ -17,6 +17,7 @@
  * runtime's review / introduce / recordCheck / recordStep / practiceFunction / reviewGlyph / introduceGlyph record here.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
+import { decodeHlc } from '../../../kernel/hlc.ts';
 import { err, ok, type AsyncResult, type Result } from '../../../kernel/result.ts';
 import type { Unsubscribe } from '../../../ports/common.ts';
 import type { ErrorReporter } from '../../../ports/error-reporter.ts';
@@ -24,11 +25,13 @@ import type { KeyValueStore } from '../../../ports/storage.ts';
 import { same, type EventDraft, type EventType, type LearningEvent } from '../../study/domain/events/index.ts';
 import {
   courseSubject,
+  isObj,
   LanguageFold,
   ratingOf,
   type CourseRecords,
   type ItemKind,
   type LearnerState,
+  type SettingKey,
   type TrackId,
 } from '../domain/progress.ts';
 import { languageMigration, splitKey } from '../domain/progress-migration.ts';
@@ -62,6 +65,8 @@ export interface ItemRef {
 }
 
 const PREFIX = (account: string): string => `noema1:${account}:`;
+/** A field of the settings or prefs that a setting.changed key can hold (<setting>.<field>, at most 61 characters). */
+const FIELD = /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,51}$/;
 
 export class LanguageProgress {
   readonly #d: LanguageProgressDeps;
@@ -155,8 +160,17 @@ export class LanguageProgress {
       list.push([s.record, value]);
     }
     const drafts: EventDraft[] = [];
+    const written = this.#writtenAt(account);
     for (const [course, records] of byCourse) {
-      const p = languageMigration(account, course, records);
+      // P1-R1-06: a settings or prefs record written (here, or by the cloud copy it came from) after the learner last set
+      // them on the log is theirs to keep; any other is imported under what the log holds
+      const newer = (key: SettingKey): boolean => {
+        const row = written(`s:lang:${course}:${key}`),
+          set = this.#fold.settingSetAt(course, key),
+          wall = set === null ? null : decodeHlc(set);
+        return row !== null && wall !== null && wall.ok && row > wall.value.wall;
+      };
+      const p = languageMigration(account, course, records, { newer });
       drafts.push(...p.drafts);
       unknown.push(...p.unknown.map(k => `s:lang:${course}:${k}`), ...p.skipped.map(k => `s:lang:${course}:${k}`));
     }
@@ -168,6 +182,32 @@ export class LanguageProgress {
     if (!drafts.length) return ok({ migrated: 0, unknown });
     const r = await this.#d.log.recordIn(account, drafts);
     return r.ok ? ok({ migrated: r.value, unknown }) : r;
+  }
+
+  /** When the KV row of a key (after `noema1:<account>:`) was written: this device's last write (meta:mtime) or the cloud
+      version it holds (meta:base), the later; null: not known. */
+  #writtenAt(account: string): (key: string) => number | null {
+    const map = (name: string): Record<string, unknown> => {
+      const t = this.#d.kv.get(PREFIX(account) + 'meta:' + name);
+      if (!t.ok) {
+        this.#d.errors.report(t.error, { where: 'languages.migrate.meta', severity: 'warning' });
+        return {};
+      }
+      try {
+        const v: unknown = t.value ? JSON.parse(t.value) : {};
+        return isObj(v) ? v : {};
+      } catch {
+        return {}; // a meta map that is not JSON: no time known (the record is imported under the log's settings)
+      }
+    };
+    const mtime = map('mtime'),
+      base = map('base');
+    return key => {
+      const a = typeof mtime[key] === 'number' ? mtime[key] : null,
+        b = typeof base[key] === 'string' ? Date.parse(base[key]) : NaN;
+      const t = Math.max(a ?? -1, Number.isFinite(b) ? b : -1);
+      return t < 0 ? null : t;
+    };
   }
 
   /** The course's records as langcore toKV wrote them (prefs included): the runtime's `fromKV(C, records)`. */
@@ -236,18 +276,32 @@ export class LanguageProgress {
     return r.ok ? ok(undefined) : r;
   }
 
-  /** The course's settings (L.settings) and the screens' preferences (UI.prefs): an event for each that changed → how many. */
+  /** The course's settings (L.settings) and the screens' preferences (UI.prefs): an event for each FIELD that changed (keys
+      settings.<field>, prefs.<field>; a value that is not an object, or a field name a key cannot hold: the whole value) →
+      how many events. Compared with the stored values only (P1-R1-04), never the course's records. */
   saveSettings(course: string, settings: unknown, prefs: unknown): Result<number> {
     let n = 0;
     for (const [key, value] of [
       ['settings', settings],
       ['prefs', prefs],
     ] as const) {
-      // the stored value only (P1-R1-04: called after every answer, it must not build the course's records)
-      if (value === undefined || same(this.#fold.setting(course, key), value)) continue;
+      if (value === undefined) continue;
+      const now = this.#fold.setting(course, key);
+      if (same(now, value)) continue;
       // a copy: the runtime keeps changing its own object (L.settings, UI.prefs) in place
       const copy = JSON.parse(JSON.stringify(value)) as unknown;
-      const r = this.#record({ type: 'setting.changed', subject: courseSubject(course), data: { key, value: copy } });
+      const subject = courseSubject(course);
+      if (isObj(copy) && isObj(now) && Object.keys({ ...now, ...copy }).every(f => FIELD.test(f))) {
+        for (const f of Object.keys({ ...now, ...copy })) {
+          if (same(now[f], copy[f])) continue;
+          const data = f in copy ? { key: `${key}.${f}`, value: copy[f] } : { key: `${key}.${f}`, removed: true as const };
+          const r = this.#record({ type: 'setting.changed', subject, data });
+          if (!r.ok) return r;
+          n++;
+        }
+        continue;
+      }
+      const r = this.#record({ type: 'setting.changed', subject, data: { key, value: copy } });
       if (!r.ok) return r;
       n++;
     }

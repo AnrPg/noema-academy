@@ -182,3 +182,65 @@ test('the learner is told when the progress cannot be opened (languages.unavaila
   errors.report(new NoemaError('languages.unavailable', 'x'), { where: 'loader.languages.progress', notify: true });
   assert.deepEqual(said, ['⚠️ [loader.languages.unavailable]']);
 });
+
+test('settings and prefs are recorded field by field: a flag chip records prefs.lang, not the whole prefs (P1-R1-05)', async () => {
+  const A = device('dA'),
+    B = device('dB');
+  for (const [k, v] of Object.entries(RECORDS)) value(A.kv.set(`noema1:anr:s:lang:poly:${k}`, JSON.stringify(v)));
+  value(await A.log.open('anr'));
+  value(await A.progress.open('anr'));
+  const notes = { 'de|fn.case': Array.from({ length: 50 }, (_, i) => ({ for: 'el', text: 'a long AI note ' + String(i) })) };
+  const prefs = { translit: false, aiNotes: notes, lang: 'de' };
+  const before = value(await A.log.events()).length;
+  assert.equal(value(A.progress.saveSettings('poly', undefined, prefs)), 2, 'two fields changed: aiNotes and lang');
+  assert.equal(value(A.progress.saveSettings('poly', undefined, { ...prefs, lang: 'zh' })), 1);
+  assert.equal(value(A.progress.saveSettings('poly', undefined, { ...prefs, lang: 'zh' })), 0, 'nothing changed: nothing recorded');
+  const noTranslit = { aiNotes: notes, lang: 'zh' };
+  assert.equal(value(A.progress.saveSettings('poly', undefined, noTranslit)), 1, 'a field removed');
+  const evs = value(await A.log.events()).slice(before);
+  assert.deepEqual(
+    evs.map(e => (e.type === 'setting.changed' ? e.data.key : e.type)),
+    ['prefs.aiNotes', 'prefs.lang', 'prefs.lang', 'prefs.translit'],
+  );
+  const flag = evs[2];
+  assert.ok(flag && JSON.stringify(flag.data).length < 60, 'the flag chip records a few bytes, not the AI notes');
+  assert.deepEqual(A.progress.records('poly')['prefs'], noTranslit);
+  value(A.progress.saveSettings('poly', { ...(RECORDS['settings'] as object), batch: 20 }, undefined));
+  assert.deepEqual(A.progress.records('poly')['settings'], { ...(RECORDS['settings'] as object), batch: 20 });
+  // another device folds the same
+  value(await B.log.open('anr'));
+  value(await B.progress.open('anr'));
+  value(await B.log.receive('anr', value(await A.log.events()) as unknown as Record<string, unknown>[]));
+  await B.progress.settled();
+  assert.deepEqual(B.progress.records('poly'), A.progress.records('poly'));
+});
+
+test('a settings record imported late never rolls back what the learner set on the log; a newer one wins (P1-R1-06)', async () => {
+  const A = device('dA');
+  const key = 'noema1:anr:s:lang:poly:settings';
+  value(A.kv.set(key, JSON.stringify({ languages: ['de', 'zh'], depth: { de: 3 }, batch: 12 })));
+  value(await A.log.open('anr'));
+  value(await A.progress.open('anr'));
+  A.clock.advance(60_000);
+  value(A.progress.saveSettings('poly', { languages: ['de'], depth: { de: 3 }, batch: 12 }, undefined)); // the learner's choice
+  const chosen = A.progress.records('poly')['settings'];
+  // an older app's row arrives later (the sync, or this page while the log was closed), written BEFORE the choice
+  A.clock.advance(60_000);
+  value(A.kv.set(key, JSON.stringify({ languages: ['de', 'zh', 'ar'], depth: { de: 3 }, batch: 12 })));
+  value(A.kv.set('noema1:anr:meta:mtime', JSON.stringify({ 's:lang:poly:settings': T0 + 30_000 })));
+  assert.equal(value(await A.progress.migrate('anr')).migrated, 1, 'imported (kept in the log) …');
+  assert.deepEqual(A.progress.records('poly')['settings'], chosen, '… under the choice made on the log');
+  // a row without a known time: what the learner set on the log stays; a field they never set there follows the imports
+  // (as the old sync combined two copies: every field of both)
+  value(A.kv.set(key, JSON.stringify({ languages: ['ar'], depth: { de: 1 }, batch: 5 })));
+  value(A.kv.delete('noema1:anr:meta:mtime'));
+  value(await A.progress.migrate('anr'));
+  assert.deepEqual(A.progress.records('poly')['settings'], { languages: ['de'], depth: { de: 1 }, batch: 5 });
+  // a row written AFTER the choice (the cloud copy's time, meta:base): the learner's latest, it wins
+  A.clock.advance(60_000);
+  const newer = { languages: ['zh'], depth: { de: 2 }, batch: 8 };
+  value(A.kv.set(key, JSON.stringify(newer)));
+  value(A.kv.set('noema1:anr:meta:base', JSON.stringify({ 's:lang:poly:settings': new Date(T0 + 150_000).toISOString() })));
+  value(await A.progress.migrate('anr'));
+  assert.deepEqual(A.progress.records('poly')['settings'], newer);
+});

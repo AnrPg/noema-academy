@@ -18,7 +18,11 @@
  *  • lang.checked / lang.stepped / lang.practised — a lesson check, a ladder step, a block of answers on a grammar function,
  *    with langcore's own rules (recordCheck, recordStep, practiceFunction).
  *  • setting.changed (subject lang:<course>, keys settings and prefs) — the learner's settings of the course and the
- *    screens' preferences; the latest wins.
+ *    screens' preferences, each in two layers (SettingCell): what came over from the KV records (origin migration: merged
+ *    field by field, a later import's fields first, as the old sync combined two copies) under what the learner set on
+ *    the log (any other origin: the whole value, the latest wins, then one field at a time — keys settings.<field> and
+ *    prefs.<field>, so a click on a flag records the field it changed, not the whole object). A record imported late (an
+ *    older app, another device) therefore never rolls back a choice recorded on the log.
  * Restores and a reset of the course (subject.reset of lang:<course>) count as for every subject (windows.ts).
  *
  * Pure: no I/O, no clock (days are the runtime's day numbers, carried in the events).
@@ -216,10 +220,42 @@ interface LangCell {
   /** The script record's fields other than items (null: none imported). */
   script: Json | null;
 }
+/** The course's settings or prefs: the imported value under the learner's own (whole, then field by field). */
+interface SettingCell {
+  /** The KV records' value (origin migration), merged field by field (undefined: none). */
+  imported: unknown;
+  /** The latest whole value recorded on the log (removed: none, the imports hidden too). */
+  own: { readonly value: unknown; readonly removed: boolean; readonly at: string } | null;
+  /** One field recorded on the log (keys <setting>.<field>): applied over the whole value it is later than. */
+  fields: Map<string, { readonly value: unknown; readonly removed: boolean; readonly at: string }>;
+}
+export type SettingKey = 'settings' | 'prefs';
 interface CourseCell {
   langs: Map<string, LangCell>;
-  settings: { value: unknown; at: string } | null;
-  prefs: { value: unknown; at: string } | null;
+  settings: SettingCell;
+  prefs: SettingCell;
+}
+const emptySetting = (): SettingCell => ({ imported: undefined, own: null, fields: new Map() });
+/** A setting.changed key of a course → its setting and field (null: not the course's). */
+export function settingKeyOf(key: string): { setting: SettingKey; field: string | null } | null {
+  const dot = key.indexOf('.'),
+    head = dot < 0 ? key : key.slice(0, dot);
+  if (head !== 'settings' && head !== 'prefs') return null;
+  return { setting: head, field: dot < 0 ? null : key.slice(dot + 1) || null };
+}
+/** The value the runtime reads (undefined: none). */
+function settingValue(c: SettingCell): unknown {
+  if (c.own?.removed) return undefined;
+  let v: unknown = c.own ? c.own.value : c.imported;
+  const after = c.own?.at ?? '';
+  for (const [f, x] of c.fields) {
+    if (x.at <= after) continue;
+    const o = new Map(Object.entries(isObj(v) ? v : {}));
+    if (x.removed) o.delete(f);
+    else o.set(f, x.value);
+    v = Object.fromEntries(o);
+  }
+  return v;
 }
 
 const emptyLang = (): LangCell => ({
@@ -303,9 +339,17 @@ export class LanguageFold {
     const course = courseOf(e.subject);
     if (course === null || !countsForSubject(e, this.#x)) return;
     if (e.type === 'setting.changed') {
-      if (e.data.key !== 'settings' && e.data.key !== 'prefs') return;
-      const c = this.#course(course);
-      c[e.data.key] = e.data.removed ? null : { value: e.data.value, at: e.hlc };
+      const k = settingKeyOf(e.data.key);
+      if (!k) return;
+      const c = this.#course(course)[k.setting],
+        removed = e.data.removed === true;
+      if (k.field !== null) {
+        const had = c.fields.get(k.field);
+        if (!had || had.at < e.hlc) c.fields.set(k.field, { value: e.data.value, removed, at: e.hlc });
+      } else if (e.origin === 'migration') {
+        // a KV record from before the log: under what the learner set on the log, its fields over the earlier imports'
+        if (!removed) c.imported = isObj(c.imported) && isObj(e.data.value) ? { ...c.imported, ...e.data.value } : e.data.value;
+      } else if (!c.own || c.own.at < e.hlc) c.own = { value: e.data.value, removed, at: e.hlc };
     } else if (isLanguageEvent(e)) this.#language(course, e);
     else return;
     this.#cache.delete(course);
@@ -314,7 +358,7 @@ export class LanguageFold {
   #course(course: string): CourseCell {
     let c = this.#courses.get(course);
     if (!c) {
-      c = { langs: new Map(), settings: null, prefs: null };
+      c = { langs: new Map(), settings: emptySetting(), prefs: emptySetting() };
       this.#courses.set(course, c);
     }
     return c;
@@ -515,8 +559,17 @@ export class LanguageFold {
   }
 
   /** The course's settings or prefs as stored (undefined: none) — without building its records. */
-  setting(course: string, key: 'settings' | 'prefs'): unknown {
-    return this.#courses.get(course)?.[key]?.value;
+  setting(course: string, key: SettingKey): unknown {
+    const c = this.#courses.get(course)?.[key];
+    return c ? settingValue(c) : undefined;
+  }
+  /** When the learner last set the course's settings or prefs on the log (an hlc; null: never — only imports, or nothing). */
+  settingSetAt(course: string, key: SettingKey): string | null {
+    const c = this.#courses.get(course)?.[key];
+    if (!c) return null;
+    let at = c.own?.at ?? '';
+    for (const x of c.fields.values()) if (x.at > at) at = x.at;
+    return at || null;
   }
 
   /** The course's records, as langcore toKV writes them (with prefs): `langcore.fromKV(C, records)` is the learner. */
@@ -526,8 +579,10 @@ export class LanguageFold {
     const c = this.#courses.get(course),
       out: CourseRecords = {};
     if (!c) return out;
-    if (c.settings) out['settings'] = c.settings.value;
-    if (c.prefs) out['prefs'] = c.prefs.value;
+    for (const key of ['settings', 'prefs'] as const) {
+      const v = settingValue(c[key]);
+      if (v !== undefined) out[key] = v;
+    }
     for (const [code, L] of c.langs) {
       const node = (nid: string): Json => {
         const k = `lang:${code}:node:${nid}`;

@@ -21,6 +21,14 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   (a block of answers on a grammar function), `lang.imported` (a KV record from before the log, carried as it was). The
   course's settings and the screens' preferences are `setting.changed` of the course (keys `settings`, `prefs`). None is
   shareable by a share contract yet (not in `SHAREABLE_TYPES`; a later decision).
+  (2026-12-24, reviews P1-R1-05 and -06: the app records them one field at a time, keys `settings.<field>` and
+  `prefs.<field>` — a click on a flag records `prefs.lang`, not the whole prefs with the AI comparison notes; a value that is
+  not an object, or a field a key cannot name, is still recorded whole. The fold reads each in two layers: the imported KV
+  records (origin `migration`, merged field by field, a later import's fields first, as the old sync combined two copies)
+  under what the learner set on the log (the latest whole value, then the fields recorded after it). So a record that
+  arrives late — an older app, another device, this page while the progress was closed — never rolls back a choice made on
+  the log; one written after the learner's last change there (its own time: this device's write, meta:mtime, or the cloud
+  copy's, meta:base) is recorded as the learner's own and wins.)
 - **One fold** (`src/features/languages/domain/progress.ts` `LanguageFold`) gives back the records langcore `toKV` wrote, so the
   runtime reads `fromKV(C, records)` as before. The study fold passes `lang:` subjects over. Imports merge as `mergeLang` did
   (the later review per track, the earliest first-seen day, a check's best score and most tries, a step's earliest day, a

@@ -733,6 +733,11 @@ when events of another device or tab arrive. The progress is opened right after 
 in then (and again when an older app's rows come through the sync); nothing writes the keys any more while the log is open.
 Without a hook (Node, the connector, the parity harness) SM-2 schedules in L alone, as before.
 
+**Settings and prefs on the log (ADR 053, 2026-12-24).** The app records them one field at a time (`settings.<field>`,
+`prefs.<field>`: a click on a flag records `prefs.lang`, not the AI notes with it). The fold puts the imported records under
+what the learner set on the log, so a record that arrives late never rolls back a choice made there; one written after that
+choice (its own time) wins.
+
 ---
 
 ## 6. Exercise types (new, on top of the existing ones)
