@@ -97,7 +97,7 @@ window.MARKS = [];
 window.trace = async function (files, entry, stdin, timeMs) {
   if (view) { view.destroy(); view = null; }
   if (!py) py = DBG.createPyService({ config: function (k) { return NOEMA_CONFIG[k]; }, message: ACTP.out, warn: function () { console.warn.apply(console, arguments); } });
-  if (!runner) runner = DBG.createPythonRunner(py, { id: 'dbg', timeMs: timeMs || 5000, packages: [] }, document.getElementById('hidden'));
+  if (!runner) runner = DBG.createPythonRunner(py, { id: 'dbg', timeMs: timeMs || 10000, packages: [] }, document.getElementById('hidden'));
   var t0 = performance.now();
   var tr = await DBG.traceRun(runner, { files: files, entry: entry, stdin: stdin || '' });
   window.TR = tr; window.MS = performance.now() - t0;
