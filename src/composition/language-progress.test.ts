@@ -15,6 +15,7 @@ import type { I18n } from '../ports/i18n.ts';
 import type { Notifier } from '../ports/notifier.ts';
 import type { KeyValueStore } from '../ports/storage.ts';
 import { LearningLog } from '../features/study/application/learning-log.ts';
+import type { LearningEvent } from '../features/study/domain/events/index.ts';
 import { deviceClock } from '../features/sync/application/device.ts';
 
 const T0 = Date.UTC(2026, 11, 20, 9);
@@ -258,4 +259,52 @@ test('a KV record that cannot be read is reported and stays for a later run (P1-
   assert.equal(P.records('poly')['lang:de:fn:fn.case'], undefined);
   const again = new LanguageProgress({ log: A.log, kv: A.kv, errors: A.errors });
   assert.equal(value(await again.open('anr')).migrated, 1, 'readable again: moved then');
+});
+
+test('two reads of the log that end out of order: the later read’s fold stays (P1-R1-11)', async () => {
+  const A = device('dA');
+  for (const [k, v] of Object.entries(RECORDS)) value(A.kv.set(`noema1:anr:s:lang:poly:${k}`, JSON.stringify(v)));
+  value(await A.log.open('anr'));
+  const waiting: Array<() => void> = [];
+  let hold = false;
+  const listen: { refold?: (events: readonly LearningEvent[], why: 'refold') => void } = {};
+  const log: ProgressLog = {
+    get account() {
+      return A.log.account;
+    },
+    record: d => A.log.record(d),
+    recordIn: (acc, ds) => A.log.recordIn(acc, ds),
+    eventsOf: async acc => {
+      const now = await A.log.eventsOf(acc); // what the log holds when the read starts
+      if (hold) await new Promise<void>(go => waiting.push(go));
+      return now;
+    },
+    onChange: f => {
+      listen.refold = f;
+      return A.log.onChange(f);
+    },
+  };
+  const P = new LanguageProgress({ log, kv: A.kv, errors: A.errors });
+  value(await P.open('anr'));
+  hold = true;
+  listen.refold?.([], 'refold'); // read 1 (a restore, say)
+  listen.refold?.([], 'refold'); // read 2, while read 1 is out
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(waiting.length, 2);
+  // an answer recorded while both reads are out (another tab of this device: not P's own)
+  value(
+    A.log.record({
+      type: 'lang.practised',
+      subject: 'lang:poly',
+      item: 'de:fn:fn.case',
+      data: { lang: 'de', fn: 'fn.case', correct: 1, total: 1, day: 30 },
+    }),
+  );
+  waiting[1]?.(); // the later read ends first …
+  await new Promise(r => setTimeout(r, 0));
+  waiting[0]?.(); // … the earlier one last
+  await new Promise(r => setTimeout(r, 0));
+  await P.settled();
+  const fn = P.records('poly')['lang:de:fn:fn.case'] as { log: unknown[] };
+  assert.equal(fn.log.length, 2, 'the later read’s fold is kept');
 });

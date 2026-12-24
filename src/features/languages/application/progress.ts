@@ -77,8 +77,11 @@ export class LanguageProgress {
   #fold = new LanguageFold();
   #unwatch: Unsubscribe | null = null;
   #refolding: Promise<void> | null = null;
-  /** Events that arrived while the log was being read for a fold: applied again on the new fold. */
-  #during: LearningEvent[] | null = null;
+  /** Events that arrived while the log was being read for a fold (one list per read in flight): applied again on its fold. */
+  readonly #during = new Set<LearningEvent[]>();
+  /** Reads of the whole log started, and the latest whose fold is in place: an older read that ends later is dropped. */
+  #reads = 0;
+  #folded = 0;
   /** An event of this service's own is being recorded (the runtime already holds the change). */
   #own = false;
   readonly #listeners = new Set<(courses: readonly string[]) => void>();
@@ -103,7 +106,7 @@ export class LanguageProgress {
     this.#unwatch = this.#d.log.onChange((events, why) => {
       if (this.#account !== this.#d.log.account) return;
       if (why === 'refold') return void this.#refold();
-      this.#during?.push(...events);
+      for (const d of this.#during) d.push(...events);
       let whole = true;
       for (const e of events) if (!this.#fold.apply(e)) whole = false;
       if (!whole) return void this.#refold();
@@ -378,12 +381,15 @@ export class LanguageProgress {
   /** Reads the account's whole log and folds it; what was recorded meanwhile is applied on top (once: an event the read
       already had is not later than the fold's last and is passed over). */
   async #foldAll(account: string): AsyncResult<void> {
-    const during: LearningEvent[] = [];
-    this.#during = during;
+    const during: LearningEvent[] = [],
+      read = ++this.#reads;
+    this.#during.add(during);
     const all = await this.#d.log.eventsOf(account);
-    if (this.#during === during) this.#during = null;
+    this.#during.delete(during);
     if (!all.ok) return all;
     if (this.#account !== account) return ok(undefined);
+    if (read < this.#folded) return ok(undefined); // a later read (a refold during this one) is in place already: it has more
+    this.#folded = read;
     const f = LanguageFold.fold(all.value),
       have = new Set(all.value.map(e => e.id));
     const late = during.filter(e => !have.has(e.id));
