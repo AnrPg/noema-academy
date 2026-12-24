@@ -152,9 +152,10 @@ const prediction = obj(
     item: KEY,
     predictedBp: BP,
     from: WHEN,
+    to: WHEN,
     recordedAt: WHEN,
   },
-  ['id', 'tenantId', 'classId', 'subject', 'predictedBp', 'from', 'recordedAt'],
+  ['id', 'tenantId', 'classId', 'subject', 'predictedBp', 'from', 'to', 'recordedAt'],
 );
 const outcome = obj(
   {
@@ -165,6 +166,7 @@ const outcome = obj(
     gapBp: int({ minimum: -10_000, maximum: 10_000 }),
     close: bool(),
     cut: bool(),
+    final: bool(),
   },
   ['status', 'learners'],
 );
@@ -381,7 +383,7 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Before a lesson, a teacher of the class predicts how many of the class will get a subject or an exercise (basis points): a set of one to five questions of the lesson at once, each once (a question of the lesson already predicted is refused, rule predicted). After it, plan.list_class_predictions compares each prediction with the class’s shared answers. Private: only that teacher reads it, never a manager; never a grade.',
     description:
-      'One event ClassPredictionRecorded per prediction of the set; the set is kept whole or not at all. A prediction is made before its lesson: from lies at most 5 minutes before now (rule from_past). A subject’s prediction counts learners: the share of the class’s learners whose share right on the subject’s exercises (the subject named exactly or by its prefix) reaches 80 %.',
+      'One event ClassPredictionRecorded per prediction of the set; the set is kept whole or not at all. A prediction is made before its lesson: from lies at most 5 minutes before now (rule from_past) and at most a year ahead (rule from_far). It is compared over its window [from, to): to defaults to a week after from, and lies after from and at most 30 days after it (rule to); once to has passed the comparison is final. A question of a lesson is predicted once per class (the same lesson for two classes is two predictions). A subject’s prediction counts learners: the share of the class’s learners whose share right on the subject’s exercises (the subject named exactly or by its prefix) reaches 80 %.',
     audiences: ['teacher'],
     input: obj(
       {
@@ -389,6 +391,7 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
         classId: CLASS_ID,
         lessonRef: str({ pattern: LESSON_REF_PATTERN }),
         from: WHEN,
+        to: WHEN,
         predictions: arr(obj({ subject: KEY, item: KEY, predictedBp: BP }, ['subject', 'predictedBp']), {
           minItems: 1,
           maxItems: MAX_PREDICTION_SET,
@@ -422,7 +425,7 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'plan.list_class_predictions',
     context: 'C5',
     summary:
-      'A teacher’s own predictions, newest first, each compared with what the class’s shared answers since its lesson show (waiting while fewer than 5 learners answered), and their calibration: mean gap and bias. Only the teacher who predicted reads them; optionally one class’s, one lesson’s.',
+      'A teacher’s own predictions, newest first, each compared with what the class’s shared answers in its window [from, to) show (waiting while fewer than 5 learners answered; final once the window has ended), and their calibration: mean gap and bias. Only the teacher who predicted reads them; optionally one class’s, one lesson’s.',
     audiences: ['teacher'],
     input: obj(
       {

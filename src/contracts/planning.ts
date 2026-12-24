@@ -152,6 +152,19 @@ export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
  * publishing or discarding can settle only its own item.
  */
 export const draftRefOf = (planId: string): string => `plan:${planId}`;
+/**
+ * The operations whose review item names a lesson plan by its draft ref: an agent's drafting, making or changing a plan
+ * (inst.plan_review_operations of 033_lesson_plans.sql; phase-3 review S1R2-08). Publishing or discarding the draft
+ * settles its maker's items of these, a manager's rejection of one stops it.
+ */
+export const PLAN_REVIEW_OPERATIONS: readonly string[] = [
+  'plan.draft_with_ai',
+  'plan.create_lesson_plan',
+  'plan.update_lesson_plan',
+  'plan.set_pedagogy',
+  'plan.apply_template',
+  'plan.declare_variant',
+];
 
 export interface LessonPlan {
   readonly id: string;

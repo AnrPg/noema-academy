@@ -543,6 +543,14 @@ try:
     ok(psql(lof.format(id='lo_rlsfwb01', code='X.1', by='b'), 'b', expect_error=True), 'S1-09: nor a manager, after its import (only in the transaction that imports it)')
     ok(psql("begin;\n" + fw.format(id='fw_rls00002', v='2', by='b') + ";\n" + lof.format(id='lo_rlsfwb02', code='X.1', by='b').replace('fw_rls00001', 'fw_rls00002') + ";\ncommit;\nselect count(*) from inst.learning_outcomes where framework_id = 'fw_rls00002'", 'b') == ['1'], 'S1-09: the import brings its outcomes')
     ok(psql("select count(*) from inst.outcome_frameworks", 'a') == ['0'] and psql("select count(*) from inst.learning_outcomes", 'a') == ['0'], "A's owner reads none of B's outcomes")
+    # S1R2-01: the guard ties the outcomes to their import by the transaction id; it still holds once the cluster's
+    # transaction-id epoch has moved on (xmin is 32-bit, pg_current_xact_id() 64-bit)
+    subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast', '-w'], check=True, capture_output=True)
+    subprocess.run(as_pg + [f'{BIN}/pg_resetwal', '-e', '1', data], check=True, capture_output=True)
+    subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, '-o', f'-p {PORT} -k /tmp -c listen_addresses=127.0.0.1', '-l', os.path.join(data, 'log'), 'start', '-w'], check=True, capture_output=True)
+    ok(psql("select (pg_current_xact_id()::text::bigint > 4294967295)::text") == ['true'], 'S1R2-01: (the epoch is 1 now)')
+    ok(psql("begin;\n" + fw.format(id='fw_rls00003', v='3', by='b') + ";\n" + lof.format(id='lo_rlsfwb03', code='X.1', by='b').replace('fw_rls00001', 'fw_rls00003') + ";\ncommit;\nselect count(*) from inst.learning_outcomes where framework_id = 'fw_rls00003'", 'b') == ['1'], 'S1R2-01: after the first epoch, an import still brings its outcomes')
+    ok(psql(lof.format(id='lo_rlsfwb04', code='X.2', by='b').replace('fw_rls00001', 'fw_rls00003'), 'b', expect_error=True), 'S1R2-01: and an outcome added later is still refused')
     om = "insert into inst.outcome_maps (id, tenant_id, outcome_id, kind, subject, item, made_by, made_at) values ('{id}', 'tn_b', 'lo_rls00001', 'item', 'math', 'q1', '{by}', 50)"
     ok(psql(om.format(id='om_rlsbyz01', by='z'), 'z', expect_error=True), 'a learner maps no outcome')
     psql(om.format(id='om_rls00001', by='t'), 't')
@@ -578,6 +586,26 @@ try:
     ok(psql("update inst.lesson_plans set status = 'published', revision = revision + 1 where id = 'lp_rlsai002' returning 1", 't', expect_error=True), 'S1-03: and the database never publishes it')
     ok(psql("update inst.lesson_plans set status = 'discarded', revision = revision + 1 where id = 'lp_rlsai003' returning status", 't') == ['discarded'] and psql("select status || ':' || decided_by from inst.oversight_items where id = 'ov_rlsai04'") == ['rejected:t'], 'S1-11: discarding a draft settles its review item as rejected by that person')
     ok(psql("update inst.lesson_plans set status = 'draft', revision = revision + 1 where id = 'lp_rlsai003' returning 1", 't', expect_error=True) and psql("select count(*) from inst.lesson_plans where id = 'lp_rlsai003'", 'z') == ['0'], 'a discarded plan never changes, and its learners never read it')
+    # phase-3 review S1R2-02: a review item is the database's to date and names a draft its requester made; publishing and a
+    # manager's rejection go by the maker's own item only
+    for pid in ('lp_rlsfg001', 'lp_rlsfg002'): psql(lpa.format(id=pid, ref=f'plan:{pid}'), 't')
+    ovt = "insert into inst.oversight_items (id, tenant_id, kind, operation, input_hash, requested_by, result_ref, created_at) values ('{id}', 'tn_b', 'review', 'plan.draft_with_ai', repeat('{h}', 64), '{by}', '{ref}', '2000-01-01')"
+    ok(psql(ovt.format(id='ov_rlsfg01', h='e', by='c', ref='plan:lp_rlsfg001'), 'c', expect_error=True), 'S1R2-02: a co-teacher queues no review item naming another teacher’s draft')
+    ok(psql(ovt.format(id='ov_rlsfg02', h='e', by='t', ref='plan:lp_nosuch01'), 't', expect_error=True), 'S1R2-02: nor one naming no draft of theirs')
+    psql(ovt.format(id='ov_rlsfg03', h='e', by='t', ref='plan:lp_rlsfg001'), 't')
+    ok(psql("select (created_at > now() - interval '1 hour')::text from inst.oversight_items where id = 'ov_rlsfg03'") == ['true'], 'S1R2-02: and its time is the database’s, never a backdated one')
+    # a forged item that got in anyway (as the owner, past the trigger): it decides nothing
+    psql(ovt.format(id='ov_rlsfg04', h='f', by='c', ref='plan:lp_rlsfg001'))
+    psql(ovt.format(id='ov_rlsfg05', h='f', by='c', ref='plan:lp_rlsfg002'))
+    psql(ovt.format(id='ov_rlsfg06', h='f', by='t', ref='plan:lp_rlsfg002'))
+    psql(ovt.format(id='ov_rlsfg07', h='7', by='t', ref='plan:lp_rlsfg001').replace("'plan.draft_with_ai'", "'plan.update_lesson_plan'"), 't')
+    psql("update inst.lesson_plans set status = 'published', revision = revision + 1 where id = 'lp_rlsfg001'", 't')
+    ok(psql("select id || ':' || status from inst.oversight_items where id in ('ov_rlsfg03', 'ov_rlsfg04', 'ov_rlsfg07') order by id") == ['ov_rlsfg03:approved', 'ov_rlsfg04:pending', 'ov_rlsfg07:approved'], 'S1R2-02, S1R2-08: publishing settles the maker’s items (an agent’s change too), not an older forged one')
+    psql("update inst.oversight_items set status = 'rejected', decided_by = 'b', decided_at = now() where id = 'ov_rlsfg05'", 'b')
+    ok(psql("select ai_rejected from inst.lesson_plans where id = 'lp_rlsfg002'", 't') == ['f'], 'S1R2-02: a manager’s rejection of a forged item never blocks the draft')
+    ok(psql("update inst.lesson_plans set status = 'published', revision = revision + 1 where id = 'lp_rlsfg002' returning status", 't') == ['published'] and psql("select status from inst.oversight_items where id = 'ov_rlsfg06'") == ['approved'], 'S1R2-02: the draft publishes, and its own item is settled')
+    psql("delete from inst.oversight_items where id like 'ov_rlsfg%'")
+    ok(psql("select inst.ai_review_rejected('tn_b', 'plan.draft_with_ai', 'plan:lp_rlsai002', 't')", 'a') == ['f'] and psql("select inst.ai_review_rejected('tn_b', 'plan.draft_with_ai', 'plan:lp_rlsai002', 't')", 't') == ['t'], 'S1R2-13: whether a review was rejected is told only to a member of the tenant')
 
     # teacher development (034, docs/adr/062, 063): a rehearsal and a run are their teacher's alone — no manager, no other
     # teacher reads them; a run keeps its teacher and seed, only grows and ends once; only a manager sets the switch
@@ -632,6 +660,17 @@ try:
     ok(psql("select set_config('noema.person', 'b', false) \\g /dev/null\nupdate inst.feature_switches set set_by = 'erased:er_tdev2' where feature = 'tdev' returning 1") == ['1'], 'S1-05: the erasure’s own anonymising write (as the subject, who asked) passes')
     psql("update inst.feature_switches set set_by = 'b'")
     psql("delete from inst.erasure_requests where id in ('er_tdev1', 'er_tdev2')")
+    # S1R2-06: writers take the erasure lock shared: two teachers' writes in a tenant never wait for each other, while
+    # an erasure step (which takes it exclusive) still waits for an open write
+    import time
+    hold = subprocess.Popen(['psql', '-h', '/tmp', '-p', PORT, '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-At', '-q'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    hold.stdin.write("set role noema_app;\nselect set_config('noema.person', 't', false) \\g /dev/null\nbegin;\n" + rh.format(id='rh_rlsshr01', who='t') + ";\nselect pg_sleep(3);\ncommit;\n"); hold.stdin.close()
+    time.sleep(0.8)
+    t0 = time.time(); psql(rh.format(id='rh_rlsshr02', who='c'), 'c'); waited = time.time() - t0
+    excl = psql("select pg_try_advisory_xact_lock(hashtextextended('inst.memberships:tn_b', 0))::text")
+    hold.wait(timeout=30)
+    ok(waited < 1.5 and excl == ['false'], f'S1R2-06: a teacher’s write does not wait for another’s open one ({waited:.2f} s), an erasure’s exclusive lock does ({excl})')
+    psql("delete from inst.tdev_rehearsals where id in ('rh_rlsshr01', 'rh_rlsshr02')")
 
     # pedagogy at run time (035, docs/adr/064): the managers bind terms in their own name, never a rule of the law, the
     # revision moves on by one; a policy is published once and never changed; a teacher's prediction is theirs alone
@@ -651,16 +690,20 @@ try:
     psql(pp.format(name='school', by='b'), 'b')
     ok(psql("update inst.pedagogy_policies set complete = false returning 1", 'b', expect_error=True), 'a policy never changes')
     ok(psql("select id from inst.pedagogy_policies", 'z') == ['school@1.0.0'] and psql("select count(*) from inst.pedagogy_policies", 'a') == ['0'], 'its members read it; the other tenant does not')
-    cp = "insert into inst.class_predictions (id, tenant_id, class_id, made_by, subject, item, predicted_bp, from_ms, recorded_at) values ('{id}', 'tn_b', 'cl_bclass1', '{by}', 'math', 'q1', 6000, 40, 40)"
+    soon = "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint + 60000)"
+    cp = "insert into inst.class_predictions (id, tenant_id, class_id, made_by, subject, item, predicted_bp, from_ms, recorded_at) values ('{id}', 'tn_b', 'cl_bclass1', '{by}', 'math', 'q1', 6000, " + soon + ", 40)"
     ok(psql(cp.format(id='pr_rlsbyz01', by='z'), 'z', expect_error=True), 'a learner predicts nothing')
     ok(psql(cp.format(id='pr_rlsbyb01', by='b'), 'b', expect_error=True), 'a manager who does not teach the class predicts nothing')
     ok(psql(cp.format(id='pr_rlsbyo01', by='b'), 't', expect_error=True), 'a teacher predicts only in their own name')
     psql(cp.format(id='pr_rls00001', by='t'), 't')
     ok(psql("update inst.class_predictions set predicted_bp = 1 returning 1", 't', expect_error=True), 'a prediction is never changed')
-    cpl = "insert into inst.class_predictions (id, tenant_id, class_id, made_by, lesson_ref, subject, item, predicted_bp, from_ms, recorded_at) values ('{id}', 'tn_b', 'cl_bclass1', 't', 'lp_w1', 'math', '{item}', 6000, {frm}, 4000000)"
-    ok(psql(cpl.format(id='pr_rlslate1', item='q1', frm=1), 't', expect_error=True), 'S1-17: a prediction is made before the lesson, not an hour into it (038)')
-    psql(cpl.format(id='pr_rlsonce1', item='q1', frm=4000000), 't')
-    ok(psql(cpl.format(id='pr_rlsonce2', item='q1', frm=4000000), 't', expect_error=True), 'S1-17: a question of a lesson once per teacher, also in a race (038)')
+    ok(psql("select (recorded_at > 1700000000000)::text || ':' || (to_ms - from_ms)::text from inst.class_predictions where id = 'pr_rls00001'", 't') == ['true:604800000'], 'S1R2-12: a prediction is recorded at the database’s time, not the one written; its window is a week unless named (038)')
+    cpl = "insert into inst.class_predictions (id, tenant_id, class_id, made_by, lesson_ref, subject, item, predicted_bp, from_ms, recorded_at) values ('{id}', 'tn_b', '{cl}', 't', 'lp_w1', 'math', '{item}', 6000, {frm}, 4000000)"
+    ok(psql(cpl.format(id='pr_rlslate1', cl='cl_bclass1', item='q1', frm=4000000), 't', expect_error=True), 'S1-17, S1R2-12: a prediction is made before the lesson, also when the row names a matching recording time (038)')
+    ok(psql(cpl.format(id='pr_rlsfar01', cl='cl_bclass1', item='q1', frm="(floor(extract(epoch from clock_timestamp()) * 1000)::bigint + 40000000000)"), 't', expect_error=True), 'S2-R2-16: nor more than a year ahead')
+    ok(psql(cpl.format(id='pr_rlswide1', cl='cl_bclass1', item='q1', frm=soon).replace(", recorded_at)", ", recorded_at, to_ms)").replace(", 4000000)", ", 4000000, " + soon + " + 2592000001)"), 't', expect_error=True), 'S2-R2-01: a window is at most 30 days long')
+    psql(cpl.format(id='pr_rlsonce1', cl='cl_bclass1', item='q1', frm=soon), 't')
+    ok(psql(cpl.format(id='pr_rlsonce2', cl='cl_bclass1', item='q1', frm=soon), 't', expect_error=True), 'S1-17: a question of a lesson once per teacher and class, also in a race (038)')
     psql("delete from inst.class_predictions where id = 'pr_rlsonce1'")
     ok(psql("select count(*) from inst.class_predictions", 't') == ['1'] and all(psql("select count(*) from inst.class_predictions", p) == ['0'] for p in ('b', 'z', 'a')), 'only the teacher who predicted reads it; not the managers, the learners or the other tenant')
 
@@ -716,6 +759,12 @@ try:
     psql("create role noema_worker login")
     # the files that follow 027 run again in their order (a later file redefines what an earlier one made), then 090
     for f in ('028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql'): psql(sql(f))
+    # S1R2-13: each guard of an AI draft is defined once, in the file that made it: re-running 018 or 033 alone keeps the
+    # final version (the maker's own review item), as running 038 again does
+    for f in ('018_ai_draft.sql', '033_lesson_plans.sql', '038_phase3_r1.sql'):
+        psql(sql(f))
+        ok(psql("select count(*) from pg_proc where proname in ('lesson_plan_ai_settle', 'assignment_ai_draft_settle', 'oversight_rejects_plan') and prosrc like '%requested_by%'") == ['3']
+           and psql("select count(*) from pg_proc where proname = 'ai_review_rejected'") == ['1'], f'S1R2-13: after re-running {f} alone, the guards of an AI draft are the final ones')
     def as_role(role, q, expect_error=False):
         return psql(f"set role {role};\n{q}", None, expect_error)
     ok(as_role('noema_app', "select count(*) from inst.claim_webhooks(1, 1)", True) and as_role('noema_app', "select inst.retention_sweep(1)", True), 'S2-25: the API’s role cannot call the worker’s functions')

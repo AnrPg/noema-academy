@@ -5345,7 +5345,7 @@ Example (admin): Two outcomes of a physics curriculum
 
 ## `plan.list_class_predictions`
 
-A teacher’s own predictions, newest first, each compared with what the class’s shared answers since its lesson show (waiting while fewer than 5 learners answered), and their calibration: mean gap and bias. Only the teacher who predicted reads them; optionally one class’s, one lesson’s.
+A teacher’s own predictions, newest first, each compared with what the class’s shared answers in its window [from, to) show (waiting while fewer than 5 learners answered; final once the window has ended), and their calibration: mean gap and bias. Only the teacher who predicted reads them; optionally one class’s, one lesson’s.
 
 | | |
 |---|---|
@@ -5437,6 +5437,10 @@ Output:
                 "type": "string",
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
               },
+              "to": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
               "recordedAt": {
                 "type": "string",
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
@@ -5449,6 +5453,7 @@ Output:
               "subject",
               "predictedBp",
               "from",
+              "to",
               "recordedAt"
             ],
             "additionalProperties": false
@@ -5490,6 +5495,9 @@ Output:
                 "type": "boolean"
               },
               "cut": {
+                "type": "boolean"
+              },
+              "final": {
                 "type": "boolean"
               }
             },
@@ -7222,6 +7230,10 @@ Input:
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
     },
+    "to": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
     "predictions": {
       "type": "array",
       "items": {
@@ -7304,6 +7316,10 @@ Output:
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
           },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
           "recordedAt": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
@@ -7316,6 +7332,7 @@ Output:
           "subject",
           "predictedBp",
           "from",
+          "to",
           "recordedAt"
         ],
         "additionalProperties": false

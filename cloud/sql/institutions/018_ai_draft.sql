@@ -15,7 +15,25 @@ do $$ begin
   end if;
 end $$;
 
--- made with no approval; the draft's ref never changes; publishing an agent's draft names the person who publishes it
+-- whether a manager rejected the review item of this draft (owner's rights: the item may be another person's to read;
+-- only a yes or no about the draft's own ref is told, to a member of the tenant). Only the item its maker's drafting call
+-- left counts: one another member wrote naming the same ref decides nothing (phase-3 review S1R2-02, S1R2-13)
+drop function if exists inst.ai_review_rejected(text, text, text);
+create or replace function inst.ai_review_rejected(p_tenant text, p_operation text, p_ref text, p_maker text) returns boolean
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select inst.person_holds(p_tenant) and exists (select 1 from inst.oversight_items o
+                  where o.tenant_id = p_tenant and o.kind = 'review' and o.operation = p_operation
+                    and o.result_ref = p_ref and o.requested_by = p_maker and o.status = 'rejected');
+$$;
+revoke all on function inst.ai_review_rejected(text, text, text, text) from public;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'noema_app') then
+    execute 'grant execute on function inst.ai_review_rejected(text, text, text, text) to noema_app';
+  end if;
+end $$;
+
+-- an assignment drafted by an agent: made with no approval; the draft's ref never changes; publishing it names the
+-- person who publishes it, and one whose review item a manager rejected is not published
 create or replace function inst.assignment_ai_draft() returns trigger
   language plpgsql set search_path = inst, pg_temp as $$
 begin
@@ -32,6 +50,9 @@ begin
     raise exception 'an assignment''s draft ref does not change' using errcode = '23514';
   end if;
   if old.status = 'draft' and new.status = 'published' and new.ai_draft_ref is not null then
+    if inst.ai_review_rejected(new.tenant_id, 'assign.draft_from_lesson', new.ai_draft_ref, new.created_by) then
+      raise exception 'a manager rejected this AI draft: it is not published' using errcode = '23514', constraint = 'ai_draft_rejected';
+    end if;
     new.approved_by := inst.current_person();
     new.approved_at := new.published_at;
   else
@@ -50,8 +71,11 @@ create or replace function inst.assignment_ai_draft_settle() returns trigger
   language plpgsql security definer set search_path = inst, pg_temp as $$
 begin
   update inst.oversight_items
-     set status = 'approved', decided_by = new.approved_by, decided_at = to_timestamp(new.approved_at / 1000.0)
-   where tenant_id = new.tenant_id and kind = 'review' and status = 'pending' and result_ref = new.ai_draft_ref;
+     set status = 'approved', decided_by = new.approved_by, decided_at = clock_timestamp()
+   where id = (select o.id from inst.oversight_items o
+                where o.tenant_id = new.tenant_id and o.kind = 'review' and o.operation = 'assign.draft_from_lesson'
+                  and o.status = 'pending' and o.result_ref = new.ai_draft_ref and o.requested_by = new.created_by
+                order by o.created_at limit 1);
   return null;
 end $$;
 revoke all on function inst.assignment_ai_draft_settle() from public;

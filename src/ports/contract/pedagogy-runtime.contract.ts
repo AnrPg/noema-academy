@@ -6,7 +6,14 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { ClassPrediction, PublishedPolicy, SavedBinding } from '../../contracts/pedagogy-runtime.ts';
+import {
+  PREDICTION_WINDOW_MAX_MS,
+  PREDICTION_WINDOW_MS,
+  type ClassPrediction,
+  type PublishedPolicy,
+  type SavedBinding,
+} from '../../contracts/pedagogy-runtime.ts';
+import type { ClassSpace } from '../../contracts/classroom.ts';
 import type { TenancyFactory } from './tenancy.contract.ts';
 import { T0, TN, assignmentSchool } from './assignments.contract.ts';
 
@@ -33,7 +40,17 @@ const policy = (version: string, by = 'o'): PublishedPolicy => ({
   publishedBy: by,
   publishedAt: T0 + 10,
 });
-const prediction = (id: string, by: string, classId = 'cl_tclass1', at = T0 + 20): ClassPrediction => ({
+const space = (id: string, by: string): ClassSpace => ({
+  id,
+  tenantId: TN,
+  title: `Class ${id}`,
+  unitId: null,
+  createdBy: by,
+  createdAt: T0,
+});
+// a prediction is recorded at the database's time where there is one (038, S1R2-12), so its lesson is near now
+const NOW = Date.now();
+const prediction = (id: string, by: string, classId = 'cl_tclass1', at = NOW + 20): ClassPrediction => ({
   id,
   tenantId: TN,
   classId,
@@ -42,7 +59,8 @@ const prediction = (id: string, by: string, classId = 'cl_tclass1', at = T0 + 20
   subject: 'phys-s01',
   item: 'q1',
   predictedBp: 6000,
-  from: T0 + 5,
+  from: NOW + 60_000,
+  to: NOW + 60_000 + PREDICTION_WINDOW_MS,
   recordedAt: at,
 });
 
@@ -140,19 +158,40 @@ export function pedagogyRuntimeContract(name: string, make: TenancyFactory): voi
         'bp ≤ 10 000',
       );
       await run('t', tx => tx.predictions.record(prediction('pr_first0001', 't')));
-      await run('t', tx => tx.predictions.record({ ...prediction('pr_second001', 't', 'cl_tclass1', T0 + 30), item: 'q2' }));
+      await run('t', tx => tx.predictions.record({ ...prediction('pr_second001', 't', 'cl_tclass1', NOW + 30), item: 'q2' }));
       // a question of a lesson once per teacher, whoever races (phase-3 review S1-17)
       await assert.rejects(
-        run('t', tx => tx.predictions.record(prediction('pr_twice0001', 't', 'cl_tclass1', T0 + 31))),
+        run('t', tx => tx.predictions.record(prediction('pr_twice0001', 't', 'cl_tclass1', NOW + 31))),
         'a question of the lesson once',
       );
       await assert.rejects(
-        run('t', tx => tx.predictions.record({ ...prediction('pr_late00001', 't', 'cl_tclass1', T0 + 3_600_000), item: 'q9' })),
+        run('t', tx => tx.predictions.record({ ...prediction('pr_late00001', 't'), from: NOW - 3_600_000, item: 'q9' })),
         'made before the lesson, not an hour into it',
       );
+      await assert.rejects(
+        run('t', tx => tx.predictions.record({ ...prediction('pr_far000001', 't'), from: NOW + 400 * 86_400_000, item: 'q9' })),
+        'at most a year ahead (S2-R2-16)',
+      );
+      await assert.rejects(
+        run('t', tx =>
+          tx.predictions.record({ ...prediction('pr_wide00001', 't'), to: NOW + 60_000 + PREDICTION_WINDOW_MAX_MS + 1, item: 'q9' }),
+        ),
+        'a window of at most 30 days (S2-R2-01)',
+      );
+      await assert.rejects(
+        run('t', tx => tx.predictions.record({ ...prediction('pr_back00001', 't'), to: NOW + 60_000, item: 'q9' })),
+        'a window ends after its start',
+      );
+      // the same lesson taught to another class of the teacher's is predicted for it too (S2-R2-02)
+      await run('t', tx => tx.classroom.createSpace(space('cl_tclass2', 't')));
+      await run('t', tx => tx.predictions.record(prediction('pr_otherc001', 't', 'cl_tclass2', NOW + 31)));
+      await assert.rejects(
+        run('t', tx => tx.predictions.record(prediction('pr_otherc002', 't', 'cl_tclass2', NOW + 31))),
+        'and once there',
+      );
       // without a lesson, the same question may be asked again
-      await run('t', tx => tx.predictions.record({ ...prediction('pr_nolesn01', 't', 'cl_tclass1', T0 + 32), lessonRef: null }));
-      await run('t', tx => tx.predictions.record({ ...prediction('pr_nolesn02', 't', 'cl_tclass1', T0 + 33), lessonRef: null }));
+      await run('t', tx => tx.predictions.record({ ...prediction('pr_nolesn01', 't', 'cl_tclass1', NOW + 32), lessonRef: null }));
+      await run('t', tx => tx.predictions.record({ ...prediction('pr_nolesn02', 't', 'cl_tclass1', NOW + 33), lessonRef: null }));
       await run('u', tx => tx.predictions.record(prediction('pr_ofuclass1', 'u', 'cl_uclass1')));
       await assert.rejects(
         run('t', tx => tx.predictions.record(prediction('pr_first0001', 't'))),
@@ -160,17 +199,20 @@ export function pedagogyRuntimeContract(name: string, make: TenancyFactory): voi
       );
       assert.deepEqual(
         (await run('t', tx => tx.predictions.mine(TN, null, 10))).map(p => p.id),
-        ['pr_nolesn02', 'pr_nolesn01', 'pr_second001', 'pr_first0001'],
+        ['pr_nolesn02', 'pr_nolesn01', 'pr_otherc001', 'pr_second001', 'pr_first0001'],
         'newest first',
       );
-      assert.deepEqual(await run('t', tx => tx.predictions.mine(TN, null, 1)), [
-        { ...prediction('pr_nolesn02', 't', 'cl_tclass1', T0 + 33), lessonRef: null },
-      ]);
+      const latest = await run('t', tx => tx.predictions.mine(TN, null, 1));
+      assert.deepEqual(
+        latest.map(p => ({ ...p, recordedAt: 0 })),
+        [{ ...prediction('pr_nolesn02', 't', 'cl_tclass1', 0), lessonRef: null }],
+        'as recorded (the time is the database’s where there is one)',
+      );
       assert.deepEqual(await run('t', tx => tx.predictions.mine(TN, 'cl_uclass1', 10)), [], 'one class');
-      await run('t', tx => tx.predictions.record({ ...prediction('pr_lesson002', 't', 'cl_tclass1', T0 + 40), lessonRef: 'lp_week2' }));
+      await run('t', tx => tx.predictions.record({ ...prediction('pr_lesson002', 't', 'cl_tclass1', NOW + 40), lessonRef: 'lp_week2' }));
       assert.deepEqual(
         (await run('t', tx => tx.predictions.mine(TN, null, 10, 'lp_week1'))).map(p => p.id),
-        ['pr_second001', 'pr_first0001'],
+        ['pr_otherc001', 'pr_second001', 'pr_first0001'],
         'one lesson',
       );
       assert.deepEqual(

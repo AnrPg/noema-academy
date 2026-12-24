@@ -236,6 +236,23 @@ const ok = (cond, what) => {
   ok((await call('plan.get_draft', { tenantId, planId: d3.plan.id }, 't')).value.data.review.status === 'discarded', 'its review says discarded');
   ok(why(await call('plan.publish_lesson_plan', { tenantId, planId: d3.plan.id, revision: disc.value.data.revision }, 't')) === 'discarded', 'and it is never published');
 
+  /* 10 · an agent cannot bypass the queue with create and update (phase-3 review S1R2-08): its plan waits for review too,
+     once however often it changes it, and a manager's rejection stops it as it stops a draft */
+  const itemsOf = async ref => [...store.db.t.oversight.values()].filter(i => i.resultRef === ref);
+  const qMade = await agent('plan.create_lesson_plan', { tenantId, classId: draftInput.classId, title: 'By hand, by Claude', subject: 'phys', minutes: 40, phases: draftInput.phases }, 't');
+  const qMadeRef = 'plan:' + qMade.value?.data.id;
+  ok(code(qMade) === 'ok' && qMade.value.data.aiDrafted === true && (await itemsOf(qMadeRef)).length === 1, 'an agent’s plan made with plan.create_lesson_plan waits for review under its own ref');
+  const qUpd = await agent('plan.update_lesson_plan', { tenantId, planId: qMade.value.data.id, revision: qMade.value.data.revision, title: 'Changed by Claude' }, 't');
+  ok(code(qUpd) === 'ok' && (await itemsOf(qMadeRef)).length === 1 && (await itemsOf(qMadeRef))[0].status === 'pending', 'its change leaves no second item: ' + why(qUpd));
+  const qPub = await call('plan.publish_lesson_plan', { tenantId, planId: qMade.value.data.id, revision: qUpd.value.data.revision }, 't');
+  ok(code(qPub) === 'ok' && (await itemsOf(qMadeRef)).every(i => i.status === 'approved' && i.decidedBy === 't'), 'a person publishing it approves its item: ' + why(qPub));
+  const qMade2 = (await agent('plan.create_lesson_plan', { tenantId, classId: draftInput.classId, title: 'Another by Claude', minutes: 30 }, 't')).value.data;
+  const qIt2 = (await itemsOf('plan:' + qMade2.id))[0];
+  ok(qIt2 && (await decideOversight({ transact: store.transact, now: clock, newId }, as('o', 'learner'), tenantId, qIt2.id, 'rejected')).ok, 'a manager rejects it in the queue');
+  ok(why(await call('plan.publish_lesson_plan', { tenantId, planId: qMade2.id, revision: qMade2.revision }, 't')) === 'ai_draft_rejected', 'and it is never published');
+  const qMine = await call('plan.create_lesson_plan', { tenantId, classId: draftInput.classId, title: 'By t', minutes: 30 }, 't');
+  ok(code(qMine) === 'ok' && qMine.value.data.aiDrafted !== true && [...store.db.t.oversight.values()].every(i => !String(i.resultRef).endsWith(qMine.value.data.id)), 'a person’s own plan waits for nobody');
+
   ok(nested === 0, `no catalogue unit of work opens inside a tenancy one (S1-01): ${nested}`);
   console.log(`draft_review: ${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);

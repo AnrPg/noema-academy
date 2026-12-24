@@ -9,7 +9,9 @@ import {
   ACTING_COVERAGE,
   FORBIDDEN_RULES,
   PREDICTION_ID_PATTERN,
+  PREDICTION_AHEAD_MAX_MS,
   PREDICTION_SLACK_MS,
+  PREDICTION_WINDOW_MAX_MS,
   type ClassPrediction,
   type PublishedPolicy,
   type SavedBinding,
@@ -90,13 +92,17 @@ export function predictionStoreFor(db: { t: PedagogyRuntimeTables }, f: RowFacts
       if (!space || space.tenantId !== p.tenantId) return fails('no such class in the tenant');
       if (!rowAllowed(pc.insert, row(p), f)) return refused('this prediction');
       if (db.t.classPredictions.some(x => x.id === p.id)) return fails(`prediction ${p.id} exists`);
-      // a question of a lesson once per teacher, and before the lesson (038, phase-3 review S1-17)
+      // a question of a lesson once per teacher and class, before the lesson, at most a year ahead, over a window of at
+      // most 30 days (038, phase-3 review S1-17, S2-R2-01, S2-R2-02, S2-R2-16)
       if (p.from < p.recordedAt - PREDICTION_SLACK_MS) return fails('a prediction is made before the lesson');
+      if (p.from > p.recordedAt + PREDICTION_AHEAD_MAX_MS) return fails('a prediction is made at most a year ahead');
+      if (!(p.to > p.from && p.to <= p.from + PREDICTION_WINDOW_MAX_MS)) return fails('a prediction’s window is up to 30 days');
       if (
         p.lessonRef !== null &&
         db.t.classPredictions.some(
           x =>
             x.tenantId === p.tenantId &&
+            x.classId === p.classId &&
             x.madeBy === p.madeBy &&
             x.lessonRef === p.lessonRef &&
             x.subject === p.subject &&

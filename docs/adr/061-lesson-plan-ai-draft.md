@@ -29,14 +29,27 @@ structure is decided by fixed rules. Lesson plans (ADR 060) already refuse an ag
   for a session gave several drafts, and other operations' items, the same ref (phase-3 review S1-02, S2-03). The
   database holds every mark to the plan's own ref (`lesson_plans_ai_ref_own`, 038). The mark is never taken off (the
   trigger); a person's edits keep it. A person who calls `plan.draft_with_ai` (a screen that asks Claude) gets a marked
-  draft too, without a queue item. Only `plan.draft_with_ai` leaves a review item: a plan an agent made or changed with
-  `plan.create_lesson_plan` or `plan.update_lesson_plan` is marked the same way and still waits for a person's
-  publishing, but has no item in the queue (phase-3 review S1-11).
+  draft too, without a queue item. **Every** operation by which an agent makes or changes a plan leaves a review item
+  under the plan's ref (`humanOversight: 'review'`: `plan.draft_with_ai`, `plan.create_lesson_plan`,
+  `plan.update_lesson_plan`, `plan.set_pedagogy`, `plan.apply_template`, `plan.declare_variant`;
+  `PLAN_REVIEW_OPERATIONS`, `inst.plan_review_operations()`), one per draft and person: a change while the item waits
+  queues no second one (changed 2026-12-24, phase-3 review S1R2-08: only `plan.draft_with_ai` was queued, so an agent
+  that chose the other operations escaped the managers' queue, and a manager's rejection depended on which operation it
+  chose). An agent's change of another person's draft keeps that draft's own item; its call is queued under its
+  correlation id, which settles nothing.
+- **A review item cannot be forged (changed 2026-12-24, phase-3 review S1R2-02).** A review item of a plan or an
+  assignment that names a draft ref (`plan:<id>`, `assignment:<id>`) is queued only by the person who made that draft
+  (`inst.oversight_item_insert`, 038, with `inst.ai_draft_made_by`; the memory adapter alike), and its `created_at` is
+  the database's. Publishing, discarding and a manager's rejection match the item by tenant, operation, ref **and
+  requester = the draft's maker** (`lesson_plan_ai_settle`, `oversight_rejects_plan`, `assignment_ai_draft_settle`,
+  `inst.ai_review_rejected`): another member's item naming the ref, or a backdated one, decides nothing. Each function
+  is defined once, in the file that made it (033, 018), so re-running any one file keeps the final version. Items that
+  named no draft of their requester when 038 ran are closed as rejected by the migration (the app is unreleased).
 - **Approval is a person's publishing:** `plan.publish_lesson_plan` refuses an agent or a service (`person_publishes`,
   audited) and a plan whose check has errors (`check_failed`); a person who publishes a marked plan approves it — the
   database names them (`published_by` from the session's person, `published_at` from its clock: the API's role writes
-  neither) and settles the pending review item of `plan.draft_with_ai` whose `result_ref` is the plan's `aiRef`, that
-  one only (`inst.lesson_plan_ai_settle`, owner's rights, as `018_ai_draft.sql`; the memory adapter alike); the audit
+  neither) and settles the pending review items its maker's agent calls left under the plan's `aiRef`, those only
+  (`inst.lesson_plan_ai_settle`, owner's rights, as `018_ai_draft.sql`; the memory adapter alike); the audit
   entry says `ai_draft_approved`. A class's learners read a plan only once it is published. A class's plan is published
   (and changed) by a teacher of the class now or a manager, its author only while they teach it (phase-3 review S1-10).
 - **A manager's rejection stops the draft (phase-3 review S1-03):** rejecting the review item in the oversight queue

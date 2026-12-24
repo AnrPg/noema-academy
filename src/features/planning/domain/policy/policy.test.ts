@@ -292,6 +292,7 @@ test('predictions: compared with the last answers since the lesson; under 5 lear
     item: 'q1',
     predictedBp: 8000,
     from: 1000,
+    to: 100_000,
     recordedAt: 900,
   };
   const L = ['a', 'b', 'c', 'd', 'e', 'f'];
@@ -299,6 +300,7 @@ test('predictions: compared with the last answers since the lesson; under 5 lear
     answer('a', 'q1', true, 500, 1), // before the lesson: not counted
     ...L.map((l, i) => answer(l, 'q1', i < 3, 2000 + i, 10 + i)),
     answer('a', 'q1', false, 3000, 30), // a's last answer is wrong
+    answer('b', 'q1', false, 100_000, 31), // after the window: not counted (S2-R2-01)
   ];
   const o = compare(p, ev, L);
   assert.equal(o.status, 'compared');
@@ -322,13 +324,14 @@ test('a subject prediction counts learners who get it, over the subject or its p
     item: null,
     predictedBp: 2000,
     from: 1000,
+    to: 100_000,
     recordedAt: 900,
   };
   const L = ['a', 'b', 'c', 'd', 'e'];
-  // a: 20 right; b–e: one wrong each — 20 of 24 answers right, 1 learner of 5 gets it
+  // a: 20 right; b–e: two wrong each — 20 of 28 answers right, 1 learner of 5 gets it
   const ev = [
     ...Array.from({ length: 20 }, (_, i) => answer('a', 'w' + String(i), true, 2000 + i, i + 1)),
-    ...L.slice(1).map((l, i) => answer(l, 'w0', false, 3000 + i, 100 + i)),
+    ...L.slice(1).flatMap((l, i) => [answer(l, 'w0', false, 3000 + i, 100 + i), answer(l, 'w1', false, 3100 + i, 200 + i)]),
   ];
   const o = compare(p, ev, L);
   assert.equal(o.status, 'compared');
@@ -337,4 +340,12 @@ test('a subject prediction counts learners who get it, over the subject or its p
   assert.deepEqual(compare({ ...p, subject: 'phys-s01' }, ev, L), o, 'the exact subject: the same');
   assert.ok(o.range[1] - o.range[0] > 4000, 'five learners: a wide range');
   assert.equal(compare({ ...p, subject: 'chem' }, ev, L).status, 'waiting');
+  // S2-R2-14: one answer is not evidence enough: a sixth learner with one right answer is not counted
+  const one = compare(p, [...ev, answer('f', 'w0', true, 4000, 300)], [...L, 'f']);
+  assert.equal(one.status === 'compared' && one.learners, 5, 'a single answer counts no learner');
+  const two = compare(p, [...ev, answer('f', 'w0', true, 4000, 300), answer('f', 'w1', true, 4001, 301)], [...L, 'f']);
+  assert.equal(two.status === 'compared' && two.actualBp, 3333, 'two right answers do: 2 of 6 get it');
+  // S2-R2-01: answers after the window's end change nothing
+  const later = Array.from({ length: 40 }, (_, i) => answer(L[i % 5] ?? 'a', 'x' + String(i), true, 200_000 + i, 400 + i));
+  assert.deepEqual(compare(p, [...ev, ...later], L), o, 'weeks of later practice do not move it');
 });

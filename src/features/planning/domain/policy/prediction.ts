@@ -33,6 +33,8 @@ export type Outcome =
       readonly learners: number;
       /** the answers since `from` passed the cap of one read: the window is incomplete, so it is not compared */
       readonly cut?: true;
+      /** the window has ended: this is how it stays */
+      readonly final?: true;
     }
   | {
       readonly status: 'compared';
@@ -44,24 +46,33 @@ export type Outcome =
       readonly gapBp: number;
       /** the actual share lies inside the interval around it ± 1 000 bp: a close prediction */
       readonly close: boolean;
+      /** the window has ended: this is how it stays */
+      readonly final?: true;
     };
 
 /** the gap under which a prediction counts as close (10 percentage points) */
 export const CLOSE_BP = 1000;
 
-/** An exercise's cell since `from`: each enrolled learner's last answer to it, the share right (k-anonymous). */
+/** whether an answer's stamp lies in the prediction's window [from, to) */
+const inWindow = (hlc: string, from: number, to: number): boolean => {
+  const t = stampTime(hlc);
+  return t >= from && t < to;
+};
+
+/** An exercise's cell in the window: each enrolled learner's last answer to it, the share right (k-anonymous). */
 function itemCell(
   events: readonly SharedEvent[],
   learners: readonly string[],
   subject: string,
   item: string,
   from: number,
+  to: number,
 ): { learners: number; right: number; range: readonly [number, number] } | null {
   const enrolled = new Set(learners);
   const last = new Map<string, { hlc: string; id: string; ok: boolean }>();
   for (const e of events) {
     if (e.type !== 'answer.given' || !e.subject || e.item !== item || e.detail === 'aggregate') continue;
-    if (!enrolled.has(e.personId) || !subjectCovered({ subjects: [subject] }, e.subject) || !(stampTime(e.hlc) >= from)) continue;
+    if (!enrolled.has(e.personId) || !subjectCovered({ subjects: [subject] }, e.subject) || !inWindow(e.hlc, from, to)) continue;
     const ok = e.data['ok'];
     if (typeof ok !== 'boolean') continue;
     const had = last.get(e.personId);
@@ -74,19 +85,26 @@ function itemCell(
 
 /** a learner gets a subject when their share right on its items is at least this (the class picture's "known") */
 export const GETS_IT_BP = KNOWN_BP;
+/**
+ * and only on this much evidence: a learner with a single answer in the subject is not counted (one right answer would
+ * weigh as much as twenty; phase-3 review S2-R2-14)
+ */
+export const GETS_IT_MIN_ANSWERS = 2;
 
 /**
- * A subject's cell since `from`, counted per learner (the question is "how many of the class will get it", a share of
+ * A subject's cell in the window [from, to), counted per learner (the question is "how many of the class will get it", a share of
  * learners, not of answers): each enrolled learner's share right on the subject's items — the subject named exactly or
  * by its prefix (`phys` covers `phys-s01`), as share terms and the class picture match it — over their last answer to
  * each exercise and the answers their daily totals count; a learner gets it at `GETS_IT_BP` or above. The share is the
- * learners who get it among those who answered, its Wilson range over learners (k-anonymous).
+ * learners who get it among those who answered at least GETS_IT_MIN_ANSWERS times, its Wilson range over learners
+ * (k-anonymous).
  */
 function subjectCell(
   events: readonly SharedEvent[],
   learners: readonly string[],
   subject: string,
   from: number,
+  to: number,
 ): { learners: number; right: number; range: readonly [number, number] } | null {
   const enrolled = new Set(learners);
   const last = new Map<string, { hlc: string; id: string; ok: boolean }>();
@@ -94,7 +112,7 @@ function subjectCell(
   const count = (v: unknown): number => (Number.isSafeInteger(v) && (v as number) >= 0 ? (v as number) : 0);
   for (const e of events) {
     if (e.type !== 'answer.given' || !e.subject || !enrolled.has(e.personId)) continue;
-    if (!subjectCovered({ subjects: [subject] }, e.subject) || !(stampTime(e.hlc) >= from)) continue;
+    if (!subjectCovered({ subjects: [subject] }, e.subject) || !inWindow(e.hlc, from, to)) continue;
     if (e.detail === 'aggregate') {
       const n = count(e.data['count']);
       if (!n) continue;
@@ -113,14 +131,16 @@ function subjectCell(
     const t = totals.get(person) ?? { answers: 0, right: 0 };
     totals.set(person, { answers: t.answers + 1, right: t.right + (a.ok ? 1 : 0) });
   }
-  if (totals.size < K_MIN) return null;
-  const gets = [...totals.values()].filter(t => t.answers > 0 && t.right * 10_000 >= GETS_IT_BP * t.answers).length;
-  return { learners: totals.size, right: Math.round((gets * 10_000) / totals.size), range: wilson(gets, totals.size) };
+  const counted = [...totals.values()].filter(t => t.answers >= GETS_IT_MIN_ANSWERS);
+  if (counted.length < K_MIN) return null;
+  const gets = counted.filter(t => t.right * 10_000 >= GETS_IT_BP * t.answers).length;
+  return { learners: counted.length, right: Math.round((gets * 10_000) / counted.length), range: wilson(gets, counted.length) };
 }
 
-/** The prediction against what the class's learners answered since its lesson began (a cell under k learners waits). */
+/** The prediction against what the class's learners answered in its window (a cell under k learners waits). */
 export function compare(p: ClassPrediction, events: readonly SharedEvent[], learners: readonly string[]): Outcome {
-  const cell = p.item !== null ? itemCell(events, learners, p.subject, p.item, p.from) : subjectCell(events, learners, p.subject, p.from);
+  const cell =
+    p.item !== null ? itemCell(events, learners, p.subject, p.item, p.from, p.to) : subjectCell(events, learners, p.subject, p.from, p.to);
   if (!cell) return { status: 'waiting', learners: 0 };
   const gapBp = p.predictedBp - cell.right;
   return {

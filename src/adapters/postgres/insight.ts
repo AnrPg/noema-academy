@@ -51,9 +51,10 @@ export function pgInsightStore(tx: SqlClient): ClassInsightStore {
             where tenant_id = $1 and class_id = $2 and type = 'answer.given'
               and ($3::text is null or subject = $3 or left(subject, length($3) + 1) in ($3 || '-', $3 || ':'))
               and ($4::bigint is null or hlc >= lpad(($4::bigint)::text, 15, '0'))
+              and ($6::bigint is null or hlc < lpad(($6::bigint)::text, 15, '0'))
             order by hlc desc, event_id desc limit $5
          ) x order by hlc, event_id`,
-        [tenantId, classId, q.subject, q.from, q.limit],
+        [tenantId, classId, q.subject, q.from, q.limit, q.to ?? null],
       );
       return rows.map(eventOf);
     },

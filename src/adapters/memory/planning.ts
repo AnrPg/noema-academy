@@ -16,6 +16,7 @@ import {
   LESSON_PLAN_ID_PATTERN,
   OUTCOME_ID_PATTERN,
   OUTCOME_MAP_ID_PATTERN,
+  PLAN_REVIEW_OPERATIONS,
   type LearningOutcome,
   type LessonPlan,
   type OutcomeFramework,
@@ -49,20 +50,20 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
   const seen = (p: LessonPlan | undefined): p is LessonPlan => !!p && rowAllowed(pp.select, prow(p), f);
   const changeable = (p: LessonPlan | undefined): p is LessonPlan =>
     seen(p) && pp.update !== undefined && rowAllowed(pp.update, prow(p), f) && p.status === 'draft';
-  /** the pending review item of this plan's drafting call, and only that one, settled by the person (038) */
+  /** the pending review items its maker's agent calls left under the plan's ref, and only those, settled by the person (033) */
   const settle = (p: LessonPlan, status: 'approved' | 'rejected', at: number): void => {
     if (p.aiRef === null) return;
     for (const [k, i] of db.t.oversight)
       if (
         i.tenantId === p.tenantId &&
         i.kind === 'review' &&
-        i.operation === 'plan.draft_with_ai' &&
+        PLAN_REVIEW_OPERATIONS.includes(i.operation) &&
         i.status === 'pending' &&
-        i.resultRef === p.aiRef
-      ) {
+        i.resultRef === p.aiRef &&
+        // the item its maker's drafting call left, never one another member wrote naming the ref (S1R2-02)
+        i.requestedBy === p.madeBy
+      )
         db.t.oversight.set(k, { ...i, status, decidedBy: f.person, decidedAt: at });
-        return;
-      }
   };
   const outcomeIn = (tenantId: string, id: string): boolean => db.t.learningOutcomes.some(o => o.tenantId === tenantId && o.id === id);
 

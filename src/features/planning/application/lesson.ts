@@ -408,7 +408,10 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     await audited(tx, ctx, now, before.tenantId, action, before.id, reasons);
     const e = event(ctx, name, before.id, before.tenantId, { planId: before.id, ...data });
     await tx.outbox.append([e]);
-    return ok({ data: planView(saved), events: [e.id] });
+    // an agent's change of its person's own draft waits for review in the managers' queue under the draft's own ref
+    // (phase-3 review S1R2-08); another person's draft keeps its maker's item (038: only the maker's item names it)
+    const review = automated(ctx) && next.aiRef !== null && ctx.principal.id === before.madeBy ? { oversightRef: next.aiRef } : {};
+    return ok({ data: planView(saved), events: [e.id], ...review });
   };
   /** the plan's outcomes and phases' outcomes, as the store has them (an id not found is refused) */
   const knownOutcomes = async (tx: TenancyTx, tenantId: string, outcomes: readonly string[], phases: readonly PlanPhase[]) => {
@@ -771,7 +774,10 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
 
   bus.handle('plan.create_lesson_plan', async (input: PlanInput, ctx) => {
     const r = await makePlan(input, ctx, { action: 'plan.create_lesson_plan', event: 'LessonPlanCreated', ai: false });
-    return r.ok ? ok({ data: planView(r.value.plan), events: r.value.events }) : r;
+    if (!r.ok) return r;
+    // an agent's plan waits for review in the managers' queue, as a drafted one does (phase-3 review S1R2-08)
+    const review = automated(ctx) && r.value.plan.aiRef !== null ? { oversightRef: r.value.plan.aiRef } : {};
+    return ok({ data: planView(r.value.plan), events: r.value.events, ...review });
   });
 
   bus.handle(
@@ -912,7 +918,11 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
         [t.id],
       );
       if (!r.ok) return r;
-      return ok({ data: { plan: r.value.data, set: applied.set, dropped: applied.dropped }, events: r.value.events });
+      return ok({
+        data: { plan: r.value.data, set: applied.set, dropped: applied.dropped },
+        events: r.value.events,
+        ...(r.value.oversightRef !== undefined ? { oversightRef: r.value.oversightRef } : {}),
+      });
     });
   });
 

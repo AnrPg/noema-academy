@@ -275,6 +275,13 @@ export function oversightGuard(d: OversightDeps): CallGuard {
       if (oversightOf(desc, ctx.principal.kind) !== 'review' || !tenantId) return;
       const person = ctx.principal.id;
       await d.transact(person, async tx => {
+        // a draft already waiting for review under this ref, from this person, is not queued twice: an agent that makes a
+        // plan and then changes it leaves one item, which publishing or discarding the draft settles (S1R2-08)
+        if (
+          ref !== undefined &&
+          (await tx.oversight.pending(tenantId)).some(i => i.kind === 'review' && i.resultRef === ref && i.requestedBy === person)
+        )
+          return;
         // the server's ref of what the call produced (a draft's) when it gives one; else the call's correlation id, which
         // the client may choose, so nothing settles an item by it (phase-3 review S1-02)
         const item = newItem(tenantId, 'review', desc, inputHash(desc.name, input), person, ref ?? result.receipt.correlationId);

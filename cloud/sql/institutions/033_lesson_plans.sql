@@ -88,8 +88,12 @@ create table if not exists inst.lesson_plans (
 );
 create index if not exists lesson_plans_tenant on inst.lesson_plans (tenant_id, class_id, updated_at);
 
--- a draft changes (its revision grows by one); it is published once, by the person who asks; then nothing changes. Who
--- made it, when, where and what AI wrote into it stay (an AI ref, once set, is never taken off).
+-- whether a manager rejected its AI review (038_phase3_r1.sql sets it, as the owner)
+alter table inst.lesson_plans add column if not exists ai_rejected boolean not null default false;
+
+-- a draft changes (its revision grows by one); it is published once, by the person who asks, at the database's time, or
+-- discarded; then nothing changes. Who made it, when, where and what AI wrote into it stay (an AI ref, once set, is
+-- never taken off; only its own ref is ever set); whether a manager rejected it is the oversight queue's to say.
 create or replace function inst.lesson_plan_guard() returns trigger
   language plpgsql set search_path = inst, pg_temp as $$
 begin
@@ -98,25 +102,31 @@ begin
     new.revision := 1;
     new.published_by := null;
     new.published_at := null;
+    new.ai_rejected := false;
     return new;
   end if;
-  -- the owner (erasure, 006_retention.sql) may anonymise who made or published it
+  -- the owner (erasure, 006_retention.sql; the oversight queue's rejection below) may anonymise or mark it
   if current_user = (select pg_get_userbyid(c.relowner) from pg_class c where c.oid = 'inst.lesson_plans'::regclass) then
     return new;
   end if;
-  if old.status = 'published' then
-    raise exception 'a published lesson plan does not change' using errcode = '23514';
+  if old.status <> 'draft' then
+    raise exception 'a published or discarded lesson plan does not change' using errcode = '23514';
   end if;
   if new.id <> old.id or new.tenant_id <> old.tenant_id or new.made_by <> old.made_by or new.made_at <> old.made_at
      or new.class_id is distinct from old.class_id or new.reteach_id is distinct from old.reteach_id
-     or (old.ai_ref is not null and new.ai_ref is distinct from old.ai_ref) then
+     or (old.ai_ref is not null and new.ai_ref is distinct from old.ai_ref) or new.ai_rejected is distinct from old.ai_rejected then
     raise exception 'a lesson plan keeps who made it, when, where and what AI wrote into it' using errcode = '23514';
   end if;
   if new.revision <> old.revision + 1 then
     raise exception 'a lesson plan''s revision grows by one' using errcode = '23514';
   end if;
   if new.status = 'published' then
+    if old.ai_rejected then
+      raise exception 'a manager rejected this AI draft: it is not published' using errcode = '23514', constraint = 'ai_draft_rejected';
+    end if;
     new.published_by := inst.current_person();
+    new.published_at := floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
+    new.updated_at := new.published_at;
   else
     new.published_by := null;
     new.published_at := null;
@@ -142,20 +152,31 @@ drop trigger if exists lesson_plan_reteach on inst.lesson_plans;
 create trigger lesson_plan_reteach before insert on inst.lesson_plans
   for each row execute function inst.lesson_plan_reteach();
 
--- an AI draft (plan PD2-AI, docs/adr/061): publishing it is the person's approval, which settles the review item its
--- drafting call left in the oversight queue (owner's rights, as 018_ai_draft.sql: only the item that names this draft)
+-- the operations whose review item names a lesson plan by its own ref: an agent's drafting, making or changing a plan
+-- (docs/adr/061, phase-3 review S1R2-08)
+create or replace function inst.plan_review_operations() returns text[]
+  language sql immutable set search_path = inst, pg_temp as $$
+  select array['plan.draft_with_ai', 'plan.create_lesson_plan', 'plan.update_lesson_plan', 'plan.set_pedagogy',
+               'plan.apply_template', 'plan.declare_variant'];
+$$;
+
+-- publishing an AI draft is the person's approval, discarding it their rejection: either settles the review items the
+-- agent's calls for its maker left under the draft's own ref, those only (owner's rights: the item may be another
+-- person's to read; one another member wrote naming the ref decides nothing: S1R2-02)
 create or replace function inst.lesson_plan_ai_settle() returns trigger
   language plpgsql security definer set search_path = inst, pg_temp as $$
 begin
-  update inst.oversight_items
-     set status = 'approved', decided_by = new.published_by, decided_at = to_timestamp(new.published_at / 1000.0)
-   where tenant_id = new.tenant_id and kind = 'review' and status = 'pending' and result_ref = new.ai_ref;
+  update inst.oversight_items o
+     set status = case when new.status = 'published' then 'approved' else 'rejected' end,
+         decided_by = inst.current_person(), decided_at = clock_timestamp()
+   where o.tenant_id = new.tenant_id and o.kind = 'review' and o.operation = any (inst.plan_review_operations())
+     and o.status = 'pending' and o.result_ref = new.ai_ref and o.requested_by = new.made_by;
   return null;
 end $$;
 revoke all on function inst.lesson_plan_ai_settle() from public;
 drop trigger if exists lesson_plan_ai_settle on inst.lesson_plans;
 create trigger lesson_plan_ai_settle after update of status on inst.lesson_plans
-  for each row when (old.status = 'draft' and new.status = 'published' and new.ai_ref is not null and new.published_by is not null)
+  for each row when (old.status = 'draft' and new.status in ('published', 'discarded') and new.ai_ref is not null)
   execute function inst.lesson_plan_ai_settle();
 
 alter table inst.outcome_frameworks enable row level security;

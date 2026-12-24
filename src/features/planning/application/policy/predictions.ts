@@ -8,9 +8,12 @@
  *    other operation reads it. It is never a grade and never reaches a learner.
  *  · A prediction is made before its lesson: its `from` is never more than `PREDICTION_SLACK_MS` before it is recorded
  *    (rule `from_past`), so no window is "predicted" whose answers the class picture already shows.
- *  · Listing compares each with the answers the class's learners shared since the lesson began (docs/adr/018, 047),
- *    k-anonymous: fewer than 5 learners leaves it waiting. The answers are read per class, subject and start, so one old
- *    prediction never widens the others' window; when a read hits the cap (MAX_INSIGHT_EVENTS, newest kept) the window is
+ *  · A prediction has a window, [from, to): the lesson and the days after it (a week unless the call names its end, at
+ *    most 30 days: PREDICTION_WINDOW_MS, PREDICTION_WINDOW_MAX_MS), never the weeks of practice that follow, so it does
+ *    not drift and is `final` once `to` has passed (phase-3 review S2-R2-01). `from` lies at most a year ahead.
+ *  · Listing compares each with the answers the class's learners shared in its window (docs/adr/018, 047),
+ *    k-anonymous: fewer than 5 learners leaves it waiting. The answers are read per class, subject and window, so one
+ *    prediction never widens another's; when a read hits the cap (MAX_INSIGHT_EVENTS, newest kept) the window is
  *    incomplete and the prediction waits, `cut`, rather than being compared on part of it. The comparison is worked out
  *    each time; nothing is stored.
  *  · A refusal is audited, a prediction made is not (the audit log is the managers' reading: phase-3 review S1-04); the
@@ -20,7 +23,14 @@ import { NoemaError } from '../../../../kernel/errors.ts';
 import { err, ok } from '../../../../kernel/result.ts';
 import type { CloudEvent } from '../../../../contracts/events/cloudevents.ts';
 import { MAX_INSIGHT_EVENTS } from '../../../../contracts/insight.ts';
-import { MAX_PREDICTIONS_LISTED, PREDICTION_SLACK_MS, type ClassPrediction } from '../../../../contracts/pedagogy-runtime.ts';
+import {
+  MAX_PREDICTIONS_LISTED,
+  PREDICTION_AHEAD_MAX_MS,
+  PREDICTION_SLACK_MS,
+  PREDICTION_WINDOW_MAX_MS,
+  PREDICTION_WINDOW_MS,
+  type ClassPrediction,
+} from '../../../../contracts/pedagogy-runtime.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../../ports/tenancy.ts';
 import type { CallContext, OperationBus } from '../../../platform/application/operation-bus.ts';
 import { calibration, compare, mayPredict, mayReadOwnPredictions, type Outcome } from '../../domain/policy/prediction.ts';
@@ -45,6 +55,7 @@ export const predictionView = (p: ClassPrediction): Record<string, unknown> => (
   ...(p.item !== null ? { item: p.item } : {}),
   predictedBp: p.predictedBp,
   from: iso(p.from),
+  to: iso(p.to),
   recordedAt: iso(p.recordedAt),
 });
 
@@ -62,6 +73,7 @@ export function handlePredictionOperations(bus: OperationBus, d: PredictionDeps)
         classId: string;
         lessonRef?: string;
         from?: string;
+        to?: string;
         predictions: readonly { subject: string; item?: string; predictedBp: number }[];
       },
       ctx,
@@ -72,6 +84,11 @@ export function handlePredictionOperations(bus: OperationBus, d: PredictionDeps)
       if (!Number.isFinite(from)) return err(rule('from', 'from is a time'));
       // made before the lesson: never after it with the lesson's start as `from` (phase-3 review S1-17; 038 alike)
       if (from < now - PREDICTION_SLACK_MS) return err(rule('from_past', 'a prediction is made before the lesson begins'));
+      // a lesson at most a year ahead (S2-R2-16), and a window of the lesson and the days after it (S2-R2-01)
+      if (from > now + PREDICTION_AHEAD_MAX_MS) return err(rule('from_far', 'a prediction is for a lesson at most a year ahead'));
+      const to = input.to !== undefined ? Date.parse(input.to) : from + PREDICTION_WINDOW_MS;
+      if (!Number.isFinite(to) || to <= from || to > from + PREDICTION_WINDOW_MAX_MS)
+        return err(rule('to', 'a prediction’s window ends after its start, at most 30 days later'));
       // each question of the set once
       const key = (q: { subject: string; item?: string | null }): string => `${q.subject}\u0000${q.item ?? ''}`;
       if (new Set(input.predictions.map(key)).size !== input.predictions.length)
@@ -117,6 +134,7 @@ export function handlePredictionOperations(bus: OperationBus, d: PredictionDeps)
           item: q.item ?? null,
           predictedBp: q.predictedBp,
           from,
+          to,
           recordedAt: now,
         }));
         const events: CloudEvent[] = [];
@@ -175,13 +193,14 @@ export function handlePredictionOperations(bus: OperationBus, d: PredictionDeps)
           learnersOf.set(classId, [...new Set(members.filter(e => e.role === 'learner').map(e => e.personId))].sort());
         }
         const windows = new Map<string, { events: Events; cut: boolean }>();
-        const windowKey = (p: ClassPrediction): string => `${p.classId}\u0000${p.subject}\u0000${String(p.from)}`;
+        const windowKey = (p: ClassPrediction): string => `${p.classId}\u0000${p.subject}\u0000${String(p.from)}\u0000${String(p.to)}`;
         for (const p of mine) {
           const w = windowKey(p);
           if (windows.has(w)) continue;
           const events = await tx.insight.answers(input.tenantId, p.classId, {
             subject: p.subject,
             from: p.from,
+            to: p.to,
             limit: MAX_INSIGHT_EVENTS,
           });
           windows.set(w, { events, cut: events.length >= MAX_INSIGHT_EVENTS });
@@ -195,7 +214,8 @@ export function handlePredictionOperations(bus: OperationBus, d: PredictionDeps)
               : w.cut
                 ? { status: 'waiting', learners: 0, cut: true }
                 : compare(p, w.events, learners);
-          return { prediction: predictionView(p), outcome };
+          // once its window has ended nothing it reads changes any more
+          return { prediction: predictionView(p), outcome: now >= p.to ? { ...outcome, final: true as const } : outcome };
         });
         const cal = calibration(items.map(x => x.outcome));
         return ok({ data: { items, ...(cal ? { calibration: cal } : {}) } });

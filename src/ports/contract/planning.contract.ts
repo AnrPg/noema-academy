@@ -384,16 +384,33 @@ export function planningContract(name: string, make: TenancyFactory): void {
       const ref = draftRefOf('lp_aidraft01');
       await run('t', tx => tx.plans.createPlan(samplePlan('lp_aidraft01', 't', { aiRef: ref })));
       await run('t', tx => tx.oversight.enqueue(review('ov_plandraft1', ref)));
-      // another operation's item that names the same text is never this draft's
-      await run('t', tx => tx.oversight.enqueue(review('ov_assigndr1', ref, 'assign.draft_from_lesson')));
-      assert.deepEqual((await run('o', tx => tx.oversight.pending(TN))).map(i => i.id).sort(), ['ov_assigndr1', 'ov_plandraft1']);
+      // another operation's item that names the same text is never this draft's: it names no assignment of its requester
+      await assert.rejects(run('t', tx => tx.oversight.enqueue(review('ov_assigndr1', ref, 'assign.draft_from_lesson'))));
+      assert.deepEqual((await run('o', tx => tx.oversight.pending(TN))).map(i => i.id).sort(), ['ov_plandraft1']);
       assert.equal(await run('t', tx => tx.plans.publishPlan('lp_aidraft01', T0 + 50, 1)), true);
       assert.equal((await run('t', tx => tx.plans.plan('lp_aidraft01')))?.publishedBy, 't');
+      assert.deepEqual(await run('o', tx => tx.oversight.pending(TN)), [], 'its own review item is settled');
+    });
+
+    test('a review item names a draft its requester made: another teacher cannot forge one for it (S1R2-02)', async () => {
+      const run = await assignmentSchool(make);
+      const ref = draftRefOf('lp_aiforge01');
+      await run('t', tx => tx.plans.createPlan(samplePlan('lp_aiforge01', 't', { aiRef: ref })));
+      await assert.rejects(
+        run('u', tx => tx.oversight.enqueue(review('ov_forged001', ref, 'plan.draft_with_ai', 'u'))),
+        'a co-teacher queues no review item naming another teacher’s draft',
+      );
+      await assert.rejects(
+        run('t', tx => tx.oversight.enqueue(review('ov_forged002', draftRefOf('lp_nosuch001')))),
+        'nor one naming no draft',
+      );
+      await run('t', tx => tx.oversight.enqueue(review('ov_realitem1', ref)));
       assert.deepEqual(
         (await run('o', tx => tx.oversight.pending(TN))).map(i => i.id),
-        ['ov_assigndr1'],
-        'its own review item is settled, nothing else',
+        ['ov_realitem1'],
       );
+      assert.equal(await run('t', tx => tx.plans.publishPlan('lp_aiforge01', T0 + 50, 1)), true);
+      assert.deepEqual(await run('o', tx => tx.oversight.pending(TN)), [], 'publishing settles the real item');
     });
 
     test('a manager’s rejection of an AI draft’s review stops it: never published (S1-03)', async () => {

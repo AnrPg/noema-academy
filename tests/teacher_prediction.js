@@ -279,9 +279,10 @@ const ok = (cond, what) => {
   );
   ok(code(week2) === 'ok', 't predicts two in ten will get physics, by the prefix and by the exact subject');
   now = D(6, 9);
-  // a answers twenty exercises right; b–f each answer one wrong: 20 of 25 answers right, but 1 learner of 6 gets it
+  // a answers twenty exercises right; b–f each answer two wrong: 20 of 30 answers right, but 1 learner of 6 gets it
   await send('a', Array.from({ length: 20 }, (_, i) => answer('phys-s02', 'w' + i, true, 0, D(5) + 10 + i)));
-  for (const [i, p] of ['b', 'c', 'd', 'e', 'f'].entries()) await send(p, [answer('phys-s02', 'w0', false, 1, D(5) + 100 + i)]);
+  for (const [i, p] of ['b', 'c', 'd', 'e', 'f'].entries())
+    await send(p, [answer('phys-s02', 'w0', false, 1, D(5) + 100 + i), answer('phys-s02', 'w1', false, 1, D(5) + 200 + i)]);
   const w2 = (await list('t', { lessonRef: 'lp_week2' })).value?.data.items ?? [];
   const bySubject = sub => w2.find(x => x.prediction.subject === sub)?.outcome;
   const exact = bySubject('phys-s02');
@@ -292,6 +293,35 @@ const ok = (cond, what) => {
   ok(exact?.range && exact.range[1] - exact.range[0] > 4000, 'its range is over six learners, so it is wide: ' + JSON.stringify(exact?.range));
   const prefix = bySubject('phys');
   ok(prefix?.status === 'compared' && prefix.learners === 6 && prefix.actualBp === 1667, 'the prefix phys covers phys-s02 and is compared, not left waiting');
+
+  // phase-3 review S2-R2-01: a prediction's window ends (a week after its lesson unless named); answers after it change
+  // nothing, and once it has ended the comparison is final
+  const o2Before = of(p2.value.data.id);
+  ok(after?.items.every(x => x.prediction.to === new Date(D(9, 0)).toISOString()), 'a window is a week unless named: ' + after?.items[0]?.prediction.to);
+  now = D(12, 9);
+  for (const [i, p] of ['a', 'b', 'c', 'd', 'e'].entries()) await send(p, [answer('phys-s01', 'q2', true, 0, D(10) + i)]);
+  const late2 = (await list('t', { lessonRef: 'lp_week1' })).value?.data.items.find(x => x.prediction.id === p2.value.data.id)?.outcome;
+  ok(late2?.status === 'compared' && late2.actualBp === o2Before?.actualBp && late2.final === true, 'q2 a week later: the later practice does not move it, and it is final: ' + JSON.stringify(late2));
+  ok(why(await predictSet('t', [{ subject: 'phys-s01', item: 'q1', predictedBp: 5000 }], { from: new Date(now + 400 * 86_400_000).toISOString() })) === 'from_far', 'S2-R2-16: a lesson more than a year ahead is refused (from_far)');
+  ok(why(await predictSet('t', [{ subject: 'phys-s01', item: 'q1', predictedBp: 5000 }], { from: new Date(now).toISOString(), to: new Date(now + 31 * 86_400_000).toISOString() })) === 'to', 'a window longer than 30 days is refused (to)');
+  ok(why(await predictSet('t', [{ subject: 'phys-s01', item: 'q1', predictedBp: 5000 }], { from: new Date(now + 60_000).toISOString(), to: new Date(now).toISOString() })) === 'to', 'a window ending before it starts too');
+  const named = one(await predictSet('t', [{ subject: 'phys-s01', item: 'q4', predictedBp: 5000 }], { from: new Date(now).toISOString(), to: new Date(now + 2 * 86_400_000).toISOString() }));
+  ok(code(named) === 'ok' && Date.parse(named.value.data.to) === now + 2 * 86_400_000, 'a window may be named (two days)');
+  // phase-3 review S2-R2-02: the same lesson taught to t's evening group is predicted for that class too (once per class)
+  const evening = (await call('class.create_space', { tenantId, title: 'Physics A evening' }, 't')).value.data.id;
+  const ev1 = await predictSet('t', [{ subject: 'phys-s01', item: 'q1', predictedBp: 7000 }], { lessonRef: 'lp_week1', from: new Date(now).toISOString() }, evening);
+  ok(code(ev1) === 'ok', 'the same lessonRef for a second class: recorded, not an internal error: ' + why(ev1));
+  ok(why(await predictSet('t', [{ subject: 'phys-s01', item: 'q1', predictedBp: 7000 }], { lessonRef: 'lp_week1', from: new Date(now).toISOString() }, evening)) === 'predicted', 'and once for that class');
+  // phase-3 review S2-R2-12: a read that reaches the cap leaves the prediction waiting, cut, never compared on part of it
+  {
+    const { MAX_INSIGHT_EVENTS } = await src('contracts/insight.ts');
+    const full = Array.from({ length: MAX_INSIGHT_EVENTS }, (_, i) => ({ ...answer('phys-s01', 'q1', true, 0, D(2) + i), tenantId, classId, personId: 'a', enrolmentId: enrol.a, detail: 'raw', receivedAt: D(2) }));
+    const bus2 = createOperationBus({ registry: defaultRegistry(), clock: { now: clock }, newId: () => `op${++n}` });
+    const capped = (person, f) => store.transact(person, tx => f(Object.assign(Object.create(Object.getPrototypeOf(tx)), tx, { insight: { ...tx.insight, answers: async () => full } })));
+    handlePredictionOperations(bus2, { ...deps, transact: capped });
+    const cut = (await bus2.call('plan.list_class_predictions', { tenantId, classId, lessonRef: 'lp_week1' }, who('t'))).value?.data.items ?? [];
+    ok(cut.length === 4 && cut.every(x => x.outcome.status === 'waiting' && x.outcome.cut === true), 'S2-R2-12: a window over the cap waits, cut: ' + JSON.stringify(cut[0]?.outcome));
+  }
 
   // the pedagogy policy's switch (pedagogy.enabled, review S2-10): off, predictions are hidden and none is made; on again,
   // every one is there

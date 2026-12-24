@@ -402,6 +402,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
       minutes: 45,
       phases: SAMPLE_PHASES,
     }),
+    // an agent's change marks the plan as AI-written and waits for a person's review (phase-3 review S1R2-08)
+    risk: { aiActHighRisk: false, humanOversight: 'review' },
     runs: 'server',
     mcp: true,
   }),
@@ -426,6 +428,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     errors: [...PLAN_ERRORS],
     emits: ['LessonPlanUpdated'],
     examples: example('Ten more minutes', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 2, minutes: 55 }),
+    // an agent's change marks the plan as AI-written and waits for a person's review (phase-3 review S1R2-08)
+    risk: { aiActHighRisk: false, humanOversight: 'review' },
     runs: 'server',
     mcp: true,
     expectedRevision: true,
@@ -492,6 +496,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
       axis: 'technique',
       terms: ['predict-observe-explain'],
     }),
+    // an agent's change marks the plan as AI-written and waits for a person's review (phase-3 review S1R2-08)
+    risk: { aiActHighRisk: false, humanOversight: 'review' },
     runs: 'server',
     mcp: true,
     expectedRevision: true,
@@ -507,6 +513,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     errors: [...PLAN_ERRORS],
     emits: ['PedagogyTemplateApplied'],
     examples: example('noema self-study', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 1, templateId: 'noema-self-study' }),
+    // an agent's change marks the plan as AI-written and waits for a person's review (phase-3 review S1R2-08)
+    risk: { aiActHighRisk: false, humanOversight: 'review' },
     runs: 'server',
     mcp: true,
     expectedRevision: true,
@@ -536,6 +544,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
       terms: ['pair-work'],
       reason: 'The class is small and works in pairs well',
     }),
+    // an agent's change marks the plan as AI-written and waits for a person's review (phase-3 review S1R2-08)
+    risk: { aiActHighRisk: false, humanOversight: 'review' },
     runs: 'server',
     mcp: true,
     expectedRevision: true,

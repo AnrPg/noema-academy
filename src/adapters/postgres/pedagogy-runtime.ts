@@ -79,9 +79,10 @@ interface PredictionRow {
   item: string | null;
   predicted_bp: number | string;
   from_ms: number | string;
+  to_ms: number | string;
   recorded_at: number | string;
 }
-const PREDICTION = 'id, tenant_id, class_id, made_by, lesson_ref, subject, item, predicted_bp, from_ms, recorded_at';
+const PREDICTION = 'id, tenant_id, class_id, made_by, lesson_ref, subject, item, predicted_bp, from_ms, to_ms, recorded_at';
 const predictionOf = (r: PredictionRow): ClassPrediction =>
   Object.freeze({
     id: r.id,
@@ -93,6 +94,7 @@ const predictionOf = (r: PredictionRow): ClassPrediction =>
     item: r.item,
     predictedBp: Number(r.predicted_bp),
     from: Number(r.from_ms),
+    to: Number(r.to_ms),
     recordedAt: Number(r.recorded_at),
   });
 
@@ -155,7 +157,7 @@ export function pgPolicyStore(tx: SqlClient): PedagogyPolicyStore {
 export function pgPredictionStore(tx: SqlClient): PredictionStore {
   return {
     async record(p) {
-      await tx.query(`insert into inst.class_predictions (${PREDICTION}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, [
+      await tx.query(`insert into inst.class_predictions (${PREDICTION}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`, [
         p.id,
         p.tenantId,
         p.classId,
@@ -165,6 +167,8 @@ export function pgPredictionStore(tx: SqlClient): PredictionStore {
         p.item,
         p.predictedBp,
         p.from,
+        p.to,
+        // the database records its own time (038, phase-3 review S1R2-12): this value is replaced
         p.recordedAt,
       ]);
     },

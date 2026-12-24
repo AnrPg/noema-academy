@@ -153,12 +153,21 @@ export const LESSON_REF_PATTERN = '^[A-Za-z0-9_.:-]{1,120}$';
  * question, then the answer", with 3 or 5 questions a lesson)
  */
 export const MAX_PREDICTION_SET = 5;
-/** the most predictions a list returns */
 /**
  * How long before it is recorded a prediction's lesson may have begun (clocks differ a little): a prediction is made before
  * the lesson, never after it with the lesson's start as its `from` (phase-3 review S1-17)
  */
 export const PREDICTION_SLACK_MS = 5 * 60_000;
+/** how far ahead a prediction's lesson may lie (a year): a prediction for 2099 would wait for ever (phase-3 review S2-R2-16) */
+export const PREDICTION_AHEAD_MAX_MS = 366 * 24 * 3_600_000;
+/**
+ * A prediction's window, [from, to): the answers of the lesson and the days after it (homework), never weeks of later
+ * practice, so a comparison read the day after and a month after is the same, and final once `to` has passed (phase-3
+ * review S2-R2-01). A week unless the call names its end; at most 30 days.
+ */
+export const PREDICTION_WINDOW_MS = 7 * 24 * 3_600_000;
+export const PREDICTION_WINDOW_MAX_MS = 30 * 24 * 3_600_000;
+/** the most predictions a list returns */
 export const MAX_PREDICTIONS_LISTED = 100;
 /** the most predictions one teacher keeps for a class before the oldest are not listed */
 export const MAX_PREDICTION_CONCEPTS = 30;
@@ -178,5 +187,7 @@ export interface ClassPrediction {
   readonly predictedBp: number;
   /** answers from then on are compared with it (the lesson's start) */
   readonly from: number;
+  /** and until then (exclusive): the end of its window (PREDICTION_WINDOW_MS after `from` unless named) */
+  readonly to: number;
   readonly recordedAt: number;
 }

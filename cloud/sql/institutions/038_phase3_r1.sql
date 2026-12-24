@@ -1,5 +1,6 @@
--- noema-api: the platform fixes of the phase-3 review, round 1 (docs/reviews: S1-02, S1-03, S1-09, S1-11, S1-13, S1-17,
--- S2-03 and the others named below). Runs after 037 and before 090_policies.sql. Idempotent: safe to run again.
+-- noema-api: the platform fixes of the phase-3 review, rounds 1 and 2 (docs/reviews: S1-02, S1-03, S1-09, S1-11, S1-13,
+-- S1-17, S2-03, S1R2-01, S1R2-02, S1R2-12, S1R2-13, S2-R2-01, S2-R2-02 and the others named below). Runs after 037 and
+-- before 090_policies.sql. Idempotent: safe to run again.
 -- Needs 002 to 037.
 
 -- ─── an AI draft's review (S1-02, S1-03, S1-11, S2-03; docs/adr/041, 061) ───────────────────────────────────────────
@@ -31,147 +32,80 @@ update inst.oversight_items o set result_ref = 'assignment:' || a.id
  where o.tenant_id = a.tenant_id and o.kind = 'review' and o.operation = 'assign.draft_from_lesson'
    and o.result_ref = a.ai_draft_ref and a.ai_draft_ref <> 'assignment:' || a.id;
 update inst.assignments set ai_draft_ref = 'assignment:' || id where ai_draft_ref is not null and ai_draft_ref <> 'assignment:' || id;
+-- a review item of an AI draft that names no draft of its own requester (an old correlation ref no draft took, or an
+-- item another member wrote) would stay pending for ever: it is closed as rejected, by this migration (phase-3 review
+-- S1R2-13). The app is unreleased: no person decided these, and none is named.
+update inst.oversight_items o set status = 'rejected', decided_by = 'service:migration-038', decided_at = now()
+ where o.kind = 'review' and o.status = 'pending' and o.operation = 'plan.draft_with_ai'
+   and not exists (select 1 from inst.lesson_plans p where p.tenant_id = o.tenant_id and o.result_ref = 'plan:' || p.id
+                                                       and p.made_by = o.requested_by);
+update inst.oversight_items o set status = 'rejected', decided_by = 'service:migration-038', decided_at = now()
+ where o.kind = 'review' and o.status = 'pending' and o.operation = 'assign.draft_from_lesson'
+   and not exists (select 1 from inst.assignments a where a.tenant_id = o.tenant_id and o.result_ref = 'assignment:' || a.id
+                                                      and a.created_by = o.requested_by);
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'assignments_ai_draft_own') then
     alter table inst.assignments add constraint assignments_ai_draft_own check (ai_draft_ref is null or ai_draft_ref = 'assignment:' || id);
   end if;
 end $$;
 
--- whether a manager rejected the review item of this draft (owner's rights: the item may be another person's to read;
--- only a yes or no about the draft's own ref is told)
-create or replace function inst.ai_review_rejected(p_tenant text, p_operation text, p_ref text) returns boolean
+-- a review item is the database's to date, and one of an AI draft names a draft its requester made (S1R2-02): a member who
+-- writes an item naming another teacher's draft, or backdates one, would otherwise decide what publishing it, or a
+-- manager's rejection, settles. The draft is committed before its review item is queued (the bus queues it after the
+-- handler: operation-bus.ts), so the check finds it. The owner (a migration, a test's set-up) writes as it is.
+create or replace function inst.ai_draft_made_by(p_tenant text, p_operation text, p_ref text, p_person text) returns boolean
   language sql stable security definer set search_path = inst, pg_temp as $$
-  select exists (select 1 from inst.oversight_items o
-                  where o.tenant_id = p_tenant and o.kind = 'review' and o.operation = p_operation
-                    and o.result_ref = p_ref and o.status = 'rejected');
+  -- owner's rights: the draft may be another person's to read; only a yes or no about the caller's own draft is told
+  select not (p_operation = any (inst.plan_review_operations()) and p_ref like 'plan:%')
+     and p_operation <> 'assign.draft_from_lesson'
+     or (p_person = inst.current_person() and case
+    when p_operation = any (inst.plan_review_operations()) then exists (select 1 from inst.lesson_plans p
+                                            where p.tenant_id = p_tenant and p_ref = 'plan:' || p.id and p.made_by = p_person)
+    when p_operation = 'assign.draft_from_lesson' then exists (select 1 from inst.assignments a
+                                                  where a.tenant_id = p_tenant and p_ref = 'assignment:' || a.id and a.created_by = p_person)
+    else false end);
 $$;
-revoke all on function inst.ai_review_rejected(text, text, text) from public;
-do $$ begin
-  if exists (select 1 from pg_roles where rolname = 'noema_app') then
-    execute 'grant execute on function inst.ai_review_rejected(text, text, text) to noema_app';
-  end if;
-end $$;
-
--- a draft changes (its revision grows by one); it is published once, by the person who asks, at the database's time, or
--- discarded; then nothing changes. Who made it, when, where and what AI wrote into it stay (an AI ref, once set, is
--- never taken off; only its own ref is ever set); whether a manager rejected it is the oversight queue's to say.
-create or replace function inst.lesson_plan_guard() returns trigger
+revoke all on function inst.ai_draft_made_by(text, text, text, text) from public;
+create or replace function inst.oversight_item_insert() returns trigger
   language plpgsql set search_path = inst, pg_temp as $$
 begin
-  if tg_op = 'INSERT' then
-    new.status := 'draft';
-    new.revision := 1;
-    new.published_by := null;
-    new.published_at := null;
-    new.ai_rejected := false;
+  if current_user = (select pg_get_userbyid(c.relowner) from pg_class c where c.oid = 'inst.oversight_items'::regclass) then
     return new;
   end if;
-  -- the owner (erasure, 006_retention.sql; the oversight queue's rejection below) may anonymise or mark it
-  if current_user = (select pg_get_userbyid(c.relowner) from pg_class c where c.oid = 'inst.lesson_plans'::regclass) then
-    return new;
-  end if;
-  if old.status <> 'draft' then
-    raise exception 'a published or discarded lesson plan does not change' using errcode = '23514';
-  end if;
-  if new.id <> old.id or new.tenant_id <> old.tenant_id or new.made_by <> old.made_by or new.made_at <> old.made_at
-     or new.class_id is distinct from old.class_id or new.reteach_id is distinct from old.reteach_id
-     or (old.ai_ref is not null and new.ai_ref is distinct from old.ai_ref) or new.ai_rejected is distinct from old.ai_rejected then
-    raise exception 'a lesson plan keeps who made it, when, where and what AI wrote into it' using errcode = '23514';
-  end if;
-  if new.revision <> old.revision + 1 then
-    raise exception 'a lesson plan''s revision grows by one' using errcode = '23514';
-  end if;
-  if new.status = 'published' then
-    if old.ai_rejected then
-      raise exception 'a manager rejected this AI draft: it is not published' using errcode = '23514', constraint = 'ai_draft_rejected';
-    end if;
-    new.published_by := inst.current_person();
-    new.published_at := floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
-    new.updated_at := new.published_at;
-  else
-    new.published_by := null;
-    new.published_at := null;
+  new.created_at := clock_timestamp();
+  if new.kind = 'review' and not inst.ai_draft_made_by(new.tenant_id, new.operation, new.result_ref, new.requested_by) then
+    raise exception 'a review item of an AI draft names a draft its requester made' using errcode = '23514', constraint = 'review_own_draft';
   end if;
   return new;
 end $$;
-
--- publishing an AI draft is the person's approval, discarding it their rejection: either settles the review item its
--- drafting call left, that one only (owner's rights: the item may be another person's to read)
-create or replace function inst.lesson_plan_ai_settle() returns trigger
-  language plpgsql security definer set search_path = inst, pg_temp as $$
-begin
-  update inst.oversight_items
-     set status = case when new.status = 'published' then 'approved' else 'rejected' end,
-         decided_by = inst.current_person(), decided_at = clock_timestamp()
-   where id = (select o.id from inst.oversight_items o
-                where o.tenant_id = new.tenant_id and o.kind = 'review' and o.operation = 'plan.draft_with_ai'
-                  and o.status = 'pending' and o.result_ref = new.ai_ref
-                order by o.created_at limit 1);
-  return null;
+revoke all on function inst.oversight_item_insert() from public;
+drop trigger if exists oversight_item_insert on inst.oversight_items;
+create trigger oversight_item_insert before insert on inst.oversight_items
+  for each row execute function inst.oversight_item_insert();
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'noema_app') then
+    execute 'grant execute on function inst.ai_draft_made_by(text, text, text, text) to noema_app';
+  end if;
 end $$;
-revoke all on function inst.lesson_plan_ai_settle() from public;
-drop trigger if exists lesson_plan_ai_settle on inst.lesson_plans;
-create trigger lesson_plan_ai_settle after update of status on inst.lesson_plans
-  for each row when (old.status = 'draft' and new.status in ('published', 'discarded') and new.ai_ref is not null)
-  execute function inst.lesson_plan_ai_settle();
 
--- a manager rejects an AI lesson plan's review item: the draft is marked, and never published (owner's rights)
+-- (the guard of a lesson plan and the settling of its review item are 033_lesson_plans.sql's, the assignment's 018_ai_draft.sql's:
+-- each function is defined once, in the file that made it, so a re-run of any one file keeps the final version: S1R2-13)
+
+-- a manager rejects an AI lesson plan's review item: the draft is marked, and never published (owner's rights); only
+-- the item its maker's drafting call left (S1R2-02)
 create or replace function inst.oversight_rejects_plan() returns trigger
   language plpgsql security definer set search_path = inst, pg_temp as $$
 begin
   update inst.lesson_plans set ai_rejected = true
-   where tenant_id = new.tenant_id and ai_ref = new.result_ref and status = 'draft';
+   where tenant_id = new.tenant_id and ai_ref = new.result_ref and made_by = new.requested_by and status = 'draft';
   return null;
 end $$;
 revoke all on function inst.oversight_rejects_plan() from public;
 drop trigger if exists oversight_rejects_plan on inst.oversight_items;
 create trigger oversight_rejects_plan after update of status on inst.oversight_items
   for each row when (old.status = 'pending' and new.status = 'rejected' and new.kind = 'review'
-                     and new.operation = 'plan.draft_with_ai' and new.result_ref is not null)
+                     and new.operation = any (inst.plan_review_operations()) and new.result_ref is not null)
   execute function inst.oversight_rejects_plan();
-
--- an assignment drafted by an agent (018): made with no approval; the draft's ref never changes; publishing it names the
--- person who publishes it, and one whose review item a manager rejected is not published
-create or replace function inst.assignment_ai_draft() returns trigger
-  language plpgsql set search_path = inst, pg_temp as $$
-begin
-  if tg_op = 'INSERT' then
-    new.approved_by := null;
-    new.approved_at := null;
-    return new;
-  end if;
-  -- the owner (erasure, 006_retention.sql) may anonymise who approved it
-  if current_user = (select pg_get_userbyid(c.relowner) from pg_class c where c.oid = 'inst.assignments'::regclass) then
-    return new;
-  end if;
-  if new.ai_draft_ref is distinct from old.ai_draft_ref then
-    raise exception 'an assignment''s draft ref does not change' using errcode = '23514';
-  end if;
-  if old.status = 'draft' and new.status = 'published' and new.ai_draft_ref is not null then
-    if inst.ai_review_rejected(new.tenant_id, 'assign.draft_from_lesson', new.ai_draft_ref) then
-      raise exception 'a manager rejected this AI draft: it is not published' using errcode = '23514', constraint = 'ai_draft_rejected';
-    end if;
-    new.approved_by := inst.current_person();
-    new.approved_at := new.published_at;
-  else
-    new.approved_by := old.approved_by;
-    new.approved_at := old.approved_at;
-  end if;
-  return new;
-end $$;
-
-create or replace function inst.assignment_ai_draft_settle() returns trigger
-  language plpgsql security definer set search_path = inst, pg_temp as $$
-begin
-  update inst.oversight_items
-     set status = 'approved', decided_by = new.approved_by, decided_at = clock_timestamp()
-   where id = (select o.id from inst.oversight_items o
-                where o.tenant_id = new.tenant_id and o.kind = 'review' and o.operation = 'assign.draft_from_lesson'
-                  and o.status = 'pending' and o.result_ref = new.ai_draft_ref
-                order by o.created_at limit 1);
-  return null;
-end $$;
-revoke all on function inst.assignment_ai_draft_settle() from public;
 
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'noema_app') then
@@ -181,26 +115,61 @@ do $$ begin
   end if;
 end $$;
 
--- ─── a teacher's prediction (S1-17; docs/adr/064) ──────────────────────────────────────────────────────────────────────
--- made before the lesson (its `from` is at most five minutes before it is recorded: PREDICTION_SLACK_MS), and a question
--- of a lesson once per teacher, also when two calls come at once
+-- ─── a teacher's prediction (S1-17, S1R2-12, S2-R2-01, S2-R2-02; docs/adr/064) ─────────────────────────────────────────
+-- made before the lesson (its `from` is at most five minutes before it is recorded: PREDICTION_SLACK_MS, and at most a
+-- year ahead), recorded at the database's time (a direct insert cannot move it), compared over its own window
+-- [from, to) (at most PREDICTION_WINDOW_MAX_MS long: 30 days; 7 by default), and a question of a lesson once per teacher
+-- and class, also when two calls come at once
+alter table inst.class_predictions add column if not exists to_ms bigint;
+update inst.class_predictions set to_ms = from_ms + 604800000 where to_ms is null;
+alter table inst.class_predictions alter column to_ms set not null;
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'class_predictions_before') then
     alter table inst.class_predictions add constraint class_predictions_before check (from_ms >= recorded_at - 300000) not valid;
   end if;
+  if not exists (select 1 from pg_constraint where conname = 'class_predictions_ahead') then
+    alter table inst.class_predictions add constraint class_predictions_ahead check (from_ms <= recorded_at + 31622400000) not valid;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'class_predictions_window') then
+    alter table inst.class_predictions add constraint class_predictions_window check (to_ms > from_ms and to_ms <= from_ms + 2592000000);
+  end if;
 end $$;
-create unique index if not exists class_predictions_once on inst.class_predictions (tenant_id, made_by, lesson_ref, subject, coalesce(item, ''))
+create or replace function inst.class_prediction_recorded() returns trigger
+  language plpgsql set search_path = inst, pg_temp as $$
+begin
+  new.recorded_at := floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
+  -- a window not named is the week from its start (PREDICTION_WINDOW_MS)
+  if new.to_ms is null then new.to_ms := new.from_ms + 604800000; end if;
+  return new;
+end $$;
+revoke all on function inst.class_prediction_recorded() from public;
+drop trigger if exists class_prediction_recorded on inst.class_predictions;
+create trigger class_prediction_recorded before insert on inst.class_predictions
+  for each row execute function inst.class_prediction_recorded();
+-- once per teacher and class (the same lesson taught to a morning and an evening group is predicted for each); repeats
+-- the old read-then-write race let in go first, the earliest kept
+drop index if exists inst.class_predictions_once;
+delete from inst.class_predictions x
+ using inst.class_predictions y
+ where x.lesson_ref is not null and x.tenant_id = y.tenant_id and x.class_id = y.class_id and x.made_by = y.made_by
+   and x.lesson_ref = y.lesson_ref and x.subject = y.subject and coalesce(x.item, '') = coalesce(y.item, '')
+   and (x.recorded_at, x.id) > (y.recorded_at, y.id);
+create unique index if not exists class_predictions_once_per_class
+  on inst.class_predictions (tenant_id, class_id, made_by, lesson_ref, subject, coalesce(item, ''))
   where lesson_ref is not null;
 
 -- ─── rows the API would never write (S1-09) ───────────────────────────────────────────────────────────────────────────
 -- an outcome of a framework comes with the framework's import, in the same transaction (a manager's: 090), so a
--- framework's outcomes, their count and its hash never change once imported
+-- framework's outcomes, their count and its hash never change once imported. The framework's row carries the importing
+-- transaction's id: xmin is a 32-bit xid, so it is compared with the current id cast to xid (the epoch dropped), never as
+-- text with the 64-bit xid8, whose text agrees only while the cluster's epoch is 0 (phase-3 review S1R2-01). A framework
+-- inserted inside a savepoint would carry the sub-transaction's id and fail this check: the adapters use none there.
 create or replace function inst.learning_outcome_framework() returns trigger
   language plpgsql security definer set search_path = inst, pg_temp as $$
 begin
   if new.framework_id is not null and not exists (
        select 1 from inst.outcome_frameworks f
-        where f.tenant_id = new.tenant_id and f.id = new.framework_id and f.xmin::text = pg_current_xact_id()::text) then
+        where f.tenant_id = new.tenant_id and f.id = new.framework_id and f.xmin = pg_current_xact_id()::xid) then
     raise exception 'an outcome of a framework comes with its import' using errcode = '23514';
   end if;
   return new;

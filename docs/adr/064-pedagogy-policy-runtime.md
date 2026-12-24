@@ -80,7 +80,7 @@ before a lesson and to see afterwards how close they were.
 - **Teacher predictions** (`plan.record_class_prediction`, `plan.list_class_predictions`, `inst.class_predictions`).
   Before a lesson a teacher of the class predicts, in basis points, how many of the class will get an exercise or a
   subject, from a time on (default: now), optionally naming the lesson by its opaque id. Afterwards the list compares
-  each with the class's shared answers since then, read as row-level security lets that teacher read them (ADR 018):
+  each with the class's shared answers in its window (below), read as row-level security lets that teacher read them (ADR 018):
   for an exercise, each enrolled learner's last answer; for a subject the share of **learners** who get it — a learner's share right on the
   subject's exercises (each exercise's last answer, plus the answers their daily totals count) at or above the class
   picture's "known" line, 80 % (`GETS_IT_BP` = `KNOWN_BP`) — with the Wilson range over learners (changed 2026-12-24, review S2-04: it was the class picture's subject cell, which weighs answers, so one learner who answered a lot decided it and its range was far too narrow). A subject is matched
@@ -106,12 +106,29 @@ before a lesson and to see afterwards how close they were.
   `PredictionStore.mine` takes it in every adapter (memory, Postgres) and the contract tests check it. That input
   replaced the single prediction (`subject`, `item`, `predictedBp`) incompatibly, so the operation is at version 2.0.0
   (phase-3 review S1-08; the app is unreleased, so no 1.x is kept beside it).
-- **Before the lesson, once, and not audited (phase-3 review S1-04, S1-17).** A prediction's `from` may be at most
-  `PREDICTION_SLACK_MS` (5 minutes) before it is recorded (rule `from_past`; the database checks it too,
-  `class_predictions_before`), so nobody predicts after the lesson with its start as `from`. A question of a lesson is
-  predicted once per teacher also when two calls race (`class_predictions_once`, 038; the memory adapter alike). A
-  prediction made is not written to the audit log, which the managers read; only a refusal is. Its event never leaves
+- **Before the lesson, once per class, and not audited (phase-3 review S1-04, S1-17; changed 2026-12-24, round 2:
+  S1R2-12, S2-R2-02, S2-R2-16).** A prediction's `from` may be at most `PREDICTION_SLACK_MS` (5 minutes) before it is
+  recorded (rule `from_past`) and at most a year after (`PREDICTION_AHEAD_MAX_MS`, rule `from_far`: a lesson in 2099
+  would wait for ever). The database records the prediction at its own time (`recorded_at` is set by a trigger, as a
+  plan's publishing time is), so its checks `class_predictions_before` and `class_predictions_ahead` hold against a
+  direct insert too. A question of a lesson is predicted once **per teacher and class** — the same lesson taught to a
+  morning and an evening group is predicted for each (it was once per teacher, which the application did not check, so
+  a second class's prediction failed as an internal error) — also when two calls race
+  (`class_predictions_once_per_class`, 038, which first removes the repeats the old read-then-write race let in, the
+  earliest kept; the memory adapter alike). Without a `lessonRef` nothing stops the same question being predicted again:
+  such a prediction names no lesson, so "once" has nothing to hold to; each is listed and compared on its own window.
+  A prediction made is not written to the audit log, which the managers read; only a refusal is. Its event never leaves
   by webhook (ADR 034).
+- **A prediction's window (changed 2026-12-24, phase-3 review S2-R2-01).** The question is "how many will get it *in
+  this lesson*", so a prediction is compared with the answers of its window `[from, to)`: a week after its start unless
+  the call names `to` (`PREDICTION_WINDOW_MS`), never more than 30 days (`PREDICTION_WINDOW_MAX_MS`, rule `to`; the table
+  checks it, `class_predictions_window`). It was every answer since `from`, for ever: later weeks of practice moved the
+  share (the teacher learnt that they "under-estimate"), and once a class passed the read's cap the prediction stayed
+  `cut` and left the calibration. The class's answers are read with the window's end (`ClassAnswersQuery.to`, every
+  adapter, its contract test); once `to` has passed the outcome says `final: true` and no later answer changes it.
+- **Evidence per learner (changed 2026-12-24, phase-3 review S2-R2-14).** In a subject's prediction a learner counts
+  only with at least two answers in the window (`GETS_IT_MIN_ANSWERS`): one right answer weighed as much as twenty. A
+  learner below it is not counted, and the cell waits while fewer than 5 learners count.
 - **Where a published policy applies, in phase 3 (phase-3 review S1-07).** A published policy is read where it is named:
   `pedagogy.list_bindings`, `get_coverage`, `preview_plan` and `explain_decision` take its id. The setting
   `pedagogy.policy_version` is read only by the agents on the learner's device (`src/features/agents`), which see no

@@ -71,7 +71,12 @@ export function assignmentsFor(db: { t: AssignmentTables }, f: RowFacts): Assign
       const a = db.t.assignments.get(id);
       if (!changeable(a) || a.status !== 'draft') return Promise.resolve(false);
       const review = (i: OversightItem): boolean =>
-        i.tenantId === a.tenantId && i.kind === 'review' && i.operation === 'assign.draft_from_lesson' && i.resultRef === a.aiDraft?.ref;
+        i.tenantId === a.tenantId &&
+        i.kind === 'review' &&
+        i.operation === 'assign.draft_from_lesson' &&
+        i.resultRef === a.aiDraft?.ref &&
+        // its maker's own item (038, phase-3 review S1R2-02)
+        i.requestedBy === a.createdBy;
       // a draft whose review item a manager rejected is never published (038_phase3_r1.sql, phase-3 review S1-03)
       if (a.aiDraft && [...db.t.oversight.values()].some(i => review(i) && i.status === 'rejected'))
         return Promise.reject(

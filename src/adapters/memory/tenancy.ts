@@ -62,7 +62,13 @@ import { pendingFor } from './pending.ts';
 import type { GradeEntry, Gradebook, Scale } from '../../contracts/gradebook.ts';
 import { insightFor } from './insight.ts';
 import { planningFor } from './planning.ts';
-import type { LearningOutcome, LessonPlan, OutcomeFramework, OutcomeMap } from '../../contracts/planning.ts';
+import {
+  PLAN_REVIEW_OPERATIONS,
+  type LearningOutcome,
+  type LessonPlan,
+  type OutcomeFramework,
+  type OutcomeMap,
+} from '../../contracts/planning.ts';
 import { trainingFor } from './tdev.ts';
 import type { Rehearsal, Simulation } from '../../contracts/tdev.ts';
 import type { FeatureSwitch } from '../../contracts/features.ts';
@@ -693,10 +699,28 @@ function oversightFor(db: { t: Tables }, person: string): OversightStore {
     decided_at: i.decidedAt,
   });
   const sees = (i: OversightItem): boolean => rowAllowed(p.select, row(i), f);
+  /** as inst.ai_draft_made_by (038): an AI draft's review item names a draft of the person who queues it */
+  const aiDraftMadeBy = (i: OversightItem): boolean => {
+    if (PLAN_REVIEW_OPERATIONS.includes(i.operation) && i.resultRef?.startsWith('plan:') === true)
+      return (
+        i.requestedBy === person &&
+        [...db.t.lessonPlans.values()].some(pl => pl.tenantId === i.tenantId && i.resultRef === `plan:${pl.id}` && pl.madeBy === person)
+      );
+    if (i.operation === 'assign.draft_from_lesson')
+      return (
+        i.requestedBy === person &&
+        [...db.t.assignments.values()].some(
+          a => a.tenantId === i.tenantId && i.resultRef === `assignment:${a.id}` && a.createdBy === person,
+        )
+      );
+    return true;
+  };
   return {
     enqueue(item) {
       if (db.t.oversight.has(item.id)) return Promise.reject(new Error(`oversight item ${item.id} exists`));
       if (!rowAllowed(p.insert, row(item), f)) return refused('this oversight item');
+      // a review item of an AI draft names a draft its requester made (inst.oversight_item_insert of 038, S1R2-02)
+      if (item.kind === 'review' && !aiDraftMadeBy(item)) return refused('this review item');
       db.t.oversight.set(item.id, item);
       return Promise.resolve();
     },
@@ -754,9 +778,9 @@ function oversightFor(db: { t: Tables }, person: string): OversightStore {
       db.t.oversight.set(id, next);
       // a manager's rejection of an AI lesson plan's review: the draft is never published (inst.oversight_rejects_plan of
       // 038_phase3_r1.sql, phase-3 review S1-03)
-      if (status === 'rejected' && i.kind === 'review' && i.operation === 'plan.draft_with_ai')
+      if (status === 'rejected' && i.kind === 'review' && PLAN_REVIEW_OPERATIONS.includes(i.operation))
         for (const [k, pl] of db.t.lessonPlans)
-          if (pl.tenantId === i.tenantId && pl.aiRef === i.resultRef && pl.status === 'draft')
+          if (pl.tenantId === i.tenantId && pl.aiRef === i.resultRef && pl.madeBy === i.requestedBy && pl.status === 'draft')
             db.t.lessonPlans.set(k, { ...pl, aiRejected: true });
       return Promise.resolve(true);
     },
