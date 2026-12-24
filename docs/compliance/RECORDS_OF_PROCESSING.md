@@ -180,7 +180,7 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 
 ### P16 · Teacher training
 
-- **Tasks:** TD0-BASE.
+- **Tasks:** TD0-BASE, LX-TDX.
 - **Purpose:** let a teacher rehearse lessons and practise teaching and diagnosis in simulations, privately (ADR 061,
   062). **Basis:** the institution's legitimate interest in its staff's training, offered and not required.
 - **Subjects and data:** the institution's teachers, owners and admins who train; their rehearsals (a title, catalogue

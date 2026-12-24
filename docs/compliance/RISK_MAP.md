@@ -52,6 +52,7 @@ tasks here in the same way before it closes.
 | UI-2 | no AI system | no | medium | — |
 | PD1-CAT | no AI system | yes | low | C5 |
 | TD0-BASE | no AI system | yes | medium | P16 |
+| LX-TDX | no AI system | yes | medium | P16 |
 
 ## Tasks
 
@@ -275,3 +276,14 @@ tasks here in the same way before it closes.
   security without a manager rule, no operation that names another person, events with ids only, practice not audited.
 - **Oversight:** the teacher reads and replays every run and its debrief; a manager switches the feature off per tenant
   (`tdev.enabled`), which keeps the data; erasure deletes it.
+
+### LX-TDX
+
+- **AI Act:** no AI system. Virtual learners hold a misconception of a fixed library and answer by its rules; the four
+  criteria of diagnostic competence are a fixed rubric (ADR 062). The training suggestions are counts of the class
+  picture's patterns mapped to scenarios; no emotion is inferred and nothing reaches a learner.
+- **Personal data:** yes. The diagnostic profile and the suggestions are about the teacher; the suggestions read the
+  class picture of the teacher's own classes, k-anonymous (no cell under five learners), and name no learner.
+- **Risk:** medium. A teacher's weak criteria would harm them in the hands of a head teacher; suggestions are worked out
+  when asked and never stored, reach no third person, and neither the audit log nor any event carries them.
+- **Oversight:** the teacher decides what to practise; a suggestion decides nothing about anyone.

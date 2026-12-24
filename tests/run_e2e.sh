@@ -129,6 +129,8 @@ suites() {
   run pedagogy_import node --experimental-strip-types --no-warnings "$ROOT/tests/pedagogy_import.js"   # PD1-CAT gate: the pedagogy catalogue through the ACL; the same release imported twice is idempotent; corrections change nothing until approved
   run ai_draft node --experimental-strip-types --no-warnings "$ROOT/tests/ai_draft.js"   # A1-ASG: Claude's draft reaches learners only once a person publishes it; grades enter the log only by contract
   run simulation_seed node --experimental-strip-types --no-warnings "$ROOT/tests/simulation_seed.js"   # TD0-BASE gate: a teaching simulation replays exactly from its seed; no clock or random source in the engines; training is the teacher's own
+  run diagnostic_competence node --experimental-strip-types --no-warnings "$ROOT/tests/diagnostic_competence.js"   # LX-TDX gate: a virtual learner's hidden misconception, four criteria of diagnostic competence; two different good probes both earn full credit
+  run training_suggestions node --experimental-strip-types --no-warnings "$ROOT/tests/training_suggestions.js"   # LX-TDX gate: private training suggestions from the teacher's own classes; none reaches a third person, the audit log or its export
   # foreign languages (docs/LANGUAGES.md §11): content validator, reference checker, runtime, the course, the UI
   run lang_rules python3 "$ROOT/tests/lang_rules.py"
   run lang_validate python3 "$ROOT/tests/lang_validate.py"
