@@ -99,3 +99,27 @@ by axis, Greek-only ideas) are its own and must not become noema-academy's. The 
 - The operations and fields the phase 2 review added (tutoring's reads of the learner's side and the tutor's own
   lessons, the proposals read back, an import's decisions, an excused learner, a ward's class titles) grew the
   registry build/learner.js carries again; its budget moved from 344 to 352 KB (tools/esbuild.mjs).
+
+### The catalogue's screens (UI-3, phase 3 choices "Catalogue", 2026-12-24)
+
+- The screens are the area `catalog` of the institutions area (docs/adr/054), under the Teaching page
+  (`#/inst/teaching/catalog`, `…/axis/<axis>`, `…/term/<term>`, `…/search`; ids `catalog.*`, words `inst.pedagogy.cat.*`
+  in i18n/inst-pedagogy, elements in build/inst-catalog.js), with a tile on the Teaching page (the number of terms). Since
+  everyone signed in may read the catalogue and propose a correction, the screens are for every member; only the Teaching
+  page's people see the tile. Names and summaries are the release's, in the person's language when the release has it,
+  else English (marked with its language).
+- The owner's layouts: the home is a heading per family with a row per axis (A); an axis is cards with a summary line
+  and chips for its sub-axes and "Needs item data" (C); a term is tabs Summary · Needs · Used by · Names with Suggest a
+  correction and Copy link under the ⋮ (B); the correction folds open under the term with "My proposals" below it (A);
+  search is one combobox with suggestions as the person types, Enter for every match grouped by axis, and filters
+  (family, axis, evidence, field) folded below — the owner's note "with filters as well".
+- For them the server gained `pedagogy.list_axes` (the release, its counts, the axes with their numbers of terms, the
+  fields), and `pedagogy.search_terms` filters by family and evidence (`unrated`: none rated), answers `total`, and lists by
+  filters alone without `q` (in the axes' order); `pedagogy.get_axis` gives each term `line` (the first sentence of its
+  summary per language, at most 200 characters) and `needs` (how many item dimensions it asks for). All read the
+  release in memory: no new port method, no SQL.
+- The terms a person opened lately are offered by the search; they are kept in the tab's session storage (ids and names of
+  the public catalogue, per account), gone when the tab closes — nothing personal stays on the device.
+- The fake server of the screens' tests imports library/pedagogy/1.0.0.json as the operator does
+  (src/composition/inst-pedagogy-seed.ts, idempotent like every import).
+

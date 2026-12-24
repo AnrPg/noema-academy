@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { sampleRelease } from '../../../ports/contract/pedagogy.contract.ts';
 import type { PedagogyRelease } from '../../../contracts/pedagogy.ts';
-import { canonicalJson, compareVersions, indexRelease, itemSchema, releaseHash, releaseProblems, searchKey } from './catalog.ts';
+import { canonicalJson, compareVersions, firstLine, indexRelease, itemSchema, releaseHash, releaseProblems, searchKey } from './catalog.ts';
+import { UNRATED } from '../../../contracts/pedagogy.ts';
 
 const en = (s: string) => ({ en: s });
 const rich = (): PedagogyRelease => {
@@ -30,6 +31,7 @@ const rich = (): PedagogyRelease => {
         name: { en: 'Predict–observe–explain', el: 'Πρόβλεψη–παρατήρηση–εξήγηση', ru: 'Предскажи–понаблюдай–объясни' },
         aliases: ['POE'],
         field: 'general',
+        evidence: 'strong',
         itemDimensions: [{ dimension: 'poe-phase', required: true, coverage: { rule: 'each_value' } }],
       },
       {
@@ -111,13 +113,43 @@ test('a sound release has no problem; the 20 axes, the sub-axis and every refere
 test('search: any language, accents and case ignored, best first, filters', () => {
   const i = indexRelease(rich());
   assert.equal(searchKey('Ταξινομία ΑΝΑΘΕΩΡΗΜΈΝΗ'), 'ταξινομια αναθεωρημενη');
-  assert.equal(i.search('poe')[0]?.term.id, 'predict-observe-explain');
-  assert.equal(i.search('ΠΡΟΒΛΕΨΗ')[0]?.term.id, 'predict-observe-explain');
-  assert.equal(i.search('понаблюдай')[0]?.term.id, 'predict-observe-explain');
-  assert.equal(i.search('revised bloom')[0]?.score, 100);
-  assert.deepEqual(i.search('bloom', { axis: 'technique' }), []);
-  assert.deepEqual(i.search('   '), []);
+  assert.equal(i.search('poe').hits[0]?.term.id, 'predict-observe-explain');
+  assert.equal(i.search('ΠΡΟΒΛΕΨΗ').hits[0]?.term.id, 'predict-observe-explain');
+  assert.equal(i.search('понаблюдай').hits[0]?.term.id, 'predict-observe-explain');
+  assert.equal(i.search('revised bloom').hits[0]?.score, 100);
+  assert.deepEqual(i.search('bloom', { axis: 'technique' }), { hits: [], total: 0 });
+  assert.deepEqual(i.search('   '), { hits: [], total: 0 });
   assert.equal(i.termsOn('planning-model').length, 1);
+});
+
+test('search by filters alone: family, evidence (or none rated), in the axes’ order; the total beside the hits', () => {
+  const r = rich();
+  const i = indexRelease(r);
+  const all = i.search(undefined);
+  assert.equal(all.total, r.terms.length);
+  const numbers = all.hits.map(h => r.axes.find(a => a.id === h.term.axis)?.number ?? 0);
+  assert.deepEqual(
+    numbers,
+    [...numbers].sort((a, b) => a - b),
+    'in the axes’ order',
+  );
+  const teacher = i.search(undefined, { family: 'teacher' });
+  assert.ok(teacher.total > 0);
+  assert.ok(teacher.hits.every(h => r.axes.find(a => a.id === h.term.axis)?.family === 'teacher'));
+  assert.ok(i.search(undefined, { evidence: UNRATED }).hits.every(h => h.term.evidence === undefined));
+  assert.deepEqual(
+    i.search(undefined, { evidence: 'strong' }).hits.map(h => h.term.id),
+    ['predict-observe-explain'],
+  );
+  assert.equal(i.search(undefined, { limit: 1 }).hits.length, 1);
+  assert.equal(i.search(undefined, { limit: 1 }).total, r.terms.length);
+});
+
+test('a term’s line: its first sentence, cut at a word', () => {
+  assert.equal(firstLine('One thing. Another thing.'), 'One thing.');
+  assert.equal(firstLine('  No   stop at all  '), 'No stop at all');
+  const long = firstLine('word '.repeat(80), 40);
+  assert.ok(long.length <= 40 && long.endsWith('…'), long);
 });
 
 test('the item schema comes from the chosen terms: required if any requires, values both allow, every coverage rule', () => {

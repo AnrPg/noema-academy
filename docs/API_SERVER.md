@@ -152,6 +152,7 @@ tenant) runs after `001_platform.sql`, in any order with the others; `pedagogy.g
 `pedagogy.import_release` the scope `pedagogy:import`, which only a service-role token holds: the platform operator posts
 a release written by `tools/pedagogy_import` (`POST /v1/pedagogy/import-release` with `{"release": <the file>}`;
 the same release again changes nothing) (docs/adr/055, docs/PEDAGOGY.md).
+`pedagogy.list_axes` (the catalogue's home) needs the scope `pedagogy:read` too.
 `028_iam.sql` (the phase-2 review's server fixes: members' display names and the people directory, the guards of
 memberships, the worker's leases, the audit log's actor kind and anchors, outsiders' refusals, the erasure gaps, the
 worker-only functions behind `noema_worker`) runs after `027_pedagogy.sql` and before `090_policies.sql`; the `iam.*`
