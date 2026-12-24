@@ -36,3 +36,5 @@ alone.
 - The screens come in UI-2 (PR 19).
 - Since UI-2 the teacher forms groups at random of about a size, or ends group work, on the assignment's page; no
   operation reads the groups back, so the page shows those it formed.
+- Phase 2 review, round 1 (S2-09): starting a submission takes the same advisory lock as forming groups, so a learner
+  never ends up with their own work and a group's when both happen at once.

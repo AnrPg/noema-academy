@@ -58,6 +58,12 @@ older one can still be named).
 Open: an operation to list, approve and reject proposals (with a review screen), and the erasure of a person's
 proposals in the erasure saga.
 
+Since the phase 2 review: an author reads their own proposals back, with where each stands
+(`pedagogy.list_my_corrections`). Each correction in `corrections.json` names the proposal it came from (`proposal`),
+and a rejected proposal's id goes under `rejected`; `import.mts --decisions` prints the decisions, and
+`pedagogy.import_release` carries them, so the proposals are approved or rejected in the import's transaction, once.
+A review screen for operators is still open.
+
 ## Operations
 
 | Operation | Who | What |
@@ -66,6 +72,7 @@ proposals in the erasure saga.
 | `pedagogy.get_term` | signed in | a term, the dimensions it needs, its binding, the templates that use it |
 | `pedagogy.search_terms` | signed in | terms by name or alias in any language; by axis or field |
 | `pedagogy.propose_correction` | signed in | a proposal; emits `CorrectionProposed` (ids only) |
+| `pedagogy.list_my_corrections` | signed in | the person's own proposals, newest first, with where each stands |
 | `pedagogy.import_release` | platform operator | a release; emits `PedagogyCatalogReleased` once |
 
 The gate is `tests/pedagogy_import.js`.

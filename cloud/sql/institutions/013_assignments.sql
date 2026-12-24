@@ -45,6 +45,9 @@ create table if not exists inst.assignment_variants (
   foreign key (tenant_id, class_id, assignment_id) references inst.assignments (tenant_id, class_id, id) on delete cascade
 );
 
+-- excused: the assignment is not required of this learner; it leaves their pending work (docs/adr/046)
+alter table inst.assignment_variants add column if not exists excused boolean not null default false;
+
 create table if not exists inst.assignment_extensions (
   tenant_id     text not null,
   class_id      text not null,
@@ -78,7 +81,7 @@ do $$ begin
     execute 'grant select, insert on inst.assignments, inst.assignment_variants, inst.assignment_extensions to noema_app';
     execute 'revoke update on inst.assignments from noema_app';
     execute 'grant update (status, published_at, late_policy) on inst.assignments to noema_app';
-    execute 'grant update (items, extra_days, set_by, set_at) on inst.assignment_variants to noema_app';
+    execute 'grant update (items, extra_days, excused, set_by, set_at) on inst.assignment_variants to noema_app';
     execute 'grant update (due_at, granted_by, granted_at) on inst.assignment_extensions to noema_app';
   end if;
 end $$;

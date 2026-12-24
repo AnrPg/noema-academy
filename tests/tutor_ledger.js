@@ -36,8 +36,9 @@ const ok = (cond, what) => {
   const store = memoryTenancy(outbox);
   // a vendor that is still deciding, and one that declines: the registry holds several at once
   const slow = { id: 'slowpay', methods: ['online'], collect: async () => ({ status: 'pending', ref: 'sp_1' }), refund: async () => ({ status: 'pending', ref: null }), notification: async () => null };
+  const flaky = { id: 'flaky', methods: ['card'], collect: async () => ({ status: 'settled', ref: null }), refund: async r => ({ status: 'settled', ref: 'vendor-' + r.reference }), notification: async () => null };
   const no = { id: 'nopay', methods: ['card'], collect: async () => ({ status: 'failed', ref: null }), refund: async () => ({ status: 'failed', ref: null }), notification: async () => null };
-  const deps = { transact: store.transact, now: clock, newId, providers: paymentProviders(manualProvider, slow, no) };
+  const deps = { transact: store.transact, now: clock, newId, providers: paymentProviders(manualProvider, slow, no, flaky) };
   const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: clock }, newId: () => `op${++n}` });
   handleTenancyOperations(bus, deps);
   handleDpaOperations(bus, deps);
@@ -89,8 +90,10 @@ const ok = (cond, what) => {
   await call('tutor.cancel', { tenantId, bookingId: b4, reason: 'Ill' }, 'l');
   ok(why(await charge({ for: 'late_cancel', bookingId: b1, amount: 100, currency: 'EUR' })) === 'not_late', 'only a booking cancelled late');
   ok(why(await charge({ for: 'late_cancel', bookingId: b4 })) === 'amount', 'the price or the amount');
+  // the tutor changes the policy after the cancelling: the share the learner was shown stands (S2-17)
+  await call('tutor.set_availability', { tenantId, timeZone: 'Europe/Athens', rules: [{ day: 1, start: '09:00', end: '21:00' }], lessonMinutes: 60, freeCancelHours: 24, lateCancelPercent: 100 }, 't');
   const late = await charge({ for: 'late_cancel', bookingId: b4, lessonPrice: 2500, currency: 'EUR' });
-  ok(code(late) === 'ok' && late.value.data.amount === 1250, 'half of 25 euros: 12.50');
+  ok(code(late) === 'ok' && late.value.data.amount === 1250, 'half of 25 euros: 12.50, the policy when it was cancelled');
   ok(why(await charge({ for: 'other', amount: 0, currency: 'EUR' })) === 'amount', 'a charge of nothing');
   ok(code(await charge({ for: 'other', amount: 800, currency: 'EUR', description: 'Workbook' })) === 'ok', 'a workbook, 8 euros');
 
@@ -104,6 +107,29 @@ const ok = (cond, what) => {
   ok(code(await pay({ amount: 5000, currency: 'EUR', method: 'cash' }, 'g')) === 'auth.forbidden', 'the guardian records no payment');
   const p1 = await pay({ amount: 7000, currency: 'EUR', method: 'bank_transfer', reference: 'IBAN ref 42' });
   ok(code(p1) === 'ok' && p1.value.data.status === 'settled' && p1.value.data.entry.providerRef === 'IBAN ref 42' && p1.value.receipt.events.length === 1, '70 euros by bank transfer (PaymentRecorded)');
+
+  // 4b · the provider is called with no transaction open, with a reference from the Idempotency-Key: a retry after a
+  // commit that failed reaches the vendor with the same reference and records the payment once (S2-08)
+  const refs = [];
+  const tKey = `${tenantId}|t`;
+  const tRoles = store.db.t.members.get(tKey).roles;
+  let breakAfterCollect = true;
+  flaky.collect = async r => {
+    refs.push(r.reference);
+    // the tutor loses the right to write between the vendor's answer and the entry: the second unit of work refuses
+    if (breakAfterCollect) store.db.t.members.set(tKey, { ...store.db.t.members.get(tKey), roles: ['learner'] });
+    breakAfterCollect = false;
+    return { status: 'settled', ref: 'vendor-' + r.reference };
+  };
+  const keyed = () => bus.call('tutor.record_payment', { tenantId, clientId: cl.id, amount: 1000, currency: 'EUR', method: 'card', provider: 'flaky' }, { ...who('t'), idempotencyKey: 'pay-once-1' });
+  const firstTry = await keyed();
+  ok(!firstTry.ok, `the first try fails after the vendor settled (got ${code(firstTry)})`);
+  store.db.t.members.set(tKey, { ...store.db.t.members.get(tKey), roles: tRoles });
+  const retry = await keyed();
+  ok(code(retry) === 'ok' && refs.length === 2 && refs[0] === refs[1] && retry.value.data.entry.id === refs[0], 'the retry gives the vendor the same reference and records the payment');
+  ok((await store.transact('t', tx => tx.ledger.entries(cl.id))).filter(e => e.id === refs[0]).length === 1, 'once');
+  const refunded = await bus.call('tutor.refund', { tenantId, clientId: cl.id, paymentId: refs[0], amount: 1000 }, { ...who('t'), idempotencyKey: 'refund-once-1' });
+  ok(code(refunded) === 'ok' && refunded.value.data.entry.amount === 1000, 'and given back');
 
   // 5 · refunds: never more than was paid
   const refund = (input, asker = 't') => call('tutor.refund', { tenantId, clientId: cl.id, paymentId: p1.value.data.entry.id, ...input }, asker);
@@ -120,8 +146,8 @@ const ok = (cond, what) => {
   const bal = r => (r.ok ? r.value.data : null);
   const asT = bal(await call('tutor.get_balance', { tenantId, clientId: cl.id }, 't'));
   const eur = asT.balances.find(b => b.currency === 'EUR');
-  // charged 25 + 40 + 0 + 0 + 12.50 + 8 = 85.50; paid 70; refunded 70
-  ok(eur && eur.charged === 8550 && eur.paid === 7000 && eur.refunded === 7000 && eur.owed === 8550, `EUR: 85.50 owed (got ${JSON.stringify(eur)})`);
+  // charged 25 + 40 + 0 + 0 + 12.50 + 8 = 85.50; paid 70 + 10; refunded 70 + 10
+  ok(eur && eur.charged === 8550 && eur.paid === 8000 && eur.refunded === 8000 && eur.owed === 8550, `EUR: 85.50 owed (got ${JSON.stringify(eur)})`);
   ok(asT.balances.find(b => b.currency === 'CHF')?.owed === -3000, 'CHF: 30 in credit');
   ok(asT.packages.length === 1 && asT.packages[0].left === 0, 'the package, used up');
   for (const p of ['l', 'g']) ok(JSON.stringify(bal(await call('tutor.get_balance', { tenantId, clientId: cl.id }, p))?.balances) === JSON.stringify(asT.balances), `${p} reads the same balance`);
@@ -130,7 +156,7 @@ const ok = (cond, what) => {
 
   // 7 · audit and events: ids only
   const events = outbox.rows().map(r => r.event).filter(e => /Charge|Payment|Refund/.test(e.type));
-  ok(events.length === 11 && events.filter(e => !/Pending/.test(e.type)).every(e => Object.keys(e.data).sort().join() === 'clientId,entryId,tenantId') && events.every(e => !JSON.stringify(e.data).includes('Lena') && !JSON.stringify(e.data).includes('IBAN')), `events carry ids only (got ${events.length})`);
+  ok(events.length === 13 && events.filter(e => !/Pending/.test(e.type)).every(e => Object.keys(e.data).sort().join() === 'clientId,entryId,tenantId') && events.every(e => !JSON.stringify(e.data).includes('Lena') && !JSON.stringify(e.data).includes('IBAN')), `events carry ids only (got ${events.length})`);
   const audit = await store.transact('t', tx => tx.audit.search(tenantId, {}));
   const acts = audit.filter(a => /^tutor\.(record|add_package|refund)/.test(a.action));
   ok(acts.some(a => a.outcome === 'denied') && acts.some(a => a.reasons?.includes('declined')), 'refusals and the declined payment are audited');
@@ -139,16 +165,16 @@ const ok = (cond, what) => {
   // entry charges go; the sweep takes it once the retention category tutor_ledger has passed
   await store.transact('t', tx => tx.retention.requestErasure({ id: 'er_lena0001', tenantId, subjectId: 'l', requestedBy: 't', status: 'requested', createdAt: now, finishedAt: null }));
   const erased = await store.transact('t', tx => tx.retention.eraseStep('er_lena0001', 'enrolment', now));
-  ok(erased && erased.anonymised['tutor_ledger'] === 10 && erased.anonymised['tutor_packages'] === 1 && erased.anonymised['tutor_clients'] === 1 && erased.retained.some(x => x.startsWith('tutor_ledger:')), `Lena’s ledger and package stay, anonymised (got ${JSON.stringify(erased)})`);
+  ok(erased && erased.anonymised['tutor_ledger'] === 12 && erased.anonymised['tutor_packages'] === 1 && erased.anonymised['tutor_clients'] === 1 && erased.retained.some(x => x.startsWith('tutor_ledger:')), `Lena’s ledger and package stay, anonymised (got ${JSON.stringify(erased)})`);
   const kept = store.db.t.tutorClients.get(cl.id);
   ok(kept && kept.name === 'erased' && kept.learnerId === 'erased:er_lena0001' && kept.guardianId === 'g', 'the client keeps no name and no learner');
-  ok(store.db.t.tutorLedger.length === 10 && store.db.t.tutorLedger.every(e => e.learnerId === 'erased:er_lena0001') && store.db.t.tutorPackages.every(p => p.learnerId === 'erased:er_lena0001'), 'every entry names nobody');
+  ok(store.db.t.tutorLedger.length === 12 && store.db.t.tutorLedger.every(e => e.learnerId === 'erased:er_lena0001') && store.db.t.tutorPackages.every(p => p.learnerId === 'erased:er_lena0001'), 'every entry names nobody');
   const charged = new Set(store.db.t.tutorLedger.map(e => e.bookingId).filter(Boolean));
   ok([...store.db.t.tutorBookings.values()].filter(b => b.clientId === cl.id).every(b => charged.has(b.id) && b.learnerId === 'erased:er_lena0001'), 'only the charged bookings stay, naming nobody');
   ok(code(await call('tutor.get_balance', { tenantId, clientId: cl.id }, 'l')) === 'state.not_found', 'Lena reads nothing any more');
   ok(code(await call('tutor.get_balance', { tenantId, clientId: cl.id }, 't')) === 'ok', 'the tutor still reads the books');
   const early = await store.transact('t', tx => tx.retention.sweep(now + 2000 * 24 * H));
-  ok(early['tutor_ledger'] === 0 && store.db.t.tutorLedger.length === 10, 'kept while tax law asks (6 years by default)');
+  ok(early['tutor_ledger'] === 0 && store.db.t.tutorLedger.length === 12, 'kept while tax law asks (6 years by default)');
   const lapsed = await store.transact('t', tx => tx.retention.sweep(now + 2200 * 24 * H));
   ok(lapsed['tutor_ledger'] === 1 && store.db.t.tutorLedger.length === 0 && store.db.t.tutorPackages.length === 0 && !store.db.t.tutorClients.has(cl.id), 'then the client goes with its books');
 

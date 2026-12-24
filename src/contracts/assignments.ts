@@ -91,6 +91,8 @@ export interface AssignmentVariant {
   /** replaces the assignment's items for this learner (null: the same items) */
   readonly items: readonly string[] | null;
   readonly extraDays: number;
+  /** excused: the assignment is not required of this learner (S2-13); it leaves their pending work */
+  readonly excused?: boolean;
   readonly setBy: string;
   readonly setAt: number;
 }

@@ -14,7 +14,7 @@ import { toProblem } from '../../kernel/failure.ts';
 import { mcpName, mcpTool } from '../../contracts/operations/transport.ts';
 import type { OperationDescriptor } from '../../contracts/operations/descriptor.ts';
 import { corsFor, rateHeaders } from '../http/api.ts';
-import { invoke, principalOf, served, type ServerDeps } from '../invoke.ts';
+import { correlationOf, IDEMPOTENCY_KEY_PATTERN, invoke, principalOf, served, type ServerDeps } from '../invoke.ts';
 
 export const MCP_STATELESS = '2026-07-28';
 export const MCP_LEGACY = ['2025-11-25', '2025-06-18', '2025-03-26'] as const;
@@ -79,7 +79,7 @@ export function createMcpServer(d: ServerDeps, o: McpOptions): McpServer {
     tools: () => tools.map(t => t.name),
     async handle(req) {
       const cors = corsFor(req.headers.get('origin'), o.allowedOrigins);
-      const correlationId = d.newId();
+      const correlationId = correlationOf(req.headers.get('x-correlation-id'), d.newId);
       const base = { ...cors, 'x-correlation-id': correlationId };
       if (req.method === 'OPTIONS')
         return new Response(null, {
@@ -158,6 +158,14 @@ export function createMcpServer(d: ServerDeps, o: McpOptions): McpServer {
           const who = await principalOf(req.headers.get('authorization'), d, 'mcp');
           if (!who.ok)
             return reply(401, rpcError(id, ERR.invalid, who.error.message), { ...base, 'www-authenticate': 'Bearer realm="noema-api"' });
+          // listing counts against the caller's rate as a call does (S1-28)
+          const rate = await d.limiter.take(`p:${who.value.id}`, 1);
+          if (!rate.allowed)
+            return reply(429, rpcError(id, ERR.invalid, `too many calls: try again in ${String(rate.resetSec)} s`), {
+              ...base,
+              ...rateHeaders(rate, d.limiter.policy),
+              'retry-after': String(rate.resetSec),
+            });
           return ok(version === MCP_STATELESS ? { tools, ttlMs: TOOLS_TTL_MS, cacheScope: 'public' } : { tools });
         }
         case 'tools/call': {
@@ -170,6 +178,9 @@ export function createMcpServer(d: ServerDeps, o: McpOptions): McpServer {
           const meta = (params['_meta'] && typeof params['_meta'] === 'object' ? params['_meta'] : {}) as { readonly [k: string]: unknown };
           const traceparent = typeof meta['traceparent'] === 'string' ? meta['traceparent'] : null;
           const key = typeof meta[IDEMPOTENCY_KEY] === 'string' ? meta[IDEMPOTENCY_KEY] : null;
+          // the same rule as HTTP's Idempotency-Key (S1-28)
+          if (key !== null && !IDEMPOTENCY_KEY_PATTERN.test(key))
+            return reply(200, rpcError(id, ERR.params, 'the idempotency key must be 1–255 visible ASCII characters'), base);
           const call = await invoke(d, {
             op,
             input: params['arguments'] ?? {},

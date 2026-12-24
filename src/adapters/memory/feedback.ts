@@ -69,7 +69,8 @@ export function feedbackFor(db: { t: FeedbackTables }, f: RowFacts): FeedbackSto
       if (!names(s, g) || s?.assignmentId !== g.assignmentId || s.status !== 'submitted' || s.version !== g.version)
         return refused('a grade of this submission');
       if (db.t.grades.some(x => x.id === g.id)) return Promise.reject(new Error(`grade ${g.id} exists`));
-      db.t.grades.push(g);
+      // the trigger copies the group's members from the submission
+      db.t.grades.push({ ...g, members: s.members ?? null });
       return Promise.resolve();
     },
     grades(submissionId) {

@@ -27,6 +27,7 @@ const ok = (cond, what) => {
   const { handleSubmissionOperations } = await src('features/assignments/application/submissions.ts');
   const { handleFeedbackOperations } = await src('features/assignments/application/feedback.ts');
   const { handleGroupOperations } = await src('features/assignments/application/groups.ts');
+  const { handleGradebookOperations } = await src('features/gradebook/application/gradebook.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { memoryFiles } = await src('adapters/storage/memory-files.ts');
@@ -50,7 +51,8 @@ const ok = (cond, what) => {
   handleSubmissionOperations(bus, { ...deps, files });
   handleFeedbackOperations(bus, deps);
   handleGroupOperations(bus, deps);
-  const SC = ['org:read', 'org:write', 'audit:read', 'audit:write', 'enrol:read', 'enrol:write', 'class:read', 'class:write', 'comm:read', 'comm:write', 'assign:read', 'assign:write'];
+  handleGradebookOperations(bus, deps);
+  const SC = ['org:read', 'org:write', 'audit:read', 'audit:write', 'enrol:read', 'enrol:write', 'class:read', 'class:write', 'comm:read', 'comm:write', 'assign:read', 'assign:write', 'grade:read', 'grade:write'];
   const who = id => ({ principal: { id, kind: 'learner', scopes: SC }, correlationId: 'corr-' + id });
   const call = (op, input, asker) => bus.call(op, input, who(asker));
   const code = r => (r.ok ? 'ok' : r.error.code);
@@ -65,6 +67,9 @@ const ok = (cond, what) => {
   const cls = (await call('class.create_space', { tenantId, title: 'Physics A' }, 't')).value.data;
   const inv = (await call('enrol.create_invitation', { tenantId, role: 'learner', classId: cls.id }, 't')).value.data;
   for (const p of ['a', 'b', 'c', 'd', 'e']) await call('enrol.accept_invitation', { code: inv.code }, p);
+  // photos and audio need the consent purpose `media` (S2-02): a, b, c, d give it, e does not
+  for (const p of ['a', 'b', 'c', 'd'])
+    await store.transact(p, tx => tx.consent.record({ id: `cs_media_${p}`, tenantId, subjectId: p, purpose: 'media', textVersion: 'media@2026-12-23', basis: 'self', givenBy: p, status: 'given', givenAt: now, withdrawnBy: null, withdrawnAt: null }));
   const make = async title => (await call('assign.create_from_bank', { tenantId, classId: cls.id, title, dueAt: iso(now + 2 * DAY), items: ['q1'], points: 10, latePolicy: { kind: 'accept' } }, 't')).value.data.id;
   const lab = await make('Lab report');
   const ref = { tenantId, assignmentId: lab };
@@ -111,6 +116,13 @@ const ok = (cond, what) => {
     const fb = (await call('assign.get_feedback', ref, p)).value?.data;
     ok(fb?.grade?.final === 4 && fb.comments.length === 1, `${p} reads the grade and the comment`);
   }
+  // the group's grade goes into the gradebook for every member, not only the one who started the work (S2-04)
+  await call('grade.define_categories', { tenantId, classId: cls.id, categories: [{ key: 'labs', name: 'Labs', weight: 1 }] }, 't');
+  for (const p of ['a', 'b']) {
+    const gr = await call('grade.record', { tenantId, classId: cls.id, learnerId: p, category: 'labs', assignmentId: lab }, 't');
+    ok(code(gr) === 'ok' && gr.value.data.score === 10_000, `${p}: the group's 4 of 4 into the gradebook`);
+  }
+  ok(code(await call('grade.record', { tenantId, classId: cls.id, learnerId: 'c', category: 'labs', assignmentId: lab }, 't')) === 'state.not_found', 'c (another group, nothing graded) has none');
   const rows = (await call('assign.list_submissions', ref, 't')).value.data.submissions;
   const row = l => rows.find(r => r.learnerId === l);
   ok(row('a').submissionId === started.id && row('b').submissionId === started.id && row('a').groupId === started.groupId && row('c').status === 'none' && row('e').groupId === undefined, 'the list shows the group’s work for each member');

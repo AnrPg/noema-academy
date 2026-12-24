@@ -95,6 +95,8 @@ export interface ApprovedCorrection {
   readonly lang?: keyof Localized;
   /** the new value: a text, or for aliases a list */
   readonly value: string | readonly string[];
+  /** the proposal it comes from (pedagogy.propose_correction's id), approved when the release is imported */
+  readonly proposal?: string;
 }
 
 /** The id tables: the source's term and template ids → noema-lite's (kept between imports: idmap.json). */

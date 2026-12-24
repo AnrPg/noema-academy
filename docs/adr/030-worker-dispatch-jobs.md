@@ -44,3 +44,13 @@ rebuilds, exports) must survive a pod that is moved or killed half way.
   effect, retry with backoff, dead letter) and jobs_resume (a job cut off half way resumes from its checkpoint).
 - The Postgres adapters run against the cluster's database; pgmq must be allowed in `supautils.privileged_extensions`
   before cloud/sql/institutions/001_platform.sql is applied.
+
+## Phase-2 review, round 1 (2026-12-24)
+
+- The worker checks the database at start and exits with an error when it does not answer (review S1-22). A job that
+  kills its worker is given up after its `maxAttempts` (review S1-17); a `NOEMA_WORKER_JOBS` that is not a whole number
+  keeps two lanes (review S1-18).
+- Periodic tasks run at start and then once per period across all replicas, decided by a lease in
+  `inst.worker_leases`; the dispatch runs on one replica at a time (review S1-19).
+- The functions only the worker calls belong to the role `noema_worker` once the cluster makes it (a member of
+  `noema_app`); the API's role then cannot call them (review S2-25, `028_iam.sql`).

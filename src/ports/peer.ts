@@ -15,6 +15,10 @@ export interface PeerStore {
   reviews(assignmentId: string): Promise<readonly PeerReview[]>;
   /** The reviewer submits their review, once (false: not theirs, or submitted already). */
   submit(r: Pick<PeerReview, 'id' | 'choices' | 'comment'> & { readonly at: number }): Promise<boolean>;
-  /** The work a reviewer was asked to review (its open version's text, results and parts), or null when not theirs. */
+  /** The reviews submitted on the person's own work (theirs or their group's), with no reviewer named on an anonymous one
+   *  (reviewerId and assignedBy empty) and no authors: the authors read them only this way. */
+  feedbackOn(assignmentId: string): Promise<readonly PeerReview[]>;
+  /** The work a reviewer was asked to review (the version handed in when it was assigned: its text, results and parts),
+   *  or null when not theirs. */
   work(reviewId: string): Promise<{ readonly submission: Submission; readonly parts: readonly SubmissionPart[] } | null>;
 }

@@ -66,6 +66,9 @@ const ok = (cond, what) => {
   const cls = (await call('class.create_space', { tenantId, title: 'Physics A' }, 't')).value.data;
   const inv = (await call('enrol.create_invitation', { tenantId, role: 'learner', classId: cls.id }, 't')).value.data;
   for (const p of ['a', 'b']) await call('enrol.accept_invitation', { code: inv.code }, p);
+  // photos and audio need the consent purpose `media` (S2-02)
+  for (const p of ['a', 'b'])
+    await store.transact(p, tx => tx.consent.record({ id: `cs_media_${p}`, tenantId, subjectId: p, purpose: 'media', textVersion: 'media@2026-12-23', basis: 'self', givenBy: p, status: 'given', givenAt: now, withdrawnBy: null, withdrawnAt: null }));
   const set = (await call('assign.create_from_bank', { tenantId, classId: cls.id, title: 'Forces', dueAt: iso(now + 2 * DAY), items: ['q1', 'q2'], points: 20, latePolicy: { kind: 'penalty', perDay: 10, max: 30 } }, 't')).value.data;
   const ref = { tenantId, assignmentId: set.id };
   const lv = (id, points) => ({ id, label: id, points });
@@ -141,15 +144,26 @@ const ok = (cond, what) => {
   ok(events.length === MAX_VERSIONS - 1 && events.every(e => !JSON.stringify(e.data).includes('Units')), 'the events carry ids, never the reason');
 
 
+  // 6b · an extension counts for an asked-again version too (S2-21): b's version 2 is due in a day, extended to four
+  await call('assign.submit', { ...ref, clientKey: 'key-b-0000001', text: 'F = m a' }, 'b');
+  await call('assign.request_resubmission', { ...ref, learnerId: 'b', dueAt: iso(now + DAY) }, 't');
+  ok(code(await call('assign.grant_extension', { tenantId, assignmentId: set.id, learnerId: 'b', dueAt: iso(now + 4 * DAY) }, 't')) === 'ok', 'b gets an extension');
+  const bRow = (await call('assign.list_submissions', ref, 't')).value.data.submissions.find(x => x.learnerId === 'b');
+  ok(bRow.version === 2 && bRow.dueAt === iso(now + 4 * DAY), `the list shows the extended due time (got ${bRow.dueAt})`);
+  now += 2 * DAY;
+  const bv2 = (await call('assign.submit', { ...ref, clientKey: 'key-b-0000002', text: 'F = m·a, in N' }, 'b')).value.data;
+  ok(bv2.version === 2 && bv2.late === false && bv2.penalty === 0, 'handed in two days later: within the extension, not late');
+
   // 7 · erasure: who asked stays, anonymised; the learner's versions go with their work
   const erase = async (id, subjectId) => {
     await store.transact('o', tx => tx.retention.requestErasure({ id, tenantId, subjectId, requestedBy: 'o', status: 'requested', createdAt: now, finishedAt: null }));
     return store.transact('o', tx => tx.retention.eraseStep(id, 'enrolment', now));
   };
   const st = await erase('er_t00001', 't');
-  ok(st.anonymised.submission_versions_reopened_by === MAX_VERSIONS - 1 && store.db.t.versions.every(v => v.reopenedBy !== 't'), `t’s asking stays, anonymised (${JSON.stringify(st.anonymised)})`);
+  // a's 19 askings-again and b's one
+  ok(st.anonymised.submission_versions_reopened_by === MAX_VERSIONS && store.db.t.versions.every(v => v.reopenedBy !== 't'), `t’s asking stays, anonymised (${JSON.stringify(st.anonymised)})`);
   await erase('er_a00001', 'a');
-  ok(store.db.t.versions.length === 0, 'a’s versions go with their work');
+  ok(store.db.t.versions.every(v => v.submissionId !== v1.data.id) && store.db.t.versions.length === 1, 'a’s versions go with their work (b’s stays)');
 
   console.log(fails ? `${fails} FAILED, ${passes} passed` : `ALL PASSED (${passes} checks)`);
   process.exit(fails ? 1 : 0);

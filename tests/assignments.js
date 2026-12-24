@@ -65,6 +65,9 @@ const ok = (cond, what) => {
   ok(why(await call('assign.create_from_pack', { ...base, packId: 'phys-mech', chapter: 3 }, 'a')) === 'not_allowed', 'a learner makes none');
   ok(code(await call('assign.create_from_pack', { ...base, packId: 'phys-mech', chapter: 3 }, 'u')) === 'state.not_found', 'a teacher of another class makes none here (to them it does not exist)');
   ok(why(await call('assign.create_from_pack', { ...base, dueAt: iso(now - 1000), packId: 'phys-mech' }, 't')) === 'due_in_past', 'a due time already past is refused');
+  ok(why(await call('assign.create_from_pack', { ...base, title: '   ', packId: 'phys-mech' }, 't')) === 'title', 'a title made only of spaces is refused (S2-30)');
+  ok(why(await call('class.create_space', { tenantId, title: '  ' }, 't')) === 'title', 'and a class’s');
+  ok((await call('class.create_space', { tenantId, title: '  Biology  ' }, 't')).value?.data.title === 'Biology', 'a class’s title is trimmed');
   ok(why(await call('assign.create_from_pack', { ...base, packId: 'phys-mech', section: 's02' }, 't')) === 'section_without_chapter', 'a section needs its chapter');
   ok(why(await call('assign.create_from_bank', { ...base, items: ['q1'], learners: ['a', 'zz'] }, 't')) === 'not_in_class', 'only learners of the class are named');
   ok(why(await call('assign.create_from_bank', { ...base, items: ['q1'], latePolicy: { kind: 'penalty', perDay: 20, max: 10 } }, 't')) === 'penalty_range', 'a penalty larger per day than in all is refused');

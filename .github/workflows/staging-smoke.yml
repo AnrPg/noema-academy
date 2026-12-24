@@ -20,9 +20,11 @@ concurrency:
   group: staging-smoke
   cancel-in-progress: false
 
+# the hosts are repository variables (Settings → Secrets and variables → Actions → Variables: STAGING_API, STAGING_WEB),
+# so the rename is a change of settings; until they are set, the hosts staging has today (phase-2 review S1-22)
 env:
-  API: https://api.noema-staging.anr.4kq.net
-  WEB: https://noema-staging.anr.4kq.net
+  API: ${{ vars.STAGING_API || 'https://api.noema-staging.anr.4kq.net' }}
+  WEB: ${{ vars.STAGING_WEB || 'https://noema-staging.anr.4kq.net' }}
 
 jobs:
   smoke:
@@ -49,9 +51,13 @@ jobs:
           # an operation that needs a signed-in caller answers 401 with Problem Details, not a crash
           out=$(curl -sS -o - -w ' %{http_code}' "$API/v1/ops/search")
           echo "$out" | grep -q 'auth.not_signed_in' && echo "$out" | grep -q ' 401$'
-          # the app's origin may call the API (CORS preflight)
-          curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS -H "Origin: $WEB" -H 'Access-Control-Request-Method: POST' \
-            "$API/v1/ops/search" | grep -q '^204$'
+          # the app's origin may call the API (CORS preflight): the API names exactly that origin back (it answers 204 to
+          # any origin, so the status alone proves nothing); an origin it lets in besides (NOEMA_API_ORIGINS has *) is a warning
+          headers=$(curl -sS -o /dev/null -D - -X OPTIONS -H "Origin: $WEB" -H 'Access-Control-Request-Method: POST' "$API/v1/ops/search" | tr -d '\r')
+          echo "$headers" | grep -q '^HTTP/[0-9.]* 204'
+          echo "$headers" | grep -qi "^access-control-allow-origin: $WEB\$"
+          other=$(curl -sS -o /dev/null -D - -X OPTIONS -H 'Origin: https://evil.example' -H 'Access-Control-Request-Method: POST' "$API/v1/ops/search" | tr -d '\r')
+          if echo "$other" | grep -qi '^access-control-allow-origin: https://evil.example'; then echo "::warning::staging lets any origin call the API"; fi
       - name: File storage
         run: curl -fsS -o /dev/null "$API/storage/v1/version"
       - name: App

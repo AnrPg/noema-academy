@@ -37,6 +37,8 @@ export const WEBHOOK_RETRY_MS: readonly number[] = [5_000, 300_000, 1_800_000, 7
 export const WEBHOOK_MAX_ATTEMPTS = WEBHOOK_RETRY_MS.length + 1;
 /** a replay sends at most this many deliveries at once */
 export const MAX_REPLAY = 1000;
+/** a subscription whose every try failed for this long is stopped (reason 'failing'; Standard Webhooks; S1-26) */
+export const WEBHOOK_FAILING_DAYS = 5;
 
 export type WebhookStatus = 'active' | 'disabled';
 export interface WebhookSubscription {
@@ -49,7 +51,7 @@ export interface WebhookSubscription {
   readonly createdBy: string;
   readonly createdAt: number;
   readonly disabledAt: number | null;
-  /** why it stopped: 'unsubscribed', or 'gone' (the endpoint answered 410) */
+  /** why it stopped: 'unsubscribed', 'gone' (the endpoint answered 410), or 'failing' (nothing got through for WEBHOOK_FAILING_DAYS) */
   readonly disabledReason: string | null;
 }
 

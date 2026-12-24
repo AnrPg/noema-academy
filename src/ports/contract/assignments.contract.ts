@@ -206,6 +206,18 @@ export function assignmentsContract(name: string, make: TenancyFactory): void {
       assert.equal(xs[0]?.dueAt, x.dueAt + 1);
       assert.equal(xs[0].grantedBy, 'o');
       assert.deepEqual(await run('u', tx => tx.assign.extensions('as_whole002')), []);
+      // a learner's own, read at once across the tenant's assignments
+      await run('t', tx => tx.assign.create(sampleAssignment('as_draft003', 'cl_tclass1', 't')));
+      assert.deepEqual(
+        (await run('l', tx => tx.assign.publishedFor(TN, 'l'))).map(a => a.id),
+        ['as_whole002'],
+        'published ones only, those addressed to the learner',
+      );
+      const terms = await run('l', tx => tx.assign.termsOf(TN, 'l'));
+      assert.deepEqual([terms.variants.map(y => y.assignmentId), terms.extensions.map(y => y.dueAt)], [['as_whole002'], [x.dueAt + 1]]);
+      const others = await run('m', tx => tx.assign.termsOf(TN, 'l'));
+      assert.deepEqual([others.variants, others.extensions], [[], []], 'never another learner’s');
+      assert.equal((await run('t', tx => tx.assign.termsOf(TN, 'l'))).variants.length, 1, 'the class’s teacher reads them');
     });
   });
 }

@@ -6,12 +6,13 @@
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import type { PeerReview } from '../../contracts/peer.ts';
-import type { Submission, SubmissionPart } from '../../contracts/submissions.ts';
+import type { Submission, SubmissionPart, SubmissionVersion } from '../../contracts/submissions.ts';
 import type { PeerStore } from '../../ports/peer.ts';
 
 export interface PeerTables {
   submissions: Map<string, Submission>;
   parts: SubmissionPart[];
+  versions: SubmissionVersion[];
   peerReviews: PeerReview[];
 }
 
@@ -43,7 +44,7 @@ export function peerFor(db: { t: PeerTables }, f: RowFacts): PeerStore {
         const s = db.t.submissions.get(r.submissionId);
         if (!s || s.tenantId !== r.tenantId || s.classId !== r.classId || s.assignmentId !== r.assignmentId || s.status !== 'submitted')
           return refused('a review of this work');
-        const x: PeerReview = { ...r, authors: authorsOf(s) };
+        const x: PeerReview = { ...r, authors: authorsOf(s), version: s.version };
         if (!rowAllowed(pr.insert, row(x), f)) return refused('this review');
         if (x.authors.includes(x.reviewerId)) return Promise.reject(new Error('nobody reviews their own work'));
         if ([...db.t.peerReviews, ...out].some(y => y.id === x.id || (y.submissionId === x.submissionId && y.reviewerId === x.reviewerId)))
@@ -71,15 +72,58 @@ export function peerFor(db: { t: PeerTables }, f: RowFacts): PeerStore {
       db.t.peerReviews[i] = { ...r, status: 'submitted', choices: x.choices, comment: x.comment, submittedAt: x.at };
       return Promise.resolve(true);
     },
+    feedbackOn(assignmentId) {
+      const p = f.person;
+      return Promise.resolve(
+        db.t.peerReviews
+          .filter(
+            r => r.assignmentId === assignmentId && r.status === 'submitted' && p !== null && r.authors.includes(p) && f.holds(r.tenantId),
+          )
+          .map(r => ({
+            ...r,
+            reviewerId: r.anonymous ? '' : r.reviewerId,
+            assignedBy: r.anonymous ? '' : r.assignedBy,
+            authors: [],
+          }))
+          .sort((a, b) =>
+            a.submissionId < b.submissionId
+              ? -1
+              : a.submissionId > b.submissionId
+                ? 1
+                : (a.submittedAt ?? 0) - (b.submittedAt ?? 0) || (a.id < b.id ? -1 : 1),
+          ),
+      );
+    },
     work(reviewId) {
       const r = db.t.peerReviews.find(x => x.id === reviewId);
       if (!r || r.reviewerId !== f.person || !f.inClass(r.tenantId, r.classId, false)) return Promise.resolve(null);
-      const s = db.t.submissions.get(r.submissionId);
-      if (!s) return Promise.resolve(null);
+      const now = db.t.submissions.get(r.submissionId);
+      if (!now) return Promise.resolve(null);
+      // the version handed in when the review was assigned, kept as a version once the teacher asked for the work again
+      let s: Submission = now;
+      if (now.version !== r.version) {
+        const v = db.t.versions.find(x => x.submissionId === now.id && x.version === r.version);
+        if (!v) return Promise.resolve(null);
+        s = {
+          ...now,
+          status: 'submitted',
+          text: v.text,
+          results: v.results,
+          receivedAt: v.receivedAt,
+          deviceAt: v.deviceAt,
+          submittedAt: v.submittedAt,
+          timeSource: v.timeSource,
+          offline: v.offline,
+          late: v.late,
+          penalty: v.penalty,
+          version: v.version,
+          dueAt: v.dueAt,
+        };
+      }
       return Promise.resolve({
         submission: { ...s, learnerId: '', members: null, clientKey: null },
         parts: db.t.parts
-          .filter(p => p.submissionId === s.id && p.version === s.version)
+          .filter(p => p.submissionId === s.id && p.version === r.version)
           .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))
           .map(p => ({ ...p, learnerId: '' })),
       });

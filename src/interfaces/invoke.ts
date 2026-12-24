@@ -4,6 +4,7 @@
  * OperationResult; they differ only in how they carry it.
  */
 import { NoemaError } from '../kernel/errors.ts';
+import { failureOf } from '../kernel/failure.ts';
 import { err, ok, type AsyncResult, type Result } from '../kernel/result.ts';
 import type { OperationDescriptor } from '../contracts/operations/descriptor.ts';
 import type { OperationRegistry } from '../contracts/operations/registry.ts';
@@ -11,7 +12,42 @@ import type { OperationResult } from '../contracts/result/operation-result.ts';
 import type { CallContext, OperationBus, Principal } from '../features/platform/application/operation-bus.ts';
 import type { TokenVerifier, VerifiedToken } from '../ports/auth.ts';
 import type { RateDecision, RateLimiter } from '../ports/rate-limit.ts';
-import type { Span, Tracer } from '../ports/telemetry.ts';
+import type { Attributes, Span, Tracer } from '../ports/telemetry.ts';
+
+/** FNV-1a of a text, as 8 hex digits */
+const fnv = (text: string): string => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+};
+
+/**
+ * What the log may say about an error (phase-2 review S1-14): its code, the type of what was thrown, the database's
+ * SQLSTATE and a fingerprint of the stack's frames (never the message, which may hold personal data). Errors of the
+ * same place share a fingerprint, so a production 500 can be found again in the code.
+ */
+export function errorAttributes(e: NoemaError): Attributes {
+  const cause = e.cause;
+  const root = cause instanceof Error ? cause : e;
+  const state = e.params['sqlstate'] ?? (cause && typeof cause === 'object' ? (cause as { code?: unknown }).code : undefined);
+  const frames = (root.stack ?? '')
+    .split('\n')
+    .filter(l => /^\s+at /.test(l))
+    .map(l => l.trim())
+    .join('\n');
+  return {
+    'error.code': e.code,
+    'error.type': cause instanceof Error ? cause.name : cause === undefined ? e.name : typeof cause,
+    ...(typeof state === 'string' && /^[0-9A-Z]{5}$/.test(state) ? { 'db.sqlstate': state } : {}),
+    ...(frames ? { 'error.fingerprint': fnv(frames) } : {}),
+  };
+}
+
+/** An internal failure (failure class internal.*): logged and counted, as the caller sees only a generic detail. */
+export const isInternal = (e: NoemaError): boolean => failureOf(e.code).failureClass.startsWith('internal.');
 
 export interface ServerDeps {
   readonly registry: OperationRegistry;
@@ -26,6 +62,13 @@ export interface ServerDeps {
   readonly defaultScopes: (token: VerifiedToken) => readonly string[];
   /** the server's version (service.version, serverInfo) */
   readonly version: string;
+  /**
+   * The OAuth clients that are agents (NOEMA_AGENT_CLIENTS): a token issued to one is an agent's on every transport, so
+   * human oversight follows the token, not the path it came by (S1-07, docs/adr/024).
+   */
+  readonly agentClients?: ReadonlySet<string>;
+  /** Runs a call with the caller's kind known to the audit log's adapters (S1-08: an agent's entries say so). */
+  readonly asCaller?: <T>(kind: Principal['kind'], run: () => Promise<T>) => Promise<T>;
 }
 
 /** A caller without a token. */
@@ -35,10 +78,12 @@ export const ANONYMOUS: Principal = Object.freeze({ id: 'anonymous', kind: 'lear
 /**
  * Who calls. A call over MCP is made by an agent (an AI client acting for the token's person), so human oversight
  * applies to it (docs/adr/024); over HTTP it is the person's own app. A service_role token is a service.
+ * A token issued to an agent's OAuth client (agentClients), or one that carries the scope `agent`, is an agent's on
+ * HTTP too (S1-07): an agent cannot leave oversight behind by calling the HTTP path with its token.
  */
 export async function principalOf(
   header: string | null,
-  d: Pick<ServerDeps, 'verifier' | 'defaultScopes'>,
+  d: Pick<ServerDeps, 'verifier' | 'defaultScopes' | 'agentClients'>,
   transport: 'http' | 'mcp',
 ): AsyncResult<Principal> {
   if (!header) return ok(ANONYMOUS);
@@ -49,7 +94,8 @@ export async function principalOf(
   if (!v.ok) return v;
   const t = v.value;
   const scopes = t.scopes.length ? t.scopes : d.defaultScopes(t);
-  return ok({ id: t.subject, kind: t.role === 'service_role' ? 'service' : transport === 'mcp' ? 'agent' : 'learner', scopes });
+  const agent = transport === 'mcp' || t.scopes.includes('agent') || (t.client !== undefined && d.agentClients?.has(t.client) === true);
+  return ok({ id: t.subject, kind: t.role === 'service_role' ? 'service' : agent ? 'agent' : 'learner', scopes });
 }
 
 /** The operations this server serves on a transport (declared for it and handled by the bus), by name. */
@@ -77,6 +123,13 @@ export interface Invoked {
   readonly span: Span;
   readonly correlationId: string;
 }
+
+/** what a client may name a call's correlation by (X-Correlation-Id; MCP the same header) */
+export const CORRELATION_ID = /^[A-Za-z0-9._:-]{1,128}$/;
+/** an idempotency key, the same for both transports (Idempotency-Key; MCP _meta) */
+export const IDEMPOTENCY_KEY_PATTERN = /^[\x21-\x7e]{1,255}$/;
+/** the caller's correlation id when it is well formed, else a new one (both transports: phase-2 review S1-28) */
+export const correlationOf = (given: string | null, newId: () => string): string => (given && CORRELATION_ID.test(given) ? given : newId());
 
 /** One call: rate limit, sign-in for non-public operations, the bus, a server span and two metrics. */
 export async function invoke(d: ServerDeps, c: Invocation): Promise<Invoked> {
@@ -111,12 +164,23 @@ export async function invoke(d: ServerDeps, c: Invocation): Promise<Invoked> {
       ...(c.idempotencyKey ? { idempotencyKey: c.idempotencyKey } : {}),
     };
     try {
-      result = await d.bus.call(c.op.name, c.input, ctx);
+      const call = () => d.bus.call(c.op.name, c.input, ctx);
+      result = await (d.asCaller ? d.asCaller(c.principal.kind, call) : call());
     } catch (thrown) {
       result = err(NoemaError.from(thrown));
     }
   }
   const outcome = result.ok ? 'ok' : result.error.code;
+  if (!result.ok && (isInternal(result.error) || result.error.params['sqlstate'] !== undefined)) {
+    const internal = isInternal(result.error);
+    d.tracer.log(
+      internal ? 'error' : 'warn',
+      'noema.operation.failed',
+      { 'noema.operation': c.op.name, ...errorAttributes(result.error) },
+      span,
+    );
+    if (internal) d.tracer.metric('noema.operation.internal_errors', 1, { attributes: { 'noema.operation': c.op.name } });
+  }
   if (!result.ok) span.fail(result.error.code);
   else span.set({ 'noema.events': result.value.receipt.events.length, 'noema.replayed': result.value.receipt.replayed });
   span.end();

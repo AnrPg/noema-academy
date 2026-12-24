@@ -179,6 +179,9 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 - **Processing:** who did what, as ids and reason codes, for years; oversight items and decisions.
 - **Risks:** a long-lived record of a person's acts. **Measures:** no names or free text; read only by managers; after
   an erasure its ids are linked to nobody; hash chain against tampering.
+  The chain's head is signed hourly with a key the database never sees, so even the database's owner cannot rewrite it
+  unseen (ADR 023, review S1-09). Refusals by people outside the tenant are only counted, without entering its log, and
+  the counts go after 90 days.
 - **Residual:** low. **Decision:** go.
 
 ### E1-INV

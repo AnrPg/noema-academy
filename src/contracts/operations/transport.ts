@@ -11,7 +11,11 @@ const [areaOf, verbOf] = [(n: string): string => n.split('.')[0] ?? '', (n: stri
 /** "learn.get_progress" → "/v1/learn/get-progress" */
 export const httpPath = (d: Pick<OperationDescriptor, 'name'>): string => `/v1/${areaOf(d.name)}/${kebab(verbOf(d.name))}`;
 /** a query is read with GET (its input in ?input=<JSON>), a command or a job is sent with POST */
-export const httpMethod = (d: Pick<OperationDescriptor, 'kind'>): 'GET' | 'POST' => (d.kind === 'query' ? 'GET' : 'POST');
+/** GET for a query (POST when its input is a secret: sensitiveInput), POST for a command or a job */
+export const httpMethod = (d: Pick<OperationDescriptor, 'kind' | 'sensitiveInput'>): 'GET' | 'POST' =>
+  d.kind === 'query' && !d.sensitiveInput ? 'GET' : 'POST';
+/** the input travels in the URL (?input=), never for a secret */
+export const inputInUrl = (d: Pick<OperationDescriptor, 'kind' | 'sensitiveInput'>): boolean => httpMethod(d) === 'GET';
 /** "learn.get_progress" → "noema_learn_get_progress" */
 export const mcpName = (d: Pick<OperationDescriptor, 'name'>): string => 'noema_' + d.name.replace('.', '_');
 

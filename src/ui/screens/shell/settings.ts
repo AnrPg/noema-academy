@@ -66,6 +66,14 @@ export interface SettingsData {
   logOut(): void;
   /** the Me ▾ menu's tip on Log out (the hover bubble of the frame's toolkit) */
   tipped(el: HTMLElement, text: string): void;
+  /** the Workshop tab (#/playground, src/composition/shell/workshop-page.ts): automatic, or forced on or off; its words come with it */
+  readonly workshop?: WorkshopSetting;
+}
+export type WorkshopShow = 'auto' | 'on' | 'off';
+export interface WorkshopSetting {
+  value(): WorkshopShow;
+  set(v: WorkshopShow): void;
+  readonly words: { readonly title: string; readonly sub: string; readonly auto: string; readonly on: string; readonly off: string };
 }
 
 const GROUPS: readonly CharacterGroup[] = ['animals', 'tales', 'grown'];
@@ -92,6 +100,24 @@ export class NoemaSettings extends SettingsBase {
     return html`<button class="ns-item" @click=${run}>
       ${icon}<span class="t"><b>${title}</b>${sub ? html`<small>${sub}</small>` : nothing}</span>${this.chev()}
     </button>`;
+  }
+  #workshop(w: WorkshopSetting): TemplateResult {
+    return html`<div class="ns-workshopset">
+      <span class="ns-label">${w.words.title}</span>
+      <p class="tiny">${w.words.sub}</p>
+      ${this.seg(
+        w.words.title,
+        w.value(),
+        [
+          ['auto', w.words.auto],
+          ['on', w.words.on],
+          ['off', w.words.off],
+        ],
+        k => {
+          w.set(k);
+        },
+      )}
+    </div>`;
   }
   protected override firstUpdated(): void {
     const out = this.querySelector<HTMLElement>('.ns-logout');
@@ -136,6 +162,7 @@ export class NoemaSettings extends SettingsBase {
             this.requestUpdate();
           },
         )}
+        ${d.workshop ? this.#workshop(d.workshop) : nothing}
       </section>
       <div class="ns-list">
         ${this.#item(html`<span class="ns-ico face" style=${tone(2)}>${this.face(m)}</span>`, this.L('character'), charSub, go('#/character'))}

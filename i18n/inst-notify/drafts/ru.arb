@@ -99,6 +99,7 @@
   "inst.notify.hooks.status.disabled": "Остановлен",
   "inst.notify.hooks.reason.gone": "Адрес ответил, что больше не существует",
   "inst.notify.hooks.reason.unsubscribed": "Остановлен администратором",
+  "inst.notify.hooks.reason.failing": "Несколько дней ничего не доходило; остановлено",
   "inst.notify.hooks.created": "Создан {date}",
   "inst.notify.hooks.eventsCount": "{n, plural, one {# событие} few {# события} many {# событий} other {# события}}",
   "inst.notify.hooks.details": "События и доставки",

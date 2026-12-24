@@ -8,8 +8,15 @@ import { holds, MANAGERS, type Membership, type Role, type Tenant } from '../../
 import { policyOf, rowAllowed, type Relation, type RowFacts } from '../../contracts/authz.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
 import type { AccessStore, Grant, RelationTuple, ServicePrincipal } from '../../ports/access.ts';
-import type { AuditStore, OversightStore } from '../../ports/audit.ts';
-import { canonicalEntry, GENESIS, type AuditEntry, type OversightItem } from '../../contracts/audit.ts';
+import type { AuditAnchorQueue, AuditStore, OversightStore } from '../../ports/audit.ts';
+import {
+  canonicalEntry,
+  GENESIS,
+  type AuditAnchor,
+  type AuditEntry,
+  type NewAuditEntry,
+  type OversightItem,
+} from '../../contracts/audit.ts';
 import { sha256Hex } from '../../kernel/bytes.ts';
 import {
   DPA_VERSION,
@@ -26,6 +33,7 @@ import {
   erasedId,
   type ErasureRequest,
   type ErasureStep,
+  type ExportPart,
   type RetentionPolicy,
 } from '../../contracts/retention.ts';
 import type { RetentionStore, StepResult } from '../../ports/retention.ts';
@@ -71,7 +79,13 @@ import {
   type PushSubscription,
 } from '../../contracts/notify.ts';
 import type { DeliveryQueue, DeliveryWork, NotifyStore } from '../../ports/notify.ts';
-import { MAX_REPLAY, WEBHOOK_ID_PATTERN, type WebhookDelivery, type WebhookSubscription } from '../../contracts/webhooks.ts';
+import {
+  MAX_REPLAY,
+  WEBHOOK_FAILING_DAYS,
+  WEBHOOK_ID_PATTERN,
+  type WebhookDelivery,
+  type WebhookSubscription,
+} from '../../contracts/webhooks.ts';
 import type { WebhookQueue, WebhookStore, WebhookWork } from '../../ports/webhooks.ts';
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
@@ -80,12 +94,18 @@ interface Tables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
+  /** outsiders' refusals, counted per tenant|actor|action|hour (inst.security_events) */
+  securityEvents: Map<string, number>;
+  /** key: tenant|person — a member's own display name in the tenant (inst.memberships.display_name) */
+  names: Map<string, string>;
   active: Map<string, string>;
   relations: RelationTuple[];
   principals: Map<string, ServicePrincipal>;
   grants: Grant[];
   /** per tenant, in sequence order */
   audit: Map<string, AuditEntry[]>;
+  /** the chains' anchors (S1-09), oldest first */
+  anchors: AuditAnchor[];
   oversight: Map<string, OversightItem>;
   consents: Consent[];
   /** key: tenant|person */
@@ -109,7 +129,7 @@ interface Tables {
   notifyPrefs: Map<string, NotifyPrefs>;
   notifications: Notification[];
   deliveries: (Delivery & { claimedAt: number | null; lastError: string | null })[];
-  webhooks: Map<string, WebhookSubscription & { secret: string }>;
+  webhooks: Map<string, WebhookSubscription & { secret: string; failingSince?: number | null }>;
   pushSubs: PushSubscription[];
   assignments: Map<string, Assignment>;
   variants: AssignmentVariant[];
@@ -144,11 +164,14 @@ const key = (tenant: string, person: string): string => `${tenant}|${person}`;
 const copy = (t: Tables): Tables => ({
   tenants: new Map(t.tenants),
   members: new Map(t.members),
+  names: new Map(t.names),
+  securityEvents: new Map(t.securityEvents),
   active: new Map(t.active),
   relations: [...t.relations],
   principals: new Map(t.principals),
   grants: [...t.grants],
   audit: new Map([...t.audit].map(([k, v]) => [k, [...v]])),
+  anchors: [...t.anchors],
   oversight: new Map(t.oversight),
   consents: [...t.consents],
   underAge: new Map(t.underAge),
@@ -309,6 +332,40 @@ function accessFor(db: { t: Tables }, person: string): AccessStore {
   };
 }
 
+/** The classes of a tenant the person teaches (as inst.person_in_class with p_teacher, 028_iam.sql). */
+function taughtClasses(db: { t: Tables }, person: string, tenant: string): string[] {
+  const f = factsFor(db, person);
+  return [...db.t.spaces.values()].filter(c => c.tenantId === tenant && f.inClass(tenant, c.id, true)).map(c => c.id);
+}
+/** The members of a class: its creator and everyone enrolled in it now. */
+function classPeople(db: { t: Tables }, classId: string, teachersOnly = false): string[] {
+  const c = db.t.spaces.get(classId);
+  const enrolled = db.t.enrolments
+    .filter(e => e.classId === classId && e.until === null && (!teachersOnly || e.role === 'teacher'))
+    .map(e => e.personId);
+  return c ? [c.createdBy, ...enrolled] : enrolled;
+}
+/** Whom the person may see in a tenant (inst.visible_people, 028_iam.sql); empty for anyone not an active member. */
+export function visiblePeople(db: { t: Tables }, person: string, tenant: string): Set<string> {
+  const me = db.t.members.get(key(tenant, person));
+  if (!me || me.status !== 'active') return new Set();
+  if (me.roles.some(r => r === 'owner' || r === 'admin' || r === 'staff'))
+    return new Set([...db.t.members.values()].filter(m => m.tenantId === tenant).map(m => m.personId));
+  const out = new Set<string>([person]);
+  const rels = db.t.relations.filter(r => r.tenantId === tenant);
+  for (const r of rels) {
+    if (r.subjectId === person) out.add(r.objectId);
+    if (r.objectId === person) out.add(r.subjectId);
+  }
+  for (const c of taughtClasses(db, person, tenant)) for (const p of classPeople(db, c)) out.add(p);
+  const wards = rels.filter(r => r.subjectId === person && r.relation === 'guardian_of').map(r => r.objectId);
+  for (const who of [person, ...wards])
+    for (const e of db.t.enrolments)
+      if (e.tenantId === tenant && e.personId === who && e.until === null && e.classId)
+        for (const p of classPeople(db, e.classId, true)) out.add(p);
+  return out;
+}
+
 function storeFor(db: { t: Tables }, person: string): TenancyStore {
   const mine = (tenant: string): Membership | null => {
     const m = db.t.members.get(key(tenant, person));
@@ -363,35 +420,99 @@ function storeFor(db: { t: Tables }, person: string): TenancyStore {
       db.t.active.set(person, tenantId);
       return Promise.resolve();
     },
+    members(tenantId, o) {
+      const me = mine(tenantId);
+      if (!me) return Promise.resolve([]);
+      const wide = me.roles.some(r => r === 'owner' || r === 'admin' || r === 'staff');
+      const taught = new Set(taughtClasses(db, person, tenantId).flatMap(c => classPeople(db, c)));
+      const may = (who: string): boolean => wide || who === person || taught.has(who);
+      const after = o.after;
+      const list = [...db.t.members.values()]
+        .filter(m => m.tenantId === tenantId && may(m.personId) && (!o.role || m.roles.includes(o.role)))
+        .filter(m => !after || m.createdAt > after.at || (m.createdAt === after.at && m.personId > after.personId))
+        .sort((a, b) => a.createdAt - b.createdAt || (a.personId < b.personId ? -1 : a.personId > b.personId ? 1 : 0))
+        .slice(0, o.limit)
+        .map(m => ({ ...m, displayName: db.t.names.get(key(tenantId, m.personId)) ?? null }));
+      return Promise.resolve(list);
+    },
+    people(tenantId, ids) {
+      const seen = visiblePeople(db, person, tenantId);
+      const out: { personId: string; displayName: string }[] = [];
+      for (const id of new Set(ids)) {
+        const name = db.t.names.get(key(tenantId, id));
+        if (seen.has(id) && name) out.push({ personId: id, displayName: name });
+      }
+      return Promise.resolve(out);
+    },
+    setDisplayName(tenantId, name, now) {
+      const m = db.t.members.get(key(tenantId, person));
+      if (!m) return Promise.resolve(false);
+      if (name === null) db.t.names.delete(key(tenantId, person));
+      else db.t.names.set(key(tenantId, person), name);
+      db.t.members.set(key(tenantId, person), { ...m, updatedAt: now });
+      return Promise.resolve(true);
+    },
+    setRoles(tenantId, who, roles, now) {
+      const me = mine(tenantId);
+      const m = db.t.members.get(key(tenantId, who));
+      if (!m || !holds(me, MANAGERS)) return Promise.resolve(false);
+      // as the trigger inst.membership_guard: the role owner moves only by an owner's hand
+      if ((m.roles.includes('owner') || roles.includes('owner')) && !me?.roles.includes('owner'))
+        return refused('a change of the role owner by someone who is not an owner');
+      db.t.members.set(key(tenantId, who), { ...m, roles: [...roles], updatedAt: now });
+      return Promise.resolve(true);
+    },
+    endMembership(tenantId, who, now) {
+      const me = mine(tenantId);
+      const m = db.t.members.get(key(tenantId, who));
+      if (!m || !holds(me, MANAGERS)) return Promise.resolve(false);
+      if (m.roles.includes('owner') && !me?.roles.includes('owner'))
+        return refused('the end of an owner’s membership by someone who is not an owner');
+      db.t.members.set(key(tenantId, who), { ...m, status: 'ended', updatedAt: now });
+      db.t.relations = db.t.relations.filter(r => !(r.tenantId === tenantId && (r.subjectId === who || r.objectId === who)));
+      return Promise.resolve(true);
+    },
   };
 }
 
-function auditFor(db: { t: Tables }, person: string): AuditStore {
+/** as inst.audit_write: the next entry of a tenant's chain, by the given actor */
+function chainWrite(db: { t: Tables }, actorId: string, actorKind: AuditEntry['actorKind'], e: NewAuditEntry, at: number): AuditEntry {
+  const chain = db.t.audit.get(e.tenantId) ?? [];
+  const last = chain.at(-1);
+  const base = {
+    tenantId: e.tenantId,
+    action: e.action,
+    target: e.target,
+    outcome: e.outcome,
+    reasons: [...e.reasons],
+    correlationId: e.correlationId,
+    seq: (last?.seq ?? 0) + 1,
+    at,
+    actorId,
+    actorKind,
+    prevHash: last?.hash ?? GENESIS,
+  };
+  const entry: AuditEntry = { ...base, hash: sha256Hex(canonicalEntry(base)) };
+  db.t.audit.set(e.tenantId, [...chain, entry]);
+  return entry;
+}
+
+function auditFor(db: { t: Tables }, person: string, via: 'person' | 'agent' = 'person'): AuditStore {
   const f = factsFor(db, person);
   const p = policyOf('audit_log');
   return {
     // as inst.audit_append: only for a tenant that exists, and for an outsider only a refusal
     append(e, at) {
       if (!db.t.tenants.has(e.tenantId)) return Promise.resolve(null);
-      if (e.outcome !== 'denied' && !f.holds(e.tenantId)) return Promise.resolve(null);
-      const chain = db.t.audit.get(e.tenantId) ?? [];
-      const last = chain.at(-1);
-      const base = {
-        tenantId: e.tenantId,
-        action: e.action,
-        target: e.target,
-        outcome: e.outcome,
-        reasons: [...e.reasons],
-        correlationId: e.correlationId,
-        seq: (last?.seq ?? 0) + 1,
-        at,
-        actorId: person,
-        actorKind: 'person' as const,
-        prevHash: last?.hash ?? GENESIS,
-      };
-      const entry: AuditEntry = { ...base, hash: sha256Hex(canonicalEntry(base)) };
-      db.t.audit.set(e.tenantId, [...chain, entry]);
-      return Promise.resolve(entry);
+      // as inst.audit_append: someone outside the tenant leaves no entry in its chain; a refusal is only counted
+      if (!f.holds(e.tenantId)) {
+        if (e.outcome === 'denied') {
+          const k = `${e.tenantId}|${person}|${e.action}|${String(at - (at % 3_600_000))}`;
+          db.t.securityEvents.set(k, (db.t.securityEvents.get(k) ?? 0) + 1);
+        }
+        return Promise.resolve(null);
+      }
+      return Promise.resolve(chainWrite(db, person, via, e, at));
     },
     search(tenantId, q) {
       const rows = (db.t.audit.get(tenantId) ?? []).filter(
@@ -403,6 +524,36 @@ function auditFor(db: { t: Tables }, person: string): AuditStore {
           (q.afterSeq === undefined || e.seq > q.afterSeq),
       );
       return Promise.resolve(rows.slice(0, q.limit));
+    },
+    // as inst.audit_anchor_latest: a manager of the tenant
+    latestAnchor(tenantId) {
+      if (!rowAllowed(p.select, { tenant_id: tenantId }, f)) return Promise.resolve(null);
+      return Promise.resolve(db.t.anchors.filter(a => a.tenantId === tenantId).at(-1) ?? null);
+    },
+  };
+}
+
+/** The worker's side of the anchors (S1-09), as inst.audit_unanchored and inst.audit_anchor_put. */
+export function memoryAuditAnchors(tenancy: MemoryTenancy): AuditAnchorQueue {
+  const { db } = tenancy;
+  return {
+    unanchored(limit) {
+      const out: { tenantId: string; seq: number; hash: string }[] = [];
+      for (const [tenantId, chain] of db.t.audit) {
+        const head = chain.at(-1);
+        if (!head) continue;
+        const last = db.t.anchors.filter(a => a.tenantId === tenantId).at(-1);
+        if (last && last.seq >= head.seq) continue;
+        out.push({ tenantId, seq: head.seq, hash: head.hash });
+      }
+      return Promise.resolve(out.sort((a, b) => (a.tenantId < b.tenantId ? -1 : a.tenantId > b.tenantId ? 1 : 0)).slice(0, limit));
+    },
+    put(a) {
+      const entry = (db.t.audit.get(a.tenantId) ?? []).find(e => e.seq === a.seq);
+      if (!entry || entry.hash !== a.hash || db.t.anchors.some(x => x.tenantId === a.tenantId && x.seq === a.seq))
+        return Promise.resolve(false);
+      db.t.anchors.push(a);
+      return Promise.resolve(true);
     },
   };
 }
@@ -438,6 +589,38 @@ function oversightFor(db: { t: Tables }, person: string): OversightStore {
       if (!i || i.requestedBy !== person || i.status !== 'approved') return Promise.resolve(false);
       db.t.oversight.set(id, { ...i, status: 'used' });
       return Promise.resolve(true);
+    },
+    restore(id) {
+      // as inst.oversight_restore
+      const i = db.t.oversight.get(id);
+      if (!i || i.requestedBy !== person || i.status !== 'used') return Promise.resolve(false);
+      const open = [...db.t.oversight.values()].some(
+        x =>
+          x.id !== id &&
+          x.kind === 'approve' &&
+          x.tenantId === i.tenantId &&
+          x.requestedBy === i.requestedBy &&
+          x.operation === i.operation &&
+          x.inputHash === i.inputHash &&
+          (x.status === 'pending' || x.status === 'approved'),
+      );
+      if (open) return Promise.resolve(false);
+      db.t.oversight.set(id, { ...i, status: 'approved' });
+      return Promise.resolve(true);
+    },
+    lastRejected(tenantId, operation, inputHash) {
+      const mine = [...db.t.oversight.values()]
+        .filter(
+          i =>
+            i.tenantId === tenantId &&
+            i.operation === operation &&
+            i.inputHash === inputHash &&
+            i.requestedBy === person &&
+            i.status === 'rejected' &&
+            sees(i),
+        )
+        .sort((a, b) => (b.decidedAt ?? 0) - (a.decidedAt ?? 0));
+      return Promise.resolve(mine[0] ?? null);
     },
     decide(tenantId, id, status, at) {
       const i = db.t.oversight.get(id);
@@ -575,6 +758,16 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
     const kept = list.filter(x => !gone(x));
     return [kept, list.length - kept.length];
   };
+  // as inst.export_subject: the subject, or a guardian of a learner marked under age, while an active member
+  const mayRead = (tenantId: string, subjectId: string): boolean => {
+    const mine = db.t.members.get(key(tenantId, person));
+    if (!mine || mine.status !== 'active') return false;
+    const guardian =
+      db.t.relations.some(
+        x => x.tenantId === tenantId && x.subjectId === person && x.relation === 'guardian_of' && x.objectId === subjectId,
+      ) && db.t.underAge.has(key(tenantId, subjectId));
+    return person === subjectId || guardian;
+  };
   return {
     policies(tenantId) {
       return Promise.resolve(db.t.retention.filter(p => p.tenantId === tenantId && rowAllowed(pp.select, policyRow(p), f)));
@@ -630,7 +823,26 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         [db.t.relations, erased['relations']] = count(db.t.relations, x => x.tenantId === t && (x.subjectId === who || x.objectId === who));
         erased['person_state'] = db.t.active.get(who) === t ? 1 : 0;
         if (erased['person_state']) db.t.active.delete(who);
+        // who founded the tenant or set its retention periods stays, anonymised (S1-11)
+        let founded = 0;
+        const tn = db.t.tenants.get(t);
+        if (tn && tn.createdBy === who) {
+          db.t.tenants.set(t, { ...tn, createdBy: anon });
+          founded = 1;
+        }
+        let setPeriods = 0;
+        db.t.retention = db.t.retention.map(p => (p.tenantId === t && p.setBy === who ? (setPeriods++, { ...p, setBy: anon }) : p));
+        Object.assign(anonymised, { tenants_created_by: founded, retention_policies_set_by: setPeriods });
         erased['memberships'] = db.t.members.delete(key(t, who)) ? 1 : 0;
+        db.t.names.delete(key(t, who));
+        // what belongs to the person and to no tenant goes with their last membership anywhere (as 006_retention.sql)
+        if (![...db.t.members.values()].some(m => m.personId === who)) {
+          // (counted only when there was something: most people have neither)
+          if (db.t.notifyPrefs.delete(who)) erased['notify_prefs'] = 1;
+          const devices = db.t.pushSubs.length;
+          db.t.pushSubs = db.t.pushSubs.filter(p => p.personId !== who);
+          if (devices > db.t.pushSubs.length) erased['push_subscriptions'] = devices - db.t.pushSubs.length;
+        }
         // what the person did as a manager stays, under an id linked to nobody; a service they answered for stops
         let created = 0;
         db.t.relations = db.t.relations.map(x => {
@@ -687,6 +899,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           x => x.tenantId === t && (x.subjectId === who || x.guardianId === who || x.requestedBy === who),
         );
         retained.push('consents: kept anonymised as proof that consent was given and withdrawn (GDPR art. 7(1))');
+        if (db.t.dpas.some(d => d.tenantId === t && d.signedBy === who))
+          retained.push(
+            "dpa_signatures: the DPA the person signed for the tenant is kept with their name and role, as the contract's evidence (GDPR art. 28(9), 6(1)(b), 17(3)(e))",
+          );
       } else if (context === 'oversight') {
         let a = 0;
         let d = 0;
@@ -768,6 +984,9 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           g.tenantId === t && g.members.includes(who) ? (left++, { ...g, members: g.members.filter(x => x !== who) }) : g,
         );
         anonymised['assignment_groups_members'] = left;
+        let formed = 0;
+        db.t.groups = db.t.groups.map(g => (g.tenantId === t && g.formedBy === who ? (formed++, { ...g, formedBy: anon }) : g));
+        anonymised['assignment_groups_formed_by'] = formed;
         let kept = 0;
         for (const [k, s] of db.t.submissions) {
           if (s.tenantId !== t || s.groupId === null || !s.members?.includes(who)) continue;
@@ -800,6 +1019,11 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
               },
         );
         anonymised['peer_reviews_reviewer_id'] = wrote;
+        let reviewsAssigned = 0;
+        db.t.peerReviews = db.t.peerReviews.map(r =>
+          r.tenantId === t && r.assignedBy === who ? (reviewsAssigned++, { ...r, assignedBy: anon }) : r,
+        );
+        anonymised['peer_reviews_assigned_by'] = reviewsAssigned;
         // the class picture: the person leaves the groups of planned reteaching lessons; who planned one stays, anonymised
         let grouped = 0;
         let planned = 0;
@@ -848,7 +1072,16 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           let entries = 0;
           db.t.tutorLedger = db.t.tutorLedger.map(e =>
             moneyKept.has(e.clientId)
-              ? (entries++, { ...e, learnerId: swap(e.learnerId), tutorId: swap(e.tutorId), recordedBy: swap(e.recordedBy) })
+              ? (entries++,
+                {
+                  ...e,
+                  learnerId: swap(e.learnerId),
+                  tutorId: swap(e.tutorId),
+                  recordedBy: swap(e.recordedBy),
+                  // the free text goes; a provider's reference stays only as the vendor's opaque id (S2-12)
+                  description: '',
+                  providerRef: e.providerRef !== null && /^[A-Za-z0-9_.:-]{1,200}$/.test(e.providerRef) ? e.providerRef : null,
+                })
               : e,
           );
           let packs = 0;
@@ -861,7 +1094,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           }
           Object.assign(anonymised, { tutor_ledger: entries, tutor_packages: packs, tutor_clients: moneyKept.size });
           retained.push(
-            "tutor_ledger: an erased client's charges, payments, refunds and packages are moneyKept, anonymised, as tax law requires (retention category tutor_ledger)",
+            "tutor_ledger: an erased client's charges, payments, refunds and packages are kept, anonymised, as tax law requires (retention category tutor_ledger)",
           );
         }
         const dropped = new Set([...clientsOf].filter(id => !moneyKept.has(id)));
@@ -1023,6 +1256,21 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       const out: StepResult = { erased, anonymised, retained };
       return Promise.resolve(out);
     },
+    completionEntry(id, correlationId, at) {
+      // as inst.erasure_audit
+      const r = db.t.erasures.get(id);
+      if (!r || r.requestedBy !== person || (r.status !== 'requested' && r.status !== 'running')) return Promise.resolve(false);
+      const e = {
+        tenantId: r.tenantId,
+        action: 'audit.erasure_completed',
+        target: r.id,
+        outcome: 'ok' as const,
+        reasons: [],
+        correlationId,
+      };
+      chainWrite(db, 'service:erasure', 'service', e, at);
+      return Promise.resolve(true);
+    },
     finishErasure(id, at) {
       const r = db.t.erasures.get(id);
       const all = ERASURE_CONTEXTS.every(c => db.t.steps.some(s => s.requestId === id && s.context === c));
@@ -1038,14 +1286,57 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       });
       return Promise.resolve(true);
     },
+    exportParts(tenantId, subjectId) {
+      // as inst.export_parts
+      if (!mayRead(tenantId, subjectId)) return Promise.resolve(null);
+      const s = subjectId;
+      const t = db.t;
+      const rows = <T extends object>(list: Iterable<T>, keep: (x: T) => boolean): Record<string, unknown>[] =>
+        [...list].filter(keep).map(x => ({ ...x }) as Record<string, unknown>);
+      const inT = (x: { tenantId: string }): boolean => x.tenantId === tenantId;
+      const learnerOrMember = (x: { tenantId: string; learnerId: string; members?: readonly string[] | null }): boolean =>
+        inT(x) && (x.learnerId === s || (x.members ?? []).includes(s));
+      const clients = [...t.tutorClients.values()].filter(c => inT(c) && c.learnerId === s);
+      const theirs = new Set([...t.submissions.values()].filter(learnerOrMember).map(x => x.id));
+      const prefs = t.notifyPrefs.get(s);
+      const out: Record<ExportPart, Record<string, unknown>[]> = {
+        notify_prefs: prefs ? [{ ...prefs }] : [],
+        push_devices: t.pushSubs.filter(x => x.personId === s).map(x => ({ createdAt: x.createdAt })),
+        notifications: rows(t.notifications, x => inT(x) && x.personId === s),
+        enrolments: rows(t.enrolments, x => inT(x) && x.personId === s),
+        share_contracts: rows(t.shareContracts.values(), x => inT(x) && x.personId === s),
+        shared_events: rows(t.sharedEvents, x => inT(x) && x.personId === s),
+        class_posts: rows(t.posts, x => inT(x) && x.authorId === s),
+        assignments: [...t.assignments.values()].filter(x => inT(x) && (x.learners ?? []).includes(s)).map(x => ({ ...x, learners: [s] })),
+        assignment_variants: rows(t.variants, x => inT(x) && x.learnerId === s),
+        assignment_extensions: rows(t.extensions, x => inT(x) && x.learnerId === s),
+        assignment_groups: rows(t.groups, x => inT(x) && x.members.includes(s)),
+        submissions: rows(t.submissions.values(), learnerOrMember),
+        // the rows of the subject's submissions (in Postgres each row names its learner and group as the submission does)
+        submission_parts: rows(t.parts, x => theirs.has(x.submissionId)),
+        submission_versions: rows(t.versions, x => theirs.has(x.submissionId)),
+        submission_grades: rows(t.grades, x => theirs.has(x.submissionId)),
+        submission_comments: rows(t.comments, x => theirs.has(x.submissionId)),
+        peer_reviews_written: rows(t.peerReviews, x => inT(x) && x.reviewerId === s),
+        peer_reviews_received: t.peerReviews
+          .filter(x => inT(x) && x.authors.includes(s) && x.status === 'submitted')
+          .map(x => {
+            const { reviewerId, ...rest } = x;
+            return x.anonymous ? { ...rest } : { ...rest, reviewerId };
+          }),
+        tutor_clients: clients.map(c => ({ ...c })),
+        tutor_client_notes: rows(t.tutorNotes, n => inT(n) && clients.some(c => c.id === n.clientId)),
+        tutor_bookings: rows(t.tutorBookings.values(), x => inT(x) && x.learnerId === s),
+        tutor_packages: rows(t.tutorPackages, x => inT(x) && x.learnerId === s),
+        tutor_ledger: rows(t.tutorLedger, x => inT(x) && x.learnerId === s),
+        tutor_reports: rows(t.tutorReports, x => inT(x) && x.learnerId === s),
+        grade_entries: rows(t.gradeEntries, x => inT(x) && x.learnerId === s),
+        class_reteach: t.classReteach.filter(x => inT(x) && x.learners.includes(s)).map(x => ({ ...x, learners: [s] })),
+      };
+      return Promise.resolve(out);
+    },
     subjectRecord(tenantId, subjectId) {
-      const mine = db.t.members.get(key(tenantId, person));
-      if (!mine || mine.status !== 'active') return Promise.resolve(null);
-      const guardian =
-        db.t.relations.some(
-          x => x.tenantId === tenantId && x.subjectId === person && x.relation === 'guardian_of' && x.objectId === subjectId,
-        ) && db.t.underAge.has(key(tenantId, subjectId));
-      if (person !== subjectId && !guardian) return Promise.resolve(null);
+      if (!mayRead(tenantId, subjectId)) return Promise.resolve(null);
       const m = db.t.members.get(key(tenantId, subjectId));
       return Promise.resolve({
         membership: m ? { roles: [...m.roles], status: m.status, since: m.createdAt } : null,
@@ -1314,6 +1605,12 @@ function classroomFor(db: { t: Tables }, person: string): ClassroomStore {
     standing(tenantId, classId) {
       return Promise.resolve({ teacher: f.inClass(tenantId, classId, true), member: f.inClass(tenantId, classId, false) });
     },
+    standings(tenantId) {
+      const seen = [...db.t.spaces.values()].filter(c => c.tenantId === tenantId && rowAllowed(ps.select, spaceRow(c), f));
+      return Promise.resolve(
+        new Map(seen.map(c => [c.id, { teacher: f.inClass(tenantId, c.id, true), member: f.inClass(tenantId, c.id, false) }])),
+      );
+    },
     writable(tenantId) {
       return Promise.resolve(
         ![...db.t.erasures.values()].some(
@@ -1384,7 +1681,14 @@ function notifyFor(db: { t: Tables }, person: string): NotifyStore {
     tell(ns) {
       for (const n of ns) {
         if (!new RegExp(NOTIFICATION_ID_PATTERN).test(n.id)) return Promise.reject(new Error(`bad notification id ${n.id}`));
-        if (!rowAllowed(pn.insert, { created_by: n.createdBy, tenant_id: n.tenantId }, f)) return refused('this notification');
+        if (!rowAllowed(pn.insert, { created_by: n.createdBy, tenant_id: n.tenantId, kind: n.kind }, f))
+          return refused('this notification');
+        // as inst.notification_origin: someone who is not staff tells only the one who invited them that they joined
+        if (n.kind === 'enrol.joined' && !f.holds(n.tenantId, ['owner', 'admin', 'teacher'])) {
+          const e = db.t.enrolments.find(x => x.id === n.source && x.tenantId === n.tenantId && x.personId === n.createdBy);
+          const i = e ? db.t.invitations.get(e.invitationId) : undefined;
+          if (!i || i.createdBy !== n.personId) return refused('this notification');
+        }
       }
       for (const n of ns) {
         // to someone who is not (any more) a member: dropped without a word (as inst.notification_recipient)
@@ -1546,6 +1850,8 @@ export function memoryDeliveryQueue(tenancy: MemoryTenancy, email: (person: stri
         sentAt: status === 'sent' ? at : null,
         dueAt: status === 'pending' ? (retryAt ?? at) : d.dueAt,
         claimedAt: null,
+        // as inst.finish_delivery: a deferred try never started, so it gives its attempt back
+        attempts: status === 'pending' && error === 'deferred' ? d.attempts - 1 : d.attempts,
         lastError: error === null ? null : error.slice(0, 200),
       };
       return Promise.resolve(true);
@@ -1703,9 +2009,13 @@ export function memoryWebhookQueue(tenancy: MemoryTenancy): WebhookQueue {
           ? { ...d, status: 'cancelled', claimedAt: null }
           : d,
       );
+      // as inst.claim_webhooks: one try in flight per subscription, so one slow endpoint holds up only its own (S1-26)
+      const live = (d: (typeof db.t.webhookDeliveries)[number]): boolean => d.status === 'sending' && (d.claimedAt ?? 0) >= now - 600_000;
+      const busy = new Set(db.t.webhookDeliveries.filter(live).map(d => d.subscriptionId));
       const due = db.t.webhookDeliveries
         .filter(d => (d.status === 'pending' && d.dueAt <= now) || (d.status === 'sending' && (d.claimedAt ?? 0) < now - 600_000))
         .sort((a, b) => a.dueAt - b.dueAt)
+        .filter(d => (busy.has(d.subscriptionId) ? false : (busy.add(d.subscriptionId), true)))
         .slice(0, Math.max(1, Math.min(limit, 100)));
       const out: WebhookWork[] = [];
       for (const d of due) {
@@ -1741,6 +2051,13 @@ export function memoryWebhookQueue(tenancy: MemoryTenancy): WebhookQueue {
       };
       const w = db.t.webhooks.get(d.subscriptionId);
       if (gone && w?.status === 'active') db.t.webhooks.set(w.id, { ...w, status: 'disabled', disabledAt: at, disabledReason: 'gone' });
+      else if (w?.status === 'active') {
+        // as inst.finish_webhook: nothing got through for WEBHOOK_FAILING_DAYS: stopped
+        const failingSince = status === 'sent' ? null : (w.failingSince ?? at);
+        if (failingSince !== null && at - failingSince >= WEBHOOK_FAILING_DAYS * 86_400_000)
+          db.t.webhooks.set(w.id, { ...w, status: 'disabled', disabledAt: at, disabledReason: 'failing', failingSince: null });
+        else db.t.webhooks.set(w.id, { ...w, failingSince });
+      }
       return Promise.resolve(true);
     },
   };
@@ -1791,6 +2108,9 @@ function shareFor(db: { t: Tables }, person: string): ShareStore {
     setStatus(id, from, to, at) {
       const c = db.t.shareContracts.get(id);
       if (!seen(c) || c.status !== from || !pc.update || !rowAllowed(pc.update, contractRow(c), f)) return Promise.resolve(false);
+      // as inst.share_contract_forward
+      const forward = (from === 'proposed' && to !== 'proposed') || (from === 'accepted' && to === 'ended');
+      if (!forward) return Promise.reject(new Error(`a share contract moves only forward (${from} → ${to})`));
       const ending = to === 'declined' || to === 'ended';
       const next: ShareContract = {
         ...c,
@@ -1810,6 +2130,8 @@ function shareFor(db: { t: Tables }, person: string): ShareStore {
           return Promise.reject(new Error('a shared event carries its contract'));
         if (c.enrolmentId !== e.enrolmentId || c.classId !== e.classId || c.detail !== e.detail)
           return Promise.reject(new Error('a shared event carries its contract’s enrolment, class and detail'));
+        // as inst.shared_event_open
+        if (c.status !== 'accepted') return refused('a shared event under a contract that is not accepted');
         if (!rowAllowed(pe.insert, eventRow(e), f)) return refused('this shared event');
       }
       let kept = 0;
@@ -1864,6 +2186,8 @@ export interface MemoryTenancy {
 }
 
 export interface MemoryTenancyOptions {
+  /** who acts in a unit of work: the person themselves or an agent for them (the audit log's actorKind) */
+  readonly via?: () => 'person' | 'agent';
   /** the erasure's platform step: drop a person's jobs in a tenant (memoryJobStore().forget) */
   readonly forgetJobs?: ((tenant: string, subject: string, apply: boolean) => number) | undefined;
 }
@@ -1872,11 +2196,14 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
   const empty: Tables = {
     tenants: new Map(),
     members: new Map(),
+    names: new Map(),
+    securityEvents: new Map(),
     active: new Map(),
     relations: [],
     principals: new Map(),
     grants: [],
     audit: new Map(),
+    anchors: [],
     oversight: new Map(),
     consents: [],
     underAge: new Map(),
@@ -1951,7 +2278,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
           const out = await work({
             tenancy: storeFor(db, person),
             access: accessFor(db, person),
-            audit: auditFor(db, person),
+            audit: auditFor(db, person, opts.via?.() ?? 'person'),
             oversight: oversightFor(db, person),
             consent: consentFor(db, person),
             retention: retentionFor(db, person, opts, f => committed.push(f)),

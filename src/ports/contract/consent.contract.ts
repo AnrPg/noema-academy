@@ -177,9 +177,13 @@ export function consentContract(name: string, make: TenancyFactory): void {
       );
       assert.equal(await run('o', tx => tx.consent.signDpa(dpa('o'))), true);
       assert.equal(await run('o', tx => tx.consent.signDpa(dpa('o'))), false, 'a version is signed once');
-      assert.equal(await run('o', tx => tx.consent.signDpa({ ...dpa('o', 'dpa@2027-01-10'), signedAt: T0 + 9 })), true);
+      assert.equal(
+        await run('o', tx => tx.consent.signDpa({ ...dpa('o', 'dpa@2027-01-10'), signedAt: T0 + 9, textSha256: 'c'.repeat(64) })),
+        true,
+      );
       assert.equal(await run('o', tx => tx.consent.signDpa({ ...dpa('o'), signedAt: T0 + 10 })), false, 'an older version too');
       for (const who of ['t', 'l', 'g', 'a']) assert.equal((await run(who, tx => tx.consent.dpa(TN)))?.textVersion, 'dpa@2027-01-10');
+      assert.equal((await run('o', tx => tx.consent.dpa(TN)))?.textSha256, 'c'.repeat(64), 'S1-30: the SHA-256 of the text signed is kept');
       assert.equal(await run('x', tx => tx.consent.dpa(TN)), null);
     });
   });

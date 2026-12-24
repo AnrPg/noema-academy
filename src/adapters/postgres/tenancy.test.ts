@@ -9,7 +9,8 @@ import { pgClient } from './client.ts';
 import { pgTenancyTx } from './tenancy.ts';
 import { tenancyContract } from '../../ports/contract/tenancy.contract.ts';
 import { accessContract } from '../../ports/contract/access.contract.ts';
-import { auditContract } from '../../ports/contract/audit.contract.ts';
+import { auditAnchorContract, auditContract } from '../../ports/contract/audit.contract.ts';
+import { pgAuditAnchors } from './audit.ts';
 import { consentContract } from '../../ports/contract/consent.contract.ts';
 import { retentionContract } from '../../ports/contract/retention.contract.ts';
 import { enrolmentContract } from '../../ports/contract/enrolment.contract.ts';
@@ -68,4 +69,5 @@ if (!url) {
   insightContract('postgres', fresh);
   qualityContract('postgres', async () => ({ transact: await fresh(), work: pgItemStatsWork(db) }));
   tutorReportsContract('postgres', fresh);
+  auditAnchorContract('postgres', async () => ({ transact: await fresh(), queue: pgAuditAnchors(db) }));
 }

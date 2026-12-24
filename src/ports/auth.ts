@@ -67,6 +67,8 @@ export interface VerifiedToken {
   readonly scopes: readonly string[];
   /** epoch ms */
   readonly expiresAt: number;
+  /** the OAuth client the token was issued to (`client_id`, else `azp`), when it names one: an agent's MCP client */
+  readonly client?: string;
 }
 
 export interface TokenVerifier {

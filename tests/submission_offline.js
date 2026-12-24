@@ -65,6 +65,9 @@ const ok = (cond, what) => {
   await call('class.create_space', { tenantId, title: 'Chemistry' }, 'u');
   const inv = (await call('enrol.create_invitation', { tenantId, role: 'learner', classId: cls.id }, 't')).value.data;
   for (const p of ['a', 'b', 'c', 'd']) await call('enrol.accept_invitation', { code: inv.code }, p);
+  // photos and audio need the consent purpose `media` (S2-02)
+  for (const p of ['a', 'b', 'c', 'd'])
+    await store.transact(p, tx => tx.consent.record({ id: `cs_media_${p}`, tenantId, subjectId: p, purpose: 'media', textVersion: 'media@2026-12-23', basis: 'self', givenBy: p, status: 'given', givenAt: now, withdrawnBy: null, withdrawnAt: null }));
   const dueAt = now + 4 * DAY; // Friday 09:00Z
   const set = (await call('assign.create_from_bank', { tenantId, classId: cls.id, title: 'Forces', dueAt: iso(dueAt), items: ['q1', 'q2', 'q3'], latePolicy: { kind: 'penalty', perDay: 10, max: 30 } }, 't')).value.data;
   const ref = { tenantId, assignmentId: set.id };
@@ -89,7 +92,7 @@ const ok = (cond, what) => {
   ok(code(await part('file', 'big.zip', 'application/zip', 250 * 1024 * 1024 + 1)) === 'input.invalid', 'a part over 250 MB is refused');
   const up = await part('photo', 'Σελίδα 1.jpg', 'image/jpeg', 2_400_000);
   ok(code(up) === 'ok' && up.value.data.upload.token && up.value.data.upload.chunkSize === 6 * 1024 * 1024 && up.value.data.part.status === 'pending', 'a photo is announced and gets a signed, resumable upload (PartUploaded)');
-  ok(/^tn_[^/]+\/as_[^/]+\/a\/sp_[^/]+\/[A-Za-z0-9._-]+$/.test(up.value.data.upload.path), `its place names the tenant, the assignment, the learner and the part (${up.value.data.upload.path})`);
+  ok(/^tn_[^/]+\/[A-Za-z0-9_-]+\/sp_[^/]+$/.test(up.value.data.upload.path) && !up.value.data.upload.path.includes('/a/'), `its place names the tenant, an opaque key and the part, never the learner or the file (S2-01: ${up.value.data.upload.path})`);
   const rec = await part('audio', 'reading.webm', 'audio/webm', 900_000);
   ok(code(rec) === 'ok', 'and a recording');
   ok(files.put(up.value.data.upload.token, 2_400_000, 'image/jpeg', now), 'the device sends the photo with its token');
@@ -134,6 +137,17 @@ const ok = (cond, what) => {
 
   // 7 · closed: no more work
   await call('assign.set_late_policy', { ...ref, policy: { kind: 'closed' } }, 't');
+  // a part sent online at a known time: the device cannot claim to have handed in before it
+  const set3 = (await call('assign.create_from_bank', { tenantId, classId: cls.id, title: 'Sketch', dueAt: iso(now + DAY), items: ['q1'] }, 't')).value.data;
+  await call('assign.publish', { tenantId, assignmentId: set3.id }, 't');
+  const ref3 = { tenantId, assignmentId: set3.id };
+  const sketch = (await call('assign.upload_part', { ...ref3, kind: 'photo', name: 's.jpg', mime: 'image/jpeg', size: 10 }, 'c')).value.data;
+  files.put(sketch.upload.token, 10, 'image/jpeg', now);
+  const sentAt = now;
+  now += H;
+  const backdated = await call('assign.submit', { ...ref3, clientKey: 'key-c-sketch1', deviceAt: iso(sentAt - H), partIds: [sketch.part.id] }, 'c');
+  ok(code(backdated) === 'ok' && backdated.value.data.timeSource === 'server', 'a device time before the photo it hands in was sent does not count');
+
   const set2 = (await call('assign.create_from_bank', { tenantId, classId: cls.id, title: 'More', dueAt: iso(now + DAY), items: ['q1'], latePolicy: { kind: 'closed' } }, 't')).value.data;
   await call('assign.publish', { tenantId, assignmentId: set2.id }, 't');
   now += 2 * DAY;
@@ -147,9 +161,9 @@ const ok = (cond, what) => {
   ok(why(await call('assign.start_submission', { tenantId, assignmentId: set2.id }, 'a')) === 'erasing', 'while a’s erasure is open they start nothing');
   const step = await store.transact('o', tx => tx.retention.eraseStep('er_a00001', 'enrolment', now));
   ok(step.erased.submissions === 1 && step.erased.submission_parts === 2, `the erasure takes a’s work and its parts (${JSON.stringify(step.erased)})`);
-  ok(files.files.size === 2, 'the files are still in the store until the worker runs');
+  ok(files.files.size === 3, 'the files are still in the store until the worker runs (and c’s sketch)');
   const removed = await collectFiles({ garbage: memoryGarbage(store), files });
-  ok(removed === 2 && files.files.size === 0, 'the worker removes a’s two files');
+  ok(removed === 2 && files.files.size === 1, 'the worker removes a’s two files');
   ok((await collectFiles({ garbage: memoryGarbage(store), files })) === 0, 'and nothing is left to remove');
 
   // 9 · retention: handed-in work goes after the tenant’s period (default 730 days)

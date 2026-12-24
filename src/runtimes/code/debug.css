@@ -1,0 +1,402 @@
+/* code@1, the debugger's memory picture (src/runtimes/code/debug/view.ts). Pale: lines and soft fills from the theme's tokens; the
+   picture and the output scroll inside themselves, the page never sideways (320 px); motion only for those who allow it. */
+.dbg {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink);
+}
+.dbg-tl {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.dbg-bars-wrap {
+  height: 18px;
+  margin: 0 6px;
+  cursor: pointer;
+  touch-action: none;
+}
+.dbg-bars {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.dbg-bar {
+  /* strong enough to read against the card when the calls stay one deep (W22) */
+  fill: color-mix(in srgb, var(--c) 32%, transparent);
+}
+.dbg-bars-wrap {
+  border-bottom: 1px solid color-mix(in srgb, var(--c) 45%, var(--line));
+}
+.dbg-bar-on {
+  fill: color-mix(in srgb, var(--c) 55%, transparent);
+}
+.dbg-tick {
+  stroke: var(--ok);
+  stroke-width: 2px;
+  fill: none;
+}
+.dbg-ctl {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.dbg-ctl .dbg-btn {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.dbg-btn svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dbg-slider {
+  flex: 1 1 0;
+  min-width: 48px;
+  width: 0;
+  accent-color: var(--c);
+  margin: 0 2px;
+}
+.dbg-count {
+  font: 12px var(--mono, ui-monospace, monospace);
+  color: var(--ink2);
+  white-space: nowrap;
+  min-width: 4.5em;
+  text-align: right;
+}
+.dbg-now {
+  margin: 0;
+  font: 12px/1.5 var(--mono, ui-monospace, monospace);
+  color: var(--ink2);
+  min-height: 1.5em;
+  overflow-wrap: anywhere;
+}
+.dbg-now.bad {
+  color: var(--bad);
+}
+.dbg-printed {
+  color: var(--ok);
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+.dbg-muted {
+  color: var(--ink3);
+}
+.dbg-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.dbg-mem {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  min-width: 0;
+}
+.dbg-mem-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line);
+}
+/* scoped twice: the page's own h3 (the shell's display font, 1.05rem) must not win */
+.dbg .dbg-mem-t {
+  margin: 0;
+  font: normal 600 12px/1.5 var(--font, system-ui, sans-serif);
+  letter-spacing: 0;
+  text-wrap: wrap;
+  color: var(--ink2);
+}
+.dbg-all {
+  margin-left: auto;
+  font-size: 12px;
+  min-height: 28px;
+  padding: 0 8px;
+}
+.dbg-all.on {
+  color: var(--c-ink, var(--ink));
+  border-color: color-mix(in srgb, var(--c) 55%, var(--line));
+}
+.dbg-trail {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  font: 12px var(--mono, ui-monospace, monospace);
+  color: var(--ink2);
+  min-width: 0;
+}
+.dbg-trail li + li::before {
+  content: '›';
+  color: var(--ink3);
+  margin-right: 2px;
+}
+.dbg-trail li.on {
+  color: var(--ink);
+  font-weight: 600;
+}
+.dbg-pic {
+  position: relative;
+  min-width: 0;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 8px 10px;
+  overscroll-behavior: contain;
+}
+.dbg-arrows {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.dbg-arrows path.dbg-a {
+  stroke: var(--ink3);
+  stroke-width: 1.3;
+  fill: none;
+}
+.dbg-arrows path.dbg-ah {
+  fill: var(--ink3);
+  stroke: none;
+}
+.dbg-cols {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  min-width: 260px;
+  align-items: start;
+}
+.dbg-col {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  align-content: start;
+}
+.dbg-col-h {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink3);
+}
+.dbg-frame,
+.dbg-obj {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  font: 12px/1.5 var(--mono, ui-monospace, monospace);
+  min-width: 0;
+}
+.dbg-frame.on {
+  border-color: color-mix(in srgb, var(--c) 55%, var(--line));
+  background: var(--card);
+}
+.dbg-frame-t {
+  padding: 1px 8px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.dbg-frame.on .dbg-frame-t {
+  color: var(--c-ink, var(--ink));
+}
+.dbg-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px;
+  min-width: 0;
+}
+.dbg-row.chg {
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+.dbg-k {
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.dbg-row > :last-child {
+  flex: none;
+  max-width: 60%;
+  text-align: right;
+  border-left: 1px solid var(--line);
+  padding-left: 6px;
+  overflow-wrap: anywhere;
+}
+.dbg-ret .dbg-k {
+  color: var(--ok);
+}
+.dbg-v {
+  overflow-wrap: anywhere;
+}
+.dbg-str {
+  color: var(--code-ink, var(--ink));
+}
+.dbg-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink3);
+  vertical-align: middle;
+}
+.dbg-dot.dbg-far {
+  background: transparent;
+  border: 1px dashed var(--ink3);
+  box-sizing: border-box;
+}
+.dbg-obj {
+  background: var(--card);
+  justify-self: start;
+  max-width: 100%;
+}
+.dbg-obj.chg {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+}
+.dbg-obj-h {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.dbg-obj-t {
+  font: 11px var(--font, system-ui);
+  color: var(--ink3);
+}
+.dbg-obj-n {
+  font: 600 11px var(--mono, ui-monospace, monospace);
+  color: var(--c-ink, var(--ink2));
+}
+.dbg-obj-n[hidden] {
+  display: none;
+}
+/* an item whose object is far down or up the column: its number instead of an arrow (W11) */
+.dbg-chip {
+  font: 600 11px var(--mono, ui-monospace, monospace);
+  color: var(--c-ink, var(--ink2));
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  border-radius: 6px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+.dbg-obj-b {
+  padding: 3px 8px;
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.dbg-obj-b .dbg-row {
+  padding: 1px 0;
+}
+.dbg-cells {
+  display: flex;
+  flex-wrap: wrap;
+}
+.dbg-cell {
+  border: 1px solid var(--line);
+  margin: 0 -1px -1px 0;
+  min-width: 2.4em;
+  padding: 0 4px;
+  text-align: center;
+}
+.dbg-cell small {
+  display: block;
+  color: var(--ink3);
+  font-size: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.dbg-more {
+  color: var(--ink3);
+  font-style: italic;
+}
+.dbg-fn {
+  color: var(--ink);
+}
+.dbg-empty {
+  color: var(--ink3);
+  font: 12px var(--font, system-ui);
+  padding: 1px 8px;
+}
+.dbg-obj-b .dbg-empty {
+  padding: 0;
+}
+.dbg-out {
+  min-width: 0;
+  font-size: 13px;
+}
+.dbg-out summary {
+  cursor: pointer;
+  color: var(--ink2);
+}
+.dbg-out-b {
+  margin: 6px 0 0;
+  padding: 8px;
+  max-height: 200px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  font: 12px/1.5 var(--mono, ui-monospace, monospace);
+  white-space: pre;
+}
+.dbg-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dbg-frame,
+  .dbg-obj,
+  .dbg-row {
+    transition:
+      background-color var(--motion-fast, 0.15s) ease,
+      border-color var(--motion-fast, 0.15s) ease;
+  }
+}
+@media (max-width: 420px) {
+  .dbg-cols {
+    gap: 20px;
+  }
+  .dbg-count {
+    min-width: 0;
+  }
+}
+.dbg-v-ref {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 1.4em;
+  min-height: 1.5em;
+}
+.dbg-cell .dbg-v-ref {
+  justify-content: center;
+}
+.dbg-dot {
+  flex: none;
+}

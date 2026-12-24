@@ -46,8 +46,12 @@ export interface JobStore {
   get(id: string): Promise<Job | null>;
   /** An owner's jobs, newest first, after a cursor (the last id of the previous page). */
   list(owner: string, options: { readonly state?: JobState; readonly after?: string; readonly limit: number }): Promise<readonly Job[]>;
-  /** The oldest runnable job (queued, or running with an expired lease) of these operations, now leased to `worker`. */
-  claim(operations: readonly string[], worker: string, now: number, leaseMs: number): Promise<Job | null>;
+  /**
+   * The oldest runnable job (queued, or running with an expired lease) of these operations, now leased to `worker`.
+   * With `maxAttempts`, a running job whose lease ran out after that many claims (it took its worker down each time) is
+   * not claimed again: it fails with compute.failed ("abandoned").
+   */
+  claim(operations: readonly string[], worker: string, now: number, leaseMs: number, maxAttempts?: number): Promise<Job | null>;
   /** Save progress and a checkpoint and renew the lease; false when the lease was lost (another worker has the job). */
   checkpoint(id: string, worker: string, progress: number, state: unknown, now: number, leaseMs: number): Promise<boolean>;
   finish(

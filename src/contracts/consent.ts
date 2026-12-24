@@ -33,6 +33,12 @@ export const TEXT_VERSION_PATTERN = '^[a-z0-9_.-]{1,48}@[0-9]{4}-[0-9]{2}-[0-9]{
  * same; tests/compliance_file.py checks the three agree). A new text gets a new date here, in the SQL and in DPA.md.
  */
 export const DPA_VERSION = 'dpa@2026-12-23';
+/**
+ * The SHA-256 of the text of DPA_VERSION (docs/compliance/DPA.md, byte for byte), kept with every signature so the
+ * record names the very text signed (phase-2 review S1-30). src/contracts/contracts.test.ts checks the file still has
+ * it: a changed text is a new version.
+ */
+export const DPA_TEXT_SHA256 = '42848195a36808132ee7695bb5454d279b351f36efd8c2c343ab985c8eee1983';
 
 /** A calendar day, YYYY-MM-DD. */
 export const DAY_PATTERN = '^[0-9]{4}-[0-9]{2}-[0-9]{2}$';
@@ -121,6 +127,8 @@ export interface DpaSignature {
   readonly signerName: string;
   readonly signerRole: string;
   readonly signedAt: number;
+  /** the SHA-256 of the text signed (DPA_TEXT_SHA256 of its version; absent on signatures made before it was kept) */
+  readonly textSha256?: string;
 }
 
 /** Whether a marked learner is still under the age of consent on `today` (YYYY-MM-DD). */
