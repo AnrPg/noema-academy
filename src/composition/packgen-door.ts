@@ -7,15 +7,16 @@
  *   NoemaCore.packgen.forget(packId) → Promise      forgets a kept run
  */
 import type { GenerateInput } from '../features/packgen/application/generate.ts';
+import type { Clock } from '../ports/clock.ts';
 import type { MessageParams } from '../ports/i18n.ts';
 import type { BridgeExtension } from './bridge.ts';
 import { token } from './container.ts';
 import type { PackGenPiece } from './packgen.ts';
-import { I18N } from './tokens.ts';
+import { CLOCK, I18N } from './tokens.ts';
 
 /** Where build/packgen.js leaves its factory (src/composition/packgen-piece.ts). */
 export const PACKGEN_PIECE_KEY = '__noemaPackGenPiece';
-export type PackGenFactory = (t: (key: string, params?: MessageParams) => string) => PackGenPiece;
+export type PackGenFactory = (t: (key: string, params?: MessageParams) => string, clock: Pick<Clock, 'now'>) => PackGenPiece;
 /** the load of build/packgen.js (registered by the browser root, next to build/app.js) */
 export const PACKGEN_PIECE = token<() => Promise<PackGenFactory>>('packgen.piece', 'the load of build/packgen.js');
 
@@ -33,7 +34,7 @@ export const packgenBridge: BridgeExtension = {
         .get(PACKGEN_PIECE)()
         .then(make => {
           const i18n = r.get(I18N);
-          return make((k, p) => i18n.t(k, p));
+          return make((k, p) => i18n.t(k, p), r.get(CLOCK));
         })
         .catch((e: unknown) => {
           piece = null; // a failed load may be tried again

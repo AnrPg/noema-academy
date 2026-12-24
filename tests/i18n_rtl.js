@@ -85,7 +85,7 @@ const seedRoadmap = page => page.evaluate(() => {   // a Roadmap whose steps' ti
   ok(await bidi(page, '.cm-listnode .cm-t>b') === 'plaintext', 'the Roadmap as a list: the steps’ titles keep their direction');
   await page.evaluate(() => { location.hash = '#/shelf'; }); await until(() => page.$('[data-subject="demo-physics"]'));
   ok(await bidi(page, '.ns-item b') === 'plaintext', 'the Shelf: the subjects’ titles keep their direction');
-  await page.click('[data-subject="demo-physics"]'); await until(() => page.evaluate(() => typeof ALL_EX !== 'undefined' && !!document.querySelector('.ns-top')));
+  await page.click('[data-subject="demo-physics"]'); await until(() => page.evaluate(() => !!NoemaCore.studyUi.subject() && !!document.querySelector('.ns-top')));
   await page.evaluate(() => { location.hash = '#/ex/ch01-e003'; }); await until(() => page.$('.ex .q'));
   ok(await endsRight(page, '.ex .q') === true, 'an exercise’s prompt “Unit of energy?” reads left to right (not “?Unit of energy”)');
   ok(await bidi(page, '.ex .opt>span:not(.k)') === 'plaintext' && await bidi(page, '.ex .exhead .pill') !== 'plaintext' && await bidi(page, '.ns-tab .lb') !== 'plaintext',

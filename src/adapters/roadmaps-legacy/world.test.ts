@@ -17,11 +17,13 @@ test('the globals are read at the call; what is not loaded is null', async () =>
   assert.ok(!none.ok && /the library \(Noema\) is not in this runtime/.test(none.error.message), 'an error, not a throw');
   assert.equal(W.llm().replyLang(), null);
   const kv: string[] = [];
-  root['NoemaCloud'] = {
-    session: () => ({ user: { id: 'u1', email: 'a@b.c' } }),
-    kvDelete: (k: string) => {
-      kv.push(k);
-      return Promise.resolve();
+  root['NoemaCore'] = {
+    cloud: {
+      session: () => ({ user: { id: 'u1', email: 'a@b.c' } }),
+      kvDelete: (k: string) => {
+        kv.push(k);
+        return Promise.resolve();
+      },
     },
   };
   assert.equal(W.cloud()?.user()?.id, 'u1');
@@ -40,11 +42,11 @@ test('the library: a notice is a toast where there is no bell; the account’s n
 
 test('a package is read with its files; the 文A lookup alone is not the service; a zip is listed', async () => {
   const root: Record<string, unknown> = {
-    NoemaSrcFiles: {
-      readBundle: () => Promise.resolve({ pack: { format: 'noema-pack' } }),
-      bundleFiles: (_b: unknown, p: { format: string }) => Promise.resolve({ of: p.format }),
-    },
     NoemaCore: {
+      sourceFiles: {
+        readBundle: () => Promise.resolve({ pack: { format: 'noema-pack' } }),
+        bundleFiles: (_b: unknown, p: { format: string }) => Promise.resolve({ of: p.format }),
+      },
       bridges: { pairKey: () => '' },
       viewer: {
         loadZip: () =>
@@ -73,10 +75,12 @@ test('a package is read with its files; the 文A lookup alone is not the service
 
 test('what the older scripts throw comes back as a Result with a NoemaError, never as an exception (ADR 004)', async () => {
   const root: Record<string, unknown> = {
-    NoemaCloud: {
-      api: () => Promise.reject(Object.assign(new Error('HTTP 403'), { code: 'cloud.permission' })),
-      kvRows: () => {
-        throw new Error('offline');
+    NoemaCore: {
+      cloud: {
+        api: () => Promise.reject(Object.assign(new Error('HTTP 403'), { code: 'cloud.permission' })),
+        kvRows: () => {
+          throw new Error('offline');
+        },
       },
     },
   };

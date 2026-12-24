@@ -43,9 +43,9 @@ const look = page => page.evaluate(() => {
     await page.evaluate(l => { localStorage.clear(); localStorage.setItem('noema-test:newUI', '1'); localStorage.setItem('noema1:current', JSON.stringify({ acc: 'anr' })); localStorage.setItem('noema1:anr:a:settings', JSON.stringify({ onboarded: Date.now(), world: 'both', character: 'owl', lang: l })); }, lang);
     await page.goto(url + '?account=anr'); await until(() => page.$('.ns-hello'));
     await page.goto(url + '?account=anr#/shelf'); await until(() => page.$('[data-subject]')); await page.click('[data-subject]'); await until(() => page.$('.subjhead'));
-    return until(() => page.evaluate(() => !!window.NoemaCore?.studyUi?.current?.()?.app && typeof ALL_EX !== 'undefined'));
+    return until(() => page.evaluate(() => !!window.NoemaCore?.studyUi?.current?.()?.app && !!NoemaCore.studyUi.subject()));
   };
-  const start = () => page.evaluate(() => { const l = ALL_EX.filter(e => ['mcq', 'tf'].includes(e.type)).slice(0, 3); NoemaCore.studyUi.current().app.startRound(l, { title: 'Test round' }); return l.map(e => e.id); });
+  const start = () => page.evaluate(() => { const { ALL_EX } = NoemaCore.studyUi.subject(); const l = ALL_EX.filter(e => ['mcq', 'tf'].includes(e.type)).slice(0, 3); NoemaCore.studyUi.current().app.startRound(l, { title: 'Test round' }); return l.map(e => e.id); });
   ok(await boot('en'), 'a subject is open');
 
   console.log('A. a round of 3: the first exercise has no ‹ ›');

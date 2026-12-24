@@ -164,6 +164,10 @@ export function remoteContract(name: string, make: RemoteFactory): void {
       assert.equal(value(await remote.rows.get('kv', 'a:d')), null);
       assert.ok((await remote.rows.delete('kv', 'a:d')).ok);
       assert.ok((await remote.rows.delete('kv', 'a:d', { expected: r2.version })).ok, 'already gone: fine');
+      // the same delete when the page is going away (keepalive): the same answers
+      const r3 = value(await remote.rows.put('kv', 'a:k', 'x', { expected: null }));
+      assert.ok((await remote.rows.delete('kv', 'a:k', { expected: r3.version, keepalive: true })).ok);
+      assert.equal(value(await remote.rows.get('kv', 'a:k')), null);
     });
 
     test('an unknown collection or bucket is remote.unknown_collection', async () => {

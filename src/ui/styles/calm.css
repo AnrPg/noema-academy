@@ -1,0 +1,367 @@
+/* buttons, panels, lists: the engine’s own .btn, calmer and in the character’s shape.
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* ---------- buttons, panels, lists (the engine's own .btn, calmer and in the character's shape) ---------- */
+body.ns-on .btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--br);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-weight: 700;
+  transition:
+    border-color var(--motion-fast),
+    background var(--motion-fast);
+  box-shadow: none;
+}
+body.ns-on .btn:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--ink3);
+}
+body.ns-on .btn:active {
+  transform: scale(0.98);
+}
+body.ns-on .btn.primary {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--acc-ink);
+  box-shadow: none;
+}
+body.ns-on .btn.primary:hover {
+  background: color-mix(in srgb, var(--acc) 88%, var(--ink));
+}
+body.ns-on .btn.soft {
+  background: var(--acc-soft);
+  border-color: transparent;
+  color: var(--t1i);
+}
+body.ns-on .btn.ai {
+  background: var(--acc-soft);
+  border-color: transparent;
+  color: var(--t1i);
+}
+body.ns-on .btn.ok {
+  background: var(--t1i);
+  border-color: var(--t1i);
+  color: var(--paper);
+}
+body.ns-on .btn.small {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  font-size: 0.9rem;
+  border-radius: var(--br);
+}
+body.ns-on .btn.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink2);
+}
+body.ns-on .btn.ghost:hover {
+  background: var(--acc-soft);
+  color: var(--ink);
+}
+body.ns-on .btn .ns-face.mini {
+  margin-inline-start: -6px;
+}
+[data-m='piglet'] body.ns-on .btn {
+  box-shadow: 0 3px 0 var(--line);
+}
+[data-m='piglet'] body.ns-on .btn.primary {
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--acc) 65%, #000);
+}
+[data-m='alien'] body.ns-on .btn.primary {
+  box-shadow: 0 0 0 4px var(--acc-soft);
+}
+[data-m='knight'] body.ns-on .btn,
+[data-m='eagle'] body.ns-on .btn {
+  letter-spacing: 0.02em;
+}
+[data-m='candy'] body.ns-on .btn.primary,
+[data-m='berry'] body.ns-on .btn.primary {
+  box-shadow: inset 0 -3px 0 rgba(255, 255, 255, 0.22);
+}
+[data-m='robot'] body.ns-on .btn {
+  letter-spacing: 0.03em;
+  font-weight: 600;
+}
+[data-m='prism'] body.ns-on .btn {
+  font-weight: 600;
+}
+.row.spread {
+  justify-content: space-between;
+}
+.row.nowrap {
+  flex-wrap: nowrap;
+}
+.grow-end {
+  margin-inline-start: auto;
+}
+.ns-panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ns-panel.center {
+  align-items: center;
+}
+.ns-empty {
+  align-items: center;
+  text-align: center;
+}
+.ns-empty .ns-face {
+  width: 96px;
+  height: 88px;
+}
+.ns-list {
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: visible;
+}
+.ns-list > :first-child,
+.ns-list > :first-child > .ns-item {
+  border-start-start-radius: var(--r);
+  border-start-end-radius: var(--r);
+}
+.ns-list > :last-child,
+.ns-list > :last-child > .ns-item {
+  border-end-start-radius: var(--r);
+  border-end-end-radius: var(--r);
+}
+[data-m='bear'] .ns-panel,
+[data-m='bear'] .ns-list {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--ink3) 45%, transparent);
+}
+[data-m='heron'] .ns-panel,
+[data-m='heron'] .ns-list {
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
+.ns-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px var(--space-4);
+  text-align: start;
+  width: 100%;
+  color: var(--ink);
+  animation: ns-in 0.35s ease-out both;
+}
+.ns-list > * + * {
+  border-top: 1px solid var(--line);
+}
+button.ns-item:hover {
+  background: color-mix(in srgb, var(--acc-soft) 50%, var(--paper));
+}
+.ns-item .t {
+  flex: 1;
+  min-width: 0;
+}
+.ns-item .t b {
+  display: block;
+  font-weight: 700;
+}
+.ns-item .t small {
+  display: block;
+  color: var(--ink2);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.ns-item.ns-muted {
+  color: var(--ink2);
+  animation: none;
+}
+.ns-chev {
+  color: var(--ink3);
+  flex: none;
+}
+.ns-itemwrap {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+.ns-itemwrap > .ns-item {
+  flex: 1;
+  min-width: 0;
+}
+.ns-itemwrap > .ns-menu {
+  display: flex;
+  align-items: center;
+  padding-inline-end: var(--space-2);
+}
+.ns-ico {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--ir);
+  display: grid;
+  place-items: center;
+  background: var(--bgc, var(--t1));
+  color: var(--fgc, var(--t1i));
+}
+.ns-ico svg {
+  width: 21px;
+  height: 21px;
+}
+.ns-ico.txt {
+  font-family: var(--display);
+  font-weight: var(--dw);
+  font-size: 1rem;
+}
+.ns-ico.emo {
+  font-size: 1.25rem;
+}
+.ns-ico.face {
+  overflow: hidden;
+}
+.ns-ico.face .ns-face {
+  width: 34px;
+  height: 31px;
+}
+[data-m='dragon'] .ns-ico {
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+  border-radius: 0;
+}
+[data-m='knight'] .ns-ico {
+  clip-path: polygon(0 0, 100% 0, 100% 58%, 50% 100%, 0 58%);
+}
+[data-m='knight'] .ns-ico > * {
+  margin-top: -6px;
+}
+[data-m='bear'] .ns-ico {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fgc, var(--t1i)) 25%, transparent);
+}
+[data-m='alien'] .ns-ico {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bgc, var(--t1)) 55%, transparent);
+}
+[data-m='piglet'] .ns-ico {
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--fgc, var(--t1i)) 18%, transparent);
+}
+[data-m='candy'] .ns-ico {
+  box-shadow:
+    inset 0 0 0 2px var(--bgc, var(--t1)),
+    inset 0 0 0 3.5px color-mix(in srgb, var(--fgc, var(--t1i)) 30%, transparent);
+}
+[data-m='frog'] .ns-ico {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 3.5px #e2c160;
+}
+[data-m='wolf'] .ns-ico {
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+}
+[data-m='eagle'] .ns-ico {
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--fgc, var(--t1i)) 22%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--bgc, var(--t1)) 60%, transparent);
+}
+[data-m='berry'] .ns-ico {
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--fgc, var(--t1i)) 16%, transparent);
+}
+[data-m='robot'] .ns-ico {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--fgc, var(--t1i)) 30%, transparent);
+}
+[data-m='heron'] .ns-ico {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fgc, var(--t1i)) 22%, transparent);
+}
+[data-m='prism'] .ns-ico {
+  border-radius: 3px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.ns-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--bgc, var(--acc-soft));
+  color: var(--fgc, var(--t1i));
+  white-space: nowrap;
+  font-variant-numeric: lining-nums tabular-nums;
+  flex: none;
+}
+[data-m='knight'] .ns-pill,
+[data-m='piglet'] .ns-pill,
+[data-m='wolf'] .ns-pill,
+[data-m='eagle'] .ns-pill,
+[data-m='robot'] .ns-pill,
+[data-m='prism'] .ns-pill {
+  border-radius: 5px;
+}
+.ns-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+.ns-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--acc);
+  animation: ns-barin 1s ease-out both;
+}
+@keyframes ns-barin {
+  from {
+    width: 0;
+  }
+}
+/* the (i): a 19 px ring in a 24 px target (WCAG 2.5.8): the transparent border is the extra room, the negative margin keeps the line as it was */
+.ns-hint {
+  cursor: pointer;
+  margin-inline-start: 1.5px;
+  margin-block: -2.5px;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2.5px solid transparent;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1.5px var(--ink3);
+  color: var(--ink2);
+  font-size: 0.68rem;
+  font-weight: 700;
+  vertical-align: middle;
+  font-family: var(--font);
+  font-style: normal;
+}
+.ns-seg {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: calc(var(--br) + 4px);
+  background: var(--line);
+  flex-wrap: wrap;
+}
+[data-m='axo'] .ns-seg,
+[data-m='alien'] .ns-seg,
+[data-m='berry'] .ns-seg,
+[data-m='candy'] .ns-seg {
+  border-radius: var(--r-pill);
+}
+.ns-seg button {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--br);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.ns-seg button.on {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}

@@ -43,7 +43,9 @@ interface PageI18n {
   locale?: string;
 }
 interface PageGlobals {
-  NoemaI18n?: PageI18n;
+  NoemaCore?: {
+    i18nRuntime?: PageI18n;
+  };
   NOEMA_I18N?: { en?: { m?: Record<string, string> } };
   IntlMessageFormat?: MessageFormatCtor | { IntlMessageFormat?: MessageFormatCtor; default?: MessageFormatCtor };
 }
@@ -66,12 +68,12 @@ export function pageLangTexts(g: PageGlobals = globalThis as PageGlobals): LangT
   };
   return {
     t: (key, params, locale) => {
-      const N = g.NoemaI18n;
+      const N = g.NoemaCore?.i18nRuntime;
       if (N?.t) return locale ? N.t(key, params, locale) : N.t(key, params);
       return english(key, params);
     },
-    locale: () => g.NoemaI18n?.locale || 'en',
-    match: locale => g.NoemaI18n?.match?.(locale) ?? null,
+    locale: () => g.NoemaCore?.i18nRuntime?.locale || 'en',
+    match: locale => g.NoemaCore?.i18nRuntime?.match?.(locale) ?? null,
     en: english,
   };
 }

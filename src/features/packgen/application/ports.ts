@@ -26,7 +26,7 @@ export interface JsonRequest {
   readonly onRepair?: (problems: readonly string[]) => void;
 }
 
-/** The AI (engine/llm.js, NoemaLLM, until it moves): a failure rejects with the AI's own error (kind, code, params). */
+/** The AI (engine/llm.js, NoemaCore.ai.llm, until it moves): a failure rejects with the AI's own error (kind, code, params). */
 export interface PackGenAi {
   research(
     acc: string,
@@ -94,4 +94,6 @@ export interface PackGenDeps {
   readonly now: () => number;
   /** The learner's words for a key of i18n/roadmaps (the progress lines). */
   readonly t: (key: string, params?: MessageParams) => string;
+  /** A failure the learner is told of in other words (a progress line), kept in the error journal with its cause. */
+  readonly report: (e: unknown, where: string) => void;
 }

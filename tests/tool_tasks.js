@@ -58,7 +58,7 @@ const PUBLISHER = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
 /* ---------- the page ---------- */
 // tool-task@1's own styles are not here: build/tools.js puts them into the page (review T22)
-const CSS = [fs.readFileSync(path.join(ROOT, 'engine/src/10_base.css'), 'utf8'), require('./actp.js').css()].join('\n');
+const CSS = [...['engine/tokens.css', 'src/ui/styles/base.css'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')), require('./actp.js').css()].join('\n');
 const js = f => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\x21--');
 const ACTP_SRC = require('./actp.js').page();   // the app's protocol checks (src/features/activities/domain/protocol.ts)
 
@@ -105,9 +105,10 @@ window.S = { settings: { theme: 'dark' } };
 window.Noema = { account: { id: 'acc-1' },
   kv: { get: function (k) { return k in KV ? KV[k] : null; }, set: function (k, v) { KV[k] = String(v); }, accountKey: function (n) { return 'noema1:acc-1:a:' + n; } },
   subject: { id: 'aws-course' }, subjectMeta: { id: 'aws-course', publicFrom: '${PUBLISHER}', publicId: 'aws-basics' }, pack: { version: '1.3.0' } };
-window.NoemaCloud = { token: function () { return Promise.resolve('tok-1'); } };</script>
+</script>
 <script>${js('engine/vendor/intl-messageformat.iife.js')}</script>
 <script>${js('build/app.js')}</script>
+<script>NoemaCore.cloud.token = function () { return Promise.resolve('tok-1'); };</script>
 <script>${js('engine/i18n/en.js')}</script>
 <script>${ACTP_SRC}
 window.ACTP = ACTP;</script>

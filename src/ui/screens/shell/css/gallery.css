@@ -1,0 +1,86 @@
+/* the character gallery, the preview bar.
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* ---------- the character gallery, the preview bar ---------- */
+.ns-gal {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--space-3);
+}
+.ns-gcard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 14px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  position: relative;
+  color: var(--ink);
+  font-family: var(--font);
+}
+.ns-gcard.cur {
+  box-shadow: 0 0 0 2px var(--acc);
+}
+.ns-gcard > .ns-face {
+  width: 110px;
+  height: 100px;
+  margin-inline: auto;
+}
+.ns-gcard h3 {
+  font-size: 1.15rem;
+}
+.ns-gcard .fs {
+  font-family: var(--display);
+  font-weight: var(--dw);
+  font-style: var(--dsty, normal);
+  font-size: 1.15rem;
+  color: var(--t1i);
+}
+.ns-gcard .row {
+  margin-top: auto;
+}
+.ns-gcard .badge {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+}
+.sws {
+  display: flex;
+  gap: var(--space-1);
+}
+.sws i {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+.ns-pvslot {
+  position: sticky;
+  top: 0;
+  z-index: 41;
+}
+.ns-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-4);
+  background: var(--t2);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-family: var(--font);
+}
+.ns-preview .ns-face {
+  width: 30px;
+  height: 28px;
+}
+.ns-preview b {
+  font-variant-numeric: tabular-nums;
+}
+.ns-preview .full {
+  flex-basis: 100%;
+}
+body.ns-previewing .ns-top {
+  top: 46px;
+}

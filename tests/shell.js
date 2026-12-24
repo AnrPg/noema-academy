@@ -101,7 +101,7 @@ const pick = async (page, btn, label) => { await page.click(btn); await page.wai
   await page.goto(url + '#/s/' + sec); await until(() => page.$('.reader'));
   ok(await page.evaluate(() => document.body.classList.contains('ns-reading')) && await page.$eval('#ns-fab', b => !b.hidden && b.classList.contains('full')), 'reading: the tutor stays, whole, with its name');
   await page.evaluate(() => document.querySelector('.continue .btn.ghost')?.click()); await wait(300);
-  { const more = await page.evaluate(() => Object.keys(SEC).length > 1), t = await page.$eval('.ns-secnav .secnext', b => b.textContent).catch(() => '');
+  { const more = await page.evaluate(() => { const { SEC } = NoemaCore.studyUi.subject(); return Object.keys(SEC).length > 1; }), t = await page.$eval('.ns-secnav .secnext', b => b.textContent).catch(() => '');
     ok(!(await page.$('.ns-askbtn')) && t.includes(more ? 'Next section' : 'Practise the chapter'), 'the section ends with one big button (“Next section”, or the chapter’s practice after the last one), no Ask button: ' + t); }
   ok(has(await menuItems(page, '#ns-top .ns-menubtn'), ['A new question']), 'section ⋮: a new question');
   await page.click('#ns-fab'); await wait(500);
@@ -185,7 +185,7 @@ const pick = async (page, btn, label) => { await page.click(btn); await page.wai
   // a new character sticks everywhere: an open subject's own copy of the settings never writes the old one back (save, reload),
   // and a character chosen on another device or tab dresses this page at once (2026-10-22: the strawberry kept coming back)
   { await page.evaluate(() => document.querySelector('.ns-gcard[data-char="owl"] [data-choose]').click()); await wait(400);
-    const engine = await page.evaluate(() => typeof flushSave === 'function'); await page.evaluate(() => { try { flushSave(); } catch (e) { } });
+    const engine = await page.evaluate(() => !!NoemaCore.studyUi.subject()); await page.evaluate(() => { const { flushSave } = NoemaCore.studyUi.subject(); try { flushSave(); } catch (e) { } });
     await page.reload(); await wait(1200);
     const kept = await page.evaluate(() => ({ stored: JSON.parse(NoemaCore.storage.kv.get(`noema1:${Noema.account.id}:a:settings`)).character, html: document.documentElement.dataset.m, cur: NoemaThemes.current(), fab: document.querySelector('#ns-fab .nm').textContent }));
     ok(engine && kept.stored === 'owl' && kept.html === 'owl' && kept.cur === 'owl' && kept.fab === 'Hootie', 'a chosen character survives the open subject’s saves and a reload: ' + JSON.stringify(kept));
@@ -197,7 +197,7 @@ const pick = async (page, btn, label) => { await page.click(btn); await page.wai
   // during a try every surface shows the character on trial: one way to ask, NoemaThemes.current()
   if (!(await page.$eval('.ns-chgrp[data-group="animals"]', d => d.open))) { await page.click('.ns-chgrp[data-group="animals"] summary'); await wait(200); }
   await page.click('[data-try="owl"]'); await wait(400);
-  const tr = await page.evaluate(() => ({ fab: document.querySelector('#ns-fab .nm').textContent, tutor: typeof TUTOR !== 'undefined' ? TUTOR.name : 'Hootie', ask: NoemaShell.L('askTutor'), sub: NoemaShell.L('askTutorSub') }));
+  const tr = await page.evaluate(() => ({ fab: document.querySelector('#ns-fab .nm').textContent, tutor: NoemaCore.studyUi.subject()?.TUTOR.name ?? 'Hootie', ask: NoemaShell.L('askTutor'), sub: NoemaShell.L('askTutorSub') }));
   ok(tr.fab === 'Hootie' && tr.ask === 'Ask Hootie' && tr.tutor === 'Hootie' && tr.sub.startsWith('Hootie asks you'), 'during a try the tutor everywhere is the one on trial: ' + JSON.stringify(tr));
   await page.goto(url + '#/me'); await wait(400);
   ok((await page.$eval('.ns-list .ns-item', b => b.textContent)).includes('Trying Hootie'), 'Me › Character says the try');
@@ -212,7 +212,7 @@ const pick = async (page, btn, label) => { await page.click(btn); await page.wai
 
   console.log('F. reactions');
   const R = await page.evaluate(() => {
-    const X = NoemaReact, out = { cool: X.COOLDOWN };
+    const X = NoemaShell.react, out = { cool: X.COOLDOWN };
     X.state.lastBig = 0; out.first = !!X.big('correct'); out.second = X.big('correct'); out.milestone = !!X.big('chapter');
     X.end(); NoemaThemes.putSettings({ game: 'calm' }); X.state.lastBig = 0; out.calm = X.big('correct'); out.calmMilestone = !!X.big('node');
     X.end(); NoemaThemes.putSettings({ game: 'off' }); X.state.lastBig = 0; X.big('level'); out.offStill = !!document.querySelector('.ns-cele.still') && !document.querySelector('.ns-cele .stage');
@@ -222,7 +222,7 @@ const pick = async (page, btn, label) => { await page.click(btn); await page.wai
   ok(R.milestone, 'milestones (a chapter finished…) always play');
   ok(R.calm === null && R.calmMilestone, 'calm: only the milestones');
   ok(R.offStill, 'off: only the message, nothing moves');
-  const strict = await page.evaluate(() => { Object.assign(NOEMA_CONFIG, { character: 'prism', lockCharacter: true }); NoemaThemes.apply(); const r = { m: document.documentElement.dataset.m, game: NoemaThemes.game(), locked: NoemaThemes.locked() }; NoemaReact.state.lastBig = 0; r.correct = NoemaReact.big('correct'); NoemaReact.big('chapter'); r.still = !!document.querySelector('.ns-cele.still'); NoemaReact.end(); delete NOEMA_CONFIG.lockCharacter; delete NOEMA_CONFIG.character; NoemaThemes.apply(); return r; });
+  const strict = await page.evaluate(() => { Object.assign(NOEMA_CONFIG, { character: 'prism', lockCharacter: true }); NoemaThemes.apply(); const r = { m: document.documentElement.dataset.m, game: NoemaThemes.game(), locked: NoemaThemes.locked() }; NoemaShell.react.state.lastBig = 0; r.correct = NoemaShell.react.big('correct'); NoemaShell.react.big('chapter'); r.still = !!document.querySelector('.ns-cele.still'); NoemaShell.react.end(); delete NOEMA_CONFIG.lockCharacter; delete NOEMA_CONFIG.character; NoemaThemes.apply(); return r; });
   ok(strict.m === 'prism' && strict.locked && strict.game === 'calm' && strict.correct === null && strict.still, 'an organisation fixes a strict character: calm, no props, no random reactions: ' + JSON.stringify(strict));
 
   console.log('H. the older buttons in their new homes (docs/UI_MAP.md)');
@@ -237,7 +237,7 @@ const pick = async (page, btn, label) => { await page.click(btn); await page.wai
   ok(/⏱️ 1[45]:\d\d/.test(await page.$eval('#ns-top .ns-focus', b => b.textContent)), '⋮ › Focus sprint: a small clock next to ⋮');
   await page.click('#ns-top .ns-focus'); await wait(200);
   ok(!(await page.$('#ns-top .ns-focus')), 'tapping the clock stops the sprint');
-  const homes = {}; for (const t of ['profile', 'settings', 'subjects', 'backup', 'cloud', 'help']) { await page.evaluate(t => openAccountMenu(t), t); await wait(300); homes[t] = await page.evaluate(() => location.hash); }
+  const homes = {}; for (const t of ['profile', 'settings', 'subjects', 'backup', 'cloud', 'help']) { await page.evaluate(t => { const { openAccountMenu } = NoemaCore.studyUi.engine(); return openAccountMenu(t); }, t); await wait(300); homes[t] = await page.evaluate(() => location.hash); }
   ok(JSON.stringify(homes) === JSON.stringify({ profile: '#/me/profile', settings: '#/me/ai', subjects: '#/subjects', backup: '#/me/data', cloud: '#/me/data', help: '#/help' }), 'every tab of the old account menu has its page (Settings, Help, My subjects): ' + JSON.stringify(homes));
   await page.goto(url + '#/me/data'); await wait(500);
   ok(await page.evaluate(() => document.querySelectorAll('.ns-accbody details.accsec').length >= 4 && !document.querySelector('.ns-accbody details.accsec[open]')), 'Me › Data and sync: cloud, backup and restore, folded');
@@ -268,7 +268,7 @@ const pick = async (page, btn, label) => { await page.click(btn); await page.wai
 
   console.log('I. Me › Conversations, a locked step, Ask on every exercise');
   await page.goto(url + '#/subject'); await until(() => page.$('.subjhead'));
-  await page.evaluate(async () => { const t = new Date().toISOString(); await Noema.convos.put(Noema.account.id, Noema.convos.normalize({ kind: 'tutor', mode: 'socratic', title: 'Why is the sky blue', context: { type: 'course' },
+  await page.evaluate(async () => { const { SUBJ } = NoemaCore.studyUi.subject(); const t = new Date().toISOString(); await Noema.convos.put(Noema.account.id, Noema.convos.normalize({ kind: 'tutor', mode: 'socratic', title: 'Why is the sky blue', context: { type: 'course' },
     messages: [{ role: 'user', content: 'Why is the sky blue?', createdAt: t }, { role: 'assistant', content: '**Rayleigh** scattering.<noema-state>{}</noema-state>', createdAt: t }] }, { account: { id: Noema.account.id, kind: 'local' }, subject: { id: SUBJ.id, title: SUBJ.title } })); });
   await page.goto(url + '#/me'); await wait(400);
   await page.click('.ns-item:has-text("Conversations")'); await wait(700);
@@ -288,7 +288,7 @@ const pick = async (page, btn, label) => { await page.click(btn); await page.wai
   ok(await page.evaluate(async b => { const r = (await Noema.convos.list(Noema.account.id)).find(r => r.title === 'Rayleigh'); return !!r && r.updatedAt > b; }, cvAt), 'a renamed conversation gets a newer time, so other devices take the new name');
   await page.keyboard.press('Escape'); await wait(200);
   ok(!(await page.$('.ns-mdwin')) && await page.evaluate(() => /Conversations/.test(document.activeElement?.textContent || '')), 'Esc closes the window and gives focus back to “Conversations”');
-  const lk = await page.evaluate(cid => { const C = NoemaCurriculum, acc = Noema.account.id, c = C.get(acc, cid); c.nodes.f.pack = { id: SUBJ.id, status: 'ready', title: SUBJ.title }; C.save(acc, c); return C.statuses(acc, c).f.open; }, cid);
+  const lk = await page.evaluate(cid => { const { SUBJ } = NoemaCore.studyUi.subject(); const C = NoemaCurriculum, acc = Noema.account.id, c = C.get(acc, cid); c.nodes.f.pack = { id: SUBJ.id, status: 'ready', title: SUBJ.title }; C.save(acc, c); return C.statuses(acc, c).f.open; }, cid);
   await page.goto(url + '#/map/' + cid); await until(() => page.$('noema-roadmap-map .cm-node'));
   await page.click('.cm-node[data-id="f"]'); await wait(400);
   ok(lk === false && await page.$('.cm-panel.on .cm-lock') && await page.$('.cm-panel.on .cm-readtheory') && await page.$('.cm-panel.on .cm-srcbtn'), 'a locked, prepared step: “Read the theory” and 📚 its sources');
@@ -312,7 +312,7 @@ const pick = async (page, btn, label) => { await page.click(btn); await page.wai
   console.log('J. Me ▾: My subjects, the page others see, Help');
   await page.goto(url + '#/me/subjects'); await until(() => page.$('.ns-subjtree .ns-sgrp'), 8000);
   ok(await page.evaluate(() => location.hash) === '#/subjects', 'the old address #/me/subjects leads to My subjects');
-  await page.evaluate(cid => { const C = NoemaCurriculum, acc = Noema.account.id, c = C.get(acc, cid); c.nodes.f.pack = { id: SUBJ.id, status: 'ready', title: SUBJ.title }; C.save(acc, c); }, cid);
+  await page.evaluate(cid => { const { SUBJ } = NoemaCore.studyUi.subject(); const C = NoemaCurriculum, acc = Noema.account.id, c = C.get(acc, cid); c.nodes.f.pack = { id: SUBJ.id, status: 'ready', title: SUBJ.title }; C.save(acc, c); }, cid);
   await page.goto(url + '#/'); await page.goto(url + '#/subjects'); await until(() => page.$(`.ns-sgrp[data-k="c:${cid}"]`), 8000);
   { const tree = await page.$$eval('.ns-subjtree > .ns-sgrp', l => l.map(d => d.dataset.k + (d.open ? '+' : '')));
     ok(tree[0] === 'c:' + cid && tree.includes('shelf') && tree.every(k => !k.endsWith('+')), 'grouped by Roadmap (then the Shelf), every group folded: ' + tree.join(',')); }
@@ -325,9 +325,9 @@ const pick = async (page, btn, label) => { await page.click(btn); await page.wai
   ok(has(await menuItems(page, `.ns-sgrp[data-k="c:${cid}/f"] .ns-menubtn`), ['Export learning record (xAPI)', 'Course package for an LMS (cmi5)']), 'a subject’s ⋮ also exports the learning record (xAPI) and the cmi5 course package');
   { const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), pick(page, `.ns-sgrp[data-k="c:${cid}/f"] .ns-menubtn`, 'Course package for an LMS (cmi5)')]);
     const zip = require('fs').readFileSync(await dl.path());
-    ok(dl.suggestedFilename() === (await page.evaluate(() => SUBJ.id)) + '.cmi5.zip' && zip.readUInt32LE(0) === 0x04034b50 && zip.includes('cmi5.xml'), `the cmi5 package is a .zip with cmi5.xml: ${dl.suggestedFilename()}`); }
+    ok(dl.suggestedFilename() === (await page.evaluate(() => { const { SUBJ } = NoemaCore.studyUi.subject(); return SUBJ.id; })) + '.cmi5.zip' && zip.readUInt32LE(0) === 0x04034b50 && zip.includes('cmi5.xml'), `the cmi5 package is a .zip with cmi5.xml: ${dl.suggestedFilename()}`); }
   await pick(page, `.ns-sgrp[data-k="c:${cid}/f"] .ns-menubtn`, 'Hide from the subject list'); await wait(400);
-  ok(await page.evaluate(() => JSON.parse(NoemaCore.storage.kv.get(`noema1:${Noema.account.id}:a:settings`)).hiddenSubjects.includes(SUBJ.id)) && await page.$(`.ns-sgrp[data-k="c:${cid}/f"][open] .ns-hid`), 'hide: marked, and the open groups stay open');
+  ok(await page.evaluate(() => { const { SUBJ } = NoemaCore.studyUi.subject(); return JSON.parse(NoemaCore.storage.kv.get(`noema1:${Noema.account.id}:a:settings`)).hiddenSubjects.includes(SUBJ.id); }) && await page.$(`.ns-sgrp[data-k="c:${cid}/f"][open] .ns-hid`), 'hide: marked, and the open groups stay open');
   await pick(page, `.ns-sgrp[data-k="c:${cid}/f"] .ns-menubtn`, 'Show in the subject list'); await wait(400);
   await page.setViewportSize({ width: 760, height: 844 }); await wait(300);
   // (My subjects is the Lit page noema-subjects-page since TD-13 A/B: the row is its own, the host takes no box)

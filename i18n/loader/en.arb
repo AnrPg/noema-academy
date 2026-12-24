@@ -2712,6 +2712,14 @@
   "@loader.languages.unavailable": {
     "description": "Error notice at start when the language courses' progress could not be opened on the learning log (ADR 053): the device then reads and writes the copy of the progress it keeps itself (nothing is lost), and the next start of the app tries again."
   },
+  "loader.piece.unavailable": "This part of the app could not be loaded — check your connection and try again.",
+  "@loader.piece.unavailable": {
+    "description": "Error shown when a part of the app that loads on first use (build/<name>.js: the AI providers, a screen) could not be downloaded — offline before the app was kept on the device, a flaky network or a blocked script. The learner can try again."
+  },
+  "loader.piece.stale": "A new version of the app is ready — reload the page to go on.",
+  "@loader.piece.stale": {
+    "description": "Error shown when a part of the app that loads on first use comes from a newer version than the page that is open (the app was updated while the tab stayed open): reloading the page fixes it."
+  },
   "loader.pwa.updateReady": "A new version is ready.",
   "@loader.pwa.updateReady": {
     "description": "A note at the bottom of the screen when the website has a newer version than this open tab (the offline copy was updated). Short."

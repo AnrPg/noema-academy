@@ -15,6 +15,7 @@ import { PROP_PREFIX, REQ_PREFIX, type LessonRequest, type ProposalCard } from '
 import { call, obj, str, type Any } from './community-host.ts';
 import type { LessonUpdatesPiece } from './lesson-updates.ts';
 import { pieceLoader } from './pieces.ts';
+import { shareTable } from './shared-stamps.ts';
 import { UI_SHARED, UI_SHARED_KEY } from './ui-shared.ts';
 
 /** Where build/lesson-updates.js leaves its module (src/composition/lesson-updates-piece.ts). */
@@ -30,7 +31,7 @@ export interface LessonUpdatesShell {
 type Win = Window & Readonly<Record<string, unknown>>;
 
 export function lessonUpdatesDoor(win: Win, script: string | undefined): LessonUpdatesShell {
-  (globalThis as Record<string, unknown>)[UI_SHARED_KEY] ??= UI_SHARED;
+  shareTable(UI_SHARED_KEY, UI_SHARED);
   const load = pieceLoader<LessonUpdatesPiece>(script, 'lesson-updates', LESSON_UPDATES_PIECE_KEY);
   const i18n = noemaI18n();
   const g = (name: string): Any | null => obj(win[name]);

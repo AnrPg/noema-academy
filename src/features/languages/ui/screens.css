@@ -1,0 +1,9 @@
+/* Part of engine/engine.css at the place of the former engine/src/49_lang_screens.css (tools/build.py ENGINE_CSS). */
+/* ---------- 🌍 the Languages screens the shell mounts (src/ui/screens/languages/*.ts): their elements lay out as their contents ---------- */
+noema-languages-page,
+noema-lang-courses,
+noema-study-chooser,
+noema-lang-today,
+.ns-langpart {
+  display: contents;
+}

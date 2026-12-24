@@ -1,0 +1,287 @@
+/* 📥 Import a map: the preview graph, the files, its guides; the Claude app doing Roadmap work.
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* 📥 import a map: the preview graph, the step's files, the file table */
+.cm-miniscroll {
+  max-height: 340px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin: var(--space-2) 0;
+  background: var(--bg2, rgba(127, 127, 127, 0.04));
+}
+.cm-mini {
+  position: relative;
+}
+.cm-mnode {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px var(--space-2);
+  border-radius: 11px;
+  border: 2px solid var(--line);
+  background: var(--card);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  overflow: hidden;
+}
+.cm-mnode .cm-t {
+  flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cm-mnode.has {
+  border-style: solid;
+  box-shadow: inset 3px 0 0 var(--violet);
+}
+.cm-mnode.sel {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px var(--violet-bg);
+}
+.cm-mnode.over {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+.cm-mnode.cm-r-foundation {
+  background: color-mix(in srgb, #0ea5e9 8%, var(--card));
+}
+.cm-mnode.cm-r-application {
+  background: color-mix(in srgb, #f59e0b 9%, var(--card));
+}
+.cm-mbadge {
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.cm-nodebox:not(:empty) {
+  border: 1px solid var(--violet);
+  border-radius: 12px;
+  padding: var(--space-2) 10px;
+  margin: 6px 0;
+  display: grid;
+  gap: 6px;
+}
+.cm-nodehead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cm-nodehead b {
+  flex: 1;
+}
+.cm-warns:not(:empty) {
+  margin: var(--space-1) 0;
+  color: var(--warn, #b45309);
+}
+.cm-filetabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: var(--space-2) 0 2px;
+}
+.cm-filetable tr[draggable] {
+  cursor: grab;
+}
+.cm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--space-1);
+}
+.cm-tchip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-block: 2px;
+  padding-inline: var(--space-2) var(--space-1);
+  border-radius: var(--r-pill);
+  background: var(--violet-bg);
+  font-size: 12.5px;
+}
+.cm-range {
+  width: 74px;
+  padding: 2px 6px;
+  font-size: 12px;
+  min-height: 0;
+}
+.cm-rangel {
+  white-space: nowrap;
+}
+.cm-addstep {
+  max-width: 100%;
+  font-size: 12.5px;
+}
+.cm-conf {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--line);
+}
+.cm-conf.c-high {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.cm-conf.c-medium {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+.cm-conf.c-low,
+.cm-conf.c-check {
+  background: #fef3c7;
+  color: #b45309;
+}
+.cm-conf.c-none {
+  opacity: 0.6;
+}
+.cm-filesum {
+  margin-top: var(--space-2);
+  font-weight: 700;
+}
+.cm-ex {
+  margin: 6px 0;
+}
+.cm-ex pre {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) 10px;
+  border-radius: 10px;
+  background: var(--bg2, rgba(127, 127, 127, 0.08));
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cm-matadd {
+  gap: 6px;
+  align-items: center;
+}
+.cm-matadd select {
+  max-width: 260px;
+}
+/* ⓘ map / files guides in 📥 Import a map */
+.cm-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cm-guide p {
+  margin: 0;
+}
+.cm-gsec h4 {
+  margin: var(--space-1) 0 6px;
+  font-size: 14px;
+}
+.cm-rules {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.cm-rules td {
+  padding: var(--space-1) 6px;
+  vertical-align: top;
+  border-top: 1px solid rgba(127, 127, 127, 0.18);
+}
+.cm-rules td:first-child {
+  width: 45%;
+}
+.cm-rules code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.cm-reads {
+  margin-top: var(--space-1);
+}
+.cm-reads pre {
+  background: transparent;
+  border: 1px dashed rgba(127, 127, 127, 0.35);
+}
+.cm-try {
+  margin-top: var(--space-1);
+}
+.cm-tree {
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 6px 0 0;
+  padding: var(--space-2) 10px;
+  border-radius: 10px;
+  background: var(--bg2, rgba(127, 127, 127, 0.08));
+}
+.cm-guide .cg-tipbody,
+.cg-tipbody:has(.cm-guide) {
+  max-width: none;
+}
+@media (max-width: 560px) {
+  .cm-rules,
+  .cm-rules tbody,
+  .cm-rules tr,
+  .cm-rules td {
+    display: block;
+    width: auto;
+  }
+  .cm-rules td:first-child {
+    width: auto;
+    border-top: 1px solid rgba(127, 127, 127, 0.18);
+  }
+  .cm-rules td + td {
+    border-top: 0;
+    padding-top: 0;
+  }
+}
+.cg-steptitle .cg-tip[open] {
+  min-width: 0;
+  max-width: 100%;
+}
+.cg-steptitle .cg-tip[open] > .cg-tipbody {
+  min-width: 0;
+  overflow: hidden;
+}
+.cm-guide {
+  min-width: 0;
+}
+.cm-guide > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.cm-tree {
+  max-width: 100%;
+}
+.cm-guide pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.cm-guide code,
+.cm-guide pre,
+.cm-maptext {
+  font-variant-ligatures: none;
+  font-feature-settings:
+    'liga' 0,
+    'calt' 0;
+}
+
+/* 💬 the Claude app (the learner's Claude plan) does curriculum work — engine/curjobs.js */
+.cm-appinfo {
+  margin: var(--space-2) 0;
+  padding: 10px var(--space-3);
+  border-radius: 12px;
+  background: var(--violet-bg);
+}
+.cm-appinfo p {
+  margin: 0 0 6px;
+}
+.cm-appinfo ul {
+  margin: 0;
+  padding-inline-start: 18px;
+}

@@ -28,7 +28,7 @@ export interface Records {
   keys(prefix: string): readonly string[];
 }
 
-/** The account's cloud storage (engine/cloud.js), for a signed-in cloud account only. */
+/** The account's cloud storage (NoemaCloud, src/composition/cloud.ts), for a signed-in cloud account only. */
 export interface CloudPacks {
   /** someone is signed in on this device */
   signedIn(): boolean;
@@ -46,7 +46,7 @@ export interface CloudPacks {
   deleteObjects(bucket: string, paths: readonly string[]): Promise<unknown>;
 }
 
-/** The source files of a subject and its activities' files (engine/srcfiles.js). */
+/** The source files of a subject and its activities' files (NoemaSrcFiles, src/composition/source-files.ts). */
 export interface SourceFiles {
   isZip(f: Blob): Promise<boolean>;
   readBundle(f: Blob): Promise<{ pack: unknown; file: unknown }>;

@@ -1,6 +1,6 @@
 /**
  * The base of the shell's screens (src/ui/screens/shell): a kit element drawn in the page's own DOM (light DOM), because
- * the older screens that still live in the frame (engine/src/*, engine/app/*) and their styles (engine/src/95_shell.css)
+ * the older screens that still live in the frame (engine/src/*, engine/app/*) and their styles (src/ui/screens/shell/css, src/ui/styles)
  * address the frame's parts by their classes (#ns-top, .ns-tab, #ns-fab, .ns-pop …). The words are the shell's catalog
  * (i18n/shell, keys sh.*), with the tutor's name in every form a language needs ({tutor}, {tutorAcc}, {tutorTo},
  * {tutorNom}, {Tutor}).
@@ -119,7 +119,7 @@ export function ringSvg(pct: number, size: number, stroke: number): string {
     past it: the ring in gold (--gold … from the tokens, so it reads on the character's background in light and dark), and,
     for as long as that holds, a glint that keeps travelling round it, three sparks circling just outside it, small stars
     twinkling on its rim one after another, and a thin inner lap that fills with the XP above the goal (one more lap = twice
-    the goal) with a star at its tip. The motion is CSS (engine/src/95_shell.css): none under prefers-reduced-motion. */
+    the goal) with a star at its tip. The motion is CSS (src/ui/screens/shell/css/today.css): none under prefers-reduced-motion. */
 export function goalRingSvg(xp: number, goal: number): string {
   const S = 64,
     W = 7,

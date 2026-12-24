@@ -129,7 +129,7 @@ the map too (linked by `requires` to what they rest on, or `part_of` the root).
 
 ## 4. The session and its memory
 
-Rows in the learner's `noema_kv`, remote-only (engine/cloud.js does not mirror `a:tutor:*` to devices):
+Rows in the learner's `noema_kv`, remote-only (src/features/sync/domain/kv-keys.ts does not mirror `a:tutor:*` to devices):
 `a:tutor:profile`, `a:tutor:last`, `a:tutor:s:<session>` (plan, mastery, misconceptions, open exercises, counters, the
 log of the last 80 turns), `a:tutor:x:<session>:<turn>` (that turn's exercises with their solutions). The session row
 is changed only by compare-and-swap.

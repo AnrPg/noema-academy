@@ -77,7 +77,7 @@ Check them with `python3 activity_lint.py <subject-dir>`; `make_pack.py` runs th
    licence · a link to the provider's terms (new tab, `noopener noreferrer`), and **Open {provider}**. Nothing of the provider
    is requested before Open. **A card holds no live slot:** the app runs at most two activities at once (one on a phone), but a
    card has no frame, so it neither counts toward them nor parks another one; only Open makes it live (the runtime's `waits(act)`
-   and `ctx.onLive()`, `engine/src/32_activities.js`), and then the oldest explorer is parked to make room.
+   and `ctx.onLive()`, `src/features/activities/application/core.ts`), and then the oldest explorer is parked to make room.
 2. **Remembered per provider.** Open stores `S.settings.embedOk[<provider>] = time` (an account setting, synced); next time the
    frame opens without the card. **Me › Data and sync** shows one quiet line, *"Outside activities that open without asking:
    PhET, …"* with an ⓘ and **Ask again** (the account setting `embedOk`, `consentOf` in `runtime.ts`); the line is absent when nothing was opened.

@@ -1,0 +1,144 @@
+/* the ✏️ Roadmap step editor.
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* ✏️ curriculum step editor */
+.cm-editor {
+  width: min(780px, 100%);
+}
+.cm-links {
+  display: grid;
+  gap: 6px;
+}
+.cm-linkchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cm-linkchip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-block: 3px;
+  padding-inline: 10px var(--space-1);
+  border-radius: 99px;
+  background: var(--violet-bg);
+  font-size: 13.5px;
+}
+.cm-linkchip button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 99px;
+  color: inherit;
+}
+.cm-linkchip button:hover {
+  background: var(--card);
+}
+.cm-chedit {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: 24px;
+  margin: 6px 0;
+}
+.cm-chrow::marker {
+  font-weight: 800;
+  color: var(--violet-ink);
+}
+.cm-maptext {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-y: auto;
+  min-height: 180px;
+}
+.cm-detect {
+  margin: 6px 0;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--green, #16a34a) 70%, var(--ink));
+} /* darkened toward the ink: 4.5:1 on the card in light and dark */
+.cm-preview {
+  max-height: 260px;
+  overflow: auto;
+  margin: 6px 0;
+  padding-inline-start: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.cm-preview li {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+.cm-filetable {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: var(--space-2);
+}
+.cm-filetable td {
+  padding: 6px var(--space-1);
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.cm-filetable td:nth-child(2) {
+  width: 46%;
+}
+.cm-filetable select {
+  width: 100%;
+}
+.cm-matlist {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-1) 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.cm-matlist li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.linklike {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--violet-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.linklike:hover {
+  text-decoration: underline;
+}
+@media (max-width: 720px) {
+  .cm-filetable tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .cm-filetable td:nth-child(2) {
+    grid-column: 1/-1;
+    width: auto;
+  }
+}
+.cm-chline {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+.cm-chline .noema-input {
+  flex: 1;
+  margin: 0;
+}
+.cm-chrow details {
+  margin: var(--space-1) 0 0;
+}
+.cm-chrow textarea {
+  margin-top: var(--space-1);
+}

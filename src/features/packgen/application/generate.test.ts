@@ -62,6 +62,7 @@ function deps(over: Partial<PackGenDeps> = {}) {
     spec: () => Promise.resolve({ content: '', visual: '' }),
     now: () => Date.UTC(2026, 11, 23),
     t: k => k,
+    report: () => undefined,
     ...over,
   };
   return { d, runs, calls };
@@ -88,6 +89,23 @@ test('generate: research, identity, each chapter, its translations → a checked
   assert.equal(runs.size, 0);
 });
 
+test('generate: a material file that fails to load is reported with its cause, and the learner reads that it is unavailable', async () => {
+  const reported: string[] = [];
+  const { d } = deps({
+    report: (e, where) => reported.push(`${where}: ${(e as Error).message}`),
+  });
+  const lines: string[] = [];
+  await createPackGenerator({ ...d, steps: { ...d.steps, materialFile: () => Promise.reject(new Error('IndexedDB closed')) } }).generate({
+    acc: 'u_1',
+    curriculum: { ...roadmap, nodes: { n1: { title: 'S', material: { files: [{ srcId: 's', name: 'a.pdf' }] } } } },
+    nodeId: 'n1',
+    packId: 'pk4',
+    onLog: l => lines.push(l),
+  });
+  assert.deepEqual(reported, ['packgen.material: IndexedDB closed']);
+  assert.ok(lines.some(l => l.includes('roadmap.gen.fileUnavailable')));
+});
+
 test('generate: a stop is the AI\'s own "aborted" error (the step pauses), and the run so far is kept to resume', async () => {
   const ctl = new AbortController();
   const { d, runs } = deps();
@@ -112,7 +130,7 @@ test('generate: a stop is the AI\'s own "aborted" error (the step pauses), and t
   assert.ok(runs.get('pk2')?.meta, 'the identity is kept for the next try');
 });
 
-test('generate: a step whose files cannot be read fails with the words of roadmap.gen.noFileRead', async () => {
+test('generate: a step whose files cannot be read fails with its own code, packgen.no_file_read (English message)', async () => {
   const { d } = deps();
   const r = await createPackGenerator(d).generate({
     acc: 'u_1',
@@ -121,5 +139,17 @@ test('generate: a step whose files cannot be read fails with the words of roadma
     packId: 'pk3',
   });
   assert.ok(!r.ok);
-  assert.equal(r.error.message, 'roadmap.gen.noFileRead');
+  assert.equal(r.error.code, 'packgen.no_file_read');
+  assert.equal(r.error.message, 'None of the files of this step could be read on this device.');
+});
+
+test('generate: a pack that fails the checks fails with packgen.invalid, the first three problems in params.list', async () => {
+  const { d, runs } = deps();
+  const checks = { ...d.checks, checkPack: () => ({ errors: ['a', 'b', 'c', 'd'], counts: {} }) };
+  const r = await createPackGenerator({ ...d, checks }).generate({ acc: 'u_1', curriculum: roadmap, nodeId: 'n1', packId: 'pk4' });
+  assert.ok(!r.ok);
+  assert.equal(r.error.code, 'packgen.invalid');
+  assert.deepEqual(r.error.params, { list: 'a; b; c' });
+  assert.equal(r.error.message, 'The generated pack is not valid: a; b; c');
+  assert.ok(runs.get('pk4'), 'the run is kept for the next try');
 });

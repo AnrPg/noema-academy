@@ -340,7 +340,7 @@ async function browser() {
     // (the site ships no profile of this device: one local profile, so the app opens it without asking "Who is studying?")
     await p.goto(SITE_URL); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('noema1:accounts', JSON.stringify([{ id: 'author', name: 'Author', emoji: '🙂', pin: null, created: Date.now(), learner: '' }])); });
     await p.goto(SITE_URL + '?subject=demo-physics'); await wait(1500);
-    ok(await until(() => p.evaluate(() => typeof ACT !== 'undefined' && ACT.engines().includes('formula@1'))), 'the built site is up with a subject and its sim-spec@1 runtime');
+    ok(await until(() => p.evaluate(() => !!NoemaCore.studyUi?.act() && NoemaCore.studyUi.act().engines().includes('formula@1'))), 'the built site is up with a subject and its sim-spec@1 runtime');
     ok(await p.evaluate(() => !customElements.get('noema-author') && !window.__noemaAuthorPiece), 'the author’s scripts are not loaded before the route is opened');
     await p.evaluate(() => { location.hash = '#/author'; });
     ok(await until(() => p.evaluate(() => !!(window.__noemaAuthorPiece && document.querySelector('main noema-author') && document.querySelector('main .aa h1')))), 'the address #/author loads the author’s scripts (build/author.js) and opens the page');

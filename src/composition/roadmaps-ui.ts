@@ -34,16 +34,14 @@ import {
 /** What the port uses of the older globals (engine/*.js). */
 interface Globals {
   NoemaShell?: {
+    /** the pictures of the characters (src/composition/art-door.ts) */
+    art?(): { mascot(m: string): string };
     mt?: {
       mark(el: HTMLElement, o: { language: string | null; kind: string }): HTMLElement;
       toggle(acc: string, nodes: readonly HTMLElement[]): HTMLElement | null;
       bar(acc: string, root: HTMLElement): HTMLElement;
     };
   };
-  NoemaLLM?: { available(acc: string): { claude: boolean; gemini: boolean }; pick(acc: string, provider: string): string | null };
-  NoemaClaude?: { Key?: { get?: (acc: string) => string | null } };
-  NoemaCloud?: { session?: () => { user: { id: string } } | null; push?: (acc: string) => Promise<unknown> };
-  NoemaArt?: { mascot(m: string): string };
   NoemaThemes?: { current(): string };
   Noema?: {
     loadSubject?: (acc: string, id: string) => Promise<PackExercises | null>;
@@ -52,8 +50,15 @@ interface Globals {
     toast?: (text: string, ms?: number) => void;
     shelf?: (acc: string) => Promise<unknown[]>;
   };
-  NoemaCore?: { storage: { kv: { get(key: string): string | null } } };
-  NoemaI18n?: { t(key: string): string };
+  NoemaCore?: {
+    storage: { kv: { get(key: string): string | null } };
+    cloud?: { session?: () => { user: { id: string } } | null; push?: (acc: string) => Promise<unknown> };
+    i18nRuntime?: { t(key: string): string };
+    ai?: {
+      llm?: { available(acc: string): { claude: boolean; gemini: boolean }; pick(acc: string, provider: string): string | null };
+      claude?: { Key?: { get?: (acc: string) => string | null } };
+    };
+  };
   marked?: { parseInline(md: string): string };
   DOMPurify?: { sanitize(html: string): string };
 }
@@ -75,13 +80,13 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
   const SP = (): RoadmapSourcePlan => there(roadmapSourcePlan(win), 'NoemaCore.roadmaps.sourcePlan');
   const IM = (): RoadmapImport => there(roadmapImport(win), 'NoemaCore.roadmaps.import');
   const cloudOn = (acc: string): boolean => {
-    const s = g().NoemaCloud?.session?.();
+    const s = g().NoemaCore?.cloud?.session?.();
     return isCloudAccount(acc, s?.user);
   };
   const pushCloud = (acc: string): void => {
     if (cloudOn(acc))
       void g()
-        .NoemaCloud?.push?.(acc)
+        .NoemaCore?.cloud?.push?.(acc)
         .catch(() => undefined);
   };
   const download = (blob: Blob, name: string): void => {
@@ -153,7 +158,7 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
         await win.navigator.clipboard.writeText(text);
         return true;
       } catch {
-        win.prompt(g().NoemaI18n?.t('roadmap.map.copyThis') ?? 'Copy this:', text); // i18n-ignore (the English fallback of roadmap.map.copyThis)
+        win.prompt(g().NoemaCore?.i18nRuntime?.t('roadmap.map.copyThis') ?? 'Copy this:', text); // i18n-ignore (the English fallback of roadmap.map.copyThis)
         return false;
       }
     },
@@ -196,7 +201,7 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
       setPublic: (acc, cid, on) => SH().setPublic(acc, cid, on),
       invite: (acc, cid, email, msg) => SH().invite(acc, cid, email, msg),
       async explore(acc) {
-        const me = g().NoemaCloud?.session?.()?.user.id;
+        const me = g().NoemaCore?.cloud?.session?.()?.user.id;
         return (await SH().explore()).flatMap(row => {
           const x = publicView(row);
           if (!x) return [];
@@ -247,10 +252,10 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
       importPackage: (acc, cid, sid, f) => J().App.importPackage(acc, cid, sid, f),
     },
     sources: {
-      keys: acc => g().NoemaLLM?.available(acc) ?? { claude: false, gemini: false },
-      canMakeHere: acc => !!g().NoemaClaude?.Key?.get?.(acc),
+      keys: acc => g().NoemaCore?.ai?.llm?.available(acc) ?? { claude: false, gemini: false },
+      canMakeHere: acc => !!g().NoemaCore?.ai?.claude?.Key?.get?.(acc),
       languages: () => C().LANG,
-      providerReady: (acc, p) => p === 'claudeapp' || !!g().NoemaLLM?.pick(acc, p),
+      providerReady: (acc, p) => p === 'claudeapp' || !!g().NoemaCore?.ai?.llm?.pick(acc, p),
       defaultProvider(acc) {
         let pref = '';
         try {
@@ -260,7 +265,7 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
           pref = '';
         }
         if (['claudeapp', 'auto', 'claude', 'gemini'].includes(pref)) return pref;
-        return cloudOn(acc) || !g().NoemaLLM?.pick(acc, 'auto') ? 'claudeapp' : 'auto';
+        return cloudOn(acc) || !g().NoemaCore?.ai?.llm?.pick(acc, 'auto') ? 'claudeapp' : 'auto';
       },
       unzip: async f => (await IM().unzipMaterial(f)).map(b => (b instanceof File ? b : new File([b], b.name, { type: b.type }))),
       inventory: async (files, onLog) => (await SP().inventory(files, { onLog })).map(itemView),
@@ -305,7 +310,7 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
     dialogs: legacyDialogsPort(win),
     art: {
       mascot() {
-        const A = g().NoemaArt,
+        const A = g().NoemaShell?.art?.(),
           T = g().NoemaThemes;
         return A && T ? A.mascot(T.current()) : null;
       },

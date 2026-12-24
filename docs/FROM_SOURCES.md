@@ -6,8 +6,8 @@ Both shapes are first-class: **one subject** (a concise treatise, on the 📚 Sh
 of a Roadmap; the Shelf itself stays as it is (docs/CURRICULUM.md §9).
 
 **Where:** Discover › From your sources · Shelf ⋮ › From your sources · 🧭 Roadmaps (classic screens) › 📚 From your sources.
-Code: `engine/sourceplan.js` (`NoemaSourcePlan`: the logic, runs without a browser) and the screen `noema-roadmap-from-sources` (`src/features/roadmaps/ui/from-sources.ts`, opened by `Noema.fromSources()` in `engine/app/roadmaps.js`)
-(the wizard). Since TD-13 B, `Noema.fromSources()` lives in `src/composition/roadmaps-area.ts`. Words: `roadmap.map.src.*` (i18n/roadmaps-map), `roadmap.src.*` (i18n/roadmaps), `sh.fromSources*` (i18n/shell).
+Code: `src/features/roadmaps/domain/source-plan.ts` and `application/source-plan.ts` (`NoemaCore.roadmaps.sourcePlan`, alias `NoemaSourcePlan`: the logic, runs without a browser; the lazy `build/roadmap-services.js`) and the screen `noema-roadmap-from-sources` (`src/features/roadmaps/ui/from-sources.ts`, opened by `Noema.fromSources()` in `src/composition/roadmaps-area.ts`)
+(the wizard). Words: `roadmap.map.src.*` (i18n/roadmaps-map), `roadmap.src.*` (i18n/roadmaps), `sh.fromSources*` (i18n/shell).
 
 ## 1. Your material
 Files, a folder (sub-folders kept) or a `.zip` (unpacked with its folders). Optional: name, language, goal (exam /
@@ -43,7 +43,7 @@ and chosen — the name (from the proposal unless the learner typed one), and th
   prepared, with any AI (Claude app, Claude, Gemini). The curriculum remembers `fromSources: { at, via }`.
 * **One subject** → ✨ Create with Claude opens **filled in** (the files, name, language, goal, notes) and the confirmed chapter
   plan is Claude's brief (`courseBrief()`: one chapter per planned chapter, each from the pages it names; `job.brief` in
-  `engine/claude.js`); the subject lands on the Shelf. Without a Claude key: *Copy the message for Claude* (`courseMessage()`)
+  `src/features/pack-builder`); the subject lands on the Shelf. Without a Claude key: *Copy the message for Claude* (`courseMessage()`)
   and attach the files in a Claude chat with the noema-academy connector, which saves the subject (docs/CLAUDE_CONNECTOR.md).
   The skill knows the same rule and follows a confirmed plan as it is (skill/noema-pack-builder/SKILL.md §0b).
 
@@ -57,8 +57,8 @@ levels at the top, `extendFromClaude()`), `NoemaCurImport.record()` builds the c
 connector stores it as `a:curriculum:<id>`; the app takes it on its next sync. Unless `prepare: false`, every step is
 queued for the Claude app in study order (reviewed), so `noema_curriculum_task` hands out the chapter plans, then each step. The files stay in that Claude chat: each step
 keeps `chatFiles` (`"file pp. a–b"`), and the chapter-plan and step tasks of `noema_curriculum_task` list them as THE sources
-("in the Claude chat where this Roadmap was made"). `sourceplan.js` and `curimport.js` are bundled into the connector
-(`tools/build.py` → `MCP_ENGINE`).
+("in the Claude chat where this Roadmap was made"). `source-plan.ts` and `import.ts` are bundled into the connector
+(`src/connector/engine/index.ts`).
 
 ## 6. Grow a Roadmap in parts — new material for a Roadmap that exists
 A course is rarely known ahead: the learner brings the next lectures week by week, and the Roadmap grows with them. New

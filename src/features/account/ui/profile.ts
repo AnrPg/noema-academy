@@ -159,10 +159,13 @@ export class NoemaAccProfile extends AccountElement {
               <button
                 class="btn small"
                 @click=${() => {
-                  E.confirm(this.t('engine.acc.deleteConfirm', { name: acc.name }), async () => {
-                    await E.data.deleteLocalProfile(acc.id);
-                    E.reload(800);
-                  });
+                  E.confirm(
+                    this.t('engine.acc.deleteConfirm', { name: acc.name }),
+                    this.guard('account.profile.delete', async () => {
+                      await E.data.deleteLocalProfile(acc.id);
+                      E.reload(800);
+                    }),
+                  );
                 }}
               >
                 🗑️ ${this.t('engine.acc.deleteProfile')}

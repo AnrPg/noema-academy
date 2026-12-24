@@ -42,6 +42,15 @@ does not give one: two devices write in the same millisecond, or a clock runs be
   `versionAfter(prev, now)` keeps them strictly later than the stamp they replace (`max(now, prev + 1 ms)`). The
   Remote contract checks this with a frozen clock.
 
+- **On the connector** (`src/connector/services/learning.ts`, `learnerLocal`): the Worker's own zone is UTC, and no
+  setting, profile or request gives the learner's time zone. So the connector reads the learner's offset from UTC off
+  their own log, with one rule. Every event the app wrote (origin `app`) carries the local day it happened on and its wall
+  time (its HLC stamp), so each one bounds the offset to a 24-hour window. The newest events are intersected, newest first,
+  until one disagrees (a journey or a DST change: the older zone is not today's). The offset is the middle of what is left,
+  rounded to the quarter hour, within UTC−12 to UTC+14. Imported, restored and inbox events (the chat tutor's grades, stamped
+  with the UTC day) do not count. A log with no such event falls back to UTC. The learner bus passes this as `local`, so
+  `learn.use_streak_freeze` judges "a past day" by the learner's day (P4 review 1, R15, 2026-12-24).
+
 ## Consequences
 
 - There is one implementation of "today" and day arithmetic for the old UI, the new core and (through `tools.ts`) the

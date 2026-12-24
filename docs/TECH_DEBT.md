@@ -105,7 +105,7 @@ a backend; pdf.js TextLayer for search.
 zh-Hans, zh-Hant** (the owner's next priorities, in this order after el, ru, fr: ar, de, tr, zh), then hi, ja, it, es-ES,
 sq, pt-PT. Postponed by the owner to save effort; Greek comes first and is completed.
 **Started before the postponement:** partial de drafts (core, email, characters, shell) and zh-Hans / zh-Hant drafts (core, email, errors) are merged; the other components remain.
-**Ready:** the locales exist in `engine/i18n.js` (flag `off`), glossary drafts in `i18n/glossary/drafts/` (tr missing),
+**Ready:** the locales exist in `src/features/i18n/domain/locales.ts` (flag `off`), glossary drafts in `i18n/glossary/drafts/` (tr missing),
 `node tools/i18n/check.js` enforces each locale's CLDR plurals (ar: zero/one/two/few/many/other), `docs/i18n.md` §5 is the
 how-to. Each locale: ≈200 k characters of drafts → review in Weblate → flag `preview` → `on`.
 **Think first:** Turkish suffixes after placeholders (vowel harmony: rephrase so no suffix follows `{name}`); zh-Hant is
@@ -119,6 +119,8 @@ en, el, ru, de and fr; the other locales wait here. Already drafted in all 14 lo
 |---|---|---|
 | `i18n/roadmaps-map` (754 keys) | el, fr, ru, de | es-ES (480/754 drafted), ar-EG, hi, it, ja, pt-PT, sq, tr, zh-Hans, zh-Hant (0/754) |
 | new phase-3 keys (study, community, languages, shell, roadmaps) | en, el, ru, de, fr | the other 10 locales |
+
+German for the error catalog: `i18n/errors/drafts/de.arb` holds only the two codes of the step's pack generation (`err.packgen.no_file_read`, `err.packgen.invalid`, P4); the other 139 `err.*` keys wait for German here.
 
 ### TD-10 · Language lessons: etymology, folk tradition and culture as sections of each lesson — ⏸ parked by the owner (2026-10-18)
 **What:** the aspect sections of a theory lesson (D29) exist for what the data already says (sounds, word forms, sentences, meaning, vocabulary, use — from the grammar points' `category`) and the library lists writing, listening & speaking and reading. **Etymology, folk tradition and culture** are not sections of the lessons: grammar points carry no such category, so each language needs new content per lesson (and exercises for it, D27) before the lesson can show them.
@@ -185,8 +187,8 @@ the engine's modals):
   `src/composition/roadmaps-area.ts` (Knowledge, a map's page and its classic overlays, the boot steps) with the Lit screens
   `src/features/roadmaps/ui/claude-guide.ts`, `claude-connect.ts`, `overlay-parts.ts` over `application/claude-guide.ts` and
   `domain/claude-guide.ts` (unit tests) and the Claude port `src/composition/claude-ui.ts`; the old file is deleted.
-- `engine/app/library.js` and `engine/app/community.js`: the parts of the library, the subject picker, the Subjects page,
-  import and the Shelf still drawn by hand;
+- ~~`engine/app/library.js` and `engine/app/community.js`: the parts of the library, the subject picker, the Subjects page,
+  import and the Shelf still drawn by hand;~~ **✅ closed:** replaced by `src/features/library` and `src/features/community` (TD-13 A/B below);
 - ~~`engine/viewer.js` (the file viewer), `engine/bridge.js` (the 文A bridge's UI) and `engine/mt.js` (the translation
   toggles and marks): their logic to typed `src` code, their UI to Lit.~~ **TD-13 C ✅ closed (2026-11-17):** replaced by
   `src/features/viewer`, `src/features/bridges` and `src/features/translation` (domain + application with unit tests, Lit
@@ -195,6 +197,7 @@ the engine's modals):
 - **The Roadmaps' services ✅ (P3, 2026-12):** the logic of `engine/curjobs.js`, `curshare.js`, `curimport.js` and `sourceplan.js` is typed `src/features/roadmaps` code (domain + application with unit tests, the older globals behind `src/ports/roadmap-world.ts`) — `NoemaCore.roadmaps.jobs` / `.share` / `.import` / `.sourcePlan` (the window names kept); the four files are deleted.
 - **TD-13 A/B ✅ closed for the library and the community (2026-12-24):** `engine/app/library.js`, `engine/app/community.js` and `engine/app/study.js` are replaced by `src/features/library`, `src/features/community` and `src/features/study` (domain + application with unit tests, Lit in light DOM with the same classes) wired by `src/composition/{library,community,study}-area.ts`; the three old files are deleted.
   **P4 (2026-12-23, ADR 065):** `engine/i18n.js`, `engine/convos.js`, `engine/wordlink.js` and the generated `engine/authoring.js` are replaced by `src/features/i18n` (`window.NoemaI18n` from `build/app.js`), `src/features/tutor` (`NoemaCore.conversations`, `window.NoemaConvos`), `src/features/bridges` (`domain/words.ts`, `ui/words.ts`) and the lazy piece `build/authoring.js` (`NoemaCore.authoring`).
+- **P4 (2026-12-24):** `engine/src/30_shell.css` and `engine/src/95_shell.css` are replaced by 31 sheets in `src/` beside what they style (`src/ui/screens/shell/css`, `src/ui/styles`, `src/features/*/ui`), kept at the old places of `engine/engine.css` by `tools/build.py` `ENGINE_CSS`; dead rules dropped, invariant values on the design tokens.
 - **P4 (2026-12-23, ADR 068):** `engine/cloud.js`, `engine/srcfiles.js` and `engine/packgen.js` (no screens of their own) are
   deleted, replaced by `src/features/cloud`, `src/features/sync` (the key/value and conversation channels),
   `src/features/source-files` and `src/features/packgen` (the lazy piece `build/packgen.js`); the old names
@@ -202,7 +205,7 @@ the engine's modals):
 - **P4 core (2026-12-24):** `engine/src/05_i18n.js`, `10_core.js`, `15_inbox.js`, `75_help.js`, `80_math.js`,
   `85_locate.js` and `90_boot.js` are replaced by `src/features/subject` (the open subject's page: indexes, state and
   diff-save, results inbox, ⚑ locator, help; unit tests), `src/adapters/browser/tones.ts` and `math-typeset.ts`, composed in
-  `src/composition/subject-page.ts` (build/study.js); engine.js reads their names through `ENGINE_SCOPE` until no caller is left.
+  `src/composition/subject-page.ts` (build/study.js); the loader opens and starts it through `NoemaCore.studyUi`.
 - **P4 (2026-12-24):** `engine/src/70_account.js` (the account pages) is replaced by `src/features/account` (use cases with
 ports and tests, Lit pages in light DOM, the lazy piece `build/account.js`), and `engine/src/40_views.js` by
 `src/composition/subject-engine.ts` with `src/features/study/domain/open-subject.ts` (ADR 071); both old files are deleted.
@@ -214,6 +217,12 @@ weekly usage; start only when the owner says so (suggested split: three helpers 
 `src/features/study/application/learning-record.ts`, `NoemaCore.xapi` and the lazy piece `build/xapi.js`, which the subject menus of `src/composition/study-area.ts` and
 `library-area.ts` call (no window.NoemaXAPI).
 - **P4 (2026-12-24):** the activity host `engine/src/32_activities.js` (with `32_activities.css`, `35_visual.css`, `38_media.css`) is replaced by `src/features/activities` (domain, application with ports, Lit `noema-activity` / `noema-sim-exercise`; ADR 070); its sheets moved beside their components.
+- **P4 (2026-12-24):** the classic sheets `engine/src/10_base.css`, `97_rtl.css` and `98_fit.css` are replaced by `src/ui/styles/base.css`, `rtl.css` and `fit.css` on the design tokens (spacing, motion, z-index, and the new `--grad-ai` / `--streak`), written into `engine/engine.css` at the same places (`tools/build.py` `ENGINE_CSS`).
+- **P4 review 1 (2026-12-24):** the generated `engine/engine.js` (the last shim of `engine/src`: the open subject's names as
+  bare page constants) is deleted with `tools/build.py`'s reads of `engine/src`; the loader calls `NoemaCore.studyUi.openSubject()`
+  and `start()` (`src/composition/library-area.ts`), and the suites read `NoemaCore.studyUi.subject()`, `.engine()`, `.act()`
+  (ADR 069, 071). The AI providers' adapters left `build/app.js` for the lazy piece `build/ai.js`.
+- **P4 (2026-12-24):** `engine/src/20_sources_convos.css`, `33_workshop.css`, `36_bridge.css`, `37_mt.css`, `38_glossary.css`, `49_lang_screens.css`, `96_lessonbtns.css` and `96_report.css` moved beside their features (`src/features/{study,workshop,bridges,translation,languages,reports}/ui`), on the design tokens, at the same place in `engine/engine.css` (`ENGINE_CSS`).
 
 ### TD-14 · Point-in-time recovery for the database — ⏸ postponed by the owner (2026-12-22)
 Phase 2's plan (decision Δ7) proposed continuous backups of the self-hosted Supabase Postgres (pgBackRest or WAL-G:

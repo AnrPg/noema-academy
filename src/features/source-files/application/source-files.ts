@@ -5,7 +5,7 @@
  * source_files). Packages (<id>.noema.zip = pack.json + sources/<file> + the activities' files, docs/SOURCES.md §3) are read
  * and written here, each packaged file checked against the size and SHA-256 make_pack.py recorded.
  *
- * The old screens reach it as NoemaSrcFiles (src/composition/source-files.ts); its methods throw NoemaErrors as before.
+ * The old screens reach it as NoemaCore.sourceFiles (src/composition/source-files.ts); its methods throw NoemaErrors as before.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import type { ErrorReporter } from '../../../ports/error-reporter.ts';
@@ -248,7 +248,7 @@ export function createSourceFiles(d: SourceFilesDeps) {
 
   /** The file the item names (its bytes and sha256)? */
   const isItemFile = async (a: H5pItem, blob: Blob | null): Promise<boolean> =>
-    !!blob && (!a.bytes || blob.size === a.bytes) && (await d.host.sha256(blob).catch(() => null)) === a.sha256;
+    !!blob && (!a.bytes || blob.size === a.bytes) && (await d.host.sha256(blob).catch(report('files.sha256', 'info'))) === a.sha256; // a hash that failed reads as "not this file": the item's file is not kept unchecked
   // the bytes, not the Blob: WebKit refuses a Blob in IndexedDB in some places
   const keepActivityFile = async (acc: string, subj: string, a: H5pItem, blob: Blob): Promise<void> =>
     d.files.put(actKey(acc, subj, a.sha256), { bytes: await blob.arrayBuffer(), id: a.id, size: blob.size, added: iso() });
@@ -427,11 +427,7 @@ export function createSourceFiles(d: SourceFilesDeps) {
     return res;
   }
 
-  /** The bytes under a file name (a File where the platform has it). */
-  const namedBlob = (blob: Blob, name: string, type: string): Blob & { readonly name: string } => {
-    const F = (globalThis as { File?: typeof File }).File;
-    return F ? new F([blob], name, { type }) : Object.assign(new Blob([blob], { type }), { name });
-  };
+  const namedBlob = (blob: Blob, name: string, type: string): Blob & { readonly name: string } => d.host.named(blob, name, type);
 
   return {
     MAX: MAX_FILE_BYTES,
@@ -489,7 +485,7 @@ export function createSourceFiles(d: SourceFilesDeps) {
           onLog('⚠️ ' + d.t('err.ui.files.sizeDiffers', { file }));
           continue;
         }
-        const sum = await d.host.sha256(blob).catch(() => null);
+        const sum = await d.host.sha256(blob).catch(report('files.sha256', 'info')); // no hash (reported): the size check above stands, as when the browser cannot hash
         if (sum && sum !== s.sha256) {
           res.bad.push(s.id);
           onLog('⚠️ ' + d.t('err.ui.files.contentDiffers', { file }));

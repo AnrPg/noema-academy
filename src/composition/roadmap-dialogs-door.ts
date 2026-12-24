@@ -11,6 +11,7 @@ import type { I18n } from '../ports/i18n.ts';
 import { pieceLoader } from './pieces.ts';
 import { roadmapDialogsGate } from './roadmap-dialogs-gate.ts';
 import { roadmapToolsReady } from './roadmaps-logic.ts';
+import { shareTable } from './shared-stamps.ts';
 import { UI_SHARED, UI_SHARED_KEY } from './ui-shared.ts';
 
 /** Where build/roadmap-dialogs.js leaves its module (src/composition/roadmap-dialogs-piece.ts). */
@@ -28,7 +29,7 @@ export function roadmapDialogsDoor(
   script: string | undefined,
   report: (e: unknown, where: string) => void,
 ): RoadmapDialogs {
-  (globalThis as Record<string, unknown>)[UI_SHARED_KEY] ??= UI_SHARED;
+  shareTable(UI_SHARED_KEY, UI_SHARED);
   return roadmapDialogsGate({
     load: pieceLoader<RoadmapDialogsPiece>(script, 'roadmap-dialogs', ROADMAP_DIALOGS_PIECE_KEY),
     toolsReady: () => roadmapToolsReady(globalThis),

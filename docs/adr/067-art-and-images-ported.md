@@ -40,5 +40,8 @@ also pasted in front of the picture service (`cloud/img/proxy.mjs`) and loaded a
 - Since the P3 and P1 ports (2026-12-24) the connector runs no engine file at all (`src/connector/engine/sources.ts` is gone),
   and `window.NoemaImgLib` has no caller left: the pack builder gets the same object from the browser root
   (`src/composition/browser.ts` over `images-door.ts`), and the global is deleted.
+- Since P4 review 1 (2026-12-24) the browser's door (`images-door.ts`) offers only what the page calls: `resolvePictureUrl`
+  and `searchImages` (the pack builder's fallback search). `isWikimediaFile`, `previewUrl` and `fetchPicture` stay for the
+  connector and the picture service (`images.ts`), where `fetchPicture` is a `Result` that `noema_image_fetch` handles.
 - The JavaScript checks of `tests/imglib.js` moved to unit tests (`src/features/images/**.test.ts`); the suite keeps the Python
   scripts' checks.

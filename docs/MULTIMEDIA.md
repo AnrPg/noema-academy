@@ -11,7 +11,7 @@ A learner can add videos and files of their own to any lesson or exercise (§6).
 | `src/features/content/domain/multimedia.ts` | the kinds, the link parsing (YouTube, Vimeo, web files), the players' addresses, the check of an item and of its uses, the rules of §4–§5 |
 | `src/features/study/ui/media.ts` | `study-media` (frame / inline, click-to-load players), `study-animation` (the animation player) |
 | `src/features/study/domain/learner-media.ts`, `src/features/study/ui/learner-media.ts` | what a learner adds (§6) |
-| `engine/src/38_media.css` | their styles |
+| `src/features/study/ui/css/media.css` | their styles |
 | `tools/noema_lib.py` `load_multimedia` | `media/multimedia.json` → `pack.multimedia` (files embedded as data: URIs) |
 | `tools/svgkit.py` `Anim`, `frames()`, `write_multimedia()` | drawn animations (§4) |
 | `tools/media_scout.py`, `skill/noema-media-scout/SKILL.md` | the search for videos and the audit of every chapter (§5) |

@@ -1,0 +1,349 @@
+/* ✨ Create with Claude (src/features/roadmaps/ui/claude-guide.ts) and kbd.
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* ✨ Create with Claude — two ways, numbered steps with sub-steps, ⓘ tips (loader.js claudeGuide) */
+.cg-box {
+  width: min(820px, 100%);
+}
+.cg-q {
+  font-weight: 700;
+  margin: 14px 0 var(--space-2);
+}
+.cg-choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+} /* the three ways: all in one row, or one under the other — never 2 + 1 */
+@media (min-width: 900px) {
+  .cg-choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.cg-choice {
+  text-align: start;
+  padding: var(--space-4) 18px;
+  border-radius: 18px;
+  border: 2px solid var(--line);
+  background: var(--card);
+  cursor: pointer;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  font: inherit;
+  color: inherit;
+  transition:
+    border-color var(--motion-fast),
+    transform var(--motion-fast);
+}
+.cg-choice:hover,
+.cg-choice:focus-visible {
+  border-color: var(--violet);
+  transform: translateY(-2px);
+  outline: none;
+}
+.cg-choice b {
+  font-size: 18px;
+}
+.cg-choice ul {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 3px;
+  font-size: 14.5px;
+  color: var(--ink2);
+}
+.cg-ico {
+  font-size: 30px;
+}
+.cg-back {
+  margin-bottom: 6px;
+}
+.cg-steps {
+  counter-reset: cg;
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+  display: grid;
+  gap: 14px;
+}
+.cg-step {
+  counter-increment: cg;
+  position: relative;
+  padding-block: var(--space-3);
+  padding-inline: 54px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.cg-step::before {
+  content: counter(cg);
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--violet-fill);
+  color: var(--violet-on);
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.cg-steptitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: 16.5px;
+  min-height: 30px;
+}
+.cg-sub {
+  margin: 6px 0 0;
+  padding-inline-start: 22px;
+  display: grid;
+  gap: 7px;
+  line-height: 1.55;
+}
+.cg-sub > li::marker {
+  font-weight: 700;
+  color: var(--ink2);
+}
+.cg-sub .btn {
+  margin-block: 2px 0;
+  margin-inline: 0 2px;
+}
+.cg-tip {
+  display: inline-block;
+  position: relative;
+}
+.cg-tip > summary {
+  list-style: none;
+  cursor: pointer;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--info-bg);
+  color: var(--info);
+  font:
+    italic 800 13px Georgia,
+    serif;
+  display: grid;
+  place-items: center;
+}
+.cg-tip > summary::-webkit-details-marker {
+  display: none;
+}
+.cg-tip[open] > summary {
+  background: var(--info-fill);
+  color: var(--info-on);
+}
+.cg-tipbody {
+  margin-top: 6px;
+  padding: 10px var(--space-3);
+  border-radius: 12px;
+  background: var(--info-bg);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  max-width: 560px;
+}
+.cg-steptitle .cg-tip[open] {
+  flex-basis: 100%;
+}
+.cg-kstat.ok {
+  color: var(--ok);
+}
+.cg-kstat.bad {
+  color: var(--bad);
+}
+.cg-model {
+  margin-top: 6px;
+}
+.cg-model select {
+  max-width: 320px;
+  display: inline-block;
+}
+.cg-setup {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.cg-setup > * {
+  min-width: 0;
+}
+.cg-way {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px var(--space-3);
+  background: var(--card, transparent);
+}
+.cg-way > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: baseline;
+}
+.cg-way > summary::-webkit-details-marker {
+  display: none;
+}
+.cg-way > summary::before {
+  content: '▸';
+  margin-inline-end: 6px;
+  transition: transform var(--motion-fast);
+}
+.cg-way[open] > summary::before {
+  transform: rotate(90deg);
+}
+.cg-way .cg-steps {
+  margin-top: 10px;
+}
+.cg-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  padding: 18px;
+  border: 2px dashed var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+  font-weight: 700;
+  min-width: 0;
+}
+.cg-drop input[type='file'] {
+  min-width: 0;
+  max-width: 100%;
+}
+.cg-drop.on,
+.cg-drop:hover {
+  border-color: var(--violet);
+  background: var(--violet-bg);
+}
+.cg-files {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  display: grid;
+  gap: var(--space-1);
+  font-size: 14px;
+}
+.cg-field {
+  display: grid;
+  gap: var(--space-1);
+  font-weight: 600;
+}
+.cg-budget {
+  width: 110px;
+  display: inline-block;
+}
+.cg-go {
+  font-size: 17px;
+  padding: var(--space-3) 26px;
+}
+.cg-url {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--bg2);
+}
+.cg-warn {
+  display: block;
+  padding: var(--space-2) 10px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+}
+.cg-faq {
+  margin: var(--space-2) 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 12px;
+  background: var(--bg2);
+}
+.cg-faq summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.cg-resume {
+  display: grid;
+  gap: 6px;
+  padding: var(--space-3);
+  border-radius: 14px;
+  background: var(--warn-bg);
+  margin: var(--space-2) 0;
+}
+.cg-jobrow {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.cg-status {
+  font-weight: 700;
+  font-size: 17px;
+  margin: var(--space-2) 0 2px;
+}
+.cg-status.done {
+  color: var(--ok);
+}
+.cg-status.error,
+.cg-status.failed {
+  color: var(--bad);
+}
+.cg-claudesays {
+  white-space: pre-wrap;
+  padding: 10px var(--space-3);
+  border-radius: 12px;
+  background: var(--violet-bg);
+  margin: var(--space-2) 0;
+  max-height: 240px;
+  overflow: auto;
+}
+.cg-logbox {
+  margin-top: 10px;
+}
+.cg-logbox summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.cg-log {
+  max-height: 300px;
+  overflow: auto;
+  margin: 6px 0;
+  padding-inline-start: 26px;
+  font-size: 13.5px;
+  display: grid;
+  gap: 3px;
+  color: var(--ink2);
+}
+@media (max-width: 560px) {
+  .cg-step {
+    padding-inline-start: 46px;
+  }
+  .cg-step::before {
+    inset-inline-start: 8px;
+  }
+}
+.cg-sub > li.cg-plain {
+  list-style: none;
+  margin-inline-start: -22px;
+}
+.cg-sub .noema-input {
+  margin-top: 6px;
+}
+.cg-inline {
+  font-weight: 600;
+}
+.cg-steps > li,
+.cg-choices > * {
+  min-width: 0;
+}
+.cg-sub > li {
+  overflow-wrap: anywhere;
+}
+kbd {
+  font: 600 12px var(--mono, monospace);
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  background: var(--bg2);
+}

@@ -1,7 +1,7 @@
 /**
  * The world of the Roadmaps' services (src/ports/roadmap-world.ts) over the older scripts' globals and the bridge's other
- * features: engine/cloud.js (NoemaCloud), engine/srcfiles.js (NoemaSrcFiles), the library's `Noema`, engine/llm.js
- * (NoemaLLM), NoemaCore.viewer / content / engines / bridges / learning / errors, and the page. Every global is read at the
+ * features: engine/cloud.js (NoemaCloud), engine/srcfiles.js (NoemaCore.sourceFiles), the library's `Noema`, engine/llm.js
+ * (NoemaCore.ai.llm), NoemaCore.viewer / content / engines / bridges / learning / errors, and the page. Every global is read at the
  * call (the scripts load after the core, and the connector runs them in a scope of its own: `root` is window there, the
  * connector's scope or a test's window). A part that is not in this runtime is null (cloud, files, viewer, content,
  * bridges) or fails when it is used (library, learning, page: only the app's screens reach them).
@@ -141,9 +141,12 @@ function namedFile(blob: Blob, name: string, type: string, hint?: string): Blob 
 export function legacyWorld(root: () => Root): RoadmapWorld {
   const g = (name: string): unknown => root()[name];
   const core = (): CoreGlobal => (g('NoemaCore') as CoreGlobal | undefined) ?? {};
+  /** NoemaCore's older surfaces: the cloud, the subject's files and the AI (src/composition/page-core.ts) */
+  const fromCore = (name: 'cloud' | 'sourceFiles'): unknown => (core() as Record<string, unknown>)[name];
+  const llmOf = (): unknown => ((core() as { ai?: { llm?: unknown } }).ai ?? {}).llm;
 
   function cloud(): RoadmapCloud | null {
-    const CL = g('NoemaCloud') as CloudGlobal | undefined;
+    const CL = fromCore('cloud') as CloudGlobal | undefined;
     if (!CL) return null;
     return {
       user: () => CL.session?.()?.user ?? null,
@@ -160,7 +163,7 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
     };
   }
   function sourceFiles(): RoadmapSourceFiles | null {
-    const SF = g('NoemaSrcFiles') as SrcFilesGlobal | undefined;
+    const SF = fromCore('sourceFiles') as SrcFilesGlobal | undefined;
     if (!SF) return null;
     return {
       get: (a, s, src) => attempt(() => SF.get(a, s, src)),
@@ -207,16 +210,16 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
   }
   function llm(): RoadmapLlm {
     const L = (): LlmGlobal => {
-      const l = g('NoemaLLM') as LlmGlobal | undefined;
-      if (!l) throw missing('the AI helpers (NoemaLLM)');
+      const l = llmOf() as LlmGlobal | undefined;
+      if (!l) throw missing('the AI helpers (NoemaCore.ai.llm)');
       return l;
     };
     return {
       check: (s, d) => now(() => L().check(s, d)),
       parseJSON: t => now(() => L().parseJSON(t)),
-      pick: (a, p) => (g('NoemaLLM') as LlmGlobal | undefined)?.pick(a, p) ?? null,
+      pick: (a, p) => (llmOf() as LlmGlobal | undefined)?.pick(a, p) ?? null,
       json: o => attempt(() => L().json(o)),
-      replyLang: () => (g('NoemaLLM') as LlmGlobal | undefined)?.replyLang?.() ?? null,
+      replyLang: () => (llmOf() as LlmGlobal | undefined)?.replyLang?.() ?? null,
     };
   }
   function viewer(): RoadmapViewer | null {

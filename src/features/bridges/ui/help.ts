@@ -1,5 +1,5 @@
 /**
- * 文A language help on the page (docs/BRIDGE.md), in Lit (light DOM: engine/src/36_bridge.css and the browser suites read the
+ * 文A language help on the page (docs/BRIDGE.md), in Lit (light DOM: src/features/bridges/ui/bridge.css and the browser suites read the
  * classes nb-* and nw-*):
  *
  *   ui.section({ sid, body, head })   a section's theory after the study page drew it: the 文A button in its head, the first-time

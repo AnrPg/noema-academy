@@ -86,8 +86,8 @@ a route, `#/author`; it works with any subject open (the activity is not added t
    every library engine with the schema kernel and the content checks, then the lazy piece
    `build/author.js`. `tools/build.py` copies the schemas file into the site.
 2. **Router**: `#/author` is a page of the frame (`NoemaShell.registerPage('author')`, with `subjectChrome({ sub: true, crumbs:
-   [[tE('engine.author.title')]] })`; not an `ENGINE_ROUTES` entry) and, in the classic screens (`shell: false`), `route()` in
-   `engine/src/40_views.js` calls `Noema.app.author(main, back)`. Leaving the route removes `noema-author`, which ends its keys
+   [[tE('engine.author.title')]] })`; not an `ENGINE_ROUTES` entry) and, for the classic screens (`shell: false`),
+   `src/composition/shell/author-page.ts` also offers `Noema.app.author(main, back)`. Leaving the route removes `noema-author`, which ends its keys
    and its preview session (`disconnectedCallback`).
    The way in: subject ⋮ › Create an activity (`engine.author.create`, line icon `wrench`, `engine.author.createSub` under it).
 3. **Schemas**: `tools/build.py` writes `engine/activity_author_schemas.js` (`--author-schemas` prints it; the test compares).

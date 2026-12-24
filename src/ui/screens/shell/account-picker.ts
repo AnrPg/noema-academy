@@ -2,7 +2,7 @@
  * Who is learning? The first screen of a device with several profiles, after Log out, and Me ▾ › Switch account: the
  * profiles of this device (a PIN asked for a locked one), a new profile (name, a face, an optional PIN), and the
  * cloud's sign-in, sign-up and password reset when the deployment has a cloud. It draws inside the start's overlay
- * (.noema-overlay > .noema-ovbox, engine/src/30_shell.css); what it does goes through its `data` (the root's adapter).
+ * (.noema-overlay > .noema-ovbox, src/ui/screens/shell/css/pickers.css); what it does goes through its `data` (the root's adapter).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { NoemaElement } from '../../core/element.ts';

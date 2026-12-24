@@ -1,6 +1,6 @@
 /**
  * 👁 The file viewer (docs/SOURCES.md): a source file, or any file or web address, on top of the app — in Lit, light DOM
- * (engine/src/30_shell.css and the browser suites read the classes vw-*).
+ * (src/features/viewer/ui/viewer.css and the browser suites read the classes vw-*).
  *
  *   openViewer(port, { blob | url, name, type, kind, page, start, title, subtitle, onClose }) → Promise<{ close, kind }>
  *

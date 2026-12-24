@@ -1,7 +1,7 @@
 /**
  * The in-lesson Claude of the language courses (docs/LANGUAGES.md §7.4, §8, §10.1): what talks to an AI or to the
  * connector. Two ports, both answered in the page by the older clients until phase P4 moves them (engine/llm.js
- * NoemaLLM, engine/cloud.js NoemaCloud: src/adapters/browser/lang-claude.ts), and by memory fakes in tests.
+ * NoemaCore.ai.llm, engine/cloud.js NoemaCloud: src/adapters/browser/lang-claude.ts), and by memory fakes in tests.
  *
  *  • LangLlm — one JSON answer from the learner's own model on this device (their Claude or Gemini key): the answer is
  *    checked against the schema and the caller's `validate`, and the model is asked to repair it up to `repairs` times.

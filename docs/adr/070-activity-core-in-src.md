@@ -33,8 +33,8 @@ plugins. The rest of the older engine still calls the core by its page names (`A
   `activity_host/noema-core.js`); the skill zip carries `activity_host/activities.css`; the suites build the same module
   (`tests/actp.js`).
 - **The sheets stay one cascade**: the three sheets moved next to their components (`src/features/activities/ui/activities.css`,
-  `src/features/study/ui/css/visual.css`, `media.css`) and `tools/build.py` (`ENGINE_CSS_AT`) writes each into
-  `engine/engine.css` at the place of the file it replaced. Adopted stylesheets (as the community screens use) come after every
+  `src/features/study/ui/css/visual.css`, `media.css`) and `tools/build.py` writes each into `engine/engine.css` at the
+  place of the file it replaced (`ENGINE_CSS`, the ordered list of the sheets). Adopted stylesheets (as the community screens use) come after every
   document sheet and would let these rules win ties they lost before (e.g. `.bmbtn` of `96_lessonbtns.css`): the look would change.
   When engine.css itself goes, these sheets move with the rules they meet.
 

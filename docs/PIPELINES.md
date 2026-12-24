@@ -301,7 +301,7 @@ The order matters: **translations first, then the bridges** — a translation's 
   chapters together with that step's pack translations — `noema_save_roadmap_translation`;
   `noema_create_roadmap`, `noema_finish_upload` and `noema_save_translation` list exactly what is still untranslated.
 - Checked at the end of the flow, never on the first upload: `noema_finish_upload` lists what is still missing.
-- The Gemini generator translates every chapter into the same languages (`engine/packgen.js`, step 3b).
+- The Gemini generator translates every chapter into the same languages (`src/features/packgen`, step 3b).
 
 ## 5. Tests
 

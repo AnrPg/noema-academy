@@ -24,6 +24,8 @@ export class NoemaAccCloud extends AccountElement {
   declare checks: { rows: readonly SelfTestStep[]; bad: number | null } | null;
   declare checking: boolean;
   #wired = false;
+  /** stops the status listener: called when the element leaves the page (each visit of Me › Data makes a new one) */
+  #off: (() => void) | null = null;
 
   constructor() {
     super();
@@ -40,12 +42,18 @@ export class NoemaAccCloud extends AccountElement {
       sess = C.configured() ? C.session() : null;
     if (sess && this.E.account().kind === 'cloud' && !this.#wired) {
       this.#wired = true;
-      C.onStatus(s => {
+      this.#off = C.onStatus(s => {
         this.status = { ...s };
       });
       this.status = { ...C.status() };
       void this.drawSnaps();
     }
+  }
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#off?.();
+    this.#off = null;
+    this.#wired = false;
   }
   private async drawSnaps(): Promise<void> {
     try {
@@ -67,18 +75,21 @@ export class NoemaAccCloud extends AccountElement {
     this.checking = true;
     const rows = new Map<string, SelfTestStep>();
     this.checks = { rows: [], bad: null };
-    const res = await this.E.data.cloud.selfTest(st => {
-      rows.set(st.name, st);
-      this.checks = { rows: [...rows.values()], bad: null };
-    });
-    this.checks = { rows: [...rows.values()], bad: res.filter(r => !r.ok).length };
-    this.checking = false;
+    try {
+      const res = await this.E.data.cloud.selfTest(st => {
+        rows.set(st.name, st);
+        this.checks = { rows: [...rows.values()], bad: null };
+      });
+      this.checks = { rows: [...rows.values()], bad: res.filter(r => !r.ok).length };
+    } finally {
+      this.checking = false;
+    }
   }
   private selfTestBox(): TemplateResult {
     const c = this.checks;
     return html`<div>
       <p class="tiny">${this.t('engine.cl.checkNote')}</p>
-      <button class="btn primary" ?disabled=${this.checking} @click=${() => void this.runChecks()}>
+      <button class="btn primary" ?disabled=${this.checking} @click=${this.guard('account.selftest', () => this.runChecks())}>
         🩺 ${this.t('engine.cl.runCheck')}
       </button>
       <div class="selftest">
@@ -119,25 +130,28 @@ export class NoemaAccCloud extends AccountElement {
             <b>${this.snapLabel(sn.label)}</b>
             <div class="tiny">${this.when(sn.created_at)} · ${this.bytes(sn.size_bytes ?? 0)}</div>
           </div>
-          <button class="btn small" @click=${() => void D.downloadSnapshot(sn.id)}>⬇️</button>
+          <button class="btn small" @click=${this.guard('account.snapshot.download', () => D.downloadSnapshot(sn.id))}>⬇️</button>
           <button
             class="btn small"
             @click=${() => {
-              E.confirm(this.t('engine.cl.restoreSnapConfirm'), async () => {
-                await D.restoreSnapshot(sn.id, acc, this.t('engine.cl.snapBeforeRestore'));
-                E.toast(this.t('engine.bk.restored'));
-                E.reload(900);
-              });
+              E.confirm(
+                this.t('engine.cl.restoreSnapConfirm'),
+                this.guard('account.snapshot.restore', async () => {
+                  await D.restoreSnapshot(sn.id, acc, this.t('engine.cl.snapBeforeRestore'));
+                  E.toast(this.t('engine.bk.restored'));
+                  E.reload(900);
+                }),
+              );
             }}
           >
             ${this.t('engine.bk.restore')}
           </button>
           <button
             class="iconbtn"
-            @click=${async () => {
+            @click=${this.guard('account.snapshot.delete', async () => {
               await D.cloud.deleteSnapshot(sn.id);
               await this.drawSnaps();
-            }}
+            })}
           >
             🗑️
           </button>
@@ -185,11 +199,14 @@ export class NoemaAccCloud extends AccountElement {
           <button
             class="btn"
             @click=${() => {
-              E.confirm(this.t('engine.cl.copyConfirm', { name: acc.name }), async () => {
-                const target = await D.copyToCloud(acc.id, sess.user.id, this.t('engine.cl.snapBeforeCopy', { name: acc.name }));
-                E.toast(this.t('engine.cl.copied'));
-                D.open(target, E.subject().id);
-              });
+              E.confirm(
+                this.t('engine.cl.copyConfirm', { name: acc.name }),
+                this.guard('account.copyToCloud', async () => {
+                  const target = await D.copyToCloud(acc.id, sess.user.id, this.t('engine.cl.snapBeforeCopy', { name: acc.name }));
+                  E.toast(this.t('engine.cl.copied'));
+                  D.open(target, E.subject().id);
+                }),
+              );
             }}
           >
             ⬆️ ${this.t('engine.cl.copyBtn')}
@@ -258,10 +275,10 @@ export class NoemaAccCloud extends AccountElement {
         /></label>
         <button
           class="btn ghost"
-          @click=${async () => {
+          @click=${this.guard('account.signout', async () => {
             if (!(await D.signOut(acc.id))) return; // the person chose to stay signed in
             E.reload();
-          }}
+          })}
         >
           ${this.t('engine.cl.signOut')}
         </button>

@@ -43,15 +43,18 @@ import { P, jsonOf, putJson, type Account } from './shell/kv.ts';
 import { phase2, settingsCopy } from './shell/learning.ts';
 import { learningProgressData, nextStepData, type LearnerUiDeps } from './shell/learner-ui.ts';
 import { roadmapBuilder } from './roadmaps-logic.ts';
-import { legacy, type AreaBoot, type NoemaAreas, type SubjectMeta } from './shell/legacy.ts';
+import { cloudOf, i18nRt, legacy, type AreaBoot, type NoemaAreas, type SubjectMeta } from './shell/legacy.ts';
 import { createThemes, type Themes } from './shell/themes.ts';
 import { roadmapDialogsDoor } from './roadmap-dialogs-door.ts';
 import { legacyRoadmapsData } from './roadmaps-ui.ts';
 import { installRoadmapsArea, type RoadmapsPublished } from './roadmaps-area.ts';
 import { artDoor } from './art-door.ts';
+import { i18nRuntime } from './page-core.ts';
+import type { ShellArt } from '../ui/screens/shell/base.ts';
+import { createReactions, type Reactions } from '../features/shell/ui/reactions.ts';
 import type { Art } from '../ui/art/types.ts';
 import { engineSettings } from './engine-scope.ts';
-import { runtimeLocales, type I18nRuntimeLocales } from './ui-kit-root.ts';
+import { runtimeLocales, type I18nRuntimeLocales } from './ui-locales.ts';
 import { defineLibraryUi, installLibrary, type LibraryNoema } from './library-area.ts';
 import { defineCommunityArea, installCommunity } from './community-area.ts';
 import { defineStudyArea, installStudy } from './study-area.ts';
@@ -65,6 +68,10 @@ export interface App {
     readonly bridge: BridgeUi;
     readonly roadmaps: RoadmapDialogs;
     readonly workshop: WorkshopDoor;
+    /** the character's reactions (src/features/shell/ui/reactions.ts) */
+    readonly react: Reactions;
+    /** the pictures of the characters (empty until build/art.js is in, src/composition/art-door.ts) */
+    art(): ShellArt;
   };
   /** the pictures of the characters for the older screens (window.NoemaArt, src/composition/art-door.ts) */
   readonly art: Art;
@@ -125,7 +132,7 @@ export function createApp(win: Window = window): App {
     },
     config: () => W().NOEMA_CONFIG ?? {},
     now: () => Date.now(),
-    i18n: () => W().NoemaI18n ?? null,
+    i18n: () => i18nRt() ?? null,
     session,
     root: document.documentElement,
     setInterval: (f, ms) => {
@@ -210,7 +217,7 @@ export function createApp(win: Window = window): App {
           clear: () => {
             N.notices.clear(acc());
           },
-          ago: at => W().NoemaI18n?.fmt.ago(at) ?? '',
+          ago: at => i18nRt()?.fmt.ago(at) ?? '',
           empty: N.account?.kind === 'cloud' ? L('nothingNew') : L('notesNeedCloud'),
         };
         list.items = bellList();
@@ -249,6 +256,29 @@ export function createApp(win: Window = window): App {
     },
   });
   N.framed(() => shell.mounted);
+  // the character's reactions (src/features/shell): NoemaShell.react, the API engine/react.js had
+  const react = createReactions({
+    doc: document,
+    character: () => themes.current(),
+    game: () => themes.game(),
+    tone: () => themes.tone(),
+    mascot: m => art.legacy.mascot(m),
+    item: (m, rot, fill) => art.legacy.item(m, 0, 0, rot, fill, 1),
+    say: (k, v) => shell.L('rx.' + k, v),
+    now: () => core.clock.now(),
+    random: () => Math.random(),
+    today: () => core.clock.today(),
+    kv: {
+      get: k => core.storage.kv.get(k),
+      set: (k, v) => {
+        core.storage.kv.set(k, v);
+      },
+    },
+    streak: () => N.stats.streakNow(),
+    report: (where, e) => {
+      core.errors.report(e, { where, severity: 'warning' });
+    },
+  });
 
   /* ---------------- 🧭 the Roadmaps and ✨ Claude (roadmaps-area.ts): Knowledge, a map, the Claude guides, the consent ---------------- */
   Object.assign(
@@ -276,23 +306,23 @@ export function createApp(win: Window = window): App {
       N.saveLocalAccount(a);
       return N.getAccount(id) ?? a;
     },
-    cloud: !!N.config['supabaseUrl'] && !!W().NoemaCloud && !W().NoemaCloud?.session(),
+    cloud: !!N.config['supabaseUrl'] && !!cloudOf() && !cloudOf()?.session(),
     signIn: async (email, pw) => {
-      await W().NoemaCloud?.signIn(email, pw);
+      await cloudOf()?.signIn(email, pw);
       return N.cloudAccount();
     },
     signUp: async (email, pw, name) => {
-      const r = await W().NoemaCloud?.signUp(email, pw, name);
+      const r = await cloudOf()?.signUp(email, pw, name);
       return r?.session ? N.cloudAccount() : null;
     },
     recover: async email => {
-      await W().NoemaCloud?.recover(email);
+      await cloudOf()?.recover(email);
     },
-    providers: async () => (await W().NoemaCloud?.providers()) ?? [],
+    providers: async () => (await cloudOf()?.providers()) ?? [],
     signInWith: async provider => {
-      await W().NoemaCloud?.signInWith(provider);
+      await cloudOf()?.signInWith(provider);
     },
-    oauthError: () => W().NoemaCloud?.takeOAuthError(),
+    oauthError: () => cloudOf()?.takeOAuthError(),
     toast: t => {
       N.toast(t);
     },
@@ -383,7 +413,7 @@ export function createApp(win: Window = window): App {
   const fmtDate = shell.fmtDate;
   const ago = (t: number): string => {
     const d = Math.round((Date.now() - t) / 864e5);
-    return d <= 0 ? (W().NoemaI18n?.fmt.lower(L('today')) ?? L('today').toLowerCase()) : d === 1 ? L('yesterday') : L('daysAgo', { n: d });
+    return d <= 0 ? (i18nRt()?.fmt.lower(L('today')) ?? L('today').toLowerCase()) : d === 1 ? L('yesterday') : L('daysAgo', { n: d });
   };
   const fits = (s: SubjectMeta): boolean => {
     const w = themes.world();
@@ -641,7 +671,7 @@ export function createApp(win: Window = window): App {
       was = jsonOf<number | null>(core.storage.kv, mk, null),
       found = med.filter(x => x.found).length;
     putJson(core.storage.kv, mk, found);
-    if (was != null && found > was) W().NoemaReact?.big('medal');
+    if (was != null && found > was) react.big('medal');
     return {
       level: S.xp.level(st.xp),
       xp: st.xp,
@@ -697,14 +727,14 @@ export function createApp(win: Window = window): App {
     }
     themes.putSettings(patch);
   };
-  const I = () => W().NoemaI18n;
+  const I = () => i18nRt();
   /** an engine.* word (i18n/engine) */
   const tW = (k: string): string => I()?.t(k) ?? k;
   const myAvatar = (): string | null =>
     jsonOf<{ avatar?: string | null } | null>(core.storage.kv, `${P}${acc() ?? ''}:a:mypage`, null)?.avatar ?? null;
   async function logOut(): Promise<void> {
     const a = N.account,
-      C = W().NoemaCloud;
+      C = cloudOf();
     if (a?.kind === 'cloud') {
       if (!confirm(L('logOutQ', { name: a.name || a.email || '' }))) return;
       await C?.push(a.id).catch(core.errors.catcher('shell.logout.push', { severity: 'warning' }));
@@ -743,7 +773,7 @@ export function createApp(win: Window = window): App {
       wear: m => {
         if (isCharacter(m)) themes.apply(m);
       },
-      celebrate: t => W().NoemaReact?.big('level', t),
+      celebrate: t => react.big('level', t),
       toast: (t, ms) => {
         N.toast(t, ms);
       },
@@ -988,7 +1018,7 @@ export function createApp(win: Window = window): App {
       onb.addEventListener('noema-onboarded', () => {
         shell.layer.replaceChildren();
         shell.route();
-        setTimeout(() => W().NoemaReact?.big('hello'), 400);
+        setTimeout(() => react.big('hello'), 400);
       });
       shell.layer.replaceChildren(onb);
     },
@@ -998,7 +1028,7 @@ export function createApp(win: Window = window): App {
   const uiServices = (): UiServices => ({
     i18n: noemaI18n(),
     clock: systemClock(),
-    locales: runtimeLocales(() => (win as unknown as { NoemaI18n?: I18nRuntimeLocales }).NoemaI18n),
+    locales: runtimeLocales(() => i18nRuntime<I18nRuntimeLocales>(win)),
   });
   const offSplash = (): void => {
     document.body.classList.remove('noema-booting');
@@ -1047,7 +1077,7 @@ export function createApp(win: Window = window): App {
       (contractsLoad ??= core.contracts.ready().catch(core.errors.catcher('loader.contracts', { severity: 'warning' })));
     // a subject will open (a link, the last session): its contracts load beside the rest of the start
     if (new URLSearchParams(location.search).get('subject') || N.jget<{ subj?: string }>(P + 'current', {}).subj) void contractsIn();
-    const C = W().NoemaCloud;
+    const C = cloudOf();
     if (N.config['supabaseUrl'] && (N.config['supabaseKey'] || N.config['supabaseAnonKey']) && C)
       await C.init(N.config).catch(core.errors.catcher('loader.cloud.init', { severity: 'warning' }));
     const url = new URLSearchParams(location.search);
@@ -1118,7 +1148,7 @@ export function createApp(win: Window = window): App {
       if (SHELL()) {
         offSplash();
         void contractsIn();
-        W().NoemaReact?.dayStart(a.id);
+        react.dayStart(a.id);
         N.autoBackup.start(a.id).catch(core.errors.catcher('loader.autobackup', { severity: 'warning' }));
       }
       return;
@@ -1129,7 +1159,7 @@ export function createApp(win: Window = window): App {
   themes.apply(); // the first screen already wears the learner's character
   // the screens of area 5 (languages and activities): a lazy piece next to this script, on its Lit and kit
   const area5 = area5Door((document.currentScript as HTMLScriptElement | null)?.src);
-  const host = Object.assign(shell, { area5, mt, bridge, lessonUpdates, roadmaps, workshop });
+  const host = Object.assign(shell, { area5, mt, bridge, lessonUpdates, roadmaps, workshop, react, art: () => art.shell() });
   // the areas of the app on the frame (docs/ARCHITECTURE.md §6.3): the library, sharing and Explore, the study area
   const library = installLibrary(win, N as unknown as LibraryNoema, host);
   installCommunity(win, N as unknown as LibraryNoema, host, library);

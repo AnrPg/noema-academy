@@ -10,6 +10,7 @@ import type { MyPage, ProfileCard, ProfileHost } from '../features/community/ui/
 import { medals } from '../features/shell/domain/progress.ts';
 import { call, obj, str, type Any } from './community-host.ts';
 import { roadmapBuilder } from './roadmaps-logic.ts';
+import { fromCore } from './page-core.ts';
 
 interface Win {
   readonly [name: string]: unknown;
@@ -26,7 +27,7 @@ export function oldAppProfile(win: Win): ProfileHost {
   const key = (): string => `noema1:${acc()}:a:mypage`;
   const me = (): string | null => {
     if (obj(N()?.['account'])?.['kind'] !== 'cloud') return null;
-    return str(obj(obj(call<unknown>(g('NoemaCloud'), 'session'))?.['user'])?.['id']) || null;
+    return str(obj(obj(call<unknown>(obj(fromCore('cloud', win)), 'session'))?.['user'])?.['id']) || null;
   };
   const local = (): Partial<MyPage> | null => obj(call<unknown>(N(), 'jget', key(), null));
   const pageOf = (r: Partial<MyPage> | null): MyPage => ({
@@ -116,7 +117,7 @@ export function oldAppProfile(win: Win): ProfileHost {
       const had = local();
       if (!had && me()) {
         // another device wrote it
-        const r = obj(await (call<Promise<unknown>>(g('NoemaCloud'), 'myPage') ?? Promise.resolve(null)).catch(() => null));
+        const r = obj(await (call<Promise<unknown>>(obj(fromCore('cloud', win)), 'myPage') ?? Promise.resolve(null)).catch(() => null));
         if (r) {
           const p = pageOf({
             bio: str(r['bio']),
@@ -134,7 +135,7 @@ export function oldAppProfile(win: Win): ProfileHost {
       put(p);
       if (!me()) return;
       const a = obj(N()?.['account']);
-      await call<Promise<unknown>>(g('NoemaCloud'), 'saveMyPage', {
+      await call<Promise<unknown>>(obj(fromCore('cloud', win)), 'saveMyPage', {
         published: p.published,
         display_name: str(a?.['name']),
         emoji: str(a?.['emoji']),

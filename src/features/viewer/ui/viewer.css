@@ -1,0 +1,326 @@
+/* the 👁 file preview (src/features/viewer/ui).
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* 👁 file preview (src/features/viewer/ui) */
+.vw-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 10100;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: var(--bg);
+  animation: viewIn var(--motion-base);
+}
+.vw-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+  flex-wrap: wrap;
+}
+.vw-title {
+  flex: 1;
+  min-width: 160px;
+  display: grid;
+}
+.vw-title b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vw-sub {
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.vw-tools,
+.vw-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.vw-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.vw-btn:hover {
+  border-color: var(--violet);
+}
+.vw-pgin {
+  width: 64px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: inherit;
+  text-align: center;
+  font: inherit;
+}
+.vw-pg {
+  font-size: 13px;
+  color: var(--ink2);
+}
+.vw-body {
+  position: relative;
+  overflow: auto;
+  min-height: 0;
+}
+.vw-loading,
+.vw-note {
+  padding: var(--space-3) var(--space-4);
+  color: var(--ink2);
+}
+.vw-center {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--space-4);
+}
+.vw-col {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  display: flex;
+}
+.vw-img {
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  cursor: zoom-in;
+}
+.vw-img.zoom {
+  max-width: none;
+  cursor: zoom-out;
+}
+.vw-pdf {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--bg2) 70%, #777 10%);
+}
+.vw-page {
+  position: relative;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+  flex: none;
+}
+.vw-page canvas {
+  display: block;
+}
+.vw-pgno {
+  position: absolute;
+  inset-inline-end: 6px;
+  bottom: 4px;
+  font-size: 11px;
+  color: #888;
+}
+.vw-pre {
+  margin: 0;
+  padding: var(--space-4);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 13px/1.55 var(--mono, monospace);
+}
+.vw-code {
+  background: var(--bg2);
+  border-radius: 10px;
+  padding: 10px;
+}
+.vw-out {
+  color: var(--ink2);
+  font-size: 12.5px;
+}
+.vw-doc {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: var(--space-5) 18px 60px;
+  line-height: 1.65;
+}
+.vw-doc img {
+  max-width: 100%;
+  height: auto;
+}
+.vw-doc table {
+  border-collapse: collapse;
+}
+.vw-doc td,
+.vw-doc th {
+  border: 1px solid var(--line);
+  padding: var(--space-1) var(--space-2);
+}
+.vw-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+.vw-web {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.vw-web > .vw-frame {
+  position: static;
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+.vw-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 6px;
+  padding-inline-start: 14px;
+  font-size: 12.5px;
+  color: var(--ink2);
+  background: var(--bg2);
+  border-bottom: 1px solid var(--line);
+}
+.vw-hint > span {
+  flex: 1;
+  min-width: 0;
+}
+.vw-x {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.vw-x:hover,
+.vw-x:focus-visible {
+  opacity: 1;
+  background: var(--line);
+}
+.vw-blocked {
+  padding-top: 14vh;
+  text-align: center;
+}
+.vw-blocked .vw-note {
+  max-width: 420px;
+}
+.vw-scroll {
+  overflow: auto;
+  padding: var(--space-3);
+}
+.vw-table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.vw-table td,
+.vw-table th {
+  border: 1px solid var(--line);
+  padding: var(--space-1) var(--space-2);
+  vertical-align: top;
+}
+.vw-table th {
+  background: var(--bg2);
+  position: sticky;
+  top: 0;
+}
+.vw-sheet {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+}
+.vw-tabs {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.vw-tab {
+  padding: var(--space-1) 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+}
+.vw-tab.on {
+  background: var(--violet-bg);
+  border-color: var(--violet);
+}
+.vw-sheet table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.vw-sheet td {
+  border: 1px solid var(--line);
+  padding: 3px 7px;
+}
+.vw-slides {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 900px;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+.vw-slide {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: var(--space-4);
+  box-shadow: var(--shadow);
+}
+.vw-slideno {
+  font-size: 12px;
+  color: var(--ink2);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.vw-slide img {
+  max-height: 360px;
+  margin: 6px 0;
+}
+.vw-mailhead {
+  width: min(860px, 100%);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 12px;
+  background: var(--bg2);
+  font-size: 14px;
+}
+.vw-mailhead + .vw-frame {
+  position: relative;
+  inset: auto;
+  height: 70vh;
+  width: min(860px, 100%);
+}
+.vw-media {
+  max-width: 100%;
+  max-height: 80vh;
+}
+.vw-yt {
+  background: #000;
+}

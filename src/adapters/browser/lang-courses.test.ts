@@ -76,7 +76,7 @@ describe('the course jobs over the page', () => {
   });
 
   test('Claude: the key of the profile on this device', () => {
-    const l = pageCourseLlm(win({ NoemaClaude: { Key: { get: (a: string) => (a === 'u_1' ? 'sk' : null) } } }));
+    const l = pageCourseLlm(win({ NoemaCore: { ai: { claude: { Key: { get: (a: string) => (a === 'u_1' ? 'sk' : null) } } } } }));
     assert.equal(l.hasKey('u_1'), true);
     assert.equal(l.hasKey('u_2'), false);
     assert.equal(pageCourseLlm(win({})).hasKey('u_1'), false);

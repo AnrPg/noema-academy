@@ -930,10 +930,6 @@
       }
     }
   },
-  "roadmap.gen.noFileRead": "None of the files of this step could be read on this device.",
-  "@roadmap.gen.noFileRead": {
-    "description": "Error: none of the learner’s files for the step could be read, so the step cannot be prepared from them."
-  },
   "roadmap.gen.filesRead": "{files, number} file(s), {pages, number} pages",
   "@roadmap.gen.filesRead": {
     "description": "Progress line after reading the learner’s files: how many files and pages.",
@@ -999,16 +995,6 @@
       "flashcards": {
         "type": "int",
         "example": "12"
-      }
-    }
-  },
-  "roadmap.gen.invalid": "The generated pack is not valid: {list}",
-  "@roadmap.gen.invalid": {
-    "description": "Error: the subject made by the AI fails the checks. list = the first technical errors (English, separated by “; ”).",
-    "placeholders": {
-      "list": {
-        "type": "String",
-        "example": "ch01: no sections"
       }
     }
   },

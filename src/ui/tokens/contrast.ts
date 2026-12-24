@@ -9,7 +9,7 @@ export const TEXT_MIN = 4.5;
 /** the surfaces of a character's screens: its palette's backgrounds and bg2, the soft background the bridge mixes (css.ts BRIDGE) */
 export type Surface = 'bg' | 'paper' | 'bg2' | 'line' | 'acc' | 'accSoft' | 't1' | 't2' | 't3' | 't4';
 const ALL: readonly Surface[] = ['bg', 'paper', 'bg2', 'accSoft', 't1', 't2', 't3', 't4'];
-/** the line colour is also the track of the tab bar (95_shell.css body.ns-on .tabs): its tabs' words are ink and ink2 */
+/** the line colour is also the track of the tab bar (src/ui/styles/calm.css body.ns-on .tabs): its tabs' words are ink and ink2 */
 const WITH_LINE: readonly Surface[] = [...ALL, 'line'];
 
 /** every text token and the surfaces it is read on (the CSS of engine/src/*.css: inks on any surface, a tint's ink on its tint and on

@@ -7,8 +7,11 @@
  * repository's root. tools/esbuild.mjs reads the keys from this file.
  */
 import * as lit from 'lit';
+import * as classMap from 'lit/directives/class-map.js';
 import * as ifDefined from 'lit/directives/if-defined.js';
+import * as keyed from 'lit/directives/keyed.js';
 import * as live from 'lit/directives/live.js';
+import * as ref from 'lit/directives/ref.js';
 import * as repeat from 'lit/directives/repeat.js';
 import * as styleMap from 'lit/directives/style-map.js';
 import * as unsafeHtml from 'lit/directives/unsafe-html.js';
@@ -35,8 +38,12 @@ import * as routes from '../ui/router/routes.ts';
 
 export const UI_SHARED: Readonly<Record<string, object>> = Object.freeze({
   lit: lit,
+  // the study pages (build/study.js) use these three too
+  'lit/directives/class-map.js': classMap,
   'lit/directives/if-defined.js': ifDefined,
+  'lit/directives/keyed.js': keyed,
   'lit/directives/live.js': live,
+  'lit/directives/ref.js': ref,
   'lit/directives/repeat.js': repeat,
   'lit/directives/style-map.js': styleMap,
   'lit/directives/unsafe-html.js': unsafeHtml,

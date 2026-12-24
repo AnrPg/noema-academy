@@ -16,12 +16,12 @@ The engine knows nothing about the content; each subject is a **pack** generated
 index.html                 entry point (loads config → the bundles in build/ → registry → loader → one subject pack → engine)
 package.json               the TypeScript toolchain: npm run dev | build | typecheck | lint | format | test:unit | check
 src/                       the TypeScript source (layers checked by eslint.config.js) → build/*.js by tools/esbuild.mjs (GENERATED)
+  features/cloud, sync/    the Supabase account (auth, sync, snapshots, private storage; adapters/supabase)
 manifest.webmanifest, icons/   the installable app (the service worker is src/composition/sw.ts → the site's /sw.js)
 config.js                  public settings (Supabase URL + publishable key go here); config.local.js = private, git-ignored
 engine/
   loader.js                profiles, subject picker, pack loading, namespaced storage, backups, restore points
-  cloud.js                 Supabase adapter (auth, sync, snapshots, private storage) — dependency-free
-  src/*.js, src/*.css      the study engine source  →  engine.js / engine.css (GENERATED, like engine/i18n/ and langui.*)
+  engine.css               the page's sheets (GENERATED from the sheets of ../src: tools/build.py ENGINE_CSS; like engine/i18n/ and langui.*)
   tokens.css               the design tokens: the base set and every character's (GENERATED from ../src/ui/tokens by npm run build)
   vendor/                  marked, DOMPurify, KaTeX
 library/

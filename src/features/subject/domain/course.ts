@@ -18,7 +18,7 @@ export interface CourseIndex {
   readonly CH: Record<string, IndexedChapter>;
   /** sections by id */
   readonly SEC: Record<string, IndexedSection>;
-  /** exercises by id (an exercise the app cannot run leaves it: engine/src/32_activities.js dropUnrunnable) */
+  /** exercises by id (an exercise the app cannot run leaves it: src/composition/activities.ts dropUnrunnable) */
   readonly EX: Record<string, IndexedExercise>;
   /** troubleshooting drills by id */
   readonly PB: Record<string, IndexedDrill>;

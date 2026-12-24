@@ -6,10 +6,11 @@
  *
  *   await NoemaCore.studyUi.ready(); NoemaCore.studyUi.mount(host) → { app, show(hash), segments }
  *
- * The open subject's page (src/composition/subject-page.ts, src/features/subject) is the piece's too: engine/engine.js
- * opens it first thing (`openSubject()` → the names it declares, ENGINE_SCOPE), then calls `start()`, the subject's one boot;
- * a module that needs the open subject (its settings saved now, its state) asks src/composition/engine-scope.ts, which reads
- * `subject()` → that scope, or null while no subject is open.
+ * The open subject's page (src/composition/subject-page.ts, src/features/subject) is the piece's too: the loader
+ * (src/composition/library-area.ts) opens it (`openSubject()`), then calls `start()`, the subject's one boot. The bridge
+ * holds the page, the subject engine and the activities, typed, and hands them on: a module that needs the open subject
+ * asks src/composition/engine-scope.ts, which reads `subject()`, `act()` and `area()` (null while no subject is open);
+ * the browser suites read the same (`NoemaCore.studyUi.subject()`, `.engine()`, `.act()`). Nothing is on the page by name.
  */
 import type { StudyUi } from '../features/study/ui/root.ts';
 import type { StudyHost } from '../features/study/ui/host.ts';
@@ -26,9 +27,8 @@ import type { ActivitiesEnv } from './activities.ts';
 import type { ContentRules } from '../features/activities/application/ports.ts';
 import type { EventDraft } from '../features/study/domain/events/event.ts';
 import type { Exercise } from '../features/study/domain/pack.ts';
-import { gradeAnswer } from './study.ts';
-import { activitiesScope, type ActivitiesScope } from './engine-scope.ts';
-import type { InstalledActivities } from './activities.ts';
+import { activitiesScope, type ActivitiesScope, type StudyAreaScope } from './engine-scope.ts';
+import type { InstalledActivities, PageActivities } from './activities.ts';
 import type { StudyMounted, SubjectEngine } from './subject-engine.ts';
 
 /** the one load of build/study.js (registered by the browser's composition: src/composition/browser.ts) */
@@ -37,6 +37,7 @@ export const STUDY_PIECE = token<() => Promise<StudyPiece>>('core.studyPiece', '
 /** what the activities of the open pack get from the app's core (src/composition/activities.ts) */
 function activitiesEnv(
   r: Resolver,
+  grade: StudyPiece['gradeAnswer'],
   content: () => ContentRules | null,
   figure: (media: string) => HTMLElement | null,
   scope: ActivitiesScope,
@@ -55,10 +56,70 @@ function activitiesEnv(
       const x = r.get(LEARNING).record(draft as unknown as EventDraft);
       if (!x.ok) errors.report(x.error, { where: 'learning.record.' + draft.type, severity: 'error' });
     },
-    grade: (ex, answer) => gradeAnswer(ex as unknown as Exercise, answer),
+    grade: (ex, answer) => grade(ex as unknown as Exercise, answer),
     figure,
     scope,
   };
+}
+
+/** The open subject as the study area of the frame reads it (src/composition/study-area.ts): built from the objects the
+    bridge holds, read when used (the tutor is mounted by the start, the indexes follow the study area's course). */
+function studyArea(s: SubjectScope, se: SubjectEngine, acts: InstalledActivities): StudyAreaScope {
+  return {
+    S: s.S as unknown as StudyAreaScope['S'],
+    SUBJ: s.SUBJ,
+    ACCOUNT: s.ACCOUNT,
+    LOG: s.LOG as unknown as StudyAreaScope['LOG'],
+    COURSE: s.COURSE,
+    TUTOR: s.TUTOR,
+    save: s.save,
+    flushSave: s.flushSave,
+    learnt: (type, item, data, more) => {
+      s.learnt(type, item, data, more);
+    },
+    setupBanner: s.setupBanner,
+    modal: s.modal,
+    beep: s.beep,
+    confetti: s.confetti,
+    errText: s.errText,
+    toast: s.toast,
+    tE: s.tE,
+    uiLang: s.uiLang,
+    get FULL_COURSE() {
+      return se.FULL_COURSE as unknown as StudyAreaScope['FULL_COURSE'];
+    },
+    get MEDIA() {
+      return se.MEDIA as unknown as StudyAreaScope['MEDIA'];
+    },
+    get MULTIMEDIA() {
+      return se.MULTIMEDIA as unknown as StudyAreaScope['MULTIMEDIA'];
+    },
+    get TUTOR_UI() {
+      if (!se.TUTOR_UI) throw new NoemaError('invariant.failed', 'the tutor is not mounted yet');
+      return se.TUTOR_UI;
+    },
+    followCourse: c => {
+      se.followCourse(c as unknown as Parameters<SubjectEngine['followCourse']>[0]);
+    },
+    get ACT() {
+      return acts.act();
+    },
+    interactiveBlock: acts.block,
+    interactiveAsText: acts.asText,
+    simWidget: acts.exercise,
+  };
+}
+
+/** NoemaCore.studyUi as the typed code reads it (src/composition/engine-scope.ts) */
+export interface StudyUiBridge {
+  /** the open subject's page (null before a subject opens) */
+  subject(): SubjectScope | null;
+  /** the open subject's engine (null before the study pages are in) */
+  engine(): SubjectEngine | null;
+  /** the activity core of the open pack, with mount (null before the study pages are in) */
+  act(): PageActivities | null;
+  /** the open subject as the study area reads it (null before a subject opens) */
+  area(): StudyAreaScope | null;
 }
 
 /** NoemaCore.studyUi; content: the content checks (NoemaCore.content) */
@@ -71,7 +132,8 @@ export const studyUiBridge = (content: (r: Resolver) => ContentRules | null): re
         piece: StudyPiece | null = null,
         subject: SubjectScope | null = null,
         engine: SubjectEngine | null = null,
-        acts: InstalledActivities | null = null;
+        acts: InstalledActivities | null = null,
+        area: StudyAreaScope | null = null;
       return Object.freeze({
         /** resolves once the study pages' code is in (loads it the first time): the subject engine and the activities are made then */
         ready: (): Promise<void> =>
@@ -79,11 +141,12 @@ export const studyUiBridge = (content: (r: Resolver) => ContentRules | null): re
             .get(STUDY_PIECE)()
             .then(p => {
               if (!piece) {
-                const se = p.installSubjectEngine(r.get(I18N)); // the names the older scripts call (src/composition/subject-engine.ts)
+                const se = p.createSubjectEngine(r.get(I18N)); // src/composition/subject-engine.ts
                 engine = se;
-                acts = p.installActivityGlobals(
+                acts = p.installActivities(
                   activitiesEnv(
                     r,
+                    p.gradeAnswer,
                     () => content(r),
                     m => ui?.figure({ t: 'figure', media: m, explore: false }) ?? null,
                     activitiesScope(
@@ -105,10 +168,10 @@ export const studyUiBridge = (content: (r: Resolver) => ContentRules | null): re
         },
         /** the first segments of the study addresses (the frame registers them before the pages' code is in) */
         segments: STUDY_SEGMENTS,
-        /** opens the page of the subject the loader put on the page (once per page: engine/engine.js, before it declares the
-            page's names) → its scope; its hooks are the subject engine's */
+        /** opens the page of the subject the loader put on the page (once per page, then start()) → its scope; its hooks
+            are the subject engine's */
         openSubject(): SubjectScope {
-          if (!piece || !engine)
+          if (!piece || !engine || !acts)
             throw new NoemaError('invariant.failed', 'the study pages are not loaded yet: await NoemaCore.studyUi.ready() first');
           const se = engine;
           const hooks: EngineHooks = {
@@ -117,10 +180,6 @@ export const studyUiBridge = (content: (r: Resolver) => ContentRules | null): re
             },
             fullCourse: () => se.FULL_COURSE,
             study: () => se.STUDY,
-            accountSettings: () => se.accountSettings(),
-            putAccountSettings: patch => {
-              se.putAccountSettings({ ...patch });
-            },
             openAccountMenu: tab => {
               se.openAccountMenu(tab);
             },
@@ -131,11 +190,12 @@ export const studyUiBridge = (content: (r: Resolver) => ContentRules | null): re
             lifecycle: r.get(LIFECYCLE),
             notifier: r.get(NOTIFIER),
           });
+          area = studyArea(subject, se, acts);
           return subject;
         },
-        /** the subject's start, once engine/engine.js has declared the page's names (the one boot of the open subject): the
+        /** the subject's start, once its page is open (the one boot of the open subject): the
             exercises this app cannot run leave the indexes, the pack's needs are checked, the tutor and then the study area
-            (engine/app/study.js, src/features/study/ui) are mounted, the subject engine boots, the math is typeset from now on */
+            (Noema.app.study: src/composition/study-area.ts, src/features/study/ui) are mounted, the subject engine boots, the math is typeset from now on */
         start(): void {
           if (!piece || !engine || !acts || !subject)
             throw new NoemaError('invariant.failed', 'no subject is open: NoemaCore.studyUi.openSubject() first');
@@ -144,13 +204,19 @@ export const studyUiBridge = (content: (r: Resolver) => ContentRules | null): re
           tutor = piece.mountTutor(engine.tutorHost(), r.get(I18N)); // the tutor (src/composition/tutor.ts): the study area gets its two ports
           engine.TUTOR_UI = tutor;
           const app = (globalThis as { Noema?: { app?: { study?: { mount(): StudyMounted } } } }).Noema?.app?.study;
-          if (!app) throw new NoemaError('invariant.failed', 'the study area (engine/app/study.js) is not on the page');
+          if (!app) throw new NoemaError('invariant.failed', 'the study area (src/composition/study-area.ts) is not on the page');
           engine.STUDY = app.mount();
           engine.boot();
           subject.started();
         },
         /** the open subject's page (null before a subject opens) */
         subject: (): SubjectScope | null => subject,
+        /** the open subject's engine (null before the study pages are in) */
+        engine: (): SubjectEngine | null => engine,
+        /** the activity core of the open pack, with mount (null before the study pages are in) */
+        act: (): PageActivities | null => acts?.act() ?? null,
+        /** the open subject as the study area reads it (null before a subject opens) */
+        area: (): StudyAreaScope | null => area,
         /** the tutor mounted on this page (null before a subject opens) */
         currentTutor: (): TutorUi | null => tutor,
         /** the study area mounted on this page (null before a subject opens) */

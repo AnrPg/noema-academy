@@ -184,6 +184,7 @@ export function supabaseRemote(client: SupabaseClient, o: SupabaseRemoteOptions 
         {
           method: 'DELETE',
           headers: { Prefer: 'return=representation' },
+          ...(d.keepalive ? { keepalive: true } : {}),
         },
       );
       if (!r.ok) return r;

@@ -5,7 +5,7 @@
  * own buttons, which stay in the page (hidden, still reachable by the keyboard and screen readers), so they keep their
  * behaviour. A kept bookmark stays visible as a small ribbon. The first lesson shows a hint once; the setting "Always show
  * the lesson buttons" (Me › Look) brings the old buttons back. With a mouse the buttons sit in the margin beside the part
- * you hover or reach with Tab (CSS only: engine/src/96_lessonbtns.css).
+ * you hover or reach with Tab (CSS only: src/features/study/ui/css/lessonbtns.css).
  */
 import { icon, type IconName } from '../../../ui/kit/icons.ts';
 import type { StudyApp } from './app.ts';

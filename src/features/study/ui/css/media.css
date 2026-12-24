@@ -1,7 +1,7 @@
 /* ===================== 🎬 videos, audio, animations · 🔖 bookmarks (docs/MULTIMEDIA.md, docs/BOOKMARKS.md) =====================
    src/features/study/ui/media.ts (study-media, study-animation), learner-media.ts (study-learner-media, study-add-media),
    bookmarks.ts (study-bm, the popover, the highlights), the 🔖 page (src/features/bookmarks/ui). Part of engine/engine.css at the place of
-   the former engine/src/38_media.css (tools/build.py ENGINE_CSS_AT) */
+   the former engine/src/38_media.css (tools/build.py ENGINE_CSS) */
 
 /* ---------- a video, audio or animation: in a frame (title, player, caption, credit) or inline ---------- */
 .mm {

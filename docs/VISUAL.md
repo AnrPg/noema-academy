@@ -186,7 +186,7 @@ this under every picture with a link back.
   redistributing it may need the owner’s permission (not legal advice).
 * Quality and information value still come first (§5): sharp, correct, relevant, ≥ 800 px.
 
-How to search (engine/imglib.js — one library for the app, the picture service and the connector):
+How to search (src/features/images — one library for the app, the picture service and the connector):
 * **The whole web first**: Bing Images and DuckDuckGo Images (what a Google image search shows too) via `find_images.py`,
   the connector's `noema_image_search`, the picture service `/api/imgsearch`, or Claude's own web search for pages with
   figures. Then the open collections below when they fit.

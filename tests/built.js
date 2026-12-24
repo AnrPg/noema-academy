@@ -1,4 +1,4 @@
-/* The generated files (engine.js, the UI catalogs, the packs, the registry, build/ …) are never committed: a suite that reads
+/* The generated files (engine.css, the UI catalogs, the packs, the registry, build/ …) are never committed: a suite that reads
    them builds them first. ensureBuilt(dir, what) runs, once per process and folder,
      what = 'engine'  python3 tools/build.py engine          the TypeScript bundles + the engine files (about a second)
      what = 'all'     python3 tools/build.py --no-validate   + every pack, language course and the registry (a few seconds)

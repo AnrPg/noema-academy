@@ -9,7 +9,7 @@ a screenshot and enough data to find **exactly one place to change**, for a pers
 | The kinds and statuses, the brief, the repository's files, the row as sent | `src/features/reports/domain/report.ts` (pure TypeScript; the connector imports it) |
 | Sending (and the outbox while offline), the admins' check, list, answer, delete | `src/features/reports/application/reports.ts` over the port `ReportServer` (`src/ports/reports.ts`; Supabase: `src/adapters/supabase/reports.ts`); the page reads it as `NoemaCore.reports` |
 | The dialog, the locator, the admins' page | `src/features/reports/ui/` (`dialog.ts` the dialog, `locate.ts` `collect`, `shot.ts` `shoot` and `pointAt`, `admin.ts` the page `#/admin`, `styles.ts`); ⚑ calls `NoemaCore.community.report.open()`; the rail button's own style is `engine/src/96_report.css` |
-| The engine's half of the locator | `engine/src/85_locate.js` (`locateItem`, handed to the shell as `engine.locate`) |
+| The engine's half of the locator | `src/features/subject/domain/locate.ts` (`locateItem`, handed to the shell as `engine.locate`) |
 | The table | `cloud/supabase.sql` §15 `noema_error_reports` |
 | Claude through the connector | `noema_reports`, `noema_report`, `noema_report_update` (`src/connector/tools/reports.ts`, `report.ts`, `report_update.ts`) |
 | Words | `i18n/report/` |

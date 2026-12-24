@@ -13,7 +13,7 @@
      (the page check and the worker's own), the memory limits, 0 requests from the worker (fetch, XHR, WebSocket, EventSource,
      importScripts, Worker, sendBeacon). With --app <built repo dir>: the same oscillator, runaway + Restart and the refused import in
      the real app (index.html over http, like tests/activities_app.js).
-   Usage: node tests/activities_wasm.js [--node] [--app <repo dir with a built engine.js>]   (BROWSERS=chromium,firefox,webkit; PW_CHANNEL) */
+   Usage: node tests/activities_wasm.js [--node] [--app <repo dir with a built app (build/, engine/engine.css)>]   (BROWSERS=chromium,firefox,webkit; PW_CHANNEL) */
 const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os'), crypto = require('crypto');
 const { appUrl } = require('./serve');   // the app over http, as the website serves it (tests/serve.js)
 const ROOT = path.resolve(__dirname, '..'), FIX = path.join(__dirname, 'fixtures', 'wasm');
@@ -154,7 +154,6 @@ function nodePart() {
 async function browserPart() {
   let pw; try { pw = require(process.env.PW || 'playwright'); } catch (e) { console.log('  (Playwright is not installed: the browser part is skipped)'); return; }
   const http = require('http');
-  const rd = f => fs.readFileSync(path.join(ROOT, 'engine', 'src', f), 'utf8');
   const ACTP = require('./actp.js').page();
   const hline = fs.readFileSync(path.join(ROOT, 'skill', 'noema-pack-builder', 'scripts', 'activity_harness.js'), 'utf8').split('\n').find(l => l.startsWith('function h(tag'));
   const WORDS = { 'engine.act.sim.reset': 'Reset the values', 'engine.act.sim.computing': 'Computing…', 'engine.act.sim.results': 'Results', 'engine.act.sim.plot': 'Plot of {y} against {x}' };
@@ -288,17 +287,17 @@ async function appPart(browser, ref) {
   const until = async (fn, ms = 10000) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) { } await wait(150); } return false; };
   const p = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto((await appUrl(APP)) + '?subject=' + (process.env.APP_SUBJECT || 'demo-physics')); await wait(1500);
-  if (!ok(await until(() => p.evaluate(() => typeof ACT !== 'undefined' && ACT.hasRuntime('wasm-module@1') && ACT.engines().includes('wasm@1'))), 'the app knows wasm@1 and wasm-module@1 before their code is loaded (the manifests of src/runtimes)')) return;
-  ok(await p.evaluate(() => ACT.caps().has('runtime:wasm-module@1') && ACT.caps().has('engine:wasm@1')), 'ACT.caps() names runtime:wasm-module@1 and engine:wasm@1 (pack.requires)');
-  await p.evaluate(I => { Object.assign(ACT.ITEMS, I); }, ITEMS);
+  if (!ok(await until(() => p.evaluate(() => { const ACT = NoemaCore.studyUi?.act(); return !!ACT && ACT.hasRuntime('wasm-module@1') && ACT.engines().includes('wasm@1'); })), 'the app knows wasm@1 and wasm-module@1 before their code is loaded (the manifests of src/runtimes)')) return;
+  ok(await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); return ACT.caps().has('runtime:wasm-module@1') && ACT.caps().has('engine:wasm@1'); }), 'ACT.caps() names runtime:wasm-module@1 and engine:wasm@1 (pack.requires)');
+  await p.evaluate(I => { const ACT = NoemaCore.studyUi.act(); Object.assign(ACT.ITEMS, I); }, ITEMS);
   // a block that comes into view while the live slots are taken (blocks of the cleared page are destroyed only by their watchdog, ≤ 2 s)
   // waits with its Start button over the fallback: press it, so that what is checked is the activity's own start, never the parked state
-  const mountBlk = async id => { await p.evaluate(id => { const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: id })); scrollTo(0, 0); }, id);
+  const mountBlk = async id => { await p.evaluate(id => { const { interactiveBlock } = NoemaCore.studyUi.area(); const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: id })); scrollTo(0, 0); }, id);
     if (await until(() => p.evaluate(() => !!document.querySelector('main .sim') || !!document.querySelector('main .act-note')?.textContent), 1500)) return;
     const b = p.locator('main .act-bar button.btn.primary'); if (await b.count()) await b.first().click(); };
   await mountBlk('osc-sim');
   ok(await until(() => p.evaluate(() => !!document.querySelector('main .sim') && /Energy at the end/.test(document.querySelector('main').textContent))), 'the oscillator renders in the app (controls, readout) ' + JSON.stringify(await p.evaluate(() => document.querySelector('main').innerText.slice(0, 160))));
-  ok(await p.evaluate(() => !!ACT.loadedRuntime('wasm-module@1') && !!ACT.engine('wasm@1')), 'the sim-spec activity on engine wasm@1 loaded wasm-module@1 (ACT.runtime) and registered its engine');
+  ok(await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); return !!ACT.loadedRuntime('wasm-module@1') && !!ACT.engine('wasm@1'); }), 'the sim-spec activity on engine wasm@1 loaded wasm-module@1 (ACT.runtime) and registered its engine');
   const want = ref.E.toFixed(6);
   ok(await until(() => p.evaluate(w => document.querySelector('main').textContent.replace(/−/g, '-').includes(w), want)), `the readout shows E = ${want}`);
   await mountBlk('osc-spin');

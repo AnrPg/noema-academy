@@ -83,5 +83,6 @@ export function browserFileHost(): FileHost {
     later(f) {
       setTimeout(f, 0);
     },
+    named: (blob, name, type) => new File([blob], name, { type }),
   };
 }

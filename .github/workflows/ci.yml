@@ -2,7 +2,7 @@
 # macOS and Linux, and runs the browser tests on Linux — on every pull request (so a red check is seen before the merge) and on
 # main. Speed: every job runs side by side; the e2e suites (tests/run_e2e.sh, ~70 min one after another) are split into
 # E2E shards of about the same time (tests/e2e_shard.js + tests/e2e_timings.json) on as many runners, so the whole run takes
-# ~10 min; npm, pip and the Playwright browser are cached; a newer push cancels the older run. Runs only when code changes (not for content-only changes), to keep minutes low. The generated files (engine.js, the
+# ~10 min; npm, pip and the Playwright browser are cached; a newer push cancels the older run. Runs only when code changes (not for content-only changes), to keep minutes low. The generated files (engine.css, the
 # UI catalogs, the packs, the registry, build/) are never committed: every job builds them.
 name: ci
 on:

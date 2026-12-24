@@ -28,6 +28,7 @@ export const BASE: BaseTokens = {
       cInk: '#6a4ae6',
       codeBg: '#1d2130',
       codeInk: '#e8eaf2',
+      newMark: '#ffd43b',
     },
     dark: {
       bg: '#14161d',
@@ -56,11 +57,12 @@ export const BASE: BaseTokens = {
       '"Noto Sans Arabic","Noto Sans Hebrew","Noto Sans Devanagari",var(--noema-cjk,"Noto Sans SC"),ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',
   },
   space: { 1: '4px', 2: '8px', 3: '12px', 4: '16px', 5: '20px', 6: '28px', 7: '40px' },
-  radius: { r: '18px', rSm: '12px' },
+  radius: { r: '18px', rSm: '12px', pill: '999px' },
   shadow: {
     light: '0 1px 2px rgba(31,35,48,.05),0 8px 24px -12px rgba(31,35,48,.18)',
     dark: '0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.6)',
   },
+  brand: { ai: 'linear-gradient(135deg,#7859f7,#456ee2)', streak: '#e8590c' },
   motion: { fast: '.15s', base: '.2s', slow: '.3s', view: '.45s', ease: 'cubic-bezier(.2,.8,.2,1)', spring: 'cubic-bezier(.2,.9,.3,1.2)' },
   z: { tabs: 30, bar: 31, sticky: 35, top: 40, fx: 45, drawer: 60, modal: 80, toast: 90, tip: 95, popover: 96, confetti: 99, overlay: 300 },
 };

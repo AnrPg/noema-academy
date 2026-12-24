@@ -28,7 +28,7 @@ const file = (id: string, data: Record<string, unknown> = {}): BackupFile => ({
   account: { id, name: id },
 });
 
-function world(kind: 'local' | 'cloud' = 'local') {
+function world(kind: 'local' | 'cloud' = 'local', cloudPort?: CloudPort) {
   const log: string[] = [];
   let yes: (() => void | Promise<void>) | null = null;
   const backup: BackupPort = {
@@ -64,7 +64,7 @@ function world(kind: 'local' | 'cloud' = 'local') {
     run: () => Promise.resolve(true),
     start: () => Promise.resolve(true),
   };
-  const cloud = { configured: () => false, session: () => null } as unknown as CloudPort;
+  const cloud = cloudPort ?? ({ configured: () => false, session: () => null } as unknown as CloudPort);
   const profiles: ProfilesPort = {
     saveLocal: a => {
       log.push('saveLocal ' + a.id);
@@ -166,6 +166,7 @@ function world(kind: 'local' | 'cloud' = 'local') {
     env,
     host,
     log,
+    backup,
     yes: async () => {
       assert.ok(yes, 'a question was asked');
       await yes();
@@ -197,6 +198,32 @@ test('Backup & restore: four sections, all closed; a restore point is brought ba
     w.log.filter(l => !l.startsWith('toast')),
     ['apply anr→anr replace', 'reload'],
   );
+});
+
+test('a restore point that cannot be brought back, and a download that fails, are told to the learner (nothing happens silently)', async () => {
+  const w = world();
+  const reported: string[] = [];
+  w.env.report = (_e, where) => {
+    reported.push(where);
+  };
+  w.backup.getRestorePoint = () => Promise.reject(new Error('the point is gone'));
+  w.backup.collect = () => Promise.reject(new Error('IndexedDB is closed'));
+  accountView('backup', w.host, w.env);
+  await drawn(w.host);
+  const button = (label: string): HTMLButtonElement => {
+    const b = [...w.host.querySelectorAll<HTMLButtonElement>('button')].find(x => x.textContent.includes(label));
+    assert.ok(b, label);
+    return b;
+  };
+  button(EN['engine.bk.restore'] ?? '').click();
+  await w.yes();
+  button(EN['engine.bk.download'] ?? '').click();
+  for (let k = 0; k < 10; k++) await tick();
+  assert.deepEqual(
+    w.log.filter(l => l.startsWith('toast') || l === 'reload'),
+    ['toast ⚠️ the point is gone', 'toast ⚠️ IndexedDB is closed'],
+  );
+  assert.deepEqual(reported, ['account.restorePoint', 'account.download']);
 });
 
 test('a backup file: what it holds, then replace, merge or a new profile', async () => {
@@ -258,6 +285,50 @@ test('the cloud page without a cloud: the owner’s and GitHub’s guides', asyn
     [...w.host.querySelectorAll('.guide')].map(g => g.textContent),
     ['guide cloudOwner', 'guide github'],
   );
+});
+
+test('the signed-in cloud page: its status listener stops when the page goes; a failed snapshot restore or sign-out is told', async () => {
+  let listeners = 0;
+  const cloud = {
+    configured: () => true,
+    session: () => ({ user: { id: '1', email: 'a@example.com' } }),
+    status: () => ({ syncing: false, lastSync: null, error: null, pending: 0 }),
+    onStatus: () => {
+      listeners++;
+      return () => {
+        listeners--;
+      };
+    },
+    listSnapshots: () => Promise.resolve([{ id: 's1', label: 'auto', created_at: '2026-12-01T10:00:00Z', size_bytes: 10 }]),
+    snapshot: () => Promise.reject(new Error('offline')),
+    getSnapshot: () => Promise.resolve(file('u_1')),
+    signOut: () => Promise.reject(new Error('the server did not answer')),
+    push: () => Promise.resolve(0),
+  } as unknown as CloudPort;
+  const w = world('cloud', cloud);
+  const el = accountView('cloud', w.host, w.env);
+  await settle(w.host);
+  for (let k = 0; k < 10; k++) await tick();
+  assert.equal(listeners, 1);
+  const button = (label: string): HTMLButtonElement => {
+    const b = [...w.host.querySelectorAll<HTMLButtonElement>('button')].find(x => x.textContent.trim() === label);
+    assert.ok(b, label);
+    return b;
+  };
+  button(EN['engine.bk.restore'] ?? '').click();
+  await w.yes();
+  button(EN['engine.cl.signOut'] ?? '').click();
+  for (let k = 0; k < 10; k++) await tick();
+  assert.deepEqual(
+    w.log.filter(l => l.startsWith('toast') || l === 'reload' || l.startsWith('apply')),
+    ['toast ⚠️ offline', 'toast ⚠️ the server did not answer'],
+    'no restore without the snapshot of now; both failures are told',
+  );
+  el?.remove();
+  assert.equal(listeners, 0, 'the listener went with the page');
+  accountView('cloud', w.host, w.env);
+  await settle(w.host);
+  assert.equal(listeners, 1, 'a new visit listens once');
 });
 
 test('Help: every guide in a section; Set up Claude builds its steps when first opened', async () => {

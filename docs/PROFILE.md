@@ -32,7 +32,7 @@ My subjects — Switch account · Log out. **Me** is the learner's own page, as 
 ## The code
 `src/features/social/ui/profile.ts` (Lit on the kit: `#/profile`, `#/u/<id>`, the ✏️ sheet; routes in
 `src/composition/community-ui.ts`, loaded as build/community.js); its data: `src/composition/profile-host.ts` (this
-device's copy, `engine/cloud.js` myPage / saveMyPage / publicPage, the card counted like the Progress page; the
+device's copy, `src/composition/cloud.ts` myPage / saveMyPage / publicPage, the card counted like the Progress page; the
 treasures: `src/features/shell/domain/progress.ts`).
 
 ## Words

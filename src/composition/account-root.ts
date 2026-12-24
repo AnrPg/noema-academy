@@ -9,12 +9,15 @@ import { createAccountData } from '../features/account/application/account-data.
 import type { AccountEnv, ClaudeKeys, DeviceSpace, PyService } from '../features/account/ui/env.ts';
 import { accountView } from '../features/account/ui/index.ts';
 import { engineScope, type EngineScope } from './engine-scope.ts';
+import { pageClock } from './page-core.ts';
 import type { TutorUi } from './tutor.ts';
 
 /** what the engine hands the account pages: how to leave the page, and its tutor (the Gemini helpers, the chat's languages) */
 export interface AccountPage {
   close(): void;
   readonly tutor: Pick<TutorUi, 'gemini' | 'chatLangs' | 'chatLangIs'>;
+  /** opens another tab of the account menu (the subject engine's openAccountMenu, src/composition/subject-engine.ts) */
+  openMenu(tab: string): void;
 }
 export interface AccountPiece {
   view(tab: string, body: HTMLElement, page: AccountPage): void;
@@ -35,17 +38,14 @@ interface Page {
     stepsOf?(acc: string, sid: string): readonly { c: { nodes: Record<string, { title?: string }> }; nid: string }[];
     shownNode(c: unknown, nid: string): { title?: string } | null;
   };
-  NoemaClaude?: ClaudeKeys;
-  NoemaArt?: { svg(key: string, cls?: string): string };
-  NoemaI18n?: { fmt?: { list?(items: readonly string[]): string; langName?(code: string): string } };
   NoemaCore?: {
-    clock: { now(): number };
+    i18nRuntime?: { fmt?: { list?(items: readonly string[]): string; langName?(code: string): string } };
+    ai?: { claude?: ClaudeKeys; llm?: { langLabel?(code: string): string } };
     storage?: Partial<DeviceSpace>;
     runtimes?: { checks?: { embed?: { PROVIDERS?: readonly { id: string; name: string }[] } } };
     errors: { report(e: unknown, o: { where: string; severity: string }): unknown };
   };
-  NoemaShell?: { route(): void };
-  NoemaLLM?: { langLabel?(code: string): string };
+  NoemaShell?: { route(): void; art?(): { svg(key: string, cls?: string): string } };
 }
 const W = (): Page => globalThis as unknown as Page;
 
@@ -65,7 +65,7 @@ export function accountEnv(s: EngineScope, page: AccountPage): AccountEnv {
     autoBackup: browserAutoBackup(),
     cloud: browserCloud(),
     profiles: browserProfiles(),
-    now: () => W().NoemaCore?.clock.now() ?? Date.now(),
+    now: () => pageClock().now(),
     report,
   });
   const kv = {
@@ -76,14 +76,6 @@ export function accountEnv(s: EngineScope, page: AccountPage): AccountEnv {
     del: (k: string) => {
       noema().kv.del(noema().kv.accountKey(k));
     },
-  };
-  const accountSettings = (): Record<string, unknown> => {
-    try {
-      const v: unknown = JSON.parse(kv.get('settings') ?? '{}');
-      return v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
-    } catch {
-      return {}; // unreadable settings: none
-    }
   };
   return {
     data,
@@ -96,12 +88,10 @@ export function accountEnv(s: EngineScope, page: AccountPage): AccountEnv {
     flushSave: () => {
       s.flushSave();
     },
-    accountSettings,
+    // the one read and write of a:settings, the open subject's page's (src/composition/subject-page.ts)
+    accountSettings: () => s.accountSettings(),
     putAccountSettings: patch => {
-      s.flushSave();
-      kv.set('settings', JSON.stringify({ ...accountSettings(), ...patch }));
-      Object.assign(s.settings(), patch);
-      s.seeSettings();
+      s.putAccountSettings(patch);
     },
     kv,
     askSubjectOnStartDefault: () => !!noema().config.askSubjectOnStart,
@@ -132,13 +122,13 @@ export function accountEnv(s: EngineScope, page: AccountPage): AccountEnv {
       s.openGuide(id);
     },
     guides: () => s.guides().map(([id, g]) => ({ id, icon: g.icon, title: g.title })),
-    art: key => W().NoemaArt?.svg(key, 'i') ?? '',
+    art: key => W().NoemaShell?.art?.().svg(key, 'i') ?? '',
     uiLang: () => s.uiLang(),
-    langName: code => W().NoemaI18n?.fmt?.langName?.(code) ?? W().NoemaLLM?.langLabel?.(code) ?? code,
+    langName: code => W().NoemaCore?.i18nRuntime?.fmt?.langName?.(code) ?? W().NoemaCore?.ai?.llm?.langLabel?.(code) ?? code,
     gemini: page.tutor.gemini,
     chatLangs: () => page.tutor.chatLangs(),
     chatLangIs: v => page.tutor.chatLangIs(v),
-    claude: () => W().NoemaClaude ?? null,
+    claude: () => W().NoemaCore?.ai?.claude ?? null,
     claudeGuide: () => {
       noema().claudeGuide?.();
     },
@@ -153,7 +143,7 @@ export function accountEnv(s: EngineScope, page: AccountPage): AccountEnv {
       noema().openSubjectPicker();
     },
     openMenu: tab => {
-      (globalThis as unknown as { openAccountMenu(t: string): void }).openAccountMenu(tab);
+      page.openMenu(tab);
     },
     route: () => {
       W().NoemaShell?.route();
@@ -166,7 +156,7 @@ export function accountEnv(s: EngineScope, page: AccountPage): AccountEnv {
       else location.reload();
     },
     embedProviders: () => W().NoemaCore?.runtimes?.checks?.embed?.PROVIDERS ?? [],
-    listFormat: items => W().NoemaI18n?.fmt?.list?.(items) ?? items.join(', '),
+    listFormat: items => W().NoemaCore?.i18nRuntime?.fmt?.list?.(items) ?? items.join(', '),
     space: () => {
       const st = W().NoemaCore?.storage;
       return st?.estimate && st.persist ? (st as DeviceSpace) : null;

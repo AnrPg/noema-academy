@@ -1,0 +1,5 @@
+{
+  "@@locale": "de",
+  "err.packgen.no_file_read": "Keine Datei dieser Etappe ließ sich auf diesem Gerät lesen.",
+  "err.packgen.invalid": "Das erzeugte Paket ist nicht gültig: {list}"
+}

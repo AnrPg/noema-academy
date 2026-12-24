@@ -118,7 +118,7 @@
       "x-message": "is not a card schedule"
     },
     "attempt": {
-      "description": "One attempt at an interactive exercise (engine/src/32_activities.js): its id, seed, start t0 and last change t (ms), hints used, result and its own events.",
+      "description": "One attempt at an interactive exercise (src/features/activities): its id, seed, start t0 and last change t (ms), hints used, result and its own events.",
       "type": "object",
       "required": ["t"],
       "additionalProperties": false,

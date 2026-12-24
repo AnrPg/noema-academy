@@ -63,14 +63,14 @@ const closeAll = p => p.evaluate(() => document.querySelectorAll('.noema-overlay
     c.goalId = 'cells'; c.status = 'ready'; c.stage = 'done'; c.title = 'Cell biology'; c.prefetch = 0; c.autoApprove = true;
     // her material: one file the step “Membranes” is taught from (stored once per curriculum)
     const blob = new File([new Uint8Array(5000).map((_, i) => i % 251)], 'membranes.pdf', { type: 'application/pdf' });
-    await NoemaSrcFiles.put(acc, C.curStore(c.id), 'f_membranes', blob);
+    await NoemaCore.sourceFiles.put(acc, C.curStore(c.id), 'f_membranes', blob);
     c.files = { f_membranes: { name: 'membranes.pdf', size: 5000, type: 'application/pdf', pages: 4 } };
     c.nodes.membranes.material = { files: [{ fileId: 'f_membranes', srcId: 'membranes-pdf', name: 'membranes.pdf', size: 5000, type: 'application/pdf', pages: 4 }] };
     C.save(acc, c); return c.id;
   });
   await finishStep(A, cid, 'atoms', 'Atoms', 'anna-atoms-v1');
   await A.p.evaluate(async cid => {   // a recording of her own on the step (docs/MULTIMEDIA.md §6): it stays hers
-    const C = NoemaCurriculum; await NoemaSrcFiles.put(Noema.account.id, C.packId(C.get(Noema.account.id, cid), 'atoms'), 'um-myvoice', new File([new Uint8Array(300)], 'my voice.webm', { type: 'audio/webm' }));
+    const C = NoemaCurriculum; await NoemaCore.sourceFiles.put(Noema.account.id, C.packId(C.get(Noema.account.id, cid), 'atoms'), 'um-myvoice', new File([new Uint8Array(300)], 'my voice.webm', { type: 'audio/webm' }));
   }, cid);
   const pid = id => `cur-${cid.slice(1, 7)}-`;   // (prefix only)
   await A.p.click('.cm-mode:has-text("Roadmaps")'); await wait(400);
