@@ -77,5 +77,8 @@
   "inst.home.tile.toGrade": "{n, plural, one {à noter} many {à noter} other {à noter}}",
   "inst.home.tile.due": "{n, plural, one {à faire} many {à faire} other {à faire}}",
   "inst.home.tile.late": "{n, plural, one {en retard} many {en retard} other {en retard}}",
-  "inst.home.tile.approve": "{n, plural, one {à approuver} many {à approuver} other {à approuver}}"
+  "inst.home.tile.approve": "{n, plural, one {à approuver} many {à approuver} other {à approuver}}",
+  "inst.area.teach": "Enseignement",
+  "inst.area.catalog": "Catalogue de pédagogie",
+  "inst.area.training": "Entraînement"
 }

@@ -32,6 +32,8 @@ export interface LessonPlanStore {
   outcomes(tenantId: string, q: OutcomeQuery): Promise<readonly LearningOutcome[]>;
   /** The framework kept under this name and version, or null. */
   framework(tenantId: string, name: string, version: string): Promise<OutcomeFramework | null>;
+  /** A tenant's frameworks, as the person may read them, newest import first. */
+  frameworks(tenantId: string): Promise<readonly OutcomeFramework[]>;
   /** Keep a framework and its outcomes together (the outcomes name it). */
   addFramework(f: OutcomeFramework, outcomes: readonly LearningOutcome[]): Promise<void>;
   /** Keep a map of an outcome; never changed. */

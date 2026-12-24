@@ -168,12 +168,13 @@ export function pgPredictionStore(tx: SqlClient): PredictionStore {
         p.recordedAt,
       ]);
     },
-    async mine(tenantId, classId, limit) {
+    async mine(tenantId, classId, limit, lessonRef = null) {
       const rows = await tx.query<PredictionRow>(
         `select ${PREDICTION} from inst.class_predictions
           where tenant_id = $1 and made_by = inst.current_person() and ($2::text is null or class_id = $2)
+            and ($4::text is null or lesson_ref = $4)
           order by recorded_at desc, id desc limit $3`,
-        [tenantId, classId, limit],
+        [tenantId, classId, limit, lessonRef],
       );
       return rows.map(predictionOf);
     },

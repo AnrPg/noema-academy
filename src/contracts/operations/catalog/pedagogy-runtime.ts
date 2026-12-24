@@ -15,6 +15,7 @@ import {
   LESSON_REF_PATTERN,
   MAX_BINDINGS,
   MAX_PENDING_REASON,
+  MAX_PREDICTION_SET,
   MAX_PREDICTIONS_LISTED,
   MAX_PRIORITY,
   MAX_RULES,
@@ -362,37 +363,40 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'plan.record_class_prediction',
     context: 'C5',
     summary:
-      'Before a lesson, a teacher of the class predicts how many of the class will get a subject or an exercise (basis points). After it, plan.list_class_predictions compares the prediction with the class’s shared answers. Private: only that teacher reads it, never a manager; never a grade.',
+      'Before a lesson, a teacher of the class predicts how many of the class will get a subject or an exercise (basis points): a set of one to five questions of the lesson at once, each once (a question of the lesson already predicted is refused, rule predicted). After it, plan.list_class_predictions compares each prediction with the class’s shared answers. Private: only that teacher reads it, never a manager; never a grade.',
+    description: 'One event ClassPredictionRecorded per prediction of the set; the set is kept whole or not at all.',
     audiences: ['teacher'],
     input: obj(
       {
         tenantId: TENANT_ID,
         classId: CLASS_ID,
         lessonRef: str({ pattern: LESSON_REF_PATTERN }),
-        subject: KEY,
-        item: KEY,
-        predictedBp: BP,
         from: WHEN,
+        predictions: arr(obj({ subject: KEY, item: KEY, predictedBp: BP }, ['subject', 'predictedBp']), {
+          minItems: 1,
+          maxItems: MAX_PREDICTION_SET,
+        }),
       },
-      ['tenantId', 'classId', 'subject', 'predictedBp'],
+      ['tenantId', 'classId', 'predictions'],
     ),
-    output: prediction,
+    output: obj({ predictions: arr(prediction, { minItems: 1, maxItems: MAX_PREDICTION_SET }) }, ['predictions']),
     errors: ['state.not_found', 'input.constraint'],
     emits: ['ClassPredictionRecorded'],
     runs: 'server',
     nextActions: ['plan.list_class_predictions'],
     examples: [
       {
-        title: 'Six in ten will get the second exercise',
+        title: 'Six in ten will get the second exercise, eight in ten the third',
         audience: 'teacher',
         input: {
           tenantId: EXAMPLE_TENANT,
           classId: 'cl_abc123',
           lessonRef: 'lp_week1',
-          subject: 'phys-s01',
-          item: 'q2',
-          predictedBp: 6000,
           from: '2027-02-08T09:00:00Z',
+          predictions: [
+            { subject: 'phys-s01', item: 'q2', predictedBp: 6000 },
+            { subject: 'phys-s01', item: 'q3', predictedBp: 8000 },
+          ],
         },
       },
     ],
@@ -401,9 +405,17 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'plan.list_class_predictions',
     context: 'C5',
     summary:
-      'A teacher’s own predictions, newest first, each compared with what the class’s shared answers since its lesson show (waiting while fewer than 5 learners answered), and their calibration: mean gap and bias. Only the teacher who predicted reads them.',
+      'A teacher’s own predictions, newest first, each compared with what the class’s shared answers since its lesson show (waiting while fewer than 5 learners answered), and their calibration: mean gap and bias. Only the teacher who predicted reads them; optionally one class’s, one lesson’s.',
     audiences: ['teacher'],
-    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, limit: int({ minimum: 1, maximum: MAX_PREDICTIONS_LISTED }) }, ['tenantId']),
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        classId: CLASS_ID,
+        lessonRef: str({ pattern: LESSON_REF_PATTERN }),
+        limit: int({ minimum: 1, maximum: MAX_PREDICTIONS_LISTED }),
+      },
+      ['tenantId'],
+    ),
     output: obj(
       {
         items: arr(obj({ prediction, outcome }, ['prediction', 'outcome'])),

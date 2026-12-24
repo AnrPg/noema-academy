@@ -69,6 +69,10 @@ strategy loadouts; nothing produced by AI reaches a learner without a teacher's 
   `inst.lesson_plans`), row rules in `TABLE_POLICIES`, erasure in `006_retention.sql`.
 - **The switch:** the tenant's own switch (`enabled`), as for the other phase-2 features; with it off, only the managers
   read and nobody plans.
+- **The frameworks listed (UI-3, 2026-12-24).** The screen "Outcomes and framework coverage" (choice B, framework
+  first) starts from a framework, so `plan.list_frameworks` (query, any member, over MCP) lists the tenant's imported
+  frameworks, the newest import first; `LessonPlanStore.frameworks` reads them in every adapter, checked by the
+  contract tests.
 
 ## Consequences
 

@@ -184,6 +184,13 @@ export function pgPlanningStore(tx: SqlClient): LessonPlanStore {
       );
       return rows[0] ? frameworkOf(rows[0]) : null;
     },
+    async frameworks(tenantId) {
+      const rows = await tx.query<FrameworkRow>(
+        'select id, tenant_id, name, version, source, hash, outcomes, imported_by, imported_at from inst.outcome_frameworks where tenant_id = $1 order by imported_at desc, id desc',
+        [tenantId],
+      );
+      return rows.map(frameworkOf);
+    },
     async addFramework(f, outcomes) {
       await tx.query(
         `insert into inst.outcome_frameworks (id, tenant_id, name, version, source, hash, outcomes, imported_by, imported_at)

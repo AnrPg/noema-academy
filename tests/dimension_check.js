@@ -258,6 +258,8 @@ const ok = (cond, what) => {
   ok(why(await call('plan.import_framework', { ...fw, version: '2025', outcomes: [fw.outcomes[0], fw.outcomes[0]] }, 'o')) === 'code_twice', 'a code once in a framework');
   const listed = (await call('plan.list_outcomes', { tenantId, frameworkId: imp.value.data.framework.id }, 'a')).value.data.outcomes;
   ok(listed.map(o => o.code).join() === 'P.1,P.2', 'any member reads the framework’s outcomes, by code');
+  const fws = (await call('plan.list_frameworks', { tenantId }, 'a')).value?.data.frameworks ?? [];
+  ok(fws.length === 1 && fws[0].id === imp.value.data.framework.id && fws[0].outcomes === 2, 'any member lists the frameworks (plan.list_frameworks)');
   const p2 = listed[1].id;
   const mapped = await call('plan.map_outcome', { tenantId, outcomeId: p2, subject: 'phys', item: 'q3' }, 't');
   ok(code(mapped) === 'ok' && (await events('OutcomeMapped')).length === 1, 'an outcome mapped to an item (OutcomeMapped)');

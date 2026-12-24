@@ -71,6 +71,9 @@ const AREA_ICON: Readonly<Record<InstArea, IconName>> = {
   grades: 'progress',
   admin: 'settings',
   notify: 'bell',
+  teach: 'edit',
+  catalog: 'book',
+  training: 'target',
 };
 
 /** a group of the nav: an area and its entries the person sees */

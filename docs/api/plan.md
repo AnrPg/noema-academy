@@ -4807,7 +4807,7 @@ Example (admin): Two outcomes of a physics curriculum
 
 ## `plan.list_class_predictions`
 
-A teacher’s own predictions, newest first, each compared with what the class’s shared answers since its lesson show (waiting while fewer than 5 learners answered), and their calibration: mean gap and bias. Only the teacher who predicted reads them.
+A teacher’s own predictions, newest first, each compared with what the class’s shared answers since its lesson show (waiting while fewer than 5 learners answered), and their calibration: mean gap and bias. Only the teacher who predicted reads them; optionally one class’s, one lesson’s.
 
 | | |
 |---|---|
@@ -4834,6 +4834,10 @@ Input:
     "classId": {
       "type": "string",
       "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "lessonRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
     },
     "limit": {
       "type": "integer",
@@ -5004,6 +5008,118 @@ Example (teacher): How close I was this month
 
 ```json
 {"tenantId":"tn_abc123","classId":"cl_abc123"}
+```
+
+## `plan.list_frameworks`
+
+The frameworks of learning outcomes the tenant imported (name, version, how many outcomes), the newest import first. Any member reads them.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C5 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/plan/list-frameworks` |
+| MCP | `noema_plan_list_frameworks` |
+| Scopes | `plan:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "frameworks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^fw_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "outcomes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "importedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "importedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "name",
+          "version",
+          "hash",
+          "outcomes",
+          "importedBy",
+          "importedAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "frameworks"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): The tenant’s frameworks
+
+```json
+{"tenantId":"tn_abc123"}
 ```
 
 ## `plan.list_lesson_plans`
@@ -6500,7 +6616,7 @@ Example (teacher): Publish
 
 ## `plan.record_class_prediction`
 
-Before a lesson, a teacher of the class predicts how many of the class will get a subject or an exercise (basis points). After it, plan.list_class_predictions compares the prediction with the class’s shared answers. Private: only that teacher reads it, never a manager; never a grade.
+Before a lesson, a teacher of the class predicts how many of the class will get a subject or an exercise (basis points): a set of one to five questions of the lesson at once, each once (a question of the lesson already predicted is refused, rule predicted). After it, plan.list_class_predictions compares each prediction with the class’s shared answers. Private: only that teacher reads it, never a manager; never a grade.
 
 | | |
 |---|---|
@@ -6532,29 +6648,43 @@ Input:
       "type": "string",
       "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
     },
-    "subject": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
-    },
-    "item": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
-    },
-    "predictedBp": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 10000
-    },
     "from": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "predictions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+          },
+          "item": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+          },
+          "predictedBp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "subject",
+          "predictedBp"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 5
     }
   },
   "required": [
     "tenantId",
     "classId",
-    "subject",
-    "predictedBp"
+    "predictions"
   ],
   "additionalProperties": false
 }
@@ -6566,61 +6696,75 @@ Output:
 {
   "type": "object",
   "properties": {
-    "id": {
-      "type": "string",
-      "pattern": "^pr_[A-Za-z0-9_-]{6,64}$"
-    },
-    "tenantId": {
-      "type": "string",
-      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
-    },
-    "classId": {
-      "type": "string",
-      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
-    },
-    "lessonRef": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
-    },
-    "subject": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
-    },
-    "item": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
-    },
-    "predictedBp": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 10000
-    },
-    "from": {
-      "type": "string",
-      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
-    },
-    "recordedAt": {
-      "type": "string",
-      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    "predictions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^pr_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "lessonRef": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+          },
+          "subject": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+          },
+          "item": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+          },
+          "predictedBp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "recordedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "classId",
+          "subject",
+          "predictedBp",
+          "from",
+          "recordedAt"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 5
     }
   },
   "required": [
-    "id",
-    "tenantId",
-    "classId",
-    "subject",
-    "predictedBp",
-    "from",
-    "recordedAt"
+    "predictions"
   ],
   "additionalProperties": false
 }
 ```
 
-Example (teacher): Six in ten will get the second exercise
+Example (teacher): Six in ten will get the second exercise, eight in ten the third
 
 ```json
-{"tenantId":"tn_abc123","classId":"cl_abc123","lessonRef":"lp_week1","subject":"phys-s01","item":"q2","predictedBp":6000,"from":"2027-02-08T09:00:00Z"}
+{"tenantId":"tn_abc123","classId":"cl_abc123","lessonRef":"lp_week1","from":"2027-02-08T09:00:00Z","predictions":[{"subject":"phys-s01","item":"q2","predictedBp":6000},{"subject":"phys-s01","item":"q3","predictedBp":8000}]}
 ```
 
 ## `plan.set_pedagogy`

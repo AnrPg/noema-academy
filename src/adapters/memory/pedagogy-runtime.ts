@@ -92,10 +92,16 @@ export function predictionStoreFor(db: { t: PedagogyRuntimeTables }, f: RowFacts
       db.t.classPredictions = [...db.t.classPredictions, Object.freeze({ ...p })];
       return Promise.resolve();
     },
-    mine(tenantId, classId, limit) {
+    mine(tenantId, classId, limit, lessonRef = null) {
       return Promise.resolve(
         db.t.classPredictions
-          .filter(p => p.tenantId === tenantId && (classId === null || p.classId === classId) && rowAllowed(pc.select, row(p), f))
+          .filter(
+            p =>
+              p.tenantId === tenantId &&
+              (classId === null || p.classId === classId) &&
+              (lessonRef === null || p.lessonRef === lessonRef) &&
+              rowAllowed(pc.select, row(p), f),
+          )
           .sort((a, b) => b.recordedAt - a.recordedAt || (a.id < b.id ? 1 : -1))
           .slice(0, limit),
       );

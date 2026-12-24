@@ -99,6 +99,13 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
       const x = db.t.outcomeFrameworks.find(y => y.tenantId === tenantId && y.name === name && y.version === version);
       return Promise.resolve(x && rowAllowed(pf.select, frow(x), f) ? x : null);
     },
+    frameworks(tenantId) {
+      return Promise.resolve(
+        db.t.outcomeFrameworks
+          .filter(y => y.tenantId === tenantId && rowAllowed(pf.select, frow(y), f))
+          .sort((a, b) => b.importedAt - a.importedAt || (a.id < b.id ? 1 : -1)),
+      );
+    },
     addFramework(x, outcomes) {
       if (!ok(FRAMEWORK_ID_PATTERN, x.id)) return fails(`bad framework id ${x.id}`);
       if (!rowAllowed(pf.insert, frow(x), f)) return refused('this framework');

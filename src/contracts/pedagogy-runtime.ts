@@ -141,6 +141,11 @@ export interface PublishedPolicy {
 export const PREDICTION_ID_PATTERN = '^pr_[A-Za-z0-9_-]{6,64}$';
 /** an opaque reference to a lesson plan or an assignment (the planning feature's ids; never read here) */
 export const LESSON_REF_PATTERN = '^[A-Za-z0-9_.:-]{1,120}$';
+/**
+ * the most predictions one call records: a lesson's set of questions, each predicted (the owner's phase 3 choice: "one
+ * question, then the answer", with 3 or 5 questions a lesson)
+ */
+export const MAX_PREDICTION_SET = 5;
 /** the most predictions a list returns */
 export const MAX_PREDICTIONS_LISTED = 100;
 /** the most predictions one teacher keeps for a class before the oldest are not listed */

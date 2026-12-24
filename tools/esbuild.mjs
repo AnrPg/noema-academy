@@ -176,14 +176,18 @@ export const ENTRIES = [
   { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', templates: 'collapse', out: 'inst.js', budgetKB: 96 }, // (96: each area's screens are their own piece below since the phase-2 review, S3-16; 256 while it held them all) the institutions area (docs/adr/054): its frame, the typed client of noema-api and its HTTP transport, and every area's list of screens (src/features/*/ui/inst.ts; their elements are the pieces below) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
   // each area's screens of the institutions area (phase-2 review S3-16, docs/adr/054): build/inst-<area>.js, on build/inst.js's
   // frame and kit (src/composition/inst-shared.ts) and build/ui.js's Lit, loaded the first time a screen of that area opens
-  ...['tutor', 'class', 'assign', 'grades', 'admin', 'notify'].map(area => ({
+  // (teach, catalog, training: phase 3's Teaching page and lesson plans, the pedagogy catalogue, teacher training; UI-3)
+  ...['tutor', 'class', 'assign', 'grades', 'admin', 'notify', 'teach', 'catalog', 'training'].map(area => ({
     name: 'inst-' + area,
     in: `src/composition/inst-${area}-piece.ts`,
     kind: 'lazy',
     shared: 'inst',
     templates: 'collapse',
     out: `inst-${area}.js`,
-    budgetKB: 64,
+    // teach, 80: the Teaching page and the seven lesson-planning screens (the editor with its check and fixes, the three
+    // steps of the pedagogy, outcomes and coverage, Claude's draft beside the plan, predictions, the policy and "Why this?"),
+    // 74.7 KB built, opened together when a teacher plans (UI-3); every other area 64
+    budgetKB: area === 'teach' ? 80 : 64,
   })),
   { name: 'engines-node', in: 'src/engines/node.ts', kind: 'node', format: 'cjs', out: 'engines-node.cjs', budgetKB: 4096 },
   { name: 'noema-tools', in: 'src/composition/noema-tools.ts', kind: 'node', format: 'cjs', out: 'noema-tools.cjs', budgetKB: 6144 }, // (6144: the explanation facades' extract, parity, lint, tasks and round trip, src/features/languages/domain/facade-*.ts, which replace tools/lang_facade.py; 6080: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 6016: the language courses' validator, script check and langlib, src/features/languages/domain, which replace tools/validate_lang.py; 5888: the error tags of distractors and the misconception library with the error ontology, CONTENT_SPEC Q4d; 5792: Q5d, the checks of picture exercises; 5760: glossary.merge and the drill builder of the glossary kit, glossary_drills.py) the engine library + the content checks + the runtimes' checks (src/runtimes) + engine/src/38

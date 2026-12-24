@@ -573,6 +573,14 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     }),
   );
 
+  bus.handle('plan.list_frameworks', async (input: { tenantId: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const g = await gate(tx, ctx, d.now(), 'plan.list_frameworks', input.tenantId, mayReadPlans);
+      if ('error' in g) return err(g.error);
+      return ok({ data: { frameworks: (await tx.plans.frameworks(input.tenantId)).map(frameworkView) } });
+    }),
+  );
+
   bus.handle(
     'plan.get_outcome_coverage',
     async (input: { tenantId: string; frameworkId?: string; subject?: string; classId?: string }, ctx) =>

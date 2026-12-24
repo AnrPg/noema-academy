@@ -2,7 +2,8 @@
  * Teacher predictions on the operation bus (plan LX-PED, Ξ24, docs/adr/064): plan.record_class_prediction and
  * plan.list_class_predictions, in the caller's tenancy unit of work.
  *
- *  · A teacher of the class predicts, before a lesson, how many of the class will get a subject or an exercise. The
+ *  · A teacher of the class predicts, before a lesson, how many of the class will get a subject or an exercise — a set of
+ *    one to five questions of the lesson at once, each question of a lesson once (the set is kept whole or not at all). The
  *    prediction is theirs alone: row-level security lets only its author read it (no manager, no co-teacher), and no
  *    other operation reads it. It is never a grade and never reaches a learner.
  *  · Listing compares each with the answers the class's learners shared since the lesson began (docs/adr/018, 047),
@@ -50,13 +51,23 @@ export function handlePredictionOperations(bus: OperationBus, d: PredictionDeps)
   bus.handle(
     'plan.record_class_prediction',
     async (
-      input: { tenantId: string; classId: string; lessonRef?: string; subject: string; item?: string; predictedBp: number; from?: string },
+      input: {
+        tenantId: string;
+        classId: string;
+        lessonRef?: string;
+        from?: string;
+        predictions: readonly { subject: string; item?: string; predictedBp: number }[];
+      },
       ctx,
     ) => {
       const person = ctx.principal.id;
       const now = d.now();
       const from = input.from !== undefined ? Date.parse(input.from) : now;
       if (!Number.isFinite(from)) return err(rule('from', 'from is a time'));
+      // each question of the set once
+      const key = (q: { subject: string; item?: string | null }): string => `${q.subject}\u0000${q.item ?? ''}`;
+      if (new Set(input.predictions.map(key)).size !== input.predictions.length)
+        return err(rule('predicted', 'a question twice in the set'));
       return d.transact(person, async tx => {
         const action = 'plan.record_class_prediction';
         const [tenant, m] = await Promise.all([tx.tenancy.getTenant(input.tenantId), tx.tenancy.myMembership(input.tenantId)]);
@@ -77,71 +88,88 @@ export function handlePredictionOperations(bus: OperationBus, d: PredictionDeps)
           );
         }
         if (!(await tx.classroom.writable(input.tenantId))) return err(rule('erasing', 'your data in this tenant is being erased'));
-        const p: ClassPrediction = {
+        // a question of the lesson is predicted once: a prediction is never changed, and a later one would not be before the lesson
+        if (input.lessonRef !== undefined) {
+          const had = new Set((await tx.predictions.mine(input.tenantId, input.classId, MAX_PREDICTIONS_LISTED, input.lessonRef)).map(key));
+          if (input.predictions.some(q => had.has(key(q))))
+            return err(rule('predicted', 'this question of the lesson is predicted already'));
+        }
+        const made: ClassPrediction[] = input.predictions.map(q => ({
           id: safeId('pr_', d.newId()),
           tenantId: input.tenantId,
           classId: input.classId,
           madeBy: person,
           lessonRef: input.lessonRef ?? null,
-          subject: input.subject,
-          item: input.item ?? null,
-          predictedBp: input.predictedBp,
+          subject: q.subject,
+          item: q.item ?? null,
+          predictedBp: q.predictedBp,
           from,
           recordedAt: now,
-        };
-        await tx.predictions.record(p);
-        await audited(tx, ctx, now, p.tenantId, action, p.id);
-        const e: CloudEvent = {
-          specversion: '1.0',
-          id: d.newId(),
-          source: '/noema/plan',
-          type: 'noema.plan.ClassPredictionRecorded.v1',
-          subject: p.id,
-          time: iso(now),
-          datacontenttype: 'application/json',
-          tenantid: p.tenantId,
-          ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
-          // ids only: what the teacher predicted stays in their row
-          data: { predictionId: p.id, tenantId: p.tenantId, classId: p.classId },
-        };
-        await tx.outbox.append([e]);
-        return ok({ data: predictionView(p), events: [e.id] });
+        }));
+        const events: CloudEvent[] = [];
+        for (const p of made) {
+          await tx.predictions.record(p);
+          await audited(tx, ctx, now, p.tenantId, action, p.id);
+          events.push({
+            specversion: '1.0',
+            id: d.newId(),
+            source: '/noema/plan',
+            type: 'noema.plan.ClassPredictionRecorded.v1',
+            subject: p.id,
+            time: iso(now),
+            datacontenttype: 'application/json',
+            tenantid: p.tenantId,
+            ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
+            // ids only: what the teacher predicted stays in their row
+            data: { predictionId: p.id, tenantId: p.tenantId, classId: p.classId },
+          });
+        }
+        await tx.outbox.append(events);
+        return ok({ data: { predictions: made.map(predictionView) }, events: events.map(e => e.id) });
       });
     },
   );
 
-  bus.handle('plan.list_class_predictions', async (input: { tenantId: string; classId?: string; limit?: number }, ctx) => {
-    const person = ctx.principal.id;
-    const now = d.now();
-    return d.transact(person, async tx => {
-      const [tenant, m] = await Promise.all([tx.tenancy.getTenant(input.tenantId), tx.tenancy.myMembership(input.tenantId)]);
-      const no = mayReadOwnPredictions(person, tenant, m);
-      if (no === 'not_member') return err(noTenant());
-      if (no) {
-        await denied(tx, ctx, now, input.tenantId, 'plan.list_class_predictions', input.classId ?? null, no);
-        return err(new NoemaError('auth.forbidden', `plan.list_class_predictions refused (${no})`, { params: { reason: no } }));
-      }
-      const mine = await tx.predictions.mine(input.tenantId, input.classId ?? null, Math.min(input.limit ?? 50, MAX_PREDICTIONS_LISTED));
-      // each class's learners and answers read once, as row-level security lets this teacher read them
-      const classes = new Map<string, { learners: string[]; events: Awaited<ReturnType<TenancyTx['insight']['answers']>> }>();
-      for (const classId of new Set(mine.map(p => p.classId))) {
-        const from = Math.min(...mine.filter(p => p.classId === classId).map(p => p.from));
-        const [members, events] = await Promise.all([
-          tx.classroom.members(classId),
-          tx.insight.answers(input.tenantId, classId, { subject: null, from, limit: MAX_INSIGHT_EVENTS }),
-        ]);
-        classes.set(classId, {
-          learners: [...new Set(members.filter(e => e.role === 'learner').map(e => e.personId))].sort(),
-          events,
+  bus.handle(
+    'plan.list_class_predictions',
+    async (input: { tenantId: string; classId?: string; lessonRef?: string; limit?: number }, ctx) => {
+      const person = ctx.principal.id;
+      const now = d.now();
+      return d.transact(person, async tx => {
+        const [tenant, m] = await Promise.all([tx.tenancy.getTenant(input.tenantId), tx.tenancy.myMembership(input.tenantId)]);
+        const no = mayReadOwnPredictions(person, tenant, m);
+        if (no === 'not_member') return err(noTenant());
+        if (no) {
+          await denied(tx, ctx, now, input.tenantId, 'plan.list_class_predictions', input.classId ?? null, no);
+          return err(new NoemaError('auth.forbidden', `plan.list_class_predictions refused (${no})`, { params: { reason: no } }));
+        }
+        const mine = await tx.predictions.mine(
+          input.tenantId,
+          input.classId ?? null,
+          Math.min(input.limit ?? 50, MAX_PREDICTIONS_LISTED),
+          input.lessonRef ?? null,
+        );
+        // each class's learners and answers read once, as row-level security lets this teacher read them
+        const classes = new Map<string, { learners: string[]; events: Awaited<ReturnType<TenancyTx['insight']['answers']>> }>();
+        for (const classId of new Set(mine.map(p => p.classId))) {
+          const from = Math.min(...mine.filter(p => p.classId === classId).map(p => p.from));
+          const [members, events] = await Promise.all([
+            tx.classroom.members(classId),
+            tx.insight.answers(input.tenantId, classId, { subject: null, from, limit: MAX_INSIGHT_EVENTS }),
+          ]);
+          classes.set(classId, {
+            learners: [...new Set(members.filter(e => e.role === 'learner').map(e => e.personId))].sort(),
+            events,
+          });
+        }
+        const items = mine.map(p => {
+          const c = classes.get(p.classId);
+          const outcome: Outcome = c ? compare(p, c.events, c.learners) : { status: 'waiting', learners: 0 };
+          return { prediction: predictionView(p), outcome };
         });
-      }
-      const items = mine.map(p => {
-        const c = classes.get(p.classId);
-        const outcome: Outcome = c ? compare(p, c.events, c.learners) : { status: 'waiting', learners: 0 };
-        return { prediction: predictionView(p), outcome };
+        const cal = calibration(items.map(x => x.outcome));
+        return ok({ data: { items, ...(cal ? { calibration: cal } : {}) } });
       });
-      const cal = calibration(items.map(x => x.outcome));
-      return ok({ data: { items, ...(cal ? { calibration: cal } : {}) } });
-    });
-  });
+    },
+  );
 }

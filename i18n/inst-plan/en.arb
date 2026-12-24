@@ -103,5 +103,885 @@
   "inst.plan.suggest.knows_most": "The class knows {items, plural, one {# item} other {# items}} and is stuck on none: mix them.",
   "@inst.plan.suggest.knows_most": {
     "description": "Why a term is suggested: the class knows these items and is stuck on none."
+  },
+  "inst.plan.list.title": "Lesson plans",
+  "@inst.plan.list.title": {
+    "description": "Title of the list of lesson plans."
+  },
+  "inst.plan.list.new": "New plan",
+  "@inst.plan.list.new": {
+    "description": "Button: start a new lesson plan."
+  },
+  "inst.plan.list.make": "Create",
+  "@inst.plan.list.make": {
+    "description": "Button: create the plan from the form."
+  },
+  "inst.plan.list.made": "Plan created",
+  "@inst.plan.list.made": {
+    "description": "Toast: the plan was created."
+  },
+  "inst.plan.list.filter": "Show",
+  "@inst.plan.list.filter": {
+    "description": "Label of the group of filter buttons."
+  },
+  "inst.plan.list.show.all": "All ({n})",
+  "@inst.plan.list.show.all": {
+    "description": "Filter: every plan, with its count."
+  },
+  "inst.plan.list.show.draft": "Drafts ({n})",
+  "@inst.plan.list.show.draft": {
+    "description": "Filter: drafts, with their count."
+  },
+  "inst.plan.list.show.ai": "To review ({n})",
+  "@inst.plan.list.show.ai": {
+    "description": "Filter: drafts by Claude to review, with their count."
+  },
+  "inst.plan.list.show.published": "Published ({n})",
+  "@inst.plan.list.show.published": {
+    "description": "Filter: published plans, with their count."
+  },
+  "inst.plan.list.empty": "No lesson plans yet.",
+  "@inst.plan.list.empty": {
+    "description": "Empty list of plans."
+  },
+  "inst.plan.list.noneShown": "No plans of this kind.",
+  "@inst.plan.list.noneShown": {
+    "description": "No plan matches the filter."
+  },
+  "inst.plan.list.someClass": "A class",
+  "@inst.plan.list.someClass": {
+    "description": "A class whose name is not known."
+  },
+  "inst.plan.field.title": "Title",
+  "@inst.plan.field.title": {
+    "description": "Field: the plan’s title."
+  },
+  "inst.plan.field.class": "Class",
+  "@inst.plan.field.class": {
+    "description": "Field: the class the plan is for."
+  },
+  "inst.plan.field.noClass": "No class",
+  "@inst.plan.field.noClass": {
+    "description": "Option: the plan is for no class."
+  },
+  "inst.plan.field.minutes": "Minutes",
+  "@inst.plan.field.minutes": {
+    "description": "Field: the lesson’s length in minutes."
+  },
+  "inst.plan.minutes": "{n, plural, one {# min} other {# min}}",
+  "@inst.plan.minutes": {
+    "description": "A length in minutes."
+  },
+  "inst.plan.items": "{n, plural, one {# exercise} other {# exercises}}",
+  "@inst.plan.items": {
+    "description": "How many exercises a phase has."
+  },
+  "inst.plan.title": "Lesson plan",
+  "@inst.plan.title": {
+    "description": "Title of a lesson plan page."
+  },
+  "inst.plan.notFound": "This plan could not be opened.",
+  "@inst.plan.notFound": {
+    "description": "The plan could not be read."
+  },
+  "inst.plan.forClass": "For {name}",
+  "@inst.plan.forClass": {
+    "description": "The class the plan is for."
+  },
+  "inst.plan.more": "More",
+  "@inst.plan.more": {
+    "description": "Menu button: more pages of the plan."
+  },
+  "inst.plan.outcomes.nav": "Outcomes and coverage",
+  "@inst.plan.outcomes.nav": {
+    "description": "Menu item: outcomes and their coverage."
+  },
+  "inst.plan.publish": "Publish",
+  "@inst.plan.publish": {
+    "description": "Button: publish the plan."
+  },
+  "inst.plan.published": "Plan published",
+  "@inst.plan.published": {
+    "description": "Toast: the plan was published."
+  },
+  "inst.plan.fixFirst": "Fix what the check finds and save before publishing.",
+  "@inst.plan.fixFirst": {
+    "description": "Why Publish is disabled."
+  },
+  "inst.plan.tabs": "Parts of the plan",
+  "@inst.plan.tabs": {
+    "description": "Label of the plan’s tabs."
+  },
+  "inst.plan.tab.phases": "Phases",
+  "@inst.plan.tab.phases": {
+    "description": "Tab: the phases."
+  },
+  "inst.plan.tab.outcomes": "Outcomes",
+  "@inst.plan.tab.outcomes": {
+    "description": "Tab: the outcomes."
+  },
+  "inst.plan.tab.pedagogy": "Pedagogy",
+  "@inst.plan.tab.pedagogy": {
+    "description": "Tab: the pedagogy."
+  },
+  "inst.plan.tab.check": "Check",
+  "@inst.plan.tab.check": {
+    "description": "Tab: the check of the plan."
+  },
+  "inst.plan.status.draft": "Draft",
+  "@inst.plan.status.draft": {
+    "description": "A plan’s status: a draft."
+  },
+  "inst.plan.status.ai": "Claude’s draft",
+  "@inst.plan.status.ai": {
+    "description": "A plan’s status: drafted by Claude, waiting for a person."
+  },
+  "inst.plan.status.published": "Published",
+  "@inst.plan.status.published": {
+    "description": "A plan’s status: published."
+  },
+  "inst.plan.onlyYou": "Only you",
+  "@inst.plan.onlyYou": {
+    "description": "Mark: only this teacher sees it."
+  },
+  "inst.plan.save": "Save",
+  "@inst.plan.save": {
+    "description": "Button: save."
+  },
+  "inst.plan.saved": "Saved",
+  "@inst.plan.saved": {
+    "description": "Toast: saved."
+  },
+  "inst.plan.add": "Add",
+  "@inst.plan.add": {
+    "description": "Button: add."
+  },
+  "inst.plan.cancel": "Cancel",
+  "@inst.plan.cancel": {
+    "description": "Button: cancel."
+  },
+  "inst.plan.back": "Back",
+  "@inst.plan.back": {
+    "description": "Button: the previous step."
+  },
+  "inst.plan.next": "Next",
+  "@inst.plan.next": {
+    "description": "Button: the next step."
+  },
+  "inst.plan.choose": "Choose…",
+  "@inst.plan.choose": {
+    "description": "Empty option of a select."
+  },
+  "inst.plan.total": "{used} of {minutes, plural, one {# min} other {# min}}",
+  "@inst.plan.total": {
+    "description": "Minutes the phases take against the lesson’s length."
+  },
+  "inst.plan.over": "{n, plural, one {# min too long} other {# min too long}}",
+  "@inst.plan.over": {
+    "description": "The phases take longer than the lesson."
+  },
+  "inst.plan.phase.title": "Phase {n}",
+  "@inst.plan.phase.title": {
+    "description": "Field label: a phase’s title, with its number."
+  },
+  "inst.plan.phase.new": "Phase {n}",
+  "@inst.plan.phase.new": {
+    "description": "The title of a new phase."
+  },
+  "inst.plan.phase.text": "What happens",
+  "@inst.plan.phase.text": {
+    "description": "Field: what happens in the phase."
+  },
+  "inst.plan.phase.add": "Add a phase",
+  "@inst.plan.phase.add": {
+    "description": "Button: add a phase."
+  },
+  "inst.plan.phase.remove": "Remove the phase",
+  "@inst.plan.phase.remove": {
+    "description": "Button: remove the phase."
+  },
+  "inst.plan.item.subject": "Course",
+  "@inst.plan.item.subject": {
+    "description": "Field: the course or subject of an exercise."
+  },
+  "inst.plan.item.item": "Exercise",
+  "@inst.plan.item.item": {
+    "description": "Field: the exercise within the course."
+  },
+  "inst.plan.item.add": "Add an exercise",
+  "@inst.plan.item.add": {
+    "description": "Button: add an exercise to the phase."
+  },
+  "inst.plan.item.remove": "Remove {item}",
+  "@inst.plan.item.remove": {
+    "description": "Button: remove an exercise."
+  },
+  "inst.plan.outcome.none": "No outcomes yet.",
+  "@inst.plan.outcome.none": {
+    "description": "The plan lists no outcome."
+  },
+  "inst.plan.outcome.unknown": "Unknown outcome",
+  "@inst.plan.outcome.unknown": {
+    "description": "An outcome that could not be read."
+  },
+  "inst.plan.outcome.remove": "Remove",
+  "@inst.plan.outcome.remove": {
+    "description": "Button: remove the outcome from the plan."
+  },
+  "inst.plan.outcome.pick": "Add an outcome",
+  "@inst.plan.outcome.pick": {
+    "description": "Button: add an existing outcome."
+  },
+  "inst.plan.outcome.new": "New outcome",
+  "@inst.plan.outcome.new": {
+    "description": "Button: write a new outcome."
+  },
+  "inst.plan.outcome.pickLabel": "Outcome",
+  "@inst.plan.outcome.pickLabel": {
+    "description": "Field: an outcome of the institution."
+  },
+  "inst.plan.outcome.text": "The learner can…",
+  "@inst.plan.outcome.text": {
+    "description": "Field: the outcome in words."
+  },
+  "inst.plan.outcome.taxonomy": "Taxonomy",
+  "@inst.plan.outcome.taxonomy": {
+    "description": "Field: the taxonomy the outcome is placed on."
+  },
+  "inst.plan.outcome.noTaxonomy": "None",
+  "@inst.plan.outcome.noTaxonomy": {
+    "description": "Option: no taxonomy."
+  },
+  "inst.plan.ped.set": "{n} of {of} axes chosen",
+  "@inst.plan.ped.set": {
+    "description": "How many axes the plan has chosen."
+  },
+  "inst.plan.ped.choose": "Choose the pedagogy",
+  "@inst.plan.ped.choose": {
+    "description": "Link: choose the pedagogy in three steps."
+  },
+  "inst.plan.ped.does": "What it makes the app do",
+  "@inst.plan.ped.does": {
+    "description": "Link: what the pedagogy makes the app do."
+  },
+  "inst.plan.check.title": "Check",
+  "@inst.plan.check.title": {
+    "description": "Heading of the check tab."
+  },
+  "inst.plan.check.toFix": "{n, plural, one {# to fix} other {# to fix}}",
+  "@inst.plan.check.toFix": {
+    "description": "How many findings to fix."
+  },
+  "inst.plan.check.passes": "Ready to publish",
+  "@inst.plan.check.passes": {
+    "description": "The plan passes the check."
+  },
+  "inst.plan.check.notes": "{n, plural, one {# note} other {# notes}}",
+  "@inst.plan.check.notes": {
+    "description": "Fold of the notes that need no fix."
+  },
+  "inst.plan.check.sev.error": "Must fix",
+  "@inst.plan.check.sev.error": {
+    "description": "Severity: must be fixed."
+  },
+  "inst.plan.check.sev.warning": "Worth a look",
+  "@inst.plan.check.sev.warning": {
+    "description": "Severity: worth a look."
+  },
+  "inst.plan.check.sev.info": "Note",
+  "@inst.plan.check.sev.info": {
+    "description": "Severity: a note."
+  },
+  "inst.plan.check.open.phases": "Open the phases",
+  "@inst.plan.check.open.phases": {
+    "description": "Fix: open the phases."
+  },
+  "inst.plan.check.open.outcomes": "Open the outcomes",
+  "@inst.plan.check.open.outcomes": {
+    "description": "Fix: open the outcomes."
+  },
+  "inst.plan.check.open.pedagogy": "Open the pedagogy",
+  "@inst.plan.check.open.pedagogy": {
+    "description": "Fix: open the pedagogy."
+  },
+  "inst.plan.check.takeOut": "Take it out",
+  "@inst.plan.check.takeOut": {
+    "description": "Fix: take the term out of the plan."
+  },
+  "inst.plan.check.servePhase": "Phase that serves it",
+  "@inst.plan.check.servePhase": {
+    "description": "Field: the phase that serves the outcome."
+  },
+  "inst.plan.check.serve": "Serve it there",
+  "@inst.plan.check.serve": {
+    "description": "Fix: let the chosen phase serve the outcome."
+  },
+  "inst.plan.check.drop": "Drop it from {item}",
+  "@inst.plan.check.drop": {
+    "description": "Fix: drop the wrong value of an exercise."
+  },
+  "inst.plan.check.saveAll": "Save all",
+  "@inst.plan.check.saveAll": {
+    "description": "Fix: save the values chosen for every exercise."
+  },
+  "inst.plan.check.item": "Exercise",
+  "@inst.plan.check.item": {
+    "description": "Field: an exercise of the plan."
+  },
+  "inst.plan.check.mark": "Mark it",
+  "@inst.plan.check.mark": {
+    "description": "Fix: mark the exercise with the value."
+  },
+  "inst.plan.check.markAs": "Mark as {value}",
+  "@inst.plan.check.markAs": {
+    "description": "Fix: mark the exercise with a named value."
+  },
+  "inst.plan.ped.title": "Choose the pedagogy",
+  "@inst.plan.ped.title": {
+    "description": "Title of the three steps of choosing the pedagogy."
+  },
+  "inst.plan.ped.steps": "Steps",
+  "@inst.plan.ped.steps": {
+    "description": "Label of the list of steps."
+  },
+  "inst.plan.ped.step.template": "Template",
+  "@inst.plan.ped.step.template": {
+    "description": "Step 1: a template."
+  },
+  "inst.plan.ped.step.fixed": "What it fixes",
+  "@inst.plan.ped.step.fixed": {
+    "description": "Step 2: what the template fixes."
+  },
+  "inst.plan.ped.step.yours": "Your terms",
+  "@inst.plan.ped.step.yours": {
+    "description": "Step 3: the teacher’s own terms."
+  },
+  "inst.plan.ped.readOnly": "Published plans are read only.",
+  "@inst.plan.ped.readOnly": {
+    "description": "The plan is published: read only."
+  },
+  "inst.plan.ped.done": "Done: check the plan",
+  "@inst.plan.ped.done": {
+    "description": "Link: done, to the check."
+  },
+  "inst.plan.ped.startFrom": "Start from a template",
+  "@inst.plan.ped.startFrom": {
+    "description": "Heading of step 1."
+  },
+  "inst.plan.ped.find": "Find a template",
+  "@inst.plan.ped.find": {
+    "description": "Search field of the templates."
+  },
+  "inst.plan.ped.none": "No template",
+  "@inst.plan.ped.none": {
+    "description": "Option: no template."
+  },
+  "inst.plan.ped.noneSub": "Choose every axis yourself",
+  "@inst.plan.ped.noneSub": {
+    "description": "What no template means."
+  },
+  "inst.plan.ped.more": "{n, plural, one {# more: narrow the search} other {# more: narrow the search}}",
+  "@inst.plan.ped.more": {
+    "description": "More templates match the search."
+  },
+  "inst.plan.ped.rules": "{n, plural, one {fixes # axis} other {fixes # axes}}",
+  "@inst.plan.ped.rules": {
+    "description": "How many axes a template fixes."
+  },
+  "inst.plan.ped.applied": "Template applied",
+  "@inst.plan.ped.applied": {
+    "description": "Toast: the template was applied."
+  },
+  "inst.plan.ped.dropped": "Taken out by the template: {terms}",
+  "@inst.plan.ped.dropped": {
+    "description": "Terms the template removed."
+  },
+  "inst.plan.ped.fixes": "What is fixed",
+  "@inst.plan.ped.fixes": {
+    "description": "Heading of step 2 without a template."
+  },
+  "inst.plan.ped.nothingFixed": "No template: every axis is yours to choose.",
+  "@inst.plan.ped.nothingFixed": {
+    "description": "No template: nothing is fixed."
+  },
+  "inst.plan.ped.fixesOf": "What {name} fixes",
+  "@inst.plan.ped.fixesOf": {
+    "description": "Heading of step 2."
+  },
+  "inst.plan.ped.mode.locked": "Locked",
+  "@inst.plan.ped.mode.locked": {
+    "description": "A locked axis: the template sets its terms."
+  },
+  "inst.plan.ped.mode.restricted": "{n, plural, one {Only this one} other {One of #}}",
+  "@inst.plan.ped.mode.restricted": {
+    "description": "A restricted axis: one of n terms."
+  },
+  "inst.plan.ped.variant": "Declare a variant",
+  "@inst.plan.ped.variant": {
+    "description": "Button: declare a variant of a fixed axis."
+  },
+  "inst.plan.ped.yourVariant": "Your variant: {terms} ({reason})",
+  "@inst.plan.ped.yourVariant": {
+    "description": "The variant the teacher declared."
+  },
+  "inst.plan.ped.noTerm": "No term",
+  "@inst.plan.ped.noTerm": {
+    "description": "Option or value: no term."
+  },
+  "inst.plan.ped.variantTerm": "Instead",
+  "@inst.plan.ped.variantTerm": {
+    "description": "Field: the term of the variant."
+  },
+  "inst.plan.ped.reason": "Why",
+  "@inst.plan.ped.reason": {
+    "description": "Field: why the variant."
+  },
+  "inst.plan.ped.declare": "Declare",
+  "@inst.plan.ped.declare": {
+    "description": "Button: save the variant."
+  },
+  "inst.plan.ped.declared": "Variant declared",
+  "@inst.plan.ped.declared": {
+    "description": "Toast: the variant was saved."
+  },
+  "inst.plan.ped.openRest": "{n, plural, one {The other axis is yours to choose.} other {The other # axes are yours to choose.}}",
+  "@inst.plan.ped.openRest": {
+    "description": "How many axes stay open."
+  },
+  "inst.plan.ped.yours": "Your terms",
+  "@inst.plan.ped.yours": {
+    "description": "Heading of step 3."
+  },
+  "inst.plan.ped.suggested": "Suggested by your class",
+  "@inst.plan.ped.suggested": {
+    "description": "Heading of the suggestions from the class data."
+  },
+  "inst.plan.ped.otherAxes": "{n, plural, one {# more axis} other {# more axes}}",
+  "@inst.plan.ped.otherAxes": {
+    "description": "Fold of the axes the template does not ask for."
+  },
+  "inst.plan.ped.remove": "Remove {term}",
+  "@inst.plan.ped.remove": {
+    "description": "Button: remove a term."
+  },
+  "inst.plan.ped.addTerm": "Add a term…",
+  "@inst.plan.ped.addTerm": {
+    "description": "Empty option: add a term."
+  },
+  "inst.plan.ped.family.behavioural": "Behavioural",
+  "@inst.plan.ped.family.behavioural": {
+    "description": "Family of templates: behavioural."
+  },
+  "inst.plan.ped.family.information-processing": "Information processing",
+  "@inst.plan.ped.family.information-processing": {
+    "description": "Family of templates: information-processing."
+  },
+  "inst.plan.ped.family.social": "Social",
+  "@inst.plan.ped.family.social": {
+    "description": "Family of templates: social."
+  },
+  "inst.plan.ped.family.personal": "Personal",
+  "@inst.plan.ped.family.personal": {
+    "description": "Family of templates: personal."
+  },
+  "inst.plan.ped.family.hybrid": "Hybrid",
+  "@inst.plan.ped.family.hybrid": {
+    "description": "Family of templates: hybrid."
+  },
+  "inst.plan.ped.family.andragogical": "Adult learning",
+  "@inst.plan.ped.family.andragogical": {
+    "description": "Family of templates: andragogical."
+  },
+  "inst.plan.ped.family.organisational": "Organisational",
+  "@inst.plan.ped.family.organisational": {
+    "description": "Family of templates: organisational."
+  },
+  "inst.plan.ped.family.planning": "Planning",
+  "@inst.plan.ped.family.planning": {
+    "description": "Family of templates: planning."
+  },
+  "inst.plan.ped.family.language-method": "Language method",
+  "@inst.plan.ped.family.language-method": {
+    "description": "Family of templates: language-method."
+  },
+  "inst.plan.cov.title": "Outcomes and coverage",
+  "@inst.plan.cov.title": {
+    "description": "Title of the outcomes and coverage page."
+  },
+  "inst.plan.cov.all": "All outcomes",
+  "@inst.plan.cov.all": {
+    "description": "Option and heading: every outcome, of any framework."
+  },
+  "inst.plan.cov.framework": "Framework",
+  "@inst.plan.cov.framework": {
+    "description": "Field: the framework shown."
+  },
+  "inst.plan.cov.noFramework": "No framework yet: import one, or define outcomes in a plan.",
+  "@inst.plan.cov.noFramework": {
+    "description": "No framework is imported yet."
+  },
+  "inst.plan.cov.import": "Import",
+  "@inst.plan.cov.import": {
+    "description": "Button: import a framework."
+  },
+  "inst.plan.cov.file": "Framework file",
+  "@inst.plan.cov.file": {
+    "description": "Field: the framework file."
+  },
+  "inst.plan.cov.fileTip": "CASE 1.1 (CFDocument with CFItems) or JSON with name, version and outcomes (code and text).",
+  "@inst.plan.cov.fileTip": {
+    "description": "Tooltip: which files are read."
+  },
+  "inst.plan.cov.importGo": "Import the file",
+  "@inst.plan.cov.importGo": {
+    "description": "Button: read and import the file."
+  },
+  "inst.plan.cov.badFile": "This file holds no framework the app can read.",
+  "@inst.plan.cov.badFile": {
+    "description": "The file is not a framework."
+  },
+  "inst.plan.cov.imported": "{name}: {n, plural, one {# outcome} other {# outcomes}} imported",
+  "@inst.plan.cov.imported": {
+    "description": "Toast: the framework was imported."
+  },
+  "inst.plan.cov.unchanged": "{name} is already here, unchanged",
+  "@inst.plan.cov.unchanged": {
+    "description": "Toast: the same framework was already there."
+  },
+  "inst.plan.cov.empty": "No outcomes here yet.",
+  "@inst.plan.cov.empty": {
+    "description": "The framework lists no outcome."
+  },
+  "inst.plan.cov.sum": "{total, plural, one {{n} of # covered} other {{n} of # covered}}",
+  "@inst.plan.cov.sum": {
+    "description": "How many outcomes are covered."
+  },
+  "inst.plan.cov.tip": "Covered: a published plan serves it, or an exercise is mapped to it.",
+  "@inst.plan.cov.tip": {
+    "description": "Tooltip: what covered means."
+  },
+  "inst.plan.cov.own": "Own",
+  "@inst.plan.cov.own": {
+    "description": "An outcome with no code (the institution’s own)."
+  },
+  "inst.plan.cov.covered": "Covered",
+  "@inst.plan.cov.covered": {
+    "description": "Pill: covered."
+  },
+  "inst.plan.cov.notYet": "Not yet",
+  "@inst.plan.cov.notYet": {
+    "description": "Pill: not covered yet."
+  },
+  "inst.plan.cov.by": "{plans, plural, one {# plan} other {# plans}} · {items, plural, one {# exercise} other {# exercises}}",
+  "@inst.plan.cov.by": {
+    "description": "What covers an outcome."
+  },
+  "inst.plan.cov.inDrafts": "in {n, plural, one {# draft} other {# drafts}}",
+  "@inst.plan.cov.inDrafts": {
+    "description": "Drafts that serve the outcome."
+  },
+  "inst.plan.cov.mapOne": "Cover it",
+  "@inst.plan.cov.mapOne": {
+    "description": "Button: cover the outcome."
+  },
+  "inst.plan.cov.mapItem": "Map an exercise",
+  "@inst.plan.cov.mapItem": {
+    "description": "Button and form: map an exercise to the outcome."
+  },
+  "inst.plan.cov.mapped": "Exercise mapped",
+  "@inst.plan.cov.mapped": {
+    "description": "Toast: the exercise was mapped."
+  },
+  "inst.plan.cov.addTo": "Add to a draft",
+  "@inst.plan.cov.addTo": {
+    "description": "Field and form: add the outcome to a draft plan."
+  },
+  "inst.plan.cov.added": "Added to the draft",
+  "@inst.plan.cov.added": {
+    "description": "Toast: the outcome was added to the draft."
+  },
+  "inst.plan.cov.cut": "Only the first outcomes are shown.",
+  "@inst.plan.cov.cut": {
+    "description": "The list was cut."
+  },
+  "inst.plan.ai.title": "Review Claude’s draft",
+  "@inst.plan.ai.title": {
+    "description": "Title of the review of Claude’s draft."
+  },
+  "inst.plan.ai.review": "Review the draft",
+  "@inst.plan.ai.review": {
+    "description": "Menu item: review Claude’s draft."
+  },
+  "inst.plan.ai.note": "Nothing reaches your learners until you publish it.",
+  "@inst.plan.ai.note": {
+    "description": "Nothing reaches learners before a person publishes."
+  },
+  "inst.plan.ai.none": "This draft could not be opened.",
+  "@inst.plan.ai.none": {
+    "description": "The draft could not be read."
+  },
+  "inst.plan.ai.approvedBy": "Approved by {who}, {when}",
+  "@inst.plan.ai.approvedBy": {
+    "description": "Who approved the draft and when."
+  },
+  "inst.plan.ai.beside": "Compare with",
+  "@inst.plan.ai.beside": {
+    "description": "Field: the teacher’s plan shown beside the draft."
+  },
+  "inst.plan.ai.nothing": "Nothing",
+  "@inst.plan.ai.nothing": {
+    "description": "Option: compare with nothing."
+  },
+  "inst.plan.ai.yours": "Yours",
+  "@inst.plan.ai.yours": {
+    "description": "Column: the teacher’s version."
+  },
+  "inst.plan.ai.proposed": "Claude proposes",
+  "@inst.plan.ai.proposed": {
+    "description": "Column: Claude’s proposal."
+  },
+  "inst.plan.ai.take": "Take",
+  "@inst.plan.ai.take": {
+    "description": "Button: take Claude’s proposal for this part."
+  },
+  "inst.plan.ai.keep": "Keep mine",
+  "@inst.plan.ai.keep": {
+    "description": "Button: keep the teacher’s version of this part."
+  },
+  "inst.plan.ai.leaveOut": "Leave out",
+  "@inst.plan.ai.leaveOut": {
+    "description": "Button: leave this part out (the teacher has none)."
+  },
+  "inst.plan.ai.waits": "Waits",
+  "@inst.plan.ai.waits": {
+    "description": "Pill: the part is not decided yet."
+  },
+  "inst.plan.ai.taken": "Taken",
+  "@inst.plan.ai.taken": {
+    "description": "Pill: Claude’s proposal taken."
+  },
+  "inst.plan.ai.kept": "Kept yours",
+  "@inst.plan.ai.kept": {
+    "description": "Pill: the teacher’s version kept."
+  },
+  "inst.plan.ai.same": "The draft and your plan say the same.",
+  "@inst.plan.ai.same": {
+    "description": "Every part is the same in both."
+  },
+  "inst.plan.ai.decideAll": "{n, plural, one {# part to decide} other {# parts to decide}}",
+  "@inst.plan.ai.decideAll": {
+    "description": "Parts still to decide."
+  },
+  "inst.plan.ai.saved": "Saved into the draft",
+  "@inst.plan.ai.saved": {
+    "description": "Toast: the choices were saved into the draft."
+  },
+  "inst.plan.ai.checkPublish": "Check and publish",
+  "@inst.plan.ai.checkPublish": {
+    "description": "Link: check and publish the draft."
+  },
+  "inst.plan.ai.open": "Open the plan",
+  "@inst.plan.ai.open": {
+    "description": "Link: open the plan."
+  },
+  "inst.plan.ai.approve": "Approve and publish",
+  "@inst.plan.ai.approve": {
+    "description": "Button: approve Claude’s draft and publish it."
+  },
+  "inst.plan.ai.approved": "Approved and published",
+  "@inst.plan.ai.approved": {
+    "description": "Toast: the draft was approved and published."
+  },
+  "inst.plan.predict.title": "Predict and compare",
+  "@inst.plan.predict.title": {
+    "description": "Title: prediction before the lesson, comparison after."
+  },
+  "inst.plan.predict.noClass": "Give the plan a class first: predictions are about a class.",
+  "@inst.plan.predict.noClass": {
+    "description": "The plan has no class to predict for."
+  },
+  "inst.plan.predict.noItems": "Add exercises to the phases: each one becomes a question.",
+  "@inst.plan.predict.noItems": {
+    "description": "The plan has no exercises to predict."
+  },
+  "inst.plan.predict.toPhases": "Open the phases",
+  "@inst.plan.predict.toPhases": {
+    "description": "Link: open the phases."
+  },
+  "inst.plan.predict.setOf": "Questions",
+  "@inst.plan.predict.setOf": {
+    "description": "Field: how many questions in the set."
+  },
+  "inst.plan.predict.oneByOne": "{n, plural, one {Predict # question} other {Predict # one by one}}",
+  "@inst.plan.predict.oneByOne": {
+    "description": "Button: predict n questions one at a time."
+  },
+  "inst.plan.predict.compareOne": "{n, plural, one {Compare # question} other {Compare # one by one}}",
+  "@inst.plan.predict.compareOne": {
+    "description": "Button: go through the compared questions one at a time."
+  },
+  "inst.plan.predict.nOfM": "Question {n} of {m}",
+  "@inst.plan.predict.nOfM": {
+    "description": "Where the teacher is in the set."
+  },
+  "inst.plan.predict.ask": "How many in the class will get it right?",
+  "@inst.plan.predict.ask": {
+    "description": "Field: the share of the class expected to answer right."
+  },
+  "inst.plan.predict.back": "Back",
+  "@inst.plan.predict.back": {
+    "description": "Button: the previous question."
+  },
+  "inst.plan.predict.next": "Next",
+  "@inst.plan.predict.next": {
+    "description": "Button: the next question."
+  },
+  "inst.plan.predict.saveSet": "{n, plural, one {Save # prediction} other {Save # predictions}}",
+  "@inst.plan.predict.saveSet": {
+    "description": "Button: save the set of predictions."
+  },
+  "inst.plan.predict.saved": "Predictions saved",
+  "@inst.plan.predict.saved": {
+    "description": "Toast: the predictions were saved."
+  },
+  "inst.plan.predict.done": "Done",
+  "@inst.plan.predict.done": {
+    "description": "Button: end the comparison."
+  },
+  "inst.plan.predict.stop": "Stop",
+  "@inst.plan.predict.stop": {
+    "description": "Button: stop going one by one."
+  },
+  "inst.plan.predict.question": "Question",
+  "@inst.plan.predict.question": {
+    "description": "Column: the question (an exercise)."
+  },
+  "inst.plan.predict.you": "You",
+  "@inst.plan.predict.you": {
+    "description": "Column: the teacher’s prediction."
+  },
+  "inst.plan.predict.youOf": "Your prediction for {q}, in %",
+  "@inst.plan.predict.youOf": {
+    "description": "Label of a prediction field."
+  },
+  "inst.plan.predict.class": "Class",
+  "@inst.plan.predict.class": {
+    "description": "Column: the class’s share of right answers."
+  },
+  "inst.plan.predict.gap": "Gap",
+  "@inst.plan.predict.gap": {
+    "description": "Column: the gap between the prediction and the class."
+  },
+  "inst.plan.predict.waits": "{n, plural, one {Waits (# answer so far)} other {Waits (# answers so far)}}",
+  "@inst.plan.predict.waits": {
+    "description": "Not enough answers yet."
+  },
+  "inst.plan.predict.exact": "Exact",
+  "@inst.plan.predict.exact": {
+    "description": "The prediction was exact."
+  },
+  "inst.plan.predict.over": "{n, plural, one {# point high} other {# points high}}",
+  "@inst.plan.predict.over": {
+    "description": "The prediction was too high."
+  },
+  "inst.plan.predict.under": "{n, plural, one {# point low} other {# points low}}",
+  "@inst.plan.predict.under": {
+    "description": "The prediction was too low."
+  },
+  "inst.plan.predict.caption": "What share of the class gets each question right",
+  "@inst.plan.predict.caption": {
+    "description": "Caption of the table."
+  },
+  "inst.plan.predict.captionTip": "{n, plural, one {Predict before the lesson, one question at a time; a question is predicted once. After the lesson the class’s share appears here.} other {Predict before the lesson, up to # questions at a time; a question is predicted once. After the lesson the class’s share appears here.}}",
+  "@inst.plan.predict.captionTip": {
+    "description": "Tooltip: how predictions work."
+  },
+  "inst.plan.predict.tooMany": "{n, plural, one {At most # question at a time.} other {At most # questions at a time.}}",
+  "@inst.plan.predict.tooMany": {
+    "description": "More than the set allows."
+  },
+  "inst.plan.predict.bad": "Give whole numbers from 0 to 100.",
+  "@inst.plan.predict.bad": {
+    "description": "A share that is not 0 to 100."
+  },
+  "inst.plan.predict.calib": "Your calibration",
+  "@inst.plan.predict.calib": {
+    "description": "Heading: how well the teacher predicts."
+  },
+  "inst.plan.predict.calibTip": "How close your predictions came, over all lessons compared. Only you see it; it is never a grade.",
+  "@inst.plan.predict.calibTip": {
+    "description": "Tooltip: what calibration means."
+  },
+  "inst.plan.predict.calibLine": "{n, plural, one {{close} of # close} other {{close} of # close}} · {gap, plural, one {on average # point off} other {on average # points off}}",
+  "@inst.plan.predict.calibLine": {
+    "description": "Calibration in one line."
+  },
+  "inst.plan.predict.biasNone": "You neither over- nor underestimate.",
+  "@inst.plan.predict.biasNone": {
+    "description": "No bias."
+  },
+  "inst.plan.predict.biasHigh": "{n, plural, one {You tend to expect # point more than the class gets.} other {You tend to expect # points more than the class gets.}}",
+  "@inst.plan.predict.biasHigh": {
+    "description": "The teacher overestimates."
+  },
+  "inst.plan.predict.biasLow": "{n, plural, one {You tend to expect # point less than the class gets.} other {You tend to expect # points less than the class gets.}}",
+  "@inst.plan.predict.biasLow": {
+    "description": "The teacher underestimates."
+  },
+  "inst.plan.policy.title": "Pedagogy policy",
+  "@inst.plan.policy.title": {
+    "description": "Title: what the pedagogy makes the app do."
+  },
+  "inst.plan.policy.none": "The pedagogy of this plan asks the app for nothing yet.",
+  "@inst.plan.policy.none": {
+    "description": "The plan’s choices ask for no move."
+  },
+  "inst.plan.policy.choose": "Choose the pedagogy",
+  "@inst.plan.policy.choose": {
+    "description": "Link: choose the pedagogy."
+  },
+  "inst.plan.policy.why": "Why this?",
+  "@inst.plan.policy.why": {
+    "description": "Link: why the app makes this move."
+  },
+  "inst.plan.policy.whyFailed": "The explanation could not be loaded.",
+  "@inst.plan.policy.whyFailed": {
+    "description": "The explanation could not be read."
+  },
+  "inst.plan.policy.youChose": "You chose {term} for this lesson.",
+  "@inst.plan.policy.youChose": {
+    "description": "Why-line: the teacher chose the term."
+  },
+  "inst.plan.policy.appChose": "The policy adds {term}.",
+  "@inst.plan.policy.appChose": {
+    "description": "Why-line: the policy chose the term."
+  },
+  "inst.plan.policy.ruleLine": "Rule: {rule}.",
+  "@inst.plan.policy.ruleLine": {
+    "description": "Why-line: the rule."
+  },
+  "inst.plan.policy.levelLine": "Order: {level} (level {n} of 7).",
+  "@inst.plan.policy.levelLine": {
+    "description": "Why-line: the level of the move among seven."
+  },
+  "inst.plan.policy.kept": "Your choice kept",
+  "@inst.plan.policy.kept": {
+    "description": "Card: the teacher’s choice was kept."
+  },
+  "inst.plan.policy.keptLine": "The default {what} stays out: {why}.",
+  "@inst.plan.policy.keptLine": {
+    "description": "What a default would have changed, and why it did not."
+  },
+  "inst.plan.policy.labels": "Design labels only: {terms}.",
+  "@inst.plan.policy.labels": {
+    "description": "Terms that make the app do nothing."
+  },
+  "inst.plan.policy.coverage": "What each term makes the app do",
+  "@inst.plan.policy.coverage": {
+    "description": "Fold: what each term makes the app do."
+  },
+  "inst.plan.policy.labelsCount": "{n, plural, one {# more term is a design label only.} other {# more terms are design labels only.}}",
+  "@inst.plan.policy.labelsCount": {
+    "description": "How many terms are labels only."
   }
 }

@@ -115,9 +115,10 @@ describe('the frame (phase-2 review S3, round 2)', () => {
     await until(() => t.host().querySelector('nav.ia-top a[data-area="tutor"]'));
     await new Promise(r => setTimeout(r, 50));
     const areas = [...t.host().querySelectorAll('nav.ia-top a')].map(a => a.getAttribute('data-area'));
-    assert.deepEqual(areas, ['tutor', 'class', 'admin', 'notify']);
-    // four sections fill the bottom bar: no More
-    assert.equal(t.host().querySelector('nav.ia-top .ia-menu'), null);
+    assert.deepEqual(areas, ['tutor', 'class', 'teach', 'admin', 'notify']);
+    // five sections: three in the bottom bar (Teaching fits there in a practice), the rest under More
+    const tabs = [...t.host().querySelectorAll('nav.ia-top .ia-tabs a')].map(a => a.getAttribute('data-area'));
+    assert.deepEqual(tabs, ['tutor', 'class', 'teach']);
     assert.match(t.host().querySelector('nav.ia-top a[data-area="admin"]')?.textContent ?? '', /My practice/);
     const l = shell(DEMO.learners[0] ?? '', demo.practice.id);
     l.move('#/inst');

@@ -311,5 +311,17 @@
   "inst.home.tile.approve": "{n, plural, one {to approve} other {to approve}}",
   "@inst.home.tile.approve": {
     "description": "Institutions overview: the words under the number of assistant actions waiting for a person’s approval (oversight)."
+  },
+  "inst.area.teach": "Teaching",
+  "@inst.area.teach": {
+    "description": "Nav entry of the Teaching page (lesson plans, the pedagogy catalogue, teacher training). One word if possible."
+  },
+  "inst.area.catalog": "Pedagogy catalogue",
+  "@inst.area.catalog": {
+    "description": "Name of the pedagogy catalogue's area (opened from the Teaching page)."
+  },
+  "inst.area.training": "Training",
+  "@inst.area.training": {
+    "description": "Name of the teacher training area (opened from the Teaching page)."
   }
 }

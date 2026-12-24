@@ -77,5 +77,8 @@
   "inst.home.tile.toGrade": "{n, plural, one {zu bewerten} other {zu bewerten}}",
   "inst.home.tile.due": "{n, plural, one {zu erledigen} other {zu erledigen}}",
   "inst.home.tile.late": "{n, plural, one {verspätet} other {verspätet}}",
-  "inst.home.tile.approve": "{n, plural, one {zu genehmigen} other {zu genehmigen}}"
+  "inst.home.tile.approve": "{n, plural, one {zu genehmigen} other {zu genehmigen}}",
+  "inst.area.teach": "Unterricht",
+  "inst.area.catalog": "Pädagogik-Katalog",
+  "inst.area.training": "Training"
 }

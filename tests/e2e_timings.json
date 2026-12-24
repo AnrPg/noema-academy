@@ -152,6 +152,7 @@
 "inst_grades": 120,
 "inst_admin": 200,
 "inst_notify": 90,
+"inst_phase3_plan": 180,
 "distractor_stats": 2,
 "dashboards": 2,
 "pedagogy_import": 3,

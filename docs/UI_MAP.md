@@ -282,6 +282,20 @@ The sub-lists below name each area's screens and their paths (relative to `#/ins
 
 `tests/inst_grades.js` is this area's gate.
 
+### Teaching (`#/inst/teaching…`, docs/adr/054 §Phase 3, 060, 061, 064; owner, admin, teacher)
+| Screen | What it does |
+|---|---|
+| **Teaching** (`teaching`) | Tiles of what waits: lesson plans, Claude's drafts to review, outcomes not covered; the catalogue and training add theirs |
+| **Lesson plans** (`teaching/plans`) | Every plan with its status, filters, New plan |
+| **Lesson plan** (`teaching/plans/:planId`) | Tabs Phases, Outcomes, Pedagogy, Check (each finding with its fix); Publish |
+| **Choosing the pedagogy** (`…/pedagogy`) | Three steps: a template, what it fixes (a variant with a reason), your terms |
+| **Claude's draft** (`…/draft`) | Your plan beside Claude's draft, Take or Keep mine per part, Save into the draft |
+| **Predict and compare** (`…/predict`) | Your share per exercise before the lesson, the class's after it; one at a time in sets of three or five |
+| **Pedagogy policy** (`…/policy`) | What the plan's pedagogy makes the app do, "Why this?" per move, what each term does |
+| **Outcomes and coverage** (`teaching/outcomes`) | A framework's outcomes, covered or not, with a fix; import a framework |
+
+`tests/inst_phase3_plan.js` is the gate of the lesson-planning screens.
+
 ### Notifications (`#/inst/notify…`, docs/adr/033, 034)
 The rows **Notifications** and **Webhooks** of the table above; `tests/inst_notify.js` is this area's gate.
 
