@@ -614,14 +614,36 @@ export function registerLanguages(shell: Host, N0: unknown): void {
 
   /* ---------- #/lang: the tab (a Lit screen of area 5: src/ui/screens/languages/languages-page.ts); #/lang/<course or
      code>/…: a course inside the frame (drawn by the course runtime) ---------- */
+  /** the languages world now registered (this one, or one that replaced it: NoemaShell.registerWorld('lang', …), e.g. a
+      branch's or a test's): the tab and a course go through it */
+  interface LangWorld {
+    route?: (args: readonly string[], ctx: unknown) => unknown;
+    page?: (v: HTMLElement, ctx: unknown) => unknown;
+    create?: () => unknown;
+    menu?: () => unknown;
+  }
+  const current = (): LangWorld => (shell.WORLDS['lang'] as LangWorld | undefined) ?? {};
   shell.registerPage('lang', async args => {
+    const Wd = current();
     if (args.length && args[0]) {
-      await langRoute(args);
+      if (Wd !== (world as LangWorld) && Wd.route)
+        await Wd.route(args, {
+          page: (c: Chrome, ...kids: Node[]) => shell.page({ tab: 'lang', back: '#/lang', ...c }, ...kids),
+          chrome: (c: Chrome) => {
+            shell.chrome({ tab: 'lang', back: '#/lang', ...c });
+          },
+          h,
+          L,
+        });
+      else await langRoute(args);
       return;
     }
+    const own = Wd === (world as LangWorld);
+    const menu = (): ReturnType<typeof langMenu> =>
+      (own ? langMenu(LS().last(acc0())) : (Wd.menu?.() ?? null)) as ReturnType<typeof langMenu>;
     const v = h('div', { class: 'ns-langpage' }, h('div', { class: 'ns-wait' }, shell.faceEl(undefined, 'breathe')));
     shell.page(
-      { tab: 'lang', crumbs: [[L('languages')]], corner: true, menu: langMenu(LS().last(acc0())) },
+      { tab: 'lang', crumbs: [[L('languages')]], corner: true, menu: menu() },
       h('h1', {}, L('languages')),
       h(
         'div',
@@ -632,7 +654,8 @@ export function registerLanguages(shell: Host, N0: unknown): void {
           {
             class: 'btn small ghost',
             onclick: () => {
-              langCreate();
+              if (own) langCreate();
+              else void Wd.create?.();
             },
           },
           '+ ' + L('newLanguage'),
@@ -640,6 +663,12 @@ export function registerLanguages(shell: Host, N0: unknown): void {
       ),
       v,
     );
+    if (!own && Wd.page) {
+      // a world that draws its own list
+      v.replaceChildren();
+      await Wd.page(v, { h, L, open: shell.open });
+      return;
+    }
     const at = location.hash;
     try {
       const c = await area5().mount('#/lang', v, langCtx());
@@ -648,7 +677,7 @@ export function registerLanguages(shell: Host, N0: unknown): void {
           tab: c.tab ?? 'lang',
           crumbs: c.crumbs.map(x => [x.label, x.href ?? null] as const),
           corner: true,
-          menu: langMenu(LS().last(acc0())),
+          menu: menu(),
         });
     } catch (e) {
       W().NoemaCore.errors.report(e, { where: 'loader.screens.lang' });
