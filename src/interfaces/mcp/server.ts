@@ -14,7 +14,7 @@ import { toProblem } from '../../kernel/failure.ts';
 import { mcpName, mcpTool } from '../../contracts/operations/transport.ts';
 import type { OperationDescriptor } from '../../contracts/operations/descriptor.ts';
 import { corsFor, rateHeaders } from '../http/api.ts';
-import { correlationOf, IDEMPOTENCY_KEY_PATTERN, invoke, principalOf, served, type ServerDeps } from '../invoke.ts';
+import { correlationOf, IDEMPOTENCY_KEY_PATTERN, invoke, principalOf, rateKey, served, type ServerDeps } from '../invoke.ts';
 
 export const MCP_STATELESS = '2026-07-28';
 export const MCP_LEGACY = ['2025-11-25', '2025-06-18', '2025-03-26'] as const;
@@ -159,7 +159,7 @@ export function createMcpServer(d: ServerDeps, o: McpOptions): McpServer {
           if (!who.ok)
             return reply(401, rpcError(id, ERR.invalid, who.error.message), { ...base, 'www-authenticate': 'Bearer realm="noema-api"' });
           // listing counts against the caller's rate as a call does (S1-28)
-          const rate = await d.limiter.take(`p:${who.value.id}`, 1);
+          const rate = await d.limiter.take(rateKey(who.value), 1);
           if (!rate.allowed)
             return reply(429, rpcError(id, ERR.invalid, `too many calls: try again in ${String(rate.resetSec)} s`), {
               ...base,

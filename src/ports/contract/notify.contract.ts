@@ -160,6 +160,10 @@ export function notifyContract(name: string, make: TenancyFactory): void {
         (await run('l', tx => tx.notify.pushSubscriptions())).map(s => s.endpoint),
         [dev(2, 0).endpoint],
       );
+      // comm.get_push_state (R2-S3-06): the device knows whether it pushes, and for whom
+      assert.deepEqual(await run('m', tx => tx.notify.pushState(dev(3, 0).endpoint)), { subscribed: true, mine: true });
+      assert.deepEqual(await run('l', tx => tx.notify.pushState(dev(3, 0).endpoint)), { subscribed: true, mine: false });
+      assert.deepEqual(await run('l', tx => tx.notify.pushState(dev(1, 0).endpoint)), { subscribed: false, mine: false });
       assert.equal(await run('m', tx => tx.notify.unsubscribePush(dev(2, 0).endpoint)), false);
       assert.equal(await run('l', tx => tx.notify.unsubscribePush(dev(2, 0).endpoint)), true);
       assert.deepEqual(await run('l', tx => tx.notify.pushSubscriptions()), []);

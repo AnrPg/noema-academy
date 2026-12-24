@@ -13,7 +13,7 @@ import { icon } from '../../../ui/kit/icons.ts';
 import { errorText, InstLoad, personName } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import type { AssignUploadPartOutput } from '../../../contracts/generated/ops-sdk.ts';
-import { DPA_VERSION } from '../../../contracts/consent.ts';
+import { consentVersion } from '../../../ui/screens/inst/consent-text.ts';
 import { ASSIGN_DEVICE, HandInOutbox, newClientKey, type HandIn } from './inst-device.ts';
 import { AsgScreen, localIn, maybe, ruleOf, type Choice } from './inst-kit.ts';
 
@@ -135,6 +135,8 @@ interface Sending {
   readonly size: number;
   sent: number;
   state: 'sending' | 'done' | 'failed';
+  /** held or refused for want of the media consent (no_consent): sent again once it is given */
+  consent?: boolean;
   up?: AssignUploadPartOutput;
 }
 
@@ -142,8 +144,8 @@ const kindOf = (mime: string): 'photo' | 'audio' | 'file' =>
   mime.startsWith('image/') ? 'photo' : mime.startsWith('audio/') ? 'audio' : 'file';
 /** a photo, a recording or a video: what the consent purpose `media` covers (the server's rule) */
 const isMedia = (mime: string): boolean => /^(image|audio|video)\//i.test(mime);
-/** the consent text of `media` in force (the date of the compliance texts, as the consent screens sign it) */
-const MEDIA_TEXT = 'media@' + DPA_VERSION.slice(DPA_VERSION.indexOf('@') + 1);
+/** the version of the `media` text the card shows, the one My data and the consents page record too (consent-text.ts) */
+const MEDIA_TEXT = consentVersion('media');
 
 export class AssignDo extends LearnerScreen {
   #text: string | null = null;
@@ -206,8 +208,10 @@ export class AssignDo extends LearnerScreen {
       f.state = 'done';
     } catch (e) {
       f.state = 'failed';
-      if (ruleOf(e) === 'no_consent') this.#media = { kind: 'ask', then: f };
-      else this.fail('file', errorText(this.i18n, e));
+      if (ruleOf(e) === 'no_consent') {
+        f.consent = true;
+        this.#media = { kind: 'ask', then: f };
+      } else this.fail('file', errorText(this.i18n, e));
     }
     this.requestUpdate();
   }
@@ -239,8 +243,13 @@ export class AssignDo extends LearnerScreen {
     const ok = await this.act('media', key => c.ops.iamRecordConsent(input, { idempotencyKey: key }), undefined, input);
     if (!ok) return;
     this.#media = null;
-    const waiting = this.#files.filter(f => f.state === 'failed' || f === ask.then);
-    for (const f of waiting) void this.#send(f);
+    // only what waited for the consent: a file that failed for another reason (too large) would fail again
+    const waiting = this.#files.filter(f => (f.state === 'failed' && f.consent) || f === ask.then);
+    for (const f of waiting) {
+      f.consent = false;
+      f.state = 'sending';
+      void this.#send(f);
+    }
     this.requestUpdate();
   }
 
@@ -256,7 +265,10 @@ export class AssignDo extends LearnerScreen {
       const f: Sending = { file, name: file.name, size: file.size, sent: 0, state: 'sending' };
       this.#files.push(f);
       if (allowed || !isMedia(file.type)) void this.#send(f);
-      else f.state = 'failed';
+      else {
+        f.state = 'failed';
+        f.consent = true;
+      }
     }
     if (!allowed) this.#media = { kind: 'ask', then: null };
     this.requestUpdate();
@@ -269,12 +281,13 @@ export class AssignDo extends LearnerScreen {
         ><b id="asg-media-h">${this.t('inst.assign.media.ask')}</b
         ><noema-tip topic=${this.t('inst.assign.media.ask')}>${this.t('inst.assign.media.tip')}</noema-tip></span
       >
+      <p class="asg-media-text">${this.t('inst.assign.media.text')}</p>
       ${this.errOf('media')}
       <div class="ia-actions">
         ${this.btn('media', this.t('inst.assign.media.give'), () => void this.#giveMedia(), { icon: 'check', main: true })}
         ${this.btn('', this.t('inst.assign.media.not'), () => {
           this.#media = null;
-          this.#files = this.#files.filter(f => !(f.state === 'failed' && isMedia(f.file.type)));
+          this.#files = this.#files.filter(f => !(f.state === 'failed' && f.consent));
           this.requestUpdate();
         })}
       </div>

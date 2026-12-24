@@ -230,6 +230,11 @@ const ok = (cond, what) => {
     'and per failure subtype',
   );
   ok(map.hidden >= 3, `cells held back (${map.hidden})`);
+  // a voided exercise counts for nothing in the map either (R2-S2-08): q2 voided by the content-quality analysis
+  store.db.t.itemStats.push({ tenantId, classId: cls.classId, subject: 'phys-s01', item: 'q2', n: 6, p: 0, d: 0, medianMs: null, helped: 0, options: [], flags: [], voided: true, computedAt: now });
+  const mapV = (await call('report.get_class_misconception_map', { ...cls, tags }, 't')).value.data;
+  ok(!mapV.items.some(i => i.item === 'q2') && mapV.misconceptions.every(m => m.answers < 8), 'q2 voided: left out of the map, and of the misconceptions it fed');
+  store.db.t.itemStats.pop();
 
   // 4 · planning a lesson to teach again
   const plan = {

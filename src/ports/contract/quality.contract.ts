@@ -178,13 +178,17 @@ export function qualityContract(name: string, make: QualityFactory): void {
       for (const p of ['u', 'l', 'm', 'x']) assert.deepEqual(await read(p, cls), [], `not ${p}`);
       assert.deepEqual(await read('t', all), [], 'a teacher does not read the whole tenant');
       assert.equal(await run('l', tx => tx.quality.scope(cls)), null);
+      // the voided exercises in one read (R2-S2-08), as the person may read them
+      assert.deepEqual(await run('t', tx => tx.quality.voided(TN, 'cl_tclass1', null)), [{ subject: 'math', item: 'q1' }]);
+      assert.deepEqual(await run('t', tx => tx.quality.voided(TN, 'cl_tclass1', 'other')), [], 'only the subject asked for');
+      assert.deepEqual(await run('u', tx => tx.quality.voided(TN, 'cl_tclass1', null)), [], 'not another class’s teacher');
     });
 
     test('nobody but the worker writes them, and a person cannot call the worker’s side', async () => {
       const { transact } = await make();
       const run = await qualitySchool(transact);
       const store = await run('o', tx => Promise.resolve(Object.keys(tx.quality).sort()));
-      assert.deepEqual(store, ['items', 'scope', 'scopes'], 'the person’s store only reads');
+      assert.deepEqual(store, ['items', 'scope', 'scopes', 'voided'], 'the person’s store only reads');
     });
   });
 }

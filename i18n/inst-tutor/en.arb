@@ -759,5 +759,13 @@
   "inst.tutor.ledger.kind": "Kind",
   "@inst.tutor.ledger.kind": {
     "description": "Label of the switch: charge, payment, refund or package"
+  },
+  "inst.tutor.ledger.echo": "= {amount}",
+  "@inst.tutor.ledger.echo": {
+    "description": "Beside an amount field: the amount as it will be saved, written in full with its currency (e.g. = €1,234.00)."
+  },
+  "inst.tutor.lessons.with": "Lessons with {tutor}",
+  "@inst.tutor.lessons.with": {
+    "description": "Heading of a learner's (or guardian's) page of their private lessons with one tutor; {tutor} is the tutor's name."
   }
 }

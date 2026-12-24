@@ -248,9 +248,13 @@ export function retentionContract(name: string, make: TenancyFactory): void {
       await run('l', tx => tx.consent.record(consent('cs_000002', { purpose: 'media', givenAt: long })));
       await run('l', tx => tx.consent.withdraw(TN, 'l', 'learning_data', T0 - 500 * DAY));
       const later = T0 - DAY;
-      assert.equal((await run('o', tx => tx.retention.sweep(later)))['withdrawn_consents'], 0, 'within the default (1825 days)');
+      assert.equal(
+        (await run('service:retention', tx => tx.retention.sweep(later)))['withdrawn_consents'],
+        0,
+        'within the default (1825 days)',
+      );
       await run('o', tx => tx.retention.setPolicy({ tenantId: TN, category: 'withdrawn_consents', days: 365, setBy: 'o', setAt: T0 }));
-      assert.equal((await run('o', tx => tx.retention.sweep(later)))['withdrawn_consents'], 1);
+      assert.equal((await run('service:retention', tx => tx.retention.sweep(later)))['withdrawn_consents'], 1);
       assert.deepEqual(
         (await run('l', tx => tx.consent.list(TN, 'l'))).map(x => x.id),
         ['cs_000002'],
@@ -260,8 +264,8 @@ export function retentionContract(name: string, make: TenancyFactory): void {
       await run('l', tx => tx.consent.withdraw(TN, 'l', 'media', T0 - 500 * DAY));
       await run('l', tx => tx.consent.record(consent('cs_000003', { purpose: 'learning_data', givenAt: long })));
       await run('l', tx => tx.consent.withdraw(TN, 'l', 'learning_data', T0 - 499 * DAY));
-      const first = (await run('o', tx => tx.retention.sweep(later, 1)))['withdrawn_consents'] ?? 0;
-      const second = (await run('o', tx => tx.retention.sweep(later, 1)))['withdrawn_consents'] ?? 0;
+      const first = (await run('service:retention', tx => tx.retention.sweep(later, 1)))['withdrawn_consents'] ?? 0;
+      const second = (await run('service:retention', tx => tx.retention.sweep(later, 1)))['withdrawn_consents'] ?? 0;
       assert.ok(first >= 1 && first + second === 2, `${String(first)} then ${String(second)}`);
     });
   });

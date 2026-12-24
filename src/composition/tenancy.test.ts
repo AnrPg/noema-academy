@@ -57,8 +57,42 @@ test('a school is created by the platform, not by a person', async () => {
     'auth.forbidden',
   );
   assert.equal(outbox.rows().length, 0);
-  const r = await bus.call('org.create_tenant', { kind: 'school', name: 'School', country: 'GR' }, who('svc', 'service', ['*']));
+  const svc = who('service:proj', 'service', ['*']);
+  // R2-S1-01: the platform names the person who owns it, and is never its member
+  assert.equal(code(await bus.call('org.create_tenant', { kind: 'school', name: 'School', country: 'GR' }, svc)), 'input.constraint');
+  assert.equal(
+    code(await bus.call('org.create_tenant', { kind: 'school', name: 'School', country: 'GR', ownerId: 'service:other' }, svc)),
+    'input.constraint',
+  );
+  const r = await bus.call('org.create_tenant', { kind: 'school', name: 'School', country: 'GR', ownerId: 'head' }, svc);
   assert.equal(value(r).data['structure'], 'units');
+  assert.equal(
+    code(await bus.call('org.create_tenant', { kind: 'tutor', name: 'Mine', country: 'GR', ownerId: 'someone' }, who('maria'))),
+    'input.constraint',
+    'a person founds only their own',
+  );
+});
+
+test('R2-S1-01: a school the platform founds has a person as its only owner, who runs it; the service is audited as a service', async () => {
+  const { bus, store } = setup();
+  const id = value(
+    await bus.call(
+      'org.create_tenant',
+      { kind: 'school', name: 'School', country: 'GR', ownerId: 'head' },
+      who('service:proj', 'service', ['*']),
+    ),
+  ).data['id'] as string;
+  const all = await store.transact('head', tx => tx.tenancy.members(id, { limit: 50 }));
+  assert.deepEqual(
+    all.map(m => [m.personId, [...m.roles]]),
+    [['head', ['owner', 'admin']]],
+  );
+  assert.equal((await store.transact('head', tx => tx.tenancy.getTenant(id)))?.name, 'School');
+  const log = await store.transact('head', tx => tx.audit.search(id, { limit: 10 }));
+  assert.deepEqual(
+    log.map(e => [e.actorId, e.actorKind, e.action]),
+    [['service:proj', 'service', 'org.create_tenant']],
+  );
 });
 
 test('another person reads a tenant as not found, never as forbidden', async () => {
@@ -177,4 +211,19 @@ test('a time in the past is refused; a teacher cannot change the tenant', async 
   );
   assert.equal(code(await bus.call('org.update_tenant', { id, revision: 1, name: 'T' }, who('t'))), 'auth.forbidden');
   assert.equal(value(await bus.call('org.get_tenant', { id }, who('t'))).data['name'], 'A');
+});
+
+test('R1 S1-04: a grant is revoked at once by a manager; twice changes nothing; a teacher does not even see it', async () => {
+  const { bus, outbox, id } = await practiceWithTeacher();
+  const sp = value(await bus.call('iam.create_service_principal', { tenantId: id, name: 'Report', expiresAt: later }, who('o')));
+  const spId = sp.data['id'] as string;
+  const g = value(await bus.call('iam.issue_grant', { servicePrincipalId: spId, actions: ['tenant.read'] }, who('o')));
+  const grantId = g.data['id'] as string;
+  assert.equal(code(await bus.call('iam.revoke_grant', { servicePrincipalId: spId, grantId }, who('t'))), 'state.not_found');
+  assert.equal(code(await bus.call('iam.revoke_grant', { servicePrincipalId: spId, grantId: 'gr_nothing1' }, who('o'))), 'state.not_found');
+  const r = value(await bus.call('iam.revoke_grant', { servicePrincipalId: spId, grantId }, who('o')));
+  assert.equal(typeof r.data['revokedAt'], 'string');
+  const again = value(await bus.call('iam.revoke_grant', { servicePrincipalId: spId, grantId }, who('o')));
+  assert.deepEqual(again.receipt.events, []);
+  assert.equal(outbox.rows().filter(x => x.event.type === 'noema.iam.GrantRevoked.v1').length, 1);
 });

@@ -253,6 +253,23 @@ export function pgTutoringStore(tx: SqlClient): TutoringStore {
       );
       return rows.map(bookingOf);
     },
+    async nextBookings(clientIds, after) {
+      if (!clientIds.length) return [];
+      const rows = await tx.query<BookingRow>(
+        `select distinct on (client_id) ${BOOKING} from inst.tutor_bookings
+          where client_id = any ($1::text[]) and status = 'confirmed' and ends_at > $2
+          order by client_id, starts_at, id`,
+        [[...clientIds], after],
+      );
+      return rows.map(bookingOf);
+    },
+    async clientsByIds(clientIds) {
+      if (!clientIds.length) return [];
+      const rows = await tx.query<ClientRow>(`select ${CLIENT} from inst.tutor_clients where id = any ($1::text[]) order by name, id`, [
+        [...clientIds],
+      ]);
+      return rows.map(clientOf);
+    },
     async cancel(id, at, late, chargePercent, reason) {
       const rows = await tx.query<{ id: string }>(
         `update inst.tutor_bookings set status = 'cancelled', cancelled_by = inst.current_person(), cancelled_at = $2, late = $3,

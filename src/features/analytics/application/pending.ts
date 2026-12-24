@@ -26,11 +26,12 @@ export interface PendingDeps {
 
 const iso = (t: number): string => new Date(t).toISOString();
 
-const countsView = (c: Counts) => ({ toGrade: c.to_grade, open: c.open, late: c.late, missing: c.missing });
+const countsView = (c: Counts) => ({ toGrade: c.to_grade, open: c.open, late: c.late, missing: c.missing, excused: c.excused });
 
 /** an item of the board; `teaching` names the learners it stands for, a learner's and a guardian's need not */
 const itemView = (i: PendingItem, teaching: boolean): Record<string, unknown> => ({
   kind: i.kind,
+  excused: i.excused,
   classId: i.fact.classId,
   assignmentId: i.fact.assignmentId,
   title: i.fact.title,

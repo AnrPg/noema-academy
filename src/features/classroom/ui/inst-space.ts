@@ -15,6 +15,19 @@ import { btn, ClassScreen, field, linkBtn, muted, part, row } from './inst-base.
 type Post = ClassGetStreamOutput['posts'][number];
 const ROLES = ['teacher', 'learner', 'guardian', 'staff'] as const;
 
+/**
+ * The code of a shared Roadmap from what was pasted: the code itself, or a share link that holds it as one of its parts
+ * (path, hash or query value), so nobody copies a code out of a link by hand (S3-18). '' when there is none.
+ */
+export function roadmapCode(text: string): string {
+  const parts = text
+    .trim()
+    .toLowerCase()
+    .split(/[/?#=&\s]+/);
+  for (const p of parts.reverse()) if (/^c[a-z0-9]{2,30}$/.test(p)) return p;
+  return '';
+}
+
 export class ClassSpace extends ClassScreen {
   #data = new InstLoad(this, async ctx => {
     const q = { tenantId: ctx.tenant.id, classId: ctx.params['classId'] ?? '' };
@@ -60,7 +73,7 @@ export class ClassSpace extends ClassScreen {
   };
 
   #attach = (c: InstContext, f: HTMLFormElement, idempotencyKey: string): Promise<unknown> | null => {
-    const roadmapId = ClassScreen.field(f, 'roadmapId').toLowerCase(),
+    const roadmapId = roadmapCode(ClassScreen.field(f, 'roadmapId')),
       title = ClassScreen.field(f, 'title');
     return roadmapId && title
       ? c.ops.classAttachRoadmap({ tenantId: c.tenant.id, classId: c.params['classId'] ?? '', roadmapId, title }, { idempotencyKey })
@@ -193,7 +206,17 @@ export class ClassSpace extends ClassScreen {
                   <div class="ic-two">
                     ${field(
                       this.t('inst.class.space.roadmapId'),
-                      html`<input name="roadmapId" required pattern="[cC][a-zA-Z0-9]{2,30}" autocomplete="off" spellcheck="false" />`,
+                      html`<input
+                        name="roadmapId"
+                        required
+                        maxlength="2000"
+                        autocomplete="off"
+                        spellcheck="false"
+                        @input=${(e: Event) => {
+                          const x = e.target as HTMLInputElement;
+                          x.setCustomValidity(roadmapCode(x.value) ? '' : this.t('inst.class.space.roadmapHint'));
+                        }}
+                      />`,
                     )}
                     ${field(this.t('inst.class.space.roadmapTitle'), html`<input name="title" required maxlength="200" autocomplete="off" />`)}
                   </div>

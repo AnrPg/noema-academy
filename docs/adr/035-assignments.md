@@ -47,3 +47,8 @@ who else got the work or why someone got more time.
 - Assignment events carry ids only; they may be sent to a tenant's webhooks (ADR 034).
 - Phase 2 review, round 1: an assignment's title and a class's title (and a Roadmap's title as attached to a class)
   are trimmed, and one made only of spaces is refused (`title`).
+- Phase 2 review, round 2 (S2-16, R2-S2-09): `assign.get_due_for` reads only the published assignments whose due
+  time for the learner (the assignment's, a variant's extra days, an extension) is no earlier than the board's window
+  of 60 days, or that the learner was asked to hand in again; with `includeClosed` it reads the 500 due last. Work
+  further back is on the learner's assignment pages, not in the due list. `assign.list_submissions` says per learner
+  whether the teacher excused them (`excused`), so "no work" is never read as "nothing yet" for an excused learner.

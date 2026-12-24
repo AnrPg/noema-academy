@@ -45,6 +45,13 @@ async function send(res: ServerResponse, r: Response): Promise<void> {
   res.end(r.body ? Buffer.from(await r.arrayBuffer()) : undefined);
 }
 
+/** NOEMA_DRAIN_MS: a whole number of ms from 0 to 120 000; anything else is 5000 (R2-S1-18: never NaN, never 1 ms). */
+export function drainMs(value: string | undefined): number {
+  const v = value?.trim() ?? '';
+  const n = /^\d{1,6}$/.test(v) ? Number(v) : Number.NaN;
+  return Number.isFinite(n) && n <= 120_000 ? n : 5000;
+}
+
 export function startApi(env: ApiEnv & { readonly PORT?: string; readonly NOEMA_DRAIN_MS?: string }): { close(): Promise<void> } {
   const api = createApi(env);
   const port = Number(env.PORT ?? '8787');
@@ -68,7 +75,7 @@ export function startApi(env: ApiEnv & { readonly PORT?: string; readonly NOEMA_
   const close = (): Promise<void> =>
     new Promise(done => {
       api.drain();
-      setTimeout(done, Number(env.NOEMA_DRAIN_MS ?? '5000')).unref();
+      setTimeout(done, drainMs(env.NOEMA_DRAIN_MS)).unref();
     }).then(
       () =>
         new Promise<void>(done => {

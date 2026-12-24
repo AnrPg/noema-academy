@@ -77,11 +77,15 @@ export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'org.create_tenant',
     context: 'C2',
     summary:
-      'Create a tenant (a tutor’s practice, a centre, a school or a university) with its kind’s defaults; the caller becomes its owner. A person may create a tutor’s practice (up to 30 people); the other kinds are created by the platform.',
+      'Create a tenant (a tutor’s practice, a centre, a school or a university) with its kind’s defaults; the caller becomes its owner. A person may create a tutor’s practice (up to 30 people); the other kinds are created by the platform. The platform’s service names the person who owns the new tenant (ownerId) and never becomes a member itself.',
     audiences: ['teacher', 'admin', 'service'],
-    input: obj({ kind: oneOf([...TENANT_KINDS]), name: NAME, country: COUNTRY }, ['kind', 'name', 'country']),
+    input: obj({ kind: oneOf([...TENANT_KINDS]), name: NAME, country: COUNTRY, ownerId: str({ minLength: 1, maxLength: 200 }) }, [
+      'kind',
+      'name',
+      'country',
+    ]),
     output: tenant,
-    errors: ['state.not_found'],
+    errors: ['state.not_found', 'input.constraint'],
     emits: ['TenantCreated'],
     examples: [
       {
@@ -94,6 +98,11 @@ export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
         audience: 'teacher',
         input: { kind: 'school', name: 'Lyceum', country: 'GR' },
         error: 'auth.forbidden',
+      },
+      {
+        title: 'The platform opens a school for its head teacher',
+        audience: 'service',
+        input: { kind: 'school', name: 'Lyceum', country: 'GR', ownerId: 'p_head' },
       },
     ],
     nextActions: ['org.get_tenant', 'iam.switch_membership'],

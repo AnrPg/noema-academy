@@ -32,6 +32,13 @@ export const ACTIONS = [
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
+/**
+ * The subject of the platform's own service (a Supabase service_role key: `service:<project ref>`). It founds the tenants
+ * a person may not create themselves, for the person it names, and is never a member of one (R2-S1-01); what it does is
+ * audited with the actor kind `service` (R2-S1-12).
+ */
+export const SERVICE_PREFIX = 'service:';
+
 /** Relations between people inside a tenant (ReBAC): subject —relation→ object. */
 export const RELATIONS = ['teacher_of', 'guardian_of', 'co_teacher'] as const;
 export type Relation = (typeof RELATIONS)[number];
@@ -865,6 +872,63 @@ export function ruleSql(r: RowRule, top = false): string {
   return top ? joined : `(${joined})`;
 }
 
+/**
+ * The functions only the worker calls (they refuse inside a person's unit of work, or sweep every tenant): once the login
+ * role noema_worker exists they are its own, and the API's role noema_app keeps no execute grant on them (phase-2
+ * review S2-25). Granted at the end of 090_policies.sql, which always runs last, so re-running an older file that grants
+ * one of them to noema_app cannot give it back for good (R2-S1-08). A new worker-only function is added here.
+ */
+export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
+  'claim_deliveries',
+  'finish_delivery',
+  'webhook_fanout',
+  'claim_webhooks',
+  'finish_webhook',
+  'push_targets',
+  'drop_push_subscription',
+  'take_file_garbage',
+  'file_garbage_done',
+  'tutor_remind',
+  'item_stats_due',
+  'item_stats_answers',
+  'item_stats_current',
+  'item_stats_save',
+  'retention_sweep',
+  'retention_sweep_batch',
+  'security_events_sweep',
+  'audit_unanchored',
+  'audit_anchor_put',
+]);
+
+/** The grants that must hold whatever file ran before (the end of 090_policies.sql). */
+function renderGrants(): string[] {
+  const list = WORKER_FUNCTIONS.map(f => literal(f)).join(', ');
+  return [
+    '-- the grants that hold whatever file ran before (R2-S1-08): the API changes the roles and status of a membership, never',
+    '-- its name (inst.set_display_name), and the worker-only functions (WORKER_FUNCTIONS) belong to noema_worker once it exists',
+    'do $$',
+    'declare',
+    '  f record;',
+    'begin',
+    "  if exists (select 1 from pg_roles where rolname = 'noema_app') then",
+    "    execute 'revoke update on inst.memberships from noema_app';",
+    "    execute 'grant update (roles, status, updated_at) on inst.memberships to noema_app';",
+    '  end if;',
+    "  if exists (select 1 from pg_roles where rolname = 'noema_worker') and exists (select 1 from pg_roles where rolname = 'noema_app') then",
+    "    execute 'grant noema_app to noema_worker';",
+    '    for f in',
+    '      select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace',
+    `       where n.nspname = 'inst' and p.proname = any (array[${list}])`,
+    '    loop',
+    "      execute format('grant execute on function %s to noema_worker', f.sig);",
+    "      execute format('revoke execute on function %s from noema_app', f.sig);",
+    '    end loop;',
+    '  end if;',
+    'end $$;',
+    '',
+  ];
+}
+
 /** The row-level security of every table (dropped and created again: safe to run more than once). */
 export function renderRls(policies: readonly TablePolicy[] = TABLE_POLICIES): string {
   const out: string[] = [
@@ -887,6 +951,7 @@ export function renderRls(policies: readonly TablePolicy[] = TABLE_POLICIES): st
     if (p.delete) out.push(`create policy ${p.table}_remove on ${t} for delete using (${ruleSql(p.delete, true)});`);
     out.push('');
   }
+  if (policies === TABLE_POLICIES) out.push(...renderGrants());
   return out.join('\n');
 }
 

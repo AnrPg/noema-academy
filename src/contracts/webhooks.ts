@@ -39,6 +39,9 @@ export const WEBHOOK_MAX_ATTEMPTS = WEBHOOK_RETRY_MS.length + 1;
 export const MAX_REPLAY = 1000;
 /** a subscription whose every try failed for this long is stopped (reason 'failing'; Standard Webhooks; S1-26) */
 export const WEBHOOK_FAILING_DAYS = 5;
+/** … and only after at least this many tries in a row failed (a counter reset by a success; phase-2 review R2-S1-15), as
+ *  inst.finish_webhook (031) */
+export const WEBHOOK_FAILING_TRIES = 10;
 
 export type WebhookStatus = 'active' | 'disabled';
 export interface WebhookSubscription {

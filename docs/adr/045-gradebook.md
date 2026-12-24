@@ -58,3 +58,7 @@ lock, corrections that leave a trace, and progress on learning outcomes against 
 - Outside the class's teachers and the managers, a gradebook is read only for a learner of the class or one who has
   grades in it (the person themselves, or a guardian's child); the database still lets every member read a
   gradebook's categories and scale, which are no secret.
+- Phase 2 review, round 2 (R2-S2-09, R2-S3-08): `grade.get_gradebook` names, for each learner, the published
+  assignments of the class the teacher excused them from (`excusedFrom`), and carries the class's title
+  (`classTitle`) for anyone it answers, a guardian included (read through the board's read model, as a guardian reads
+  no class otherwise).

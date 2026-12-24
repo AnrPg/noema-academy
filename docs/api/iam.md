@@ -306,7 +306,7 @@ Example (admin): Stop the nightly report
 
 ## `iam.explain_access`
 
-Why the caller may or may not do an action in a tenant (towards a person, with a purpose): the decision, its reasons, the caller’s roles and the relations they hold there.
+Why the caller may or may not do an action in a tenant (towards a person, with a purpose): the decision, its reasons, the caller’s roles and the relations they hold there. With subjectId, an owner or admin asks the same about another member.
 
 | | |
 |---|---|
@@ -364,6 +364,11 @@ Input:
         "support",
         "self"
       ]
+    },
+    "subjectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
     }
   },
   "required": [
@@ -732,7 +737,7 @@ Example (learner): What did I agree to?
 
 ## `iam.get_people`
 
-The names of up to 200 people of a tenant, by id: only of those the caller may already see there (themselves, everyone for its managers and staff, the members of the classes they teach, their own teachers, the people they stand in a relation to and the teachers of their wards). Anyone else, and anyone without a name, is left out.
+The names of up to 50 people of a tenant, by id: only of those the caller may already see there (themselves, everyone for its managers and staff, the members of the classes they teach, their own teachers, the people they stand in a relation to and the teachers of their wards, their private tutor and a tutor’s own clients, the members of their groups, and who reviewed their work without hiding). Anyone else, and anyone without a name, is left out.
 
 | | |
 |---|---|
@@ -764,7 +769,7 @@ Input:
         "maxLength": 200
       },
       "minItems": 1,
-      "maxItems": 200
+      "maxItems": 50
     }
   },
   "required": [
@@ -949,7 +954,7 @@ Example (admin): Let the report read the tenant
 
 ## `iam.list_members`
 
-The members of a tenant with their names and roles, a page at a time (oldest first). An owner, admin or staff member lists everyone; a teacher lists the members of the classes they teach; anyone else only themselves.
+The members of a tenant with their names and roles, a page at a time (oldest first). An owner, admin or staff member lists everyone; a teacher lists the members of the classes they teach; anyone else only themselves. With q, only those whose name holds that text (any case).
 
 | | |
 |---|---|
@@ -982,6 +987,11 @@ Input:
         "learner",
         "guardian"
       ]
+    },
+    "q": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
     },
     "cursor": {
       "type": "string",
@@ -1181,7 +1191,7 @@ Example (learner): Where do I belong?
 
 ## `iam.list_relations`
 
-The links between members of a tenant: all of them for its owners and admins, otherwise those the caller is part of. With personId, only the links of that person.
+The links between members of a tenant: all of them for its owners and admins, otherwise those the caller is part of. With personId, only the links of that person. A page at a time (next: the cursor of the next page).
 
 | | |
 |---|---|
@@ -1209,6 +1219,16 @@ Input:
       "type": "string",
       "minLength": 1,
       "maxLength": 200
+    },
+    "cursor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 700
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
     }
   },
   "required": [
@@ -1259,6 +1279,9 @@ Output:
         ],
         "additionalProperties": false
       }
+    },
+    "next": {
+      "type": "string"
     }
   },
   "required": [
@@ -1591,7 +1614,7 @@ Example (admin): Maria left the school
 
 ## `iam.remove_relation`
 
-Remove a link between two members of a tenant. An owner or admin.
+Remove a link between two members of a tenant (a guardian’s or a teacher’s access to a learner ends with it). An owner or admin; an agent’s removal waits for a person’s approval. A link that is not there changes nothing.
 
 | | |
 |---|---|
@@ -1807,6 +1830,113 @@ Example (admin): Ask a parent
 
 ```json
 {"tenantId":"tn_abc123","learnerId":"p_learner","guardianId":"p_parent","purposes":["learning_data"],"adultOn":"2029-09-01"}
+```
+
+## `iam.revoke_grant`
+
+Take back a grant of a service principal at once: from now on it no longer allows its actions. Only an owner or admin of its tenant; revoking twice changes nothing.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/revoke-grant` |
+| MCP | `noema_iam_revoke_grant` |
+| Scopes | `iam:write` |
+| Emits | `GrantRevoked` |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "servicePrincipalId": {
+      "type": "string",
+      "pattern": "^sp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "grantId": {
+      "type": "string",
+      "pattern": "^gr_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "servicePrincipalId",
+    "grantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^gr_[A-Za-z0-9_-]{6,64}$"
+    },
+    "servicePrincipalId": {
+      "type": "string",
+      "pattern": "^sp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "tenant.read",
+          "tenant.update",
+          "member.list",
+          "member.manage",
+          "relation.manage",
+          "role.list",
+          "service_principal.manage",
+          "grant.issue",
+          "learner.view",
+          "learner.assess",
+          "audit.read",
+          "oversight.decide",
+          "consent.manage",
+          "dpa.sign",
+          "retention.manage",
+          "erasure.request",
+          "webhook.manage"
+        ]
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "expiresAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revokedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "id",
+    "servicePrincipalId",
+    "actions",
+    "createdAt",
+    "revokedAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): The report may no longer read the tenant
+
+```json
+{"servicePrincipalId":"sp_abc123","grantId":"gr_abc123"}
 ```
 
 ## `iam.set_display_name`

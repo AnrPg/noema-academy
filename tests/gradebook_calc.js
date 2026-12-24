@@ -178,6 +178,16 @@ const ok = (cond, what) => {
   ok(code(fa) === 'ok' && fa.value.data.score === 7500 && fa.value.data.raw === '15.0' && fa.value.data.assignmentId === asg, 'b: 3 of 4 on the quiz = 7 500 = 15.0 out of 20');
   ok(why(await call('grade.record', { ...cls, learnerId: 'b', category: 'tests', value: '15', assignmentId: asg }, 't')) === 'value_or_assignment', 'not both');
 
+  // 7b · excused work and the class's title in the book (R2-S2-09, R2-S3-08)
+  ok(code(await call('assign.set_variant_for', { ...ref, learnerId: 'a', excused: true }, 't')) === 'ok', 'the teacher excuses a from the quiz');
+  const exT = (await gb('t')).value.data;
+  ok(exT.classTitle === 'Maths B' && exT.learners.find(l => l.learnerId === 'a').excusedFrom.join() === asg && exT.learners.find(l => l.learnerId === 'b').excusedFrom.length === 0,
+    'the teacher’s book names the class and says a is excused from the quiz, b not');
+  const exG = (await gb('g', { learnerId: 'a' })).value.data;
+  ok(exG.classTitle === 'Maths B' && exG.learners[0].excusedFrom.join() === asg, 'the guardian reads the class’s title and that their child is excused');
+  const exA = (await gb('a')).value.data;
+  ok(exA.classTitle === 'Maths B' && exA.learners[0].excusedFrom.join() === asg, 'and so does the learner');
+
   // 8 · scales of the tenant's own, and converting
   const bands = { kind: 'bands', pass: 'Good', bands: [{ label: 'Excellent', min: 8500 }, { label: 'Very good', min: 6500 }, { label: 'Good', min: 5000 }, { label: 'Fail', min: 0 }] };
   ok(why(await call('grade.define_scale', { tenantId, name: 'Words', def: bands }, 'a')) === 'not_allowed', 'a learner makes no scale');

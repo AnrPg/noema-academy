@@ -8,11 +8,11 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [assign](assign.md) | 26 |
 | [audit](audit.md) | 12 |
 | [class](class.md) | 6 |
-| [comm](comm.md) | 7 |
+| [comm](comm.md) | 8 |
 | [enrol](enrol.md) | 6 |
 | [grade](grade.md) | 6 |
 | [hooks](hooks.md) | 4 |
-| [Identity and access](iam.md) | 19 |
+| [Identity and access](iam.md) | 20 |
 | [Jobs](jobs.md) | 3 |
 | [Learning](learn.md) | 28 |
 | [Content library](library.md) | 2 |

@@ -219,6 +219,23 @@ export function tenancyContract(name: string, make: TenancyFactory): void {
       assert.equal((await run('p-own', tx => tx.access.relations(T))).length, 0);
       assert.deepEqual(await names('p-lrn', all), ['p-lrn=Name p-lrn', 'p-tch=Name p-tch'], 'the guardian is gone from the learner’s view');
       assert.equal(await run('p-grd', tx => tx.tenancy.getTenant(T)), null, 'an ended member reads nothing');
+      // keyed reads (R2-S1-14): one member for a manager, only one's own otherwise; the active owners
+      assert.equal((await run('p-own', tx => tx.tenancy.member(T, 'p-lrn')))?.displayName, 'Name p-lrn');
+      assert.equal(await run('p-lrn', tx => tx.tenancy.member(T, 'p-own')), null, 'a learner reads only their own row');
+      assert.equal((await run('p-lrn', tx => tx.tenancy.member(T, 'p-lrn')))?.personId, 'p-lrn');
+      assert.equal(await run('p-own', tx => tx.tenancy.ownerCount(T)), 2);
+      // the directory's search by name (R2-S3-03)
+      assert.deepEqual(
+        (await run('p-own', tx => tx.tenancy.members(T, { q: 'P-AD', limit: 50 }))).map(m => m.personId),
+        ['p-adm'],
+      );
+      // the last owner stays (R2-S1-02): p-adm steps down, then p-own may not
+      assert.equal(await run('p-adm', tx => tx.tenancy.setRoles(T, 'p-adm', ['admin'], T0 + 5)), true);
+      await assert.rejects(run('p-own', tx => tx.tenancy.setRoles(T, 'p-own', ['admin'], T0 + 5)));
+      await assert.rejects(run('p-own', tx => tx.tenancy.endMembership(T, 'p-own', T0 + 5)));
+      // ending a learner's membership ends their enrolments (R2-S1-03)
+      assert.equal(await run('p-own', tx => tx.tenancy.endMembership(T, 'p-lrn', T0 + 6)), true);
+      assert.equal((await run('p-own', tx => tx.enrolment.enrolment('en_people01')))?.until, T0 + 6);
     });
 
     test('a unit of work that fails leaves nothing behind', async () => {

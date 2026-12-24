@@ -1,6 +1,6 @@
 /**
  * Authorisation on the operation bus (plan I1-AUTHZ, docs/adr/015): the facts authorize() needs, loaded in the caller's
- * unit of work, and the operations iam.list_roles, iam.create_service_principal, iam.issue_grant and
+ * unit of work, and the operations iam.list_roles, iam.create_service_principal, iam.issue_grant, iam.revoke_grant and
  * iam.disable_service_principal. Every tenant-scoped operation asks authorize() for its action (OPERATION_ACTIONS); a
  * refusal for someone outside the tenant answers state.not_found, never auth.forbidden, which would tell it exists.
  */
@@ -208,6 +208,30 @@ export function handleAccessOperations(bus: OperationBus, d: AccessDeps): void {
       const e = event(ctx, 'noema.iam.GrantIssued.v1', sp.id, sp.tenantId, { grantId: g.id, servicePrincipalId: sp.id, actions });
       await tx.outbox.append([e]);
       return ok({ data: grantView(g), events: [e.id] });
+    });
+  });
+
+  // the round-1 review's list (S1-04): a grant is taken back at once, by a manager of its tenant
+  bus.handle('iam.revoke_grant', async (input: { servicePrincipalId: string; grantId: string }, ctx) => {
+    const person = ctx.principal.id;
+    const now = d.now();
+    return d.transact(person, async tx => {
+      const sp = await tx.access.getServicePrincipal(input.servicePrincipalId);
+      if (!sp) return err(spNotFound(input.servicePrincipalId));
+      const allowed = await check(tx, person, 'grant.issue', { tenantId: sp.tenantId }, { now }, 'service_principal', ctx.correlationId);
+      if (!allowed.ok) return allowed;
+      const g = (await tx.access.grantsOf(sp.id)).find(x => x.id === input.grantId);
+      if (!g)
+        return err(new NoemaError('state.not_found', `no grant ${input.grantId}`, { params: { entity: 'grant', id: input.grantId } }));
+      const view = (x: Grant): Record<string, unknown> => ({ ...grantView(x), revokedAt: iso(x.revokedAt ?? now) });
+      // revoked already: nothing changes, nothing is recorded or told
+      if (g.revokedAt !== null) return ok({ data: view(g), noop: true });
+      const revoked = await tx.access.revokeGrant(g.id, now);
+      if (!revoked) return ok({ data: view(g), noop: true });
+      await audited(tx, ctx, now, sp.tenantId, 'iam.revoke_grant', sp.id, revoked.actions);
+      const e = event(ctx, 'noema.iam.GrantRevoked.v1', sp.id, sp.tenantId, { grantId: g.id, servicePrincipalId: sp.id });
+      await tx.outbox.append([e]);
+      return ok({ data: view(revoked), events: [e.id] });
     });
   });
 

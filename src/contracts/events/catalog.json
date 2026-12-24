@@ -1085,6 +1085,18 @@
       }
     },
     {
+      "name": "GrantRevoked",
+      "type": "noema.iam.GrantRevoked.v1",
+      "context": "C1",
+      "from": ["iam.revoke_grant"],
+      "process": false,
+      "codes": ["Πράκτορες υπηρεσίας"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "GroupFormed",
       "type": "noema.class.GroupFormed.v1",
       "context": "C4",

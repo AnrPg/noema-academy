@@ -14,10 +14,18 @@ const PERSON = str({ minLength: 1, maxLength: 200 });
 const CLASS_ID = str({ pattern: CLASS_ID_PATTERN });
 const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$' });
 const COUNT = int({ minimum: 0 });
-const counts = obj({ toGrade: COUNT, open: COUNT, late: COUNT, missing: COUNT }, ['toGrade', 'open', 'late', 'missing']);
+/** the counts of each kind of pending work; `excused`: the work the teacher excused, counted apart from the kinds */
+const counts = obj({ toGrade: COUNT, open: COUNT, late: COUNT, missing: COUNT, excused: COUNT }, [
+  'toGrade',
+  'open',
+  'late',
+  'missing',
+  'excused',
+]);
 const item = obj(
   {
     kind: oneOf(['to_grade', 'open', 'late', 'missing']),
+    excused: bool(),
     classId: CLASS_ID,
     assignmentId: str({ pattern: ASSIGNMENT_ID_PATTERN }),
     title: str({ maxLength: 200 }),
@@ -30,7 +38,7 @@ const item = obj(
     submittedAt: WHEN,
     late: bool(),
   },
-  ['kind', 'classId', 'assignmentId', 'title', 'started'],
+  ['kind', 'excused', 'classId', 'assignmentId', 'title', 'started'],
 );
 const review = obj(
   {
@@ -70,7 +78,7 @@ export const REPORT_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'report.get_pending_work',
     context: 'C19',
     summary:
-      'The pending-work board, read when asked: for each class the person teaches (every class, for a manager) what waits for a grade, who is late and whose work is missing; their own open, late and missing work and the peer reviews to write; and where each ward’s work stands, for a guardian (never the work itself). Counts are whole; each list holds at most 200 items. Each ward comes with the classes they are enrolled in and their titles. Work due more than 60 days ago and never handed in, and work the teacher excused, is no longer pending; work waiting for a grade stays until it is graded.',
+      'The pending-work board, read when asked: for each class the person teaches (every class, for a manager) what waits for a grade, who is late and whose work is missing; their own open, late and missing work and the peer reviews to write; and where each ward’s work stands, for a guardian (never the work itself). Counts are whole; each list holds at most 200 items. Each ward comes with the classes they are enrolled in and their titles. Work due more than 60 days ago and never handed in, and work the teacher excused, is no longer pending; work waiting for a grade stays until it is graded. Excused work is listed with excused: true (its kind says where it would stand) and counted only under excused.',
     audiences: ['teacher', 'admin', 'learner', 'guardian'],
     input: obj({ tenantId: TENANT_ID, classId: CLASS_ID }, ['tenantId']),
     output: obj(

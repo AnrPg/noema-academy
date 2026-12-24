@@ -44,14 +44,15 @@ test('the path of an operation is the server’s', () => {
 
 test('a query: GET with ?input, Bearer and the language; its data and its envelope', async () => {
   const { t, seen } = setup([() => envelope({ n: 1 })]);
-  assert.deepEqual(await t.call('report.get_x', { tenantId: 'tn_1' }), { n: 1 });
+  const { data, envelope: env } = await t.callWithEnvelope('report.get_x', { tenantId: 'tn_1' });
+  assert.deepEqual(data, { n: 1 });
   const r = seen[0];
   assert.equal(r?.method, 'GET');
   assert.equal(r.url, 'https://api.test/v1/report/get-x?input=' + encodeURIComponent('{"tenantId":"tn_1"}'));
   assert.equal(r.headers.get('authorization'), 'Bearer tok');
   assert.equal(r.headers.get('accept-language'), 'el');
   assert.equal(r.headers.get('idempotency-key'), null);
-  assert.deepEqual(t.lastEnvelope()?.nextActions, ['n.a']);
+  assert.deepEqual(env.nextActions, ['n.a']);
 });
 
 test('S1-21: a query whose input is a secret goes as POST with a body, without a key, and is never kept', async () => {
@@ -133,4 +134,53 @@ test('signed out: no Authorization; a 401 without a problem body is auth.not_sig
   const { t, seen } = setup([() => new Response('', { status: 401 })], { token: () => Promise.resolve(null) });
   await assert.rejects(t.call('report.get_x', {}), (e: unknown) => e instanceof NoemaError && e.code === 'auth.not_signed_in');
   assert.equal(seen[0]?.headers.get('authorization'), null);
+});
+
+test('S3-22: the copies are kept per person, so a refreshed token still sends the ETag', async () => {
+  let tok = 'tok1';
+  const { t, seen } = setup([() => envelope({ n: 1 }), () => new Response(null, { status: 304 })], {
+    token: () => Promise.resolve(tok),
+    who: () => 'p_ana',
+  });
+  await t.call('report.get_x', {});
+  tok = 'tok2';
+  assert.deepEqual(await t.call('report.get_x', {}), { n: 1 });
+  assert.equal(seen[1]?.headers.get('if-none-match'), 'W/"e1"');
+  assert.equal(seen[1].headers.get('authorization'), 'Bearer tok2');
+});
+
+test('S3-22: a 304 with no copy kept is asked once more without a validator, past the caches', async () => {
+  const { t, seen } = setup([() => new Response(null, { status: 304 }), () => envelope({ n: 7 })]);
+  assert.deepEqual(await t.call('report.get_x', {}), { n: 7 });
+  assert.equal(seen.length, 2);
+  assert.equal(seen[1]?.headers.get('if-none-match'), null);
+  assert.equal(seen[1].cache, 'reload');
+});
+
+test('S3-22: each call has its own envelope, however the calls overlap', async () => {
+  const later = (n: string) => () =>
+    new Promise<Response>(r => {
+      setTimeout(
+        () => {
+          r(new Response(JSON.stringify({ data: n, nextActions: [n] }), { status: 200 }));
+        },
+        n === 'a' ? 20 : 1,
+      );
+    });
+  const { t } = setup([later('a'), later('b')]);
+  const [a, b] = await Promise.all([t.callWithEnvelope('report.get_x', { x: 1 }), t.callWithEnvelope('report.get_x', { x: 2 })]);
+  assert.deepEqual([a.data, a.envelope.nextActions, b.data, b.envelope.nextActions], ['a', ['a'], 'b', ['b']]);
+});
+
+test('S3-17: a token that could not be refreshed is tried again, and the call never goes unsigned', async () => {
+  let n = 0;
+  const { t, seen } = setup([() => envelope({ n: 1 })], {
+    token: () => (++n === 1 ? Promise.reject(new Error('offline')) : Promise.resolve('tok')),
+  });
+  assert.deepEqual(await t.call('report.get_x', {}), { n: 1 });
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0]?.headers.get('authorization'), 'Bearer tok');
+  const { t: t2, seen: s2 } = setup([], { token: () => Promise.reject(new Error('offline')) });
+  await assert.rejects(t2.call('report.get_x', {}), (e: unknown) => e instanceof NoemaError && e.code === 'dependency.unavailable');
+  assert.equal(s2.length, 0);
 });

@@ -28,6 +28,9 @@ curl localhost:8787/healthz
 | `NOEMA_AGENT_CLIENTS` | comma-separated OAuth client ids of agents: their tokens are agents' over HTTP too (docs/adr/024) |
 | `NOEMA_AUDIT_ANCHOR_KEY` | the secret the worker signs the audit chains' anchors with and the API checks them with (docs/adr/023); the database never sees it |
 | `NOEMA_DRAIN_MS` | how long `/readyz` answers 503 after SIGTERM before the server closes |
+| `NOEMA_PERSON_CLIENTS` | comma-separated OAuth client ids of the app's own clients: a token that names any other client is an agent's (docs/adr/024); empty, every token that names a client is an agent's |
+| `NOEMA_AUDIT_ANCHORED_SINCE` | the time (ISO 8601, e.g. `2026-12-24T00:00:00Z`) since when every audit entry must be anchored; `audit.verify_chain` reports a later entry without an anchor (docs/adr/023) |
+| `NOEMA_SERVICE_KEY_SHA256` | comma-separated SHA-256 digests (hex) of the project's opaque secret keys (`sb_secret_…`): such a key is the platform's service |
 | `NOEMA_PACKS_URL` | the public bucket of published packs (`https://<supabase>/storage/v1/object/public/noema-public`): `learn.check_tool_task` grades a published tool task with its pack's checks, not the device's (docs/adr/057); unset: the device's list, marked `assertionsFrom: "device"` |
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.
@@ -155,7 +158,11 @@ worker-only functions behind `noema_worker`) runs after `027_pedagogy.sql` and b
 member and relation operations need it. `029_features.sql` (the indexes the features' reads need) runs after
 `028_iam.sql` and before `090_policies.sql`. `030_review_fixes.sql` (a shared daily total is replaced only by a newer
 one) runs after `029_features.sql` and before `090_policies.sql`. The whole order is `001_platform.sql`, then `002` to
-`030` by their numbers, then `090_policies.sql`; `tests/rls_isolation.py` applies them in that order.
+`030` by their numbers, then `090_policies.sql`; `tests/rls_isolation.py` applies them in that order. `032_features_r2.sql` (the
+feature servers' fixes of the review's second round: the board's window on rows, the free text an erasure keeps, the
+statement-level answer marks, the recount that judges voided exercises afresh, and the one-time backfills recorded in
+`inst.schema_backfills`) runs after `031_platform_r2.sql` and before `090_policies.sql`, and so after every file up to
+`031`.
 
 ## noema-worker
 

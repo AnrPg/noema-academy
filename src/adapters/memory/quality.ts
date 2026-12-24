@@ -64,6 +64,22 @@ export function itemStatsFor(db: { t: QualityTables }, f: RowFacts): ItemStatsSt
           .sort((a, b) => (a.subject < b.subject ? -1 : a.subject > b.subject ? 1 : 0)),
       );
     },
+    voided(tenantId, classId, subject) {
+      const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+      return Promise.resolve(
+        db.t.itemStats
+          .filter(
+            x =>
+              x.voided &&
+              x.tenantId === tenantId &&
+              (x.classId ?? '') === (classId ?? '') &&
+              (subject === null || x.subject === subject) &&
+              rowAllowed(pi.select, row(x), f),
+          )
+          .map(x => ({ subject: x.subject, item: x.item }))
+          .sort((a, b) => cmp(a.subject, b.subject) || cmp(a.item, b.item)),
+      );
+    },
   };
 }
 
@@ -122,10 +138,13 @@ export function itemStatsWorkOver(
       return Promise.resolve({ answers, through });
     },
     current(ref) {
+      // as inst.item_stats_current (032): a scope marked to be worked out again hands back nothing voided (R2-S2-17)
+      const recount = db.t.itemStatsScopes.some(c => same(c, ref) && c.through < 0);
       return Promise.resolve(
         db.t.itemStats
           .filter(x => same(x, ref))
           .map(plain)
+          .map(x => (recount ? { ...x, voided: false } : x))
           .sort(byItem),
       );
     },

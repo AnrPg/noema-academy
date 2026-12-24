@@ -6,7 +6,7 @@
  * free slot of the tutor, cancel), their balance and the reports sent to them; never the notes (the server keeps them).
  */
 import { html, nothing, type TemplateResult } from 'lit';
-import { InstLoad } from '../../../ui/screens/inst/kit.ts';
+import { InstLoad, personName } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { BookingScreen } from './inst-bookings.ts';
 import { DATE, download, field, ico, iso, tutorError, values, WHEN } from './inst-kit.ts';
@@ -25,6 +25,7 @@ async function load(ctx: InstContext) {
       .catch(() => []),
   ]);
   const tutor = c.client?.tutorId === ctx.person;
+  if (c.client && !tutor) await ctx.people.load([c.client.tutorId]);
   const now = Date.now();
   const slots =
     c.client && !tutor
@@ -90,8 +91,14 @@ export class TutorClient extends BookingScreen {
     const coming = d.bookings.filter(b => Date.parse(b.endsAt) > now - DAY);
     const reports = d.tutor ? d.reports : d.reports.filter(r => r.status === 'sent');
     const params = { clientId: client.id };
+    // the learner's or guardian's side is named by its tutor (their own label of the client is the tutor's word: S3-02)
+    const heading = d.tutor
+      ? client.name
+      : c.people.name(client.tutorId)
+        ? this.t('inst.tutor.lessons.with', { tutor: personName(c, this.t.bind(this), client.tutorId) })
+        : this.t('inst.tutor.mine.title');
     return html`<div class="ia-head">
-        <h1>${client.name}</h1>
+        <h1>${heading}</h1>
         <span class="ia-pill">${this.t('inst.tutor.payer.' + client.payer)}</span>
       </div>
       <div class="ia-actions">

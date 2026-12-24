@@ -1025,7 +1025,7 @@
   {
     "name": "noema_assign_get_due_for",
     "title": "assign.get_due_for",
-    "description": "What a learner has to hand in, in the tenant, the soonest due first: published assignments addressed to them in classes they are in, with their own due time, items and phase (closed ones only with includeClosed). The learner themselves; a teacher for the classes they run; a manager.",
+    "description": "What a learner has to hand in, in the tenant, the soonest due first: published assignments addressed to them in classes they are in, with their own due time, items and phase (closed ones only with includeClosed). The learner themselves; a teacher for the classes they run; a manager. Work due more than 60 days ago is left out, as on the pending-work board; with includeClosed, the 500 newest.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1779,7 +1779,7 @@
   {
     "name": "noema_assign_list_submissions",
     "title": "assign.list_submissions",
-    "description": "Where each learner of an assignment stands: no work, started or handed in, with the time that counted and which clock gave it, offline, late and the penalty. A teacher of the class or a manager.",
+    "description": "Where each learner of an assignment stands: no work, started or handed in, with the time that counted and which clock gave it, offline, late and the penalty. A teacher of the class or a manager. excused: the teacher excused the learner from it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1833,6 +1833,9 @@
                       "submitted"
                     ]
                   },
+                  "excused": {
+                    "type": "boolean"
+                  },
                   "dueAt": {
                     "type": "string",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
@@ -1878,7 +1881,8 @@
                 },
                 "required": [
                   "learnerId",
-                  "status"
+                  "status",
+                  "excused"
                 ],
                 "additionalProperties": false
               }
@@ -2641,13 +2645,17 @@
   {
     "name": "noema_audit_verify_chain",
     "title": "audit.verify_chain",
-    "description": "Check a tenant’s audit log end to end: every entry follows the one before, none is missing, and each hash matches its fields. Names the first entry where the chain breaks. The chain’s newest anchor, signed by the worker with a key the database never sees, shows a chain rewritten inside the database too (problem anchor). Only its owner or an admin.",
+    "description": "Check a tenant’s audit log end to end: every entry follows the one before, none is missing, and each hash matches its fields. Names the first entry where the chain breaks. Each anchor, signed by the worker with a key the database never sees, shows a chain rewritten inside the database too (problem anchor), and an entry whose anchor never came or came hours late shows anchors removed to hide one (problem unanchored). Only its owner or an admin. A long chain is checked in parts: while the answer has next, call again with afterSeq = next.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "tenantId": {
           "type": "string",
           "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "afterSeq": {
+          "type": "integer",
+          "minimum": 1
         }
       },
       "required": [
@@ -2680,6 +2688,10 @@
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
             },
+            "next": {
+              "type": "integer",
+              "minimum": 1
+            },
             "broken": {
               "type": "object",
               "properties": {
@@ -2693,7 +2705,8 @@
                     "link",
                     "gap",
                     "tenant",
-                    "anchor"
+                    "anchor",
+                    "unanchored"
                   ]
                 }
               },
@@ -4066,7 +4079,7 @@
   {
     "name": "noema_iam_explain_access",
     "title": "iam.explain_access",
-    "description": "Why the caller may or may not do an action in a tenant (towards a person, with a purpose): the decision, its reasons, the caller’s roles and the relations they hold there.",
+    "description": "Why the caller may or may not do an action in a tenant (towards a person, with a purpose): the decision, its reasons, the caller’s roles and the relations they hold there. With subjectId, an owner or admin asks the same about another member.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4108,6 +4121,11 @@
             "support",
             "self"
           ]
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
         }
       },
       "required": [
@@ -4580,7 +4598,7 @@
   {
     "name": "noema_iam_get_people",
     "title": "iam.get_people",
-    "description": "The names of up to 200 people of a tenant, by id: only of those the caller may already see there (themselves, everyone for its managers and staff, the members of the classes they teach, their own teachers, the people they stand in a relation to and the teachers of their wards). Anyone else, and anyone without a name, is left out.",
+    "description": "The names of up to 50 people of a tenant, by id: only of those the caller may already see there (themselves, everyone for its managers and staff, the members of the classes they teach, their own teachers, the people they stand in a relation to and the teachers of their wards, their private tutor and a tutor’s own clients, the members of their groups, and who reviewed their work without hiding). Anyone else, and anyone without a name, is left out.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4596,7 +4614,7 @@
             "maxLength": 200
           },
           "minItems": 1,
-          "maxItems": 200
+          "maxItems": 50
         }
       },
       "required": [
@@ -4885,7 +4903,7 @@
   {
     "name": "noema_iam_list_members",
     "title": "iam.list_members",
-    "description": "The members of a tenant with their names and roles, a page at a time (oldest first). An owner, admin or staff member lists everyone; a teacher lists the members of the classes they teach; anyone else only themselves.",
+    "description": "The members of a tenant with their names and roles, a page at a time (oldest first). An owner, admin or staff member lists everyone; a teacher lists the members of the classes they teach; anyone else only themselves. With q, only those whose name holds that text (any case).",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4902,6 +4920,11 @@
             "learner",
             "guardian"
           ]
+        },
+        "q": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
         },
         "cursor": {
           "type": "string",
@@ -5205,7 +5228,7 @@
   {
     "name": "noema_iam_list_relations",
     "title": "iam.list_relations",
-    "description": "The links between members of a tenant: all of them for its owners and admins, otherwise those the caller is part of. With personId, only the links of that person.",
+    "description": "The links between members of a tenant: all of them for its owners and admins, otherwise those the caller is part of. With personId, only the links of that person. A page at a time (next: the cursor of the next page).",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5217,6 +5240,16 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 200
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 700
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
         }
       },
       "required": [
@@ -5273,6 +5306,9 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "next": {
+              "type": "string"
             }
           },
           "required": [
@@ -5624,7 +5660,7 @@
   {
     "name": "noema_iam_remove_relation",
     "title": "iam.remove_relation",
-    "description": "Remove a link between two members of a tenant. An owner or admin.",
+    "description": "Remove a link between two members of a tenant (a guardian’s or a teacher’s access to a learner ends with it). An owner or admin; an agent’s removal waits for a person’s approval. A link that is not there changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5703,6 +5739,157 @@
             "from",
             "to",
             "removed"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_iam_revoke_grant",
+    "title": "iam.revoke_grant",
+    "description": "Take back a grant of a service principal at once: from now on it no longer allows its actions. Only an owner or admin of its tenant; revoking twice changes nothing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "servicePrincipalId": {
+          "type": "string",
+          "pattern": "^sp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "grantId": {
+          "type": "string",
+          "pattern": "^gr_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "servicePrincipalId",
+        "grantId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^gr_[A-Za-z0-9_-]{6,64}$"
+            },
+            "servicePrincipalId": {
+              "type": "string",
+              "pattern": "^sp_[A-Za-z0-9_-]{6,64}$"
+            },
+            "actions": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "tenant.read",
+                  "tenant.update",
+                  "member.list",
+                  "member.manage",
+                  "relation.manage",
+                  "role.list",
+                  "service_principal.manage",
+                  "grant.issue",
+                  "learner.view",
+                  "learner.assess",
+                  "audit.read",
+                  "oversight.decide",
+                  "consent.manage",
+                  "dpa.sign",
+                  "retention.manage",
+                  "erasure.request",
+                  "webhook.manage"
+                ]
+              }
+            },
+            "createdAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "expiresAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "revokedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            }
+          },
+          "required": [
+            "id",
+            "servicePrincipalId",
+            "actions",
+            "createdAt",
+            "revokedAt"
           ],
           "additionalProperties": false
         },
@@ -7437,7 +7624,7 @@
   {
     "name": "noema_org_create_tenant",
     "title": "org.create_tenant",
-    "description": "Create a tenant (a tutor’s practice, a centre, a school or a university) with its kind’s defaults; the caller becomes its owner. A person may create a tutor’s practice (up to 30 people); the other kinds are created by the platform.",
+    "description": "Create a tenant (a tutor’s practice, a centre, a school or a university) with its kind’s defaults; the caller becomes its owner. A person may create a tutor’s practice (up to 30 people); the other kinds are created by the platform. The platform’s service names the person who owns the new tenant (ownerId) and never becomes a member itself.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -7458,6 +7645,11 @@
         "country": {
           "type": "string",
           "pattern": "^[A-Za-z]{2}$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
         }
       },
       "required": [

@@ -124,5 +124,6 @@
   "inst.notify.hooks.yes": "Ναι",
   "inst.notify.hooks.failing": "{n, plural, one {# webhook σταμάτησε: τίποτα δεν πέρασε για 5 ημέρες.} other {# webhooks σταμάτησαν: τίποτα δεν πέρασε για 5 ημέρες.}}",
   "inst.notify.hooks.failingTip": "Όταν κάθε αποστολή αποτυγχάνει για 5 ημέρες, το webhook σταματά. Διόρθωσε το endpoint και φτιάξε νέο μυστικό: έτσι ξεκινά ένα νέο ίδιο webhook.",
-  "inst.notify.inbox.switchTo": "Από {name} — άνοιξέ το"
+  "inst.notify.inbox.switchTo": "Από {name} — άνοιξέ το",
+  "inst.notify.push.renewFailed": "Η νέα διεύθυνση ειδοποιήσεων αυτής της συσκευής δεν αποθηκεύτηκε ακόμη· θα ξαναδοκιμαστεί την επόμενη φορά."
 }

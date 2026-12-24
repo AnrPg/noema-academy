@@ -8,7 +8,7 @@
  *   instLoading / instError / instEmpty   the three states as templates, for a part of a screen
  *   errorText(i18n, e)    an error's words in the interface language (inst.err.<code>, then err.<code>, then a general text)
  *   adoptInstCss(doc, name, css)   a screen's own stylesheet, adopted once (every rule under its own class)
- *   instPeople(ops, tenantId)   the names of a tenant's people (iam.get_people, by 200, kept) — InstContext.people
+ *   instPeople(ops, tenantId)   the names of a tenant's people (iam.get_people, by 50, kept) — InstContext.people
  *   personName(ctx, t, id)   a person's name for the screen: their name, "You", or "No name yet" — never an id
  *   InstCommand           a screen's commands: one idempotency key per action and input, a busy guard, the error's words
  *   INST_CSS              the area's common classes: .ia-page, .ia-head, .ia-row, .ia-list, .ia-item, .ia-card, .ia-pill,
@@ -169,39 +169,59 @@ export class InstLoad<T> implements ReactiveController {
   }
 }
 
-/** The names of a tenant's people: read by 200 (iam.get_people), kept for the area's life; a failed read is tried again. */
-export function instPeople(ops: NoemaOpsClient, tenantId: string): InstPeople {
+/** how many ids one iam.get_people asks for: its input travels in the URL of a GET, ~2.3 KB at 50 UUIDs (R2-S3-02) */
+export const PEOPLE_BATCH = 50;
+
+/**
+ * The names of a tenant's people: read by PEOPLE_BATCH (iam.get_people), kept for the area's life. A batch that fails is
+ * remembered (`failed()`), told to `onFail` (the area shows "names could not be loaded · Try again") and asked again by
+ * `retry()` or a later load.
+ */
+export function instPeople(ops: NoemaOpsClient, tenantId: string, onFail?: () => void): InstPeople {
   const names = new Map<string, string | null>();
   const pending = new Map<string, Promise<void>>();
+  const failed = new Set<string>();
+  const load = async (ids: readonly (string | null | undefined)[]): Promise<void> => {
+    if (!tenantId) return;
+    const all = [...new Set(ids.filter((x): x is string => !!x))];
+    const waits = all.map(id => pending.get(id)).filter((p): p is Promise<void> => !!p);
+    const want = all.filter(id => !names.has(id) && !pending.has(id));
+    const lost = { now: false };
+    for (let i = 0; i < want.length; i += PEOPLE_BATCH) {
+      const part = want.slice(i, i + PEOPLE_BATCH);
+      const p = ops
+        .iamGetPeople({ tenantId, personIds: part })
+        .then(
+          r => {
+            for (const id of part) {
+              names.set(id, null);
+              failed.delete(id);
+            }
+            for (const x of r.items) names.set(x.personId, x.displayName);
+          },
+          () => {
+            for (const id of part) failed.add(id); // no names: kept as failed, asked again by retry() or a later load
+            lost.now = true;
+          },
+        )
+        .finally(() => {
+          for (const id of part) pending.delete(id);
+        });
+      for (const id of part) pending.set(id, p);
+      waits.push(p);
+    }
+    await Promise.all(waits);
+    if (lost.now) onFail?.();
+  };
   return {
-    async load(ids) {
-      if (!tenantId) return;
-      const all = [...new Set(ids.filter((x): x is string => !!x))];
-      const waits = all.map(id => pending.get(id)).filter((p): p is Promise<void> => !!p);
-      const want = all.filter(id => !names.has(id) && !pending.has(id));
-      for (let i = 0; i < want.length; i += 200) {
-        const part = want.slice(i, i + 200);
-        const p = ops
-          .iamGetPeople({ tenantId, personIds: part })
-          .then(
-            r => {
-              for (const id of part) names.set(id, null);
-              for (const x of r.items) names.set(x.personId, x.displayName);
-            },
-            () => undefined, // no names: the screen says "no name yet" and a later load asks again
-          )
-          .finally(() => {
-            for (const id of part) pending.delete(id);
-          });
-        for (const id of part) pending.set(id, p);
-        waits.push(p);
-      }
-      await Promise.all(waits);
-    },
+    load,
     name: id => names.get(id) ?? null,
     set(id, name) {
       names.set(id, name);
+      failed.delete(id);
     },
+    failed: () => failed.size,
+    retry: () => load([...failed]),
   };
 }
 
@@ -221,7 +241,9 @@ export class InstCommand {
   #host: InstScreen;
   #keys = new Map<string, string>();
   busy = '';
-  failed: { readonly what: string; readonly text: string } | null = null;
+  /** the last action run (a failure set by the screen itself belongs to it) */
+  last = '';
+  failed: { readonly what: string; readonly text: string; readonly error?: unknown } | null = null;
 
   constructor(host: InstScreen) {
     this.#host = host;
@@ -233,30 +255,55 @@ export class InstCommand {
     call: (idempotencyKey: string) => Promise<T>,
     explain?: (e: unknown) => string | null,
   ): Promise<T | null> {
-    if (this.busy) return null;
+    const r = await this.attempt(what, input, call, explain);
+    return r.ok ? r.value : null;
+  }
+
+  /** as run, telling a success (even one that answers nothing) from a failure or a press while busy */
+  async attempt<T>(
+    what: string,
+    input: unknown,
+    call: (idempotencyKey: string) => Promise<T>,
+    explain?: (e: unknown) => string | null,
+  ): Promise<{ readonly ok: true; readonly value: T } | { readonly ok: false }> {
+    if (this.busy) return { ok: false };
     const at = what + '\u0000' + JSON.stringify(input ?? null);
     let key = this.#keys.get(at);
     if (!key) this.#keys.set(at, (key = crypto.randomUUID()));
     this.busy = what;
+    this.last = what;
     this.failed = null;
     this.#host.requestUpdate();
     try {
-      const out = await call(key);
+      const value = await call(key);
       this.#keys.delete(at);
-      return out;
+      return { ok: true, value };
     } catch (e) {
-      this.failed = { what, text: explain?.(e) ?? errorText(this.#host.words, e) };
-      return null;
+      this.failed = { what, text: explain?.(e) ?? errorText(this.#host.words, e), error: e };
+      return { ok: false };
     } finally {
       this.busy = '';
       this.#host.requestUpdate();
     }
   }
 
-  /** the error of the command `what` (any command when absent), announced */
-  failure(what?: string): TemplateResult | typeof nothing {
+  /** a failure the screen found itself (a field it refuses before sending), shown like a command's */
+  fail(what: string, text: string, error?: unknown): void {
+    this.failed = { what, text, ...(error === undefined ? {} : { error }) };
+    this.#host.requestUpdate();
+  }
+
+  /** forgets the failure shown (the person changed the form) */
+  clear(): void {
+    if (!this.failed) return;
+    this.failed = null;
+    this.#host.requestUpdate();
+  }
+
+  /** the error of one of the commands `what` (any command when none is named), announced */
+  failure(...what: readonly string[]): TemplateResult | typeof nothing {
     const f = this.failed;
-    return f && (what === undefined || f.what === what) ? html`<p class="ia-err" role="alert">${f.text}</p>` : nothing;
+    return f && (!what.length || what.includes(f.what)) ? html`<p class="ia-err" role="alert">${f.text}</p>` : nothing;
   }
 }
 
@@ -423,24 +470,47 @@ export interface Member {
   readonly roles: readonly string[];
 }
 
+/** the most members a picker reads (iam.list_members pages); a tenant with more says so and offers the search */
+export const MEMBERS_MAX = 2000;
+
+/** a tenant's members for a picker; `truncated`: there are more than MEMBERS_MAX (or than the search's first page) */
+export interface Members extends ReadonlyArray<Member> {
+  readonly truncated: boolean;
+}
+
+const members = (items: readonly Member[], truncated: boolean): Members => Object.assign([...items], { truncated });
+
+const forbidden = (e: unknown): boolean => typeof e === 'object' && e !== null && (e as { code?: unknown }).code === 'auth.forbidden';
+
 /**
- * the tenant's active members (iam.list_members, every page up to 2 000), with their names in ctx.people; [] where the
- * person may not list them. `role`: only members with this role.
+ * the tenant's active members (iam.list_members, every page up to MEMBERS_MAX), with their names in ctx.people. Only a
+ * refusal (auth.forbidden: the person may not list them) answers none; any other failure is thrown, so the screen shows
+ * its error and Try again (R2-S3-03). `role`: only members with this role; `q`: only names that match (the server's
+ * search, iam.list_members q).
  */
-export async function tenantMembers(ctx: InstContext, role?: Role): Promise<readonly Member[]> {
+export async function tenantMembers(ctx: InstContext, role?: Role, q?: string): Promise<Members> {
   const out: Member[] = [];
+  let cursor: string | undefined;
   try {
-    let cursor: string | undefined;
     do {
-      const page = await ctx.ops.iamListMembers({ tenantId: ctx.tenant.id, ...(role ? { role } : {}), ...(cursor ? { cursor } : {}) });
+      const page = await ctx.ops.iamListMembers({
+        tenantId: ctx.tenant.id,
+        ...(role ? { role } : {}),
+        ...(q ? { q } : {}),
+        ...(cursor ? { cursor } : {}),
+      });
       for (const m of page.items) if (m.status === 'active') out.push({ id: m.personId, name: m.displayName ?? null, roles: m.roles });
       cursor = page.next;
-    } while (cursor && out.length < 2000);
-  } catch {
-    return [];
+    } while (cursor && out.length < MEMBERS_MAX);
+  } catch (e) {
+    if (forbidden(e)) return members([], false);
+    throw e;
   }
   await ctx.people.load(out.filter(m => !m.name).map(m => m.id));
-  return out.map(m => (m.name ? m : { ...m, name: ctx.people.name(m.id) }));
+  return members(
+    out.slice(0, MEMBERS_MAX).map(m => (m.name ? m : { ...m, name: ctx.people.name(m.id) })),
+    !!cursor || out.length > MEMBERS_MAX,
+  );
 }
 
 /** a <select> of people by name (never an id on screen): the value is the person's id */
@@ -448,10 +518,13 @@ export const peopleSelect = (
   id: string,
   name: string,
   people: readonly Member[],
-  t: (k: string) => string,
+  t: (k: string, p?: Record<string, number>) => string,
   o: { readonly required?: boolean; readonly value?: string } = {},
 ): TemplateResult =>
   html`<select id=${id} name=${name} ?required=${o.required !== false}>
-    <option value="">${t('inst.people.pick')}</option>
-    ${people.map(p => html`<option value=${p.id} ?selected=${p.id === o.value}>${p.name ?? t('inst.person.unnamed')}</option>`)}
-  </select>`;
+      <option value="">${t('inst.people.pick')}</option>
+      ${people.map(p => html`<option value=${p.id} ?selected=${p.id === o.value}>${p.name ?? t('inst.person.unnamed')}</option>`)}
+    </select>
+    ${
+      (people as Partial<Members>).truncated ? html`<span class="ia-muted">${t('inst.people.more', { n: people.length })}</span>` : nothing
+    }`;

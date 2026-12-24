@@ -207,6 +207,36 @@ describe('the screens', () => {
     );
   });
 
+  test('outcomes already used in the class are ticked, not typed again (S3-18)', async () => {
+    const [ana, dan] = [DEMO.learners[0] ?? '', DEMO.learners[3] ?? ''];
+    const went: string[] = [];
+    const record = async (learnerId: string, fill: (f: HTMLFormElement) => void): Promise<void> => {
+      document.body.replaceChildren();
+      const ctx = await fake.context(DEMO.teacher, demo.school.id, { params: { classId: demo.classId }, query: { learnerId } });
+      const el = await mountInstScreen('grades.record', { ...ctx, go: h => went.push(h) });
+      const form = await until(() => el.querySelector('form'));
+      (form.querySelector('[name="learner"]') as HTMLSelectElement).value = learnerId;
+      (form.querySelector('[name="category"]') as HTMLSelectElement).value = 'homework';
+      (form.querySelector('[name="value"]') as HTMLInputElement).value = '14';
+      fill(form);
+      const n = went.length;
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
+      await until(() => went.length > n);
+    };
+    await record(ana, f => {
+      (f.querySelector('[name="outcomes"]') as HTMLInputElement).value = 'frac-halves';
+    });
+    await record(dan, f => {
+      const box = f.querySelector<HTMLInputElement>('input[name=known][value="frac-halves"]');
+      assert.ok(box, 'the outcome used before is offered as a checkbox');
+      box.checked = true;
+      (f.querySelector('[name="outcomes"]') as HTMLInputElement).value = 'geo-angles';
+    });
+    const all = await fake.client(DEMO.teacher).gradeGetGradebook({ tenantId: demo.school.id, classId: demo.classId });
+    const e = all.learners.find(l => l.learnerId === dan)?.entries.find(x => x.raw === '14');
+    assert.deepEqual([...(e?.outcomes ?? [])].sort(), ['frac-halves', 'geo-angles']);
+  });
+
   test('a wrong value shows the gradebook’s own words', async () => {
     const el = await mountInstScreen(
       'grades.record',
@@ -262,6 +292,7 @@ describe('the screens', () => {
     );
     await until(() => l.querySelector('.gr-final'));
     assert.equal(l.querySelector('a[href*="replaces"]'), null, 'a guardian corrects nothing');
+    assert.match(l.querySelector('h1')?.textContent ?? '', /Maths B/, 'R2-S3-08: the ward’s class by its title, never "a class"');
     document.body.replaceChildren();
     const b = await mountInstScreen('grades.board', await fake.context(DEMO.teacher, demo.school.id));
     const cls = await until(() => b.querySelector(`.gr-teaching[data-class="${demo.classId}"]`));
