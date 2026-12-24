@@ -21,8 +21,8 @@ result envelope. The connector (src/connector) already speaks MCP with web Reque
   `Idempotency-Key` (replay, or 409 on a different body) and `If-Match` as the expected revision; a job answers 202 with a
   Location. Every answer carries `X-Correlation-Id`, `traceparent`, `RateLimit-Policy` and `RateLimit`; a deprecated
   operation `Deprecation` (RFC 9745), `Sunset` (RFC 8594) and a successor link; every failure is
-  `application/problem+json` (RFC 9457) from the failure taxonomy. CORS only for configured origins; bodies over 1 MiB
-  are 413.
+  `application/problem+json` (RFC 9457) from the failure taxonomy. CORS only for configured origins; a body over the
+  caller's limit is 413 (below, "Body limits", 2026-12-24).
 - **MCP**: `POST /mcp`, protocol **2026-07-28** (stateless: `server/discover`, `MCP-Protocol-Version`, `Mcp-Method` and
   `Mcp-Name` checked, `resultType`, `ttlMs` and `cacheScope` on lists, server info in `_meta`), and the older
   2025-11-25, 2025-06-18 and 2025-03-26 with `initialize` and `ping`. An unknown version is error −32022. A tool answers
@@ -100,3 +100,26 @@ result envelope. The connector (src/connector) already speaks MCP with web Reque
   (`NOEMA_SERVICE_KEY_SHA256`), so a deployment without the HS256 secret still has a service path (review S1-03).
 - HTTP and MCP count anonymous callers under one rate key, `NOEMA_DRAIN_MS` is validated, and the row-level security
   gate fails when `CI=true` and no PostgreSQL is found (review R2-S1-18).
+
+## Body limits (owner, 2026-12-24)
+
+- The owner's decision (2026-12-24 16:24 UTC): the platform team may send up to 500 MiB, users up to 250 MiB. The limit is
+  chosen by who calls, from the `Authorization` header, before a byte of the body is read (`src/interfaces/body.ts`): a
+  caller with no token 1 MiB (`NOEMA_MAX_ANONYMOUS_BODY_BYTES`; no person is behind it, so it keeps the old limit), a
+  person (learner, teacher, agent) 250 MiB (`NOEMA_MAX_BODY_BYTES`), the platform's service (a `service_role` key)
+  500 MiB (`NOEMA_MAX_SERVICE_BODY_BYTES`). HTTP and MCP use the same limits.
+- An operation for the service only may declare its own limit (`capabilities.maxBodyBytes`); `pedagogy.import_release`
+  declares 512 MiB, the most one JSON text can be (`MAX_JSON_BYTES`, V8's longest string: a larger body could not be
+  decoded to parse it). `NOEMA_OPERATION_BODY_BYTES` (`name=bytes,…`) replaces an operation's own limit. It is granted
+  only to the service holding all the operation's scopes; anyone else keeps their own limit there. Over MCP the tool is
+  known before the body only from `Mcp-Name` (2026-07-28, which must name the tool the body calls).
+- Every limit is at most `MAX_JSON_BYTES`; a value in the environment that is not a whole number of bytes keeps the default.
+- The body is counted as it arrives and kept once: the Node server streams it to the API without buffering it
+  (`src/composition/api-node.ts`); the API reads it into one buffer of the declared `Content-Length`, or joins the chunks
+  of a chunked body once. A declared length over the limit is refused before the body is read; a chunked body is refused
+  as soon as it passes. A refused or unread body is read to its end and thrown away, so the 413 is written before the
+  socket closes. The 413 keeps its shape: `application/problem+json`, code `input.invalid`, rule `maxBytes` (HTTP);
+  JSON-RPC error −32600 "request too large" (MCP).
+- We chose per-caller limits over one limit for all because a large limit for an anonymous caller is cheap to abuse, and
+  over buffering in the Node server because a 500 MiB body would be held twice. The ingress in front of the API must allow
+  as much (docs/API_SERVER.md, "Request bodies").

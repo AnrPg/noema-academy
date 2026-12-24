@@ -70,6 +70,7 @@ import { otlpSink } from '../adapters/otel/otlp.ts';
 import type { TokenVerifier, VerifiedToken } from '../ports/auth.ts';
 import type { RateLimiter } from '../ports/rate-limit.ts';
 import type { Tracer } from '../ports/telemetry.ts';
+import { bodyLimitsOf } from '../interfaces/body.ts';
 import { createHttpApi, type HttpApi } from '../interfaces/http/api.ts';
 import { createMcpServer, type McpServer } from '../interfaces/mcp/server.ts';
 import type { ServerDeps } from '../interfaces/invoke.ts';
@@ -96,6 +97,12 @@ export interface ApiEnv {
   readonly OTEL_EXPORTER_OTLP_HEADERS?: string;
   /** calls per minute per principal (default 600) */
   readonly NOEMA_RATE_LIMIT?: string;
+  /** the most bytes a body may carry (src/interfaces/body.ts): a caller with no token (default 1 MiB), a person (250 MiB),
+      the platform's service (500 MiB), and "name=bytes,…" for a service-only operation's own limit */
+  readonly NOEMA_MAX_ANONYMOUS_BODY_BYTES?: string;
+  readonly NOEMA_MAX_BODY_BYTES?: string;
+  readonly NOEMA_MAX_SERVICE_BODY_BYTES?: string;
+  readonly NOEMA_OPERATION_BODY_BYTES?: string;
   /** postgres://… the server's database (schema inst, cloud/sql/institutions); none: jobs live in memory */
   readonly NOEMA_DATABASE_URL?: string;
   /** how many connections the API keeps to it at most (default 5) */
@@ -470,8 +477,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     .split(',')
     .map(s => s.trim())
     .filter(Boolean);
-  const http = createHttpApi(deps, { allowedOrigins, ready });
-  const mcp = createMcpServer(deps, { allowedOrigins, instructions: INSTRUCTIONS });
+  const bodyLimits = bodyLimitsOf(env);
+  const http = createHttpApi(deps, { allowedOrigins, ready, bodyLimits });
+  const mcp = createMcpServer(deps, { allowedOrigins, instructions: INSTRUCTIONS, bodyLimits });
   return {
     http,
     mcp,
