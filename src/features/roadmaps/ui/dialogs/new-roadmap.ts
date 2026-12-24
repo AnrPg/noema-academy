@@ -20,9 +20,13 @@ import {
   type NewRoadmapDraft,
 } from '../../domain/dialogs.ts';
 import { aheadOptions, RoadmapDialog, type Part } from './base.ts';
+import { openOverlay } from '../../../../ui/core/overlays.ts';
 import { openIn } from './open.ts';
 import type { DialogsPort } from './port.ts';
 import { NoemaRoadmapProgress } from './progress.ts';
+
+/** how many cards were made on this page: their fields' ids stay unique */
+let cards = 0;
 
 export class NoemaRoadmapNew extends RoadmapDialog {
   static override properties = {
@@ -30,12 +34,15 @@ export class NoemaRoadmapNew extends RoadmapDialog {
     error: { state: true },
     provider: { state: true },
     aiOpen: { state: true },
+    hintOpen: { state: true },
   };
   declare error: string;
   /** the AI chosen in the picker: claudeapp · auto · claude · gemini */
   declare provider: string;
   /** the AI picker below "Built by" is open (null: open only while the chosen AI needs a key that is missing) */
   declare aiOpen: boolean | null;
+  /** the ⓘ hint that is open (its key), or null */
+  declare hintOpen: string | null;
 
   static open(port: DialogsPort, account: string): NoemaRoadmapNew {
     return openIn(port, Object.assign(new NoemaRoadmapNew(), { account }), ['cg-box']);
@@ -46,6 +53,7 @@ export class NoemaRoadmapNew extends RoadmapDialog {
     this.error = '';
     this.provider = '';
     this.aiOpen = null;
+    this.hintOpen = null;
   }
 
   override connectedCallback(): void {
@@ -103,29 +111,86 @@ export class NoemaRoadmapNew extends RoadmapDialog {
     NoemaRoadmapProgress.open(this.dlg, acc, c, { start: true });
   }
 
-  /** ⓘ more information, shown while the pointer is on it or it has the focus (a tap focuses it on a touch screen) */
-  protected hint(...body: Part[]): TemplateResult {
-    const more = this.t('roadmap.map.moreInfo');
+  /**
+   * ⓘ more information beside a field's label (never inside it: the field's name stays the label's text alone): a toggle
+   * button (a tap or Enter opens and closes it, aria-expanded), also shown while the pointer is on it; Escape or a press
+   * elsewhere closes it (it sits on the page's overlay stack while open, so that Escape does not close the dialog).
+   */
+  protected hint(key: string, ...body: Part[]): TemplateResult {
+    const open = this.hintOpen === key,
+      id = `${this.#ids}-tip-${key}`;
     return html`<span
-      class="cm-hint"
-      tabindex="0"
-      role="button"
-      aria-label=${more}
-      @click=${(e: Event) => {
-        e.preventDefault(); // inside a label: the ⓘ does not move the focus to the field
+      class="cm-hintwrap"
+      @pointerenter=${(e: PointerEvent) => {
+        if (e.pointerType === 'mouse') this.#showHint(key, e.currentTarget as Element, 'hover');
       }}
-      >i<span class="cm-hintbody" role="tooltip">${body}</span></span
+      @pointerleave=${(e: PointerEvent) => {
+        if (e.pointerType === 'mouse' && this.#hintBy === 'hover') this.#hideHint();
+      }}
+      ><button
+        type="button"
+        class="cm-hint"
+        aria-label=${this.t('roadmap.map.moreInfo')}
+        aria-expanded=${open ? 'true' : 'false'}
+        aria-controls=${id}
+        @click=${(e: Event) => {
+          if (open && this.#hintBy === 'click') this.#hideHint();
+          else this.#showHint(key, (e.currentTarget as Element).parentElement as Element, 'click');
+        }}
+      >
+        i</button
+      ><span class="cm-hintbody" id=${id} role="note" ?hidden=${!open}>${body}</span></span
     >`;
+  }
+
+  /** page-unique ids of this card's fields and hints */
+  readonly #ids = `cm-nr${String(++cards)}`;
+  #hintBy: 'hover' | 'click' | null = null;
+  #hintRelease: (() => void) | null = null;
+
+  #showHint(key: string, host: Element, by: 'hover' | 'click'): void {
+    if (this.hintOpen === key && (by === 'hover' || this.#hintBy === 'click')) return;
+    this.#hintRelease?.();
+    this.hintOpen = key;
+    this.#hintBy = by;
+    this.#hintRelease = openOverlay({
+      host,
+      lightDismiss: true,
+      close: () => {
+        this.#hideHint();
+      },
+    });
+  }
+
+  #hideHint(): void {
+    this.#hintRelease?.();
+    this.#hintRelease = null;
+    this.#hintBy = null;
+    this.hintOpen = null;
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#hintRelease?.();
+    this.#hintRelease = null;
   }
 
   /** the goal, the course's language, where the learner starts */
   protected partGoal(): TemplateResult {
     const L = this.data.sources.languages(),
       lang = defaultLanguage(globalThis.navigator.language, L);
-    return html`<label class="cg-field"
-        ><span class="cm-nr-lab">${this.t('roadmap.map.new.what')}${this.hint(this.t('roadmap.map.new.whatTip'))}</span
-        ><textarea class="noema-input" name="goal" rows="2" placeholder=${this.t('roadmap.map.new.goalPh')}></textarea>
-      </label>
+    return html`<div class="cg-field">
+        <span class="cm-nr-lab"
+          ><label for=${this.#ids + '-goal'}>${this.t('roadmap.map.new.what')}</label
+          >${this.hint('goal', this.t('roadmap.map.new.whatTip'))}</span
+        ><textarea
+          class="noema-input"
+          id=${this.#ids + '-goal'}
+          name="goal"
+          rows="2"
+          placeholder=${this.t('roadmap.map.new.goalPh')}
+        ></textarea>
+      </div>
       <div class="cm-nr-two">
         <label class="cg-field"
           >${this.t('roadmap.map.new.lang')}<select class="noema-input" name="language">
@@ -152,6 +217,7 @@ export class NoemaRoadmapNew extends RoadmapDialog {
         >
           ${this.t('roadmap.map.new.aiName', { ai: this.provider }) + ' ▾'}</button
         >${this.hint(
+          'ai',
           html`<p>${this.bold('roadmap.map.new.whichAiApp')}</p>
             <p>${this.bold('roadmap.map.new.whichAiKey')}</p>`,
         )}
@@ -181,12 +247,17 @@ export class NoemaRoadmapNew extends RoadmapDialog {
       <summary>${this.t('roadmap.map.new.more')}</summary>
       <div class="cm-nr-opts">
         <div class="cm-nr-two">
-          <label class="cg-field"
-            ><span class="cm-nr-lab">${this.t('roadmap.map.new.depth')}${this.hint(this.t('roadmap.map.new.howBigTip'))}</span
-            ><select class="noema-input" name="depth">
+          <div class="cg-field">
+            <span class="cm-nr-lab"
+              ><label for=${this.#ids + '-depth'}>${this.t('roadmap.map.new.depth')}</label>${this.hint(
+                'depth',
+                this.t('roadmap.map.new.howBigTip'),
+              )}</span
+            ><select class="noema-input" id=${this.#ids + '-depth'} name="depth">
               ${depth.map(([v, k]) => html`<option value=${v} ?selected=${v === 'deep'}>${this.t(k)}</option>`)}
-            </select></label
-          ><label class="cg-field"
+            </select>
+          </div>
+          <label class="cg-field"
             >${this.t('roadmap.map.new.appsLabel')}<select class="noema-input" name="apps">
               ${APPS_CHOICES.map(
                 ([a, b]) =>
@@ -211,16 +282,18 @@ export class NoemaRoadmapNew extends RoadmapDialog {
           ></textarea>
         </label>
         <div class="cm-nr-two">
-          <label class="cg-field"
-            ><span class="cm-nr-lab"
-              >${this.t('roadmap.map.new.prepAhead')}${this.hint(
+          <div class="cg-field">
+            <span class="cm-nr-lab"
+              ><label for=${this.#ids + '-prefetch'}>${this.t('roadmap.map.new.prepAhead')}</label>${this.hint(
+                'ahead',
                 html`<p>${this.t('roadmap.map.new.preparingTip')}</p>
                   <p>${this.t('roadmap.map.new.prepAheadTip')}</p>`,
               )}</span
-            ><select class="noema-input" name="prefetch">
+            ><select class="noema-input" id=${this.#ids + '-prefetch'} name="prefetch">
               ${aheadOptions(this.t.bind(this), 'roadmap.map.new.ahead', PREFETCH_CHOICES, 3)}
-            </select></label
-          ><label class="cg-field"
+            </select>
+          </div>
+          <label class="cg-field"
             >${this.t('roadmap.map.new.budget')}<input
               class="noema-input cg-budget"
               name="budget"
@@ -231,7 +304,7 @@ export class NoemaRoadmapNew extends RoadmapDialog {
         </div>
         <div class="cm-nr-check">
           <label class="tiny"><input type="checkbox" class="cm-attachfirst" />${' ' + this.t('roadmap.map.new.attachFirst')}</label
-          >${this.hint(this.t('roadmap.map.new.useHaveTip'))}
+          >${this.hint('first', this.t('roadmap.map.new.useHaveTip'))}
         </div>
       </div>
     </details>`;

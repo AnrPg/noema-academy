@@ -145,6 +145,7 @@ export class NoemaRoadmapAttach extends AttachBase {
       <input
         class="noema-input noema-search"
         placeholder=${'🔎 ' + this.t('roadmap.map.att.search')}
+        aria-label=${this.t('roadmap.map.att.search')}
         @input=${(e: Event) => {
           this.term = (e.target as HTMLInputElement).value;
         }}
