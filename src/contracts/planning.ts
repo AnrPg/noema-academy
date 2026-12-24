@@ -168,6 +168,7 @@ export const PLAN_REVIEW_OPERATIONS: readonly string[] = [
   'plan.set_pedagogy',
   'plan.apply_template',
   'plan.declare_variant',
+  'plan.duplicate_lesson_plan',
 ];
 
 export interface LessonPlan {
@@ -198,6 +199,11 @@ export interface LessonPlan {
   readonly revision: number;
   readonly publishedBy: string | null;
   readonly publishedAt: number | null;
+  /**
+   * when it was archived (phase-3 review S3-05): out of the default lists, the counts and the coverage, under the list's
+   * "Archived" filter; nothing else about it changes, and unarchiving brings it back. Absent or null: not archived.
+   */
+  readonly archivedAt?: number | null;
 }
 
 /** A template as plans use it: the catalogue's, or Noema Academy's own («Αυτομελέτη noema»). */

@@ -93,7 +93,7 @@ const ok = (cond, what) => {
     await store.transact('o', tx => tx.tenancy.addMembership({ tenantId, personId: p, roles: ['teacher'], status: 'active', createdAt: now, updatedAt: now }));
   await call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2026-12-23', signerName: 'O', signerRole: 'Owner' }, 'o');
   const classId = (await call('class.create_space', { tenantId, title: 'Physics A' }, 't')).value.data.id;
-  await call('class.create_space', { tenantId, title: 'Physics B' }, 'u');
+  const classB = (await call('class.create_space', { tenantId, title: 'Physics B' }, 'u')).value.data.id;
   const inv = (await call('enrol.create_invitation', { tenantId, role: 'learner', classId }, 't')).value.data;
   for (const p of ['a', 'b']) await call('enrol.accept_invitation', { code: inv.code }, p);
 
@@ -258,6 +258,44 @@ const ok = (cond, what) => {
   ok(why(await call('plan.publish_lesson_plan', { tenantId, planId: qMade2.id, revision: qMade2.revision }, 't')) === 'ai_draft_rejected', 'and it is never published');
   const qMine = await call('plan.create_lesson_plan', { tenantId, classId: draftInput.classId, title: 'By t', minutes: 30 }, 't');
   ok(code(qMine) === 'ok' && qMine.value.data.aiDrafted !== true && [...store.db.t.oversight.values()].every(i => !String(i.resultRef).endsWith(qMine.value.data.id)), 'a person’s own plan waits for nobody');
+
+  /* 11 · the dead ends of a plan (phase-3 review S3-05): archive and unarchive, delete a draft, duplicate */
+  {
+    const pubId = qMade.value.data.id;
+    const arch = await call('plan.archive_lesson_plan', { tenantId, planId: pubId }, 't');
+    ok(code(arch) === 'ok' && arch.value.data.plan.status === 'published' && !!arch.value.data.plan.archivedAt && (await events('LessonPlanArchived')).length === 1, 'a published plan is archived, still published (LessonPlanArchived): ' + why(arch));
+    ok(why(await call('plan.archive_lesson_plan', { tenantId, planId: pubId }, 'a')) === 'not_allowed' || code(await call('plan.archive_lesson_plan', { tenantId, planId: pubId }, 'a')) === 'state.not_found', 'not by a learner');
+    const twice = await call('plan.archive_lesson_plan', { tenantId, planId: pubId }, 't');
+    ok(code(twice) === 'ok' && twice.value.data.already === true && (await events('LessonPlanArchived')).length === 1, 'archived again: already, nothing announced');
+    ok(!(await call('plan.list_lesson_plans', { tenantId }, 't')).value.data.plans.some(p => p.id === pubId), 'it leaves the list');
+    ok((await call('plan.list_lesson_plans', { tenantId, archived: true }, 't')).value.data.plans.map(p => p.id).join() === pubId, 'and shows under Archived');
+    const un = await call('plan.unarchive_lesson_plan', { tenantId, planId: pubId }, 't');
+    ok(code(un) === 'ok' && !un.value.data.plan.archivedAt && (await events('LessonPlanUnarchived')).length === 1, 'unarchived (LessonPlanUnarchived)');
+    const mine = qMine.value.data;
+    await call('plan.archive_lesson_plan', { tenantId, planId: mine.id }, 't');
+    ok(why(await call('plan.update_lesson_plan', { tenantId, planId: mine.id, revision: mine.revision, title: 'x' }, 't')) === 'archived', 'an archived draft does not change');
+
+    ok(why(await agent('plan.delete_draft', { tenantId, planId: mine.id, revision: mine.revision }, 't')) === 'person_deletes', 'Claude deletes nothing');
+    ok(why(await call('plan.delete_draft', { tenantId, planId: pubId, revision: un.value.data.plan.revision }, 't')) === 'published', 'a published plan is never deleted');
+    ok(why(await call('plan.delete_draft', { tenantId, planId: d3.plan.id, revision: disc.value.data.plan.revision }, 't')) === 'discarded', 'a discarded one stays as a record');
+    const del = await call('plan.delete_draft', { tenantId, planId: mine.id, revision: mine.revision }, 't');
+    ok(code(del) === 'ok' && del.value.data.deleted === true && (await events('LessonPlanDeleted')).length === 1, 'an archived draft is deleted (LessonPlanDeleted): ' + why(del));
+    ok(code(await call('plan.get_lesson_plan', { tenantId, planId: mine.id }, 't')) === 'state.not_found', 'it is gone');
+    const aiDel = (await agent('plan.create_lesson_plan', { tenantId, classId, title: 'Claude, to delete', minutes: 30 }, 't')).value.data;
+    ok(code(await call('plan.delete_draft', { tenantId, planId: aiDel.id, revision: aiDel.revision }, 't')) === 'ok' && (await itemsOf('plan:' + aiDel.id)).every(i => i.status === 'rejected' && i.decidedBy === 't'), 'deleting Claude’s draft rejects its review item, by t');
+
+    const copy = await call('plan.duplicate_lesson_plan', { tenantId, planId, title: 'Falling bodies (copy)' }, 't');
+    const c = copy.value?.data;
+    ok(code(copy) === 'ok' && c.status === 'draft' && c.aiDrafted === false && c.title === 'Falling bodies (copy)' && c.classId === classId, 'Claude’s draft copied by t: a draft of t’s own, unmarked: ' + why(copy));
+    const src0 = (await call('plan.get_lesson_plan', { tenantId, planId }, 't')).value.data;
+    ok(JSON.stringify(c.phases) === JSON.stringify(src0.phases) && JSON.stringify(c.pedagogy) === JSON.stringify(src0.pedagogy) && JSON.stringify(c.outcomes) === JSON.stringify(src0.outcomes), 'with its phases, outcomes and pedagogy');
+    ok((await itemsOf('plan:' + c.id)).length === 0 && (await events('LessonPlanDuplicated')).at(-1)?.data.from === planId, 'no review item copied; LessonPlanDuplicated names the source');
+    ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: qMade2.id, title: 'Copy' }, 't')) === 'ai_draft_rejected', 'a draft a manager rejected is not copied');
+    const intoB = why(await call('plan.duplicate_lesson_plan', { tenantId, planId: pubId, title: 'Copy', classId: classB }, 't'));
+    ok(intoB === 'not_allowed' || intoB === 'state.not_found', 'not into a class t does not teach: ' + intoB);
+    const byAgent = await agent('plan.duplicate_lesson_plan', { tenantId, planId: pubId, title: 'Copy by Claude' }, 't');
+    ok(code(byAgent) === 'ok' && byAgent.value.data.aiDrafted === true && (await itemsOf('plan:' + byAgent.value.data.id)).length === 1, 'an agent’s copy is marked and waits for review: ' + why(byAgent));
+  }
 
   ok(nested === 0, `no catalogue unit of work opens inside a tenancy one (S1-01): ${nested}`);
   console.log(`draft_review: ${passes} passed, ${fails} failed`);

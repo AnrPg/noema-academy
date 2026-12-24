@@ -70,6 +70,7 @@ export const samplePlan = (id: string, by: string, over: Partial<LessonPlan> = {
   revision: 1,
   publishedBy: null,
   publishedAt: null,
+  archivedAt: null,
   ...over,
 });
 
@@ -452,6 +453,61 @@ export function planningContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('t', tx => tx.plans.publishPlan('lp_aidisc001', T0 + 60, 2)), false, 'never published');
       assert.equal(await run('t', tx => tx.plans.discardPlan('lp_aidisc001', T0 + 60, 2)), false, 'discarded once');
       assert.equal(await run('l', tx => tx.plans.plan('lp_aidisc001')), null, 'its learners never read it');
+    });
+
+    test('a draft or a published plan is archived and unarchived; nothing else changes; out of the lists and counts (S3-05)', async () => {
+      const run = await assignmentSchool(make);
+      await run('t', tx => tx.plans.createPlan(samplePlan('lp_arch0001', 't', { outcomes: ['lo_none001'] })));
+      await run('t', tx => tx.plans.createPlan(samplePlan('lp_arch0002', 't', { outcomes: ['lo_none001'] })));
+      assert.equal(await run('t', tx => tx.plans.publishPlan('lp_arch0002', T0 + 40, 1)), true);
+      assert.equal(await run('l', tx => tx.plans.setArchived('lp_arch0002', T0 + 50)), false, 'not a learner');
+      assert.equal(await run('t', tx => tx.plans.setArchived('lp_arch0001', T0 + 50)), true, 'a draft');
+      assert.equal(await run('t', tx => tx.plans.setArchived('lp_arch0002', T0 + 50)), true, 'a published plan');
+      assert.equal(await run('t', tx => tx.plans.setArchived('lp_arch0002', T0 + 60)), false, 'archived once');
+      const a = await run('t', tx => tx.plans.plan('lp_arch0001'));
+      const b = await run('t', tx => tx.plans.plan('lp_arch0002'));
+      assert.equal(a?.archivedAt, T0 + 50);
+      assert.equal(a.revision, 1, 'its revision stays');
+      assert.equal(a.updatedAt, T0 + 30, 'and its last change');
+      assert.equal(b?.status, 'published', 'a published plan stays published');
+      assert.equal(b.revision, 2);
+      assert.deepEqual(await run('t', tx => tx.plans.plans(TN, { limit: 10 })), [], 'out of the default list');
+      assert.deepEqual(
+        (await run('t', tx => tx.plans.plans(TN, { archived: true, limit: 10 }))).map(p => p.id).sort(),
+        ['lp_arch0001', 'lp_arch0002'],
+        'under Archived',
+      );
+      assert.deepEqual(await run('t', tx => tx.plans.coverage(TN, ['lo_none001'], {})), [], 'counted nowhere');
+      assert.deepEqual(await run('t', tx => tx.plans.placed(TN, [{ subject: 'phys', item: 'q1' }], {})), [], 'its items placed nowhere');
+      assert.equal(await run('t', tx => tx.plans.savePlan(samplePlan('lp_arch0001', 't', { title: 'x' }), 1)), false, 'an archived draft does not change');
+      assert.equal(await run('t', tx => tx.plans.publishPlan('lp_arch0001', T0 + 70, 1)), false, 'nor is published');
+      assert.equal(await run('t', tx => tx.plans.setArchived('lp_arch0001', null)), true, 'unarchived');
+      assert.equal(await run('t', tx => tx.plans.setArchived('lp_arch0001', null)), false, 'once');
+      assert.deepEqual((await run('t', tx => tx.plans.plans(TN, { limit: 10 }))).map(p => p.id), ['lp_arch0001'], 'back in the list');
+      assert.equal(await run('t', tx => tx.plans.savePlan(samplePlan('lp_arch0001', 't', { title: 'Back' }), 1)), true, 'and changes again');
+      await run('t', tx => tx.plans.createPlan(samplePlan('lp_arch0003', 't')));
+      assert.equal(await run('t', tx => tx.plans.discardPlan('lp_arch0003', T0 + 80, 1)), true);
+      assert.equal(await run('t', tx => tx.plans.setArchived('lp_arch0003', T0 + 90)), false, 'a discarded plan is not archived');
+    });
+
+    test('a draft never published is deleted from the revision read; its review item is rejected; a published plan is not (S3-05)', async () => {
+      const run = await assignmentSchool(make);
+      const ref = draftRefOf('lp_aidel0001');
+      await run('t', tx => tx.plans.createPlan(samplePlan('lp_aidel0001', 't', { aiRef: ref })));
+      await run('t', tx => tx.oversight.enqueue(review('ov_plandel01', ref)));
+      assert.equal(await run('l', tx => tx.plans.deletePlan('lp_aidel0001', T0 + 50, 1)), false, 'not a learner');
+      assert.equal(await run('t', tx => tx.plans.deletePlan('lp_aidel0001', T0 + 50, 2)), false, 'a stale revision');
+      assert.equal(await run('t', tx => tx.plans.deletePlan('lp_aidel0001', T0 + 50, 1)), true);
+      assert.equal(await run('o', tx => tx.plans.plan('lp_aidel0001')), null, 'gone');
+      assert.deepEqual(await run('o', tx => tx.oversight.pending(TN)), [], 'its review item is settled');
+      assert.equal(await run('t', tx => tx.plans.deletePlan('lp_aidel0001', T0 + 60, 1)), false, 'deleted once');
+      await run('t', tx => tx.plans.createPlan(samplePlan('lp_pubdel001', 't')));
+      assert.equal(await run('t', tx => tx.plans.publishPlan('lp_pubdel001', T0 + 40, 1)), true);
+      assert.equal(await run('o', tx => tx.plans.deletePlan('lp_pubdel001', T0 + 50, 2)), false, 'a published plan is never deleted');
+      assert.equal((await run('o', tx => tx.plans.plan('lp_pubdel001')))?.status, 'published');
+      await run('t', tx => tx.plans.createPlan(samplePlan('lp_archdel01', 't')));
+      assert.equal(await run('t', tx => tx.plans.setArchived('lp_archdel01', T0 + 50)), true);
+      assert.equal(await run('t', tx => tx.plans.deletePlan('lp_archdel01', T0 + 60, 1)), true, 'an archived draft is deleted too');
     });
 
     test('a class’s plan is changed by those who teach the class now; its author only while they do (S1-10)', async () => {

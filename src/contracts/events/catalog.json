@@ -1465,10 +1465,34 @@
       }
     },
     {
+      "name": "LessonPlanArchived",
+      "type": "noema.plan.LessonPlanArchived.v1",
+      "context": "C5",
+      "from": ["plan.archive_lesson_plan"],
+      "process": false,
+      "codes": ["Δ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "LessonPlanCreated",
       "type": "noema.plan.LessonPlanCreated.v1",
       "context": "C5",
       "from": ["plan.create_lesson_plan"],
+      "process": false,
+      "codes": ["Δ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LessonPlanDeleted",
+      "type": "noema.plan.LessonPlanDeleted.v1",
+      "context": "C5",
+      "from": ["plan.delete_draft"],
       "process": false,
       "codes": ["Δ3"],
       "privacy": "ids_only",
@@ -1489,12 +1513,36 @@
       }
     },
     {
+      "name": "LessonPlanDuplicated",
+      "type": "noema.plan.LessonPlanDuplicated.v1",
+      "context": "C5",
+      "from": ["plan.duplicate_lesson_plan"],
+      "process": false,
+      "codes": ["Δ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "LessonPlanPublished",
       "type": "noema.plan.LessonPlanPublished.v1",
       "context": "C5",
       "from": ["plan.publish_lesson_plan"],
       "process": false,
       "codes": ["Δ3", "Τ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LessonPlanUnarchived",
+      "type": "noema.plan.LessonPlanUnarchived.v1",
+      "context": "C5",
+      "from": ["plan.unarchive_lesson_plan"],
+      "process": false,
+      "codes": ["Δ3"],
       "privacy": "ids_only",
       "schema": {
         "type": "object"
