@@ -7,6 +7,8 @@
 import type { CourseRoute, LangScreenPorts } from '../../../ports/lang-screens/views.ts';
 import { NoemaLangClaude } from './lang-claude.ts';
 import { NoemaLangParts, NoemaLangSort } from './lang-drills.ts';
+import { NoemaLangCmp, NoemaLangPolyRun } from './lang-poly.ts';
+import { NoemaLangRead, NoemaLangWrite } from './lang-prod.ts';
 
 /** Makes a view's screen, or null when the address has nothing to show there (the course's home then). */
 export type CourseView = (r: CourseRoute, ports: LangScreenPorts, doc: Document) => HTMLElement | null;
@@ -44,11 +46,36 @@ const claudeView: CourseView = (_r, P, doc) => {
 const CLAUDE_VIEWS: Readonly<Record<string, CourseView>> = {
   claude: claudeView,
   home: (r, P, doc) => (P.claude.waitsForCore() ? claudeView(r, P, doc) : null),
+/** ⇄ the compare lane, 🏋️ the polyglot drills, ✍️ writing, 📖 reading (lang-poly.ts, lang-prod.ts). */
+const POLYPROD_VIEWS: Readonly<Record<string, CourseView>> = {
+  cmp: (r, P, doc) => {
+    const el = make(doc, 'noema-lang-cmp', NoemaLangCmp);
+    Object.assign(el, { port: P.polyprod, course: P.course, mode: r.arg ?? '', arg: r.arg2 ?? '' });
+    return el;
+  },
+  poly: (r, P, doc) => {
+    const known = !!r.arg && P.polyprod.polyTypes().includes(r.arg); // another type: the lane
+    const el = known ? make(doc, 'noema-lang-polyrun', NoemaLangPolyRun) : make(doc, 'noema-lang-cmp', NoemaLangCmp);
+    if (el instanceof NoemaLangPolyRun) Object.assign(el, { port: P.polyprod, course: P.course, type: r.arg ?? '', arg: r.arg2 ?? '' });
+    else Object.assign(el, { port: P.polyprod, course: P.course, mode: '', arg: '' });
+    return el;
+  },
+  write: (r, P, doc) => {
+    const el = make(doc, 'noema-lang-write', NoemaLangWrite);
+    Object.assign(el, { port: P.polyprod, course: P.course, code: P.polyprod.laneLang(r.arg), set: r.arg2 ?? '' });
+    return el;
+  },
+  read: (r, P, doc) => {
+    const el = make(doc, 'noema-lang-read', NoemaLangRead);
+    Object.assign(el, { port: P.polyprod, course: P.course, code: P.polyprod.laneLang(r.arg), text: r.arg2 ?? '' });
+    return el;
+  },
 };
 
 export const COURSE_VIEWS: Readonly<Record<string, CourseView>> = {
   ...DRILL_VIEWS,
   ...CLAUDE_VIEWS,
+  ...POLYPROD_VIEWS,
 };
 
 /** Puts the screen of a course view into `host`; false when the view is not a Lit screen yet, or has nothing to show. */

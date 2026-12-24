@@ -1,0 +1,767 @@
+/* P6 — the polyglot layer (docs/LANGUAGES.md §8, §9.5): one fixed colour per language (by code, the same in every course) */
+:is([lang|='ar'], [data-lang='ar']) {
+  --lc: #0f9d58;
+}
+:is([lang|='he'], [data-lang='he']) {
+  --lc: #1a73e8;
+}
+:is([lang|='zh'], [data-lang='zh']) {
+  --lc: #d93025;
+}
+:is([lang|='de'], [data-lang='de']) {
+  --lc: #e8a200;
+}
+:is([lang|='el'], [data-lang='el']) {
+  --lc: #3f51b5;
+}
+:is([lang|='en'], [data-lang='en']) {
+  --lc: #8e24aa;
+}
+:is([lang|='ru'], [data-lang='ru']) {
+  --lc: #00897b;
+}
+:is([lang|='tr'], [data-lang='tr']) {
+  --lc: #e91e63;
+}
+:is([lang|='fr'], [data-lang='fr']) {
+  --lc: #5c6bc0;
+}
+:is([lang|='es'], [data-lang='es']) {
+  --lc: #ef6c00;
+}
+:is([lang|='it'], [data-lang='it']) {
+  --lc: #43a047;
+}
+:is([lang|='ja'], [data-lang='ja']) {
+  --lc: #c2185b;
+}
+:is([lang|='hi'], [data-lang='hi']) {
+  --lc: #ff7043;
+}
+:is([lang|='fa'], [data-lang='fa']) {
+  --lc: #795548;
+}
+:is([lang|='ko'], [data-lang='ko']) {
+  --lc: #7b1fa2;
+}
+:is([lang|='vi'], [data-lang='vi']) {
+  --lc: #00838f;
+}
+:is([lang|='pt'], [data-lang='pt']) {
+  --lc: #2e7d32;
+}
+:is([lang|='nl'], [data-lang='nl']) {
+  --lc: #f4511e;
+}
+:is([lang|='pl'], [data-lang='pl']) {
+  --lc: #ad1457;
+}
+:is([lang|='sw'], [data-lang='sw']) {
+  --lc: #558b2f;
+}
+/* the explanation language and the page itself carry no colour */
+body.lx,
+body.lx :is(article, main, section, .lx-card, .lx-ex)[lang]:not(.lx-w) {
+  --lc: transparent;
+}
+.lx-w[lang] {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, var(--lc, transparent) 70%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+  text-decoration-skip-ink: auto;
+}
+.lx-hidecol .lx-w,
+.lx-hidecol.lx-w,
+.lx-hidecol [lang] {
+  text-decoration-color: transparent !important;
+}
+.lx-flagchip[data-lang],
+.lx-railbtn[data-lang] {
+  box-shadow: inset 0 -3px 0 var(--lc, transparent);
+}
+.lx-badge[data-lang] {
+  border-bottom: 2px solid var(--lc, transparent);
+}
+.lx-todaychip {
+  gap: 6px;
+  padding: 5px 10px;
+  opacity: 0.65;
+  border: 1.5px solid var(--line);
+  box-shadow: inset 0 -3px 0 var(--lc, transparent);
+}
+.lx-todaychip.on {
+  opacity: 1;
+  border-color: var(--lc, var(--violet));
+  background: color-mix(in srgb, var(--lc, var(--violet)) 14%, var(--card));
+}
+.lx-polyhome {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+.lx-polydrills,
+.lx-today,
+.lx-cmplangs {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* widgets */
+.lx-roman {
+  font-size: 30px;
+  font-style: italic;
+}
+.lx-langopt {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  border-bottom: 3px solid var(--lc, transparent);
+  padding-bottom: 1px;
+}
+.lx-pair {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.lx-hint {
+  margin: 4px 0 8px;
+}
+.lx-hint summary {
+  cursor: pointer;
+}
+.lx-align {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0;
+}
+.lx-aline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  border-inline-start: 5px solid var(--lc, var(--line));
+  background: var(--card);
+}
+.lx-aline.lx-skip {
+  opacity: 0.45;
+}
+.lx-aflag {
+  font-size: 1.2em;
+}
+.lx-atok {
+  position: relative;
+  font: inherit;
+  font-size: 20px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--bg2, var(--card));
+  color: inherit;
+  cursor: pointer;
+}
+.lx-atok[lang='ar'] {
+  font-family: 'Noto Naskh Arabic', serif;
+}
+.lx-atok[lang='he'] {
+  font-family: 'Noto Sans Hebrew', sans-serif;
+}
+.lx-atok[lang='zh'] {
+  font-family: 'Noto Sans SC', sans-serif;
+}
+.lx-atok.lx-focus {
+  border-color: var(--violet);
+  background: var(--violet-bg);
+  box-shadow: 0 0 0 3px var(--violet-bg);
+}
+.lx-atok.right {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+.lx-atok.wrong {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+}
+.lx-atok[data-row]::after {
+  content: attr(data-row);
+  position: absolute;
+  top: -8px;
+  inset-inline-end: -6px;
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 8px;
+  background: var(--ok-fill);
+  color: var(--ok-on);
+  font-family: system-ui, sans-serif;
+}
+.lx-apunct {
+  font-size: 20px;
+}
+.lx-alignq {
+  min-height: 1.4em;
+}
+.lx-stmt {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  margin: 8px 0;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+}
+.lx-stmt.right {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+.lx-stmt.wrong {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+}
+.lx-buckets {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lx-bucket {
+  opacity: 0.7;
+  border: 1.5px solid var(--line);
+  box-shadow: inset 0 -3px 0 var(--lc, transparent);
+}
+.lx-bucket.on {
+  opacity: 1;
+  border-color: var(--lc, var(--violet));
+  background: color-mix(in srgb, var(--lc, var(--violet)) 16%, var(--card));
+}
+/* the compare lane */
+.lx-cmplist {
+  display: grid;
+  gap: 6px;
+}
+.lx-cmprow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  text-align: start;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.lx-cmpst {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lx-cmpex {
+  margin-top: 6px;
+}
+.lx-strip tr.lx-differs th {
+  color: var(--violet-ink);
+}
+.lx-strip th[data-lang] {
+  border-bottom: 3px solid var(--lc, var(--line));
+}
+.lx-pgroup {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+.lx-prow {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  border-inline-start: 4px solid var(--lc, var(--line));
+  padding-inline-start: 8px;
+}
+.lx-bridges li.lx-ff,
+.lx-polystrip li[data-kind='falseFriend'] {
+  color: var(--bad);
+}
+.lx-polystrip {
+  margin: 6px 0 12px;
+}
+.lx-ow {
+  font-style: italic;
+}
+@media (max-width: 640px) {
+  .lx-atok {
+    font-size: 18px;
+    padding: 3px 8px;
+  }
+  .lx-roman {
+    font-size: 24px;
+  }
+  .lx-cmprow {
+    padding: 8px 10px;
+  }
+}
+
+/* one line under a word: solid in the language's colour; a word not taught yet: the same line dotted (D24) */
+.lx-w.lx-run {
+  text-decoration: none;
+}
+.lx-w.lx-run .lx-rw,
+.lx-sent .lx-tok {
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-color: color-mix(in srgb, var(--lc, transparent) 70%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.42em;
+}
+.lx-newword,
+.lx-sent .lx-tok.lx-new {
+  text-decoration-style: dotted !important;
+}
+.lx-rw,
+.lx-tok,
+.lx-ru {
+  ruby-position: under;
+}
+rt.lx-help {
+  font-size: 0.58em;
+  font-style: italic;
+  font-family: system-ui, sans-serif;
+  color: var(--ink2);
+  ruby-position: under;
+  line-height: 1.1;
+  text-align: center;
+  font-feature-settings: normal;
+}
+.lx-help.lx-br {
+  font-size: 0.7em;
+  font-family: system-ui, sans-serif;
+}
+.lx-nohelp .lx-help {
+  display: none;
+}
+ruby.lx-rw,
+ruby.lx-tok,
+ruby.lx-ru {
+  line-height: 2.6;
+}
+rt.lx-help {
+  padding-top: 0.45em;
+}
+ruby.lx-rw,
+ruby.lx-tok,
+ruby.lx-ru {
+  margin-inline: 0.1em;
+}
+
+/* ---------- the home of one language (#/lang/<code>) and the folded “In other languages” ---------- */
+.lx-lhhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 10px;
+}
+.lx-lhhead h1 {
+  margin: 0;
+}
+.lx-lhflag {
+  font-size: 2rem;
+}
+.lx-lhgo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line, #0002);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent, #7a8) 8%, transparent);
+}
+.lx-lhpath,
+.lx-lhlib {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lx-lhstep,
+.lx-lhtile {
+  border: 1px solid var(--line, #0002);
+  background: transparent;
+  color: inherit;
+  border-radius: 10px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font: inherit;
+}
+.lx-lhstep.d {
+  opacity: 0.55;
+}
+.lx-lhstep.n {
+  border-color: var(--accent, #7a8);
+  background: color-mix(in srgb, var(--accent, #7a8) 14%, transparent);
+}
+.lx-lhtile {
+  min-width: 110px;
+  text-align: left;
+}
+.lx-lhmore {
+  margin-top: 14px;
+}
+.lx-others {
+  margin: 14px 0;
+  border: 1px solid var(--line, #0002);
+  border-radius: 10px;
+  padding: 6px 12px;
+}
+.lx-others > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+/* The word in every language (the word card's "In other languages"): wide, a table; narrower than 560 px, each language a card —
+   its name on a line, then its words, their parameters and the example, one under the other. Lines wrap between whole words
+   only (never inside a word or a language's name), so nothing scrolls sideways. */
+.lx-wordtable {
+  container-type: inline-size;
+}
+.lx-wordtable :is(th, td) {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.lx-wordtable th {
+  white-space: nowrap;
+}
+@container (max-width: 559px) {
+  .lx-wordtable :is(table, tbody, tr, th, td) {
+    display: block;
+    width: auto;
+  }
+  .lx-wordtable tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .lx-wordtable tr:last-child {
+    border-bottom: 0;
+  }
+  .lx-wordtable :is(th, td) {
+    border: 0;
+    padding: 2px 0;
+  }
+  .lx-wordtable td:empty {
+    display: none;
+  }
+}
+/* its words are links (they open the word's card): a word under another stands at least 24 px from it (WCAG 2.2 2.5.8) */
+.lx-wordtable td:nth-child(2) {
+  line-height: 2;
+}
+.lx-wordtable td .lx-wbox {
+  margin-block: 5px;
+}
+.lx-fulltable {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+/* aspects: a small label and a pale tint per side of the language (no icons) */
+.lx-asplabel {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin-left: 8px;
+}
+div.lx-asp,
+article.lx-asp,
+section.lx-asp,
+button.lx-asp {
+  background: color-mix(in srgb, hsl(var(--asp) 60% 60%) 9%, var(--card, #fff)) !important;
+  border-left: 3px solid hsl(var(--asp) 45% 65% / 0.6);
+}
+.lx-asp {
+  --asp: 200;
+}
+.lx-asp.lx-asp-sounds {
+  --asp: 20;
+}
+.lx-asp.lx-asp-writing {
+  --asp: 100;
+}
+.lx-asp.lx-asp-grammar {
+  --asp: 150;
+}
+.lx-asp.lx-asp-meaning {
+  --asp: 275;
+}
+.lx-asp.lx-asp-use {
+  --asp: 335;
+}
+.lx-asp.lx-asp-idioms {
+  --asp: 45;
+}
+.lx-asp.lx-asp-etymology {
+  --asp: 75;
+}
+.lx-asp.lx-asp-sayings {
+  --asp: 5;
+}
+.lx-asp.lx-asp-culture {
+  --asp: 300;
+}
+.lx-asp.lx-asp-listening {
+  --asp: 185;
+}
+.lx-asp.lx-asp-reading {
+  --asp: 240;
+}
+.lx-asp.lx-asp-parts {
+  --asp: 35;
+}
+.lx-asp.lx-asp-recall {
+  --asp: 195;
+}
+.lx-asp.lx-asp-peculiar {
+  --asp: 305;
+}
+.lx-asp.lx-asp-lanes {
+  --asp: 75;
+}
+.lx-asp.lx-asp-culture {
+  --asp: 5;
+}
+
+/* the language home: aspect tiles, the shelf of vocabulary topics, the tools */
+.lx-evengrid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lx-evenrow {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  gap: 10px;
+}
+.lx-lhtools .lx-lhtile {
+  min-height: 56px;
+  justify-content: center;
+}
+.lx-lhaspects .lx-lhtile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 76px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid hsl(var(--asp) 40% 70% / 0.45);
+  border-left-width: 1px;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.lx-lhaspects .lx-lhtile:hover,
+.lx-lhaspects .lx-lhtile:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px hsl(var(--asp) 40% 50% / 0.16);
+}
+.lx-lhtool {
+  opacity: 0.9;
+}
+.lx-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 600px;
+}
+.lx-shelfrow {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 0 10px;
+  min-height: 190px;
+  border-bottom: 10px solid hsl(30 28% 74%);
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(hsl(30 30% 96% / 0), hsl(30 30% 90% / 0.35));
+}
+.lx-book {
+  --h: 200;
+  width: var(--bw);
+  height: var(--bh);
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  position: relative;
+  border-radius: 3px 3px 1px 1px;
+  color: hsl(var(--h) 35% 22%);
+  background: linear-gradient(90deg, hsl(var(--h) 45% 76%), hsl(var(--h) 50% 82%) 40%, hsl(var(--h) 45% 72%));
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--h) 35% 55% / 0.35),
+    2px 0 3px #0001;
+  transform-origin: bottom left;
+  transform: rotate(var(--lean));
+  margin-left: calc(var(--lean) * 1px);
+  animation: lx-bookin 0.5s ease both;
+  animation-delay: var(--d);
+  transition: transform 0.22s ease;
+}
+.lx-book:hover,
+.lx-book:focus-visible {
+  transform: rotate(var(--lean)) translateY(-10px);
+}
+.lx-spine {
+  display: block;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.1;
+  padding: 10px 0;
+  max-height: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0 auto;
+}
+.lx-book::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: #3b2a30;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  z-index: 5;
+}
+.lx-book:hover::after,
+.lx-book:focus-visible::after {
+  opacity: 1;
+}
+@keyframes lx-bookin {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotate(var(--lean));
+  }
+  to {
+    opacity: 1;
+    transform: rotate(var(--lean));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lx-book {
+    animation: none;
+    transition: none;
+  }
+  .lx-lhaspects .lx-lhtile {
+    transition: none;
+  }
+}
+
+.lx-aspbox {
+  padding: 12px 14px;
+  border-radius: 14px;
+  margin: 10px 0;
+}
+.lx-asplist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.lx-aspentry {
+  display: grid;
+  grid-template-columns: minmax(90px, 160px) 1fr;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid hsl(var(--asp) 30% 70% / 0.3);
+}
+.lx-aspword {
+  font-size: 1.1rem;
+  text-decoration: none;
+  color: inherit;
+}
+@media (max-width: 640px) {
+  .lx-aspentry {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+.lx-lhlanes {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 1.05rem;
+  text-align: left;
+  border: 1.5px solid var(--asp-line, #0003);
+}
+.lx-lhlanes b {
+  font-size: 1.1rem;
+}
+.lx-aspfold {
+  margin: 6px 0;
+  border: 1px solid color-mix(in srgb, hsl(var(--asp, 150) 40% 55%) 35%, transparent);
+  border-radius: 10px;
+  padding: 2px 12px;
+}
+.lx-aspfold > summary {
+  cursor: pointer;
+  padding: 8px 0;
+  list-style: none;
+  font-size: 1.02rem;
+}
+.lx-aspfold > summary::-webkit-details-marker {
+  display: none;
+}
+.lx-aspfold > summary::before {
+  content: '▸';
+  display: inline-block;
+  margin-inline-end: 8px;
+  transition: transform 0.15s;
+}
+.lx-aspfold[open] > summary::before {
+  transform: rotate(90deg);
+}
+.lx-aspfold[open] {
+  padding-bottom: 10px;
+}
+.lx-facet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+.lx-chip {
+  border: 1px solid #0003;
+  border-radius: 999px;
+  background: transparent;
+  padding: 3px 11px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  color: inherit;
+}
+.lx-chip.on {
+  background: color-mix(in srgb, hsl(var(--asp, 150) 50% 55%) 28%, transparent);
+  border-color: hsl(var(--asp, 150) 40% 45%);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lx-aspfold > summary::before {
+    transition: none;
+  }
+}
