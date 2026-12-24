@@ -5,6 +5,7 @@
  * confirmed bookings of one tutor never overlap) and inst.tutor_busy. Its tables live in the memory tenancy's
  * (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
  */
+import { NoemaError } from '../../kernel/errors.ts';
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import type { Membership } from '../../contracts/tenancy.ts';
 import type { Availability, Booking, Client, ClientNote, ProgressReport } from '../../contracts/tutoring.ts';
@@ -28,7 +29,11 @@ export interface TutoringTables {
   tutorReminded: Set<string>;
 }
 
-const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
+/** as PostgreSQL's 42501 (row-level security, a trigger's refusal) comes out of src/adapters/postgres/errors.ts */
+const refused = (what: string): Promise<never> =>
+  Promise.reject(new NoemaError('auth.forbidden', `row-level security refuses ${what}`, { params: { action: 'db', reason: 'refused' } }));
+/** as PostgreSQL's 23514 (a check, a trigger's rule) comes out of src/adapters/postgres/errors.ts */
+const broken = (what: string): Promise<never> => Promise.reject(new NoemaError('input.constraint', what, { params: { rule: 'check' } }));
 const overlaps = (a: { startsAt: number; endsAt: number }, from: number, to: number) => a.startsAt < to && a.endsAt > from;
 const byStart = (a: { startsAt: number }, b: { startsAt: number }) => a.startsAt - b.startsAt;
 
@@ -66,16 +71,15 @@ export function tutoringFor(db: { t: TutoringTables }, f: RowFacts): TutoringSto
     addClient(c) {
       if (!rowAllowed(pc.insert, crow(c), f)) return refused('this client');
       const m = db.t.members.get(`${c.tenantId}|${c.learnerId}`);
-      if (!m || m.status !== 'active' || !m.roles.includes('learner'))
-        return Promise.reject(new Error('a client is a learner of the tenant'));
+      if (!m || m.status !== 'active' || !m.roles.includes('learner')) return broken('a client is a learner of the tenant');
       if (
         c.guardianId !== null &&
         !db.t.relations.some(
           r => r.tenantId === c.tenantId && r.subjectId === c.guardianId && r.relation === 'guardian_of' && r.objectId === c.learnerId,
         )
       )
-        return Promise.reject(new Error("the payer is the learner's guardian"));
-      if ((c.payer === 'guardian') !== (c.guardianId !== null)) return Promise.reject(new Error('a guardian pays only as payer guardian'));
+        return broken("the payer is the learner's guardian");
+      if ((c.payer === 'guardian') !== (c.guardianId !== null)) return broken('a guardian pays only as payer guardian');
       const twin = [...db.t.tutorClients.values()].some(
         x => x.tenantId === c.tenantId && x.tutorId === c.tutorId && x.learnerId === c.learnerId,
       );
@@ -141,9 +145,8 @@ export function tutoringFor(db: { t: TutoringTables }, f: RowFacts): TutoringSto
       if (!c || c.tenantId !== b.tenantId || c.tutorId !== b.tutorId || c.learnerId !== b.learnerId)
         return refused("a booking of another client's lessons");
       if (b.status !== 'confirmed' || b.cancelledAt !== null || b.late || b.chargePercent !== 0)
-        return Promise.reject(new Error('a booking is made confirmed'));
-      if (b.endsAt <= b.startsAt || b.endsAt - b.startsAt > 4 * 3_600_000)
-        return Promise.reject(new Error('a booking lasts up to 4 hours'));
+        return broken('a booking is made confirmed');
+      if (b.endsAt <= b.startsAt || b.endsAt - b.startsAt > 4 * 3_600_000) return broken('a booking lasts up to 4 hours');
       if (db.t.tutorBookings.has(b.id)) return Promise.reject(new Error(`booking ${b.id} exists`));
       const clash = [...db.t.tutorBookings.values()].some(
         x => x.tutorId === b.tutorId && x.status === 'confirmed' && overlaps(x, b.startsAt, b.endsAt),
@@ -185,10 +188,9 @@ export function tutoringFor(db: { t: TutoringTables }, f: RowFacts): TutoringSto
       if (!b || !pb.update || !seenBooking(b) || !rowAllowed(pb.update, brow(b), f) || b.status !== 'confirmed')
         return Promise.resolve(false);
       if (chargePercent < 0 || chargePercent > 100 || (!late && chargePercent !== 0))
-        return Promise.reject(new Error('a share is charged only for a late cancelling'));
+        return broken('a share is charged only for a late cancelling');
       // the learner's side cancels only before the lesson starts; afterwards only its tutor
-      if (f.person !== b.tutorId && at >= b.startsAt)
-        return Promise.reject(new Error('a lesson that started is cancelled by its tutor alone'));
+      if (f.person !== b.tutorId && at >= b.startsAt) return broken('a lesson that started is cancelled by its tutor alone');
       const next: Booking = { ...b, status: 'cancelled', cancelledBy: f.person, cancelledAt: at, late, chargePercent, reason };
       if (!rowAllowed(pb.updateCheck ?? pb.update, brow(next), f)) return Promise.resolve(false);
       db.t.tutorBookings.set(id, next);
@@ -199,7 +201,7 @@ export function tutoringFor(db: { t: TutoringTables }, f: RowFacts): TutoringSto
       if (!c || c.tenantId !== raw.tenantId || c.tutorId !== raw.tutorId) return refused("a report of another tutor's client");
       const r: ProgressReport = { ...raw, learnerId: c.learnerId };
       if (!rowAllowed(pr.insert, rrow(r), f)) return refused('this report');
-      if (r.status !== 'draft' || r.sentAt !== null || r.recipients.length) return Promise.reject(new Error('a report is made a draft'));
+      if (r.status !== 'draft' || r.sentAt !== null || r.recipients.length) return broken('a report is made a draft');
       if (db.t.tutorReports.some(x => x.id === r.id)) return Promise.reject(new Error(`report ${r.id} exists`));
       db.t.tutorReports = [...db.t.tutorReports, r];
       return Promise.resolve();

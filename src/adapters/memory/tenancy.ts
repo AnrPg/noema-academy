@@ -1063,7 +1063,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
               db.t.tutorBookings.delete(k);
               gone++;
             } else {
-              db.t.tutorBookings.set(k, { ...b, learnerId: swap(b.learnerId), tutorId: swap(b.tutorId) });
+              // the reason typed when it was cancelled goes too (R2-S2-07; 032_features_r2.sql)
+              db.t.tutorBookings.set(k, { ...b, learnerId: swap(b.learnerId), tutorId: swap(b.tutorId), reason: '' });
               keptBookings++;
             }
           }
@@ -1080,7 +1081,11 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
                   recordedBy: swap(e.recordedBy),
                   // the free text goes; a provider's reference stays only as the vendor's opaque id (S2-12)
                   description: '',
-                  providerRef: e.providerRef !== null && /^[A-Za-z0-9_.:-]{1,200}$/.test(e.providerRef) ? e.providerRef : null,
+                  // a `manual` entry's reference is the tutor's own note, never a vendor's id (R2-S2-07)
+                  providerRef:
+                    e.provider !== 'manual' && e.providerRef !== null && /^[A-Za-z0-9_.:-]{1,200}$/.test(e.providerRef)
+                      ? e.providerRef
+                      : null,
                 })
               : e,
           );
@@ -1325,7 +1330,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
             return x.anonymous ? { ...rest } : { ...rest, reviewerId };
           }),
         tutor_clients: clients.map(c => ({ ...c })),
-        tutor_client_notes: rows(t.tutorNotes, n => inT(n) && clients.some(c => c.id === n.clientId)),
+        // the notes the person wrote as a tutor, never those written about them (ADR 042, R2-S2-12)
+        tutor_client_notes: rows(t.tutorNotes, n => inT(n) && n.tutorId === s),
         tutor_bookings: rows(t.tutorBookings.values(), x => inT(x) && x.learnerId === s),
         tutor_packages: rows(t.tutorPackages, x => inT(x) && x.learnerId === s),
         tutor_ledger: rows(t.tutorLedger, x => inT(x) && x.learnerId === s),

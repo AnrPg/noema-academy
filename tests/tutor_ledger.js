@@ -131,6 +131,7 @@ const ok = (cond, what) => {
   const refunded = await bus.call('tutor.refund', { tenantId, clientId: cl.id, paymentId: refs[0], amount: 1000 }, { ...who('t'), idempotencyKey: 'refund-once-1' });
   ok(code(refunded) === 'ok' && refunded.value.data.entry.amount === 1000, 'and given back');
 
+
   // 5 · refunds: never more than was paid
   const refund = (input, asker = 't') => call('tutor.refund', { tenantId, clientId: cl.id, paymentId: p1.value.data.entry.id, ...input }, asker);
   ok(why(await refund({ amount: 7001 })) === 'too_much', 'never more than was paid');
@@ -171,12 +172,27 @@ const ok = (cond, what) => {
   ok(store.db.t.tutorLedger.length === 12 && store.db.t.tutorLedger.every(e => e.learnerId === 'erased:er_lena0001') && store.db.t.tutorPackages.every(p => p.learnerId === 'erased:er_lena0001'), 'every entry names nobody');
   const charged = new Set(store.db.t.tutorLedger.map(e => e.bookingId).filter(Boolean));
   ok([...store.db.t.tutorBookings.values()].filter(b => b.clientId === cl.id).every(b => charged.has(b.id) && b.learnerId === 'erased:er_lena0001'), 'only the charged bookings stay, naming nobody');
+  ok([...store.db.t.tutorBookings.values()].filter(b => b.clientId === cl.id).every(b => b.reason === '') && store.db.t.tutorLedger.filter(e => e.clientId === cl.id && e.provider === 'manual').every(e => e.providerRef === null),
+    'with no free text: no cancellation reason, no manual reference (R2-S2-07)');
   ok(code(await call('tutor.get_balance', { tenantId, clientId: cl.id }, 'l')) === 'state.not_found', 'Lena reads nothing any more');
   ok(code(await call('tutor.get_balance', { tenantId, clientId: cl.id }, 't')) === 'ok', 'the tutor still reads the books');
   const early = await store.transact('t', tx => tx.retention.sweep(now + 2000 * 24 * H));
   ok(early['tutor_ledger'] === 0 && store.db.t.tutorLedger.length === 12, 'kept while tax law asks (6 years by default)');
   const lapsed = await store.transact('t', tx => tx.retention.sweep(now + 2200 * 24 * H));
   ok(lapsed['tutor_ledger'] === 1 && store.db.t.tutorLedger.length === 0 && store.db.t.tutorPackages.length === 0 && !store.db.t.tutorClients.has(cl.id), 'then the client goes with its books');
+
+  // 9 · the vendor always gets the entry's id, never the caller's note; two refunds of one payment at once reach the
+  // vendor once (R2-S2-06)
+  const noted = await bus.call('tutor.record_payment', { tenantId, clientId: cm.id, amount: 1000, currency: 'EUR', method: 'card', provider: 'flaky', reference: 'note for Maria' }, { ...who('t'), idempotencyKey: 'pay-noted-1' });
+  ok(code(noted) === 'ok' && refs.at(-1) === noted.value.data.entry.id, 'the vendor’s reference is the entry’s id, not the caller’s note');
+  let vendorRefunds = 0;
+  flaky.refund = async r => {
+    vendorRefunds++;
+    await new Promise(res => setTimeout(res, 20));
+    return { status: 'settled', ref: 'vendor-' + r.reference };
+  };
+  const both = await Promise.all(['a', 'b'].map(k => bus.call('tutor.refund', { tenantId, clientId: cm.id, paymentId: noted.value.data.entry.id, amount: 1000 }, { ...who('t'), idempotencyKey: 'refund-race-' + k })));
+  ok(both.filter(r => r.ok).length === 1 && both.some(r => why(r) === 'refunded') && vendorRefunds === 1, 'two refunds at once: one is given back, the other refused before the vendor is called');
 
   console.log(fails ? `${fails} FAILED, ${passes} passed` : `ALL PASSED (${passes} checks)`);
   process.exit(fails ? 1 : 0);

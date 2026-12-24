@@ -63,3 +63,14 @@ summer, so fixed UTC offsets are wrong twice a year.
 - Tutoring's reads take one rule (`mayReadTutoring`): an active member of an active tenant, and once the tenant is
   switched off only a manager; the learner's side books and cancels under the same rule.
 - `019_tutoring.sql` no longer changes the session's `search_path`: `btree_gist`'s operator class is found by type.
+- Phase 2 review, round 2 (R2-S2-12): a tutor's notes stay theirs alone in an export too. The export's
+  `tutor_client_notes` part is the notes the person wrote as a tutor, never the notes written about them, so a
+  learner's or a guardian's export holds the client record and not the notes.
+- Phase 2 review, round 2 (R2-S2-03): `tutor.get_availability` always carries `defaults`, the policy and time zone a
+  new week starts from (the tenant's settings, ADR 049), saved hours or not, so an editor never makes up its own; an
+  editor whose read failed shows the error and saves nothing.
+- Phase 2 review, round 2 (R2-S2-10): `tutor.book` checks who may book (the client's tutor, learner or the learner's
+  guardian) before it writes, and refuses anyone else with an audited denial. A write the store still refuses (row-level
+  security or a trigger: `auth.forbidden` with action `db`, or `input.constraint` with rule `check`) rolls its unit of
+  work back, and the denial is audited in a unit of work of its own; anything else (a lost connection, a bug) is not
+  read as a refusal. The memory adapter answers those refusals with the same codes as PostgreSQL.
