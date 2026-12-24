@@ -1,4 +1,4 @@
-/* noema-lite — content checks: the small helpers every rule uses to read untyped JSON safely (a pack arrives as data;
+/* noema-academy — content checks: the small helpers every rule uses to read untyped JSON safely (a pack arrives as data;
    every rule narrows what it reads, so a malformed file is reported, never a crash). */
 
 export type Obj = Readonly<Record<string, unknown>>;

@@ -29,6 +29,6 @@
   "text": "A beam hangs from a pin with a 2 kg block 1 m to the left of the pin. A 1 kg block 2 m to the right keeps it level, because what turns a lever is mass × distance from the pivot: 2 kg × 1 m on one side equals 1 kg × 2 m on the other. Half the mass needs twice the distance; two blocks on one side add their mass × distance."
  },
  "origin": "own",
- "credit": "noema-lite reference minigame (game kit: NoemaGame + planck.js)",
+ "credit": "noema-academy reference minigame (game kit: NoemaGame + planck.js)",
  "license": "own"
 }

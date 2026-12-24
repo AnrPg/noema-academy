@@ -1,4 +1,4 @@
-/* noema-lite — a Roadmap in several languages (docs/CURRICULUM.md §10): c.i18n[locale] = { title, goal, at, nodes: { <step>:
+/* noema-academy — a Roadmap in several languages (docs/CURRICULUM.md §10): c.i18n[locale] = { title, goal, at, nodes: { <step>:
    { title, summary, learningGoals, domains, chapters: { <ref>: title | { title, goals, coverage } } } } }.
    Which locale a reader sees (their UI locale's chain, never English for someone else), the drawn copies, the check of a
    translation Claude sends (English diagnostics), merging, what is still to translate, and what an edit drops. */

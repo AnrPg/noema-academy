@@ -1,4 +1,4 @@
-/* noema-lite — the format migrations never lose a thing: for every data file of the repository the counts of what it
+/* noema-academy — the format migrations never lose a thing: for every data file of the repository the counts of what it
    holds are the same before and after, a migrated file satisfies its contract, a second run changes nothing, and the
    files in the repository are all migrated already (tools/migrate/run.mjs wrote them; npm run migrate -- --check). */
 import { test } from 'node:test';

@@ -1,13 +1,13 @@
 {
   "openapi": "3.2.0",
   "info": {
-    "title": "noema-lite API",
+    "title": "noema-academy API",
     "version": "1.0.0",
     "description": "Generated from the operation registry (src/contracts/operations). Do not edit."
   },
   "servers": [
     {
-      "url": "https://api.noema-lite.app"
+      "url": "https://api.noema-academy.com"
     }
   ],
   "paths": {
@@ -48224,8 +48224,8 @@
         "type": "oauth2",
         "flows": {
           "authorizationCode": {
-            "authorizationUrl": "https://api.noema-lite.app/oauth/authorize",
-            "tokenUrl": "https://api.noema-lite.app/oauth/token",
+            "authorizationUrl": "https://api.noema-academy.com/oauth/authorize",
+            "tokenUrl": "https://api.noema-academy.com/oauth/token",
             "scopes": {
               "agents:read": "agents:read",
               "agents:write": "agents:write",

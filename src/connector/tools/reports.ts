@@ -8,7 +8,7 @@ export const tool: Tool = {
   definition: {
     name: 'noema_reports',
     description:
-      "The problem reports people sent from the noema-lite app (the ⚑ button: a screenshot + the exact place). For the app's admins (noema_admins) only. Lists them newest first: id, kind (content, translation, display, broken, idea, other), status, the item id that locates the problem uniquely (ex:<exercise id> · card:<key> · blk:<section>/<block> · trap:<chapter>/<id> · drill:<id> · sec:<id> · ui:<i18n key> · lang:<course>/…), subject, address, the learner's words. Then read one with noema_report.",
+      "The problem reports people sent from the noema-academy app (the ⚑ button: a screenshot + the exact place). For the app's admins (noema_admins) only. Lists them newest first: id, kind (content, translation, display, broken, idea, other), status, the item id that locates the problem uniquely (ex:<exercise id> · card:<key> · blk:<section>/<block> · trap:<chapter>/<id> · drill:<id> · sec:<id> · ui:<i18n key> · lang:<course>/…), subject, address, the learner's words. Then read one with noema_report.",
     inputSchema: {
       type: 'object',
       properties: {

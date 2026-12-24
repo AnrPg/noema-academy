@@ -9,6 +9,6 @@
   "text": "A 7 Hz sine wave sampled 10 times a second: the samples fall exactly on a 3 Hz wave, so after sampling the signal cannot be told apart from a 3 Hz one. Any signal above half the sampling rate shows up as such a lower alias."
  },
  "origin": "own",
- "credit": "noema-lite reference activity",
+ "credit": "noema-academy reference activity",
  "license": "own"
 }

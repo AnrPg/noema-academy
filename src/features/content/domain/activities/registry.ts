@@ -1,4 +1,4 @@
-/* noema-lite — the activities of a pack (pack.activities, docs/INTERACTIVE.md): every item of the registry by its runtime, the
+/* noema-academy — the activities of a pack (pack.activities, docs/INTERACTIVE.md): every item of the registry by its runtime, the
    interactive blocks and sim exercises that use them, pack.requires; and the .h5p packages that travel beside a pack
    (checkActivityPackages). createActivityChecks(env) gives the checks bound to the engines and runtime checkers of env. */
 import { fromBase64, sha256Hex, utf8Bytes, utf8Length } from '../../../../kernel/bytes.ts';

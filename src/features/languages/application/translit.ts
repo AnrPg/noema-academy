@@ -72,10 +72,13 @@ const MARKS = new Set<string>(['full', 'fading', 'none']);
 
 export function translitService(d: { readonly core: () => TranslitCore }): TranslitService {
   const needs = (C: Course, L: Learner, code: string): boolean => {
+    const N = d.core(); // the runtime not loaded is a fault of the caller: it is not hidden here
     try {
-      return d.core().needsTranslit(C, L, code);
-    } catch {
-      return false; // a language the learner has no state for yet: its letters are not a stage
+      return N.needsTranslit(C, L, code);
+    } catch (e) {
+      // a language the course does not have (the runtime's TypeError "unknown language …"): its letters are not a stage
+      if (e instanceof TypeError && e.message.startsWith('unknown language')) return false;
+      throw e;
     }
   };
   const on = (prefs: TranslitPrefs | null | undefined): boolean => prefs?.translit !== false;

@@ -1,4 +1,4 @@
-/* noema-lite — what the review shows (docs/LESSON_UPDATES.md §5): the chapter before and after, section by section, in the
+/* noema-academy — what the review shows (docs/LESSON_UPDATES.md §5): the chapter before and after, section by section, in the
    language the learner reads. Each section is new, changed or unchanged; inside a changed one each block is kept, added or
    removed (a replaced block: the old one removed, the new one added at its place); the exercises, cards and pitfalls added
    are listed under their section. Pure. */

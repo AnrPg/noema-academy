@@ -63,18 +63,18 @@ shutil.copy(os.path.join(PQ, 'fallback.svg'), os.path.join(sd, 'media', 'planets
 shutil.copy(os.path.join(EX, 'fallback.svg'), os.path.join(sd, 'media', 'alias-lab-still.svg'))
 shutil.copy(os.path.join(RC, 'fallback.svg'), os.path.join(sd, 'media', 'rc-lowpass-still.svg'))
 mm = rj(os.path.join(sd, 'media', 'media.json'))
-mm['items'].append({'id': 'alias-lab-still', 'file': 'alias-lab-still.svg', 'origin': 'plot', 'license': 'own', 'credit': 'noema-lite',
+mm['items'].append({'id': 'alias-lab-still', 'file': 'alias-lab-still.svg', 'origin': 'plot', 'license': 'own', 'credit': 'noema-academy',
                     'alt': 'A 7 Hz sine (grey) sampled at 10 Hz (blue dots); the dots lie on a 3 Hz sine (red, dashed).'})
-mm['items'].append({'id': 'rc-lowpass-still', 'file': 'rc-lowpass-still.svg', 'origin': 'plot', 'license': 'own', 'credit': 'noema-lite',
+mm['items'].append({'id': 'rc-lowpass-still', 'file': 'rc-lowpass-still.svg', 'origin': 'plot', 'license': 'own', 'credit': 'noema-academy',
                     'alt': 'The gain of an RC low-pass filter against frequency on a log scale: flat at 0 dB, −3 dB at about 1 kHz, then falling.'})
 CIRC['wasm-oscillator'] = 'A damped mass on a spring: the displacement against time, a slowly dying swing (c = 0.2) and a quickly dying one (c = 1.6).'
 shutil.copy(os.path.join(PF, 'fallback.svg'), os.path.join(sd, 'media', 'py-filter-still.svg'))
-mm['items'].append({'id': 'py-filter-still', 'file': 'py-filter-still.svg', 'origin': 'plot', 'license': 'own', 'credit': 'noema-lite',
+mm['items'].append({'id': 'py-filter-still', 'file': 'py-filter-still.svg', 'origin': 'plot', 'license': 'own', 'credit': 'noema-academy',
                     'alt': 'The gain of an 8-sample moving-average filter at 8 kHz against frequency on a log scale: near 0 dB at low frequencies, a deep notch at 1 kHz.'})
 for cid, alt in CIRC.items():
     shutil.copy(os.path.join(ROOT, 'tools', 'activities_examples', cid, 'fallback.svg'), os.path.join(sd, 'media', cid + '-still.svg'))
-    mm['items'].append({'id': cid + '-still', 'file': cid + '-still.svg', 'origin': 'plot', 'license': 'own', 'credit': 'noema-lite', 'alt': alt})
-mm['items'].append({'id': 'planets-quiz-still', 'file': 'planets-quiz-still.svg', 'origin': 'plot', 'license': 'own', 'credit': 'noema-lite',
+    mm['items'].append({'id': cid + '-still', 'file': cid + '-still.svg', 'origin': 'plot', 'license': 'own', 'credit': 'noema-academy', 'alt': alt})
+mm['items'].append({'id': 'planets-quiz-still', 'file': 'planets-quiz-still.svg', 'origin': 'plot', 'license': 'own', 'credit': 'noema-academy',
                     'alt': 'Jupiter drawn much larger than the Earth, Mars and Venus, which are drawn to the same scale beside it.'})
 wj(os.path.join(sd, 'media', 'media.json'), mm)
 BLOCK = {'t': 'interactive', 'activity': 'alias-lab', 'caption': 'Sampling and aliasing: move the sliders.'}

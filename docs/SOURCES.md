@@ -40,7 +40,7 @@ How files get there:
   2 GB, and records `fileName`, `size`, `sha256`, `mime`, `pageCount`. The app attaches each file to its source after checking
   size and SHA-256:
   * **📥 Import subject pack** with the `.noema.zip` (a plain `.json` imports too, and says which files it lacks);
-  * **Create with Claude → here in noema-lite (API key)**: Claude copies the package to `$OUTPUT_DIR`; the app imports it with
+  * **Create with Claude → here in noema-academy (API key)**: Claude copies the package to `$OUTPUT_DIR`; the app imports it with
     its files (your own uploads are matched by name only for sources the package has no file for);
   * **Claude app + connector**: `noema_finish_upload` asks for every packaged file (signed upload commands) and saves the
     subject only when all are in your cloud storage, with the synced index.

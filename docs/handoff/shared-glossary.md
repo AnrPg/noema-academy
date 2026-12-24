@@ -5,20 +5,20 @@ Wikidata, provisional entries in a vault field, `noema_glossary_aliases`, compac
 v2 files). What is left after #116: PR 4 (§5) and the token audit. The text below is the plan as it was handed over.
 
 Written 2026-12-18 for an agent on another account and environment. Everything below is pushed to GitHub
-(AnrPg/noema-lite); nothing lives only in the old session. The downloadable bundle that came with this file is a
-backup of the same branches (`git clone shared-glossary.bundle noema-lite`).
+(AnrPg/noema-academy); nothing lives only in the old session. The downloadable bundle that came with this file is a
+backup of the same branches (`git clone shared-glossary.bundle noema-academy`).
 
 ## Start here (you have no access to the previous session's files)
 
 ```
-gh repo clone AnrPg/noema-lite && cd noema-lite
+gh repo clone AnrPg/noema-academy && cd noema-academy
 git fetch origin claude/shared-glossary-cards && git checkout claude/shared-glossary-cards
 git merge origin/main          # main moves; resolve conflicts if any
 npm ci && npx tsc --noEmit -p .   # the errors it prints are your to-do list (section 4)
 ```
 
 Everything is on GitHub; a git bundle with the same branches was attached to the owner's thread as a backup
-(`git clone shared-glossary.bundle noema-lite`). Two files describe your work: this one and
+(`git clone shared-glossary.bundle noema-academy`). Two files describe your work: this one and
 `docs/handoff/token-audit-PROMPT.md` (a separate job, for after #116). Local tests need Python 3, Node 22, and for
 `tests/sql_policies.py` PostgreSQL 16 with pgvector. Do NOT run the e2e suites yourself (CI runs them), except one suite
 you changed (`ONLY=<suite> bash tests/run_e2e.sh`) when you need to see a failure.
@@ -181,7 +181,7 @@ TO DO (in this order; `npx tsc --noEmit -p .` lists every broken caller)
 12. Run every check (below), push, reply to and resolve the 8 Copilot threads on #116 (ids 4977336692, 4977336789,
     4977336830, 4977336881, 4977336941, 4977337004, 4977337080, 4977337126 — the last: lookup also tries the exact
     spelling, already in `lookupKeys`). Update the PR title/body ("The app's own crowdsourced glossary"), mark it ready
-    (`gh api -X POST repos/AnrPg/noema-lite/pulls/116/ccr/ready_for_review`), wait for CI + Copilot, merge when green.
+    (`gh api -X POST repos/AnrPg/noema-academy/pulls/116/ccr/ready_for_review`), wait for CI + Copilot, merge when green.
 
 ## 4b. Other pending work in this repo (separate PRs, after #116)
 

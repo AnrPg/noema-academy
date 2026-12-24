@@ -1,4 +1,4 @@
-/* noema-lite — 💬→📖 a lesson improved from a chat with the tutor (docs/LESSON_UPDATES.md): the update's format
+/* noema-academy — 💬→📖 a lesson improved from a chat with the tutor (docs/LESSON_UPDATES.md): the update's format
    (noema-lesson-update v1), the request the app records, and the shape check of an update as it comes (from the connector,
    or pasted back from a Claude chat). Pure.
 

@@ -139,6 +139,7 @@ export const INTERNAL_ERROR_CODES = [
   'id.invalid', // not a valid id of its kind
   'events.invalid', // an event that is not a valid noema.events/v1 event (or not of the log's account)
   'events.closed', // the learning log is not open (no account yet) or was opened for another account
+  'languages.unavailable', // the language courses' progress could not be opened on the learning log (the device's copy is used)
   'study.invalid', // study data that does not fit its model: a rating, FSRS parameters, an answer of another shape
   'container.unknown', // the composition root has no registration for a token
   'container.cycle', // registrations that depend on each other in a circle

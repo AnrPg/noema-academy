@@ -1,4 +1,4 @@
-/* noema-lite — does an exercise only restate the lesson? (the quality rule exercise.restates, rules.ts QUALITY; tools/CONTENT_SPEC.md
+/* noema-academy — does an exercise only restate the lesson? (the quality rule exercise.restates, rules.ts QUALITY; tools/CONTENT_SPEC.md
    Q4b). An exercise whose question and right answer stand almost word for word in one or two sentences of the teaching text that
    comes before it (its own section and the earlier sections of the chapter) is recall of that sentence, whatever its format:
    it is difficulty 1 and never an exam trap, because a learner who read the lesson has the answer in front of them.

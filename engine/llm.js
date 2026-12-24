@@ -1,4 +1,4 @@
-/* noema-lite — one interface for the curriculum agents and the in-browser pack generator, over two vendors:
+/* noema-academy — one interface for the curriculum agents and the in-browser pack generator, over two vendors:
      Claude  (the learner's API key, engine/claude.js Key)  → a forced tool call whose input is the JSON
              (streamed, so long answers never time out)
      Gemini  (the learner's free key, ⚙️ Settings)          → JSON mode; research() uses Google Search grounding

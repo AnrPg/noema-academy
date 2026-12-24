@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://noema-lite.netlify.app/schemas/noema.langpack.v1.schema.json",
-  "title": "noema-lite language package (docs/LANGUAGES.md §10.2)",
+  "$id": "https://noema-academy.com/schemas/noema.langpack.v1.schema.json",
+  "title": "noema-academy language package (docs/LANGUAGES.md §10.2)",
   "description": "ONE language for ONE language course, as one file: made by `tools/lang_course.py package <course-folder> <code>` (refused while validate_lang.py --strict --lang <code> has errors), checked by langcore.checkLangPackage (the app and the connector) and added to the course by langcore.langApplyPackage. A package fills the course's existing nodes and functions; it never adds a node, a concept, a function or a frame. The parts use the definitions of noema.lang.v1. D19 (docs/language-packs.md §5): the package carries a NEUTRAL master facade (its English texts name no language outside the course), contrast notes for every supported native and every type on every grammar page, profile.notes where a word invites a comparison; locale facades are optional and may come later (tasks lang.facade:<locale>:<code>:<tier>).",
   "type": "object",
   "required": ["format", "course", "code", "name", "built", "language", "lexicon", "grammar", "bank", "phenomena", "checks"],

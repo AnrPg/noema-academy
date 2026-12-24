@@ -14,6 +14,8 @@ export interface MemorySpeech extends SpeechPort {
   readonly heard: (readonly string[] | SpeechFailure)[];
   /** recordings started, stopped, released */
   readonly recordings: { started: number; stopped: number; released: number };
+  /** how the next recordings fail before they start (taken in order; when empty: they start) — e.g. not-allowed */
+  readonly recordFailures: SpeechFailure[];
   cancels: number;
   setVoices(v: readonly VoiceInfo[]): void;
   setCapabilities(c: Partial<SpeechCapabilities>): void;
@@ -28,6 +30,7 @@ export function memorySpeech(voices: readonly VoiceInfo[] = [], caps: Partial<Sp
     outcomes: [],
     heard: [],
     recordings: { started: 0, stopped: 0, released: 0 },
+    recordFailures: [],
     cancels: 0,
     setVoices(v) {
       list = v.slice();
@@ -53,6 +56,8 @@ export function memorySpeech(voices: readonly VoiceInfo[] = [], caps: Partial<Sp
     },
     record() {
       if (!can.record) return Promise.resolve(err({ code: 'no-recording', message: 'no-recording' }));
+      const refused = m.recordFailures.shift();
+      if (refused) return Promise.resolve(err(refused));
       m.recordings.started++;
       const n = m.recordings.started;
       const rec: Recording = {

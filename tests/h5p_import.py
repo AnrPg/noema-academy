@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""H5P → noema-lite exercises (tools/h5p_import.py, docs/activities-dev/h5p_import.md).
+"""H5P → noema-academy exercises (tools/h5p_import.py, docs/activities-dev/h5p_import.md).
 The three fixtures (tests/fixtures/h5p: mc, drag, tf) and small packages built here (Blanks, DragText as cloze and as bucket,
 MarkTheWords, QuestionSet with a picture, Summary, Dialogcards, DragQuestion on a picture and as bucket, SingleChoiceSet):
 the chapter validates (tools/validate.py with the pack's media, the content checks' checkExercise in build/noema-tools.cjs), the answers are right,
@@ -94,7 +94,7 @@ t = exs('tf.h5p')[0]
 ok(t['type'] == 'tf' and t['answer'] is False, 'tf.h5p → tf, answer false')
 d = exs('drag.h5p')
 ok([x['type'] for x in d] == ['mcq', 'mcq'] and [x['options'][x['answer']] for x in d] == ['Inner planets', 'Outer planets'] and '**Mercury**' in d[0]['q'], 'drag.h5p (2 zones, 2 words: too few for bucket/match) → one mcq per word, right zones')
-ok(all(x['cite'] == {'title': 'Inner and outer planets', 'license': 'CC0', 'h5p': 'drag.h5p', 'author': 'noema-lite tests', 'src': 'h5p-src'} for x in d), 'cite: the H5P title, author, licence (and the source id)')
+ok(all(x['cite'] == {'title': 'Inner and outer planets', 'license': 'CC0', 'h5p': 'drag.h5p', 'author': 'noema-academy tests', 'src': 'h5p-src'} for x in d), 'cite: the H5P title, author, licence (and the source id)')
 ok(exs('tf.h5p')[0]['cite']['license'].startswith('unknown'), 'licence "U" → unknown (undisclosed)')
 b = exs('blanks.h5p')[0]
 ok(b['type'] == 'cloze' and b['text'] == 'Water boils at [[100|one hundred]] °C at sea level.\nIce melts at [[0]] °C.' and 'bank' not in b, 'Blanks → typed cloze with the alternatives, entities decoded, bold around a blank dropped')

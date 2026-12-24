@@ -1,4 +1,4 @@
-/* noema-lite — the drill kit (docs/GLOSSARY.md "The drill kit"): the drills of a card built by code from what the author
+/* noema-academy — the drill kit (docs/GLOSSARY.md "The drill kit"): the drills of a card built by code from what the author
    researched, balanced and free of answer leaks by construction, with notes that name the kit field to rewrite. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

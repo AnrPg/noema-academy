@@ -3830,7 +3830,7 @@
   "@engine.guide.backupFolder.step1": {
     "description": "Setup guide “Automatic backups to a folder (Google Drive / iCloud too)” (Account menu › ❓ Help): step 1. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them."
   },
-  "engine.guide.backupFolder.step2": "Pick your profile folder, e.g. **noema-lite/accounts/{acc}** (any folder works). The app creates **backups/** and **conversations/** inside it.",
+  "engine.guide.backupFolder.step2": "Pick your profile folder, e.g. **noema-academy/accounts/{acc}** (any folder works). The app creates **backups/** and **conversations/** inside it.",
   "@engine.guide.backupFolder.step2": {
     "description": "Setup guide “Automatic backups to a folder (Google Drive / iCloud too)” (Account menu › ❓ Help): step 2. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them. acc = the profile’s id.",
     "placeholders": {
@@ -3876,7 +3876,7 @@
   "@engine.guide.restore.step3": {
     "description": "Setup guide “Restoring data” (Account menu › ❓ Help): step 3. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them."
   },
-  "engine.guide.restore.step4": "**Everything (owner):** the SQLite database in noema-lite/data can recreate any file of any past version: `python3 tools/db_restore.py list`.",
+  "engine.guide.restore.step4": "**Everything (owner):** the SQLite database in noema-academy/data can recreate any file of any past version: `python3 tools/db_restore.py list`.",
   "@engine.guide.restore.step4": {
     "description": "Setup guide “Restoring data” (Account menu › ❓ Help): step 4. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them."
   },
@@ -3958,7 +3958,7 @@
   "@engine.guide.github.step1": {
     "description": "Setup guide “Keep the repository on GitHub (owner)” (Account menu › ❓ Help): step 1. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them."
   },
-  "engine.guide.github.step2": "**File → Add Local Repository** → choose Documents/MyApps/noema-lite.",
+  "engine.guide.github.step2": "**File → Add Local Repository** → choose Documents/MyApps/noema-academy.",
   "@engine.guide.github.step2": {
     "description": "Setup guide “Keep the repository on GitHub (owner)” (Account menu › ❓ Help): step 2. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them."
   },
@@ -13219,22 +13219,6 @@
   "@engine.act.code.debug.framesHidden": {
     "description": "Debugger: in a deep recursion only the global frame and the innermost 39 calls are drawn; this note stands for the calls left out between them. {n} = a number."
   },
-  "engine.act.tool.where": "Where you work",
-  "@engine.act.tool.where": {
-    "description": "Accessible name of the picker of a tool task (an exercise done in real software such as AWS): where the learner works — the local emulator, their own account, a free account."
-  },
-  "engine.act.tool.env.localstack": "On this computer (LocalStack, free)",
-  "@engine.act.tool.env.localstack": {
-    "description": "Option of the tool-task environment picker: work in LocalStack, a free emulator of AWS that runs on the learner's own computer."
-  },
-  "engine.act.tool.env.real": "In my own account (may cost money)",
-  "@engine.act.tool.env.real": {
-    "description": "Option of the tool-task environment picker: work in the learner's own real account of the tool, which may charge them."
-  },
-  "engine.act.tool.env.freeAccount": "In my free account",
-  "@engine.act.tool.env.freeAccount": {
-    "description": "Option of the tool-task environment picker: work in the learner's own account on the tool's free tier."
-  },
   "engine.act.tool.hint": "Hint",
   "@engine.act.tool.hint": {
     "description": "Button of a tool task: show the next hint of the current step (each hint lowers the score a little)."
@@ -13246,20 +13230,6 @@
   "engine.act.tool.needsAccount": "This step needs your own account.",
   "@engine.act.tool.needsAccount": {
     "description": "Notice of a tool task, shown before the author's note on cost, when the chosen place is the learner's own account rather than the free local emulator."
-  },
-  "engine.act.tool.held": "{n} of {total} checks hold",
-  "@engine.act.tool.held": {
-    "description": "Result line of a tool task after Check; {n} = checks that hold, {total} = all checks.",
-    "placeholders": {
-      "n": {
-        "type": "int",
-        "example": "2"
-      },
-      "total": {
-        "type": "int",
-        "example": "3"
-      }
-    }
   },
   "engine.act.tool.cannotCheck": "Noema could not check your work this time. Try again.",
   "@engine.act.tool.cannotCheck": {
@@ -13288,5 +13258,657 @@
   "engine.act.tool.hostRefused": "This address is not one of the tool’s own. Use your workspace’s address, as the tool shows it.",
   "@engine.act.tool.hostRefused": {
     "description": "Error of a tool task: the workspace or stack address the learner linked (e.g. a Databricks workspace URL) is not an address of that vendor, so Noema will not call it."
+  },
+  "engine.act.tool.allPass": "All checks pass",
+  "@engine.act.tool.allPass": {
+    "description": "Result of a tool task: every condition holds."
+  },
+  "engine.act.tool.allWatched": "Every step of this task is only shown here. Do it in your own account to be checked.",
+  "@engine.act.tool.allWatched": {
+    "description": "Tool task on LocalStack whose every step needs a real account: nothing can be checked."
+  },
+  "engine.act.tool.attempt": "{n, plural, one {attempt #} other {attempt #}}",
+  "@engine.act.tool.attempt": {
+    "description": "Beside the dots of a tool task's attempts: the number of the last attempt."
+  },
+  "engine.act.tool.attemptsTip": "Each dot is one check: green when everything passed. Checking again costs nothing.",
+  "@engine.act.tool.attemptsTip": {
+    "description": "Tooltip of the dots of a tool task's attempts."
+  },
+  "engine.act.tool.back": "Back",
+  "@engine.act.tool.back": {
+    "description": "Footer button of a tool task in full screen: the previous step."
+  },
+  "engine.act.tool.backToLesson": "Back to the lesson",
+  "@engine.act.tool.backToLesson": {
+    "description": "Button that closes the full-screen tool task and returns to the lesson; the learner's place is kept."
+  },
+  "engine.act.tool.changePlace": "Where I do the {tool} tasks…",
+  "@engine.act.tool.changePlace": {
+    "description": "Menu item of a tool task: change, for this course, whether its tasks run on the free emulator or in the learner's own account. {tool} is a product name such as AWS."
+  },
+  "engine.act.tool.checkAgain": "Check again",
+  "@engine.act.tool.checkAgain": {
+    "description": "Button of a tool task after a first check: look at the learner's work again."
+  },
+  "engine.act.tool.checkIntro": "Noema reads {where} and compares it with the goal: exact checks, no AI.",
+  "@engine.act.tool.checkIntro": {
+    "description": "Intro of the Check stop of a tool task. {where} is e.g. 'your LocalStack' or 'your AWS account'."
+  },
+  "engine.act.tool.checkStop": "Check",
+  "@engine.act.tool.checkStop": {
+    "description": "Last stop of the step rail of a tool task, where the learner's work is checked."
+  },
+  "engine.act.tool.checkTip": "Reads {where} through the official API and compares it with the goal. Exact checks, no AI.",
+  "@engine.act.tool.checkTip": {
+    "description": "Tooltip of the Check button of a tool task. {where} is e.g. 'your LocalStack'."
+  },
+  "engine.act.tool.checkTitle": "Check your work",
+  "@engine.act.tool.checkTitle": {
+    "description": "Heading of the last stop of a tool task."
+  },
+  "engine.act.tool.checking": "Checking…",
+  "@engine.act.tool.checking": {
+    "description": "Button of a tool task while the check runs."
+  },
+  "engine.act.tool.chip.account": "My {tool}",
+  "@engine.act.tool.chip.account": {
+    "description": "Chip of a tool task: the learner works in their own account of the product {tool} (e.g. My AWS)."
+  },
+  "engine.act.tool.chip.accountTip": "Your own {tool} account. Noema creates nothing there; the steps say what may cost money.",
+  "@engine.act.tool.chip.accountTip": {
+    "description": "Tooltip of the 'My AWS' chip of a tool task."
+  },
+  "engine.act.tool.chip.freeAccount": "My free {tool}",
+  "@engine.act.tool.chip.freeAccount": {
+    "description": "Chip of a tool task: the learner works in their free account of the product {tool}."
+  },
+  "engine.act.tool.chip.localstack": "LocalStack",
+  "@engine.act.tool.chip.localstack": {
+    "description": "Chip of a tool task: it runs on LocalStack, a free AWS emulator (product name, keep it)."
+  },
+  "engine.act.tool.chip.localstackTip": "A free AWS emulator on your computer. Nothing here costs money.",
+  "@engine.act.tool.chip.localstackTip": {
+    "description": "Tooltip of the LocalStack chip of a tool task."
+  },
+  "engine.act.tool.continue": "Continue the task",
+  "@engine.act.tool.continue": {
+    "description": "Button on the card of a tool task already begun: open it in full screen again."
+  },
+  "engine.act.tool.fails": "Does not hold:",
+  "@engine.act.tool.fails": {
+    "description": "Screen-reader word before a condition of a tool task that failed."
+  },
+  "engine.act.tool.foundLabel": "found",
+  "@engine.act.tool.foundLabel": {
+    "description": "Result of a tool task: before what Noema found in the tool (e.g. 'found Suspended')."
+  },
+  "engine.act.tool.foundNothing": "nothing",
+  "@engine.act.tool.foundNothing": {
+    "description": "Result of a tool task: Noema found nothing at that place in the tool."
+  },
+  "engine.act.tool.goal": "Goal: {goal}",
+  "@engine.act.tool.goal": {
+    "description": "Under the first step of a tool task: the task's goal."
+  },
+  "engine.act.tool.hintTip": "{n, plural, =0 {No hints left.} one {Each hint lowers this task's score ×0.85. # hint left.} other {Each hint lowers this task's score ×0.85. # hints left.}}",
+  "@engine.act.tool.hintTip": {
+    "description": "Tooltip of the Hint button of a tool task step."
+  },
+  "engine.act.tool.holds": "Holds:",
+  "@engine.act.tool.holds": {
+    "description": "Screen-reader word before a condition of a tool task that passed."
+  },
+  "engine.act.tool.how.aws1": "In the AWS console, open IAM › Users and create a user just for Noema.",
+  "@engine.act.tool.how.aws1": {
+    "description": "Step 1 of getting an AWS key for Noema (IAM is AWS's name, keep it)."
+  },
+  "engine.act.tool.how.aws2": "Give it the managed policy ReadOnlyAccess and nothing else.",
+  "@engine.act.tool.how.aws2": {
+    "description": "Step 2 of getting an AWS key (ReadOnlyAccess is an AWS name, keep it)."
+  },
+  "engine.act.tool.how.aws3": "Security credentials › Create access key, then copy the key ID and the secret.",
+  "@engine.act.tool.how.aws3": {
+    "description": "Step 3 of getting an AWS key."
+  },
+  "engine.act.tool.how.dbx1": "In your Databricks workspace, open your picture › Settings › Developer.",
+  "@engine.act.tool.how.dbx1": {
+    "description": "Step 1 of getting a Databricks token."
+  },
+  "engine.act.tool.how.dbx2": "Access tokens › Generate new token, with a short lifetime such as 90 days.",
+  "@engine.act.tool.how.dbx2": {
+    "description": "Step 2 of getting a Databricks token."
+  },
+  "engine.act.tool.how.dbx3": "Copy the token (it starts with dapi) and your workspace's address.",
+  "@engine.act.tool.how.dbx3": {
+    "description": "Step 3 of getting a Databricks token."
+  },
+  "engine.act.tool.how.fab1": "You need a work or school account where the Fabric trial may be started.",
+  "@engine.act.tool.how.fab1": {
+    "description": "Step 1 of linking Microsoft Fabric."
+  },
+  "engine.act.tool.how.fab2": "Get a Microsoft Entra token for Fabric, or register an app with a client secret and give it the Viewer role on your workspaces.",
+  "@engine.act.tool.how.fab2": {
+    "description": "Step 2 of linking Microsoft Fabric (Entra and Viewer are Microsoft's names)."
+  },
+  "engine.act.tool.how.fab3": "Copy the token, or the app's tenant, client ID and secret.",
+  "@engine.act.tool.how.fab3": {
+    "description": "Step 3 of linking Microsoft Fabric."
+  },
+  "engine.act.tool.how.fdy1": "Open your Foundry stack (the free Developer Tier works).",
+  "@engine.act.tool.how.fdy1": {
+    "description": "Step 1 of linking Palantir Foundry (Developer Tier is Palantir's name)."
+  },
+  "engine.act.tool.how.fdy2": "Account › Settings › Tokens › Create token.",
+  "@engine.act.tool.how.fdy2": {
+    "description": "Step 2 of linking Palantir Foundry: the menu path in Foundry."
+  },
+  "engine.act.tool.how.fdy3": "Copy the token, your stack's address and the RID of the folder you work in.",
+  "@engine.act.tool.how.fdy3": {
+    "description": "Step 3 of linking Palantir Foundry (RID: Foundry's resource identifier, keep it)."
+  },
+  "engine.act.tool.link.awsAdvice": "Use a key of a user with only ReadOnlyAccess: Noema only looks.",
+  "@engine.act.tool.link.awsAdvice": {
+    "description": "Advice under the AWS key fields."
+  },
+  "engine.act.tool.link.awsId": "Access key ID",
+  "@engine.act.tool.link.awsId": {
+    "description": "Field label: the ID of an AWS access key (AWS's own term)."
+  },
+  "engine.act.tool.link.awsSecret": "Secret access key",
+  "@engine.act.tool.link.awsSecret": {
+    "description": "Field label: the secret of an AWS access key (AWS's own term)."
+  },
+  "engine.act.tool.link.badApp": "Fill in the tenant, the client ID and the secret of the app.",
+  "@engine.act.tool.link.badApp": {
+    "description": "Error when linking Fabric with an app and a field is empty."
+  },
+  "engine.act.tool.link.badId": "That access key ID does not look right (it starts with AKIA or ASIA).",
+  "@engine.act.tool.link.badId": {
+    "description": "Error when the AWS access key ID is malformed."
+  },
+  "engine.act.tool.link.badScope": "A folder's RID starts with ri.compass.main.folder.",
+  "@engine.act.tool.link.badScope": {
+    "description": "Error when the Foundry folder RID is malformed (keep the RID prefix as is)."
+  },
+  "engine.act.tool.link.cancel": "Cancel",
+  "@engine.act.tool.link.cancel": {
+    "description": "Button: stop replacing a linked key."
+  },
+  "engine.act.tool.link.dbxHost": "Workspace URL",
+  "@engine.act.tool.link.dbxHost": {
+    "description": "Field label: the address of the learner's Databricks workspace."
+  },
+  "engine.act.tool.link.dbxToken": "Personal access token",
+  "@engine.act.tool.link.dbxToken": {
+    "description": "Field label: a Databricks personal access token (Databricks's own term)."
+  },
+  "engine.act.tool.link.empty": "Paste the key first.",
+  "@engine.act.tool.link.empty": {
+    "description": "Error when linking a tool with an empty key."
+  },
+  "engine.act.tool.link.fabClient": "Application (client) ID",
+  "@engine.act.tool.link.fabClient": {
+    "description": "Field label: an Entra app's client ID (Microsoft's own term)."
+  },
+  "engine.act.tool.link.fabMode": "How to sign in to Fabric",
+  "@engine.act.tool.link.fabMode": {
+    "description": "Accessible name of the choice between a token and an app for Microsoft Fabric."
+  },
+  "engine.act.tool.link.fabSecret": "Client secret",
+  "@engine.act.tool.link.fabSecret": {
+    "description": "Field label: an Entra app's client secret (Microsoft's own term)."
+  },
+  "engine.act.tool.link.fabTenant": "Tenant (directory) ID or domain",
+  "@engine.act.tool.link.fabTenant": {
+    "description": "Field label: the Microsoft Entra tenant (Microsoft's own term)."
+  },
+  "engine.act.tool.link.fabToken": "Entra token for Fabric",
+  "@engine.act.tool.link.fabToken": {
+    "description": "Field label: a Microsoft Entra access token for Fabric."
+  },
+  "engine.act.tool.link.fabUseApp": "An app",
+  "@engine.act.tool.link.fabUseApp": {
+    "description": "Choice: link Fabric with a Microsoft Entra app (tenant, client ID, secret)."
+  },
+  "engine.act.tool.link.fabUseToken": "A token",
+  "@engine.act.tool.link.fabUseToken": {
+    "description": "Choice: link Fabric with a delegated token."
+  },
+  "engine.act.tool.link.fdyHost": "Foundry URL",
+  "@engine.act.tool.link.fdyHost": {
+    "description": "Field label: the address of the learner's Palantir Foundry stack."
+  },
+  "engine.act.tool.link.fdyScope": "Folder RID (optional)",
+  "@engine.act.tool.link.fdyScope": {
+    "description": "Field label: the RID of the Foundry folder where the learner's datasets are."
+  },
+  "engine.act.tool.link.fdyToken": "Token",
+  "@engine.act.tool.link.fdyToken": {
+    "description": "Field label: a Palantir Foundry token."
+  },
+  "engine.act.tool.link.haveIt": "I have it",
+  "@engine.act.tool.link.haveIt": {
+    "description": "Button of the linking helper: the learner has the key, go to the step where it is pasted."
+  },
+  "engine.act.tool.link.hide": "Hide",
+  "@engine.act.tool.link.hide": {
+    "description": "Button: hide the key being typed."
+  },
+  "engine.act.tool.link.kept": "Stays on this device, encrypted. Sent to our server only while a check runs.",
+  "@engine.act.tool.link.kept": {
+    "description": "Line under a key's fields: where the key is kept."
+  },
+  "engine.act.tool.link.keptShort": "Kept on this device, encrypted.",
+  "@engine.act.tool.link.keptShort": {
+    "description": "Short line under a key's fields inside a task."
+  },
+  "engine.act.tool.link.keptTip": "Encrypted in this browser with a key that cannot leave it, never synced to your account. At a check it travels over TLS to our checker, which makes read-only calls and forgets it; it is never stored or logged on our server.",
+  "@engine.act.tool.link.keptTip": {
+    "description": "Tooltip: how a tool key is kept and used."
+  },
+  "engine.act.tool.link.noServer": "Checking your own account needs Noema's server, which is not reachable here.",
+  "@engine.act.tool.link.noServer": {
+    "description": "Error: the API is not configured or not answering."
+  },
+  "engine.act.tool.link.once": "Once per device.",
+  "@engine.act.tool.link.once": {
+    "description": "Under the title of the linking helper of a tool task."
+  },
+  "engine.act.tool.link.open": "Open {tool}",
+  "@engine.act.tool.link.open": {
+    "description": "Button: open the product's console in a new tab. {tool} is a product name."
+  },
+  "engine.act.tool.link.opensTab": "Opens in a new tab",
+  "@engine.act.tool.link.opensTab": {
+    "description": "Tooltip of a button that opens another site."
+  },
+  "engine.act.tool.link.settingsWhere": "Afterwards it is in Settings › Data and sync › Linked tools, where you can test, replace or unlink it.",
+  "@engine.act.tool.link.settingsWhere": {
+    "description": "Tooltip in the linking helper: where linked tools are managed. Keep the menu path as the app names it."
+  },
+  "engine.act.tool.link.show": "Show",
+  "@engine.act.tool.link.show": {
+    "description": "Button: show the key being typed."
+  },
+  "engine.act.tool.link.signIn": "Sign in to your cloud account to check your own account.",
+  "@engine.act.tool.link.signIn": {
+    "description": "Error: a check through Noema's server needs a signed-in cloud account."
+  },
+  "engine.act.tool.link.step1": "1 Get the key",
+  "@engine.act.tool.link.step1": {
+    "description": "First step of the linking helper."
+  },
+  "engine.act.tool.link.step2": "2 Paste and test",
+  "@engine.act.tool.link.step2": {
+    "description": "Second step of the linking helper."
+  },
+  "engine.act.tool.link.steps": "Linking steps",
+  "@engine.act.tool.link.steps": {
+    "description": "Accessible name of the two steps of the linking helper."
+  },
+  "engine.act.tool.link.test": "Test and link",
+  "@engine.act.tool.link.test": {
+    "description": "Button: test the key with the tool and keep it when it works."
+  },
+  "engine.act.tool.link.testing": "Testing…",
+  "@engine.act.tool.link.testing": {
+    "description": "Button while a key is tested."
+  },
+  "engine.act.tool.link.title": "First time with {tool}: link your account",
+  "@engine.act.tool.link.title": {
+    "description": "Title of the linking helper inside a tool task. {tool} is a product name."
+  },
+  "engine.act.tool.manage": "Linked tools",
+  "@engine.act.tool.manage": {
+    "description": "Menu item of a tool task: open Settings › Linked tools."
+  },
+  "engine.act.tool.mayCost": "This step may cost money in your account.",
+  "@engine.act.tool.mayCost": {
+    "description": "Note on a step of a tool task that runs in a paid account."
+  },
+  "engine.act.tool.more": "More",
+  "@engine.act.tool.more": {
+    "description": "Accessible name of the ⋮ menu button of a tool task."
+  },
+  "engine.act.tool.next": "Done, next",
+  "@engine.act.tool.next": {
+    "description": "Footer button of a tool task: the step is done, go to the next."
+  },
+  "engine.act.tool.place.account": "My {tool} account",
+  "@engine.act.tool.place.account": {
+    "description": "Choice of where a course's tasks run: the learner's own account of {tool} (e.g. AWS)."
+  },
+  "engine.act.tool.place.all": "{total, plural, one {The task for real} other {All # tasks for real}}",
+  "@engine.act.tool.place.all": {
+    "description": "Line of the 'My AWS account' choice."
+  },
+  "engine.act.tool.place.continue": "Continue",
+  "@engine.act.tool.place.continue": {
+    "description": "Button under the choice of where a course's tasks run."
+  },
+  "engine.act.tool.place.costs": "{n, plural, one {What the author says it may cost} other {What the authors say it may cost (# tasks)}}",
+  "@engine.act.tool.place.costs": {
+    "description": "Folded list of the authors' cost notes of the course's tasks."
+  },
+  "engine.act.tool.place.course": "This course",
+  "@engine.act.tool.place.course": {
+    "description": "Small label above the question of where a course's tasks run."
+  },
+  "engine.act.tool.place.emulator": "LocalStack",
+  "@engine.act.tool.place.emulator": {
+    "description": "Choice of where a course's AWS tasks run: LocalStack, a free AWS emulator (product name)."
+  },
+  "engine.act.tool.place.free": "Free, on your computer, no sign-up",
+  "@engine.act.tool.place.free": {
+    "description": "Line of the LocalStack choice."
+  },
+  "engine.act.tool.place.full": "{total, plural, one {{n} of # task fully} other {{n} of # tasks fully}}",
+  "@engine.act.tool.place.full": {
+    "description": "Line of the LocalStack choice: how many of the course's tasks run completely there."
+  },
+  "engine.act.tool.place.key": "Needs a read-only access key",
+  "@engine.act.tool.place.key": {
+    "description": "Line of the 'My AWS account' choice."
+  },
+  "engine.act.tool.place.later": "You can change it later from the task's ⋮ or in Settings.",
+  "@engine.act.tool.place.later": {
+    "description": "Note under the choice of where a course's tasks run."
+  },
+  "engine.act.tool.place.mayCost": "May cost money: see what the authors say below",
+  "@engine.act.tool.place.mayCost": {
+    "description": "Line of the 'My AWS account' choice when tasks have cost notes."
+  },
+  "engine.act.tool.place.noCostNotes": "The authors give no cost for these tasks",
+  "@engine.act.tool.place.noCostNotes": {
+    "description": "Line of the 'My AWS account' choice when no task has a cost note."
+  },
+  "engine.act.tool.place.question": "Where will you do the {tool} tasks?",
+  "@engine.act.tool.place.question": {
+    "description": "Question asked once per course before its first tool task. {tool} is a product name."
+  },
+  "engine.act.tool.place.recommended": "Recommended",
+  "@engine.act.tool.place.recommended": {
+    "description": "Chip on the LocalStack choice."
+  },
+  "engine.act.tool.place.watched": "{n, plural, one {# task: you watch the steps that need a real account} other {# tasks: you watch the steps that need a real account}}",
+  "@engine.act.tool.place.watched": {
+    "description": "Line of the LocalStack choice."
+  },
+  "engine.act.tool.railLabel": "Steps",
+  "@engine.act.tool.railLabel": {
+    "description": "Accessible name of the step rail of a tool task."
+  },
+  "engine.act.tool.readAt": "Read at {time} from {where}.",
+  "@engine.act.tool.readAt": {
+    "description": "Tooltip of the time chip of a tool task's result."
+  },
+  "engine.act.tool.readWith": "Read with {api}",
+  "@engine.act.tool.readWith": {
+    "description": "Tooltip of a condition of a tool task's result: the API call that read it (left as is)."
+  },
+  "engine.act.tool.score": "Score {score}%",
+  "@engine.act.tool.score": {
+    "description": "Score of a tool task's check."
+  },
+  "engine.act.tool.scoreMath": "{held} of {total} checks hold ({share}% by weight) × 0.85 for each of {hints} hints = {score}%.",
+  "@engine.act.tool.scoreMath": {
+    "description": "Tooltip: how a tool task's score is computed."
+  },
+  "engine.act.tool.scoreMathNoHint": "{held} of {total} checks hold ({share}% by weight), no hints used = {score}%.",
+  "@engine.act.tool.scoreMathNoHint": {
+    "description": "Tooltip: how a tool task's score is computed when no hint was used."
+  },
+  "engine.act.tool.set.app": "App",
+  "@engine.act.tool.set.app": {
+    "description": "Settings › Linked tools: the Entra app's client ID of a link."
+  },
+  "engine.act.tool.set.awsLocal": "LocalStack at {url}",
+  "@engine.act.tool.set.awsLocal": {
+    "description": "Settings › Linked tools, AWS row: where LocalStack is reached."
+  },
+  "engine.act.tool.set.expires": "expires {when}",
+  "@engine.act.tool.set.expires": {
+    "description": "Settings › Linked tools row: when the token expires."
+  },
+  "engine.act.tool.set.expiresK": "Expires",
+  "@engine.act.tool.set.expiresK": {
+    "description": "Settings › Linked tools: label of the expiry date of a token."
+  },
+  "engine.act.tool.set.host": "Address",
+  "@engine.act.tool.set.host": {
+    "description": "Settings › Linked tools: label of the workspace or stack address of a link."
+  },
+  "engine.act.tool.set.intro": "Your own accounts, used only to check tool tasks.",
+  "@engine.act.tool.set.intro": {
+    "description": "Intro of Settings › Linked tools."
+  },
+  "engine.act.tool.set.keep": "Keep",
+  "@engine.act.tool.set.keep": {
+    "description": "Button: do not unlink."
+  },
+  "engine.act.tool.set.keyId": "Access key",
+  "@engine.act.tool.set.keyId": {
+    "description": "Settings › Linked tools: label of an AWS access key ID (shown masked)."
+  },
+  "engine.act.tool.set.lastUsed": "Last used",
+  "@engine.act.tool.set.lastUsed": {
+    "description": "Settings › Linked tools: label of when a link was last used."
+  },
+  "engine.act.tool.set.linked": "Linked",
+  "@engine.act.tool.set.linked": {
+    "description": "Chip: the tool is linked."
+  },
+  "engine.act.tool.set.linkedAs": "Linked · {label}",
+  "@engine.act.tool.set.linkedAs": {
+    "description": "Settings › Linked tools row: linked, with the key shown masked."
+  },
+  "engine.act.tool.set.lsBad": "Use an address like http://localhost:4566 (no path).",
+  "@engine.act.tool.set.lsBad": {
+    "description": "Error: the LocalStack address is not valid."
+  },
+  "engine.act.tool.set.lsIntro": "Where this device reaches LocalStack for the AWS tasks.",
+  "@engine.act.tool.set.lsIntro": {
+    "description": "Settings › Linked tools › AWS: intro of the LocalStack address."
+  },
+  "engine.act.tool.set.lsLabel": "LocalStack address",
+  "@engine.act.tool.set.lsLabel": {
+    "description": "Field label: the address of LocalStack."
+  },
+  "engine.act.tool.set.lsTip": "Start it with: docker run -p 4566:4566 localstack/localstack. The browser talks to it directly; nothing goes through our server.",
+  "@engine.act.tool.set.lsTip": {
+    "description": "Tooltip about LocalStack (keep the command as is)."
+  },
+  "engine.act.tool.set.lsTitle": "LocalStack on this device",
+  "@engine.act.tool.set.lsTitle": {
+    "description": "Heading on Settings › Linked tools › AWS."
+  },
+  "engine.act.tool.set.never": "Not yet",
+  "@engine.act.tool.set.never": {
+    "description": "Settings › Linked tools: a link never used yet."
+  },
+  "engine.act.tool.set.notLinked": "Not linked",
+  "@engine.act.tool.set.notLinked": {
+    "description": "Settings › Linked tools row: no link."
+  },
+  "engine.act.tool.set.nowLinked": "{tool} is linked.",
+  "@engine.act.tool.set.nowLinked": {
+    "description": "Announcement after linking a tool."
+  },
+  "engine.act.tool.set.perDevice": "Keys stay on this device only. On another device, link again there.",
+  "@engine.act.tool.set.perDevice": {
+    "description": "Note at the foot of Settings › Linked tools."
+  },
+  "engine.act.tool.set.placesNone": "No course has asked yet. Each course with AWS tasks asks once.",
+  "@engine.act.tool.set.placesNone": {
+    "description": "Settings › Linked tools › AWS: no course choice made yet."
+  },
+  "engine.act.tool.set.placesTitle": "Where each course's AWS tasks run",
+  "@engine.act.tool.set.placesTitle": {
+    "description": "Heading on Settings › Linked tools › AWS: the choice of each course."
+  },
+  "engine.act.tool.set.remove": "Remove",
+  "@engine.act.tool.set.remove": {
+    "description": "Button: confirm unlinking a tool."
+  },
+  "engine.act.tool.set.replace": "Replace key",
+  "@engine.act.tool.set.replace": {
+    "description": "Button: replace the linked key of a tool."
+  },
+  "engine.act.tool.set.rowSub": "Your own AWS, Databricks, Fabric and Foundry accounts for tool tasks, kept on this device",
+  "@engine.act.tool.set.rowSub": {
+    "description": "Under 'Linked tools' on Settings › Data and sync."
+  },
+  "engine.act.tool.set.save": "Save",
+  "@engine.act.tool.set.save": {
+    "description": "Button: save the LocalStack address."
+  },
+  "engine.act.tool.set.saved": "Saved.",
+  "@engine.act.tool.set.saved": {
+    "description": "Announcement after saving a setting."
+  },
+  "engine.act.tool.set.scope": "Folder",
+  "@engine.act.tool.set.scope": {
+    "description": "Settings › Linked tools: label of the Foundry folder RID of a link."
+  },
+  "engine.act.tool.set.tasks": "{n, plural, =0 {no task yet} one {# task} other {# tasks}}",
+  "@engine.act.tool.set.tasks": {
+    "description": "Settings › Linked tools: how many tasks used a link."
+  },
+  "engine.act.tool.set.tenant": "Tenant",
+  "@engine.act.tool.set.tenant": {
+    "description": "Settings › Linked tools: label of the Entra tenant of a Fabric link."
+  },
+  "engine.act.tool.set.testAgain": "Test again",
+  "@engine.act.tool.set.testAgain": {
+    "description": "Button: test a linked key again."
+  },
+  "engine.act.tool.set.testOk": "The tool answered: the link works.",
+  "@engine.act.tool.set.testOk": {
+    "description": "Announcement after a successful test of a link."
+  },
+  "engine.act.tool.set.title": "Linked tools",
+  "@engine.act.tool.set.title": {
+    "description": "Title of the Settings page of the learner's own tool accounts."
+  },
+  "engine.act.tool.set.token": "Token",
+  "@engine.act.tool.set.token": {
+    "description": "Settings › Linked tools: label of a token (shown masked)."
+  },
+  "engine.act.tool.set.unknown": "Not known",
+  "@engine.act.tool.set.unknown": {
+    "description": "Settings › Linked tools: the token does not say when it expires."
+  },
+  "engine.act.tool.set.unlink": "Unlink",
+  "@engine.act.tool.set.unlink": {
+    "description": "Button: remove a tool's key from this device."
+  },
+  "engine.act.tool.set.unlinkQ": "Remove the key from this device?",
+  "@engine.act.tool.set.unlinkQ": {
+    "description": "Question before unlinking a tool."
+  },
+  "engine.act.tool.set.unlinkWhat": "Its tasks can't be checked until you link again. To revoke the key itself, delete it in {tool} too.",
+  "@engine.act.tool.set.unlinkWhat": {
+    "description": "Explains what unlinking does and does not do. {tool} is a product name."
+  },
+  "engine.act.tool.set.unlinked": "{tool} is unlinked: its key is gone from this device.",
+  "@engine.act.tool.set.unlinked": {
+    "description": "Announcement after unlinking a tool."
+  },
+  "engine.act.tool.set.usedBy": "Used by",
+  "@engine.act.tool.set.usedBy": {
+    "description": "Settings › Linked tools: label of how many tasks used a link."
+  },
+  "engine.act.tool.somePass": "{n} of {total} checks pass",
+  "@engine.act.tool.somePass": {
+    "description": "Result of a tool task: some conditions hold."
+  },
+  "engine.act.tool.start": "Start task",
+  "@engine.act.tool.start": {
+    "description": "Button on the card of a tool task: open it in full screen."
+  },
+  "engine.act.tool.startOver": "Start over",
+  "@engine.act.tool.startOver": {
+    "description": "Menu item of a tool task: remove what Noema made in LocalStack and make it again."
+  },
+  "engine.act.tool.stepDone": "Done",
+  "@engine.act.tool.stepDone": {
+    "description": "Chip or word: this step of a tool task is checked and done."
+  },
+  "engine.act.tool.stepOf": "Step {i} of {n}",
+  "@engine.act.tool.stepOf": {
+    "description": "Which step of a tool task is shown."
+  },
+  "engine.act.tool.steps": "{n, plural, one {Tool task · # step} other {Tool task · # steps}}",
+  "@engine.act.tool.steps": {
+    "description": "Under the title of a tool task's card."
+  },
+  "engine.act.tool.toCheck": "Done, check",
+  "@engine.act.tool.toCheck": {
+    "description": "Footer button on the last step of a tool task: go to the Check stop."
+  },
+  "engine.act.tool.unreachableAt": "LocalStack does not answer at {url}. Is LocalStack running? Start it, or change its address in Settings › Linked tools › AWS.",
+  "@engine.act.tool.unreachableAt": {
+    "description": "Error of a tool task on LocalStack: it does not answer. Keep {url}."
+  },
+  "engine.act.tool.useEmulator": "Use LocalStack instead",
+  "@engine.act.tool.useEmulator": {
+    "description": "Link under the linking helper of an AWS task: work on the free emulator."
+  },
+  "engine.act.tool.wantLabel": "want",
+  "@engine.act.tool.wantLabel": {
+    "description": "Result of a tool task: before what the task wants (e.g. 'want Enabled')."
+  },
+  "engine.act.tool.want.absent": "nothing there",
+  "@engine.act.tool.want.absent": {
+    "description": "Result of a tool task: the task wants nothing at that place."
+  },
+  "engine.act.tool.want.count": "{range} items",
+  "@engine.act.tool.want.count": {
+    "description": "Result of a tool task: the task wants a number of items in a range (e.g. '≥ 1 items')."
+  },
+  "engine.act.tool.want.exists": "present",
+  "@engine.act.tool.want.exists": {
+    "description": "Result of a tool task: the task wants the thing to exist."
+  },
+  "engine.act.tool.want.includes": "contains {value}",
+  "@engine.act.tool.want.includes": {
+    "description": "Result of a tool task: the task wants a list to contain a value."
+  },
+  "engine.act.tool.watchChip": "Watch it done",
+  "@engine.act.tool.watchChip": {
+    "description": "Chip of a step of a tool task that is only shown on LocalStack (not done, not graded)."
+  },
+  "engine.act.tool.watchExpected": "What you would see:",
+  "@engine.act.tool.watchExpected": {
+    "description": "Before the expected result of a watched step."
+  },
+  "engine.act.tool.watchNotGraded": "Not graded: this step is left out of your score.",
+  "@engine.act.tool.watchNotGraded": {
+    "description": "Note on a watched step of a tool task."
+  },
+  "engine.act.tool.watchSwitch": "Do it in my {tool} instead",
+  "@engine.act.tool.watchSwitch": {
+    "description": "Link on a watched step: change the course to the learner's own account."
+  },
+  "engine.act.tool.watchTitle": "Shown, not done: LocalStack can't run this step",
+  "@engine.act.tool.watchTitle": {
+    "description": "Title of a watched step of a tool task."
+  },
+  "engine.act.tool.watchWhy": "This step needs a real account. Read what it does and what it leads to.",
+  "@engine.act.tool.watchWhy": {
+    "description": "Explains a watched step of a tool task."
+  },
+  "engine.act.tool.watchedOut": "{n, plural, one {# step is only shown here and left out of the score.} other {# steps are only shown here and left out of the score.}}",
+  "@engine.act.tool.watchedOut": {
+    "description": "Check stop of a tool task: how many watched steps are not graded."
+  },
+  "engine.act.tool.whereAccount": "your {tool} account",
+  "@engine.act.tool.whereAccount": {
+    "description": "Where a tool task is read: the learner's own account. Used inside other sentences."
+  },
+  "engine.act.tool.whereLocalstack": "your LocalStack",
+  "@engine.act.tool.whereLocalstack": {
+    "description": "Where a tool task is read: the learner's LocalStack. Used inside other sentences."
   }
 }

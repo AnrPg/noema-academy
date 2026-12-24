@@ -1,4 +1,4 @@
-/** Every operation noema-lite has declared, in the order of the packages that added them (the registry sorts by name). */
+/** Every operation noema-academy has declared, in the order of the packages that added them (the registry sorts by name). */
 import type { OperationDescriptor } from '../descriptor.ts';
 import { AGENT_OPERATIONS } from './agents.ts';
 import { FOUNDATION_OPERATIONS } from './foundation.ts';

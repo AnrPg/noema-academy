@@ -1,4 +1,4 @@
-/* noema-lite — the ONE service worker of the site (/sw.js, scope /). Built by tools/esbuild.mjs into build/sw.js; tools/build.py
+/* noema-academy — the ONE service worker of the site (/sw.js, scope /). Built by tools/esbuild.mjs into build/sw.js; tools/build.py
    writes the site's /sw.js as `self.NOEMA_SW = { version, shell }` + this bundle, so every deploy is a new worker.
 
    What it does:

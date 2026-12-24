@@ -1,4 +1,4 @@
-/* noema-lite — the Roadmaps' services together, as the roots hand them out (NoemaCore.roadmaps.jobs / share / import /
+/* noema-academy — the Roadmaps' services together, as the roots hand them out (NoemaCore.roadmaps.jobs / share / import /
    sourcePlan; window.NoemaCurJobs / NoemaCurShare / NoemaCurImport / NoemaSourcePlan for the older callers). The connector
    has no app around it: its sharing is the rules of a step alone (shareBasics). */
 import { createImport } from './import.ts';

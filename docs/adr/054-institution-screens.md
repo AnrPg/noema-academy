@@ -11,7 +11,7 @@ Phase 2 built the institutions on the server: tenants and memberships, classes, 
 gradebook, the pending-work board, dashboards, the class picture, content quality, organisation settings — each an
 operation of the registry served by noema-api (`GET /v1/<area>/<verb>?input=…` for a query, `POST` for a command, signed
 with the Supabase session). The owner decided (Δ9) that **all** their screens come in UI-2, behind the setting
-`institutions.enabled`, served with the app from the owner's cluster (staging API `https://api.noema-staging.anr.4kq.net`).
+`institutions.enabled`, served with the app from the owner's cluster (staging API `https://api-staging.noema-academy.com`).
 Five areas of screens are to be written in parallel, so the area itself, the way it calls the server and the way a screen
 joins it must be fixed first, with as little shared code to edit as possible. The start path has no room: `build/app.js`
 is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.

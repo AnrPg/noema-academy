@@ -29,7 +29,7 @@ export async function itemNames(
     const url = `${API}?action=wbgetentities&format=json&props=labels%7Caliases&ids=${ids.slice(i, i + PER_CALL).join('%7C')}`;
     let body: { entities?: Record<string, WbEntity> };
     try {
-      const r = await fetchFn(url, { headers: { accept: 'application/json', 'user-agent': 'noema-lite-connector/1.0' } });
+      const r = await fetchFn(url, { headers: { accept: 'application/json', 'user-agent': 'noema-academy-connector/1.0' } });
       if (!r.ok) return null;
       body = (await r.json()) as typeof body;
     } catch {

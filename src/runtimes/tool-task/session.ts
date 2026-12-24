@@ -16,6 +16,8 @@ export interface TaskStep {
   readonly checks: readonly string[];
   /** the environment the step needs, when it is not the task's default (Noema says so first, with its cost) */
   readonly needs: ToolEnvironment | null;
+  /** a key: what the step's result looks like, for a learner who only watches it (LocalStack and a step that needs a real account) */
+  readonly expected: string | null;
 }
 
 export interface TaskModel {
@@ -51,6 +53,7 @@ export function readTask(act: Obj & { readonly id: string }): TaskModel | null {
     hints: strs(s.hints),
     checks: strs(s.checks),
     needs: typeof s.needs === 'string' && (known as readonly string[]).includes(s.needs) ? (s.needs as ToolEnvironment) : null,
+    expected: typeof s.expected === 'string' ? s.expected : null,
   }));
   return {
     id: act.id,
@@ -78,6 +81,27 @@ export interface TaskState {
   readonly closed: readonly string[];
   readonly receipt: PrepareReceipt | null;
   readonly last: ToolCheckReport | null;
+  /** each check so far: did it pass? (the last 20) */
+  readonly attempts: readonly boolean[];
+  /** the steps the learner only watches here (on LocalStack, a step that needs a real account): shown, not graded */
+  readonly watched: readonly string[];
+}
+
+/** at most this many attempts are kept with the state */
+export const ATTEMPTS_KEPT = 20;
+
+/** the steps of a task that are only watched in an environment: on the emulator (LocalStack), the steps that need a real or free
+    account cannot be done, so the learner sees them done (their text and expected result) and their checks leave the score */
+export function watchedSteps(task: TaskModel, environment: ToolEnvironment): readonly string[] {
+  if (environment !== 'localstack') return [];
+  return task.steps.filter(s => s.needs !== null && s.needs !== environment).map(s => s.id);
+}
+
+/** the checks graded in an environment: every check a step that is done (not watched) closes */
+export function gradedChecks(task: TaskModel, environment: ToolEnvironment): readonly Assertion[] {
+  const watched = new Set(watchedSteps(task, environment));
+  const live = new Set(task.steps.filter(s => !watched.has(s.id)).flatMap(s => s.checks));
+  return task.checks.filter(c => live.has(c.id));
 }
 
 /** what Noema tells the learner before a step that needs another environment (owner's rule: say it, and what it may cost) */
@@ -93,8 +117,10 @@ export interface TaskSession {
   state(): TaskState;
   /** the learner picks where to work (one of the task's environments) */
   choose(environment: ToolEnvironment): boolean;
-  /** the next hint of the current step (a key), or null when none is left; each hint: score × 0.85 */
-  hint(): string | null;
+  /** the next hint of the current step, or of the step at that index (a key), or null when none is left; each hint: score × 0.85 */
+  hint(at?: number): string | null;
+  /** the hints of a step shown so far (keys) */
+  hintsOf(at: number): readonly string[];
   /** before the current step: the notice to show when it needs another environment than the one chosen, or null */
   notice(): EnvironmentNotice | null;
   /** make the task's starting state (LocalStack only: Noema creates nothing in a learner's own account) */
@@ -119,9 +145,13 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
   let receipt: PrepareReceipt | null =
     isObj(s0.receipt) && Array.isArray(s0.receipt.created) ? (s0.receipt as unknown as PrepareReceipt) : null;
   let last: ToolCheckReport | null = null;
+  let attempts: boolean[] = Array.isArray(s0.attempts)
+    ? s0.attempts.filter((x): x is boolean => typeof x === 'boolean').slice(-ATTEMPTS_KEPT)
+    : [];
   let busy = false;
   const current = (): number => {
-    const i = task.steps.findIndex(s => !closed.includes(s.id));
+    const w = watchedSteps(task, environment);
+    const i = task.steps.findIndex(s => !closed.includes(s.id) && !w.includes(s.id));
     return i < 0 ? task.steps.length : i;
   };
   const used = (): number => Object.values(hints).reduce((t, n) => t + n, 0);
@@ -137,24 +167,41 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
     }
   };
   return {
-    state: () => ({ environment, step: current(), hints: { ...hints }, closed: [...closed], receipt, last }),
+    state: () => ({
+      environment,
+      step: current(),
+      hints: { ...hints },
+      closed: [...closed],
+      receipt,
+      last,
+      attempts: [...attempts],
+      watched: [...watchedSteps(task, environment)],
+    }),
     choose(e) {
       if (!task.environments.includes(e) || busy) return false;
-      if (e !== environment) last = null;
+      if (e !== environment) {
+        last = null;
+        closed = [];
+      }
       environment = e;
       return true;
     },
-    hint() {
-      const st = task.steps[current()];
-      if (!st) return null;
+    hint(at) {
+      const st = task.steps[at ?? current()];
+      if (!st || watchedSteps(task, environment).includes(st.id)) return null;
       const n = hints[st.id] ?? 0;
       const h = st.hints[n];
       if (h === undefined) return null;
       hints[st.id] = n + 1;
       return h;
     },
+    hintsOf(at) {
+      const st = task.steps[at];
+      return st ? st.hints.slice(0, hints[st.id] ?? 0) : [];
+    },
     notice() {
-      const st = task.steps[current()];
+      // the first step not done, watched ones too: Noema says what it needs before the learner meets it
+      const st = task.steps.find(x => !closed.includes(x.id));
       if (!st?.needs || st.needs === environment) return null;
       return { step: st.id, environment: st.needs, cost: costOf(st.needs), costNote: task.costNote };
     },
@@ -167,20 +214,25 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
       }),
     check: () =>
       once(async () => {
+        const graded = gradedChecks(task, environment);
+        if (!graded.length)
+          return err(new NoemaError('input.constraint', 'every step of this task is only watched here', { params: { rule: 'watched' } }));
         const r = await tools.check({
           activityId: task.id,
           tool: task.tool,
           environment,
           ...(task.region ? { region: task.region } : {}),
-          assertions: task.checks,
+          assertions: graded,
           ...(task.queries.length ? { queries: task.queries } : {}),
           hintsUsed: used(),
           ...(task.pass !== undefined ? { pass: task.pass } : {}),
         });
         if (!r.ok) return r;
         last = r.value;
+        attempts = [...attempts, r.value.passed].slice(-ATTEMPTS_KEPT);
         const held = new Set(r.value.results.filter(x => x.ok).map(x => x.id));
-        closed = task.steps.filter(st => st.checks.every(c => held.has(c))).map(st => st.id);
+        const w = watchedSteps(task, environment);
+        closed = task.steps.filter(st => !w.includes(st.id) && st.checks.every(c => held.has(c))).map(st => st.id);
         return r;
       }),
     reset: () =>
@@ -193,6 +245,12 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
         last = null;
         return ok(undefined);
       }),
-    save: () => ({ environment, hints: { ...hints }, closed: [...closed], ...(receipt ? { receipt } : {}) }),
+    save: () => ({
+      environment,
+      hints: { ...hints },
+      closed: [...closed],
+      ...(attempts.length ? { attempts: [...attempts] } : {}),
+      ...(receipt ? { receipt } : {}),
+    }),
   };
 }

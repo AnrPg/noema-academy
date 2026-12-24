@@ -1,4 +1,4 @@
-/* noema-lite — the data contracts: every schema compiles in ajv's strict mode with a stable versioned id, every data file
+/* noema-academy — the data contracts: every schema compiles in ajv's strict mode with a stable versioned id, every data file
    of the repository satisfies its contract, the compiled validators word their errors, and the copies of a format that
    live elsewhere (the Roadmap agents' schemas) are the same as the contract (the content checks' types: src/features/content/domain/pack.test.ts;
    the connector's tool list: src/connector/tools/tools.test.ts). node --test --experimental-strip-types src/contracts/contracts.test.ts (npm run test:unit). */
@@ -33,7 +33,7 @@ test('every schema: draft 2020-12, an id noema.<name>.v<N> that is its file name
   assert.equal(schemas.length, files.length);
   const ajv = makeAjv(schemas);
   for (const s of schemas) {
-    assert.match(s.id, /^https:\/\/noema-lite\.netlify\.app\/schemas\/noema\.[a-z][a-z0-9-]*\.v[0-9]+\.schema\.json$/);
+    assert.match(s.id, /^https:\/\/noema-academy\.com\/schemas\/noema\.[a-z][a-z0-9-]*\.v[0-9]+\.schema\.json$/);
     assert.equal(path.basename(new URL(s.id).pathname), s.file);
     for (const d of Object.keys((s.schema.$defs as object | undefined) ?? {}))
       assert.ok(ajv.getSchema(`${s.id}#/$defs/${d}`), `${s.name}#${d} compiles`);

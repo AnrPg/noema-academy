@@ -1,4 +1,4 @@
-/* noema-lite — specifications: small, composable rules over the contracts' data (the specification pattern).
+/* noema-academy — specifications: small, composable rules over the contracts' data (the specification pattern).
    A rule never throws: it returns the issues it finds (none = satisfied). The pack checks (pack.ts), the quality rules
    Q1–Q8 (quality.ts) and the level rules (levels.ts) are built from them; the app, the connector and the tools run the same. */
 

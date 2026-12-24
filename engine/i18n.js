@@ -1,4 +1,4 @@
-/* noema-lite — the interface language (docs/i18n.md). One runtime for every screen:
+/* noema-academy — the interface language (docs/i18n.md). One runtime for every screen:
    • catalogs: i18n/<component>/<locale>.arb (ICU MessageFormat) → built by tools/i18n/build.js into engine/i18n/<locale>.js;
      English is loaded with the page, any other locale lazily (a <script>, so it works offline too);
    • t(key, params) formats with intl-messageformat (plurals, select, numbers in the locale's digits) along the

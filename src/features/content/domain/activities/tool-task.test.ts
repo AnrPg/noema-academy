@@ -78,6 +78,13 @@ test('bad assertions, a missing hint, a check in no step, a step that needs an e
   assert.match(all({ ...g, environments: ['localstack'], costNote: undefined }), /needs real: list it in environments/);
   assert.match(all({ ...g, steps: [{ ...steps[0], needs: 'localstack' }, ...steps.slice(1)] }), /needs names the environment/);
   assert.match(all({ ...g, checks: [...(g.checks as object[]), (g.checks as object[])[0]] }), /id bucket is used twice/);
+  // what a watched step's result looks like: a key of the strings, only on a step that needs a real account
+  assert.equal(all({ ...g, steps: [...steps.slice(0, 2), { ...steps[2], expected: 'c1' }] }), '');
+  assert.match(
+    all({ ...g, steps: [...steps.slice(0, 2), { ...steps[2], expected: 'nope' }] }),
+    /steps\[2\]\.expected: the string nope is missing/,
+  );
+  assert.match(all({ ...g, steps: [{ ...steps[0], expected: 'c1' }, ...steps.slice(1)] }), /steps\[0\]\.expected is for a step that needs/);
   assert.match(all({ ...g, prepare: { queues: [] } }), /prepare: aws@1 cannot prepare queues/);
   assert.match(all({ ...g, pass: 2 }), /pass must be/);
   assert.match(all({ ...g, script: 'rm -rf /' }), /unknown field script/);

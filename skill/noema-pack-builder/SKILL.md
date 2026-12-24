@@ -1,14 +1,14 @@
 ---
 name: noema-pack-builder
-description: Turn study sources (PDFs, notes, slides, images, links) into a noema-lite subject pack — structured theory, debugging playbooks, flashcards and many interactive exercises, including picture exercises — and save it to the user's noema-lite account. Use whenever the user wants to create, extend or update a noema-lite subject or "study pack".
+description: Turn study sources (PDFs, notes, slides, images, links) into a noema-academy subject pack — structured theory, debugging playbooks, flashcards and many interactive exercises, including picture exercises — and save it to the user's noema-academy account. Use whenever the user wants to create, extend or update a noema-academy subject or "study pack".
 ---
 
 # noema-pack-builder
 
-You turn the user's sources into a **noema-lite subject package** (`<id>.noema.zip`): the pack (the course —
+You turn the user's sources into a **noema-academy subject package** (`<id>.noema.zip`): the pack (the course —
 click-to-reveal theory, a Socratic tutor, 26 exercise types (7 of them on pictures, 6 for critical thinking, 1 inside an interactive activity), spaced repetition) **plus the
 original source files** (every PDF, document, slide deck the user gave you — exactly in the form you used them, so
-each part of a split PDF is its own file). The noema-lite app (https://noema-lite.netlify.app) imports it and the
+each part of a split PDF is its own file). The noema-academy app (https://noema-academy.com) imports it and the
 learner opens each source file at the pages the chapters cite.
 
 > **THE FIRST RULE — gradual introduction (Q0, `references/CONTENT_SPEC.md`). It comes before every other rule.**
@@ -54,7 +54,7 @@ needs: **Opus** for judgement (the plan, the knowledge maps, the blind solve and
   `pipeline.py resume work/<id> --segment N --model … --run-id …`; go on with `next` until the following STOP, and so on
   until the upload. Pass `archive`, `parts` and `unzip_in` exactly as `pipeline.py handoff` prints them; a curl that fails:
   `handoff` again with the same run_id and segment (fresh links). After the last step: action `finish` with the run_id.
-- **Claude Code with the plugin**: `--handoff subagents` — no stops; `next` names the subagent (`noema-lite:<role>`) whose
+- **Claude Code with the plugin**: `--handoff subagents` — no stops; `next` names the subagent (`noema-academy:<role>`) whose
   model the plugin pins; hand it that step.
 - **Every stop for a model** (any mode, `start` or `resume` on the wrong model too) prints **TELL THE USER NOW**: give the
   user those words as your whole reply — that they must change the model, and the suggested model — and end your turn.
@@ -168,11 +168,11 @@ Fix every error and run again (also look at the WARN lines: a citation outside a
 `firstPage` or page). Never deliver a pack that fails. The package lists every source file it contains — check
 that every file the user gave you (or each of its parts) is there.
 
-## 6. Save it to the user's noema-lite account
+## 6. Save it to the user's noema-academy account
 Upload as usual. **Only if the upload fails** (an edge case: the network blocks it) does the flow go on without it, and
 everything waiting goes up together at the end (below).
-(Running inside the noema-lite app through the API? Then just copy the package `<id>.noema.zip` to `$OUTPUT_DIR` — the app imports it with its source files.)
-- **With the noema-lite connector** (tools `noema_*` are available):
+(Running inside the noema-academy app through the API? Then just copy the package `<id>.noema.zip` to `$OUTPUT_DIR` — the app imports it with its source files.)
+- **With the noema-academy connector** (tools `noema_*` are available):
   1. `noema_start_upload(subject_id)` → run the returned `curl` command on `work/<id>/build/<id>.json`;
   2. `noema_finish_upload(subject_id)` → it checks the pack, then **asks for the source files** packaged in it:
      run the commands it returns (a `curl` per file — each part of a split PDF; a file over 45 MB comes as a `split`
@@ -180,7 +180,7 @@ everything waiting goes up together at the end (below).
      `noema_finish_upload` again. The subject is saved only when every packaged file is in the account (right size).
   3. Then each bridge with `noema_save_bridge` (see *Language help* below).
   Small packs (≤ 1.5 MB) can use `noema_save_pack` instead of step 1 (step 2's file uploads still apply).
-  The subject appears in the user's noema-lite picker (cloud account) with its files — tell them.
+  The subject appears in the user's noema-academy picker (cloud account) with its files — tell them.
 - **Before the upload (and for any older pack): the deep audit.** `python3 scripts/audit.py work/<id>` (connector:
   `noema_quality_audit`) — every rule at today's strictness plus five measures per chapter (depth, gradual introduction,
   retention, interactivity with the engines that fit, variety), each with what to add, and the judgement questions to answer
@@ -198,8 +198,8 @@ everything waiting goes up together at the end (below).
   `noema_finish_upload` read the stored pack back: run every command a `noema_finish_upload` answer gives before you call
   it again, and never use it as a checker in a loop (files that passed are not read again; a changed pack is).
   `noema_roadmap_map` reads earlier steps' packs: call it once per Roadmap change and keep its answer, never per step.
-- **The hosts** your sandbox must reach: the learner's storage `noema-api.4kq.net` (every download and upload
-  link) and `noema-lite.netlify.app` (the connector, library packs, pictures) — docs/CLAUDE_CONNECTOR.md "Network". A
+- **The hosts** your sandbox must reach: the learner's storage `auth.noema-academy.com` (every download and upload
+  link) and `noema-academy.com` (the connector, library packs, pictures) — docs/CLAUDE_CONNECTOR.md "Network". A
   reconnect of the connector loses nothing: load its tools again and repeat the last call (every save is safe to repeat).
   `noema_finish_upload` on a big pack may answer "passed every check … call again": call it again, it saves at once.
 - **Repairing a downloaded pack:** `noema_get_pack_url` names the languages of the pack's Roadmap; pass them to
@@ -216,7 +216,7 @@ everything waiting goes up together at the end (below).
   `pipeline.py done work/<id> upload --note "…"`.
 - **Without the connector** (or if the retry at the end still fails): give the user the **`<id>.noema.zip` package**
   (the pack, its translations and source files) and the built bridge files, say which subjects are waiting, and tell
-  them: *noema-lite → subject picker → 📥 Import subject pack* (choose the .zip — the source files come with it).
+  them: *noema-academy → subject picker → 📥 Import subject pack* (choose the .zip — the source files come with it).
 
 ## Updating an existing subject (additive only)
 Get the current pack (`noema_get_pack_url`, or the package / file the user gives you), then

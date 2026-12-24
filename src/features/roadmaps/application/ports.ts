@@ -1,4 +1,4 @@
-/* noema-lite — what the Roadmaps feature needs from the world (its own narrow ports; the composition root adapts the core's
+/* noema-academy — what the Roadmaps feature needs from the world (its own narrow ports; the composition root adapts the core's
    to them).
 
    RoadmapEventLog is the part of the learning log (helper 1's EventStore, src/contracts/schemas/noema.events.v1) this feature

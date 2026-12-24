@@ -1,4 +1,4 @@
-You are writing language-course content for the study app noema-lite: the CORE of a polyglot course, batch {BATCH}: lessons {NODES} ({TITLES}). Correctness matters more than speed: every form, gender, plural, vowel mark, tone, example and fact must be right; leave out what you are not sure of.
+You are writing language-course content for the study app noema-academy: the CORE of a polyglot course, batch {BATCH}: lessons {NODES} ({TITLES}). Correctness matters more than speed: every form, gender, plural, vowel mark, tone, example and fact must be right; leave out what you are not sure of.
 
 REPO: the repository root (your current directory)      COURSE: library/languages/{COURSE}
 YOUR LANGUAGE: **{LANG} ({CODE})**, type **{TYPE}**. Other workers may write the other languages of the same lessons in parallel: edit only your language.

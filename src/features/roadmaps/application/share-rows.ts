@@ -1,4 +1,4 @@
-/* noema-lite — 👥 the rows of shared curricula as the app reads them (noema_curricula_shared, its members): shared by
+/* noema-academy — 👥 the rows of shared curricula as the app reads them (noema_curricula_shared, its members): shared by
    share.ts (what runs at start) and share-owner.ts (the owner's and the invitations' operations, lazy in the app). */
 import type { JsonObject } from '../../../ports/roadmap-world.ts';
 import type { Roadmap, SharedFile } from '../domain/model.ts';

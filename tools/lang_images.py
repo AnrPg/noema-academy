@@ -15,7 +15,7 @@ import os, sys, io, json, re, time, datetime, hashlib, urllib.request, urllib.pa
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from noema_lib import license_open
 
-UA = 'noema-lite/1.0 (https://noema-lite.netlify.app; personal study app; picture finder)'
+UA = 'noema-academy/1.0 (https://noema-academy.com; personal study app; picture finder)'
 
 def get(url, data=None, accept='application/json'):
     for attempt in range(6):

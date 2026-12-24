@@ -12,7 +12,7 @@
      NoemaXAPI.subjectCmi5({ pack, chapters, site }) → { name: '<id>.cmi5.zip', files: { 'cmi5.xml': xml } }   (what the app's two menus download:
        the subject's ⋮ in the engine and the shell's "My subjects" ⋮; the same ids and AUs either way)
    opts: { actor: { name?, account: { homePage, name } } (never an email: mbox / mbox_sha1sum / openid are never written),
-           activityBase: 'https://noema-lite.netlify.app/xapi/<packId>/', registration?: UUID | registrationSeed?: any,
+           activityBase: 'https://noema-academy.com/xapi/<packId>/', registration?: UUID | registrationSeed?: any,
            locale?: 'en', profile?: 'xapi' | 'cmi5', granularity?: 'chapter' | 'activity' (cmi5: the AU of a statement) }
    Every id is a UUID v5 of the content (re-export gives the same statements: idempotent at the LRS). */
 /* i18n-ignore-start */   // IRIs, verbs and protocol words, not text for learners
@@ -33,8 +33,8 @@ var NoemaXAPI = (() => {   // the page loads this file on its own (the shell's "
   const INTERACTION = { mcq: 'choice', odd: 'choice', predict: 'choice', inquiry: 'choice', tf: 'true-false', cloze: 'fill-in', match: 'matching',
     order: 'sequencing', bucket: 'matching', calc: 'numeric', free: 'long-fill-in', write: 'long-fill-in', spotbug: 'choice', img_hotspot: 'choice',
     img_sequence: 'sequencing', img_drag: 'matching', img_label: 'fill-in', img_select: 'matching' };
-  const EXT_BASE = 'https://noema-lite.netlify.app/xapi/ext/';
-  const NS = '6f1d4a52-7c1e-5b0a-9e43-2a8d1c7b3f60';   // the noema-lite namespace of every UUID v5 here
+  const EXT_BASE = 'https://noema-academy.com/xapi/ext/';
+  const NS = '6f1d4a52-7c1e-5b0a-9e43-2a8d1c7b3f60';   // the noema-academy namespace of every UUID v5 here
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const IRI_RE = /^[a-z][a-z0-9+.-]*:\/\/[^\s<>"{}|\\^`]+$/i;
   const LANG_RE = /^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*$/;
@@ -110,7 +110,7 @@ var NoemaXAPI = (() => {   // the page loads this file on its own (the shell's "
     const actor = { objectType: 'Agent', account: { homePage: acc.homePage, name: acc.name } };
     if (typeof a.name === 'string' && a.name && !/@/.test(a.name)) actor.name = a.name;   // a display name; an address is never written
     const pack = (input && input.pack) || {};
-    let base = opts.activityBase || ('https://noema-lite.netlify.app/xapi/' + enc(pack.id || 'pack') + '/');
+    let base = opts.activityBase || ('https://noema-academy.com/xapi/' + enc(pack.id || 'pack') + '/');
     if (!base.endsWith('/')) base += '/';
     if (!IRI_RE.test(base)) throw new Error('NoemaXAPI: opts.activityBase must be an absolute IRI');
     const registration = (typeof opts.registration === 'string' && UUID_RE.test(opts.registration)) ? opts.registration.toLowerCase()
@@ -138,7 +138,7 @@ var NoemaXAPI = (() => {   // the page loads this file on its own (the shell's "
     return { objectType: 'Activity', id: C.base + 'exercise/' + enc(exId), definition: def };
   }
   const chapterRef = (C, ch) => ({ objectType: 'Activity', id: C.base + 'chapter/' + enc(ch), definition: { type: ACT_TYPE.chapter, name: langMap(C.locale, (C.CHS[ch] && C.CHS[ch].title) || ch) } });
-  const courseRef = C => ({ objectType: 'Activity', id: C.base, definition: { type: ACT_TYPE.course, name: langMap(C.locale, C.pack.title || C.pack.id || 'noema-lite pack') } });
+  const courseRef = C => ({ objectType: 'Activity', id: C.base, definition: { type: ACT_TYPE.course, name: langMap(C.locale, C.pack.title || C.pack.id || 'noema-academy pack') } });
   const auId = (C, ch, exId) => C.base + 'au/' + enc(C.granularity === 'activity' && exId ? exId : (ch || 'pack'));
   const auObject = (C, ch, exId) => ({ objectType: 'Activity', id: auId(C, ch, exId), definition: { type: ACT_TYPE.lesson, name: langMap(C.locale, C.granularity === 'activity' && exId ? ((C.EXS[exId] && plain(C.EXS[exId].ex.q)) || exId) : ((C.CHS[ch] && C.CHS[ch].title) || ch || 'pack')) } });
 
@@ -345,14 +345,14 @@ var NoemaXAPI = (() => {   // the page loads this file on its own (the shell's "
   const xesc = s => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
   const ls = (tag, l, s, pad) => `${pad}<${tag}>\n${pad}  <langstring lang="${xesc(l)}">${xesc(s)}</langstring>\n${pad}</${tag}>\n`;
   /** course: a pack ({ id, subject: {title, description, language}, chapters: [{id, title, subtitle, exercises}] } or a built pack.json);
-      opts: { activityBase, launchBase ('https://noema-lite.netlify.app/'), granularity ('chapter': one AU per chapter; 'activity': one block per chapter,
+      opts: { activityBase, launchBase ('https://noema-academy.com/'), granularity ('chapter': one AU per chapter; 'activity': one block per chapter,
       an AU per sim exercise, one AU for the rest of the chapter), moveOn ('CompletedOrPassed'), masteryScore (0–1), locale } */
   function cmi5Package(course, opts) {
     opts = opts || {};
     const subj = (course && course.subject) || {}, id = String((course && course.id) || subj.id || 'pack');
     const l = lang(opts.locale || subj.language), title = subj.title || (course && course.title) || id, desc = subj.description || title;
-    let base = opts.activityBase || ('https://noema-lite.netlify.app/xapi/' + enc(id) + '/'); if (!base.endsWith('/')) base += '/';
-    const launch = opts.launchBase || 'https://noema-lite.netlify.app/';
+    let base = opts.activityBase || ('https://noema-academy.com/xapi/' + enc(id) + '/'); if (!base.endsWith('/')) base += '/';
+    const launch = opts.launchBase || 'https://noema-academy.com/';
     const MOVEON = ['Passed', 'Completed', 'CompletedAndPassed', 'CompletedOrPassed', 'NotApplicable'];
     const moveOn = MOVEON.includes(opts.moveOn) ? opts.moveOn : 'CompletedOrPassed';
     const mastery = num(opts.masteryScore) && opts.masteryScore >= 0 && opts.masteryScore <= 1 ? ` masteryScore="${opts.masteryScore}"` : '';
@@ -387,7 +387,7 @@ var NoemaXAPI = (() => {   // the page loads this file on its own (the shell's "
     return z.generateAsync({ type: 'blob', mimeType: 'application/zip' });
   }
   /* ---------- one subject, as the app exports it (the subject's ⋮ and the shell's "My subjects" ⋮) ---------- */
-  const siteOf = s => String(s || 'https://noema-lite.netlify.app').replace(/\/+$/, '') + '/';
+  const siteOf = s => String(s || 'https://noema-academy.com').replace(/\/+$/, '') + '/';
   const baseOf = (site, id) => site + 'xapi/' + encodeURIComponent(id) + '/';
   /** the learner's record of one subject: its activity attempts and answers (NoemaCore.learning.xapi); the actor is the account id, never an e-mail */
   function subjectRecord({ attempts, answers, pack, chapters, accountId, site, now } = {}) {

@@ -1,10 +1,10 @@
 -- =====================================================================================
--- noema-lite — Supabase schema. Run in: Supabase dashboard → SQL Editor → New query → Run.
+-- noema-academy — Supabase schema. Run in: Supabase dashboard → SQL Editor → New query → Run.
 -- Idempotent: safe to run again at any time. Multi-tenant by design: every row / file belongs to
 -- exactly one user (auth.uid()) and row-level security makes other users' data invisible.
 -- =====================================================================================
 
--- 0) Clean-up of objects created by the earlier version of this script (before the rename to noema-lite)
+-- 0) Clean-up of objects created by the earlier version of this script (before the rename to noema-academy)
 drop table if exists public.lq_conversations cascade;
 drop table if exists public.lq_snapshots     cascade;
 drop table if exists public.lq_kv            cascade;

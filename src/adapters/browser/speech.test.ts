@@ -173,6 +173,15 @@ speechContract('browser (a fake page)', voices => {
     },
     hear: x => f.st.heard.push(x),
     setVoices: f.setVoices,
+    noSynthesis: () => {
+      (f.page as { speechSynthesis?: unknown }).speechSynthesis = undefined;
+    },
+    silentNext: () => void f.st.mode.push('silent'),
+    denyMicrophone: () => {
+      (f.page as { navigator?: unknown }).navigator = {
+        mediaDevices: { getUserMedia: () => Promise.reject(Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' })) },
+      };
+    },
   };
 });
 

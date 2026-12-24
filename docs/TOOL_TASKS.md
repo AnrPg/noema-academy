@@ -42,6 +42,9 @@ Git…) and checks it by looking at the program's state, never at a picture of i
   money (`real`) or needs an account (`free-account`) needs a `costNote`, which the learner reads before choosing it.
 - Each step has 1–5 hints and closes some checks; every check is closed by some step. A step that only works in some
   environments says so with `needs`.
+- A step with `needs` may also give `expected`: a key whose text says what the step's result looks like. On LocalStack such a
+  step is only watched (§16): the learner reads its text and `expected`, and its checks leave the score. `expected` without
+  `needs` is refused.
 - `tools/noema_lib.py` merges `task.json` into the item when the pack is built; the pack validator
   (`src/features/content/domain/activities/tool-task.ts`) checks all of the above.
 
@@ -271,3 +274,43 @@ Databricks, Fabric and Foundry run the tool contract against answers **hand-buil
 official docs** (`src/adapters/<tool>/fixtures/docs-examples.json`, each with a `$comment` that says so and the pages it was built
 from), served by route (`src/adapters/tool-http/fixture.test-util.ts`): an `empty` account, then a `done` state after the
 learner's work (the contract's `learner`). They are to be checked against a live free account before the tools leave opt-in.
+
+## 16. The screens and the linked tools
+
+The owner's picks among the mockups (`mockups/tool-tasks/index.html`), built in `src/runtimes/tool-task/`:
+
+- **The task (pick 1 C).** `runtime.ts` draws a card in the lesson; "Start task" opens the task full screen (a modal dialog with
+  the rail of steps: left from 700 px, across the top on phones, the check as its last stop). One step at a time, "Done, next"
+  moves on, "Hint" shows the next hint (×0.85; the tooltip says how many are left). "Back to the lesson" or Esc closes it and
+  the card shows the last result. The ⋮ menu: where the tool's tasks run, Linked tools, start over.
+- **Linking (pick 2 C).** `link.ts`: the first time a task needs the learner's own account, a two-step helper inside the task
+  (1 get the key, the vendor's steps and a link to its console; 2 paste and test). AWS: access key id and secret (a user with
+  only `ReadOnlyAccess`). Databricks: workspace URL and a personal access token. Fabric: an Entra token, or an app (tenant,
+  client id, secret). Foundry: stack URL, token and an optional folder RID (the scope). A test call must succeed before the key is
+  kept. `settings.ts` is the page **Settings › Data and sync › Linked tools** (`#/me/tools`): the four tools, each with its
+  masked key, host, scope, tenant, expiry, last use and the tasks that used it; test again, replace key, unlink (asked first).
+  The AWS page also holds the LocalStack address and where each course's AWS tasks run.
+- **The place (pick 3 B).** `course.ts`: the first AWS task of a course asks once, for the whole course: LocalStack
+  (recommended; "n of m tasks fully", counted from the pack's tasks) or the learner's AWS account (the authors' cost notes,
+  listed as written). The choice is kept per subject in the account setting `toolPlaces`. Tasks show it as a chip. On LocalStack
+  a step with `needs` is **watched**: shown with its `expected` result, not graded, left out of the score
+  (`session.ts` `watchedSteps`, `gradedChecks`).
+- **The result (pick 4 A).** `result.ts`: each check with ✓ or ✗, "found … · want …", the API call in a tooltip, a score bar
+  with the sum in a tooltip, and a dot per attempt.
+
+**Keys on the device.** The port `DeviceSecrets` (`src/ports/device-secrets.ts`) keeps secrets only on this device. The browser
+adapter encrypts them with AES-GCM under a non-extractable WebCrypto key kept in IndexedDB. They are never synced to the
+account, never logged, and leave the device only in the header `Noema-Tool-Credential` of one check (§7). `ToolLinks`
+(`src/composition/tool-links.ts`) stores with each key its host, scope and Fabric tenant, sends host and scope with the check,
+and wipes the key on unlink. A link on one device is not on another.
+
+**LocalStack's address.** Where LocalStack runs is still the owner's decision. For now the address is a setting (default
+`http://localhost:4566`), and a LocalStack that does not answer is named with its address. A pod in the cluster workspace comes
+with PR 4.
+
+**Tests.** `src/runtimes/tool-task/session.test.ts` (watched steps, attempts),
+`src/adapters/browser/device-secrets.test.ts` (the contract on both adapters, a non-extractable key),
+`src/composition/tool-tasks-device.test.ts` (linking, the header, host and scope, unlink, the fake tool on the device) and the
+browser test `tests/tool_tasks.js` (an AWS task against LocalStack answers replayed from `src/adapters/aws/fixtures/localstack.json`
+and a routed API: the course choice, the rail, a hint, a watched step, a failed then a passed check, linking inline and in
+Settings, unlink; screenshots at 320 px and on a desktop).

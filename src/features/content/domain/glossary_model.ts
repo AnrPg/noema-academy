@@ -1,4 +1,4 @@
-/* noema-lite — the glossary, the acronyms and the ontology of a pack (docs/GLOSSARY.md, CONTENT_SPEC.md Q11): the model the
+/* noema-academy — the glossary, the acronyms and the ontology of a pack (docs/GLOSSARY.md, CONTENT_SPEC.md Q11): the model the
    checks (glossary.ts) and the study pages (the terms button, the first-occurrence links and their cards, the term drills, the
    ontology map) read. Pure.
 

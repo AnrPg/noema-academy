@@ -65,7 +65,7 @@ export function createRouter(env: ConnectorEnv, tools: readonly Tool[], context:
     authorization_servers: [trimSlash(env.config.supabaseUrl) + '/auth/v1'],
     bearer_methods_supported: ['header'],
     scopes_supported: ['openid', 'email', 'profile'],
-    resource_name: 'noema-lite',
+    resource_name: 'noema-academy',
     resource_documentation: env.config.siteUrl,
   };
   const challenge = { 'www-authenticate': `Bearer resource_metadata="${PRM_URL}"` };
@@ -129,14 +129,14 @@ export function createRouter(env: ConnectorEnv, tools: readonly Tool[], context:
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (url.pathname.startsWith('/.well-known/oauth-protected-resource')) return J(PRM);
     if (req.method === 'GET' || req.method === 'DELETE')
-      return new Response('noema-lite MCP endpoint: POST JSON-RPC (Streamable HTTP).', {
+      return new Response('noema-academy MCP endpoint: POST JSON-RPC (Streamable HTTP).', {
         status: 405,
         headers: { allow: 'POST', ...CORS },
       });
     if (req.method !== 'POST') return new Response(null, { status: 405, headers: CORS });
     const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
     const unauth = (): Response =>
-      J({ jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Sign in to noema-lite: authorization required' } }, 401, challenge);
+      J({ jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Sign in to noema-academy: authorization required' } }, 401, challenge);
     if (!token) return unauth();
     let user: AuthUser | null;
     try {

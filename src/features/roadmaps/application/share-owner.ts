@@ -1,4 +1,4 @@
-/* noema-lite — 👥 shared curricula, the operations that run when the learner asks (docs/CURRICULUM.md §8): the owner shares,
+/* noema-academy — 👥 shared curricula, the operations that run when the learner asks (docs/CURRICULUM.md §8): the owner shares,
    changes how, stops, invites and removes members and steps; anybody looks at the public ones, reads their invitations,
    joins or declines. createShare (share.ts) hands them its kit — the same helpers as its own operations — so the app can
    load them with build/roadmap-services.js, off the start path (review L-2); the connector's and the node suites' services

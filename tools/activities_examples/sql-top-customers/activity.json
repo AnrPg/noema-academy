@@ -18,6 +18,6 @@
   "text": "A query over two tables, customers and orders: JOIN them on the customer id, GROUP BY customer, COUNT the orders and SUM their totals as the columns name, orders and spent, and ORDER BY the total spent, largest first, then by name for equal totals. A customer without orders does not appear (an inner join)."
  },
  "origin": "own",
- "credit": "noema-lite reference activity",
+ "credit": "noema-academy reference activity",
  "license": "own"
 }

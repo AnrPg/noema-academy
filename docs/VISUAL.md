@@ -33,7 +33,7 @@ library/subjects/<subject-id>/media/
       "alt": "Frontal section of the heart with the four chambers and the great vessels",   // REQUIRED, describes the picture
       "i18n": { "el": { "alt": "Μετωπιαία τομή της καρδιάς με τις τέσσερις κοιλότητες και τα μεγάλα αγγεία", "file": "heart.el.svg" } },   // optional: alt / caption per language of the pack (shown with that translation); file: the picture with its words drawn in that language (labels, legends; the same shape, so the regions fit)
       "caption": "Blood enters the right atrium…",  // optional, shown under figures
-      "credit": "Drawn by noema-lite",            // REQUIRED: who made it
+      "credit": "Drawn by noema-academy",            // REQUIRED: who made it
       "license": "own",                          // REQUIRED: own | CC0 | CC BY 4.0 | … (only reuse what the license allows)
       "src": "part1",                            // optional: the source (sources.json id) the content comes from
       "w": 800, "h": 520,                        // optional: auto-detected for svg/png/jpeg/webp
@@ -174,7 +174,7 @@ Rules:
 
 ## 6. Where web pictures may come from (licences)
 
-noema-lite is a **personal study app**: you may use **any** picture you find — openly licensed or not —
+noema-academy is a **personal study app**: you may use **any** picture you find — openly licensed or not —
 **as long as its source is recorded**: `url` (the page it came from), `credit` (author / owner) and
 `license` (what the page says, e.g. "CC BY-SA 4.0", "CC BY-NC 4.0", "All rights reserved"). The app shows
 this under every picture with a link back.
@@ -211,8 +211,8 @@ Good places to look:
 ```
 
 **Web pictures the app downloads (`"fetch": "app"`).** When the builder's sandbox has no internet (✨ Create
-with Claude → *Here in noema-lite*, or a claude.ai plan without network access), the picture is not stored
-as a file: the entry has no `file` but the **direct image url** and its **pixel size**; noema-lite downloads
+with Claude → *Here in noema-academy*, or a claude.ai plan without network access), the picture is not stored
+as a file: the entry has no `file` but the **direct image url** and its **pixel size**; noema-academy downloads
 and embeds it when the pack is imported (through `/api/img` if the host blocks browsers), and shows it from
 the web until then. Regions use the `w × h` coordinates.
 ```json

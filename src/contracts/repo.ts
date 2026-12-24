@@ -1,4 +1,4 @@
-/* noema-lite — which contract every data file of the repository satisfies: the learning material (library/), the test
+/* noema-academy — which contract every data file of the repository satisfies: the learning material (library/), the test
    fixtures and the examples. src/contracts/repo.test.ts validates them all, tools/migrate/run.mjs migrates them, and a
    new kind of file is added here (a file that matches no pattern is not checked: the list below is the whole claim). */
 import fs from 'node:fs';

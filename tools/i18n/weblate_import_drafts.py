@@ -6,11 +6,11 @@
   … --apply            really upload (needs WEBLATE_URL and WEBLATE_API_TOKEN in the environment)
 
 What is uploaded
-  * i18n/<component>/drafts/<locale>.arb → Weblate project `noema-lite` (--project), component <component>, translation
+  * i18n/<component>/drafts/<locale>.arb → Weblate project `noema-academy` (--project), component <component>, translation
     <locale>: only the keys that are in en.arb and NOT yet in the approved i18n/<component>/<locale>.arb.
   * i18n/glossary/drafts/<locale>.csv → component `glossary`: the rows whose term is not yet in i18n/glossary/<locale>.csv.
   * --facades DIR (written by tools/i18n/weblate_facades.py export): <dir>/<component>/drafts/<locale>.json → project
-    `noema-lite-courses`, the component slug from INDEX.json: the keys en.json has and <locale>.json (reviewed) lacks.
+    `noema-academy-courses`, the component slug from INDEX.json: the keys en.json has and <locale>.json (reviewed) lacks.
 
 How (Weblate REST API, POST /api/translations/<project>/<component>/<language>/file/, multipart):
   method=fuzzy      "Add as translation needing edit" (default; --method suggest adds suggestions instead)
@@ -49,7 +49,7 @@ def messages(arb):
 
 
 # ------------------------------------------------------------------------------------------------ the plan
-def plan_arb(repo, project='noema-lite', components=None, locales=None, skip_sensitive=False):
+def plan_arb(repo, project='noema-academy', components=None, locales=None, skip_sensitive=False):
     out = []
     for dp in sorted(glob.glob(os.path.join(repo, 'i18n', '*', 'drafts', '*.arb'))):
         comp = os.path.basename(os.path.dirname(os.path.dirname(dp))); loc = os.path.basename(dp)[:-4]
@@ -81,7 +81,7 @@ def read_csv(p):
     with open(p, encoding='utf-8', newline='') as f: return list(csv.DictReader(f))
 
 
-def plan_glossary(repo, project='noema-lite', locales=None):
+def plan_glossary(repo, project='noema-academy', locales=None):
     out = []
     for dp in sorted(glob.glob(os.path.join(repo, 'i18n', 'glossary', 'drafts', '*.csv'))):
         loc = os.path.basename(dp)[:-4]
@@ -101,7 +101,7 @@ def plan_glossary(repo, project='noema-lite', locales=None):
     return out
 
 
-def plan_facades(xdir, project='noema-lite-courses', locales=None, components=None):
+def plan_facades(xdir, project='noema-academy-courses', locales=None, components=None):
     idx_p = os.path.join(xdir, 'INDEX.json')
     if not os.path.exists(idx_p): raise SystemExit(f'{xdir}: no INDEX.json (tools/i18n/weblate_facades.py export)')
     idx = rjson(idx_p); out = []
@@ -132,7 +132,7 @@ class Api:
         self.base = base.rstrip('/'); self._token = token; self.timeout = timeout
 
     def _req(self, method, url, data=None, headers=None):
-        h = {'Authorization': 'Token ' + self._token, 'Accept': 'application/json', 'User-Agent': 'noema-lite-weblate-tools'}
+        h = {'Authorization': 'Token ' + self._token, 'Accept': 'application/json', 'User-Agent': 'noema-academy-weblate-tools'}
         h.update(headers or {})
         for attempt in range(5):
             req = urllib.request.Request(url, data=data, method=method, headers=h)
@@ -194,7 +194,7 @@ def main(argv=None):
     ap.add_argument('--component', action='append', help='only these components (repeatable); `glossary` for the glossary')
     ap.add_argument('--locale', action='append', help='only these locales (BCP 47, repeatable)')
     ap.add_argument('--facades', metavar='DIR', help='upload the facade drafts of an exchange tree instead of the ARB drafts')
-    ap.add_argument('--project', help='Weblate project slug (default noema-lite, with --facades noema-lite-courses)')
+    ap.add_argument('--project', help='Weblate project slug (default noema-academy, with --facades noema-academy-courses)')
     ap.add_argument('--method', default='fuzzy', choices=['fuzzy', 'suggest'])
     ap.add_argument('--conflicts', default='ignore', choices=['ignore', 'replace-translated'])
     ap.add_argument('--skip-sensitive', action='store_true', help='leave out keys marked "x-sensitive" (legal, billing, safety)')
@@ -202,11 +202,11 @@ def main(argv=None):
     ap.add_argument('--apply', action='store_true', help='really upload (otherwise: print the plan, no network)')
     a = ap.parse_args(argv)
     if a.facades:
-        uploads = plan_facades(a.facades, a.project or 'noema-lite-courses', a.locale, a.component)
+        uploads = plan_facades(a.facades, a.project or 'noema-academy-courses', a.locale, a.component)
     else:
         comps = [c for c in (a.component or []) if c != 'glossary'] or None
-        uploads = [] if a.component and not comps else plan_arb(a.repo, a.project or 'noema-lite', comps, a.locale, a.skip_sensitive)
-        if not a.component or 'glossary' in a.component: uploads += plan_glossary(a.repo, a.project or 'noema-lite', a.locale)
+        uploads = [] if a.component and not comps else plan_arb(a.repo, a.project or 'noema-academy', comps, a.locale, a.skip_sensitive)
+        if not a.component or 'glossary' in a.component: uploads += plan_glossary(a.repo, a.project or 'noema-academy', a.locale)
     for u in uploads: print(('UPLOAD ' if a.apply else 'plan   ') + u.line())
     print(f'{len(uploads)} upload(s), {sum(u.keys for u in uploads)} key(s), method={a.method}, conflicts={a.conflicts}')
     if not a.apply:

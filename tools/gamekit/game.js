@@ -1,4 +1,4 @@
-/* noema-lite game kit "game" (window.NoemaGame) — the building blocks of an educational minigame in an html-app@1 frame
+/* noema-academy game kit "game" (window.NoemaGame) — the building blocks of an educational minigame in an html-app@1 frame
    (docs/INTERACTIVE_GAMEKIT.md). A mini-app asks for it with "kits": ["game"] in its registry entry; the app puts this file
    inline in the sandboxed frame, before the bundle's own scripts, allowed by its hash. No network, no storage, no workers:
    everything here draws on the mini-app's own canvas and talks to the app only through window.noema.

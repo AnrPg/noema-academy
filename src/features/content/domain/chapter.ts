@@ -1,4 +1,4 @@
-/* noema-lite — the authoring check of one chapter file and of subject.json (the skill's and the library's sources, before
+/* noema-academy — the authoring check of one chapter file and of subject.json (the skill's and the library's sources, before
    make_pack.py / build.py put them into a pack; tools/CONTENT_SPEC.md, docs/VISUAL.md). Stricter than the pack check: the
    chapter's contract and every exercise's (#exercise, #exerciseSource), ids that match the chapter, answers that are one of
    their own options, regions inside their picture, the media and activities of the pack, the quantities, and (options)
@@ -628,7 +628,8 @@ function checkLocale(where: string, loc: unknown, lang: unknown, shaped: boolean
     E(`${where}: '${loc}' is the pack's own language (${lg}) — the source texts are already in it`);
     return false;
   }
-  if (!UI_LOCALES.has(loc)) W(`${where}: '${loc}' is not a UI language of noema-lite (nor the language of one) — no learner would see it`);
+  if (!UI_LOCALES.has(loc))
+    W(`${where}: '${loc}' is not a UI language of noema-academy (nor the language of one) — no learner would see it`);
   return true;
 }
 

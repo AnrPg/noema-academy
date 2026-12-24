@@ -1,6 +1,6 @@
 # The pedagogy catalogue
 
-The vocabulary every lesson plan, pedagogy policy and item of noema-lite uses to name its pedagogy (plan PD1-CAT,
+The vocabulary every lesson plan, pedagogy policy and item of noema-academy uses to name its pedagogy (plan PD1-CAT,
 decision: [ADR 055](adr/055-pedagogy-catalogue.md)). It is imported from Little Kenling's pedagogy ontology through an
 anti-corruption layer, and kept as versioned releases that never change.
 
@@ -39,9 +39,9 @@ node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts -
 ```
 
 - `read_source.mts` reads a checkout of Little Kenling (read-only): its ontology code and its learning units' summaries.
-- `acl.mts` maps it to a release; only it knows the source's shapes. noema-lite's ids are slugs of the English names,
+- `acl.mts` maps it to a release; only it knows the source's shapes. noema-academy's ids are slugs of the English names,
   kept for good in `idmap.json`.
-- `noema.json` is noema-lite's own part: the sub-axis, the added terms, the dimensions, which term needs which
+- `noema.json` is noema-academy's own part: the sub-axis, the added terms, the dimensions, which term needs which
   dimension, and which catalogue term each policy term binds.
 - `corrections.json` lists approved corrections, applied after the ACL.
 - The release goes to `library/pedagogy/<version>.json`. A version is never rewritten: a change is a new version.

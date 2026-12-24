@@ -363,7 +363,7 @@ import _noema_bridge
 _I = {}
 _ACT = {'g': None}
 noema = types.ModuleType('noema')
-noema.__doc__ = 'The noema-lite activity API (py-module@1): state, task, seed, locale, t(), save_state(), event(), result(), announce(), error(), random.'
+noema.__doc__ = 'The noema-academy activity API (py-module@1): state, task, seed, locale, t(), save_state(), event(), result(), announce(), error(), random.'
 sys.modules['noema'] = noema
 
 def _clean(o, d=0):

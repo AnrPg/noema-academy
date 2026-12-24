@@ -1,4 +1,4 @@
-/* noema-lite — 👁 the file viewer's ports: the readers' libraries (each loaded only for the kind that needs it: engine/vendor/
+/* noema-academy — 👁 the file viewer's ports: the readers' libraries (each loaded only for the kind that needs it: engine/vendor/
    pdfjs, engine/vendor/viewer — see engine/vendor/viewer/README.md), the page's parsers and addresses, and the network. */
 
 /** an XML or HTML document, as far as the readers read it */
