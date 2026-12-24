@@ -2,8 +2,8 @@
 /**
  * The TrainingStore contract (plans TD0-BASE and LX-TDX, docs/adr/062, 063): every adapter passes it, with the same
  * answers as cloud/sql/institutions/034_teacher_dev.sql and the generated policies. A teacher's rehearsals and runs are
- * theirs alone (no other teacher, no manager reads them); every member reads the switch, a manager sets it; a run keeps
- * its seed, only grows, and ends once. `make()` gives a fresh, empty unit of work.
+ * theirs alone (no other teacher, no manager reads them); a run keeps its seed, only
+ * grows, and ends once. `make()` gives a fresh, empty unit of work.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,6 +35,7 @@ const rehearsal = (id: string, by: string): Rehearsal => ({
   tenantId: TN,
   personId: by,
   title: 'Falling bodies',
+  planId: null,
   terms: ['predict-observe-explain'],
   scenarios: ['heavy-falls-faster'],
   seed: 42,
@@ -61,15 +62,16 @@ const sim = (id: string, by: string, over: Partial<Simulation> = {}): Simulation
 
 export function trainingContract(name: string, make: TenancyFactory): void {
   describe(`TrainingStore contract: ${name}`, () => {
-    test('the switch: every member reads it, only a manager sets it', async () => {
+    test('a rehearsal keeps the lesson plan it rehearses', async () => {
       const run = await school(make);
-      assert.equal(await run('t', tx => tx.tdev.switchOf(TN)), null);
-      await run('o', tx => tx.tdev.setSwitch({ tenantId: TN, enabled: false, setBy: 'o', setAt: T0 + 1 }));
-      assert.equal((await run('t', tx => tx.tdev.switchOf(TN)))?.enabled, false);
-      await assert.rejects(run('t', tx => tx.tdev.setSwitch({ tenantId: TN, enabled: true, setBy: 't', setAt: T0 + 2 })));
-      await run('o', tx => tx.tdev.setSwitch({ tenantId: TN, enabled: true, setBy: 'o', setAt: T0 + 3 }));
-      assert.equal((await run('l', tx => tx.tdev.switchOf(TN)))?.enabled, true);
-      assert.equal(await run('x', tx => tx.tdev.switchOf(TN)), null, 'an outsider reads nothing');
+      await run('t', tx => tx.tdev.addRehearsal({ ...rehearsal('rh_tdev005', 't'), planId: 'lp_plan0001' }));
+      await run('t', tx => tx.tdev.addRehearsal({ ...rehearsal('rh_tdev006', 't'), createdAt: T0 + 1 }));
+      assert.equal((await run('t', tx => tx.tdev.rehearsal('rh_tdev005')))?.planId, 'lp_plan0001');
+      assert.equal((await run('t', tx => tx.tdev.rehearsal('rh_tdev006')))?.planId, null);
+      assert.deepEqual(
+        (await run('t', tx => tx.tdev.rehearsals(TN, 10))).map(r => r.planId),
+        [null, 'lp_plan0001'],
+      );
     });
 
     test('a rehearsal is its teacher’s alone', async () => {
@@ -112,6 +114,23 @@ export function trainingContract(name: string, make: TenancyFactory): void {
       await assert.rejects(
         run('t', tx => tx.tdev.addSimulation(sim('sim_tdev004', 'u'))),
         'never in another’s name',
+      );
+      await run('u', tx => tx.tdev.addRehearsal({ ...rehearsal('rh_tdev002', 'u'), createdAt: T0 + 5 }));
+      await assert.rejects(
+        run('t', tx => tx.tdev.addSimulation(sim('sim_tdev005', 't', { rehearsalId: 'rh_tdev002' }))),
+        'never a run of another teacher’s rehearsal (S1-09)',
+      );
+      await assert.rejects(
+        run('t', tx =>
+          tx.tdev.addSimulation(
+            sim('sim_tdev006', 't', {
+              status: 'completed',
+              result: { criteria: { thinking: 10_000 }, total: 10_000 },
+              completedAt: T0,
+            }),
+          ),
+        ),
+        'a run starts running, with no result (S1-09)',
       );
       const got = await run('t', tx => tx.tdev.simulation('sim_tdev001'));
       assert.ok(got);

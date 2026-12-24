@@ -19,7 +19,7 @@ const ok = (cond, what) => {
   const { defaultRegistry } = await src('contracts/operations/index.ts');
   const { createOperationBus } = await src('features/platform/application/operation-bus.ts');
   const { handleTenancyOperations } = await src('features/org/application/tenancy.ts');
-  const { handleAuditOperations, oversightGuard } = await src('features/compliance/application/audit.ts');
+  const { handleAuditOperations, oversightGuard, decideOversight } = await src('features/compliance/application/audit.ts');
   const { handleDpaOperations } = await src('features/compliance/application/dpa.ts');
   const { handleConsentOperations } = await src('features/identity/application/consent.ts');
   const { handleInvitationOperations } = await src('features/enrolment/application/invitations.ts');
@@ -78,7 +78,7 @@ const ok = (cond, what) => {
   ok(code(await agent('assign.draft_from_lesson', noChapter, 't')) === 'input.invalid', 'a lesson is a chapter: none named, no draft');
   ok(why(await agent('assign.draft_from_lesson', lesson, 'l')) === 'not_allowed', 'a learner’s agent drafts nothing');
   const drafted = await agent('assign.draft_from_lesson', lesson, 't');
-  ok(code(drafted) === 'ok' && drafted.value.data.status === 'draft' && drafted.value.data.aiDraft?.ref === drafted.value.receipt.correlationId, 'a draft that names the call it came from');
+  ok(code(drafted) === 'ok' && drafted.value.data.status === 'draft' && drafted.value.data.aiDraft?.ref === `assignment:${drafted.value.data.id}` && drafted.value.data.aiDraft.ref !== drafted.value.receipt.correlationId, 'a draft with its own ref, made by the server (never the call’s correlation id: S1-02)');
   const a = drafted.value.data;
   ok(outbox.rows().map(r => r.event).some(e => e.type === 'noema.assign.AssignmentDrafted.v1' && e.subject === a.id && JSON.stringify(e.data) === JSON.stringify({ assignmentId: a.id, classId: cls.id, tenantId })), 'AssignmentDrafted, with ids only');
   const queue = await store.transact('o', tx => tx.oversight.pending(tenantId));
@@ -102,6 +102,21 @@ const ok = (cond, what) => {
   // a person's own draft from a lesson is no agent's: nothing to approve, no queue
   const own = await call('assign.draft_from_lesson', { ...lesson, title: 'By hand' }, 't');
   ok(code(own) === 'ok' && own.value.data.aiDraft === undefined && (await store.transact('o', tx => tx.oversight.pending(tenantId))).length === 0, 'drafted by t: no approval to wait for');
+
+  // 2b · one correlation id for a whole session (S1-02): each draft keeps its own review item, settled by itself only;
+  // a manager's rejection of one stops it (S1-03)
+  const session = (input) => bus.call('assign.draft_from_lesson', input, { principal: { id: 't', kind: 'agent', scopes: SC }, correlationId: 'session-fixed-1' });
+  const s1 = (await session({ ...lesson, title: 'Session 1' })).value.data;
+  const s2 = (await session({ ...lesson, title: 'Session 2' })).value.data;
+  const waiting = async () => (await store.transact('o', tx => tx.oversight.pending(tenantId))).filter(i => i.operation === 'assign.draft_from_lesson');
+  ok(s1.aiDraft.ref !== s2.aiDraft.ref && (await waiting()).length === 2, 'two drafts in one session: two refs, two review items');
+  ok(code(await call('assign.publish', { tenantId, assignmentId: s1.id }, 't')) === 'ok', 't publishes the first');
+  const left = await waiting();
+  ok(left.length === 1 && left[0].resultRef === s2.aiDraft.ref, 'the second still waits');
+  ok((await decideOversight(deps, as('o', 'learner'), tenantId, left[0].id, 'rejected')).ok, 'a manager rejects it');
+  const no = await call('assign.publish', { tenantId, assignmentId: s2.id }, 't');
+  ok(why(no) === 'ai_draft_rejected', 'a rejected draft is never published');
+  ok((await store.transact('t', tx => tx.assign.get(s2.id)))?.status === 'draft', 'it stays a draft');
 
   // 3 · a grade, and the learner's log
   const lv = (i, points) => ({ id: i, label: i, points });

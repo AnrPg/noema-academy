@@ -21,6 +21,7 @@ import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import { MAX_INSIGHT_EVENTS } from '../../../contracts/insight.ts';
 import { holds, MANAGERS } from '../../../contracts/tenancy.ts';
 import type { AxisId } from '../../../contracts/pedagogy.ts';
+import { draftRefOf } from '../../../contracts/planning.ts';
 import type {
   Finding,
   LearningOutcome,
@@ -33,6 +34,7 @@ import type {
   PlanTemplate,
 } from '../../../contracts/planning.ts';
 import type { PedagogyUnitOfWork } from '../../../ports/pedagogy.ts';
+import type { OutcomeKey, PlanKey } from '../../../ports/planning.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
@@ -42,10 +44,12 @@ import { itemSchema } from '../../pedagogy/domain/catalog.ts';
 import { levelProblems } from '../../pedagogy/domain/taxonomy.ts';
 import { classInsight, voidedKey } from '../../analytics/domain/insight.ts';
 import { checkDimensions } from '../domain/lesson/dimensions.ts';
-import { duplicateCodes, frameworkHash, outcomeCoverage, type FrameworkInput } from '../domain/lesson/outcomes.ts';
+import { featureOn, switchedOff } from '../../org/application/features.ts';
+import { coverageOf, duplicateCodes, frameworkHash, itemKey, type FrameworkInput } from '../domain/lesson/outcomes.ts';
 import {
   checkLessonPlan,
   hasErrors,
+  mayDiscardPlan,
   mayEditPlan,
   mayImportFramework,
   mayPlan,
@@ -58,6 +62,12 @@ import {
 } from '../domain/lesson/plan.ts';
 import { suggestFromInsight } from '../domain/lesson/suggest.ts';
 import { applyTemplate, setAxis, templateOf, templatesOf } from '../domain/lesson/templates.ts';
+
+/** the releases of the catalogue a call on one plan reads: the plan's own and the newest (or why they are not there) */
+interface PlanCatalogue {
+  readonly at: CatalogIndex | NoemaError;
+  readonly latest: CatalogIndex | NoemaError;
+}
 
 export interface LessonPlanDeps {
   readonly transact: TenancyUnitOfWork;
@@ -72,6 +82,26 @@ const iso = (t: number): string => new Date(t).toISOString();
 const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
 const notFound = (entity: string, id?: string): NoemaError =>
   new NoemaError('state.not_found', `no ${entity}${id ? ` ${id}` : ''}`, { params: { entity, ...(id ? { id } : {}) } });
+/*
+ * The cursors of the two lists (phase-3 review S1-06): where the last row of a page stands in the list's order, as
+ * text. Outcomes: framework|code|madeAt|id (no framework or code: empty); plans: updatedAt|id. None of the parts holds
+ * a '|' (their patterns).
+ */
+const outcomeCursor = (o: LearningOutcome): string => [o.frameworkId ?? '', o.code ?? '', String(o.madeAt), o.id].join('|');
+const readOutcomeCursor = (c: string): OutcomeKey | null => {
+  const [frameworkId, code, at, id, ...rest] = c.split('|');
+  const madeAt = Number(at);
+  return frameworkId === undefined || code === undefined || !id || rest.length || !Number.isSafeInteger(madeAt)
+    ? null
+    : { frameworkId, code, madeAt, id };
+};
+const planCursor = (p: LessonPlan): string => `${String(p.updatedAt)}|${p.id}`;
+const readPlanCursor = (c: string): PlanKey | null => {
+  const [at, id, ...rest] = c.split('|');
+  const updatedAt = Number(at);
+  return !id || rest.length || !Number.isSafeInteger(updatedAt) ? null : { updatedAt, id };
+};
+
 const rule = (r: string, message: string, extra: Record<string, unknown> = {}): NoemaError =>
   new NoemaError('input.constraint', message, { params: { rule: r, ...extra } });
 const stale = (id: string, revision: number): NoemaError =>
@@ -105,6 +135,7 @@ export const planView = (p: LessonPlan): Record<string, unknown> => ({
   },
   status: p.status,
   aiDrafted: p.aiRef !== null,
+  ...(p.aiRejected ? { aiRejected: true } : {}),
   madeBy: p.madeBy,
   madeAt: iso(p.madeAt),
   updatedAt: iso(p.updatedAt),
@@ -242,8 +273,33 @@ export interface PlanKit {
 
 export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps): PlanKit {
   const reader = d.reader ?? catalogReader();
-  const release = (version?: string): Promise<CatalogIndex | NoemaError> => d.catalog(tx => reader.open(tx, version));
+  /*
+   * The catalogue is read before a call's unit of work opens, never inside it: a catalogue transaction inside a tenancy
+   * one holds a second connection of the pool while the first waits, and a few such calls at a time take every
+   * connection and wait for ever (phase-3 review S1-01). One catalogue transaction reads every release a call needs.
+   */
+  const releases = (versions: readonly (string | undefined)[]): Promise<(CatalogIndex | NoemaError)[]> =>
+    d.catalog(async tx => {
+      const out: (CatalogIndex | NoemaError)[] = [];
+      for (const v of versions) out.push(await reader.open(tx, v));
+      return out;
+    });
+  const release = async (version?: string): Promise<CatalogIndex | NoemaError> =>
+    (await releases([version]))[0] ?? notFound('pedagogy_release');
   const newest = (): Promise<CatalogIndex | NoemaError> => release(undefined);
+  /** a plan's release and the newest, read before the plan's unit of work (a plan keeps its release for good) */
+  const forPlan = async (ctx: CallContext, tenantId: string, planId: string): Promise<PlanCatalogue> => {
+    const version = await d.transact(ctx.principal.id, async tx => {
+      const p = await tx.plans.plan(planId);
+      return p?.tenantId === tenantId ? p.release : undefined;
+    });
+    const [at, latest] = await releases([version, undefined]);
+    const none = notFound('pedagogy_release');
+    return { at: version === undefined ? none : (at ?? none), latest: latest ?? none };
+  };
+  /** the plan's own release from what was read before: the plan names it (a plan read later that names another: stale) */
+  const atRelease = (cat: PlanCatalogue, p: LessonPlan): CatalogIndex | NoemaError =>
+    cat.at instanceof NoemaError || cat.at.release.version === p.release ? cat.at : stale(p.id, p.revision);
 
   const event = (
     ctx: CallContext,
@@ -282,8 +338,17 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     may: Gate,
     target: string | null = null,
   ) => {
-    const [tenant, m] = await Promise.all([tx.tenancy.getTenant(tenantId), tx.tenancy.myMembership(tenantId)]);
+    const [tenant, m, on] = await Promise.all([
+      tx.tenancy.getTenant(tenantId),
+      tx.tenancy.myMembership(tenantId),
+      featureOn(tx, tenantId, 'plan'),
+    ]);
     const no = may(ctx.principal.id, tenant, m);
+    // the tenant's switch plan.enabled off hides lesson planning from every member, its data kept (S2-10, docs/adr/016)
+    if (no !== 'not_member' && m && !on) {
+      await denied(tx, ctx, now, tenantId, action, target, 'switched_off');
+      return { error: switchedOff(action) } as const;
+    }
     if (no || !m) {
       if (no !== 'not_member' && tenant) await denied(tx, ctx, now, tenantId, action, target, no ?? 'not_member');
       return { error: refusal(action, no ?? 'not_member') } as const;
@@ -316,15 +381,15 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       await denied(tx, ctx, now, input.tenantId, action, p.id, 'not_allowed');
       return { error: refusal(action, 'not_allowed') } as const;
     }
+    if (p.status === 'discarded') return { error: rule('discarded', 'a discarded plan never changes') } as const;
     if (p.status !== 'draft') return { error: rule('published', 'a published plan never changes') } as const;
     if (p.revision !== input.revision) return { error: stale(p.id, p.revision) } as const;
     const busy = await writable(tx, ctx, now, action, input.tenantId, p.id);
     if (busy) return { error: busy } as const;
-    return { plan: p } as const;
+    return { plan: p, m: g.m } as const;
   };
-  /** what an agent writes into a plan marks it with the call it came from (docs/adr/061) */
-  const marked = (ctx: CallContext, p: LessonPlan): string | null =>
-    p.aiRef ?? (automated(ctx) ? (ctx.correlationId ?? `ai_${d.newId()}`) : null);
+  /** what an agent writes into a plan marks it, with the ref the server makes from the plan's id (docs/adr/061) */
+  const marked = (ctx: CallContext, p: LessonPlan): string | null => p.aiRef ?? (automated(ctx) ? draftRefOf(p.id) : null);
   /** save a draft and announce it */
   const save = async (
     tx: TenancyTx,
@@ -343,7 +408,10 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     await audited(tx, ctx, now, before.tenantId, action, before.id, reasons);
     const e = event(ctx, name, before.id, before.tenantId, { planId: before.id, ...data });
     await tx.outbox.append([e]);
-    return ok({ data: planView(saved), events: [e.id] });
+    // an agent's change of its person's own draft waits for review in the managers' queue under the draft's own ref
+    // (phase-3 review S1R2-08); another person's draft keeps its maker's item (038: only the maker's item names it)
+    const review = automated(ctx) && next.aiRef !== null && ctx.principal.id === before.madeBy ? { oversightRef: next.aiRef } : {};
+    return ok({ data: planView(saved), events: [e.id], ...review });
   };
   /** the plan's outcomes and phases' outcomes, as the store has them (an id not found is refused) */
   const knownOutcomes = async (tx: TenancyTx, tenantId: string, outcomes: readonly string[], phases: readonly PlanPhase[]) => {
@@ -352,9 +420,10 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     const missing = ids.filter(id => !found.some(o => o.id === id));
     return missing.length ? rule('outcome_unknown', `no outcome ${missing.join(', ')}`, { outcomes: missing }) : null;
   };
-  const checkOf = async (tx: TenancyTx, p: LessonPlan): Promise<Finding[] | NoemaError> => {
-    const [i, latest] = await Promise.all([release(p.release), newest()]);
+  const checkOf = async (tx: TenancyTx, p: LessonPlan, cat: PlanCatalogue): Promise<Finding[] | NoemaError> => {
+    const i = atRelease(cat, p);
     if (i instanceof NoemaError) return i;
+    const latest = cat.latest;
     if (latest instanceof NoemaError) return latest;
     const outcomes = await tx.plans.outcomesById(p.tenantId, [...new Set([...p.outcomes, ...p.phases.flatMap(ph => ph.outcomes)])]);
     const template = p.pedagogy.template !== null ? templateOf(i.release, p.pedagogy.template) : undefined;
@@ -560,16 +629,34 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     },
   );
 
-  bus.handle('plan.list_outcomes', async (input: { tenantId: string; frameworkId?: string; subject?: string; limit?: number }, ctx) =>
-    d.transact(ctx.principal.id, async tx => {
-      const g = await gate(tx, ctx, d.now(), 'plan.list_outcomes', input.tenantId, mayReadPlans);
-      if ('error' in g) return err(g.error);
-      const rows = await tx.plans.outcomes(input.tenantId, {
-        ...(input.frameworkId !== undefined ? { frameworkId: input.frameworkId } : {}),
-        ...(input.subject !== undefined ? { subject: input.subject } : {}),
-        limit: input.limit ?? 100,
+  bus.handle(
+    'plan.list_outcomes',
+    async (input: { tenantId: string; frameworkId?: string; subject?: string; cursor?: string; limit?: number }, ctx) => {
+      const after = input.cursor !== undefined ? readOutcomeCursor(input.cursor) : undefined;
+      if (after === null)
+        return err(new NoemaError('input.invalid', 'not a cursor of plan.list_outcomes', { params: { path: '/cursor' } }));
+      const limit = input.limit ?? 100;
+      return d.transact(ctx.principal.id, async tx => {
+        const g = await gate(tx, ctx, d.now(), 'plan.list_outcomes', input.tenantId, mayReadPlans);
+        if ('error' in g) return err(g.error);
+        const rows = await tx.plans.outcomes(input.tenantId, {
+          ...(input.frameworkId !== undefined ? { frameworkId: input.frameworkId } : {}),
+          ...(input.subject !== undefined ? { subject: input.subject } : {}),
+          ...(after ? { after } : {}),
+          limit: limit + 1,
+        });
+        const page = rows.slice(0, limit);
+        const last = page.at(-1);
+        return ok({ data: { outcomes: page.map(outcomeView), ...(rows.length > limit && last ? { next: outcomeCursor(last) } : {}) } });
       });
-      return ok({ data: { outcomes: rows.map(outcomeView) } });
+    },
+  );
+
+  bus.handle('plan.list_frameworks', async (input: { tenantId: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const g = await gate(tx, ctx, d.now(), 'plan.list_frameworks', input.tenantId, mayReadPlans);
+      if ('error' in g) return err(g.error);
+      return ok({ data: { frameworks: (await tx.plans.frameworks(input.tenantId)).map(frameworkView) } });
     }),
   );
 
@@ -584,23 +671,29 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
           ...(input.subject !== undefined ? { subject: input.subject } : {}),
           limit: COVERAGE_ROWS + 1,
         });
-        const plans = await tx.plans.plans(input.tenantId, {
-          ...(input.classId !== undefined ? { classId: input.classId } : {}),
-          limit: COVERAGE_ROWS + 1,
-        });
         const kept = outcomes.slice(0, COVERAGE_ROWS);
-        const maps = await tx.plans.maps(
-          input.tenantId,
-          kept.map(o => o.id),
+        const ids = kept.map(o => o.id);
+        // the plans are counted by the store, never read whole (phase-3 review S1-13)
+        const q = input.classId !== undefined ? { classId: input.classId } : {};
+        const [counted, maps] = await Promise.all([tx.plans.coverage(input.tenantId, ids, q), tx.plans.maps(input.tenantId, ids)]);
+        // an item mapped to an outcome covers it only once a published plan places it (review S2-13)
+        const mappedItems = maps.flatMap(m =>
+          m.kind === 'item' && m.subject !== null && m.item !== null ? [{ subject: m.subject, item: m.item }] : [],
         );
-        const rows = outcomeCoverage(kept, plans.slice(0, COVERAGE_ROWS), maps);
+        const placed = await tx.plans.placed(input.tenantId, mappedItems, q);
+        const rows = coverageOf(
+          kept,
+          new Map(counted.map(c => [c.outcomeId, c])),
+          maps,
+          new Set(placed.map(i => itemKey(i.subject, i.item))),
+        );
         const covered = rows.filter(r => r.covered).length;
         return ok({
           data: {
             outcomes: rows.map(({ code, ...r }) => ({ ...r, ...(code !== null ? { code } : {}) })),
             covered,
             uncovered: rows.length - covered,
-            ...(outcomes.length > COVERAGE_ROWS || plans.length > COVERAGE_ROWS ? { cut: true } : {}),
+            ...(outcomes.length > COVERAGE_ROWS ? { cut: true } : {}),
           },
         });
       }),
@@ -617,7 +710,8 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     const phases = phasesOf(input.phases ?? []);
     const dup = twiceNamed(phases);
     if (dup !== null) return err(rule('dimension_twice', `an item names ${dup} once`, { dimension: dup }));
-    const i = await release(input.release);
+    const [named, latest] = await releases([input.release, ...(how.check ? [undefined] : [])]);
+    const i = named ?? notFound('pedagogy_release');
     if (i instanceof NoemaError) return err(i);
     const pedagogy = how.pedagogy ? how.pedagogy(i) : { terms: {}, template: null, variants: [] };
     if (pedagogy instanceof NoemaError) return err(pedagogy);
@@ -643,8 +737,9 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       if (unknown) return err(unknown);
       const busy = await writable(tx, ctx, now, how.action, input.tenantId, classId);
       if (busy) return err(busy);
+      const id = safeId('lp_', d.newId());
       const p: LessonPlan = {
-        id: safeId('lp_', d.newId()),
+        id,
         tenantId: input.tenantId,
         classId,
         reteachId: input.reteachId ?? null,
@@ -656,7 +751,9 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
         phases,
         pedagogy,
         status: 'draft',
-        aiRef: how.ai || automated(ctx) ? (ctx.correlationId ?? `ai_${d.newId()}`) : null,
+        // never the call's correlation id, which the client chooses (phase-3 review S1-02, S2-03)
+        aiRef: how.ai || automated(ctx) ? draftRefOf(id) : null,
+        aiRejected: false,
         madeBy: ctx.principal.id,
         madeAt: now,
         updatedAt: now,
@@ -669,7 +766,7 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       const e = event(ctx, how.event, p.id, p.tenantId, { planId: p.id, ...(p.classId !== null ? { classId: p.classId } : {}) });
       await tx.outbox.append([e]);
       const made = (await tx.plans.plan(p.id)) ?? p;
-      const findings = how.check ? await checkOf(tx, made) : [];
+      const findings = how.check ? await checkOf(tx, made, { at: i, latest: latest ?? notFound('pedagogy_release') }) : [];
       if (findings instanceof NoemaError) return err(findings);
       return ok({ plan: made, findings, events: [e.id] });
     });
@@ -677,7 +774,10 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
 
   bus.handle('plan.create_lesson_plan', async (input: PlanInput, ctx) => {
     const r = await makePlan(input, ctx, { action: 'plan.create_lesson_plan', event: 'LessonPlanCreated', ai: false });
-    return r.ok ? ok({ data: planView(r.value.plan), events: r.value.events }) : r;
+    if (!r.ok) return r;
+    // an agent's plan waits for review in the managers' queue, as a drafted one does (phase-3 review S1R2-08)
+    const review = automated(ctx) && r.value.plan.aiRef !== null ? { oversightRef: r.value.plan.aiRef } : {};
+    return ok({ data: planView(r.value.plan), events: r.value.events, ...review });
   });
 
   bus.handle(
@@ -732,17 +832,28 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
 
   bus.handle(
     'plan.list_lesson_plans',
-    async (input: { tenantId: string; classId?: string; status?: LessonPlan['status']; limit?: number }, ctx) =>
-      d.transact(ctx.principal.id, async tx => {
+    async (input: { tenantId: string; classId?: string; status?: LessonPlan['status']; cursor?: string; limit?: number }, ctx) => {
+      const after = input.cursor !== undefined ? readPlanCursor(input.cursor) : undefined;
+      if (after === null)
+        return err(new NoemaError('input.invalid', 'not a cursor of plan.list_lesson_plans', { params: { path: '/cursor' } }));
+      const limit = input.limit ?? 50;
+      return d.transact(ctx.principal.id, async tx => {
         const g = await gate(tx, ctx, d.now(), 'plan.list_lesson_plans', input.tenantId, mayReadPlans);
         if ('error' in g) return err(g.error);
+        // someone who does not teach reads published plans only (row-level security): asked so, the store reads the
+        // index of published plans instead of testing every row of the tenant (phase-3 review S1-13)
+        const status = input.status ?? (holds(g.m, ['owner', 'admin', 'teacher']) ? undefined : 'published');
         const rows = await tx.plans.plans(input.tenantId, {
           ...(input.classId !== undefined ? { classId: input.classId } : {}),
-          ...(input.status !== undefined ? { status: input.status } : {}),
-          limit: input.limit ?? 50,
+          ...(status !== undefined ? { status } : {}),
+          ...(after ? { after } : {}),
+          limit: limit + 1,
         });
-        return ok({ data: { plans: rows.map(planView) } });
-      }),
+        const page = rows.slice(0, limit);
+        const last = page.at(-1);
+        return ok({ data: { plans: page.map(planView), ...(rows.length > limit && last ? { next: planCursor(last) } : {}) } });
+      });
+    },
   );
 
   bus.handle('plan.list_templates', async (input: { release?: string; field?: string }) => {
@@ -759,11 +870,12 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     async (input: { tenantId: string; planId: string; revision: number; axis: AxisId; terms: readonly string[] }, ctx) => {
       const now = d.now();
       const terms = [...new Set(input.terms)];
+      const cat = await forPlan(ctx, input.tenantId, input.planId);
       return d.transact(ctx.principal.id, async tx => {
         const run = await editable(tx, ctx, now, 'plan.set_pedagogy', input);
         if ('error' in run) return err(run.error);
         const p = run.plan;
-        const i = await release(p.release);
+        const i = atRelease(cat, p);
         if (i instanceof NoemaError) return err(i);
         const template = p.pedagogy.template !== null ? templateOf(i.release, p.pedagogy.template) : undefined;
         const no = pedagogyProblems(i.release, template, p.pedagogy, input.axis, terms)[0];
@@ -785,11 +897,12 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
 
   bus.handle('plan.apply_template', async (input: { tenantId: string; planId: string; revision: number; templateId: string }, ctx) => {
     const now = d.now();
+    const cat = await forPlan(ctx, input.tenantId, input.planId);
     return d.transact(ctx.principal.id, async tx => {
       const run = await editable(tx, ctx, now, 'plan.apply_template', input);
       if ('error' in run) return err(run.error);
       const p = run.plan;
-      const i = await release(p.release);
+      const i = atRelease(cat, p);
       if (i instanceof NoemaError) return err(i);
       const t = templateOf(i.release, input.templateId);
       if (!t) return err(notFound('template', input.templateId));
@@ -805,7 +918,11 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
         [t.id],
       );
       if (!r.ok) return r;
-      return ok({ data: { plan: r.value.data, set: applied.set, dropped: applied.dropped }, events: r.value.events });
+      return ok({
+        data: { plan: r.value.data, set: applied.set, dropped: applied.dropped },
+        events: r.value.events,
+        ...(r.value.oversightRef !== undefined ? { oversightRef: r.value.oversightRef } : {}),
+      });
     });
   });
 
@@ -816,12 +933,13 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       const reason = input.reason.trim();
       if (!reason) return err(rule('reason', 'a variant says why'));
       const terms = [...new Set(input.terms)];
+      const cat = await forPlan(ctx, input.tenantId, input.planId);
       return d.transact(ctx.principal.id, async tx => {
         const run = await editable(tx, ctx, now, 'plan.declare_variant', input);
         if ('error' in run) return err(run.error);
         const p = run.plan;
         if (p.pedagogy.template === null) return err(rule('no_template', 'a variant departs from a template: the plan follows none'));
-        const i = await release(p.release);
+        const i = atRelease(cat, p);
         if (i instanceof NoemaError) return err(i);
         const template = templateOf(i.release, p.pedagogy.template);
         if (!template?.rules.some(r => r.axis === input.axis))
@@ -880,20 +998,22 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     },
   );
 
-  bus.handle('plan.check_lesson_plan', async (input: { tenantId: string; planId: string }, ctx) =>
-    d.transact(ctx.principal.id, async tx => {
+  bus.handle('plan.check_lesson_plan', async (input: { tenantId: string; planId: string }, ctx) => {
+    const cat = await forPlan(ctx, input.tenantId, input.planId);
+    return d.transact(ctx.principal.id, async tx => {
       const g = await gate(tx, ctx, d.now(), 'plan.check_lesson_plan', input.tenantId, mayReadPlans, input.planId);
       if ('error' in g) return err(g.error);
       const p = await tx.plans.plan(input.planId);
       if (p?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
-      const findings = await checkOf(tx, p);
+      const findings = await checkOf(tx, p, cat);
       if (findings instanceof NoemaError) return err(findings);
       return ok({ data: { findings, publishable: p.status === 'draft' && !hasErrors(findings), revision: p.revision } });
-    }),
-  );
+    });
+  });
 
   bus.handle('plan.publish_lesson_plan', async (input: { tenantId: string; planId: string; revision: number }, ctx) => {
     const now = d.now();
+    const cat = await forPlan(ctx, input.tenantId, input.planId);
     return d.transact(ctx.principal.id, async tx => {
       // published again: the same event's id as the first time; it is written only once
       const e = event(
@@ -919,7 +1039,12 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       const run = await editable(tx, ctx, now, 'plan.publish_lesson_plan', input);
       if ('error' in run) return err(run.error);
       const p = run.plan;
-      const findings = await checkOf(tx, p);
+      // a manager rejected this AI draft in the oversight queue: it never reaches learners (phase-3 review S1-03)
+      if (p.aiRejected) {
+        await denied(tx, ctx, now, input.tenantId, 'plan.publish_lesson_plan', p.id, 'ai_draft_rejected');
+        return err(rule('ai_draft_rejected', 'a manager rejected this AI draft: it is never published (discard it)'));
+      }
+      const findings = await checkOf(tx, p, cat);
       if (findings instanceof NoemaError) return err(findings);
       if (hasErrors(findings)) {
         const codes = [...new Set(findings.filter(f => f.severity === 'error').map(f => f.code))];
@@ -930,6 +1055,47 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       await audited(tx, ctx, now, p.tenantId, 'plan.publish_lesson_plan', p.id, p.aiRef !== null ? ['ai_draft_approved'] : []);
       await tx.outbox.append([e]);
       return ok({ data: { plan: planView(published), already: false }, events: [e.id] });
+    });
+  });
+
+  /** a plan is discarded once: its event's id comes from the plan's */
+  const discardedId = (planId: string): string => `ev_plan_discarded_${planId}`;
+  bus.handle('plan.discard_draft', async (input: { tenantId: string; planId: string; revision: number }, ctx) => {
+    const now = d.now();
+    return d.transact(ctx.principal.id, async tx => {
+      // settling a review item is a person's decision (docs/adr/024): an agent's or a service's call is refused
+      if (automated(ctx)) {
+        await denied(tx, ctx, now, input.tenantId, 'plan.discard_draft', input.planId, 'person_discards');
+        return err(
+          new NoemaError('auth.forbidden', 'a person discards a lesson plan', {
+            params: { action: 'plan.discard_draft', reason: 'person_discards' },
+          }),
+        );
+      }
+      // discarded again from the revision read (a retry after a lost answer, past the idempotency receipts): the first
+      // answer and the first event's id, nothing written again (phase-3 review round 2 S1R2-11)
+      const seen = await tx.plans.plan(input.planId);
+      if (seen?.tenantId === input.tenantId && seen.status === 'discarded' && seen.revision === input.revision + 1) {
+        const g = await gate(tx, ctx, now, 'plan.discard_draft', input.tenantId, mayPlan, input.planId);
+        if ('error' in g) return err(g.error);
+        if (!mayDiscardPlan(ctx.principal.id, g.m, seen, await teaches(tx, seen.tenantId, seen.classId)))
+          return err(refusal('plan.discard_draft', 'not_allowed'));
+        return ok({ data: { plan: planView(seen), already: true }, events: [discardedId(seen.id)] });
+      }
+      const run = await editable(tx, ctx, now, 'plan.discard_draft', input);
+      if ('error' in run) return err(run.error);
+      const p = run.plan;
+      if (!mayDiscardPlan(ctx.principal.id, run.m, p, await teaches(tx, p.tenantId, p.classId))) {
+        await denied(tx, ctx, now, input.tenantId, 'plan.discard_draft', p.id, 'not_allowed');
+        return err(refusal('plan.discard_draft', 'not_allowed'));
+      }
+      // the store settles the draft's pending review item as rejected by this person (033/038; the memory adapter alike)
+      if (!(await tx.plans.discardPlan(p.id, now, p.revision))) return err(stale(p.id, p.revision));
+      const discarded = (await tx.plans.plan(p.id)) ?? p;
+      await audited(tx, ctx, now, p.tenantId, 'plan.discard_draft', p.id, p.aiRef !== null ? ['ai_draft_rejected'] : []);
+      const e = event(ctx, 'LessonPlanDiscarded', p.id, p.tenantId, { planId: p.id }, discardedId(p.id));
+      await tx.outbox.append([e]);
+      return ok({ data: { plan: planView(discarded), already: false }, events: [e.id] });
     });
   });
 
@@ -956,6 +1122,8 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
         if (input.planId !== undefined) {
           const p = await tx.plans.plan(input.planId);
           if (p?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
+          // the class's picture shapes a plan of that class only (phase-3 review S1-20)
+          if (p.classId !== input.classId) return err(rule('other_class', `${input.planId} is not a plan of ${input.classId}`));
           chosen = new Set(planTerms(p.pedagogy));
         }
         const [members, events, voided] = await Promise.all([
@@ -983,19 +1151,21 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
 
   return {
     make: makePlan,
-    forReview: (ctx, action, tenantId, planId) =>
-      d.transact(ctx.principal.id, async tx => {
+    forReview: async (ctx, action, tenantId, planId) => {
+      const cat = await forPlan(ctx, tenantId, planId);
+      return d.transact(ctx.principal.id, async tx => {
         const g = await gate(tx, ctx, d.now(), action, tenantId, mayReadPlans, planId);
         if ('error' in g) return err(g.error);
         const p = await tx.plans.plan(planId);
         if (p?.tenantId !== tenantId || !mayEditPlan(ctx.principal.id, g.m, p, await teaches(tx, tenantId, p.classId)))
           return err(notFound('lesson_plan', planId));
-        const findings = await checkOf(tx, p);
+        const findings = await checkOf(tx, p, cat);
         if (findings instanceof NoemaError) return err(findings);
         const pending =
           p.aiRef !== null ? (await tx.oversight.pending(tenantId)).filter(i => i.kind === 'review' && i.resultRef === p.aiRef) : [];
         return ok({ plan: p, findings, pending });
-      }),
+      });
+    },
     pedagogyError,
   };
 }

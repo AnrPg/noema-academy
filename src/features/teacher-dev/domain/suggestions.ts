@@ -83,7 +83,8 @@ export function trainingSuggestions(
   }
   const help = classes.filter(c => c.needHelp > 0);
   if (help.length) {
-    const terms = ['wait-time', 'open-questions', 'exit-ticket'];
+    // learners who struggle call for support, feedback and a formative check, not whole-class questioning (review S2-17)
+    const terms = ['scaffolding', 'feedback-model', 'exit-ticket'];
     add('learners_need_help', terms, pick(withTerms(terms)), help.length, 0);
   }
   for (const c of profile.criteria)

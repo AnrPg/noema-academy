@@ -160,13 +160,14 @@ describe('the frame (phase-2 review S3)', () => {
     p.mount('#/inst');
     await until(() => p.host.querySelector('nav.ia-top a'));
     const areas = [...p.host.querySelectorAll('nav.ia-top a')].map(a => a.getAttribute('data-area'));
-    assert.deepEqual(areas, ['class', 'assign', 'grades', 'admin', 'notify']);
+    assert.deepEqual(areas, ['class', 'assign', 'grades', 'teach', 'admin', 'notify']);
     // a phone's bottom bar: three sections and More, which holds the rest
     const tabs = [...p.host.querySelectorAll('nav.ia-top .ia-tabs a')].map(a => a.getAttribute('data-area'));
     assert.deepEqual(tabs, ['class', 'assign', 'grades']);
     assert.ok(p.host.querySelector('nav.ia-top .ia-tabs button.ia-menu'));
     const more = [...p.host.querySelectorAll('nav.ia-top .ia-more a')].map(a => a.getAttribute('data-area'));
-    assert.deepEqual(more, ['admin', 'notify']);
+    // Teaching (phase 3, choice C) is the first line of More
+    assert.deepEqual(more, ['teach', 'admin', 'notify']);
     p.mount(`#/inst/assign/c/${demo.classId}/${demo.assignmentId}/work`);
     await until(() => p.host.querySelector('nav.ia-top a[data-area="assign"]:is([aria-current="page"], .ia-here)'));
     p.mount(`#/inst/grades/class/${demo.classId}/record`);
@@ -241,8 +242,8 @@ describe('the registry', () => {
     assert.throws(() => instRegistry([[{ ...def, id: 'class.x' }]]), /must start with its area/);
     assert.throws(() => instRegistry([[{ ...def, tag: 'x-y' }]]), /noema-inst-/);
   });
-  test('the home and the six areas are listed, and their screens are valid together', () => {
-    assert.equal(INST_MODULES.length, 7);
+  test('the home and the nine areas are listed, and their screens are valid together', () => {
+    assert.equal(INST_MODULES.length, 10);
     assert.doesNotThrow(() => instRegistry(INST_MODULES));
   });
 });

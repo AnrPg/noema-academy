@@ -2,7 +2,9 @@
  * The engine `dialogue@1` (docs/adr/062): a short scenario of a few beats. Each beat opens with a situation in class (the
  * seed picks one of its variants) and offers teaching moves (the seed orders them, so the best is never always first).
  * A move tells what happens next and leads to the next beat. The result scores each of the scenario's criteria from the
- * moves chosen, against the best and the worst move of every beat met: 0 … 10 000.
+ * moves chosen, against the best and the worst move of every beat met: 0 … 10 000. A criterion that no beat met tells
+ * apart (every move of them had the same effect on it) was not measured on this path: it shows 10 000 but stays out of
+ * the total, so it inflates nothing.
  * Pure and deterministic: no clock and no random source but the seed; the state is folded from the seed and the actions every time.
  */
 import {
@@ -60,6 +62,7 @@ function fold(s: DialogueScenario, seed: number, actions: readonly string[]): Ru
 
 function score(s: DialogueScenario, steps: readonly Step[]): SimulationResult {
   const criteria: Record<string, number> = {};
+  const measured: number[] = [];
   for (const c of s.criteria) {
     let got = 0,
       best = 0,
@@ -71,17 +74,25 @@ function score(s: DialogueScenario, steps: readonly Step[]): SimulationResult {
       best += Math.max(...e);
       worst += Math.min(...e);
     }
-    criteria[c.id] = best === worst ? BP : Math.round(((got - worst) / (best - worst)) * BP);
+    // a criterion this path never measured (every move of its beats alike for it) is left out, not reported as full
+    // marks: the debrief draws no bar for it (phase-3 review round 2 S2-R2-10)
+    if (best === worst) continue;
+    const v = Math.round(((got - worst) / (best - worst)) * BP);
+    criteria[c.id] = v;
+    measured.push(v);
   }
-  const vals = Object.values(criteria);
-  return { criteria, total: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : BP };
+  return { criteria, total: measured.length ? Math.round(measured.reduce((a, b) => a + b, 0) / measured.length) : BP };
 }
 
+/** what a move does to all the criteria together */
+const sumOf = (s: DialogueScenario, o: DialogueOption): number => s.criteria.reduce((a, c) => a + (o.effects[c.id] ?? 0), 0);
 const bestOf = (s: DialogueScenario, beat: DialogueBeat): string[] => {
-  const sum = (o: DialogueOption): number => s.criteria.reduce((a, c) => a + (o.effects[c.id] ?? 0), 0);
-  const top = Math.max(...beat.options.map(sum));
-  return beat.options.filter(o => sum(o) === top).map(o => o.id);
+  const top = Math.max(...beat.options.map(o => sumOf(s, o)));
+  return beat.options.filter(o => sumOf(s, o) === top).map(o => o.id);
 };
+/** a move among the others of its beat: the best, one that helps, or one that does not */
+const toneOf = (s: DialogueScenario, beat: DialogueBeat, o: DialogueOption): 'best' | 'good' | 'weak' =>
+  bestOf(s, beat).includes(o.id) ? 'best' : sumOf(s, o) > 0 ? 'good' : 'weak';
 
 export const dialogueEngine: SimulationEngine = {
   id: 'dialogue@1',
@@ -141,6 +152,14 @@ export const dialogueEngine: SimulationEngine = {
             const o = x.beat.options.find(y => y.id === id);
             return { id, text: o ? textIn(o.text, locale) : id, terms: o?.terms ?? [] };
           }),
+          // every branch of the beat, in the order the run offered them: what each would have led to (the map of the run)
+          options: x.order.map(o => ({
+            id: o.id,
+            text: textIn(o.text, locale),
+            feedback: textIn(o.feedback, locale),
+            terms: o.terms,
+            tone: toneOf(s, x.beat, o),
+          })),
         })),
       criteria: s.criteria.map(c => ({ id: c.id, label: textIn(c.label, locale) })),
     };

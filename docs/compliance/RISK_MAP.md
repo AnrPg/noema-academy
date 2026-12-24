@@ -56,6 +56,7 @@ tasks here in the same way before it closes.
 | TD0-BASE | no AI system | yes | medium | P17 |
 | LX-TDX | no AI system | yes | medium | P17 |
 | LX-PED | not high-risk | yes | low | P18 |
+| UI-3 | no AI system | no | medium | — |
 
 ## Tasks
 
@@ -274,6 +275,17 @@ tasks here in the same way before it closes.
 - **Personal data:** no. They show what the operations above serve, to whom those operations allow.
 - **Risk:** medium. Screens decide what people actually see: the oversight queues, consent texts and the learner's
   disagreement must be reachable there (GATE.md).
+- **Oversight:** the owner reviews the screens against this map.
+
+### UI-3
+
+- **AI Act:** no AI system. The screens of phase 3 (lesson planning, the pedagogy catalogue, teacher training); they add
+  no processing of their own. Claude's draft of a plan is PD2-AI's, shown beside the teacher's plan for a person to
+  decide.
+- **Personal data:** no. They show what the operations of PD2-PLAN, PD2-AI, TD0-BASE, LX-TDX and LX-PED serve, to whom
+  those operations allow; a teacher's training and predictions stay on that teacher's own screens.
+- **Risk:** medium. Screens decide what people actually see: an AI draft must read as a draft until a person publishes
+  it, and a feature switched off for the tenant (ADR 016) must not show.
 - **Oversight:** the owner reviews the screens against this map.
 
 ### PD2-AI

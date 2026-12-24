@@ -186,9 +186,23 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   // the institutions area of the app (docs/adr/054, Δ9): platform = the site's config.js `institutions` (noema-web's
   // NOEMA_INSTITUTIONS), read by the app's door (src/composition/inst-door.ts); tenant = the tenant's own `enabled` switch
   def('institutions.enabled', { schema: bool, default: false, levels: [P, T], codes: ['Δ9'] }),
-  // teacher development (docs/adr/062): tenant = the tenant's own switch (inst.tdev_switches, tdev.set_enabled); off hides
-  // rehearsals, simulations, diagnoses and suggestions from everyone, and every run is kept
-  def('tdev.enabled', { schema: bool, default: true, levels: [P, T], codes: ['Τ2'] }),
+  // the institutions' feature switches (docs/adr/016, src/contracts/features.ts): platform = the operator's assignment
+  // (inst.platform_settings, no release needed), tenant = the tenant's own switch (inst.feature_switches,
+  // org.set_feature); off hides the feature from everyone, and its data is kept. off_only from the tenant down: a
+  // tenant may switch off what the platform has on, never on what the platform switched off (phase-3 review S1R2-05)
+  // teacher development (docs/adr/062): rehearsals, simulations, diagnoses and suggestions
+  def('tdev.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Τ2'] }),
+  // lesson planning (docs/adr/060, 061): outcomes, frameworks, lesson plans, their checks and AI drafts
+  def('plan.enabled', {
+    schema: bool,
+    default: true,
+    levels: [P, T],
+    direction: 'off_only',
+    directionFrom: T,
+    codes: ['Δ2', 'Δ3', 'Τ3', 'Δ4'],
+  }),
+  // the pedagogy policy at run time (docs/adr/064): bindings, policies, previews, explanations and teacher predictions
+  def('pedagogy.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ξ21', 'Ξ24'] }),
   def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),
   ...AGENT_IDS.flatMap(a => [
     // ADR 016: a new agent starts observing only; it is promoted (soft_block, hard_block) after its rollout is measured

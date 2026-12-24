@@ -4,6 +4,7 @@ import { createHmac } from 'node:crypto';
 import { newWebhookSecret, verifyWebhook, webhookHeaders, webhookSignature } from './standard.ts';
 import { httpWebhookSender } from './http.ts';
 import { endpointProblem, isPrivateAddress, WEBHOOK_EVENTS } from '../../contracts/webhooks.ts';
+import { EVENT_CATALOG } from '../../contracts/events/cloudevents.ts';
 
 test('Standard Webhooks: the secret, the signature over "id.timestamp.body", and its check', () => {
   const secret = newWebhookSecret(n => new Uint8Array(n).fill(7));
@@ -46,6 +47,10 @@ test('endpoints: https to a public name only; private and cluster addresses are 
       !WEBHOOK_EVENTS.includes('AttemptRecorded') &&
       !WEBHOOK_EVENTS.includes('NotificationsRead'),
   );
+  // a person's private practice and predictions never leave the tenant (phase-3 review S1-04)
+  for (const e of EVENT_CATALOG.filter(x => x.context === 'C18' || x.name === 'ClassPredictionRecorded'))
+    assert.ok(!WEBHOOK_EVENTS.includes(e.name), e.name);
+  assert.ok(EVENT_CATALOG.some(x => x.name === 'SimulationActionTaken' && x.context === 'C18'));
 });
 
 test('the sender: refuses a name that resolves to a private address; signs what it sends', async () => {

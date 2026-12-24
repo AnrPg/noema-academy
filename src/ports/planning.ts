@@ -11,15 +11,33 @@
  */
 import type { LearningOutcome, LessonPlan, OutcomeFramework, OutcomeMap, PlanStatus } from '../contracts/planning.ts';
 
+/** where an outcome stands in the order outcomes are listed (framework, code, made, id; no framework or code: '') */
+export interface OutcomeKey {
+  readonly frameworkId: string;
+  readonly code: string;
+  readonly madeAt: number;
+  readonly id: string;
+}
+
 export interface OutcomeQuery {
   readonly frameworkId?: string;
   readonly subject?: string;
+  /** only the outcomes after this one in the order (a page's cursor; phase-3 review S1-06) */
+  readonly after?: OutcomeKey;
   readonly limit: number;
+}
+
+/** where a plan stands in the order plans are listed (the newest change first, then by id) */
+export interface PlanKey {
+  readonly updatedAt: number;
+  readonly id: string;
 }
 
 export interface PlanQuery {
   readonly classId?: string;
   readonly status?: PlanStatus;
+  /** only the plans after this one in the order (a page's cursor; phase-3 review S1-06) */
+  readonly after?: PlanKey;
   readonly limit: number;
 }
 
@@ -32,6 +50,8 @@ export interface LessonPlanStore {
   outcomes(tenantId: string, q: OutcomeQuery): Promise<readonly LearningOutcome[]>;
   /** The framework kept under this name and version, or null. */
   framework(tenantId: string, name: string, version: string): Promise<OutcomeFramework | null>;
+  /** A tenant's frameworks, as the person may read them, newest import first. */
+  frameworks(tenantId: string): Promise<readonly OutcomeFramework[]>;
   /** Keep a framework and its outcomes together (the outcomes name it). */
   addFramework(f: OutcomeFramework, outcomes: readonly LearningOutcome[]): Promise<void>;
   /** Keep a map of an outcome; never changed. */
@@ -42,10 +62,39 @@ export interface LessonPlanStore {
   createPlan(p: LessonPlan): Promise<void>;
   /** A plan the person may read, or null. */
   plan(id: string): Promise<LessonPlan | null>;
-  /** Plans the person may read in a tenant, the newest change first. */
+  /** Plans the person may read in a tenant, the newest change first; discarded ones only when `status` asks for them. */
   plans(tenantId: string, q: PlanQuery): Promise<readonly LessonPlan[]>;
+  /**
+   * How many plans the person may read serve each of the outcomes named (a plan's `outcomes`), published and drafts,
+   * optionally one class's; counted by the store, not by reading the plans (phase-3 review S1-13). Outcomes no plan
+   * serves are left out.
+   */
+  coverage(
+    tenantId: string,
+    outcomeIds: readonly string[],
+    q: { readonly classId?: string },
+  ): Promise<readonly { readonly outcomeId: string; readonly published: number; readonly drafts: number }[]>;
+  /**
+   * Of the items named, those a published plan the person may read places in one of its phases (optionally one
+   * class's plans): an item mapped to an outcome is taught only then (review S2-13). Found by the store, not by
+   * reading the plans (phase-3 review S1-13).
+   */
+  placed(
+    tenantId: string,
+    items: readonly { readonly subject: string; readonly item: string }[],
+    q: { readonly classId?: string },
+  ): Promise<readonly { readonly subject: string; readonly item: string }[]>;
   /** Replace a draft's content from the revision read (its revision grows by one); false: not a draft, moved on or not allowed. */
   savePlan(p: LessonPlan, expectedRevision: number): Promise<boolean>;
-  /** Publish a draft from the revision read; the person who asks is its publisher. False: not a draft, moved on or not allowed. */
+  /**
+   * Publish a draft from the revision read; the person who asks is its publisher. False: not a draft, moved on or not
+   * allowed. An AI draft settles its own pending review item as approved by them; one a manager rejected (aiRejected)
+   * is refused (it throws). `at` is the time kept in memory; Postgres keeps the database's own clock (038).
+   */
   publishPlan(id: string, at: number, expectedRevision: number): Promise<boolean>;
+  /**
+   * Discard a draft from the revision read (phase-3 review S1-11): it is never published. An AI draft settles its own
+   * pending review item as rejected by the person who asks. False: not a draft, moved on or not allowed.
+   */
+  discardPlan(id: string, at: number, expectedRevision: number): Promise<boolean>;
 }

@@ -24,6 +24,7 @@ import {
   type ErasureStep,
 } from '../../../contracts/retention.ts';
 import type { PlatformUnitOfWork } from '../../../ports/jobs.ts';
+import type { PedagogyUnitOfWork } from '../../../ports/pedagogy.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { mayErase, mayExport, periodProblem, type ErasureAnswer, type ErasureFacts } from '../domain/retention.ts';
 import { audited, check } from '../../identity/application/access.ts';
@@ -357,9 +358,29 @@ export function erasureSaga(d: {
   };
 }
 
-/** The export job: the document, read as the person who asked. */
-export function exportJob(d: { readonly transact: TenancyUnitOfWork; readonly now: () => number }): JobHandler {
+/** the most proposals to the pedagogy catalogue one export carries (a person keeps at most a few open at a time) */
+const EXPORTED_CORRECTIONS = 10_000;
+
+/**
+ * The export job: the document, read as the person who asked. With the pedagogy catalogue's store, the subject's own
+ * proposals to the catalogue are a part too (`pedagogy_corrections`, phase-3 review S1-16): that store is the
+ * platform's, not the tenant's, so it is read after the tenant's unit of work, once that unit allowed the export.
+ */
+export function exportJob(d: {
+  readonly transact: TenancyUnitOfWork;
+  readonly now: () => number;
+  readonly catalog?: PedagogyUnitOfWork;
+}): JobHandler {
   const run = async (input: { tenantId: string; subjectId: string }, ctx: { job: { owner: string } }): Promise<unknown> => {
+    const doc = await tenantPart(input, ctx);
+    if (!d.catalog) return doc;
+    const proposals = await d.catalog(tx => tx.catalog.corrections({ by: input.subjectId, limit: EXPORTED_CORRECTIONS }));
+    return { ...doc, parts: { ...doc.parts, pedagogy_corrections: proposals } };
+  };
+  const tenantPart = async (
+    input: { tenantId: string; subjectId: string },
+    ctx: { job: { owner: string } },
+  ): Promise<Record<string, unknown> & { parts: Record<string, unknown> }> => {
     const person = ctx.job.owner;
     const now = d.now();
     return d.transact(person, async tx => {

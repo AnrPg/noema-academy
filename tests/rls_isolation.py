@@ -39,15 +39,15 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 035_pedagogy_runtime.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '039_feature_switches.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 039_feature_switches.sql and the generated 090_policies.sql run, and run again (idempotent)')
     ok(psql("select count(*) from pg_indexes where schemaname = 'inst' and indexname in ('enrolments_class_current', 'shared_events_contract_order')") == ['2'], 'a class’s current members and a contract’s events in order have their indexes (029, S2-15)')
     ok(psql("select count(*) from pg_trigger where tgname = 'shared_events_forward' and not tgisinternal") == ['1'], 'a shared daily total is replaced only by a newer one (030, S2-18)')
     ok(psql("select string_agg(tgname, ',' order by tgname) from pg_trigger where tgrelid = 'inst.shared_events'::regclass and tgname like 'item_stats_mark%'") == ['item_stats_mark_batch'], 'new answers mark their scopes once per statement (032, R2-S2-11)')
     ok(psql("select count(*) from pg_trigger where tgname in ('tutor_bookings_erased_text', 'tutor_ledger_erased_text') and not tgisinternal") == ['2'], 'an erased client’s kept lessons and entries keep no free text (032, R2-S2-07)')
     ok(psql("select string_agg(name, ',' order by name) from inst.schema_backfills") == ['peer_reviews_version,tutor_bookings_charge_percent'], 'the backfills ran once each, recorded (032, R2-S2-04)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_predictions', 'class_reteach', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grade_entries', 'grade_scales', 'gradebooks', 'grants', 'guardian_requests', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'learning_outcomes', 'lesson_plans', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'org_settings', 'outcome_frameworks', 'outcome_maps', 'oversight_items', 'pedagogy_bindings', 'pedagogy_policies', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'schema_backfills', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tdev_rehearsals', 'tdev_simulations', 'tdev_switches', 'tenants', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_predictions', 'class_reteach', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'feature_switches', 'file_garbage', 'grade_entries', 'grade_scales', 'gradebooks', 'grants', 'guardian_requests', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'learning_outcomes', 'lesson_plans', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'org_settings', 'outcome_frameworks', 'outcome_maps', 'oversight_items', 'pedagogy_bindings', 'pedagogy_policies', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'schema_backfills', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tdev_rehearsals', 'tdev_simulations', 'tenants', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -226,10 +226,19 @@ try:
     ok(psql("select inst.erasure_finish('er_l', 5)", 'l') == ['f'], 'not finished before every step')
     psql(er.format(id='er_b', subject='b', by='b'), 'b')
     ok(psql("select inst.erase_step('er_b', 'consent', 5) is null", 'b') == ['t'] and psql("select status from inst.erasure_requests where id = 'er_b'", 'b') == ['failed'], 'an active owner who asks directly is not erased: the request fails')
+    # S1-16: l's proposals to the catalogue (l belongs to no other tenant): an open one goes, a decided one keeps no words of theirs
+    psql("insert into inst.pedagogy_releases (version, hash, body, counts, imported_at, imported_by) values ('9.0.0', repeat('a', 64), '{}', '{}', 1, 'svc')")
+    pc = "insert into inst.pedagogy_corrections (id, release, target, target_id, field, proposed, reason, proposed_by, proposed_at, status) values ('{id}', '9.0.0', 'term', 'x', 'name', 'My words', 'My reason', 'l', 1, '{st}')"
+    for pid, st in (('pc_lopen01', 'proposed'), ('pc_lappr01', 'approved'), ('pc_lrej001', 'rejected')): psql(pc.format(id=pid, st=st))
     first = psql("select inst.erase_step('er_l', 'identity', 5)", 'l')
+    ok(psql("select id || ':' || proposed || ':' || reason || ':' || proposed_by from inst.pedagogy_corrections where release = '9.0.0' order by id") == ['pc_lappr01:My words:-:erased:er_l', 'pc_lrej001:-:-:erased:er_l'], 'S1-16: an open proposal goes; a decided one keeps no reason of theirs, a rejected one not their text either')
+    ok(first and '"pedagogy_corrections": 1' in first[0] and '"pedagogy_corrections_text": 2' in first[0], 'S1-16: the receipt counts them')
+    psql("truncate inst.pedagogy_corrections, inst.pedagogy_releases")
     ok(first and '"memberships": 1' in first[0] and psql("select inst.erase_step('er_l', 'identity', 9)", 'l') == first, 'identity: the membership goes, once')
     ok(psql("select count(*) from inst.memberships where person_id = 'l'", 'b') == ['0'] and psql("select count(*) from inst.relations where object_id = 'l' or subject_id = 'l'", 'b') == ['0'], '… with its relations')
-    for c in ('consent', 'oversight', 'platform', 'audit', 'enrolment'): psql(f"select inst.erase_step('er_l', '{c}', 6)", 'l')
+    steps = {c: psql(f"select inst.erase_step('er_l', '{c}', 6)", 'l') for c in ('consent', 'oversight', 'platform', 'audit', 'enrolment')}
+    enrol = json.loads(steps['enrolment'][0])
+    ok(all(enrol['erased'].get(k) == 0 for k in ('tdev_simulations', 'tdev_rehearsals', 'class_predictions')) and enrol['anonymised'].get('feature_switches_set_by') == 0 and enrol['anonymised'].get('lesson_plans_made_by') == 0, f'S1-23: teacher development reports its counts like the plans and predictions, zeros too {enrol}')
     ok(psql("select count(*) from inst.consents where subject_id = 'l'") == ['0'] and psql("select count(*) from inst.consents where subject_id = 'erased:er_l'") == ['2'], 'consent: kept as proof under an id linked to nobody')
     ok(psql("select inst.erasure_finish('er_l', 7)", 'l') == ['t'] and psql("select status, subject_id, requested_by from inst.erasure_requests where id = 'er_l'", 'b') == ['done|erased:er_l|erased:er_l'], 'finished once every context ran; the receipt names the person no more')
     ok(psql("select count(*) from inst.erasure_steps where request_id = 'er_l'", 'b') == ['6'] and psql("select count(*) from inst.erasure_steps", 't') == ['0'], 'the receipt: a manager sees its steps, a teacher does not')
@@ -529,7 +538,19 @@ try:
     fw = "insert into inst.outcome_frameworks (id, tenant_id, name, version, hash, outcomes, imported_by, imported_at) values ('{id}', 'tn_b', 'F', '{v}', repeat('a', 64), 1, '{by}', 50)"
     ok(psql(fw.format(id='fw_rlsbyt01', v='1', by='t'), 't', expect_error=True), 'a teacher imports no framework')
     psql(fw.format(id='fw_rls00001', v='1', by='b'), 'b')
+    lof = "insert into inst.learning_outcomes (id, tenant_id, framework_id, code, text, made_by, made_at) values ('{id}', 'tn_b', 'fw_rls00001', '{code}', 'Reads a graph', '{by}', 50)"
+    ok(psql(lof.format(id='lo_rlsfwt01', code='X.1', by='t'), 't', expect_error=True), 'S1-09: a teacher adds no outcome to a framework')
+    ok(psql(lof.format(id='lo_rlsfwb01', code='X.1', by='b'), 'b', expect_error=True), 'S1-09: nor a manager, after its import (only in the transaction that imports it)')
+    ok(psql("begin;\n" + fw.format(id='fw_rls00002', v='2', by='b') + ";\n" + lof.format(id='lo_rlsfwb02', code='X.1', by='b').replace('fw_rls00001', 'fw_rls00002') + ";\ncommit;\nselect count(*) from inst.learning_outcomes where framework_id = 'fw_rls00002'", 'b') == ['1'], 'S1-09: the import brings its outcomes')
     ok(psql("select count(*) from inst.outcome_frameworks", 'a') == ['0'] and psql("select count(*) from inst.learning_outcomes", 'a') == ['0'], "A's owner reads none of B's outcomes")
+    # S1R2-01: the guard ties the outcomes to their import by the transaction id; it still holds once the cluster's
+    # transaction-id epoch has moved on (xmin is 32-bit, pg_current_xact_id() 64-bit)
+    subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast', '-w'], check=True, capture_output=True)
+    subprocess.run(as_pg + [f'{BIN}/pg_resetwal', '-e', '1', data], check=True, capture_output=True)
+    subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, '-o', f'-p {PORT} -k /tmp -c listen_addresses=127.0.0.1', '-l', os.path.join(data, 'log'), 'start', '-w'], check=True, capture_output=True)
+    ok(psql("select (pg_current_xact_id()::text::bigint > 4294967295)::text") == ['true'], 'S1R2-01: (the epoch is 1 now)')
+    ok(psql("begin;\n" + fw.format(id='fw_rls00003', v='3', by='b') + ";\n" + lof.format(id='lo_rlsfwb03', code='X.1', by='b').replace('fw_rls00001', 'fw_rls00003') + ";\ncommit;\nselect count(*) from inst.learning_outcomes where framework_id = 'fw_rls00003'", 'b') == ['1'], 'S1R2-01: after the first epoch, an import still brings its outcomes')
+    ok(psql(lof.format(id='lo_rlsfwb04', code='X.2', by='b').replace('fw_rls00001', 'fw_rls00003'), 'b', expect_error=True), 'S1R2-01: and an outcome added later is still refused')
     om = "insert into inst.outcome_maps (id, tenant_id, outcome_id, kind, subject, item, made_by, made_at) values ('{id}', 'tn_b', 'lo_rls00001', 'item', 'math', 'q1', '{by}', 50)"
     ok(psql(om.format(id='om_rlsbyz01', by='z'), 'z', expect_error=True), 'a learner maps no outcome')
     psql(om.format(id='om_rls00001', by='t'), 't')
@@ -541,10 +562,50 @@ try:
     psql(lp.format(id='lp_rls00001', cl="'cl_bclass1'", by='t'), 't')
     ok(psql("select count(*) from inst.lesson_plans", 't') == ['1'] and psql("select count(*) from inst.lesson_plans", 'b') == ['1'] and psql("select count(*) from inst.lesson_plans", 'z') == ['0'] and psql("select count(*) from inst.lesson_plans", 'a') == ['0'],
        'its teacher and the managers read a draft; its learners and another tenant do not')
-    ok(psql("update inst.lesson_plans set status = 'published', revision = revision + 1, published_at = 60 where id = 'lp_rls00001' returning published_by", 't') == ['t'], 'the person who publishes it is recorded by the database')
+    ok(psql("update inst.lesson_plans set status = 'published', revision = revision + 1, published_at = 60 where id = 'lp_rls00001'", 't', expect_error=True), 'S1-02: the API’s role writes no publishing time (038)')
+    ok(psql("update inst.lesson_plans set status = 'published', revision = revision + 1 where id = 'lp_rls00001' returning published_by || ':' || (published_at > 1700000000000 and updated_at = published_at)::text", 't') == ['t:true'], 'the person who publishes it, and when, are the database’s (038)')
     ok(psql("select count(*) from inst.lesson_plans where status = 'published'", 'z') == ['1'], 'once published, the class’s learner reads it')
     ok(psql("update inst.lesson_plans set title = 'x', revision = revision + 1 returning 1", 't', expect_error=True), 'a published plan is never changed')
     ok(psql("update inst.lesson_plans set title = 'x' returning 1", 'z') == [], 'a learner changes no plan')
+    # an AI draft's review (038; phase-3 review S1-02, S1-03, S1-11, S2-03): the mark is the plan's own ref; publishing
+    # settles that plan's own item and nothing else; a manager's rejection stops it; discarding settles it as rejected
+    lpa = ("insert into inst.lesson_plans (id, tenant_id, class_id, title, release, minutes, pedagogy, ai_ref, made_by, made_at, updated_at) "
+           "values ('{id}', 'tn_b', 'cl_bclass1', 'Graphs', '1.0.0', 45, '{{}}', '{ref}', 't', 50, 50)")
+    ok(psql(lpa.format(id='lp_rlsai0x1', ref='corr-X'), 't', expect_error=True) and psql(lpa.format(id='lp_rlsai0x1', ref='plan:lp_rlsai001'), 't', expect_error=True), 'S1-02: an AI mark is the plan’s own ref, never a call’s or another plan’s')
+    for pid in ('lp_rlsai001', 'lp_rlsai002', 'lp_rlsai003'): psql(lpa.format(id=pid, ref=f'plan:{pid}'), 't')
+    ov = "insert into inst.oversight_items (id, tenant_id, kind, operation, input_hash, requested_by, result_ref) values ('{id}', 'tn_b', 'review', '{op}', repeat('{h}', 64), '{by}', '{ref}')"
+    psql(ov.format(id='ov_rlsai01', op='plan.draft_with_ai', h='a', by='t', ref='plan:lp_rlsai001'))
+    psql(ov.format(id='ov_rlsai02', op='assign.draft_from_lesson', h='b', by='c', ref='plan:lp_rlsai001'))
+    psql(ov.format(id='ov_rlsai03', op='plan.draft_with_ai', h='c', by='t', ref='plan:lp_rlsai002'))
+    psql(ov.format(id='ov_rlsai04', op='plan.draft_with_ai', h='d', by='t', ref='plan:lp_rlsai003'))
+    psql("update inst.lesson_plans set status = 'published', revision = revision + 1 where id = 'lp_rlsai001'", 't')
+    ok(psql("select id || ':' || status || ':' || coalesce(decided_by, '-') from inst.oversight_items where id like 'ov_rlsai%' order by id") == ['ov_rlsai01:approved:t', 'ov_rlsai02:pending:-', 'ov_rlsai03:pending:-', 'ov_rlsai04:pending:-'], 'S1-02: publishing a draft settles its own review item, never another operation’s or another draft’s')
+    ok(psql("update inst.lesson_plans set ai_rejected = false, revision = revision + 1 where id = 'lp_rlsai002' returning 1", 't', expect_error=True), 'S1-03: the API’s role never marks or unmarks a rejection')
+    psql("update inst.oversight_items set status = 'rejected', decided_by = 'b', decided_at = now() where id = 'ov_rlsai03'", 'b')
+    ok(psql("select ai_rejected from inst.lesson_plans where id = 'lp_rlsai002'", 't') == ['t'], 'S1-03: a manager’s rejection in the queue marks the draft')
+    ok(psql("update inst.lesson_plans set status = 'published', revision = revision + 1 where id = 'lp_rlsai002' returning 1", 't', expect_error=True), 'S1-03: and the database never publishes it')
+    ok(psql("update inst.lesson_plans set status = 'discarded', revision = revision + 1 where id = 'lp_rlsai003' returning status", 't') == ['discarded'] and psql("select status || ':' || decided_by from inst.oversight_items where id = 'ov_rlsai04'") == ['rejected:t'], 'S1-11: discarding a draft settles its review item as rejected by that person')
+    ok(psql("update inst.lesson_plans set status = 'draft', revision = revision + 1 where id = 'lp_rlsai003' returning 1", 't', expect_error=True) and psql("select count(*) from inst.lesson_plans where id = 'lp_rlsai003'", 'z') == ['0'], 'a discarded plan never changes, and its learners never read it')
+    # phase-3 review S1R2-02: a review item is the database's to date and names a draft its requester made; publishing and a
+    # manager's rejection go by the maker's own item only
+    for pid in ('lp_rlsfg001', 'lp_rlsfg002'): psql(lpa.format(id=pid, ref=f'plan:{pid}'), 't')
+    ovt = "insert into inst.oversight_items (id, tenant_id, kind, operation, input_hash, requested_by, result_ref, created_at) values ('{id}', 'tn_b', 'review', 'plan.draft_with_ai', repeat('{h}', 64), '{by}', '{ref}', '2000-01-01')"
+    ok(psql(ovt.format(id='ov_rlsfg01', h='e', by='c', ref='plan:lp_rlsfg001'), 'c', expect_error=True), 'S1R2-02: a co-teacher queues no review item naming another teacher’s draft')
+    ok(psql(ovt.format(id='ov_rlsfg02', h='e', by='t', ref='plan:lp_nosuch01'), 't', expect_error=True), 'S1R2-02: nor one naming no draft of theirs')
+    psql(ovt.format(id='ov_rlsfg03', h='e', by='t', ref='plan:lp_rlsfg001'), 't')
+    ok(psql("select (created_at > now() - interval '1 hour')::text from inst.oversight_items where id = 'ov_rlsfg03'") == ['true'], 'S1R2-02: and its time is the database’s, never a backdated one')
+    # a forged item that got in anyway (as the owner, past the trigger): it decides nothing
+    psql(ovt.format(id='ov_rlsfg04', h='f', by='c', ref='plan:lp_rlsfg001'))
+    psql(ovt.format(id='ov_rlsfg05', h='f', by='c', ref='plan:lp_rlsfg002'))
+    psql(ovt.format(id='ov_rlsfg06', h='f', by='t', ref='plan:lp_rlsfg002'))
+    psql(ovt.format(id='ov_rlsfg07', h='7', by='t', ref='plan:lp_rlsfg001').replace("'plan.draft_with_ai'", "'plan.update_lesson_plan'"), 't')
+    psql("update inst.lesson_plans set status = 'published', revision = revision + 1 where id = 'lp_rlsfg001'", 't')
+    ok(psql("select id || ':' || status from inst.oversight_items where id in ('ov_rlsfg03', 'ov_rlsfg04', 'ov_rlsfg07') order by id") == ['ov_rlsfg03:approved', 'ov_rlsfg04:pending', 'ov_rlsfg07:approved'], 'S1R2-02, S1R2-08: publishing settles the maker’s items (an agent’s change too), not an older forged one')
+    psql("update inst.oversight_items set status = 'rejected', decided_by = 'b', decided_at = now() where id = 'ov_rlsfg05'", 'b')
+    ok(psql("select ai_rejected from inst.lesson_plans where id = 'lp_rlsfg002'", 't') == ['f'], 'S1R2-02: a manager’s rejection of a forged item never blocks the draft')
+    ok(psql("update inst.lesson_plans set status = 'published', revision = revision + 1 where id = 'lp_rlsfg002' returning status", 't') == ['published'] and psql("select status from inst.oversight_items where id = 'ov_rlsfg06'") == ['approved'], 'S1R2-02: the draft publishes, and its own item is settled')
+    psql("delete from inst.oversight_items where id like 'ov_rlsfg%'")
+    ok(psql("select inst.ai_review_rejected('tn_b', 'plan.draft_with_ai', 'plan:lp_rlsai002', 't')", 'a') == ['f'] and psql("select inst.ai_review_rejected('tn_b', 'plan.draft_with_ai', 'plan:lp_rlsai002', 't')", 't') == ['t'], 'S1R2-13: whether a review was rejected is told only to a member of the tenant')
 
     # teacher development (034, docs/adr/062, 063): a rehearsal and a run are their teacher's alone — no manager, no other
     # teacher reads them; a run keeps its teacher and seed, only grows and ends once; only a manager sets the switch
@@ -552,6 +613,11 @@ try:
     ok(psql(rh.format(id='rh_rlsbyz01', who='z'), 'z', expect_error=True), 'a learner rehearses nothing')
     ok(psql(rh.format(id='rh_rlsbyc01', who='c'), 't', expect_error=True), 'a teacher rehearses only in their own name')
     psql(rh.format(id='rh_rls00001', who='t'), 't')
+    rp = "insert into inst.tdev_rehearsals (id, tenant_id, person_id, title, plan_id, terms, scenarios, seed, created_at) values ('{id}', 'tn_b', 't', 'Falling bodies', '{plan}', '{{}}', '{{wait-time}}', 7, 2)"
+    ok(psql(rp.format(id='rh_rlsplan1', plan='not a plan'), 't', expect_error=True), 'a rehearsal names a lesson plan by its id (037)')
+    psql(rp.format(id='rh_rlsplan2', plan='lp_rlsplan01'), 't')
+    ok(psql("select plan_id from inst.tdev_rehearsals where id = 'rh_rlsplan2'", 't') == ['lp_rlsplan01'], 'and keeps it')
+    psql("delete from inst.tdev_rehearsals where id = 'rh_rlsplan2'")
     sim = "insert into inst.tdev_simulations (id, tenant_id, person_id, rehearsal_id, scenario_id, scenario_version, engine, seed, actions, status, started_at, updated_at, revision) values ('{id}', 'tn_b', '{who}', {rh}, 'wait-time', '1.0.0', 'dialogue@1', 7, '{{}}', 'running', 1, 1, 1)"
     ok(psql(sim.format(id='sim_rlsbyb1', who='t', rh='null'), 'b', expect_error=True), 'a manager starts no run in a teacher’s name')
     ok(psql(sim.format(id='sim_rlsbyz1', who='z', rh='null'), 'z', expect_error=True), 'a learner starts none')
@@ -568,11 +634,48 @@ try:
     psql("update inst.tdev_simulations set status = 'completed', result = '{\"criteria\": {}, \"total\": 5000}', completed_at = 3, revision = 3", 't')
     ok(psql("update inst.tdev_simulations set result = '{\"criteria\": {}, \"total\": 10000}', revision = 4 returning 1", 't', expect_error=True), 'a finished run does not change')
     ok(psql("update inst.tdev_rehearsals set title = 'x' returning 1", 't', expect_error=True), 'a rehearsal is never changed')
-    sw = "insert into inst.tdev_switches (tenant_id, enabled, set_by, set_at) values ('tn_b', false, '{by}', 1)"
-    ok(psql(sw.format(by='t'), 't', expect_error=True), 'a teacher does not switch teacher development')
-    ok(psql(sw.format(by='t'), 'b', expect_error=True), 'a manager switches it in their own name')
-    psql(sw.format(by='b'), 'b')
-    ok(psql("select enabled from inst.tdev_switches", 't') == ['f'] and psql("select count(*) from inst.tdev_switches", 'a') == ['0'], 'every member reads the switch; another tenant does not')
+    # the feature switches (039, docs/adr/016, S2-10): one per tenant and feature, read by every member, set by a manager
+    sw = "insert into inst.feature_switches (tenant_id, feature, enabled, set_by, set_at) values ('tn_b', '{f}', false, '{by}', 1)"
+    ok(psql(sw.format(f='tdev', by='t'), 't', expect_error=True), 'a teacher does not switch teacher development')
+    ok(psql(sw.format(f='tdev', by='t'), 'b', expect_error=True), 'a manager switches it in their own name')
+    ok(psql(sw.format(f='quiz', by='b'), 'b', expect_error=True), 'only the features the registry names')
+    psql(sw.format(f='tdev', by='b'), 'b')
+    psql(sw.format(f='plan', by='b'), 'b')
+    ok(psql(sw.format(f='plan', by='b'), 'b', expect_error=True), 'one switch per tenant and feature')
+    ok(psql("select string_agg(feature || ':' || enabled, ',' order by feature) from inst.feature_switches", 't') == ['plan:false,tdev:false'] and psql("select count(*) from inst.feature_switches", 'a') == ['0'], 'every member reads the switches; another tenant does not')
+    ok(psql("delete from inst.feature_switches returning 1", 'b', expect_error=True), 'a switch is never deleted')
+    psql("update inst.feature_switches set enabled = true where feature = 'plan'", 'b')
+    # S1R2-05: the platform's level is the operator's (the database owner's); the API's role reads it and writes nothing
+    ok(psql("insert into inst.platform_settings (key, value, set_by, set_at) values ('plan.enabled', 'false', 'b', 1)", 'b', expect_error=True), 'S1R2-05: no member, and not the API’s role, sets the platform’s level')
+    psql("insert into inst.platform_settings (key, value, set_by, set_at) values ('plan.enabled', 'false', 'operator', 1)")
+    ok(psql("select value::text from inst.platform_settings where key = 'plan.enabled'", 'l') == ['false'] and psql("update inst.platform_settings set value = 'true' returning 1", 'b', expect_error=True), 'S1R2-05: everyone reads it; only the owner changes it')
+    psql("delete from inst.platform_settings")
+    # S1-09: a run starts running, with no result, at revision 1, and is of its teacher's own rehearsal
+    psql(rh.format(id='rh_rlsbyc02', who='c'), 'c')
+    ok(psql(sim.format(id='sim_rlsofc1', who='t', rh="'rh_rlsbyc02'"), 't', expect_error=True), 'S1-09: no run of another teacher’s rehearsal')
+    ok(psql(sim.format(id='sim_rlsdone', who='t', rh='null').replace("'running', 1, 1, 1)", "'completed', 1, 1, 1)"), 't', expect_error=True), 'S1-09: a run starts running')
+    ok(psql(sim.format(id='sim_rlsrev9', who='t', rh='null').replace("'running', 1, 1, 1)", "'running', 1, 1, 9)"), 't', expect_error=True), 'S1-09: at revision 1')
+    psql("delete from inst.tdev_rehearsals where id = 'rh_rlsbyc02'")
+    # S1-05: teacher development takes the erasure lock: nothing is written in the name of a person being erased
+    psql("insert into inst.erasure_requests (id, tenant_id, subject_id, requested_by, created_at) values ('er_tdev1', 'tn_b', 't', 'b', 60)")
+    ok(psql(rh.format(id='rh_rlslate1', who='t'), 't', expect_error=True), 'S1-05: no rehearsal while the teacher’s erasure is open')
+    ok(psql(sim.format(id='sim_rlslate', who='t', rh='null'), 't', expect_error=True), 'S1-05: no run either')
+    psql("insert into inst.erasure_requests (id, tenant_id, subject_id, requested_by, created_at) values ('er_tdev2', 'tn_b', 'b', 'b', 60)")
+    ok(psql("update inst.feature_switches set enabled = true, set_by = 'b' where feature = 'tdev' returning 1", 'b', expect_error=True), 'S1-05: no switch set by a manager being erased')
+    ok(psql("select set_config('noema.person', 'b', false) \\g /dev/null\nupdate inst.feature_switches set set_by = 'erased:er_tdev2' where feature = 'tdev' returning 1") == ['1'], 'S1-05: the erasure’s own anonymising write (as the subject, who asked) passes')
+    psql("update inst.feature_switches set set_by = 'b'")
+    psql("delete from inst.erasure_requests where id in ('er_tdev1', 'er_tdev2')")
+    # S1R2-06: writers take the erasure lock shared: two teachers' writes in a tenant never wait for each other, while
+    # an erasure step (which takes it exclusive) still waits for an open write
+    import time
+    hold = subprocess.Popen(['psql', '-h', '/tmp', '-p', PORT, '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-At', '-q'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    hold.stdin.write("set role noema_app;\nselect set_config('noema.person', 't', false) \\g /dev/null\nbegin;\n" + rh.format(id='rh_rlsshr01', who='t') + ";\nselect pg_sleep(3);\ncommit;\n"); hold.stdin.close()
+    time.sleep(0.8)
+    t0 = time.time(); psql(rh.format(id='rh_rlsshr02', who='c'), 'c'); waited = time.time() - t0
+    excl = psql("select pg_try_advisory_xact_lock(hashtextextended('inst.memberships:tn_b', 0))::text")
+    hold.wait(timeout=30)
+    ok(waited < 1.5 and excl == ['false'], f'S1R2-06: a teacher’s write does not wait for another’s open one ({waited:.2f} s), an erasure’s exclusive lock does ({excl})')
+    psql("delete from inst.tdev_rehearsals where id in ('rh_rlsshr01', 'rh_rlsshr02')")
 
     # pedagogy at run time (035, docs/adr/064): the managers bind terms in their own name, never a rule of the law, the
     # revision moves on by one; a policy is published once and never changed; a teacher's prediction is theirs alone
@@ -592,12 +695,21 @@ try:
     psql(pp.format(name='school', by='b'), 'b')
     ok(psql("update inst.pedagogy_policies set complete = false returning 1", 'b', expect_error=True), 'a policy never changes')
     ok(psql("select id from inst.pedagogy_policies", 'z') == ['school@1.0.0'] and psql("select count(*) from inst.pedagogy_policies", 'a') == ['0'], 'its members read it; the other tenant does not')
-    cp = "insert into inst.class_predictions (id, tenant_id, class_id, made_by, subject, item, predicted_bp, from_ms, recorded_at) values ('{id}', 'tn_b', 'cl_bclass1', '{by}', 'math', 'q1', 6000, 40, 40)"
+    soon = "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint + 60000)"
+    cp = "insert into inst.class_predictions (id, tenant_id, class_id, made_by, subject, item, predicted_bp, from_ms, recorded_at) values ('{id}', 'tn_b', 'cl_bclass1', '{by}', 'math', 'q1', 6000, " + soon + ", 40)"
     ok(psql(cp.format(id='pr_rlsbyz01', by='z'), 'z', expect_error=True), 'a learner predicts nothing')
     ok(psql(cp.format(id='pr_rlsbyb01', by='b'), 'b', expect_error=True), 'a manager who does not teach the class predicts nothing')
     ok(psql(cp.format(id='pr_rlsbyo01', by='b'), 't', expect_error=True), 'a teacher predicts only in their own name')
     psql(cp.format(id='pr_rls00001', by='t'), 't')
     ok(psql("update inst.class_predictions set predicted_bp = 1 returning 1", 't', expect_error=True), 'a prediction is never changed')
+    ok(psql("select (recorded_at > 1700000000000)::text || ':' || (to_ms - from_ms)::text from inst.class_predictions where id = 'pr_rls00001'", 't') == ['true:604800000'], 'S1R2-12: a prediction is recorded at the database’s time, not the one written; its window is a week unless named (038)')
+    cpl = "insert into inst.class_predictions (id, tenant_id, class_id, made_by, lesson_ref, subject, item, predicted_bp, from_ms, recorded_at) values ('{id}', 'tn_b', '{cl}', 't', 'lp_w1', 'math', '{item}', 6000, {frm}, 4000000)"
+    ok(psql(cpl.format(id='pr_rlslate1', cl='cl_bclass1', item='q1', frm=4000000), 't', expect_error=True), 'S1-17, S1R2-12: a prediction is made before the lesson, also when the row names a matching recording time (038)')
+    ok(psql(cpl.format(id='pr_rlsfar01', cl='cl_bclass1', item='q1', frm="(floor(extract(epoch from clock_timestamp()) * 1000)::bigint + 40000000000)"), 't', expect_error=True), 'S2-R2-16: nor more than a year ahead')
+    ok(psql(cpl.format(id='pr_rlswide1', cl='cl_bclass1', item='q1', frm=soon).replace(", recorded_at)", ", recorded_at, to_ms)").replace(", 4000000)", ", 4000000, " + soon + " + 2592000001)"), 't', expect_error=True), 'S2-R2-01: a window is at most 30 days long')
+    psql(cpl.format(id='pr_rlsonce1', cl='cl_bclass1', item='q1', frm=soon), 't')
+    ok(psql(cpl.format(id='pr_rlsonce2', cl='cl_bclass1', item='q1', frm=soon), 't', expect_error=True), 'S1-17: a question of a lesson once per teacher and class, also in a race (038)')
+    psql("delete from inst.class_predictions where id = 'pr_rlsonce1'")
     ok(psql("select count(*) from inst.class_predictions", 't') == ['1'] and all(psql("select count(*) from inst.class_predictions", p) == ['0'] for p in ('b', 'z', 'a')), 'only the teacher who predicted reads it; not the managers, the learners or the other tenant')
 
     # content quality (025): only the worker reads the shared answers and writes the statistics; the class's teacher and
@@ -638,12 +750,26 @@ try:
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
     passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
+    stores = ', '.join(dict.fromkeys(re.findall(r'^\s*# Subtest: (.+?) contracts?: postgres$', r.stdout, re.M))) or 'TenancyStore'
     ok(r.returncode == 0 and passed and int(passed.group(1)) >= 39 and failed and failed.group(1) == '0',
-       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore, ClassroomStore, ShareStore, NotifyStore, AssignmentStore, SubmissionStore, FeedbackStore, PeerStore, TutoringStore (with its reports), LedgerStore, GradebookStore, PendingWorkStore, ClassInsightStore, ItemStatsStore, OrgStore and TrainingStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+       f'the {stores} contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    # the line names the stores that ran, read from the run itself, so it keeps in step (phase-3 review S1-22)
+    ran = list(dict.fromkeys(re.findall(r'^\s*# Subtest: (.+?) contracts?: postgres$', r.stdout, re.M)))
+    called = len(re.findall(r"^\s+\w+Contract\('postgres'", open(os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts'), encoding='utf-8').read(), re.M))
+    ok(len(ran) >= called and 'LessonPlanStore' in ran and 'PedagogyPolicyStore and PredictionStore' in ran, f'S1-22: every contract the file calls ran ({len(ran)} of {called}: {", ".join(ran)})')
+    # phase-3 review S1-01: more calls that read the catalogue at a time than the pool has connections all finish
+    r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/composition/pool.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
+    ok(r.returncode == 0 and re.search(r'^# fail 0', r.stdout, re.M) and not re.search(r'^# pass 0', r.stdout, re.M), 'S1-01: eight concurrent plan checks and policy reads over a pool of two connections all finish (no catalogue transaction inside a tenancy one)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
     # S2-25: once the cluster has noema_worker, the worker-only functions are its own; the API's role cannot call them
     psql("create role noema_worker login")
     # the files that follow 027 run again in their order (a later file redefines what an earlier one made), then 090
     for f in ('028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql'): psql(sql(f))
+    # S1R2-13: each guard of an AI draft is defined once, in the file that made it: re-running 018 or 033 alone keeps the
+    # final version (the maker's own review item), as running 038 again does
+    for f in ('018_ai_draft.sql', '033_lesson_plans.sql', '038_phase3_r1.sql'):
+        psql(sql(f))
+        ok(psql("select count(*) from pg_proc where proname in ('lesson_plan_ai_settle', 'assignment_ai_draft_settle', 'oversight_rejects_plan') and prosrc like '%requested_by%'") == ['3']
+           and psql("select count(*) from pg_proc where proname = 'ai_review_rejected'") == ['1'], f'S1R2-13: after re-running {f} alone, the guards of an AI draft are the final ones')
     def as_role(role, q, expect_error=False):
         return psql(f"set role {role};\n{q}", None, expect_error)
     ok(as_role('noema_app', "select count(*) from inst.claim_webhooks(1, 1)", True) and as_role('noema_app', "select inst.retention_sweep(1)", True), 'S2-25: the API’s role cannot call the worker’s functions')

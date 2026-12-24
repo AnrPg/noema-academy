@@ -93,3 +93,32 @@ test('the input checker: types, required, enum, ranges, patterns, no extra prope
   );
   assert.deepEqual(checkValue({ type: 'number' }, 2), [], 'an integer is a number');
 });
+
+test('an operation that takes expectedRevision or revision declares its concurrency, so If-Match and the SDK apply (phase-3 review S1-19, round 2 S1R2-10)', () => {
+  const missing = OPERATIONS.filter(d => {
+    const props = (d.input as { properties?: Record<string, unknown> }).properties ?? {};
+    return ('expectedRevision' in props || 'revision' in props) && d.concurrency?.expectedRevision !== true;
+  }).map(d => d.name);
+  assert.deepEqual(missing, []);
+});
+
+test('the learning loop’s registry holds the learner’s and the helpers’ operations alone (phase-3 review S1-14)', async () => {
+  const { learnerRegistry } = await import('./learner-registry.ts');
+  const names = learnerRegistry()
+    .list()
+    .map(d => d.name);
+  assert.ok(names.length > 20);
+  assert.deepEqual(
+    names.filter(n => !/^(learn|agents)\./.test(n) && n !== 'library.tag_distractor'),
+    [],
+  );
+  const all = new Set(
+    defaultRegistry()
+      .list()
+      .map(d => d.name),
+  );
+  assert.ok(
+    names.every(n => all.has(n)),
+    'each is in the full registry too',
+  );
+});

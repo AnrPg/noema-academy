@@ -28,6 +28,6 @@ export interface PedagogyPolicyStore {
 export interface PredictionStore {
   /** Keep a prediction (its id is new). Refused unless the person is a teacher of the class and its author. */
   record(p: ClassPrediction): Promise<void>;
-  /** The person's own predictions in the tenant (one class, or all), newest first. */
-  mine(tenantId: string, classId: string | null, limit: number): Promise<readonly ClassPrediction[]>;
+  /** The person's own predictions in the tenant (one class, or all; one lesson's, or all), newest first. */
+  mine(tenantId: string, classId: string | null, limit: number, lessonRef?: string | null): Promise<readonly ClassPrediction[]>;
 }

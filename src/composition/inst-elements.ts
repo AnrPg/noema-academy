@@ -9,6 +9,9 @@ import { ASSIGN_ELEMENTS } from '../features/assignments/ui/inst-elements.ts';
 import { GRADES_ELEMENTS } from '../features/gradebook/ui/inst-elements.ts';
 import { ADMIN_ELEMENTS } from '../features/org/ui/inst-elements.ts';
 import { NOTIFY_ELEMENTS } from '../features/communication/ui/inst-elements.ts';
+import { TEACH_ELEMENTS } from '../features/planning/ui/inst-elements.ts';
+import { CATALOG_ELEMENTS } from '../features/pedagogy/ui/inst-elements.ts';
+import { TRAINING_ELEMENTS } from '../features/teacher-dev/ui/inst-elements.ts';
 
 export const INST_ELEMENTS: Readonly<Partial<Record<InstArea, InstElements>>> = {
   tutor: TUTOR_ELEMENTS,
@@ -17,6 +20,9 @@ export const INST_ELEMENTS: Readonly<Partial<Record<InstArea, InstElements>>> = 
   grades: GRADES_ELEMENTS,
   admin: ADMIN_ELEMENTS,
   notify: NOTIFY_ELEMENTS,
+  teach: TEACH_ELEMENTS,
+  catalog: CATALOG_ELEMENTS,
+  training: TRAINING_ELEMENTS,
 };
 
 /** an area's elements without its piece */

@@ -50,13 +50,15 @@ function snapshot() {
 (async () => {
   const { AXIS_IDS, OBJECTIVE_TAXONOMY } = await src('contracts/pedagogy.ts');
   const { releaseProblems, releaseHash, itemSchema } = await src('features/pedagogy/domain/catalog.ts');
+  const { releaseWarnings } = await src('features/pedagogy/domain/release-warnings.ts');
   const { handlePedagogyOperations } = await src('features/pedagogy/application/catalog.ts');
   const { defaultRegistry } = await src('contracts/operations/index.ts');
   const { createOperationBus } = await src('features/platform/application/operation-bus.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryPedagogyCatalog, memoryPedagogyTx } = await src('adapters/memory/pedagogy.ts');
   const { PERSON_SCOPES } = await src('composition/api.ts');
-  const { aclRelease, slug } = await import(path.join(ROOT, 'tools/pedagogy_import/acl.mts'));
+  const { aclRelease, slug, translate } = await import(path.join(ROOT, 'tools/pedagogy_import/acl.mts'));
+  const { translationsFor } = await import(path.join(ROOT, 'tools/pedagogy_import/import.mts'));
   const { SELF_STUDY_POLICY } = await src('features/agents/domain/policy.ts');
   const additions = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/pedagogy_import/noema.json'), 'utf8'));
 
@@ -105,6 +107,14 @@ function snapshot() {
   ok(release.bindings.length >= 5 && release.bindings.every(b => byId.has(b.term) && byId.get(b.term).axis !== 'myth'), 'bindings name catalogue terms, never a myth');
   const bloomRules = SELF_STUDY_POLICY.bindings.find(b => b.term === 'retrieval').rules;
   ok(release.bindings.some(b => b.rules.join() === bloomRules.join()), 'a binding carries the run-time policy’s rules');
+  // every reader has a name in their language and a summary (review S2-06): en, el, ru, de and fr for every field, axis,
+  // question, template, term, dimension and value, and an English summary for every term
+  const warnings = releaseWarnings(release);
+  ok(warnings.length === 0, 'the newest release has every name in the five languages and an English summary for every term: ' + warnings.join('; '));
+  const cp = release.dimensions.find(d => d.id === 'cognitive-process');
+  ok(cp && cp.name.el && cp.name.ru && cp.name.de && cp.name.fr && cp.values.every(v => v.name.el && v.name.de), 'dimension and value names are translated (no English inside a Greek check message)');
+  const greekOnly = release.terms.find(t => t.id === 'odd-one-out');
+  ok(greekOnly && greekOnly.summary.el && greekOnly.summary.en && greekOnly.summary.ru && greekOnly.summary.de && greekOnly.summary.fr, 'a term whose source summary is Greek only has it in every language');
   const schema = itemSchema(release, ['revised-bloom-taxonomy', 'predict-observe-explain']);
   ok(schema.conflicts.length === 0 && schema.dimensions.map(d => d.dimension).join() === ['cognitive-process', 'knowledge-type', 'poe-phase'].filter(d => schema.dimensions.some(x => x.dimension === d)).join() && schema.dimensions.length === 3, 'the chosen terms produce the item schema');
 
@@ -128,6 +138,14 @@ function snapshot() {
   ok(!/relations|mergedIds|subcategory|"scope"|"levels"|method-tpr|"note"/.test(leaked), 'none of the source’s shape passes the ACL');
   ok(a1.release.terms.find(t => t.id === 'testing-effect').summary.en === 'Retrieval strengthens memory.', 'a learning unit’s summary comes with its term');
   ok(slug('Bloom’s revised taxonomy') === 'blooms-revised-taxonomy' && slug('Ταξινομία') === 'term', 'ids are slugs of the English name');
+  // translations fill only the languages a text lacks: the source's wording stays; an unknown id is noted
+  const trNotes = [];
+  const tr = translate(a1.release, { from: '0.1.0', terms: { debate: { de: 'Debatte', en: 'NOT USED' }, nope: { de: 'x' } }, summaries: { 'testing-effect': { ru: 'Ру', en: 'NOT USED' } }, dimensions: { 'cognitive-process': { el: 'Γνωστική διεργασία' } } }, trNotes);
+  const deb = tr.terms.find(t => t.id === 'debate');
+  ok(deb.name.de === 'Debatte' && deb.name.en === 'Debate', 'a translation adds a missing language and keeps the source’s own');
+  ok(tr.terms.find(t => t.id === 'testing-effect').summary.en === 'Retrieval strengthens memory.' && tr.terms.find(t => t.id === 'testing-effect').summary.ru === 'Ру', 'a summary’s translation fills only what it lacks');
+  ok(tr.dimensions.find(d => d.id === 'cognitive-process').name.el === 'Γνωστική διεργασία' && trNotes.some(n => n.includes('nope')), 'dimension names are translated; an unknown id is noted');
+  ok(translationsFor('1.0.0', { from: '1.1.0' }) === undefined && translationsFor('1.1.0', { from: '1.1.0' }) !== undefined, 'a release older than the translations is made without them (it stays byte for byte)');
   const kept = aclRelease(snapshot(), { ...opts, idmap: { terms: { debate: 'debate-kept' }, templates: {} } });
   ok(kept.release.terms.some(t => t.id === 'debate-kept'), 'an id kept in idmap.json stays');
 
@@ -137,13 +155,22 @@ function snapshot() {
   ok(files.every(f => /^[0-9a-f]{40}$/.test(commits[f.replace(/\.json$/, '')]?.commit ?? '')), 'every release names the source commit it was made from');
   const source = process.env.PEDAGOGY_SOURCE || path.join(ROOT, '..', 'lil_greekling');
   if (fs.existsSync(path.join(source, 'src/domain/ontology/catalog.ts'))) {
-    const r = require('child_process').spawnSync(
-      process.execPath,
-      ['--experimental-strip-types', '--no-warnings', path.join(ROOT, 'tools/pedagogy_import/import.mts'), '--source', source, '--version', release.version, '--check'],
-      { encoding: 'utf8' },
-    );
-    ok(r.status === 0, `a fresh import of the source at ${commits[release.version]?.commit} gives the committed release: ` + (r.stderr || r.stdout).trim());
-  } else console.log('  (no Little Kenling checkout: the fresh import is skipped)');
+    // every release, not only the newest: a new release's inputs (translations.json, corrections) never change an older one
+    for (const version of files.map(f => f.replace(/\.json$/, ''))) {
+      const r = require('child_process').spawnSync(
+        process.execPath,
+        ['--experimental-strip-types', '--no-warnings', path.join(ROOT, 'tools/pedagogy_import/import.mts'), '--source', source, '--version', version, '--check'],
+        { encoding: 'utf8' },
+      );
+      ok(r.status === 0, `a fresh import of the source at ${commits[version]?.commit} gives the committed release ${version}: ` + (r.stderr || r.stdout).trim());
+    }
+  } else if (process.env.CI === 'true' && process.env.PEDAGOGY_SOURCE_SKIP === 'fork')
+    // a fork's pull request gets no secrets: ci.yml says so in a notice, and the base repository's run checks it (S1R2-03)
+    console.log('  ⚠️ SKIPPED in this run: a pull request from a fork gets no PEDAGOGY_SOURCE_TOKEN, so the fresh import of each release is checked after the merge');
+  else if (process.env.CI === 'true')
+    // in CI the check must run (phase-3 review S1-15): .github/workflows/ci.yml fetches every recorded commit of the source
+    ok(false, `CI has no Little Kenling checkout at ${source}: the fresh import cannot run — the repository secret PEDAGOGY_SOURCE_TOKEN (a read-only token for AnrPg/lil_greekling) is missing (ci.yml)`);
+  else console.log('  (no Little Kenling checkout: the fresh import is skipped)');
 
   // 4. over the operation bus
   let n = 0;
@@ -191,6 +218,21 @@ function snapshot() {
   ok((await search('Таксономия Блума')).includes('revised-bloom-taxonomy'), 'search: Russian');
   ok((await search('conflict', { axis: 'instructional-strategy' }))[0] === 'cognitive-conflict', 'search: on one axis');
   ok((await search('zzzqqq')).length === 0, 'search: nothing for nonsense');
+  // the catalogue's home and the search's filters (UI-3): the axes with their counts, and a search by filters alone
+  const home = await bus.call('pedagogy.list_axes', {}, person('t'));
+  ok(
+    home.ok && home.value.data.axes.length === 20 && home.value.data.axes.reduce((s, a) => s + a.terms, 0) === release.terms.length && home.value.data.fields.length === release.fields.length,
+    'pedagogy.list_axes: the 20 axes, their terms adding up to the release’s, and its fields',
+  );
+  ok(axis.ok && axis.value.data.terms.every(t => typeof t.needs === 'number') && axis.value.data.terms.some(t => t.line?.en && t.line.en.length <= 200), 'pedagogy.get_axis: each term with its line and what it needs from items');
+  const filtered = await bus.call('pedagogy.search_terms', { family: 'teacher', evidence: 'strong', limit: 50 }, person('t'));
+  const famOf = id => release.axes.find(a => a.id === release.terms.find(t => t.id === id)?.axis)?.family;
+  ok(
+    filtered.ok && filtered.value.data.total > 0 && filtered.value.data.hits.every(h => famOf(h.term.id) === 'teacher' && h.term.evidence === 'strong'),
+    `search by filters alone: ${filtered.ok ? filtered.value.data.total : code(filtered)} teacher moves with strong evidence`,
+  );
+  const unrated = await bus.call('pedagogy.search_terms', { q: 'retrieval', evidence: 'unrated' }, person('t'));
+  ok(unrated.ok && unrated.value.data.hits.every(h => h.term.evidence === undefined), 'search: evidence not rated');
 
   // 5. a correction: proposed, announced with ids only, nothing changes until it is approved into a new release
   const before = JSON.stringify((await bus.call('pedagogy.get_term', { term: 'cognitive-conflict' }, person('t'))).value.data.term);

@@ -25,6 +25,7 @@ curl localhost:8787/healthz
 | `OTEL_EXPORTER_OTLP_HEADERS` | `Authorization=Basic%20<base64 of instance-id:token>` for Grafana Cloud (a secret) |
 | `NOEMA_RATE_LIMIT` | calls per minute per principal (default 600) |
 | `NOEMA_DATABASE_URL` | `postgres://…` the database with schema `inst` (cloud/sql/institutions); unset: jobs and the outbox live in memory |
+| `NOEMA_DATABASE_POOL_MAX` | how many connections the API keeps to the database at most (default 5); a call holds one connection at a time, so the pool is never waited on by a call that holds one already (phase-3 review S1-01) |
 | `NOEMA_AGENT_CLIENTS` | comma-separated OAuth client ids of agents: their tokens are agents' over HTTP too (docs/adr/024) |
 | `NOEMA_AUDIT_ANCHOR_KEY` | the secret the worker signs the audit chains' anchors with and the API checks them with (docs/adr/023); the database never sees it |
 | `NOEMA_DRAIN_MS` | how long `/readyz` answers 503 after SIGTERM before the server closes |
@@ -161,6 +162,7 @@ tenant) runs after `001_platform.sql`, in any order with the others; `pedagogy.g
 `pedagogy.import_release` the scope `pedagogy:import`, which only a service-role token holds: the platform operator posts
 a release written by `tools/pedagogy_import` (`POST /v1/pedagogy/import-release` with `{"release": <the file>}`;
 the same release again changes nothing) (docs/adr/055, docs/PEDAGOGY.md).
+`pedagogy.list_axes` (the catalogue's home) needs the scope `pedagogy:read` too.
 `028_iam.sql` (the phase-2 review's server fixes: members' display names and the people directory, the guards of
 memberships, the worker's leases, the audit log's actor kind and anchors, outsiders' refusals, the erasure gaps, the
 worker-only functions behind `noema_worker`) runs after `027_pedagogy.sql` and before `090_policies.sql`; the `iam.*`
@@ -186,6 +188,12 @@ class) runs after `032_features_r2.sql` and before `090_policies.sql`; `pedagogy
 `pedagogy.preview_plan` and `pedagogy.explain_decision` need the scope `pedagogy:read`, `pedagogy.save_binding` and
 `pedagogy.publish_policy` the scope `pedagogy:write` (and the tenant's owner or an admin), `plan.record_class_prediction`
 the scope `plan:write` and `plan.list_class_predictions` the scope `plan:read` (docs/adr/064).
+The operator switches a feature of the institutions' area off for every tenant at once (docs/adr/016) with a row of
+`inst.platform_settings` (`039_feature_switches.sql`), written as the database's owner — the app's role only reads it:
+`insert into inst.platform_settings (key, value, set_by, set_at) values ('plan.enabled', 'false', 'operator:<name>',
+<epoch ms>) on conflict (key) do update set value = excluded.value, set_by = excluded.set_by, set_at = excluded.set_at;`
+(the keys `tdev.enabled`, `plan.enabled`, `pedagogy.enabled`). Off wins over every tenant's switch; deleting the row, or
+setting it to `true`, gives the tenants' own switches back.
 
 ## noema-worker
 

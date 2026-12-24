@@ -199,7 +199,8 @@ export const REJECTION_COOL_OFF_MS = 24 * 3_600_000;
  *
  *  · approve: an agent's call waits in the queue until a manager approves that very call (operation + input hash);
  *    the next identical call then runs once. One item per open call: the store takes a lock on the call's fingerprint.
- *  · review: it runs, and an item that names its result (the receipt's correlation id) waits for a person; publishing
+ *  · review: it runs, and an item that names its result (the ref the handler made for it, else the receipt's
+ *    correlation id) waits for a person; publishing
  *    such a result to a learner waits for that item (the first review operation brings its gate).
  *  · A service principal is not a member of the tenant, so it has no queue of its own yet: its call waits, and a
  *    person makes it.
@@ -269,12 +270,21 @@ export function oversightGuard(d: OversightDeps): CallGuard {
         );
       return err(waiting(desc.name, decided.id, 'approve'));
     },
-    async after(desc, input, ctx, result) {
+    async after(desc, input, ctx, result, ref) {
       const tenantId = tenantOf(input);
       if (oversightOf(desc, ctx.principal.kind) !== 'review' || !tenantId) return;
       const person = ctx.principal.id;
       await d.transact(person, async tx => {
-        const item = newItem(tenantId, 'review', desc, inputHash(desc.name, input), person, result.receipt.correlationId);
+        // a draft already waiting for review under this ref, from this person, is not queued twice: an agent that makes a
+        // plan and then changes it leaves one item, which publishing or discarding the draft settles (S1R2-08)
+        if (
+          ref !== undefined &&
+          (await tx.oversight.pending(tenantId)).some(i => i.kind === 'review' && i.resultRef === ref && i.requestedBy === person)
+        )
+          return;
+        // the server's ref of what the call produced (a draft's) when it gives one; else the call's correlation id, which
+        // the client may choose, so nothing settles an item by it (phase-3 review S1-02)
+        const item = newItem(tenantId, 'review', desc, inputHash(desc.name, input), person, ref ?? result.receipt.correlationId);
         await tx.oversight.enqueue(item);
         await record(tx, ctx, d.now(), { tenantId, action: desc.name, target: item.id, outcome: 'queued', reasons: ['review'] });
       });

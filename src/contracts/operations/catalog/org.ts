@@ -7,8 +7,10 @@ import { arr, bool, int, obj, oneOf, str } from '../schemas.ts';
 import type { OperationDescriptor } from '../descriptor.ts';
 import { MEMBERSHIP_STATUSES, ROLES, TENANT_KINDS } from '../../tenancy.ts';
 import { ORG_LIMITS, ORG_LOCALES, SETUP_STEPS } from '../../org.ts';
+import { FEATURES } from '../../features.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
+const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$' });
 const COUNTRY = str({ pattern: '^[A-Za-z]{2}$' });
 // at least one character that is not white space (names are trimmed)
 const NAME = str({ minLength: 1, maxLength: 120, pattern: '\\S' });
@@ -227,5 +229,57 @@ export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
     nextActions: ['org.update_settings', 'audit.sign_dpa', 'enrol.create_invitation'],
     runs: 'server',
     mcp: true,
+  }),
+  query({
+    name: 'org.get_features',
+    context: 'C2',
+    summary:
+      'Which of the tenant’s features are on — teacher development (tdev), lesson planning (plan) and the pedagogy policy at run time (pedagogy) — each the setting <feature>.enabled: off when the platform’s operator switched it off for every tenant (level platform; it wins over the tenant’s switch), else the tenant’s switch when a manager set one (level tenant; tenantSwitch), else the platform’s level (the operator’s, or the default). Each names the operations its switch governs. Any member reads them.',
+    audiences: ['learner', 'teacher', 'admin', 'guardian', 'agent', 'service'],
+    input: obj({ tenantId: TENANT_ID }, ['tenantId']),
+    output: obj(
+      {
+        tenantId: TENANT_ID,
+        features: arr(
+          obj(
+            {
+              feature: oneOf([...FEATURES]),
+              enabled: bool(),
+              level: oneOf(['platform', 'tenant']),
+              tenantSwitch: bool(),
+              setAt: WHEN,
+              operations: arr(str({ pattern: '^[a-z]+\\.[a-z_]+$' })),
+            },
+            ['feature', 'enabled', 'level', 'operations'],
+          ),
+        ),
+      },
+      ['tenantId', 'features'],
+    ),
+    errors: ['state.not_found'],
+    examples: [{ title: 'Is lesson planning on?', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
+    nextActions: ['org.set_feature'],
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'org.set_feature',
+    context: 'C2',
+    summary:
+      'Switch one of the tenant’s features on or off (the setting <feature>.enabled at the tenant’s level): tdev, plan or pedagogy. Off hides the feature from everyone — its operations are refused with the reason switched_off — and keeps every row of it; on again, it is all there. A tenant’s on does not override the platform’s off (org.get_features says which level decides). Set to the value it has, nothing changes (reason noop, no event). For the tenant’s owner and admins.',
+    audiences: ['admin'],
+    input: obj({ tenantId: TENANT_ID, feature: oneOf([...FEATURES]), enabled: bool() }, ['tenantId', 'feature', 'enabled']),
+    output: obj({ tenantId: TENANT_ID, feature: oneOf([...FEATURES]), enabled: bool(), setAt: WHEN }, [
+      'tenantId',
+      'feature',
+      'enabled',
+      'setAt',
+    ]),
+    emits: ['SettingChanged'],
+    errors: ['state.not_found', 'auth.forbidden', 'input.constraint'],
+    examples: [
+      { title: 'Lesson planning off for now', audience: 'admin', input: { tenantId: 'tn_abc123', feature: 'plan', enabled: false } },
+    ],
+    runs: 'server',
   }),
 ];

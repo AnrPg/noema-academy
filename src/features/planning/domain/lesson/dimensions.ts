@@ -2,8 +2,9 @@
  * The dimension check (plan PD2-PLAN, docs/adr/060; Specification): the terms a lesson chooses produce its item schema
  * (itemSchema of the catalogue, docs/adr/055), and its items are checked against it. Each term's coverage rule is checked
  * on its own: `every_item` (each item gives a value), `each_value` (each allowed value is carried by at least `min`
- * items), `any_item` (at least `min` items give one). A finding is an error when the schema requires the dimension, a
- * warning when it only asks for it. Every finding has a stable code and the i18n key `inst.plan.check.<code>`; its params
+ * items), `any_item` (at least `min` items give one). A coverage finding is an error when that term requires the
+ * dimension, a warning when it only asks for it — per term's rule, not per dimension, so a term that only asks never
+ * blocks publishing because another term requires the same dimension. A value no chosen term allows is always an error. Every finding has a stable code and the i18n key `inst.plan.check.<code>`; its params
  * name the term and the dimension by id and by English name (the screens show the names in the reader's language).
  * Pure.
  */
@@ -45,7 +46,6 @@ export function checkDimensions(release: PedagogyRelease, termIds: readonly stri
       out.push(finding('dimension_conflict', 'error', { dimension: d.dimension, dimensionName: dName(d.dimension) }));
       continue;
     }
-    const severity: FindingSeverity = d.required ? 'error' : 'warning';
     const allowed = new Set(d.values);
     // values an item gives that the chosen terms do not allow
     for (const p of items) {
@@ -62,6 +62,7 @@ export function checkDimensions(release: PedagogyRelease, termIds: readonly stri
     }
     const giving = items.filter(p => valuesOf(p.item, d.dimension).some(v => allowed.has(v)));
     for (const c of d.coverage) {
+      const severity: FindingSeverity = c.required ? 'error' : 'warning';
       const base = { term: c.term, termName: tName(c.term), dimension: d.dimension, dimensionName: dName(d.dimension) };
       if (items.length === 0) {
         out.push(finding('dimension_no_items', severity, base));
@@ -99,10 +100,19 @@ export function checkDimensions(release: PedagogyRelease, termIds: readonly stri
       }
     }
   }
-  // dimensions an item gives that no chosen term asks for: the release does not know them at all
+  // dimensions an item gives that no chosen term asks for (the release may not know them at all): the tag means nothing
+  // in this plan (an item tagged `solo-level` in a plan that chose only Bloom)
+  const asked = new Set(schema.dimensions.map(d => d.dimension));
   for (const p of items)
     for (const k of p.item.dims.map(x => x.dimension))
-      if (!dims.has(k))
-        out.push(finding('dimension_unknown', 'warning', { dimension: k, dimensionName: k, item: p.item.item }, `${p.path}/dims/${k}`));
+      if (!asked.has(k))
+        out.push(
+          finding(
+            'dimension_unknown',
+            'warning',
+            { dimension: k, dimensionName: dims.has(k) ? dName(k) : k, item: p.item.item },
+            `${p.path}/dims/${k}`,
+          ),
+        );
   return out;
 }

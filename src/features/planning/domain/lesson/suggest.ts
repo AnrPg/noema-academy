@@ -33,7 +33,15 @@ const RULES: readonly { readonly reason: SuggestionReason; readonly terms: reado
     ],
   },
   { reason: 'stuck', terms: [['assessment-type', 'assessment-for-learning']] },
-  { reason: 'teach_again', terms: [['instructional-strategy', 'retrieval-based-learning']] },
+  // a group taught again has not learnt the idea yet: re-instruction first (a worked example), then retrieval to
+  // consolidate it — retrieval alone consolidates only what was learnt (review S2-17)
+  {
+    reason: 'teach_again',
+    terms: [
+      ['technique', 'worked-example'],
+      ['instructional-strategy', 'retrieval-based-learning'],
+    ],
+  },
   { reason: 'needs_help', terms: [['learning-theory', 'scaffolding']] },
   { reason: 'knows_most', terms: [['instructional-strategy', 'interleaved-practice']] },
 ];

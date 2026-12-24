@@ -14,6 +14,8 @@ export interface ClassAnswersQuery {
   readonly subject: string | null;
   /** epoch ms: answers stamped from then on */
   readonly from: number | null;
+  /** epoch ms: answers stamped before then (exclusive); none: up to now */
+  readonly to?: number | null;
   /** the most rows: the newest are kept */
   readonly limit: number;
 }

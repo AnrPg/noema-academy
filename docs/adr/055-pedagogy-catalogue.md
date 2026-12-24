@@ -50,6 +50,21 @@ by axis, Greek-only ideas) are its own and must not become noema-academy's. The 
   current state, so the source moving on never breaks it (decided 2026-12-24, phase 3 integration: 1.0.0 had no
   recorded commit and the gate failed once Little Kenling made its axes optional; its commit was found by reproducing
   it, release 1.0.0 itself is unchanged).
+- **Translations the source lacks** (decided 2026-12-24, review S2-06): release 1.0.0 had term names in en, el and ru
+  only, 201 term summaries in Greek only and its 18 dimensions and 69 values in English only, so check messages put
+  English names into Greek, Russian, German and French sentences. `tools/pedagogy_import/translations.json` holds, by id,
+  the texts in the languages the source lacks: de and fr names of fields, axes (and their questions), templates and
+  terms; el, ru, de and fr names of dimensions and values (`dimension.value`); en, ru, de and fr summaries of the terms
+  whose only summary is the source's one-line Greek idea. The ACL (`translate`) fills only a language a text lacks, so
+  the source's wording always stays, and notes an id the release does not have; approved corrections still come after.
+  The file names the first release it belongs to (`from`): an older release is made without it, so 1.0.0 stays byte
+  for byte and the gate re-imports every release, not only the newest. Release 1.1.0 is 1.0.0's source commit with
+  these translations: every name in the five languages and an English summary for every term (593 KB as one API body).
+  The 397 long English summaries of the learning units are not translated into ru, de and fr: they would pass the
+  1 MB body; a reader in those languages gets the English one. `releaseWarnings` (catalogue domain, `release-warnings.ts`) lists what a sound
+  release still lacks (a name without one of the five languages, a term without an English summary); the importer
+  prints it as notes, and the gate requires none for the newest release. A screen that shows a fallback language should
+  mark it (`lang`); that is a screen change, left for the screens' own round.
 - **Operations** (`src/contracts/operations/catalog/pedagogy.ts`, on noema-api): `pedagogy.get_axis`,
   `pedagogy.get_term`, `pedagogy.search_terms` (scope `pedagogy:read`, every signed-in person), `pedagogy.propose_correction`
   (scope `pedagogy:write`, every signed-in person; at most 20 open each; the event carries ids only) and
@@ -74,8 +89,22 @@ by axis, Greek-only ideas) are its own and must not become noema-academy's. The 
   (PD2), which read the catalogue only where the tenant has them on.
 - A proposal names its author (a person id) and their text; it is not shown to others by these operations. Erasure of
   a person's proposals joins the erasure saga when the review screen comes (it is listed as open in docs/PEDAGOGY.md).
+- **A person's proposals in their export and their erasure (phase-3 review S1-16).** The export job
+  (`audit.request_export`, `exportJob` in `src/features/compliance/application/retention.ts`) adds the subject's own
+  proposals as the part `pedagogy_corrections`, read from the catalogue's store after the tenant's unit of work allowed
+  the export (the store is the platform's, not the tenant's, so `inst.export_parts` does not hold it). When the person's
+  last membership goes (`006_retention.sql`, context identity), an open proposal is deleted; a decided one stays for the
+  release that carries its decision, its author anonymised, its reason blanked (`-`), and a rejected one's text too
+  (an approved one's text is in the release). The memory catalogue is not reached by the memory erasure step (it is a
+  separate store); the Postgres function is the one that runs in production.
 - Little Kenling's later changes reach noema-academy only through a new import and a new version; the gate
   (`tests/pedagogy_import.js`) re-imports from a checkout when one is there and reports when the source moved on.
+- **The gate runs in CI (phase-3 review S1-15).** The e2e job of `.github/workflows/ci.yml` checks Little Kenling out at
+  the commit `tools/pedagogy_import/sources.json` records for the newest release (into `.pedagogy-source`, passed as
+  `PEDAGOGY_SOURCE`); the repository is private, so it needs the secret `PEDAGOGY_SOURCE_TOKEN` (read-only). With
+  `CI=true` and no checkout, `tests/pedagogy_import.js` fails instead of skipping. The importer records only a commit
+  that is on a remote branch (so a check elsewhere can fetch it), and leaves no temporary folder behind when the archive
+  of a commit fails.
 - Five policy terms (wellbeing, hyper-correction, mastery learning, gradual introduction, quality) and two questionnaire
   answers have no catalogue term yet; they stay bound in the policy only, listed by the importer's notes.
 
@@ -99,3 +128,27 @@ by axis, Greek-only ideas) are its own and must not become noema-academy's. The 
 - The operations and fields the phase 2 review added (tutoring's reads of the learner's side and the tutor's own
   lessons, the proposals read back, an import's decisions, an excused learner, a ward's class titles) grew the
   registry build/learner.js carries again; its budget moved from 344 to 352 KB (tools/esbuild.mjs).
+
+### The catalogue's screens (UI-3, phase 3 choices "Catalogue", 2026-12-24)
+
+- The screens are the area `catalog` of the institutions area (docs/adr/054), under the Teaching page
+  (`#/inst/teaching/catalog`, `…/axis/<axis>`, `…/term/<term>`, `…/search`; ids `catalog.*`, words `inst.pedagogy.cat.*`
+  in i18n/inst-pedagogy, elements in build/inst-catalog.js), with a tile on the Teaching page (the number of terms). Since
+  everyone signed in may read the catalogue and propose a correction, the screens are for every member; only the Teaching
+  page's people see the tile. Names and summaries are the release's, in the person's language when the release has it,
+  else English (marked with its language).
+- The owner's layouts: the home is a heading per family with a row per axis (A); an axis is cards with a summary line
+  and chips for its sub-axes and "Needs item data" (C); a term is tabs Summary · Needs · Used by · Names with Suggest a
+  correction and Copy link under the ⋮ (B); the correction folds open under the term with "My proposals" below it (A);
+  search is one combobox with suggestions as the person types, Enter for every match grouped by axis, and filters
+  (family, axis, evidence, field) folded below — the owner's note "with filters as well".
+- For them the server gained `pedagogy.list_axes` (the release, its counts, the axes with their numbers of terms, the
+  fields), and `pedagogy.search_terms` filters by family and evidence (`unrated`: none rated), answers `total`, and lists by
+  filters alone without `q` (in the axes' order); `pedagogy.get_axis` gives each term `line` (the first sentence of its
+  summary per language, at most 200 characters) and `needs` (how many item dimensions it asks for). All read the
+  release in memory: no new port method, no SQL.
+- The terms a person opened lately are offered by the search; they are kept in the tab's session storage (ids and names of
+  the public catalogue, per account), gone when the tab closes — nothing personal stays on the device.
+- The fake server of the screens' tests imports library/pedagogy/1.0.0.json as the operator does
+  (src/composition/inst-pedagogy-seed.ts, idempotent like every import).
+

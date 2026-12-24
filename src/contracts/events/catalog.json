@@ -1416,6 +1416,18 @@
       }
     },
     {
+      "name": "LessonPlanDiscarded",
+      "type": "noema.plan.LessonPlanDiscarded.v1",
+      "context": "C5",
+      "from": ["plan.discard_draft"],
+      "process": false,
+      "codes": ["Δ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "LessonPlanPublished",
       "type": "noema.plan.LessonPlanPublished.v1",
       "context": "C5",
@@ -2371,6 +2383,7 @@
         "properties": {
           "tenantId": { "type": "string" },
           "rehearsalId": { "type": "string" },
+          "planId": { "type": "string" },
           "scenarios": { "type": "array", "items": { "type": "string" } }
         },
         "additionalProperties": false
@@ -2681,7 +2694,7 @@
       "name": "SettingChanged",
       "type": "noema.platform.SettingChanged.v1",
       "context": "C22",
-      "from": ["platform.set_setting", "audit.set_retention", "tdev.set_enabled"],
+      "from": ["platform.set_setting", "audit.set_retention", "org.set_feature", "pedagogy.publish_policy"],
       "process": false,
       "codes": ["Ρυθμίσεις"],
       "privacy": "ids_only",

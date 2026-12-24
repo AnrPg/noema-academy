@@ -20,7 +20,11 @@ able to tell our messages from forgeries, and to ask for what it missed.
 - **Who and what.** The tenant's managers (owner, admin: action `webhook.manage`) subscribe an https endpoint to kinds of
   the tenant's own events, at most 20 subscriptions per tenant. Only events that carry ids only, and none about a
   learner's learning (contexts C13 to C15) or a person's own notifications, can be named: what a tenant sees of a
-  learner's learning goes through a share contract (ADR 024), never a webhook.
+  learner's learning goes through a share contract (ADR 024), never a webhook. Nor does a teacher's own practice
+  (context C18, teacher development: rehearsals, runs, diagnoses, ADR 062, 063) or their predictions for a class
+  (`ClassPredictionRecorded`, ADR 064): a manager's webhook would tell when, how often and how far a named teacher
+  practised (phase-3 review S1-04). The list of events (`WEBHOOK_EVENTS`) is derived from the events catalogue by these
+  rules, so `hooks.subscribe`'s schema follows it without a version of its own.
 - **The worker sends.** Its subscriber `integrations_webhooks` turns each event into one delivery per active
   subscription of the event's tenant that names its kind (once: a repeat of the event adds none), and sends what is due.
   2xx: sent. 408, 429, 5xx, a timeout (10 s) or no answer: tried again after 5 s, 5 min, 30 min, 2 h, 5 h and 10 h,

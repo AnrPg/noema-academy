@@ -21,10 +21,13 @@ import {
   RELEASE_FORMAT,
   RELEASE_VERSION_PATTERN,
   TEMPLATE_FAMILIES,
+  UNRATED,
   type Axis,
   type AxisId,
+  type AxisFamily,
   type AxisRuleMode,
   type CoverageRule,
+  type Evidence,
   type Texts,
   type PedagogyRelease,
   type ReleaseCounts,
@@ -214,14 +217,21 @@ export function releaseProblems(r: PedagogyRelease): string[] {
 
 /** Lower case, no accents (Greek tonos, diaeresis), ё → е, final sigma → σ, only letters and digits as words. */
 export function searchKey(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/ς/g, 'σ')
-    .replace(/ё/g, 'е')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
+  return (
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/ς/g, 'σ')
+      .replace(/ё/g, 'е')
+      // the English possessive joins its word ("Bloom's" → "blooms"); every other apostrophe is a word break, so a
+      // French elision keeps its word ("l’apprentissage" → "l apprentissage", found by "apprentissage";
+      // phase-3 review round 2 S2-R2-07)
+      .replace(/(\p{L})['’ʼ]s(?![\p{L}\p{N}])/gu, '$1s')
+      .replace(/['’ʼ]/g, ' ')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()
+  );
 }
 
 export interface SearchHit {
@@ -232,8 +242,29 @@ export interface SearchHit {
 
 export interface SearchFilter {
   readonly axis?: string;
+  /** only the terms of the axes of this family */
+  readonly family?: AxisFamily;
+  /** only the terms of this evidence, or none rated (UNRATED) */
+  readonly evidence?: Evidence | typeof UNRATED;
   readonly field?: string;
   readonly limit?: number;
+}
+
+/** what a search found: the best hits up to the limit, and how many terms matched in all */
+export interface SearchResult {
+  readonly hits: readonly SearchHit[];
+  readonly total: number;
+}
+
+/** The first sentence of a text (at most `max` characters, cut at a word with …): a term's line in a list. */
+export function firstLine(text: string, max = 200): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  const m = /^(.+?[.!?;])(\s|$)/u.exec(flat);
+  const line = m?.[1] ?? flat;
+  if (line.length <= max) return line;
+  const cut = line.slice(0, max - 1);
+  const sp = cut.lastIndexOf(' ');
+  return (sp > max / 2 ? cut.slice(0, sp) : cut).replace(/[\s,;:–-]+$/u, '') + '…';
 }
 
 /** A release, indexed for reading. Built once per release (its content never changes). */
@@ -245,7 +276,11 @@ export interface CatalogIndex {
   termsOn(axis: string): readonly Term[];
   /** the templates that lock or restrict a term */
   templatesUsing(termId: string): readonly { readonly template: Template; readonly axis: AxisId; readonly mode: AxisRuleMode }[];
-  search(q: string, filter?: SearchFilter): readonly SearchHit[];
+  /**
+   * terms by name or alias in any language, best first (`q`); without `q`, every term the filter lets through, in the
+   * axes' order and by English name
+   */
+  search(q: string | undefined, filter?: SearchFilter): SearchResult;
   /** the field and the fields above it, nearest first */
   lineage(field: string): readonly string[];
 }
@@ -293,22 +328,33 @@ export function indexRelease(release: PedagogyRelease, hash: string = releaseHas
       ),
     lineage,
     search(text, filter = {}) {
-      const q = searchKey(text);
-      if (!q) return [];
+      const q = text === undefined ? '' : searchKey(text);
+      if (text !== undefined && !q) return { hits: [], total: 0 };
       const words = q.split(' ');
       const limit = Math.min(filter.limit ?? 20, MAX_SEARCH_HITS);
       // a field filter shows the field's terms, those of the fields above it (general included) and below it
+      const above = filter.field === undefined ? null : new Set(lineage(filter.field));
       const visible = (t: Term): boolean =>
-        filter.field === undefined || lineage(filter.field).includes(t.field) || lineage(t.field).includes(filter.field);
+        filter.field === undefined || above === null || above.has(t.field) || lineage(t.field).includes(filter.field);
+      const evidenceOk = (t: Term): boolean =>
+        filter.evidence === undefined || (filter.evidence === UNRATED ? t.evidence === undefined : t.evidence === filter.evidence);
       const hits: SearchHit[] = [];
       for (const t of release.terms) {
         if (filter.axis !== undefined && t.axis !== filter.axis) continue;
-        if (!visible(t)) continue;
-        const score = scoreOf(t, q, words);
-        if (score > 0) hits.push({ term: t, score });
+        if (filter.family !== undefined && axes.get(t.axis)?.family !== filter.family) continue;
+        if (!evidenceOk(t) || !visible(t)) continue;
+        const score = q ? scoreOf(t, q, words) : 0;
+        if (!q || score > 0) hits.push({ term: t, score });
       }
-      hits.sort((a, b) => b.score - a.score || a.term.name.en.localeCompare(b.term.name.en, 'en') || a.term.id.localeCompare(b.term.id));
-      return hits.slice(0, limit);
+      const order = (a: Term): number => axes.get(a.axis)?.number ?? 99;
+      hits.sort(
+        (a, b) =>
+          b.score - a.score ||
+          (q ? 0 : order(a.term) - order(b.term)) ||
+          a.term.name.en.localeCompare(b.term.name.en, 'en') ||
+          a.term.id.localeCompare(b.term.id),
+      );
+      return { hits: hits.slice(0, limit), total: hits.length };
     },
   };
 }
@@ -321,8 +367,8 @@ export interface SchemaDimension {
   readonly values: readonly string[];
   /** required when any chosen term requires it */
   readonly required: boolean;
-  /** every term's coverage rule, each checked on its own */
-  readonly coverage: readonly { readonly term: string; readonly rule: CoverageRule; readonly min: number }[];
+  /** every term's coverage rule, each checked on its own, with whether that term requires the dimension */
+  readonly coverage: readonly { readonly term: string; readonly rule: CoverageRule; readonly min: number; readonly required: boolean }[];
 }
 
 export interface ItemSchema {
@@ -335,7 +381,10 @@ export interface ItemSchema {
 export function itemSchema(release: PedagogyRelease, termIds: readonly string[]): ItemSchema {
   const terms = new Map(release.terms.map(t => [t.id, t]));
   const dims = new Map(release.dimensions.map(d => [d.id, d]));
-  const acc = new Map<string, { values: Set<string>; required: boolean; coverage: { term: string; rule: CoverageRule; min: number }[] }>();
+  const acc = new Map<
+    string,
+    { values: Set<string>; required: boolean; coverage: { term: string; rule: CoverageRule; min: number; required: boolean }[] }
+  >();
   const conflicts: string[] = [];
   for (const id of [...new Set(termIds)].sort()) {
     const t = terms.get(id);
@@ -352,12 +401,12 @@ export function itemSchema(release: PedagogyRelease, termIds: readonly string[])
         acc.set(u.dimension, {
           values: allowed,
           required: u.required,
-          coverage: [{ term: id, rule: u.coverage.rule, min: u.coverage.min ?? 1 }],
+          coverage: [{ term: id, rule: u.coverage.rule, min: u.coverage.min ?? 1, required: u.required }],
         });
       else {
         cur.values = new Set([...cur.values].filter(v => allowed.has(v)));
         cur.required ||= u.required;
-        cur.coverage.push({ term: id, rule: u.coverage.rule, min: u.coverage.min ?? 1 });
+        cur.coverage.push({ term: id, rule: u.coverage.rule, min: u.coverage.min ?? 1, required: u.required });
       }
     }
   }

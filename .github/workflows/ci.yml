@@ -142,9 +142,47 @@ jobs:
         run: |
           v=$(ls /usr/lib/postgresql | sort -n | tail -1)
           for i in 1 2 3; do sudo apt-get install -y "postgresql-$v-pgvector" && exit 0; echo "::warning::attempt $i failed"; sudo apt-get update || true; sleep $((i * 15)); done; exit 1
+      # tests/pedagogy_import.js imports the pedagogy catalogue afresh from the Little Kenling commit EACH release records
+      # (tools/pedagogy_import/sources.json) and fails in CI without them (phase-3 review S1-15). The repository is private:
+      # the secret PEDAGOGY_SOURCE_TOKEN (a read-only fine-grained token for AnrPg/lil_greekling, contents: read) lets the
+      # runner fetch every recorded commit (S1R2-07: not only the newest, at depth 1). Without it the gate cannot run:
+      # on this repository's own pushes and pull requests that is an error, said plainly; a fork's pull request never gets
+      # secrets, so there the gate is skipped with a visible notice (PEDAGOGY_SOURCE_SKIP) and the base repository's run
+      # after the merge checks it (S1R2-03).
+      - name: the recorded commits of the pedagogy source
+        id: pedsrc
+        env:
+          HAS_TOKEN: '${{ secrets.PEDAGOGY_SOURCE_TOKEN != '''' }}'
+          FORK: '${{ github.event_name == ''pull_request'' && github.event.pull_request.head.repo.full_name != github.repository }}'
+        run: |
+          echo "commits=$(jq -r '[.releases[].commit] | unique | join(" ")' tools/pedagogy_import/sources.json)" >> "$GITHUB_OUTPUT"
+          echo "token=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" = true ]; then echo "skip=" >> "$GITHUB_OUTPUT"
+          elif [ "$FORK" = true ]; then
+            echo "skip=fork" >> "$GITHUB_OUTPUT"
+            echo "::notice title=pedagogy import gate skipped::a pull request from a fork gets no secrets, so Little Kenling (private) is not checked out and tests/pedagogy_import.js does not import the catalogue afresh here; the run on ${{ github.repository }} after the merge does"
+          else
+            echo "skip=" >> "$GITHUB_OUTPUT"
+            echo "::error title=PEDAGOGY_SOURCE_TOKEN is missing::the repository secret PEDAGOGY_SOURCE_TOKEN (a read-only fine-grained token for AnrPg/lil_greekling, contents: read) is not set, so Little Kenling is not checked out and tests/pedagogy_import.js fails. Add it under Settings › Secrets and variables › Actions."
+          fi
+      - name: Little Kenling at every recorded commit (the source of the pedagogy catalogue)
+        if: steps.pedsrc.outputs.token == 'true'
+        env:
+          TOKEN: '${{ secrets.PEDAGOGY_SOURCE_TOKEN }}'
+          COMMITS: '${{ steps.pedsrc.outputs.commits }}'
+        run: |
+          git init -q .pedagogy-source
+          cd .pedagogy-source
+          git remote add origin https://github.com/AnrPg/lil_greekling.git
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          for c in $COMMITS; do git -c http.extraheader="$auth" fetch -q --depth 1 origin "$c"; done
+          git -c advice.detachedHead=false checkout -q "${COMMITS##* }"
+          echo "fetched: $COMMITS"
       - name: the suites of this shard
         run: bash tests/run_e2e.sh   # builds the repo first, then the suites of this shard (the accessibility check tests/a11y.js among them)
         env:
+          PEDAGOGY_SOURCE: '${{ github.workspace }}/.pedagogy-source'
+          PEDAGOGY_SOURCE_SKIP: '${{ steps.pedsrc.outputs.skip }}'
           PW: '${{ github.workspace }}/node_modules/playwright'
           SHARD: '${{ matrix.shard }}/${{ strategy.job-total }}'
           E2E_TIMINGS_OUT: '${{ runner.temp }}/e2e-timings-${{ matrix.shard }}.json'

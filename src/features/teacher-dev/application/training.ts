@@ -1,15 +1,15 @@
 /**
  * Teacher development on the operation bus (plans TD0-BASE, docs/adr/062, and LX-TDX, docs/adr/063), in the caller's
  * unit of work: rehearsals, simulations run by the engines (plugins of kind `simulation`, handed in by the composition
- * root), replay, diagnoses of virtual learners, the diagnostic profile, private training suggestions and the tenant's
- * switch.
+ * root), replay, diagnoses of virtual learners, the diagnostic profile and private training suggestions.
  *
  *  · A run is its scenario, seed and actions; the engine folds the actions every time (nothing of its state is stored),
  *    so a replay gives the same views and the same result.
  *  · Everything is the teacher's own: no operation names another person; the store answers only the caller's rows (row
  *    level security). Suggestions are worked out when asked and never stored; no event or audit entry carries what a
  *    run, a diagnosis or a suggestion says (events carry ids only; a teacher's practice is not audited, a refusal is).
- *  · The tenant's switch (setting tdev.enabled) off refuses every operation but the switch itself; the data stays.
+ *  · The tenant's switch (setting tdev.enabled, a feature switch set with org.set_feature: docs/adr/016) off refuses
+ *    every operation (switched_off); the data stays.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
@@ -17,6 +17,8 @@ import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import { isFailureSubtype } from '../../../contracts/errors/index.ts';
 import {
   MAX_ACTIONS,
+  MAX_REHEARSAL_TERMS,
+  MAX_REHEARSAL_TITLE,
   seedOf,
   textIn,
   type DiagnosisAnswer,
@@ -28,10 +30,10 @@ import {
   type TdevLocale,
 } from '../../../contracts/tdev.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
-import { audited } from '../../identity/application/access.ts';
+import { featureOn } from '../../org/application/features.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
 import { classInsight, voidedKey } from '../../analytics/domain/insight.ts';
-import { mayTrain, maySwitch, type TrainingRefusal } from '../domain/access.ts';
+import { mayTrain, type TrainingRefusal } from '../domain/access.ts';
 import { chooseScenarios, libraryOf, scenarioOf, SCENARIOS } from '../domain/scenarios.ts';
 import { diagnosticProfileOf, progressOf } from '../domain/profile.ts';
 import { trainingSuggestions, type ClassPattern } from '../domain/suggestions.ts';
@@ -47,7 +49,14 @@ export interface TrainingDeps {
 
 /** the most runs one read folds (progress, profile) */
 const RUNS_READ = 2000;
+/**
+ * the classes' answers training suggestions look at: the last eight weeks (a teacher's recent classes, not all time;
+ * review S2-09: each open of the screen read every class's whole history)
+ */
+export const SUGGESTION_WINDOW_MS = 8 * 7 * 24 * 3_600_000;
 const REHEARSALS_SHOWN = 10;
+/** the runs not yet over that a read lists, the latest first */
+const UNFINISHED_SHOWN = 5;
 
 const iso = (t: number): string => new Date(t).toISOString();
 const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
@@ -69,12 +78,21 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
 
   /** whether the person may train here (`write`: start or change a run), audited when refused */
   const gate = async (tx: TenancyTx, ctx: CallContext, now: number, action: string, tenantId: string, write: boolean) => {
-    const [tenant, m, sw] = await Promise.all([
+    const [tenant, m, on] = await Promise.all([
       tx.tenancy.getTenant(tenantId),
       tx.tenancy.myMembership(tenantId),
-      tx.tdev.switchOf(tenantId),
+      featureOn(tx, tenantId, 'tdev'),
     ]);
-    const no = mayTrain(ctx.principal.id, tenant, m, sw?.enabled ?? true, write);
+    // the effective setting tdev.enabled: the tenant's feature switch, else the platform's level (S1-12, S2-10)
+    const no = mayTrain(ctx.principal.id, tenant, m, on, write);
+    // a write while the person's data in the tenant is being erased would outlive the erasure (phase-3 review S1-05)
+    if (!no && write && !(await tx.classroom.writable(tenantId))) {
+      await tx.audit.append(
+        { tenantId, action, target: null, outcome: 'denied', reasons: ['erasing'], correlationId: ctx.correlationId ?? null },
+        now,
+      );
+      return rule('erasing', 'your data in this tenant is being erased');
+    }
     if (!no) return null;
     if (no !== 'not_member')
       await tx.audit.append(
@@ -95,7 +113,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
     specversion: '1.0',
     id: d.newId(),
     source: '/noema/tdev',
-    type: name === 'SettingChanged' ? 'noema.platform.SettingChanged.v1' : `noema.tdev.${name}.v1`,
+    type: `noema.tdev.${name}.v1`,
     subject,
     time: iso(now),
     datacontenttype: 'application/json',
@@ -153,6 +171,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
       id: r.id,
       tenantId: r.tenantId,
       title: r.title,
+      ...(r.planId !== null ? { planId: r.planId } : {}),
       terms: r.terms,
       scenarios,
       seed: r.seed,
@@ -201,20 +220,32 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
 
   bus.handle(
     'tdev.start_rehearsal',
-    async (input: { tenantId: string; title: string; terms?: readonly string[]; seed?: number; locale?: string }, ctx) => {
+    async (
+      input: { tenantId: string; planId?: string; title?: string; terms?: readonly string[]; seed?: number; locale?: string },
+      ctx,
+    ) => {
       const now = d.now();
-      const title = input.title.trim();
-      if (!title) return err(rule('title', 'a rehearsal has a title'));
-      const terms = [...new Set(input.terms ?? [])];
+      if (input.planId === undefined && !input.title?.trim()) return err(rule('title', 'a rehearsal has a title'));
       return d.transact(ctx.principal.id, async tx => {
         const no = await gate(tx, ctx, now, 'tdev.start_rehearsal', input.tenantId, true);
         if (no) return err(no);
+        // a lesson plan is read as its reader may read it (the store answers only a plan the person may read)
+        // and only while lesson planning is on (its plans are hidden while it is off: S2-10)
+        const plan = input.planId !== undefined && (await featureOn(tx, input.tenantId, 'plan')) ? await tx.plans.plan(input.planId) : null;
+        if (input.planId !== undefined && plan?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
+        // a discarded plan is never taught: nothing to rehearse (phase-3 review round 2 S2-R2-16)
+        if (plan?.status === 'discarded') return err(rule('discarded', 'a discarded lesson plan is not rehearsed'));
+        const title = (input.title?.trim() || plan?.title.trim() || '').slice(0, MAX_REHEARSAL_TITLE);
+        if (!title) return err(rule('title', 'a rehearsal has a title'));
+        const planTerms = plan ? Object.values(plan.pedagogy.terms).flat() : [];
+        const terms = [...new Set(input.terms ?? planTerms)].slice(0, MAX_REHEARSAL_TERMS);
         const id = safeId('rh_', d.newId());
         const r: Rehearsal = {
           id,
           tenantId: input.tenantId,
           personId: ctx.principal.id,
           title,
+          planId: plan?.id ?? null,
           terms,
           scenarios: chooseScenarios(terms),
           seed: input.seed ?? seedOf(id),
@@ -224,6 +255,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
         const e = event(ctx, now, 'RehearsalStarted', r.id, r.tenantId, {
           tenantId: r.tenantId,
           rehearsalId: r.id,
+          ...(r.planId !== null ? { planId: r.planId } : {}),
           scenarios: r.scenarios,
         });
         await tx.outbox.append([e]);
@@ -238,8 +270,27 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
     return d.transact(ctx.principal.id, async tx => {
       const no = await gate(tx, ctx, now, 'tdev.get_rehearsal', input.tenantId, false);
       if (no) return err(no);
-      const sims = await tx.tdev.simulations(input.tenantId, { limit: RUNS_READ });
+      const [sims, all] = await Promise.all([
+        tx.tdev.simulations(input.tenantId, { limit: RUNS_READ }),
+        tx.tdev.rehearsals(input.tenantId, RUNS_READ),
+      ]);
       const progress = progressOf(sims, SCENARIOS);
+      const unfinished = sims
+        .filter(x => x.status === 'running')
+        .sort((a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? 1 : -1))
+        .slice(0, UNFINISHED_SHOWN)
+        .map(x => {
+          const s = scenarioOf(x.scenarioId);
+          return {
+            simulationId: x.id,
+            scenarioId: x.scenarioId,
+            title: s ? textIn(s.title, locale) : x.scenarioId,
+            engine: x.engine,
+            step: x.actions.length,
+            ...(x.rehearsalId !== null ? { rehearsalId: x.rehearsalId } : {}),
+            updatedAt: iso(x.updatedAt),
+          };
+        });
       const scenarios = SCENARIOS.map(s => ({
         id: s.id,
         version: s.version,
@@ -251,6 +302,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
       }));
       const progressOut = {
         ...progress,
+        rehearsals: all.length,
         scenarios: progress.scenarios.map(p => ({
           scenarioId: p.scenarioId,
           runs: p.runs,
@@ -263,10 +315,10 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
       if (input.rehearsalId !== undefined) {
         const r = await tx.tdev.rehearsal(input.rehearsalId);
         if (!r || r.tenantId !== input.tenantId) return err(notFound('rehearsal', input.rehearsalId));
-        return ok({ data: { rehearsal: rehearsalView(r, sims, locale), progress: progressOut, scenarios } });
+        return ok({ data: { rehearsal: rehearsalView(r, sims, locale), progress: progressOut, unfinished, scenarios } });
       }
-      const list = await tx.tdev.rehearsals(input.tenantId, REHEARSALS_SHOWN);
-      return ok({ data: { rehearsals: list.map(r => rehearsalView(r, sims, locale)), progress: progressOut, scenarios } });
+      const list = all.slice(0, REHEARSALS_SHOWN);
+      return ok({ data: { rehearsals: list.map(r => rehearsalView(r, sims, locale)), progress: progressOut, unfinished, scenarios } });
     });
   });
 
@@ -286,6 +338,10 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
           if (!rehearsal || rehearsal.tenantId !== input.tenantId) return err(notFound('rehearsal', input.rehearsalId));
           if (!rehearsal.scenarios.includes(s.id)) return err(rule('rehearsal_scenario', 'this rehearsal does not hold that scenario'));
         }
+        const again =
+          rehearsal !== null &&
+          s.engine === 'diagnosis@1' &&
+          (await tx.tdev.simulations(input.tenantId, { rehearsalId: rehearsal.id, limit: RUNS_READ })).some(x => x.scenarioId === s.id);
         const id = safeId('sim_', d.newId());
         const sim: Simulation = {
           id,
@@ -295,8 +351,9 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
           scenarioId: s.id,
           scenarioVersion: s.version,
           engine: s.engine,
-          // the seed asked for; in a rehearsal, the rehearsal's own for this scenario; otherwise one drawn from the run's id
-          seed: input.seed ?? (rehearsal ? seedOf(`${String(rehearsal.seed)}:${s.id}`) : seedOf(id)),
+          // the seed asked for; in a rehearsal, the rehearsal's own for this scenario — except a diagnosis started again
+          // there, whose hidden model the first one's debrief may have shown: a fresh one; otherwise one drawn from the id
+          seed: input.seed ?? (rehearsal && !again ? seedOf(`${String(rehearsal.seed)}:${s.id}`) : seedOf(id)),
           actions: [],
           status: 'running',
           result: null,
@@ -466,7 +523,8 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
       if (no) return err(no);
       const sims = await tx.tdev.simulations(input.tenantId, { limit: RUNS_READ });
       const p = diagnosticProfileOf(sims);
-      const last = sims.filter(x => x.engine === 'diagnosis@1' && x.status === 'completed' && x.result).pop();
+      // the same run as `latest`: the last counted diagnosis by completion (review S2-19)
+      const last = p.last;
       return ok({
         data: {
           diagnoses: p.diagnoses,
@@ -499,7 +557,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
       for (const classId of taught) {
         const [members, events, voided] = await Promise.all([
           tx.classroom.members(classId),
-          tx.insight.answers(input.tenantId, classId, { subject: null, from: null, limit: MAX_INSIGHT_EVENTS }),
+          tx.insight.answers(input.tenantId, classId, { subject: null, from: now - SUGGESTION_WINDOW_MS, limit: MAX_INSIGHT_EVENTS }),
           tx.quality.voided(input.tenantId, classId, null),
         ]);
         const learners = [...new Set(members.filter(e => e.role === 'learner').map(e => e.personId))].sort();
@@ -528,39 +586,6 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
           classes: taught.length,
         },
       });
-    });
-  });
-
-  bus.handle('tdev.set_enabled', async (input: { tenantId: string; enabled: boolean }, ctx) => {
-    const now = d.now();
-    return d.transact(ctx.principal.id, async tx => {
-      const [tenant, m] = await Promise.all([tx.tenancy.getTenant(input.tenantId), tx.tenancy.myMembership(input.tenantId)]);
-      const no = maySwitch(ctx.principal.id, tenant, m);
-      if (no) {
-        if (no !== 'not_member')
-          await tx.audit.append(
-            {
-              tenantId: input.tenantId,
-              action: 'tdev.set_enabled',
-              target: input.tenantId,
-              outcome: 'denied',
-              reasons: [no],
-              correlationId: ctx.correlationId ?? null,
-            },
-            now,
-          );
-        return err(refusal('tdev.set_enabled', no));
-      }
-      await tx.tdev.setSwitch({ tenantId: input.tenantId, enabled: input.enabled, setBy: ctx.principal.id, setAt: now });
-      await audited(tx, ctx, now, input.tenantId, 'tdev.set_enabled', input.tenantId, [input.enabled ? 'on' : 'off']);
-      const e = event(ctx, now, 'SettingChanged', input.tenantId, input.tenantId, {
-        tenantId: input.tenantId,
-        key: 'tdev.enabled',
-        level: 'tenant',
-        value: input.enabled,
-      });
-      await tx.outbox.append([e]);
-      return ok({ data: { tenantId: input.tenantId, enabled: input.enabled, setAt: iso(now) }, events: [e.id] });
     });
   });
 }

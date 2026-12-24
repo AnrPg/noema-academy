@@ -282,6 +282,20 @@ The sub-lists below name each area's screens and their paths (relative to `#/ins
 
 `tests/inst_grades.js` is this area's gate.
 
+### Teaching (`#/inst/teaching…`, docs/adr/054 §Phase 3, 060, 061, 064; owner, admin, teacher)
+| Screen | What it does |
+|---|---|
+| **Teaching** (`teaching`) | Tiles of what waits: lesson plans, Claude's drafts to review, outcomes not covered; the catalogue and training add theirs |
+| **Lesson plans** (`teaching/plans`) | Every plan with its status, filters, New plan |
+| **Lesson plan** (`teaching/plans/:planId`) | Tabs Phases, Outcomes, Pedagogy, Check (each finding with its fix); Publish |
+| **Choosing the pedagogy** (`…/pedagogy`) | Three steps: a template, what it fixes (a variant with a reason), your terms |
+| **Claude's draft** (`…/draft`) | Your plan beside Claude's draft, Take or Keep mine per part, Save into the draft |
+| **Predict and compare** (`…/predict`) | Your share per exercise before the lesson, the class's after it; one at a time in sets of three or five |
+| **Pedagogy policy** (`…/policy`) | What the plan's pedagogy makes the app do, "Why this?" per move, what each term does |
+| **Outcomes and coverage** (`teaching/outcomes`) | A framework's outcomes, covered or not, with a fix; import a framework |
+
+`tests/inst_phase3_plan.js` is the gate of the lesson-planning screens.
+
 ### Notifications (`#/inst/notify…`, docs/adr/033, 034)
 The rows **Notifications** and **Webhooks** of the table above; `tests/inst_notify.js` is this area's gate.
 
@@ -329,3 +343,13 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 `tests/tool_tasks.js` checks it at 320 px and on desktop.
 
 **Settings › Accounts (owner's pick, 2026-12-24):** the learner's own accounts for tool tasks have their own item in Settings, "Accounts" (#/me/tools, crumbs Settings › Accounts › the tool), shown when tool tasks are on. It is no longer a row under Data and sync, since these keys never sync. So the rows above that name "Data and sync › Linked tools" now mean Settings › Accounts: the place of a course's AWS tasks is changed from ⋮ or from Settings › Accounts › AWS (review 2, U12). The page's code is in build/tools.js, loaded the first time a tool task or `#/me/tools` needs it. Whether the item, the page's title and the ⋮ entry should all read "Accounts", "Linked tools" or "Tool accounts" is the owner's question (review 2, U4).
+### Pedagogy catalogue (`#/inst/teaching/catalog…`, every member; docs/adr/055)
+Opened from its tile on the Teaching page (under More); no nav entry of its own.
+| Screen | What it does |
+|---|---|
+| **Catalogue** (`teaching/catalog`) | The release and its number of terms (ⓘ: a release never changes); a heading per family of axes, each axis a row with its number, name and terms; Search |
+| **Axis** (`teaching/catalog/axis/<axis>`) | Its question (summary in ⓘ); chips All · each sub-axis · Needs item data; each term a card with its evidence and the first sentence of its summary |
+| **Term** (`teaching/catalog/term/<term>`) | Its axis, sub-axis and evidence; tabs Summary · Needs · Used by · Names (`?tab=`); ⋮ Suggest a correction, Copy link; Suggest a correction folds open below (`?fix=1`: what, language, your text, why) and My proposals lists each with where it stands |
+| **Search** (`teaching/catalog/search`) | One box with the best matches as you type (↑ ↓ Enter), Show all (or Enter) grouped by axis with the count, the terms opened lately on this tab; Filters fold below: family, axis, evidence (or not rated), field — alone they list every term they let through |
+
+`tests/inst_catalog.js` is this area's gate (320 and 1280 px, axe, the main actions, five languages).

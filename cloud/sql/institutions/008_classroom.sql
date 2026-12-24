@@ -59,11 +59,13 @@ revoke all on function inst.person_in_class(text, text, boolean) from public;
 
 -- may the person write in the tenant's classes now? Not while their erasure is requested or running: it takes the lock
 -- erase_step takes for its enrolment and identity steps (006), so a write either commits before the step (and is
--- anonymised by it) or sees the request. Call it in the writing transaction, before the write
+-- anonymised by it) or sees the request. Call it in the writing transaction, before the write. Writers take the lock
+-- shared: they never wait for each other, only for an erasure step or a membership change, which take it exclusive
+-- (006, 007, 031), so an erasure still waits for every open write and blocks new ones (phase-3 review S1R2-06)
 create or replace function inst.class_write_allowed(p_tenant text) returns boolean
   language plpgsql volatile security definer set search_path = inst, pg_temp as $$
 begin
-  perform pg_advisory_xact_lock(hashtextextended('inst.memberships:' || p_tenant, 0));
+  perform pg_advisory_xact_lock_shared(hashtextextended('inst.memberships:' || p_tenant, 0));
   return inst.current_person() is not null and not exists (
     select 1 from inst.erasure_requests x where x.tenant_id = p_tenant and x.subject_id = inst.current_person()
        and x.status in ('requested', 'running'));

@@ -183,20 +183,14 @@ export interface Rehearsal {
   readonly tenantId: string;
   readonly personId: string;
   readonly title: string;
+  /** the lesson plan it rehearses (docs/adr/060), phase by phase; null: a lesson named by its title and terms alone */
+  readonly planId: string | null;
   /** the catalogue terms of the lesson it rehearses */
   readonly terms: readonly string[];
   /** the scenarios it chose, in order */
   readonly scenarios: readonly string[];
   readonly seed: number;
   readonly createdAt: number;
-}
-
-/** A tenant's switch for teacher development (setting `tdev.enabled`, docs/adr/016): off hides it, the data stays. */
-export interface TdevSwitch {
-  readonly tenantId: string;
-  readonly enabled: boolean;
-  readonly setBy: string;
-  readonly setAt: number;
 }
 
 /* ── the engines' plugin contract (docs/adr/020, kind `simulation`) ──────────────────────────────────────────────── */

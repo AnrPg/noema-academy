@@ -1,8 +1,8 @@
 /**
  * The pedagogy catalogue's importer (plan PD1-CAT, docs/adr/055, docs/PEDAGOGY.md): Little Kenling's ontology → through
  * the ACL (acl.mts) → library/pedagogy/<version>.json, a release noema-api imports with pedagogy.import_release.
- * Deterministic: the same source, additions (noema.json), id table (idmap.json) and approved corrections (corrections.json)
- * give the same bytes. A release never changes: a version already written with other content is refused.
+ * Deterministic: the same source, additions (noema.json), id table (idmap.json), translations (translations.json, from the
+ * release it names on) and approved corrections (corrections.json) give the same bytes. A release never changes: a version already written with other content is refused.
  * Each release records the source commit it was made from (sources.json): a release is made only from a clean checkout,
  * and --check imports afresh from THAT commit (git archive of the checkout into a temporary folder), so the check holds
  * however far the source has moved on since.
@@ -19,8 +19,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { policyFor, type Binding } from '../../src/features/agents/domain/policy.ts';
-import { releaseHash, releaseProblems } from '../../src/features/pedagogy/domain/catalog.ts';
-import { aclRelease, type ApprovedCorrection, type IdMap, type NoemaAdditions } from './acl.mts';
+import { compareVersions, releaseHash, releaseProblems } from '../../src/features/pedagogy/domain/catalog.ts';
+import { releaseWarnings } from '../../src/features/pedagogy/domain/release-warnings.ts';
+import { aclRelease, type ApprovedCorrection, type IdMap, type NoemaAdditions, type Translations } from './acl.mts';
 import { readSource } from './read_source.mts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -40,11 +41,16 @@ export const sourceCommits = (): SourceCommits => (fs.existsSync(SOURCES_FILE) ?
 
 const git = (root: string, ...args: string[]): string => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
 
-/** The checkout's commit, refused when what the importer reads has changes not committed (a release must be reproducible). */
+/**
+ * The checkout's commit, refused when what the importer reads has changes not committed, or when the commit is on no
+ * remote branch (a release must be reproducible: `--check` elsewhere fetches the commit it records; phase-3 review S1-15).
+ */
 const cleanCommit = (root: string): string => {
   const commit = git(root, 'rev-parse', 'HEAD');
   if (git(root, 'status', '--porcelain', '--', ...SOURCE_PATHS))
     throw new Error(`${root}: ${SOURCE_PATHS.join(', ')} have changes not committed; a release is made from a commit`);
+  if (!git(root, 'branch', '--remotes', '--contains', commit))
+    throw new Error(`${root}: ${commit} is on no remote branch; push it first, so that a check elsewhere can fetch it`);
   return commit;
 };
 
@@ -57,9 +63,15 @@ const sourceAt = (root: string, commit: string): string => {
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pedagogy-source-'));
   const tar = path.join(dir, 'source.tar');
-  execFileSync('git', ['-C', root, 'archive', '--format=tar', '-o', tar, commit, '--', ...SOURCE_PATHS]);
-  execFileSync('tar', ['-xf', tar, '-C', dir]);
-  fs.rmSync(tar);
+  try {
+    execFileSync('git', ['-C', root, 'archive', '--format=tar', '-o', tar, commit, '--', ...SOURCE_PATHS]);
+    execFileSync('tar', ['-xf', tar, '-C', dir]);
+    fs.rmSync(tar);
+  } catch (thrown) {
+    // nothing is left behind when the archive or its extraction fails
+    fs.rmSync(dir, { recursive: true, force: true });
+    throw thrown;
+  }
   return dir;
 };
 
@@ -87,6 +99,11 @@ export const decisionsOf = (file: {
   ...[...new Set(file.rejected ?? [])].map(id => ({ id, status: 'rejected' as const })),
 ];
 
+export const TRANSLATIONS_FILE = path.join(HERE, 'translations.json');
+/** The translations a version is made with: none before the release translations.json names (older ones stay byte for byte). */
+export const translationsFor = (version: string, tr: Translations | undefined): Translations | undefined =>
+  tr && compareVersions(version, tr.from) >= 0 ? tr : undefined;
+
 const main = async (): Promise<void> => {
   if (process.argv.includes('--decisions')) {
     const file = readJson<{ corrections: ApprovedCorrection[]; rejected?: string[] }>(path.join(HERE, 'corrections.json'));
@@ -108,6 +125,7 @@ const main = async (): Promise<void> => {
   const additions = readJson<NoemaAdditions>(path.join(HERE, 'noema.json'));
   const corrections = readJson<{ corrections: ApprovedCorrection[] }>(path.join(HERE, 'corrections.json')).corrections;
   const idmap = fs.existsSync(idmapFile) ? readJson<IdMap>(idmapFile) : undefined;
+  const translations = translationsFor(version, fs.existsSync(TRANSLATIONS_FILE) ? readJson<Translations>(TRANSLATIONS_FILE) : undefined);
   const {
     release,
     idmap: ids,
@@ -118,6 +136,7 @@ const main = async (): Promise<void> => {
     additions,
     policy: POLICY,
     ...(idmap ? { idmap } : {}),
+    ...(translations ? { translations } : {}),
     corrections,
   });
   const problems = releaseProblems(release);
@@ -140,7 +159,7 @@ const main = async (): Promise<void> => {
   const releases = { ...sourceCommits(), [version]: { commit: revision } };
   const sorted = Object.fromEntries(Object.entries(releases).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })));
   fs.writeFileSync(SOURCES_FILE, `${JSON.stringify({ releases: sorted }, null, 1)}\n`);
-  for (const n of notes) console.log(`  note: ${n}`);
+  for (const n of [...notes, ...releaseWarnings(release)]) console.log(`  note: ${n}`);
   console.log(
     `pedagogy_import: ${path.relative(ROOT, out)} — ${String(release.axes.length)} axes, ${String(release.terms.length)} terms, ` +
       `${String(release.templates.length)} templates, ${String(release.dimensions.length)} dimensions, ${String(release.bindings.length)} bindings; ` +

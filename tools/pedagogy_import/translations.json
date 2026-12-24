@@ -1,0 +1,4572 @@
+{
+ "$comment": "Translations the source lacks (review S2-06, docs/adr/055): the importer fills only the languages a text does not have yet, from the release named by 'from' on (an older release is reproduced without them, byte for byte). Names: de and fr of fields, axes (name, question), templates and terms; el, ru, de and fr of dimensions and their values (value keys: dimension.value). Summaries: en, ru, de and fr of the terms whose only summary is the source's one-line Greek idea.",
+ "from": "1.1.0",
+ "fields": {
+  "computing": {
+   "de": "Informatik",
+   "fr": "Informatique"
+  },
+  "general": {
+   "de": "Allgemeine Pädagogik und Andragogik",
+   "fr": "Pédagogie générale et andragogie"
+  },
+  "humanities": {
+   "de": "Philologie",
+   "fr": "Philologie"
+  },
+  "humanities/history": {
+   "de": "Geschichte",
+   "fr": "Histoire"
+  },
+  "humanities/literature": {
+   "de": "Literatur",
+   "fr": "Littérature"
+  },
+  "languages": {
+   "de": "Sprachen",
+   "fr": "Langues"
+  },
+  "languages/greek": {
+   "de": "Griechisch als Fremdsprache",
+   "fr": "Grec langue étrangère"
+  },
+  "languages/greek/ru-speakers": {
+   "de": "Griechisch für Russischsprachige",
+   "fr": "Grec pour russophones"
+  },
+  "mathematics": {
+   "de": "Mathematik",
+   "fr": "Mathématiques"
+  },
+  "sciences": {
+   "de": "Naturwissenschaften",
+   "fr": "Sciences de la nature"
+  },
+  "sciences/biology": {
+   "de": "Biologie",
+   "fr": "Biologie"
+  },
+  "sciences/chemistry": {
+   "de": "Chemie",
+   "fr": "Chimie"
+  },
+  "sciences/physics": {
+   "de": "Physik",
+   "fr": "Physique"
+  }
+ },
+ "axes": {
+  "activity-type": {
+   "de": "Aktivitätstyp",
+   "fr": "Type d’activité"
+  },
+  "approach": {
+   "de": "Ansatz",
+   "fr": "Approche"
+  },
+  "assessment-type": {
+   "de": "Art der Bewertung",
+   "fr": "Type d’évaluation"
+  },
+  "delivery-mode": {
+   "de": "Lernform",
+   "fr": "Modalité d’enseignement"
+  },
+  "engagement-element": {
+   "de": "Element der Beteiligung",
+   "fr": "Élément d’engagement"
+  },
+  "instructional-strategy": {
+   "de": "Unterrichtsstrategie",
+   "fr": "Stratégie d’enseignement"
+  },
+  "interaction-pattern": {
+   "de": "Interaktionsform",
+   "fr": "Mode d’interaction"
+  },
+  "learner-factor": {
+   "de": "Lernerfaktor",
+   "fr": "Facteur lié à l’apprenant"
+  },
+  "learner-strategy": {
+   "de": "Lernstrategie",
+   "fr": "Stratégie de l’apprenant"
+  },
+  "learning-theory": {
+   "de": "Lerntheorie",
+   "fr": "Théorie de l’apprentissage"
+  },
+  "lesson-framework": {
+   "de": "Stundenablauf",
+   "fr": "Déroulement de la leçon"
+  },
+  "material-type": {
+   "de": "Materialart",
+   "fr": "Type de matériel"
+  },
+  "myth": {
+   "de": "Mythos",
+   "fr": "Mythe"
+  },
+  "planning-model": {
+   "de": "Planungsmodell",
+   "fr": "Modèle de planification"
+  },
+  "principle": {
+   "de": "Prinzip oder Befund",
+   "fr": "Principe ou résultat de recherche"
+  },
+  "reference-framework": {
+   "de": "Referenzrahmen",
+   "fr": "Cadre de référence"
+  },
+  "subject-theory": {
+   "de": "Theorie des Fachs",
+   "fr": "Théorie de la discipline"
+  },
+  "syllabus-type": {
+   "de": "Lehrplantyp",
+   "fr": "Type de programme"
+  },
+  "teacher-role": {
+   "de": "Rolle der Lehrkraft",
+   "fr": "Rôle de l’enseignant"
+  },
+  "technique": {
+   "de": "Technik",
+   "fr": "Technique"
+  }
+ },
+ "questions": {
+  "activity-type": {
+   "de": "Was tut der Lernende (Aufgabe oder Übung)?",
+   "fr": "Que fait l’apprenant (tâche ou exercice) ?"
+  },
+  "approach": {
+   "de": "Welcher Unterrichtsphilosophie folge ich?",
+   "fr": "Quelle philosophie d’enseignement est-ce que je suis ?"
+  },
+  "assessment-type": {
+   "de": "Wie prüfe ich, was gelernt wurde?",
+   "fr": "Comment est-ce que je vérifie ce qui a été appris ?"
+  },
+  "delivery-mode": {
+   "de": "Wo, wann und über welches Medium wird gelernt?",
+   "fr": "Où, quand et par quel moyen apprend-on ?"
+  },
+  "engagement-element": {
+   "de": "Was hält den Lernenden bei der Sache?",
+   "fr": "Qu’est-ce qui maintient l’engagement de l’apprenant ?"
+  },
+  "instructional-strategy": {
+   "de": "Welchem allgemeinen Plan folge ich, um etwas zu lehren?",
+   "fr": "Quel plan général est-ce que je suis pour enseigner quelque chose ?"
+  },
+  "interaction-pattern": {
+   "de": "Wer spricht mit wem?",
+   "fr": "Qui parle à qui ?"
+  },
+  "learner-factor": {
+   "de": "Was bringt der Lernende mit?",
+   "fr": "Qu’apporte l’apprenant avec lui ?"
+  },
+  "learner-strategy": {
+   "de": "Wie lernt der Lernende selbstständig?",
+   "fr": "Comment l’apprenant apprend-il par lui-même ?"
+  },
+  "learning-theory": {
+   "de": "Warum und wie lernen Menschen?",
+   "fr": "Pourquoi et comment apprend-on ?"
+  },
+  "lesson-framework": {
+   "de": "In welcher Abfolge von Phasen läuft die Stunde ab?",
+   "fr": "Selon quelle suite d’étapes la leçon se déroule-t-elle ?"
+  },
+  "material-type": {
+   "de": "Mit welchem Material und Werkzeug arbeiten wir?",
+   "fr": "Avec quel matériel et quel outil travaillons-nous ?"
+  },
+  "myth": {
+   "de": "Welche verbreitete Vorstellung hält nicht stand?",
+   "fr": "Quelle idée répandue ne résiste pas à l’examen ?"
+  },
+  "planning-model": {
+   "de": "Wie plane ich Ziele, Aktivitäten und Bewertung?",
+   "fr": "Comment est-ce que je planifie objectifs, activités et évaluation ?"
+  },
+  "principle": {
+   "de": "Welchen Forschungsbefund nutze ich?",
+   "fr": "Quel résultat de recherche est-ce que j’utilise ?"
+  },
+  "reference-framework": {
+   "de": "Welcher gemeinsame Rahmen legt Niveaus und Ziele fest?",
+   "fr": "Quel cadre commun fixe les niveaux et les objectifs ?"
+  },
+  "subject-theory": {
+   "de": "Was ist das Fach, das ich unterrichte (z. B. was ist Sprache)?",
+   "fr": "Qu’est-ce que la discipline que j’enseigne (par ex. qu’est-ce qu’une langue) ?"
+  },
+  "syllabus-type": {
+   "de": "Worum ist der Inhalt organisiert?",
+   "fr": "Autour de quoi le contenu est-il organisé ?"
+  },
+  "teacher-role": {
+   "de": "Wer bin ich in dieser Stunde?",
+   "fr": "Qui suis-je dans cette leçon ?"
+  },
+  "technique": {
+   "de": "Was genau tue ich in diesem Moment?",
+   "fr": "Que fais-je exactement à ce moment-là ?"
+  }
+ },
+ "templates": {
+  "5e-model-bscs": {
+   "de": "5E-Modell (BSCS)",
+   "fr": "Modèle 5E (BSCS)"
+  },
+  "advance-organizer-model": {
+   "de": "Advance-Organizer-Modell",
+   "fr": "Modèle de l’organisateur préalable"
+  },
+  "andragogy": {
+   "de": "Andragogik",
+   "fr": "Andragogie"
+  },
+  "audiolingual-method": {
+   "de": "Audiolinguale Methode",
+   "fr": "Méthode audio-orale"
+  },
+  "backward-design-wiggins-and-mctighe": {
+   "de": "Rückwärtsplanung (Wiggins & McTighe)",
+   "fr": "Planification à rebours (Wiggins et McTighe)"
+  },
+  "callan-method": {
+   "de": "Callan-Methode",
+   "fr": "Méthode Callan"
+  },
+  "case-based-learning": {
+   "de": "Fallbasiertes Lernen",
+   "fr": "Apprentissage par études de cas"
+  },
+  "cognitive-apprenticeship": {
+   "de": "Kognitive Meisterlehre",
+   "fr": "Apprentissage cognitif"
+  },
+  "communicative-language-teaching": {
+   "de": "Kommunikativer Sprachunterricht",
+   "fr": "Approche communicative"
+  },
+  "community-language-learning": {
+   "de": "Community Language Learning",
+   "fr": "Apprentissage communautaire des langues"
+  },
+  "competency-based-action-oriented-cefr": {
+   "de": "Kompetenz- und handlungsorientiert (GER)",
+   "fr": "Approche par compétences / actionnelle (CECRL)"
+  },
+  "comprehensible-input-modern-ci": {
+   "de": "Verständlicher Input (modernes CI)",
+   "fr": "Input compréhensible (CI moderne)"
+  },
+  "concept-attainment-bruner": {
+   "de": "Begriffsbildung (Bruner)",
+   "fr": "Acquisition de concepts (Bruner)"
+  },
+  "content-and-language-integrated-learning": {
+   "de": "Integriertes Fach- und Sprachenlernen (CLIL)",
+   "fr": "Enseignement d’une matière intégré à une langue étrangère (EMILE)"
+  },
+  "contrastive-l1-informed-teaching-ru-el": {
+   "de": "Kontrastiver, L1-gestützter Unterricht (RU → EL)",
+   "fr": "Enseignement contrastif appuyé sur la L1 (RU → EL)"
+  },
+  "cooperative-language-learning": {
+   "de": "Kooperatives Sprachenlernen",
+   "fr": "Apprentissage coopératif des langues"
+  },
+  "cooperative-learning-johnson-and-johnson": {
+   "de": "Kooperatives Lernen (Johnson & Johnson)",
+   "fr": "Apprentissage coopératif (Johnson et Johnson)"
+  },
+  "differentiated-instruction-tomlinson": {
+   "de": "Differenzierter Unterricht (Tomlinson)",
+   "fr": "Pédagogie différenciée (Tomlinson)"
+  },
+  "direct-instruction-engelmann": {
+   "de": "Direct Instruction (Engelmann)",
+   "fr": "Enseignement direct (Engelmann)"
+  },
+  "direct-method": {
+   "de": "Direkte Methode",
+   "fr": "Méthode directe"
+  },
+  "dogme-elt-materials-light": {
+   "de": "Dogme ELT / materialarm",
+   "fr": "Dogme ELT / peu de matériel"
+  },
+  "experiential-learning-cycle": {
+   "de": "Erfahrungsbasierter Lernzyklus",
+   "fr": "Cycle de l’apprentissage expérientiel"
+  },
+  "explicit-instruction": {
+   "de": "Explizite Instruktion",
+   "fr": "Enseignement explicite"
+  },
+  "extensive-reading-program": {
+   "de": "Programm für extensives Lesen",
+   "fr": "Programme de lecture extensive"
+  },
+  "flipped-classroom": {
+   "de": "Umgedrehter Unterricht (Flipped Classroom)",
+   "fr": "Classe inversée"
+  },
+  "focus-on-form-long": {
+   "de": "Focus on Form (Long)",
+   "fr": "Focalisation sur la forme (Long)"
+  },
+  "gamified-learning": {
+   "de": "Gamifiziertes Lernen",
+   "fr": "Apprentissage ludifié"
+  },
+  "genre-based-approach": {
+   "de": "Genrebasierter Ansatz",
+   "fr": "Approche par les genres"
+  },
+  "grammar-translation-method": {
+   "de": "Grammatik-Übersetzungs-Methode",
+   "fr": "Méthode grammaire-traduction"
+  },
+  "group-investigation-sharan": {
+   "de": "Gruppenrecherche (Sharan)",
+   "fr": "Enquête en groupe (Sharan)"
+  },
+  "guided-discovery": {
+   "de": "Gelenktes Entdecken",
+   "fr": "Découverte guidée"
+  },
+  "hunter-model-itip": {
+   "de": "Hunter-Modell (ITIP)",
+   "fr": "Modèle de Hunter (ITIP)"
+  },
+  "inductive-thinking-taba": {
+   "de": "Induktives Denken (Taba)",
+   "fr": "Pensée inductive (Taba)"
+  },
+  "inquiry-based-learning": {
+   "de": "Forschendes Lernen",
+   "fr": "Apprentissage par investigation"
+  },
+  "jigsaw-aronson": {
+   "de": "Gruppenpuzzle (Aronson)",
+   "fr": "Puzzle (Aronson)"
+  },
+  "jurisprudential-inquiry-oliver-and-shaver": {
+   "de": "Rechtsbezogene Untersuchung (Oliver & Shaver)",
+   "fr": "Enquête jurisprudentielle (Oliver et Shaver)"
+  },
+  "lexical-approach-lewis": {
+   "de": "Lexikalischer Ansatz (Lewis)",
+   "fr": "Approche lexicale (Lewis)"
+  },
+  "mastery-learning": {
+   "de": "Zielerreichendes Lernen (Mastery Learning)",
+   "fr": "Pédagogie de la maîtrise"
+  },
+  "michel-thomas-method": {
+   "de": "Michel-Thomas-Methode",
+   "fr": "Méthode Michel Thomas"
+  },
+  "natural-approach": {
+   "de": "Natürlicher Ansatz",
+   "fr": "Approche naturelle"
+  },
+  "nondirective-teaching-rogers": {
+   "de": "Nichtdirektiver Unterricht (Rogers)",
+   "fr": "Enseignement non directif (Rogers)"
+  },
+  "oral-approach-situational-language-teaching": {
+   "de": "Oral Approach / situativer Sprachunterricht",
+   "fr": "Approche orale / enseignement situationnel"
+  },
+  "picture-word-inductive-model": {
+   "de": "Induktives Bild-Wort-Modell",
+   "fr": "Modèle inductif image-mot"
+  },
+  "pimsleur-graduated-interval-recall": {
+   "de": "Pimsleur (abgestufter Intervallabruf)",
+   "fr": "Pimsleur (rappel à intervalles croissants)"
+  },
+  "problem-based-learning": {
+   "de": "Problembasiertes Lernen",
+   "fr": "Apprentissage par problèmes"
+  },
+  "processing-instruction-vanpatten": {
+   "de": "Processing Instruction (VanPatten)",
+   "fr": "Enseignement du traitement de l’input (VanPatten)"
+  },
+  "project-based-learning": {
+   "de": "Projektbasiertes Lernen",
+   "fr": "Apprentissage par projets"
+  },
+  "reading-method": {
+   "de": "Lesemethode",
+   "fr": "Méthode de lecture"
+  },
+  "role-playing-shaftel": {
+   "de": "Rollenspiel (Shaftel)",
+   "fr": "Jeu de rôle (Shaftel)"
+  },
+  "scientific-inquiry-lab-method": {
+   "de": "Naturwissenschaftliches Forschen / Labormethode",
+   "fr": "Démarche scientifique / méthode de laboratoire"
+  },
+  "silent-way": {
+   "de": "Silent Way",
+   "fr": "Silent Way"
+  },
+  "simulation-based-learning": {
+   "de": "Simulationsbasiertes Lernen",
+   "fr": "Apprentissage par simulation"
+  },
+  "socratic-seminar": {
+   "de": "Sokratisches Seminar",
+   "fr": "Séminaire socratique"
+  },
+  "spaced-retrieval-program": {
+   "de": "Programm für verteilten Abruf",
+   "fr": "Programme de récupération espacée"
+  },
+  "station-rotation-blended": {
+   "de": "Stationenrotation / Blended Learning",
+   "fr": "Rotation par ateliers / hybride"
+  },
+  "suggestopedia-desuggestopedia": {
+   "de": "Suggestopädie / Desuggestopädie",
+   "fr": "Suggestopédie / désuggestopédie"
+  },
+  "synectics-gordon": {
+   "de": "Synektik (Gordon)",
+   "fr": "Synectique (Gordon)"
+  },
+  "task-based-language-teaching": {
+   "de": "Aufgabenbasierter Sprachunterricht",
+   "fr": "Enseignement des langues par les tâches"
+  },
+  "teaching-proficiency-through-reading-and-storytelling": {
+   "de": "TPRS (Sprachkompetenz durch Lesen und Erzählen)",
+   "fr": "TPRS (compétence par la lecture et le récit)"
+  },
+  "total-physical-response": {
+   "de": "Total Physical Response",
+   "fr": "Réponse physique totale"
+  },
+  "transformative-learning-mezirow": {
+   "de": "Transformatives Lernen (Mezirow)",
+   "fr": "Apprentissage transformateur (Mezirow)"
+  },
+  "translanguaging-pedagogy": {
+   "de": "Translanguaging-Pädagogik",
+   "fr": "Pédagogie du translanguaging"
+  },
+  "universal-design-for-learning": {
+   "de": "Universal Design for Learning",
+   "fr": "Conception universelle de l’apprentissage"
+  },
+  "whole-language": {
+   "de": "Whole-Language-Ansatz",
+   "fr": "Approche globale (Whole Language)"
+  }
+ },
+ "terms": {
+  "3-2-1-exit-ticket": {
+   "de": "3-2-1-Exit-Ticket",
+   "fr": "Billet de sortie 3-2-1"
+  },
+  "4-3-2-fluency": {
+   "de": "4/3/2-Flüssigkeitsübung",
+   "fr": "Exercice de fluidité 4/3/2"
+  },
+  "4-3-2-fluency-task": {
+   "de": "4/3/2-Flüssigkeitsaufgabe",
+   "fr": "Tâche de fluidité 4/3/2"
+  },
+  "acquisition-learning-hypothesis": {
+   "de": "Erwerbs-Lern-Hypothese",
+   "fr": "Hypothèse acquisition–apprentissage"
+  },
+  "acronyms-and-rhymes": {
+   "de": "Akronyme und Reime",
+   "fr": "Acronymes et rimes"
+  },
+  "action-oriented-approach": {
+   "de": "Handlungsorientierter Ansatz",
+   "fr": "Approche actionnelle"
+  },
+  "activity-theory": {
+   "de": "Tätigkeitstheorie",
+   "fr": "Théorie de l’activité"
+  },
+  "adult-learning-design": {
+   "de": "Gestaltung des Erwachsenenlernens",
+   "fr": "Conception de l’apprentissage des adultes"
+  },
+  "advance-organizer": {
+   "de": "Advance Organizer",
+   "fr": "Organisateur préalable"
+  },
+  "affective-filter-hypothesis": {
+   "de": "Hypothese des affektiven Filters",
+   "fr": "Hypothèse du filtre affectif"
+  },
+  "ai-assisted-language-learning": {
+   "de": "KI-gestütztes Sprachenlernen",
+   "fr": "Apprentissage des langues assisté par l’IA"
+  },
+  "ai-conversation-partner": {
+   "de": "KI-Gesprächspartner",
+   "fr": "Partenaire de conversation IA"
+  },
+  "ai-feedback": {
+   "de": "KI-Feedback",
+   "fr": "Rétroaction par l’IA"
+  },
+  "ai-generated-material": {
+   "de": "KI-generiertes Material",
+   "fr": "Matériel généré par l’IA"
+  },
+  "ai-role-play": {
+   "de": "Rollenspiel mit KI",
+   "fr": "Jeu de rôle avec l’IA"
+  },
+  "alphabet-and-digraphs": {
+   "de": "Alphabet und Digraphen",
+   "fr": "Alphabet et digrammes"
+  },
+  "alphabet-game": {
+   "de": "Alphabetspiel",
+   "fr": "Jeu de l’alphabet"
+  },
+  "analogies-and-metaphors": {
+   "de": "Analogien und Metaphern",
+   "fr": "Analogies et métaphores"
+  },
+  "articulatory-demonstration": {
+   "de": "Artikulatorische Vorführung",
+   "fr": "Démonstration articulatoire"
+  },
+  "aspect-choice": {
+   "de": "Wahl des Aspekts",
+   "fr": "Choix de l’aspect"
+  },
+  "aspect-pairs": {
+   "de": "Aspektpaare",
+   "fr": "Paires aspectuelles"
+  },
+  "assessment-for-learning": {
+   "de": "Lernförderliche Bewertung (Assessment for Learning)",
+   "fr": "Évaluation au service de l’apprentissage"
+  },
+  "assessor": {
+   "de": "Bewertende Person",
+   "fr": "Évaluateur"
+  },
+  "asynchronous-online-learning": {
+   "de": "Asynchrones Online-Lernen",
+   "fr": "Apprentissage en ligne asynchrone"
+  },
+  "attention-theory": {
+   "de": "Aufmerksamkeitstheorie",
+   "fr": "Théorie de l’attention"
+  },
+  "authentic-materials": {
+   "de": "Authentische Materialien",
+   "fr": "Documents authentiques"
+  },
+  "authentic-text-task": {
+   "de": "Aufgabe zu einem authentischen Text",
+   "fr": "Tâche sur un texte authentique"
+  },
+  "authentic-writing": {
+   "de": "Authentisches Schreiben",
+   "fr": "Écriture authentique"
+  },
+  "back-chaining": {
+   "de": "Rückwärtsverkettung (Back-Chaining)",
+   "fr": "Enchaînement à rebours"
+  },
+  "back-translation": {
+   "de": "Rückübersetzung",
+   "fr": "Rétrotraduction"
+  },
+  "back-translation-activity-type": {
+   "de": "Rückübersetzung",
+   "fr": "Rétrotraduction"
+  },
+  "backward-design-understanding-by-design": {
+   "de": "Rückwärtsplanung (Understanding by Design)",
+   "fr": "Planification à rebours (Understanding by Design)"
+  },
+  "blended-learning": {
+   "de": "Blended Learning",
+   "fr": "Apprentissage hybride"
+  },
+  "blog-project": {
+   "de": "Blogprojekt",
+   "fr": "Projet de blog"
+  },
+  "board-race": {
+   "de": "Tafelrennen",
+   "fr": "Course au tableau"
+  },
+  "brain-break": {
+   "de": "Bewegungspause",
+   "fr": "Pause active"
+  },
+  "brain-dump": {
+   "de": "Brain Dump (Gedächtnisentleerung)",
+   "fr": "Vidage de mémoire (brain dump)"
+  },
+  "brain-dump-activity-type": {
+   "de": "Brain Dump (Gedächtnisentleerung)",
+   "fr": "Vidage de mémoire (brain dump)"
+  },
+  "build-up-translation": {
+   "de": "Aufbauende Übersetzung",
+   "fr": "Traduction progressive"
+  },
+  "c-test": {
+   "de": "C-Test",
+   "fr": "C-test"
+  },
+  "can-do-checklist": {
+   "de": "Kann-Checkliste",
+   "fr": "Liste de contrôle « je peux »"
+  },
+  "can-do-self-assessment": {
+   "de": "Kann-Selbsteinschätzung",
+   "fr": "Autoévaluation « je peux »"
+  },
+  "case-and-article-choice": {
+   "de": "Wahl von Kasus und Artikel",
+   "fr": "Choix du cas et de l’article"
+  },
+  "case-study": {
+   "de": "Fallstudie",
+   "fr": "Étude de cas"
+  },
+  "categorising": {
+   "de": "Kategorisieren",
+   "fr": "Classement par catégories"
+  },
+  "certificate-of-attainment-in-greek": {
+   "de": "Zertifikat über Griechischkenntnisse",
+   "fr": "Certificat de connaissance du grec"
+  },
+  "chant": {
+   "de": "Sprechgesang",
+   "fr": "Comptine rythmée"
+  },
+  "chants": {
+   "de": "Sprechgesänge (Chants)",
+   "fr": "Comptines rythmées (chants)"
+  },
+  "charades": {
+   "de": "Scharade (Pantomime)",
+   "fr": "Charades (mime)"
+  },
+  "choice-homework": {
+   "de": "Hausaufgabe zur Wahl",
+   "fr": "Devoirs au choix"
+  },
+  "chunk-hunting": {
+   "de": "Chunk-Jagd",
+   "fr": "Chasse aux blocs lexicaux"
+  },
+  "chunking": {
+   "de": "Chunking (Bündelung)",
+   "fr": "Regroupement en blocs (chunking)"
+  },
+  "circling": {
+   "de": "Circling (Kreisfragen)",
+   "fr": "Questions en cercle (circling)"
+  },
+  "clarification-request": {
+   "de": "Bitte um Klärung",
+   "fr": "Demande de clarification"
+  },
+  "classical-conditioning": {
+   "de": "Klassische Konditionierung",
+   "fr": "Conditionnement classique"
+  },
+  "co-construction": {
+   "de": "Gemeinsames Erarbeiten",
+   "fr": "Co-construction"
+  },
+  "coach-tutor": {
+   "de": "Coach / Tutor",
+   "fr": "Coach / tuteur"
+  },
+  "cognates": {
+   "de": "Verwandte Wörter (Kognaten)",
+   "fr": "Mots apparentés"
+  },
+  "cognition-hypothesis": {
+   "de": "Kognitionshypothese",
+   "fr": "Hypothèse de la cognition"
+  },
+  "cognitive-code-approach": {
+   "de": "Kognitiv-codierender Ansatz",
+   "fr": "Approche cognitive du code"
+  },
+  "cognitive-constructivism": {
+   "de": "Kognitiver Konstruktivismus",
+   "fr": "Constructivisme cognitif"
+  },
+  "cognitive-load-theory": {
+   "de": "Theorie der kognitiven Belastung",
+   "fr": "Théorie de la charge cognitive"
+  },
+  "cognitive-theory-of-multimedia-learning": {
+   "de": "Kognitive Theorie des multimedialen Lernens",
+   "fr": "Théorie cognitive de l’apprentissage multimédia"
+  },
+  "collaborative-cooperative-learning": {
+   "de": "Kollaboratives / kooperatives Lernen",
+   "fr": "Apprentissage collaboratif / coopératif"
+  },
+  "collaborative-writing": {
+   "de": "Gemeinsames Schreiben",
+   "fr": "Écriture collaborative"
+  },
+  "collocation-matching": {
+   "de": "Kollokationen zuordnen",
+   "fr": "Association de collocations"
+  },
+  "collocations": {
+   "de": "Kollokationen",
+   "fr": "Collocations"
+  },
+  "colour-coding": {
+   "de": "Farbkodierung",
+   "fr": "Code couleur"
+  },
+  "comic-strip": {
+   "de": "Comicstrip",
+   "fr": "Bande dessinée"
+  },
+  "common-european-framework-of-reference-cefr": {
+   "de": "Gemeinsamer europäischer Referenzrahmen (GER)",
+   "fr": "Cadre européen commun de référence (CECRL)"
+  },
+  "communication-strategies": {
+   "de": "Kommunikationsstrategien",
+   "fr": "Stratégies de communication"
+  },
+  "communicative-competence": {
+   "de": "Kommunikative Kompetenz",
+   "fr": "Compétence de communication"
+  },
+  "communicative-language-teaching": {
+   "de": "Kommunikativer Sprachunterricht",
+   "fr": "Approche communicative"
+  },
+  "comparing-translations": {
+   "de": "Übersetzungen vergleichen",
+   "fr": "Comparer des traductions"
+  },
+  "competency-based-language-teaching": {
+   "de": "Kompetenzorientierter Sprachunterricht",
+   "fr": "Enseignement des langues par compétences"
+  },
+  "complex-dynamic-systems-theory": {
+   "de": "Theorie komplexer dynamischer Systeme",
+   "fr": "Théorie des systèmes dynamiques complexes"
+  },
+  "comprehensible-input-approach": {
+   "de": "Ansatz des verständlichen Inputs",
+   "fr": "Approche par l’input compréhensible"
+  },
+  "computer-assisted-language-learning": {
+   "de": "Computergestütztes Sprachenlernen (CALL)",
+   "fr": "Apprentissage des langues assisté par ordinateur (ALAO)"
+  },
+  "concept-checking-questions": {
+   "de": "Verständnisfragen (CCQ)",
+   "fr": "Questions de vérification des concepts (CCQ)"
+  },
+  "concordance-lines": {
+   "de": "Konkordanzzeilen",
+   "fr": "Lignes de concordance"
+  },
+  "concordance-task": {
+   "de": "Konkordanzaufgabe",
+   "fr": "Tâche sur concordances"
+  },
+  "connectivism": {
+   "de": "Konnektivismus",
+   "fr": "Connectivisme"
+  },
+  "consciousness-raising": {
+   "de": "Bewusstmachung (Consciousness-Raising)",
+   "fr": "Conscientisation"
+  },
+  "consensus-task": {
+   "de": "Konsensaufgabe",
+   "fr": "Tâche de consensus"
+  },
+  "constructionism": {
+   "de": "Konstruktionismus",
+   "fr": "Constructionnisme"
+  },
+  "constructive-alignment": {
+   "de": "Konstruktive Abstimmung (Constructive Alignment)",
+   "fr": "Alignement constructif"
+  },
+  "content-based-syllabus": {
+   "de": "Inhaltsbasierter Lehrplan",
+   "fr": "Programme fondé sur le contenu"
+  },
+  "contrastive-analysis-hypothesis": {
+   "de": "Kontrastivhypothese",
+   "fr": "Hypothèse de l’analyse contrastive"
+  },
+  "contrastive-grammar": {
+   "de": "Kontrastive Grammatik",
+   "fr": "Grammaire contrastive"
+  },
+  "contrastive-teaching": {
+   "de": "Kontrastiver Unterricht",
+   "fr": "Enseignement contrastif"
+  },
+  "controlled-practice": {
+   "de": "Gelenktes Üben",
+   "fr": "Pratique contrôlée"
+  },
+  "controller": {
+   "de": "Lenkende Lehrkraft",
+   "fr": "Contrôleur"
+  },
+  "conversation-steering": {
+   "de": "Gesprächssteuerung",
+   "fr": "Pilotage de la conversation"
+  },
+  "cooking-along": {
+   "de": "Mitkochen",
+   "fr": "Cuisiner ensemble"
+  },
+  "counsellor": {
+   "de": "Beratende Person",
+   "fr": "Conseiller"
+  },
+  "critical-incident": {
+   "de": "Kritischer Vorfall",
+   "fr": "Incident critique"
+  },
+  "critical-incident-activity-type": {
+   "de": "Was ist schiefgelaufen?",
+   "fr": "Qu’est-ce qui a mal tourné ?"
+  },
+  "critical-pedagogy": {
+   "de": "Kritische Pädagogik",
+   "fr": "Pédagogie critique"
+  },
+  "critical-period-hypothesis": {
+   "de": "Hypothese der kritischen Periode",
+   "fr": "Hypothèse de la période critique"
+  },
+  "critical-reflection": {
+   "de": "Kritische Reflexion",
+   "fr": "Réflexion critique"
+  },
+  "cross-linguistic-influence": {
+   "de": "Sprachübergreifender Einfluss",
+   "fr": "Influence interlinguistique"
+  },
+  "crossword": {
+   "de": "Kreuzworträtsel",
+   "fr": "Mots croisés"
+  },
+  "cultural-comparison": {
+   "de": "Kulturvergleich RU ↔ EL",
+   "fr": "Comparaison culturelle RU ↔ EL"
+  },
+  "culture-capsule": {
+   "de": "Kulturkapsel",
+   "fr": "Capsule culturelle"
+  },
+  "culture-comparison": {
+   "de": "Kulturvergleich",
+   "fr": "Comparaison des cultures"
+  },
+  "customs-quiz": {
+   "de": "Quiz über Bräuche",
+   "fr": "Quiz sur les coutumes"
+  },
+  "data-driven-learning": {
+   "de": "Datengestütztes Lernen (Korpusarbeit)",
+   "fr": "Apprentissage sur corpus"
+  },
+  "debate": {
+   "de": "Debatte",
+   "fr": "Débat"
+  },
+  "debate-activity-type": {
+   "de": "Debatte",
+   "fr": "Débat"
+  },
+  "deductive-grammar-teaching": {
+   "de": "Deduktiver Grammatikunterricht",
+   "fr": "Enseignement déductif de la grammaire"
+  },
+  "definitions": {
+   "de": "Definitionen",
+   "fr": "Définitions"
+  },
+  "delayed-feedback": {
+   "de": "Verzögertes Feedback",
+   "fr": "Rétroaction différée"
+  },
+  "deliberate-practice": {
+   "de": "Gezieltes Üben",
+   "fr": "Pratique délibérée"
+  },
+  "demonstration": {
+   "de": "Vorführung",
+   "fr": "Démonstration"
+  },
+  "describe-and-guess": {
+   "de": "Beschreiben und raten",
+   "fr": "Décrire et deviner"
+  },
+  "desirable-difficulties": {
+   "de": "Wünschenswerte Erschwernisse",
+   "fr": "Difficultés désirables"
+  },
+  "diagnostic-test": {
+   "de": "Diagnosetest",
+   "fr": "Test diagnostique"
+  },
+  "dialogic-teaching": {
+   "de": "Dialogischer Unterricht",
+   "fr": "Enseignement dialogique"
+  },
+  "dialogue-completion": {
+   "de": "Dialog ergänzen",
+   "fr": "Compléter un dialogue"
+  },
+  "dialogue-reordering": {
+   "de": "Dialog ordnen",
+   "fr": "Remettre un dialogue dans l’ordre"
+  },
+  "dictation": {
+   "de": "Diktat",
+   "fr": "Dictée"
+  },
+  "dictionary-skills": {
+   "de": "Umgang mit dem Wörterbuch",
+   "fr": "Savoir utiliser le dictionnaire"
+  },
+  "dictogloss": {
+   "de": "Dictogloss",
+   "fr": "Dictogloss"
+  },
+  "differentiated-instruction": {
+   "de": "Differenzierter Unterricht",
+   "fr": "Pédagogie différenciée"
+  },
+  "digital-whiteboard": {
+   "de": "Digitales Whiteboard",
+   "fr": "Tableau blanc numérique"
+  },
+  "dilemma-discussion": {
+   "de": "Dilemmadiskussion",
+   "fr": "Discussion d’un dilemme"
+  },
+  "discovery-learning": {
+   "de": "Entdeckendes Lernen",
+   "fr": "Apprentissage par la découverte"
+  },
+  "discussion": {
+   "de": "Diskussion",
+   "fr": "Discussion"
+  },
+  "discussion-questions": {
+   "de": "Diskussionsfragen",
+   "fr": "Questions de discussion"
+  },
+  "drafting-and-revising": {
+   "de": "Entwerfen und Überarbeiten",
+   "fr": "Brouillon et révision"
+  },
+  "drama-based-teaching": {
+   "de": "Dramapädagogischer Unterricht",
+   "fr": "Enseignement par le théâtre"
+  },
+  "drama-scene": {
+   "de": "Theaterszene",
+   "fr": "Saynète"
+  },
+  "dual-coding-theory": {
+   "de": "Theorie der dualen Kodierung",
+   "fr": "Théorie du double codage"
+  },
+  "dubbing": {
+   "de": "Synchronisieren",
+   "fr": "Doublage"
+  },
+  "dynamic-assessment": {
+   "de": "Dynamisches Assessment",
+   "fr": "Évaluation dynamique"
+  },
+  "elaborative-encoding": {
+   "de": "Elaborierende Enkodierung",
+   "fr": "Encodage élaboratif"
+  },
+  "elicitation": {
+   "de": "Elizitieren (Hervorlocken)",
+   "fr": "Élicitation"
+  },
+  "elicitation-correction": {
+   "de": "Elizitieren (Korrektur)",
+   "fr": "Élicitation (correction)"
+  },
+  "embodied-cognition": {
+   "de": "Verkörperte Kognition",
+   "fr": "Cognition incarnée"
+  },
+  "emotional-enhancement-of-memory": {
+   "de": "Emotionale Gedächtnisverstärkung",
+   "fr": "Renforcement émotionnel de la mémoire"
+  },
+  "encoding-specificity": {
+   "de": "Enkodierspezifität",
+   "fr": "Spécificité de l’encodage"
+  },
+  "engage-study-activate": {
+   "de": "Engage–Study–Activate (ESA)",
+   "fr": "Engager–étudier–activer (ESA)"
+  },
+  "error-analysis": {
+   "de": "Fehleranalyse",
+   "fr": "Analyse des erreurs"
+  },
+  "error-friendly-climate": {
+   "de": "Fehlerfreundliches Klima",
+   "fr": "Climat bienveillant envers l’erreur"
+  },
+  "error-log": {
+   "de": "Fehlerprotokoll",
+   "fr": "Journal des erreurs"
+  },
+  "error-spotting": {
+   "de": "Fehler finden",
+   "fr": "Repérer l’erreur"
+  },
+  "escape-room": {
+   "de": "Escape Room",
+   "fr": "Escape game"
+  },
+  "essay": {
+   "de": "Aufsatz",
+   "fr": "Dissertation"
+  },
+  "etymology-based-teaching": {
+   "de": "Etymologiebasierter Unterricht",
+   "fr": "Enseignement fondé sur l’étymologie"
+  },
+  "examples-and-non-examples": {
+   "de": "Beispiele und Gegenbeispiele",
+   "fr": "Exemples et contre-exemples"
+  },
+  "exit-ticket": {
+   "de": "Exit-Ticket (Abschlusszettel)",
+   "fr": "Billet de sortie"
+  },
+  "expanding-practice": {
+   "de": "Erweiterndes Üben",
+   "fr": "Pratique à intervalles croissants"
+  },
+  "expectancy-value-theory": {
+   "de": "Erwartungs-Wert-Theorie",
+   "fr": "Théorie attente-valeur"
+  },
+  "experiment": {
+   "de": "Experiment",
+   "fr": "Expérience"
+  },
+  "expertise-reversal-effect": {
+   "de": "Expertise-Umkehr-Effekt",
+   "fr": "Effet d’inversion de l’expertise"
+  },
+  "explicit-correction": {
+   "de": "Explizite Korrektur",
+   "fr": "Correction explicite"
+  },
+  "extensive-listening": {
+   "de": "Extensives Hören",
+   "fr": "Écoute extensive"
+  },
+  "extensive-reading": {
+   "de": "Extensives Lesen",
+   "fr": "Lecture extensive"
+  },
+  "face-saving-correction": {
+   "de": "Gesichtswahrende Korrektur",
+   "fr": "Correction qui ménage la face"
+  },
+  "face-to-face": {
+   "de": "Präsenzunterricht",
+   "fr": "Enseignement en présentiel"
+  },
+  "facilitator": {
+   "de": "Lernbegleiter (Facilitator)",
+   "fr": "Facilitateur"
+  },
+  "false-friends": {
+   "de": "Falsche Freunde",
+   "fr": "Faux amis"
+  },
+  "false-friends-hunt": {
+   "de": "Jagd auf falsche Freunde",
+   "fr": "Chasse aux faux amis"
+  },
+  "feed-forward": {
+   "de": "Feedforward",
+   "fr": "Rétroaction prospective (feed-forward)"
+  },
+  "feedback-model": {
+   "de": "Feedback-Modell",
+   "fr": "Modèle de rétroaction"
+  },
+  "fillers-and-gambits": {
+   "de": "Füllwörter und Redemittel",
+   "fr": "Mots de remplissage et formules"
+  },
+  "film-scene": {
+   "de": "Filmszene",
+   "fr": "Scène de film"
+  },
+  "find-someone-who": {
+   "de": "Finde jemanden, der …",
+   "fr": "Trouve quelqu’un qui…"
+  },
+  "finger-correction": {
+   "de": "Fingerkorrektur",
+   "fr": "Correction sur les doigts"
+  },
+  "flashcard-drill": {
+   "de": "Karteikartendrill",
+   "fr": "Entraînement avec des cartes"
+  },
+  "flashcards": {
+   "de": "Karteikarten",
+   "fr": "Cartes mémoire"
+  },
+  "flipped-classroom": {
+   "de": "Umgedrehter Unterricht (Flipped Classroom)",
+   "fr": "Classe inversée"
+  },
+  "flow": {
+   "de": "Flow",
+   "fr": "Flow (état de flux)"
+  },
+  "focus-on-form": {
+   "de": "Fokus auf Form",
+   "fr": "Focalisation sur la forme"
+  },
+  "focus-on-form-learning-theory": {
+   "de": "Fokus auf Form",
+   "fr": "Focalisation sur la forme"
+  },
+  "food-culture": {
+   "de": "Esskultur",
+   "fr": "Culture culinaire"
+  },
+  "foreign-language-anxiety": {
+   "de": "Fremdsprachenangst",
+   "fr": "Anxiété langagière"
+  },
+  "forgetting-curve": {
+   "de": "Vergessenskurve",
+   "fr": "Courbe de l’oubli"
+  },
+  "form-filling": {
+   "de": "Formular ausfüllen",
+   "fr": "Remplir un formulaire"
+  },
+  "formal-email": {
+   "de": "Formelle E-Mail",
+   "fr": "Courriel formel"
+  },
+  "free-writing": {
+   "de": "Freies Schreiben",
+   "fr": "Écriture libre"
+  },
+  "frequency-based-selection": {
+   "de": "Auswahl nach Häufigkeit",
+   "fr": "Sélection selon la fréquence"
+  },
+  "functional-notional-syllabus": {
+   "de": "Funktional-notionaler Lehrplan",
+   "fr": "Programme notionnel-fonctionnel"
+  },
+  "functional-view-of-language": {
+   "de": "Funktionale Sicht auf Sprache",
+   "fr": "Conception fonctionnelle de la langue"
+  },
+  "gagnes-nine-events": {
+   "de": "Gagnés neun Lehrschritte",
+   "fr": "Les neuf événements d’enseignement de Gagné"
+  },
+  "game-based-learning": {
+   "de": "Spielbasiertes Lernen",
+   "fr": "Apprentissage par le jeu"
+  },
+  "gamification": {
+   "de": "Gamification",
+   "fr": "Ludification"
+  },
+  "gamification-engagement-element": {
+   "de": "Gamification",
+   "fr": "Ludification"
+  },
+  "gap-fill-cloze": {
+   "de": "Lückentext / Cloze",
+   "fr": "Texte à trous / closure"
+  },
+  "gap-fill-with-word-bank": {
+   "de": "Lückentext mit Wortliste",
+   "fr": "Texte à trous avec banque de mots"
+  },
+  "gapped-transcript": {
+   "de": "Transkript mit Lücken",
+   "fr": "Transcription à trous"
+  },
+  "generation-effect": {
+   "de": "Generierungseffekt",
+   "fr": "Effet de génération"
+  },
+  "gesture-story": {
+   "de": "Geschichte mit Gesten",
+   "fr": "Histoire gestuelle"
+  },
+  "gist-then-detail": {
+   "de": "Erst global, dann im Detail",
+   "fr": "D’abord l’essentiel, puis le détail"
+  },
+  "giving-directions": {
+   "de": "Den Weg beschreiben",
+   "fr": "Indiquer le chemin"
+  },
+  "goal-setting": {
+   "de": "Ziele setzen",
+   "fr": "Fixer des objectifs"
+  },
+  "graded-materials": {
+   "de": "Niveaugerechte Materialien",
+   "fr": "Matériel gradué"
+  },
+  "graded-reader": {
+   "de": "Stufenlektüre",
+   "fr": "Lecture graduée"
+  },
+  "graded-teacher-talk": {
+   "de": "Angepasste Lehrersprache",
+   "fr": "Discours de l’enseignant adapté"
+  },
+  "gradual-release-of-responsibility": {
+   "de": "Schrittweise Übergabe der Verantwortung",
+   "fr": "Transfert progressif de la responsabilité"
+  },
+  "grammar-auction": {
+   "de": "Grammatikauktion",
+   "fr": "Enchères de grammaire"
+  },
+  "grammar-in-context": {
+   "de": "Grammatik im Kontext",
+   "fr": "Grammaire en contexte"
+  },
+  "grammar-in-context-activity-type": {
+   "de": "Grammatik im Kontext",
+   "fr": "Grammaire en contexte"
+  },
+  "grammaticality-judgement": {
+   "de": "Grammatikalitätsurteil",
+   "fr": "Jugement de grammaticalité"
+  },
+  "greek-loanwords-in-russian": {
+   "de": "Griechische Lehnwörter im Russischen",
+   "fr": "Mots grecs empruntés par le russe"
+  },
+  "group-work": {
+   "de": "Gruppenarbeit",
+   "fr": "Travail en groupe"
+  },
+  "growth-mindset": {
+   "de": "Wachstumsorientiertes Selbstbild",
+   "fr": "État d’esprit de développement"
+  },
+  "guess-who": {
+   "de": "Wer ist es?",
+   "fr": "Qui est-ce ?"
+  },
+  "guessing-from-context": {
+   "de": "Erschließen aus dem Kontext",
+   "fr": "Deviner à partir du contexte"
+  },
+  "guided-conversation": {
+   "de": "Gelenktes Gespräch",
+   "fr": "Conversation guidée"
+  },
+  "guided-discovery": {
+   "de": "Gelenktes Entdecken",
+   "fr": "Découverte guidée"
+  },
+  "guided-paragraph": {
+   "de": "Gelenkter Absatz",
+   "fr": "Paragraphe guidé"
+  },
+  "guided-practice": {
+   "de": "Angeleitetes Üben",
+   "fr": "Pratique guidée"
+  },
+  "habit-formation": {
+   "de": "Gewohnheitsbildung",
+   "fr": "Formation des habitudes"
+  },
+  "handwriting": {
+   "de": "Handschrift",
+   "fr": "Écriture manuscrite"
+  },
+  "handwriting-practice": {
+   "de": "Schreibübungen von Hand",
+   "fr": "Entraînement à l’écriture manuscrite"
+  },
+  "hangman": {
+   "de": "Galgenmännchen",
+   "fr": "Pendu"
+  },
+  "hierarchy-of-needs": {
+   "de": "Bedürfnishierarchie",
+   "fr": "Hiérarchie des besoins"
+  },
+  "highlighting": {
+   "de": "Markieren",
+   "fr": "Surlignage"
+  },
+  "home-tour": {
+   "de": "Wohnungsrundgang",
+   "fr": "Visite de la maison"
+  },
+  "humanistic-language-teaching": {
+   "de": "Humanistischer Sprachunterricht",
+   "fr": "Enseignement humaniste des langues"
+  },
+  "humour": {
+   "de": "Humor",
+   "fr": "Humour"
+  },
+  "ideal-l2-self-visualisation": {
+   "de": "Visualisierung des idealen L2-Selbst",
+   "fr": "Visualisation du soi idéal en L2"
+  },
+  "identity-and-investment": {
+   "de": "Identität und Investition",
+   "fr": "Identité et investissement"
+  },
+  "idioms": {
+   "de": "Redewendungen",
+   "fr": "Expressions idiomatiques"
+  },
+  "image-hotspot": {
+   "de": "Bild-Hotspot",
+   "fr": "Zone cliquable sur une image"
+  },
+  "immersion-ladder": {
+   "de": "Immersionsleiter",
+   "fr": "Échelle d’immersion"
+  },
+  "improvisation": {
+   "de": "Improvisation",
+   "fr": "Improvisation"
+  },
+  "individual-work": {
+   "de": "Einzelarbeit",
+   "fr": "Travail individuel"
+  },
+  "inductive-grammar-teaching": {
+   "de": "Induktiver Grammatikunterricht",
+   "fr": "Enseignement inductif de la grammaire"
+  },
+  "information-gap": {
+   "de": "Informationslücke",
+   "fr": "Écart d’information"
+  },
+  "information-gap-technique": {
+   "de": "Informationslücke",
+   "fr": "Écart d’information"
+  },
+  "information-processing": {
+   "de": "Informationsverarbeitung",
+   "fr": "Traitement de l’information"
+  },
+  "input-enhancement": {
+   "de": "Input-Hervorhebung",
+   "fr": "Mise en relief de l’input"
+  },
+  "input-flood": {
+   "de": "Input-Flut",
+   "fr": "Saturation de l’input"
+  },
+  "input-hypothesis": {
+   "de": "Input-Hypothese",
+   "fr": "Hypothèse de l’input"
+  },
+  "input-processing": {
+   "de": "Input-Verarbeitung",
+   "fr": "Traitement de l’input"
+  },
+  "instruction-checking-questions": {
+   "de": "Fragen zur Überprüfung der Anweisungen (ICQ)",
+   "fr": "Questions de vérification des consignes (ICQ)"
+  },
+  "integrative-vs-instrumental-motivation": {
+   "de": "Integrative und instrumentelle Motivation",
+   "fr": "Motivation intégrative et instrumentale"
+  },
+  "intensive-listening": {
+   "de": "Intensives Hören",
+   "fr": "Écoute intensive"
+  },
+  "interaction-hypothesis": {
+   "de": "Interaktionshypothese",
+   "fr": "Hypothèse de l’interaction"
+  },
+  "interactional-view-of-language": {
+   "de": "Interaktionale Sicht auf Sprache",
+   "fr": "Conception interactionnelle de la langue"
+  },
+  "intercultural-approach": {
+   "de": "Interkultureller Ansatz",
+   "fr": "Approche interculturelle"
+  },
+  "intercultural-communicative-competence": {
+   "de": "Interkulturelle kommunikative Kompetenz",
+   "fr": "Compétence de communication interculturelle"
+  },
+  "interlanguage": {
+   "de": "Lernersprache (Interlanguage)",
+   "fr": "Interlangue"
+  },
+  "interleaved-practice": {
+   "de": "Verschachteltes Üben",
+   "fr": "Pratique entrelacée"
+  },
+  "interleaving": {
+   "de": "Verschachteltes Üben (Interleaving)",
+   "fr": "Pratique entrelacée"
+  },
+  "interpreting": {
+   "de": "Dolmetschen",
+   "fr": "Interprétation"
+  },
+  "interview-a-native-speaker": {
+   "de": "Interview mit einem Muttersprachler",
+   "fr": "Interviewer un locuteur natif"
+  },
+  "interview-the-teacher": {
+   "de": "Die Lehrkraft interviewen",
+   "fr": "Interviewer l’enseignant"
+  },
+  "intonation-arrows": {
+   "de": "Intonationspfeile",
+   "fr": "Flèches d’intonation"
+  },
+  "intonation-practice": {
+   "de": "Intonationsübung",
+   "fr": "Entraînement à l’intonation"
+  },
+  "jigsaw": {
+   "de": "Gruppenpuzzle",
+   "fr": "Puzzle (jigsaw)"
+  },
+  "jigsaw-reading": {
+   "de": "Puzzle-Lesen",
+   "fr": "Lecture puzzle"
+  },
+  "jigsaw-task": {
+   "de": "Puzzle-Aufgabe",
+   "fr": "Tâche puzzle"
+  },
+  "journal-entry": {
+   "de": "Tagebucheintrag",
+   "fr": "Entrée de journal"
+  },
+  "journal-writing": {
+   "de": "Tagebuchschreiben",
+   "fr": "Tenue d’un journal"
+  },
+  "just-a-minute": {
+   "de": "Eine Minute ohne Pause",
+   "fr": "Une minute sans pause"
+  },
+  "key-word-transformation": {
+   "de": "Umformung mit Schlüsselwort",
+   "fr": "Transformation avec mot-clé"
+  },
+  "keyword-images": {
+   "de": "Schlüsselwortbilder",
+   "fr": "Images mots-clés"
+  },
+  "keyword-method": {
+   "de": "Schlüsselwortmethode",
+   "fr": "Méthode du mot-clé"
+  },
+  "l1-bridging": {
+   "de": "Brücke über die Erstsprache",
+   "fr": "Pont par la langue maternelle"
+  },
+  "l1-instructions": {
+   "de": "Anweisungen in der Erstsprache",
+   "fr": "Consignes en langue maternelle"
+  },
+  "l2-motivational-self-system": {
+   "de": "Motivationales L2-Selbstsystem",
+   "fr": "Système motivationnel du soi en L2"
+  },
+  "labelling": {
+   "de": "Beschriften",
+   "fr": "Légender"
+  },
+  "language-portfolio": {
+   "de": "Sprachenportfolio",
+   "fr": "Portfolio des langues"
+  },
+  "learner-autonomy": {
+   "de": "Lernerautonomie",
+   "fr": "Autonomie de l’apprenant"
+  },
+  "learner-autonomy-learner-factor": {
+   "de": "Lernerautonomie",
+   "fr": "Autonomie de l’apprenant"
+  },
+  "learner-choice": {
+   "de": "Wahl des Lernenden",
+   "fr": "Choix de l’apprenant"
+  },
+  "learner-made-quiz": {
+   "de": "Von Lernenden erstelltes Quiz",
+   "fr": "Quiz créé par l’apprenant"
+  },
+  "learner-storytelling": {
+   "de": "Lernende erzählen Geschichten",
+   "fr": "Récit par l’apprenant"
+  },
+  "learner-with-an-expert-speaker": {
+   "de": "Lernender mit einem kompetenten Sprecher",
+   "fr": "Apprenant avec un locuteur expert"
+  },
+  "learners-own-goals": {
+   "de": "Eigene Ziele des Lernenden",
+   "fr": "Objectifs propres de l’apprenant"
+  },
+  "learning-diary": {
+   "de": "Lerntagebuch",
+   "fr": "Journal d’apprentissage"
+  },
+  "learning-styles": {
+   "de": "Lernstile",
+   "fr": "Styles d’apprentissage"
+  },
+  "leitner-system-srs": {
+   "de": "Leitner-System / SRS",
+   "fr": "Système de Leitner / SRS"
+  },
+  "lesson-glossary": {
+   "de": "Glossar der Stunde EL–RU",
+   "fr": "Glossaire de la leçon EL–RU"
+  },
+  "levels-of-processing": {
+   "de": "Verarbeitungstiefe",
+   "fr": "Niveaux de traitement"
+  },
+  "lexical-approach": {
+   "de": "Lexikalischer Ansatz",
+   "fr": "Approche lexicale"
+  },
+  "lexical-chunks": {
+   "de": "Lexikalische Chunks",
+   "fr": "Blocs lexicaux"
+  },
+  "lexical-priming": {
+   "de": "Lexikalisches Priming",
+   "fr": "Amorçage lexical"
+  },
+  "lexical-syllabus": {
+   "de": "Lexikalischer Lehrplan",
+   "fr": "Programme lexical"
+  },
+  "limited-attentional-capacity": {
+   "de": "Begrenzte Aufmerksamkeitskapazität",
+   "fr": "Capacité attentionnelle limitée"
+  },
+  "listen-and-draw": {
+   "de": "Hören und zeichnen",
+   "fr": "Écouter et dessiner"
+  },
+  "listening-for-detail": {
+   "de": "Detailverstehendes Hören",
+   "fr": "Écoute pour le détail"
+  },
+  "listening-for-gist": {
+   "de": "Globalverstehendes Hören",
+   "fr": "Écoute globale"
+  },
+  "listening-with-a-silent-period": {
+   "de": "Hören mit stiller Phase",
+   "fr": "Écoute avec période silencieuse"
+  },
+  "literature-discussion": {
+   "de": "Literaturgespräch",
+   "fr": "Discussion littéraire"
+  },
+  "low-stakes-quiz": {
+   "de": "Quiz ohne Notendruck",
+   "fr": "Quiz sans enjeu"
+  },
+  "make-a-meme": {
+   "de": "Ein Meme erstellen",
+   "fr": "Créer un mème"
+  },
+  "make-an-advert": {
+   "de": "Eine Werbung gestalten",
+   "fr": "Créer une publicité"
+  },
+  "mastery-units-syllabus": {
+   "de": "Lehrplan aus Lerneinheiten bis zur Beherrschung",
+   "fr": "Programme en unités de maîtrise"
+  },
+  "matching": {
+   "de": "Zuordnen",
+   "fr": "Association"
+  },
+  "meaningful-drill": {
+   "de": "Bedeutungsvoller Drill",
+   "fr": "Exercice structural signifiant"
+  },
+  "meaningful-drill-activity-type": {
+   "de": "Bedeutungsvoller Drill",
+   "fr": "Exercice structural signifiant"
+  },
+  "meaningful-learning-advance-organizers": {
+   "de": "Bedeutungsvolles Lernen, Advance Organizer",
+   "fr": "Apprentissage signifiant, organisateurs préalables"
+  },
+  "mediating-a-text": {
+   "de": "Einen Text vermitteln",
+   "fr": "Médiation d’un texte"
+  },
+  "mediation": {
+   "de": "Sprachmittlung (Mediation)",
+   "fr": "Médiation"
+  },
+  "mediation-task": {
+   "de": "Mediationsaufgabe",
+   "fr": "Tâche de médiation"
+  },
+  "memory-consolidation": {
+   "de": "Gedächtniskonsolidierung",
+   "fr": "Consolidation mnésique"
+  },
+  "memory-pairs": {
+   "de": "Memory (Paare finden)",
+   "fr": "Memory (trouver les paires)"
+  },
+  "memory-palace": {
+   "de": "Gedächtnispalast",
+   "fr": "Palais de mémoire"
+  },
+  "menu-task": {
+   "de": "Speisekarte und Bestellung",
+   "fr": "Menu et commande"
+  },
+  "message-writing": {
+   "de": "Eine Nachricht schreiben",
+   "fr": "Écrire un message"
+  },
+  "metacognition": {
+   "de": "Metakognition",
+   "fr": "Métacognition"
+  },
+  "metalinguistic-feedback": {
+   "de": "Metasprachliches Feedback",
+   "fr": "Rétroaction métalinguistique"
+  },
+  "method-of-loci": {
+   "de": "Loci-Methode",
+   "fr": "Méthode des lieux"
+  },
+  "mime-and-gesture": {
+   "de": "Mimik und Gestik",
+   "fr": "Mime et gestes"
+  },
+  "mind-map": {
+   "de": "Mindmap",
+   "fr": "Carte mentale"
+  },
+  "minimal-pairs": {
+   "de": "Minimalpaare",
+   "fr": "Paires minimales"
+  },
+  "minimal-pairs-activity-type": {
+   "de": "Minimalpaare",
+   "fr": "Paires minimales"
+  },
+  "mnemonic-instruction": {
+   "de": "Unterricht mit Mnemotechniken",
+   "fr": "Enseignement des mnémotechniques"
+  },
+  "mnemonics-loci-keyword": {
+   "de": "Mnemotechniken (Loci, Schlüsselwort)",
+   "fr": "Mnémotechniques (lieux, mot-clé)"
+  },
+  "mobile-assisted-language-learning": {
+   "de": "Mobiles Sprachenlernen (MALL)",
+   "fr": "Apprentissage mobile des langues (MALL)"
+  },
+  "mock-exam": {
+   "de": "Probeprüfung",
+   "fr": "Examen blanc"
+  },
+  "mock-greek-certificate-exam": {
+   "de": "Probeprüfung für das Griechisch-Zertifikat",
+   "fr": "Examen blanc du certificat de grec"
+  },
+  "model": {
+   "de": "Vorbild",
+   "fr": "Modèle"
+  },
+  "model-text": {
+   "de": "Mustertext",
+   "fr": "Texte modèle"
+  },
+  "monitor-hypothesis": {
+   "de": "Monitor-Hypothese",
+   "fr": "Hypothèse du moniteur"
+  },
+  "morphological-analysis": {
+   "de": "Morphologische Analyse",
+   "fr": "Analyse morphologique"
+  },
+  "multi-strand-syllabus": {
+   "de": "Mehrsträngiger Lehrplan",
+   "fr": "Programme à plusieurs volets"
+  },
+  "multicompetence": {
+   "de": "Multikompetenz",
+   "fr": "Multicompétence"
+  },
+  "multimodal-teaching": {
+   "de": "Multimodaler Unterricht",
+   "fr": "Enseignement multimodal"
+  },
+  "multiple-choice": {
+   "de": "Multiple Choice",
+   "fr": "Choix multiple"
+  },
+  "multiple-intelligences": {
+   "de": "Multiple Intelligenzen",
+   "fr": "Intelligences multiples"
+  },
+  "music-and-song-based-learning": {
+   "de": "Lernen mit Musik und Liedern",
+   "fr": "Apprentissage par la musique et les chansons"
+  },
+  "myth-retelling": {
+   "de": "Einen Mythos nacherzählen",
+   "fr": "Raconter un mythe"
+  },
+  "myths-and-history": {
+   "de": "Mythen und Geschichte",
+   "fr": "Mythes et histoire"
+  },
+  "national-curriculum": {
+   "de": "Nationaler Lehrplan",
+   "fr": "Programme national"
+  },
+  "natural-order-hypothesis": {
+   "de": "Hypothese der natürlichen Erwerbsreihenfolge",
+   "fr": "Hypothèse de l’ordre naturel"
+  },
+  "negotiated-process-syllabus": {
+   "de": "Ausgehandelter (Prozess-)Lehrplan",
+   "fr": "Programme négocié (de processus)"
+  },
+  "negotiation-of-meaning": {
+   "de": "Bedeutungsaushandlung",
+   "fr": "Négociation du sens"
+  },
+  "news-reading": {
+   "de": "Nachrichten lesen",
+   "fr": "Lecture de l’actualité"
+  },
+  "note-taking": {
+   "de": "Notizen machen",
+   "fr": "Prise de notes"
+  },
+  "noticing-hypothesis": {
+   "de": "Noticing-Hypothese",
+   "fr": "Hypothèse de la remarque (noticing)"
+  },
+  "observation-checklist": {
+   "de": "Beobachtungscheckliste",
+   "fr": "Grille d’observation"
+  },
+  "observe-hypothesise-experiment": {
+   "de": "Beobachten–Hypothesen bilden–Experimentieren",
+   "fr": "Observer–formuler une hypothèse–expérimenter"
+  },
+  "odd-one-out": {
+   "de": "Was passt nicht?",
+   "fr": "Trouver l’intrus"
+  },
+  "one-to-one-teacher-learner": {
+   "de": "Einzelunterricht (Lehrkraft–Lernender)",
+   "fr": "Face-à-face (enseignant–apprenant)"
+  },
+  "open-cloze": {
+   "de": "Offener Lückentext",
+   "fr": "Texte à trous ouvert"
+  },
+  "open-questions": {
+   "de": "Offene Fragen",
+   "fr": "Questions ouvertes"
+  },
+  "operant-conditioning": {
+   "de": "Operante Konditionierung",
+   "fr": "Conditionnement opérant"
+  },
+  "opinion-gap": {
+   "de": "Meinungslücke",
+   "fr": "Écart d’opinion"
+  },
+  "opinion-on-news-or-meme": {
+   "de": "Meinung zu einer Nachricht oder einem Meme",
+   "fr": "Avis sur une actualité ou un mème"
+  },
+  "optimal-challenge": {
+   "de": "Optimale Herausforderung",
+   "fr": "Défi optimal"
+  },
+  "oral-drill": {
+   "de": "Mündlicher Drill",
+   "fr": "Exercice oral"
+  },
+  "oral-interview": {
+   "de": "Mündliches Interview",
+   "fr": "Entretien oral"
+  },
+  "organiser": {
+   "de": "Organisator",
+   "fr": "Organisateur"
+  },
+  "output-hypothesis": {
+   "de": "Output-Hypothese",
+   "fr": "Hypothèse de l’output"
+  },
+  "pair-work": {
+   "de": "Partnerarbeit",
+   "fr": "Travail en binôme"
+  },
+  "paradigm-completion": {
+   "de": "Paradigmen ergänzen",
+   "fr": "Compléter un paradigme"
+  },
+  "paradigm-tables": {
+   "de": "Paradigmentabellen",
+   "fr": "Tableaux de paradigmes"
+  },
+  "parallel-text": {
+   "de": "Paralleltext EL–RU",
+   "fr": "Texte bilingue EL–RU"
+  },
+  "paraphrasing": {
+   "de": "Paraphrasieren",
+   "fr": "Paraphrase"
+  },
+  "participant": {
+   "de": "Teilnehmer",
+   "fr": "Participant"
+  },
+  "participatory-approach": {
+   "de": "Partizipativer Ansatz",
+   "fr": "Approche participative"
+  },
+  "pedagogical-content-knowledge-pck": {
+   "de": "Fachdidaktisches Wissen (PCK)",
+   "fr": "Connaissances pédagogiques liées au contenu (PCK)"
+  },
+  "peer-self-correction": {
+   "de": "Partner- und Selbstkorrektur",
+   "fr": "Correction par les pairs / autocorrection"
+  },
+  "person-centred-learning": {
+   "de": "Personzentriertes Lernen",
+   "fr": "Apprentissage centré sur la personne"
+  },
+  "personal-anecdote": {
+   "de": "Persönliche Anekdote",
+   "fr": "Anecdote personnelle"
+  },
+  "personal-vocabulary-list": {
+   "de": "Persönliche Wortliste",
+   "fr": "Liste de vocabulaire personnelle"
+  },
+  "personalisation": {
+   "de": "Personalisierung",
+   "fr": "Personnalisation"
+  },
+  "personalised-questions-and-answers": {
+   "de": "Personalisierte Fragen und Antworten (PQA)",
+   "fr": "Questions et réponses personnalisées (PQA)"
+  },
+  "phone-call-simulation": {
+   "de": "Telefongespräch simulieren",
+   "fr": "Simulation d’appel téléphonique"
+  },
+  "phonemic-chart": {
+   "de": "Phonemtabelle",
+   "fr": "Tableau phonémique"
+  },
+  "photo-story": {
+   "de": "Fotogeschichte",
+   "fr": "Roman-photo"
+  },
+  "pictionary": {
+   "de": "Montagsmaler (Pictionary)",
+   "fr": "Pictionary"
+  },
+  "picture-description": {
+   "de": "Bildbeschreibung",
+   "fr": "Description d’image"
+  },
+  "picture-matching": {
+   "de": "Bilder zuordnen",
+   "fr": "Associer des images"
+  },
+  "picture-sequencing": {
+   "de": "Bilder ordnen",
+   "fr": "Remettre des images dans l’ordre"
+  },
+  "placement-test": {
+   "de": "Einstufungstest",
+   "fr": "Test de positionnement"
+  },
+  "pluralistic-approaches-intercomprehension": {
+   "de": "Plurale Ansätze (Interkomprehension)",
+   "fr": "Approches plurielles (intercompréhension)"
+  },
+  "podcast-comprehension": {
+   "de": "Podcast verstehen",
+   "fr": "Compréhension d’un podcast"
+  },
+  "podcast-project": {
+   "de": "Podcastprojekt",
+   "fr": "Projet de podcast"
+  },
+  "poem-recitation": {
+   "de": "Gedichtvortrag",
+   "fr": "Récitation d’un poème"
+  },
+  "poem-writing": {
+   "de": "Gedicht schreiben",
+   "fr": "Écrire un poème"
+  },
+  "points-and-streaks": {
+   "de": "Punkte und Serien",
+   "fr": "Points et séries"
+  },
+  "portfolio-review": {
+   "de": "Portfolio-Durchsicht",
+   "fr": "Revue du portfolio"
+  },
+  "positive-psychology-approach": {
+   "de": "Ansatz der positiven Psychologie",
+   "fr": "Approche de la psychologie positive"
+  },
+  "positive-psychology-in-sla": {
+   "de": "Positive Psychologie im Zweitspracherwerb",
+   "fr": "Psychologie positive en acquisition des langues"
+  },
+  "post-method-pedagogy": {
+   "de": "Postmethoden-Pädagogik",
+   "fr": "Pédagogie post-méthode"
+  },
+  "pre-sleep-review": {
+   "de": "Wiederholung vor dem Schlafen",
+   "fr": "Révision avant le coucher"
+  },
+  "pre-task-planning": {
+   "de": "Planung vor der Aufgabe",
+   "fr": "Planification avant la tâche"
+  },
+  "pre-task-task-language-focus": {
+   "de": "Vorbereitung – Aufgabe – Sprachfokus",
+   "fr": "Pré-tâche – tâche – focalisation sur la langue"
+  },
+  "pre-teaching-vocabulary": {
+   "de": "Wortschatz vorentlasten",
+   "fr": "Présentation préalable du vocabulaire"
+  },
+  "pre-while-post-receptive-skills": {
+   "de": "Vor–während–nach (rezeptive Fertigkeiten)",
+   "fr": "Avant–pendant–après (compétences de réception)"
+  },
+  "prediction": {
+   "de": "Vorhersage",
+   "fr": "Anticipation"
+  },
+  "prediction-error-learning": {
+   "de": "Lernen aus Vorhersagefehlern",
+   "fr": "Apprentissage par erreur de prédiction"
+  },
+  "present-practise-produce": {
+   "de": "Präsentieren–Üben–Anwenden (PPP)",
+   "fr": "Présenter–pratiquer–produire (PPP)"
+  },
+  "presentation-project": {
+   "de": "Präsentationsprojekt",
+   "fr": "Projet de présentation"
+  },
+  "principled-eclecticism": {
+   "de": "Prinzipiengeleiteter Eklektizismus",
+   "fr": "Éclectisme raisonné"
+  },
+  "problem-solving": {
+   "de": "Problemlösen",
+   "fr": "Résolution de problèmes"
+  },
+  "process-writing": {
+   "de": "Prozessorientiertes Schreiben",
+   "fr": "Écriture par processus"
+  },
+  "processability-theory": {
+   "de": "Verarbeitbarkeitstheorie",
+   "fr": "Théorie de la processabilité"
+  },
+  "processing-instruction": {
+   "de": "Verarbeitungsinstruktion (Processing Instruction)",
+   "fr": "Enseignement du traitement de l’input"
+  },
+  "project-based-syllabus": {
+   "de": "Projektbasierter Lehrplan",
+   "fr": "Programme par projets"
+  },
+  "prompter": {
+   "de": "Souffleur (Impulsgeber)",
+   "fr": "Souffleur"
+  },
+  "pros-and-cons": {
+   "de": "Pro und Contra",
+   "fr": "Pour et contre"
+  },
+  "proverbs": {
+   "de": "Sprichwörter",
+   "fr": "Proverbes"
+  },
+  "quick-wins": {
+   "de": "Schnelle Erfolge",
+   "fr": "Réussites rapides"
+  },
+  "quiz-apps-kahoot-wordwall": {
+   "de": "Quiz-Apps (Kahoot, Wordwall)",
+   "fr": "Applications de quiz (Kahoot, Wordwall)"
+  },
+  "quiz-game": {
+   "de": "Quizspiel",
+   "fr": "Jeu-questionnaire"
+  },
+  "ranking": {
+   "de": "Rangfolge bilden",
+   "fr": "Classement"
+  },
+  "rapid-fire-questions": {
+   "de": "Schnellfragerunde",
+   "fr": "Questions en rafale"
+  },
+  "rapport-building": {
+   "de": "Beziehungsaufbau",
+   "fr": "Création d’un lien de confiance"
+  },
+  "reading-aloud": {
+   "de": "Lautes Lesen",
+   "fr": "Lecture à voix haute"
+  },
+  "reading-aloud-activity-type": {
+   "de": "Lautes Lesen",
+   "fr": "Lecture à voix haute"
+  },
+  "reading-for-detail": {
+   "de": "Detailverstehendes Lesen",
+   "fr": "Lecture détaillée"
+  },
+  "reading-for-gist": {
+   "de": "Globalverstehendes Lesen",
+   "fr": "Lecture globale"
+  },
+  "realia": {
+   "de": "Realien",
+   "fr": "Objets réels (realia)"
+  },
+  "realia-naming": {
+   "de": "Gegenstände benennen",
+   "fr": "Nommer des objets réels"
+  },
+  "reasoning-gap": {
+   "de": "Denklücke",
+   "fr": "Écart de raisonnement"
+  },
+  "recast": {
+   "de": "Recast (korrigierende Umformulierung)",
+   "fr": "Reformulation corrective"
+  },
+  "recipe-book": {
+   "de": "Rezeptbuch",
+   "fr": "Livre de recettes"
+  },
+  "record-and-compare": {
+   "de": "Aufnehmen und vergleichen",
+   "fr": "S’enregistrer et comparer"
+  },
+  "reflection": {
+   "de": "Reflexion",
+   "fr": "Réflexion"
+  },
+  "reflective-practitioner": {
+   "de": "Reflektierender Praktiker",
+   "fr": "Praticien réflexif"
+  },
+  "register-shift": {
+   "de": "Registerwechsel",
+   "fr": "Changement de registre"
+  },
+  "relaxation-and-music": {
+   "de": "Entspannung und Musik",
+   "fr": "Détente et musique"
+  },
+  "relocation-guide": {
+   "de": "Umzugsratgeber",
+   "fr": "Guide d’installation"
+  },
+  "repetition-drill": {
+   "de": "Nachsprechdrill",
+   "fr": "Exercice de répétition"
+  },
+  "repetition-with-intonation": {
+   "de": "Wiederholung mit Intonation",
+   "fr": "Répétition avec intonation"
+  },
+  "reported-speech": {
+   "de": "Indirekte Rede",
+   "fr": "Discours rapporté"
+  },
+  "resource": {
+   "de": "Wissensquelle",
+   "fr": "Ressource"
+  },
+  "retrieval-based-learning": {
+   "de": "Abrufbasiertes Lernen",
+   "fr": "Apprentissage par la récupération"
+  },
+  "retrieval-starter": {
+   "de": "Abruf zum Stundenbeginn",
+   "fr": "Récupération en début de leçon"
+  },
+  "retrieval-warm-up": {
+   "de": "Abruf zum Aufwärmen",
+   "fr": "Échauffement par récupération"
+  },
+  "review": {
+   "de": "Rezension",
+   "fr": "Critique"
+  },
+  "revised-bloom-taxonomy": {
+   "de": "Überarbeitete Bloom-Taxonomie",
+   "fr": "Taxonomie de Bloom révisée"
+  },
+  "rewrite-after-feedback": {
+   "de": "Nach dem Feedback neu schreiben",
+   "fr": "Réécrire après la rétroaction"
+  },
+  "role-play": {
+   "de": "Rollenspiel",
+   "fr": "Jeu de rôle"
+  },
+  "role-play-activity-type": {
+   "de": "Rollenspiel",
+   "fr": "Jeu de rôle"
+  },
+  "role-reversal": {
+   "de": "Rollentausch",
+   "fr": "Inversion des rôles"
+  },
+  "root-tree": {
+   "de": "Wurzelbaum",
+   "fr": "Arbre des racines"
+  },
+  "rubric": {
+   "de": "Bewertungsraster",
+   "fr": "Grille d’évaluation"
+  },
+  "rule-discovery": {
+   "de": "Regel entdecken",
+   "fr": "Découverte de la règle"
+  },
+  "rule-discovery-activity-type": {
+   "de": "Regel entdecken",
+   "fr": "Découverte de la règle"
+  },
+  "rule-explanation": {
+   "de": "Regelerklärung",
+   "fr": "Explication de la règle"
+  },
+  "running-dictation": {
+   "de": "Laufdiktat",
+   "fr": "Dictée courue"
+  },
+  "sandwich-technique": {
+   "de": "Sandwich-Technik",
+   "fr": "Technique du sandwich"
+  },
+  "scaffolding": {
+   "de": "Scaffolding (Lerngerüst)",
+   "fr": "Étayage"
+  },
+  "scanning": {
+   "de": "Suchendes Lesen (Scanning)",
+   "fr": "Lecture de repérage (scanning)"
+  },
+  "scavenger-hunt": {
+   "de": "Schnitzeljagd",
+   "fr": "Chasse au trésor"
+  },
+  "schema-activation": {
+   "de": "Aktivierung von Vorwissen",
+   "fr": "Activation des schémas"
+  },
+  "schema-theory": {
+   "de": "Schematheorie",
+   "fr": "Théorie des schémas"
+  },
+  "screen-sharing": {
+   "de": "Bildschirmfreigabe",
+   "fr": "Partage d’écran"
+  },
+  "self-determination-theory": {
+   "de": "Selbstbestimmungstheorie",
+   "fr": "Théorie de l’autodétermination"
+  },
+  "self-efficacy": {
+   "de": "Selbstwirksamkeit",
+   "fr": "Sentiment d’efficacité personnelle"
+  },
+  "self-explanation": {
+   "de": "Selbsterklärung",
+   "fr": "Auto-explication"
+  },
+  "self-recording": {
+   "de": "Sich selbst aufnehmen",
+   "fr": "S’enregistrer"
+  },
+  "self-reference-effect": {
+   "de": "Selbstbezugseffekt",
+   "fr": "Effet de référence à soi"
+  },
+  "semantic-mapping": {
+   "de": "Semantische Landkarte",
+   "fr": "Carte sémantique"
+  },
+  "sentence-building": {
+   "de": "Satzbau",
+   "fr": "Construction de phrases"
+  },
+  "sentence-combining": {
+   "de": "Sätze verbinden",
+   "fr": "Combinaison de phrases"
+  },
+  "sentence-completion": {
+   "de": "Sätze vervollständigen",
+   "fr": "Compléter des phrases"
+  },
+  "sentence-diagramming": {
+   "de": "Satzdiagramm",
+   "fr": "Schéma de phrase"
+  },
+  "sentence-diagramming-technique": {
+   "de": "Satzdiagramme",
+   "fr": "Schématisation de phrases"
+  },
+  "sentence-expansion": {
+   "de": "Sätze erweitern",
+   "fr": "Expansion de phrases"
+  },
+  "sentence-starters": {
+   "de": "Satzanfänge",
+   "fr": "Amorces de phrases"
+  },
+  "sentence-transformation": {
+   "de": "Sätze umformen",
+   "fr": "Transformation de phrases"
+  },
+  "sentence-unscrambling": {
+   "de": "Satzpuzzle",
+   "fr": "Remettre les mots dans l’ordre"
+  },
+  "shadowing": {
+   "de": "Shadowing (Mitsprechen)",
+   "fr": "Shadowing (répétition en écho)"
+  },
+  "shadowing-learner-strategy": {
+   "de": "Shadowing (Mitsprechen)",
+   "fr": "Shadowing (répétition en écho)"
+  },
+  "shared-document": {
+   "de": "Gemeinsames Dokument",
+   "fr": "Document partagé"
+  },
+  "short-talk": {
+   "de": "Kurzvortrag",
+   "fr": "Bref exposé"
+  },
+  "short-talk-activity-type": {
+   "de": "Kurzvortrag",
+   "fr": "Bref exposé"
+  },
+  "silent-solo-time": {
+   "de": "Stille Einzelzeit",
+   "fr": "Temps de travail silencieux en solo"
+  },
+  "silent-teacher": {
+   "de": "Schweigende Lehrkraft",
+   "fr": "Enseignant silencieux"
+  },
+  "silent-viewing": {
+   "de": "Ansehen ohne Ton",
+   "fr": "Visionnage sans le son"
+  },
+  "simon-says": {
+   "de": "Simon sagt",
+   "fr": "Jacques a dit"
+  },
+  "simulation": {
+   "de": "Simulation",
+   "fr": "Simulation"
+  },
+  "simulation-activity-type": {
+   "de": "Simulation",
+   "fr": "Simulation"
+  },
+  "situated-learning-communities-of-practice": {
+   "de": "Situiertes Lernen, Praxisgemeinschaften",
+   "fr": "Apprentissage situé, communautés de pratique"
+  },
+  "situational-presentation": {
+   "de": "Situative Präsentation",
+   "fr": "Présentation en situation"
+  },
+  "situational-syllabus": {
+   "de": "Situativer Lehrplan",
+   "fr": "Programme situationnel"
+  },
+  "skill-acquisition-theory": {
+   "de": "Theorie des Fertigkeitserwerbs",
+   "fr": "Théorie de l’acquisition des habiletés"
+  },
+  "skills-based-syllabus": {
+   "de": "Fertigkeitsbasierter Lehrplan",
+   "fr": "Programme fondé sur les compétences langagières"
+  },
+  "skimming": {
+   "de": "Überfliegendes Lesen (Skimming)",
+   "fr": "Lecture survol (skimming)"
+  },
+  "slowed-audio": {
+   "de": "Verlangsamtes Audio",
+   "fr": "Audio ralenti"
+  },
+  "social-learning-theory": {
+   "de": "Sozial-kognitive Lerntheorie",
+   "fr": "Théorie de l’apprentissage social"
+  },
+  "social-media-post": {
+   "de": "Social-Media-Beitrag",
+   "fr": "Publication sur les réseaux sociaux"
+  },
+  "sociocultural-theory": {
+   "de": "Soziokulturelle Theorie",
+   "fr": "Théorie socioculturelle"
+  },
+  "socratic-questioning": {
+   "de": "Sokratisches Fragen",
+   "fr": "Questionnement socratique"
+  },
+  "song-analysis": {
+   "de": "Liedanalyse",
+   "fr": "Analyse de chanson"
+  },
+  "song-and-dance": {
+   "de": "Lied und Tanz",
+   "fr": "Chanson et danse"
+  },
+  "song-gap-fill": {
+   "de": "Liedlückentext",
+   "fr": "Chanson à trous"
+  },
+  "song-line-ordering": {
+   "de": "Liedzeilen ordnen",
+   "fr": "Remettre les vers d’une chanson dans l’ordre"
+  },
+  "song-rewrite": {
+   "de": "Lied umdichten",
+   "fr": "Réécrire une chanson"
+  },
+  "songs-and-poetry": {
+   "de": "Lieder und Gedichte",
+   "fr": "Chansons et poésie"
+  },
+  "sound-only": {
+   "de": "Nur Ton",
+   "fr": "Son seulement"
+  },
+  "sound-sorting": {
+   "de": "Laute sortieren",
+   "fr": "Tri des sons"
+  },
+  "spaced-repetition": {
+   "de": "Verteilte Wiederholung",
+   "fr": "Répétition espacée"
+  },
+  "spacing-effect": {
+   "de": "Verteilungseffekt (Spacing)",
+   "fr": "Effet d’espacement"
+  },
+  "specific-praise": {
+   "de": "Konkretes Lob",
+   "fr": "Éloge précis"
+  },
+  "spiral-review": {
+   "de": "Spiralwiederholung",
+   "fr": "Révision en spirale"
+  },
+  "spiral-syllabus": {
+   "de": "Spiralcurriculum",
+   "fr": "Programme en spirale"
+  },
+  "spot-the-difference": {
+   "de": "Finde die Unterschiede",
+   "fr": "Jeu des différences"
+  },
+  "srs-deck": {
+   "de": "SRS-Kartenstapel",
+   "fr": "Paquet de cartes SRS"
+  },
+  "story-based-teaching": {
+   "de": "Geschichtenbasierter Unterricht",
+   "fr": "Enseignement par les histoires"
+  },
+  "story-chain": {
+   "de": "Erzählkette",
+   "fr": "Histoire en chaîne"
+  },
+  "story-cubes": {
+   "de": "Erzählwürfel",
+   "fr": "Dés à histoires"
+  },
+  "story-mnemonic": {
+   "de": "Geschichten-Eselsbrücke",
+   "fr": "Histoire mnémotechnique"
+  },
+  "story-writing": {
+   "de": "Geschichte schreiben",
+   "fr": "Écrire une histoire"
+  },
+  "storytelling": {
+   "de": "Geschichtenerzählen",
+   "fr": "Récit d’histoires (storytelling)"
+  },
+  "strategy-based-instruction": {
+   "de": "Strategiebasierter Unterricht",
+   "fr": "Enseignement fondé sur les stratégies"
+  },
+  "strategy-training": {
+   "de": "Strategietraining",
+   "fr": "Entraînement aux stratégies"
+  },
+  "stress-identification": {
+   "de": "Betonung erkennen",
+   "fr": "Repérer l’accent"
+  },
+  "stress-marking": {
+   "de": "Betonung markieren",
+   "fr": "Marquage de l’accent"
+  },
+  "structural-grammatical-syllabus": {
+   "de": "Struktureller (grammatischer) Lehrplan",
+   "fr": "Programme structural (grammatical)"
+  },
+  "structural-view-of-language": {
+   "de": "Strukturelle Sicht auf Sprache",
+   "fr": "Conception structurale de la langue"
+  },
+  "structured-input-activities": {
+   "de": "Aktivitäten mit strukturiertem Input",
+   "fr": "Activités d’input structuré"
+  },
+  "structured-input-task": {
+   "de": "Aufgabe mit strukturiertem Input",
+   "fr": "Tâche d’input structuré"
+  },
+  "substitution-drill": {
+   "de": "Substitutionsdrill",
+   "fr": "Exercice de substitution"
+  },
+  "substitution-table": {
+   "de": "Substitutionstabelle",
+   "fr": "Tableau de substitution"
+  },
+  "subtitle-ladder": {
+   "de": "Untertitel-Leiter",
+   "fr": "Échelle des sous-titres"
+  },
+  "subtitling": {
+   "de": "Untertiteln",
+   "fr": "Sous-titrage"
+  },
+  "summary": {
+   "de": "Zusammenfassung",
+   "fr": "Résumé"
+  },
+  "survey": {
+   "de": "Umfrage",
+   "fr": "Sondage"
+  },
+  "synchronous-online-teaching": {
+   "de": "Synchroner Online-Unterricht",
+   "fr": "Enseignement en ligne synchrone"
+  },
+  "synonyms-and-antonyms": {
+   "de": "Synonyme und Antonyme",
+   "fr": "Synonymes et antonymes"
+  },
+  "synonyms-and-antonyms-technique": {
+   "de": "Synonyme und Antonyme",
+   "fr": "Synonymes et antonymes"
+  },
+  "table-completion": {
+   "de": "Tabelle ausfüllen",
+   "fr": "Compléter un tableau"
+  },
+  "taboo": {
+   "de": "Tabu",
+   "fr": "Taboo"
+  },
+  "tandem-e-tandem": {
+   "de": "Tandem / E-Tandem",
+   "fr": "Tandem / e-tandem"
+  },
+  "task-based-syllabus": {
+   "de": "Aufgabenbasierter Lehrplan",
+   "fr": "Programme fondé sur les tâches"
+  },
+  "task-repetition": {
+   "de": "Aufgabenwiederholung",
+   "fr": "Répétition de la tâche"
+  },
+  "task-supported-language-teaching": {
+   "de": "Aufgabengestützter Sprachunterricht",
+   "fr": "Enseignement des langues appuyé sur les tâches"
+  },
+  "teach-back-protege-effect": {
+   "de": "Teach-back / Protegé-Effekt",
+   "fr": "Enseigner à son tour / effet protégé"
+  },
+  "teach-it-back": {
+   "de": "Erklär es zurück",
+   "fr": "Réexplique-le"
+  },
+  "teacher-fronted-whole-class": {
+   "de": "Frontalunterricht / ganze Klasse",
+   "fr": "Enseignement frontal / classe entière"
+  },
+  "teacher-in-role": {
+   "de": "Lehrkraft in der Rolle",
+   "fr": "Enseignant en rôle"
+  },
+  "test-teach-test": {
+   "de": "Testen–Lehren–Testen",
+   "fr": "Tester–enseigner–tester"
+  },
+  "testing-effect-retrieval-practice": {
+   "de": "Testeffekt / Abrufübung",
+   "fr": "Effet de test / pratique de récupération"
+  },
+  "text-analysis": {
+   "de": "Textanalyse",
+   "fr": "Analyse de texte"
+  },
+  "text-or-genre-based-syllabus": {
+   "de": "Text- oder genrebasierter Lehrplan",
+   "fr": "Programme fondé sur les textes ou les genres"
+  },
+  "text-reconstruction": {
+   "de": "Textrekonstruktion",
+   "fr": "Reconstruction de texte"
+  },
+  "text-sequencing": {
+   "de": "Textteile ordnen",
+   "fr": "Remettre un texte dans l’ordre"
+  },
+  "text-simplification": {
+   "de": "Text vereinfachen",
+   "fr": "Simplification de texte"
+  },
+  "think-aloud-modelling": {
+   "de": "Lautes Denken vormachen",
+   "fr": "Modélisation par la pensée à voix haute"
+  },
+  "this-apps-7-phase-lesson": {
+   "de": "Die 7-Phasen-Stunde dieser App",
+   "fr": "La leçon en 7 phases de cette application"
+  },
+  "timed-free-writing": {
+   "de": "Freies Schreiben auf Zeit",
+   "fr": "Écriture libre chronométrée"
+  },
+  "timeline-ordering": {
+   "de": "Auf dem Zeitstrahl ordnen",
+   "fr": "Placer sur une frise chronologique"
+  },
+  "timelines": {
+   "de": "Zeitstrahlen",
+   "fr": "Frises chronologiques"
+  },
+  "tongue-twister": {
+   "de": "Zungenbrecher",
+   "fr": "Virelangue"
+  },
+  "tongue-twisters": {
+   "de": "Zungenbrecher",
+   "fr": "Virelangues"
+  },
+  "topic-based-syllabus": {
+   "de": "Themenbasierter Lehrplan",
+   "fr": "Programme thématique"
+  },
+  "tpr-commands": {
+   "de": "TPR-Befehle",
+   "fr": "Consignes TPR"
+  },
+  "transcript-noticing": {
+   "de": "Bemerken am Transkript",
+   "fr": "Repérage sur la transcription"
+  },
+  "transformation-drill": {
+   "de": "Umformungsdrill",
+   "fr": "Exercice de transformation"
+  },
+  "transformative-learning": {
+   "de": "Transformatives Lernen",
+   "fr": "Apprentissage transformateur"
+  },
+  "translanguaging": {
+   "de": "Translanguaging",
+   "fr": "Translanguaging"
+  },
+  "translanguaging-pedagogy": {
+   "de": "Translanguaging-Pädagogik",
+   "fr": "Pédagogie du translanguaging"
+  },
+  "translation-comparison": {
+   "de": "Übersetzungsvergleich",
+   "fr": "Comparaison de traductions"
+  },
+  "translation-into-greek": {
+   "de": "Übersetzung ins Griechische",
+   "fr": "Traduction vers le grec"
+  },
+  "translation-into-russian": {
+   "de": "Übersetzung ins Russische",
+   "fr": "Traduction vers le russe"
+  },
+  "trip-planning": {
+   "de": "Reiseplanung",
+   "fr": "Préparer un voyage"
+  },
+  "true-false-not-given": {
+   "de": "Richtig / falsch / nicht im Text",
+   "fr": "Vrai / faux / non mentionné"
+  },
+  "twenty-questions": {
+   "de": "Zwanzig Fragen",
+   "fr": "Vingt questions"
+  },
+  "two-truths-and-a-lie": {
+   "de": "Zwei Wahrheiten und eine Lüge",
+   "fr": "Deux vérités et un mensonge"
+  },
+  "universal-design-for-learning": {
+   "de": "Universal Design for Learning",
+   "fr": "Conception universelle de l’apprentissage"
+  },
+  "universal-grammar": {
+   "de": "Universalgrammatik",
+   "fr": "Grammaire universelle"
+  },
+  "usage-based-emergentism": {
+   "de": "Gebrauchsbasierter Ansatz / Emergentismus",
+   "fr": "Approche fondée sur l’usage / émergentisme"
+  },
+  "verb-noun-forms": {
+   "de": "Verb- und Nomenformen",
+   "fr": "Formes verbales et nominales"
+  },
+  "video-comprehension": {
+   "de": "Videoverstehen",
+   "fr": "Compréhension d’une vidéo"
+  },
+  "video-diary": {
+   "de": "Videotagebuch",
+   "fr": "Journal vidéo"
+  },
+  "virtual-tour": {
+   "de": "Virtuelle Führung",
+   "fr": "Visite virtuelle"
+  },
+  "virtual-walk": {
+   "de": "Virtueller Spaziergang",
+   "fr": "Promenade virtuelle"
+  },
+  "visible-progress": {
+   "de": "Sichtbarer Fortschritt",
+   "fr": "Progrès visibles"
+  },
+  "visual-aids": {
+   "de": "Visuelle Hilfsmittel",
+   "fr": "Supports visuels"
+  },
+  "visualisation": {
+   "de": "Visualisierung",
+   "fr": "Visualisation"
+  },
+  "vocabulary-notebook": {
+   "de": "Vokabelheft",
+   "fr": "Carnet de vocabulaire"
+  },
+  "voice-messages": {
+   "de": "Sprachnachrichten",
+   "fr": "Messages vocaux"
+  },
+  "wait-time": {
+   "de": "Wartezeit",
+   "fr": "Temps d’attente"
+  },
+  "webquest": {
+   "de": "WebQuest",
+   "fr": "WebQuest"
+  },
+  "whole-language": {
+   "de": "Whole-Language-Ansatz",
+   "fr": "Approche globale (Whole Language)"
+  },
+  "willingness-to-communicate": {
+   "de": "Kommunikationsbereitschaft",
+   "fr": "Volonté de communiquer"
+  },
+  "word-bingo": {
+   "de": "Wortbingo",
+   "fr": "Loto des mots"
+  },
+  "word-chain": {
+   "de": "Wortkette",
+   "fr": "Chaîne de mots"
+  },
+  "word-cline": {
+   "de": "Wortskala",
+   "fr": "Échelle de mots"
+  },
+  "word-clines": {
+   "de": "Wortskalen",
+   "fr": "Échelles de mots"
+  },
+  "word-families": {
+   "de": "Wortfamilien",
+   "fr": "Familles de mots"
+  },
+  "word-formation": {
+   "de": "Wortbildung",
+   "fr": "Formation des mots"
+  },
+  "word-search": {
+   "de": "Buchstabensalat",
+   "fr": "Mots mêlés"
+  },
+  "worked-example": {
+   "de": "Lösungsbeispiel",
+   "fr": "Exemple résolu"
+  },
+  "worked-example-effect": {
+   "de": "Lösungsbeispiel-Effekt",
+   "fr": "Effet de l’exemple résolu"
+  },
+  "working-memory-model": {
+   "de": "Arbeitsgedächtnismodell",
+   "fr": "Modèle de la mémoire de travail"
+  },
+  "would-you-rather": {
+   "de": "Was wäre dir lieber?",
+   "fr": "Tu préfères ?"
+  },
+  "writing-frames": {
+   "de": "Schreibrahmen",
+   "fr": "Cadres d’écriture"
+  },
+  "zone-of-proximal-development": {
+   "de": "Zone der nächsten Entwicklung",
+   "fr": "Zone proximale de développement"
+  }
+ },
+ "dimensions": {
+  "cognitive-process": {
+   "el": "Γνωστική διεργασία (αναθεωρημένη ταξινομία Bloom)",
+   "ru": "Когнитивный процесс (пересмотренная таксономия Блума)",
+   "de": "Kognitiver Prozess (überarbeitete Bloom-Taxonomie)",
+   "fr": "Processus cognitif (taxonomie de Bloom révisée)"
+  },
+  "conflict-step": {
+   "el": "Βήμα της γνωστικής σύγκρουσης",
+   "ru": "Шаг когнитивного конфликта",
+   "de": "Schritt des kognitiven Konflikts",
+   "fr": "Étape du conflit cognitif"
+  },
+  "displacement": {
+   "el": "Εδώ και τώρα (Robinson, κατευθύνει τους πόρους)",
+   "ru": "Здесь и сейчас (Робинсон, направляющий ресурсы)",
+   "de": "Hier und jetzt (Robinson, ressourcenlenkend)",
+   "fr": "Ici et maintenant (Robinson, orientant les ressources)"
+  },
+  "dok-level": {
+   "el": "Βάθος γνώσης (Webb)",
+   "ru": "Глубина знания (Уэбб)",
+   "de": "Wissenstiefe (Webb)",
+   "fr": "Profondeur des connaissances (Webb)"
+  },
+  "fourcid-component": {
+   "el": "Συνιστώσα (4C/ID)",
+   "ru": "Компонент (4C/ID)",
+   "de": "Komponente (4C/ID)",
+   "fr": "Composante (4C/ID)"
+  },
+  "knowledge-type": {
+   "el": "Είδος γνώσης (αναθεωρημένη ταξινομία Bloom)",
+   "ru": "Тип знания (пересмотренная таксономия Блума)",
+   "de": "Wissensart (überarbeitete Bloom-Taxonomie)",
+   "fr": "Type de connaissance (taxonomie de Bloom révisée)"
+  },
+  "marzano-level": {
+   "el": "Επίπεδο επεξεργασίας (Marzano και Kendall)",
+   "ru": "Уровень обработки (Марцано и Кендалл)",
+   "de": "Verarbeitungsebene (Marzano und Kendall)",
+   "fr": "Niveau de traitement (Marzano et Kendall)"
+  },
+  "planning-time": {
+   "el": "Χρόνος προετοιμασίας (Robinson, διασκορπίζει τους πόρους)",
+   "ru": "Время на подготовку (Робинсон, рассеивающий ресурсы)",
+   "de": "Planungszeit (Robinson, ressourcenzerstreuend)",
+   "fr": "Temps de préparation (Robinson, dispersant les ressources)"
+  },
+  "poe-phase": {
+   "el": "Φάση του πρόβλεψη–παρατήρηση–εξήγηση",
+   "ru": "Фаза «предскажи–понаблюдай–объясни»",
+   "de": "Phase von Vorhersagen–Beobachten–Erklären",
+   "fr": "Phase de prédire–observer–expliquer"
+  },
+  "prior-knowledge": {
+   "el": "Προηγούμενη γνώση (Robinson, διασκορπίζει τους πόρους)",
+   "ru": "Предварительные знания (Робинсон, рассеивающий ресурсы)",
+   "de": "Vorwissen (Robinson, ressourcenzerstreuend)",
+   "fr": "Connaissances préalables (Robinson, dispersant les ressources)"
+  },
+  "reasoning-demand": {
+   "el": "Απαιτήσεις συλλογισμού (Robinson, κατευθύνει τους πόρους)",
+   "ru": "Требования к рассуждению (Робинсон, направляющий ресурсы)",
+   "de": "Denkanforderungen (Robinson, ressourcenlenkend)",
+   "fr": "Exigences de raisonnement (Robinson, orientant les ressources)"
+  },
+  "representation-forms": {
+   "el": "Μορφές αναπαράστασης (DeFT)",
+   "ru": "Формы представления (DeFT)",
+   "de": "Darstellungsformen (DeFT)",
+   "fr": "Formes de représentation (DeFT)"
+  },
+  "representation-function": {
+   "el": "Λειτουργία των αναπαραστάσεων (DeFT)",
+   "ru": "Функция представлений (DeFT)",
+   "de": "Funktion der Darstellungen (DeFT)",
+   "fr": "Fonction des représentations (DeFT)"
+  },
+  "significant-learning": {
+   "el": "Είδος ουσιαστικής μάθησης (Fink)",
+   "ru": "Вид значимого обучения (Финк)",
+   "de": "Art des bedeutsamen Lernens (Fink)",
+   "fr": "Type d’apprentissage significatif (Fink)"
+  },
+  "solo-level": {
+   "el": "Επίπεδο SOLO",
+   "ru": "Уровень SOLO",
+   "de": "SOLO-Stufe",
+   "fr": "Niveau SOLO"
+  },
+  "task-concurrency": {
+   "el": "Μία ή διπλή εργασία (Robinson, διασκορπίζει τους πόρους)",
+   "ru": "Одна или двойная задача (Робинсон, рассеивающий ресурсы)",
+   "de": "Einfach- oder Doppelaufgabe (Robinson, ressourcenzerstreuend)",
+   "fr": "Tâche simple ou double (Robinson, dispersant les ressources)"
+  },
+  "task-elements": {
+   "el": "Πλήθος στοιχείων (Robinson, κατευθύνει τους πόρους)",
+   "ru": "Число элементов (Робинсон, направляющий ресурсы)",
+   "de": "Anzahl der Elemente (Robinson, ressourcenlenkend)",
+   "fr": "Nombre d’éléments (Robinson, orientant les ressources)"
+  },
+  "task-support": {
+   "el": "Ενσωματωμένη υποστήριξη μιας μαθησιακής εργασίας (4C/ID)",
+   "ru": "Встроенная поддержка учебного задания (4C/ID)",
+   "de": "Eingebaute Unterstützung einer Lernaufgabe (4C/ID)",
+   "fr": "Soutien intégré d’une tâche d’apprentissage (4C/ID)"
+  }
+ },
+ "values": {
+  "cognitive-process.analyse": {
+   "el": "Ανάλυση",
+   "ru": "Анализировать",
+   "de": "Analysieren",
+   "fr": "Analyser"
+  },
+  "cognitive-process.apply": {
+   "el": "Εφαρμογή",
+   "ru": "Применять",
+   "de": "Anwenden",
+   "fr": "Appliquer"
+  },
+  "cognitive-process.create": {
+   "el": "Δημιουργία",
+   "ru": "Создавать",
+   "de": "Erschaffen",
+   "fr": "Créer"
+  },
+  "cognitive-process.evaluate": {
+   "el": "Αξιολόγηση",
+   "ru": "Оценивать",
+   "de": "Bewerten",
+   "fr": "Évaluer"
+  },
+  "cognitive-process.remember": {
+   "el": "Ανάκληση",
+   "ru": "Запоминать",
+   "de": "Erinnern",
+   "fr": "Se souvenir"
+  },
+  "cognitive-process.understand": {
+   "el": "Κατανόηση",
+   "ru": "Понимать",
+   "de": "Verstehen",
+   "fr": "Comprendre"
+  },
+  "conflict-step.discrepant-event": {
+   "el": "Αντιφατικό γεγονός",
+   "ru": "Противоречащее событие",
+   "de": "Widersprüchliches Ereignis",
+   "fr": "Événement discordant"
+  },
+  "conflict-step.elicit": {
+   "el": "Ανάδειξη της ιδέας του μαθητή",
+   "ru": "Выявить представление ученика",
+   "de": "Die Vorstellung des Lernenden hervorlocken",
+   "fr": "Faire émerger l’idée de l’apprenant"
+  },
+  "conflict-step.resolve": {
+   "el": "Επίλυση και προσαρμογή",
+   "ru": "Разрешение и аккомодация",
+   "de": "Auflösen und anpassen",
+   "fr": "Résoudre et accommoder"
+  },
+  "displacement.here-and-now": {
+   "el": "Εδώ και τώρα",
+   "ru": "Здесь и сейчас",
+   "de": "Hier und jetzt",
+   "fr": "Ici et maintenant"
+  },
+  "displacement.there-and-then": {
+   "el": "Εκεί και τότε",
+   "ru": "Там и тогда",
+   "de": "Dort und damals",
+   "fr": "Là-bas et alors"
+  },
+  "dok-level.extended-thinking": {
+   "el": "Εκτεταμένη σκέψη",
+   "ru": "Расширенное мышление",
+   "de": "Erweitertes Denken",
+   "fr": "Pensée approfondie"
+  },
+  "dok-level.recall": {
+   "el": "Ανάκληση και αναπαραγωγή",
+   "ru": "Воспроизведение",
+   "de": "Abruf und Wiedergabe",
+   "fr": "Rappel et reproduction"
+  },
+  "dok-level.skills-concepts": {
+   "el": "Δεξιότητες και έννοιες",
+   "ru": "Навыки и понятия",
+   "de": "Fertigkeiten und Konzepte",
+   "fr": "Habiletés et concepts"
+  },
+  "dok-level.strategic-thinking": {
+   "el": "Στρατηγική σκέψη",
+   "ru": "Стратегическое мышление",
+   "de": "Strategisches Denken",
+   "fr": "Pensée stratégique"
+  },
+  "fourcid-component.learning-task": {
+   "el": "Μαθησιακή εργασία",
+   "ru": "Учебное задание",
+   "de": "Lernaufgabe",
+   "fr": "Tâche d’apprentissage"
+  },
+  "fourcid-component.part-task-practice": {
+   "el": "Εξάσκηση σε μέρος της εργασίας",
+   "ru": "Отработка частей задания",
+   "de": "Teilaufgabenübung",
+   "fr": "Entraînement sur une partie de la tâche"
+  },
+  "fourcid-component.procedural-information": {
+   "el": "Διαδικαστική πληροφορία",
+   "ru": "Процедурная информация",
+   "de": "Prozedurale Information",
+   "fr": "Information procédurale"
+  },
+  "fourcid-component.supportive-information": {
+   "el": "Υποστηρικτική πληροφορία",
+   "ru": "Поддерживающая информация",
+   "de": "Unterstützende Information",
+   "fr": "Information de soutien"
+  },
+  "knowledge-type.conceptual": {
+   "el": "Εννοιολογική",
+   "ru": "Концептуальное",
+   "de": "Konzeptuelles Wissen",
+   "fr": "Conceptuelle"
+  },
+  "knowledge-type.factual": {
+   "el": "Πραγματολογική",
+   "ru": "Фактическое",
+   "de": "Faktenwissen",
+   "fr": "Factuelle"
+  },
+  "knowledge-type.metacognitive": {
+   "el": "Μεταγνωστική",
+   "ru": "Метакогнитивное",
+   "de": "Metakognitives Wissen",
+   "fr": "Métacognitive"
+  },
+  "knowledge-type.procedural": {
+   "el": "Διαδικαστική",
+   "ru": "Процедурное",
+   "de": "Prozedurales Wissen",
+   "fr": "Procédurale"
+  },
+  "marzano-level.analysis": {
+   "el": "Ανάλυση",
+   "ru": "Анализ",
+   "de": "Analyse",
+   "fr": "Analyse"
+  },
+  "marzano-level.comprehension": {
+   "el": "Κατανόηση",
+   "ru": "Понимание",
+   "de": "Verständnis",
+   "fr": "Compréhension"
+  },
+  "marzano-level.knowledge-utilisation": {
+   "el": "Αξιοποίηση της γνώσης",
+   "ru": "Использование знаний",
+   "de": "Wissensnutzung",
+   "fr": "Utilisation des connaissances"
+  },
+  "marzano-level.metacognition": {
+   "el": "Μεταγνωστικό σύστημα",
+   "ru": "Метакогнитивная система",
+   "de": "Metakognitives System",
+   "fr": "Système métacognitif"
+  },
+  "marzano-level.retrieval": {
+   "el": "Ανάκτηση",
+   "ru": "Извлечение",
+   "de": "Abruf",
+   "fr": "Récupération"
+  },
+  "marzano-level.self-system": {
+   "el": "Σύστημα του εαυτού",
+   "ru": "Система «я»",
+   "de": "Selbstsystem",
+   "fr": "Système du soi"
+  },
+  "planning-time.given": {
+   "el": "Με χρόνο προετοιμασίας",
+   "ru": "Время на подготовку есть",
+   "de": "Mit Planungszeit",
+   "fr": "Avec temps de préparation"
+  },
+  "planning-time.none": {
+   "el": "Χωρίς χρόνο προετοιμασίας",
+   "ru": "Без времени на подготовку",
+   "de": "Ohne Planungszeit",
+   "fr": "Sans temps de préparation"
+  },
+  "poe-phase.explain": {
+   "el": "Εξήγηση",
+   "ru": "Объяснить",
+   "de": "Erklären",
+   "fr": "Expliquer"
+  },
+  "poe-phase.observe": {
+   "el": "Παρατήρηση",
+   "ru": "Понаблюдать",
+   "de": "Beobachten",
+   "fr": "Observer"
+  },
+  "poe-phase.predict": {
+   "el": "Πρόβλεψη",
+   "ru": "Предсказать",
+   "de": "Vorhersagen",
+   "fr": "Prédire"
+  },
+  "prior-knowledge.given": {
+   "el": "Με προηγούμενη γνώση",
+   "ru": "Предварительные знания есть",
+   "de": "Mit Vorwissen",
+   "fr": "Avec connaissances préalables"
+  },
+  "prior-knowledge.none": {
+   "el": "Χωρίς προηγούμενη γνώση",
+   "ru": "Без предварительных знаний",
+   "de": "Ohne Vorwissen",
+   "fr": "Sans connaissances préalables"
+  },
+  "reasoning-demand.causal": {
+   "el": "Αιτιακός συλλογισμός",
+   "ru": "Причинное рассуждение",
+   "de": "Kausales Denken",
+   "fr": "Raisonnement causal"
+  },
+  "reasoning-demand.intentional": {
+   "el": "Συλλογισμός για προθέσεις",
+   "ru": "Рассуждение о намерениях",
+   "de": "Denken über Absichten",
+   "fr": "Raisonnement sur les intentions"
+  },
+  "reasoning-demand.none": {
+   "el": "Χωρίς συλλογισμό",
+   "ru": "Без рассуждения",
+   "de": "Kein Schlussfolgern",
+   "fr": "Aucun raisonnement"
+  },
+  "reasoning-demand.spatial": {
+   "el": "Χωρικός συλλογισμός",
+   "ru": "Пространственное рассуждение",
+   "de": "Räumliches Denken",
+   "fr": "Raisonnement spatial"
+  },
+  "representation-forms.animation": {
+   "el": "Κινούμενη εικόνα ή προσομοίωση",
+   "ru": "Анимация или симуляция",
+   "de": "Animation oder Simulation",
+   "fr": "Animation ou simulation"
+  },
+  "representation-forms.diagram": {
+   "el": "Διάγραμμα",
+   "ru": "Схема",
+   "de": "Diagramm",
+   "fr": "Schéma"
+  },
+  "representation-forms.equation": {
+   "el": "Εξίσωση ή σύμβολα",
+   "ru": "Уравнение или символы",
+   "de": "Gleichung oder Symbole",
+   "fr": "Équation ou symboles"
+  },
+  "representation-forms.graph": {
+   "el": "Γράφημα",
+   "ru": "График",
+   "de": "Graph",
+   "fr": "Graphique"
+  },
+  "representation-forms.picture": {
+   "el": "Εικόνα",
+   "ru": "Изображение",
+   "de": "Bild",
+   "fr": "Image"
+  },
+  "representation-forms.spoken": {
+   "el": "Προφορικός λόγος",
+   "ru": "Устная речь",
+   "de": "Gesprochenes Wort",
+   "fr": "Parole"
+  },
+  "representation-forms.table": {
+   "el": "Πίνακας",
+   "ru": "Таблица",
+   "de": "Tabelle",
+   "fr": "Tableau"
+  },
+  "representation-forms.text": {
+   "el": "Κείμενο",
+   "ru": "Текст",
+   "de": "Text",
+   "fr": "Texte"
+  },
+  "representation-function.complement": {
+   "el": "Συμπλήρωση",
+   "ru": "Дополнение",
+   "de": "Ergänzen",
+   "fr": "Complémentarité"
+  },
+  "representation-function.constrain": {
+   "el": "Περιορισμός της ερμηνείας",
+   "ru": "Ограничение толкования",
+   "de": "Deutung einschränken",
+   "fr": "Contraindre l’interprétation"
+  },
+  "representation-function.construct": {
+   "el": "Οικοδόμηση βαθύτερης κατανόησης",
+   "ru": "Построение более глубокого понимания",
+   "de": "Tieferes Verständnis aufbauen",
+   "fr": "Construire une compréhension plus profonde"
+  },
+  "significant-learning.application": {
+   "el": "Εφαρμογή",
+   "ru": "Применение",
+   "de": "Anwendung",
+   "fr": "Application"
+  },
+  "significant-learning.caring": {
+   "el": "Ενδιαφέρον",
+   "ru": "Неравнодушие",
+   "de": "Anteilnahme",
+   "fr": "Engagement"
+  },
+  "significant-learning.foundational-knowledge": {
+   "el": "Θεμελιώδης γνώση",
+   "ru": "Базовые знания",
+   "de": "Grundlagenwissen",
+   "fr": "Connaissances fondamentales"
+  },
+  "significant-learning.human-dimension": {
+   "el": "Ανθρώπινη διάσταση",
+   "ru": "Человеческое измерение",
+   "de": "Menschliche Dimension",
+   "fr": "Dimension humaine"
+  },
+  "significant-learning.integration": {
+   "el": "Ενσωμάτωση",
+   "ru": "Интеграция",
+   "de": "Integration",
+   "fr": "Intégration"
+  },
+  "significant-learning.learning-how-to-learn": {
+   "el": "Μαθαίνω πώς να μαθαίνω",
+   "ru": "Умение учиться",
+   "de": "Lernen lernen",
+   "fr": "Apprendre à apprendre"
+  },
+  "solo-level.extended-abstract": {
+   "el": "Διευρυμένο αφηρημένο",
+   "ru": "Расширенный абстрактный",
+   "de": "Erweitert abstrakt",
+   "fr": "Abstrait étendu"
+  },
+  "solo-level.multistructural": {
+   "el": "Πολυδομικό",
+   "ru": "Многоструктурный",
+   "de": "Multistrukturell",
+   "fr": "Multistructurel"
+  },
+  "solo-level.prestructural": {
+   "el": "Προδομικό",
+   "ru": "Доструктурный",
+   "de": "Prästrukturell",
+   "fr": "Préstructurel"
+  },
+  "solo-level.relational": {
+   "el": "Συσχετιστικό",
+   "ru": "Реляционный",
+   "de": "Relational",
+   "fr": "Relationnel"
+  },
+  "solo-level.unistructural": {
+   "el": "Μονοδομικό",
+   "ru": "Одноструктурный",
+   "de": "Unistrukturell",
+   "fr": "Unistructurel"
+  },
+  "task-concurrency.dual": {
+   "el": "Διπλή εργασία",
+   "ru": "Двойная задача",
+   "de": "Doppelaufgabe",
+   "fr": "Tâche double"
+  },
+  "task-concurrency.single": {
+   "el": "Μία εργασία",
+   "ru": "Одна задача",
+   "de": "Einfachaufgabe",
+   "fr": "Tâche simple"
+  },
+  "task-elements.few": {
+   "el": "Λίγα στοιχεία",
+   "ru": "Мало элементов",
+   "de": "Wenige Elemente",
+   "fr": "Peu d’éléments"
+  },
+  "task-elements.many": {
+   "el": "Πολλά στοιχεία",
+   "ru": "Много элементов",
+   "de": "Viele Elemente",
+   "fr": "Beaucoup d’éléments"
+  },
+  "task-support.completion": {
+   "el": "Εργασία συμπλήρωσης",
+   "ru": "Задание на завершение",
+   "de": "Ergänzungsaufgabe",
+   "fr": "Tâche à compléter"
+  },
+  "task-support.conventional": {
+   "el": "Συνήθης εργασία",
+   "ru": "Обычное задание",
+   "de": "Konventionelle Aufgabe",
+   "fr": "Tâche classique"
+  },
+  "task-support.worked-example": {
+   "el": "Λυμένο παράδειγμα",
+   "ru": "Разобранный пример",
+   "de": "Lösungsbeispiel",
+   "fr": "Exemple résolu"
+  }
+ },
+ "summaries": {
+  "3-2-1-exit-ticket": {
+   "en": "3 words, 2 phrases, 1 question",
+   "ru": "3 слова, 2 фразы, 1 вопрос",
+   "de": "3 Wörter, 2 Wendungen, 1 Frage",
+   "fr": "3 mots, 2 expressions, 1 question"
+  },
+  "ai-role-play": {
+   "en": "Talks with an AI in a role, then you look at it together",
+   "ru": "Разговаривает с ИИ в роли, потом вы разбираете это вместе",
+   "de": "Spricht in einer Rolle mit einer KI, danach seht ihr es euch gemeinsam an",
+   "fr": "Converse avec une IA dans un rôle, puis vous en parlez ensemble"
+  },
+  "alphabet-and-digraphs": {
+   "en": "Letters and digraphs (ου, αι, μπ, ντ) with their sounds",
+   "ru": "Буквы и диграфы (ου, αι, μπ, ντ) со звучанием",
+   "de": "Buchstaben und Digraphen (ου, αι, μπ, ντ) mit ihrem Laut",
+   "fr": "Lettres et digrammes (ου, αι, μπ, ντ) avec leur son"
+  },
+  "alphabet-game": {
+   "en": "One word for each letter on a topic",
+   "ru": "По одному слову на каждую букву по теме",
+   "de": "Ein Wort pro Buchstabe zu einem Thema",
+   "fr": "Un mot par lettre sur un thème"
+  },
+  "analogies-and-metaphors": {
+   "en": "The learner makes analogies to see something familiar with fresh eyes",
+   "ru": "Ученик придумывает аналогии, чтобы взглянуть на знакомое по-новому",
+   "de": "Der Lernende bildet Analogien, um Bekanntes mit neuen Augen zu sehen",
+   "fr": "L’apprenant crée des analogies pour voir quelque chose de connu d’un œil neuf"
+  },
+  "authentic-text-task": {
+   "en": "Menus, signs, adverts, small ads",
+   "ru": "Меню, вывески, рекламы, объявления",
+   "de": "Speisekarten, Schilder, Werbung, Kleinanzeigen",
+   "fr": "Menus, panneaux, publicités, petites annonces"
+  },
+  "authentic-writing": {
+   "en": "A message, an email or a review to a real reader",
+   "ru": "Сообщение, письмо или отзыв реальному адресату",
+   "de": "Eine Nachricht, E-Mail oder Rezension an einen echten Empfänger",
+   "fr": "Un message, un courriel ou un avis pour un vrai destinataire"
+  },
+  "back-translation-activity-type": {
+   "en": "EL → RU → EL, then compare",
+   "ru": "EL → RU → EL и сравнение",
+   "de": "EL → RU → EL, dann vergleichen",
+   "fr": "EL → RU → EL, puis comparaison"
+  },
+  "blog-project": {
+   "en": "Short posts every week",
+   "ru": "Короткие записи каждую неделю",
+   "de": "Kurze Beiträge jede Woche",
+   "fr": "De courts billets chaque semaine"
+  },
+  "board-race": {
+   "en": "As many words as possible in 1 minute",
+   "ru": "Как можно больше слов за 1 минуту",
+   "de": "So viele Wörter wie möglich in 1 Minute",
+   "fr": "Le plus de mots possible en 1 minute"
+  },
+  "brain-dump-activity-type": {
+   "en": "Writes down all they remember about a topic",
+   "ru": "Записывает всё, что помнит по теме",
+   "de": "Schreibt alles auf, was er zu einem Thema noch weiß",
+   "fr": "Écrit tout ce dont il se souvient sur un thème"
+  },
+  "build-up-translation": {
+   "en": "Phrase by phrase from Russian into Greek (Michel Thomas)",
+   "ru": "Фраза за фразой с русского на греческий (Мишель Томас)",
+   "de": "Wendung für Wendung vom Russischen ins Griechische (Michel Thomas)",
+   "fr": "Expression par expression, du russe vers le grec (Michel Thomas)"
+  },
+  "c-test": {
+   "en": "The second half of every second word is missing",
+   "ru": "У каждого второго слова не хватает второй половины",
+   "de": "Bei jedem zweiten Wort fehlt die zweite Hälfte",
+   "fr": "La seconde moitié d’un mot sur deux manque"
+  },
+  "case-study": {
+   "en": "Analyse a real case and discuss solutions",
+   "ru": "Разбор реального случая и обсуждение решений",
+   "de": "Einen echten Fall analysieren und Lösungen besprechen",
+   "fr": "Analyser un cas réel et discuter des solutions"
+  },
+  "categorising": {
+   "en": "Sorts words into groups (gender, declension, topic)",
+   "ru": "Распределяет слова по группам (род, склонение, тема)",
+   "de": "Ordnet Wörter in Gruppen (Genus, Deklination, Thema)",
+   "fr": "Classe des mots en groupes (genre, déclinaison, thème)"
+  },
+  "chant": {
+   "en": "Phrases with rhythm and clapping",
+   "ru": "Фразы в ритме, с хлопками",
+   "de": "Wendungen im Rhythmus, mit Klatschen",
+   "fr": "Des phrases en rythme, en frappant des mains"
+  },
+  "charades": {
+   "en": "Shows the word with gestures",
+   "ru": "Показывает слово движениями",
+   "de": "Stellt das Wort mit Bewegungen dar",
+   "fr": "Mime le mot avec des gestes"
+  },
+  "collaborative-writing": {
+   "en": "You write together in the shared document",
+   "ru": "Пишете вместе в общем документе",
+   "de": "Ihr schreibt gemeinsam im geteilten Dokument",
+   "fr": "Vous écrivez ensemble dans le document partagé"
+  },
+  "collocation-matching": {
+   "en": "Verb + noun: παίρνω απόφαση, κάνω μπάνιο",
+   "ru": "Глагол + существительное: παίρνω απόφαση, κάνω μπάνιο",
+   "de": "Verb + Nomen: παίρνω απόφαση, κάνω μπάνιο",
+   "fr": "Verbe + nom : παίρνω απόφαση, κάνω μπάνιο"
+  },
+  "comic-strip": {
+   "en": "Writes the speech bubbles of a comic",
+   "ru": "Пишет реплики в облачках комикса",
+   "de": "Schreibt die Sprechblasen eines Comics",
+   "fr": "Écrit les bulles d’une bande dessinée"
+  },
+  "comparing-translations": {
+   "en": "Two translations of a poem: which one do they prefer?",
+   "ru": "Два перевода одного стихотворения: какой нравится больше?",
+   "de": "Zwei Übersetzungen eines Gedichts: welche gefällt besser?",
+   "fr": "Deux traductions d’un poème : laquelle préfère-t-il ?"
+  },
+  "concordance-task": {
+   "en": "Finds a pattern in 10 real sentences",
+   "ru": "Находит закономерность в 10 реальных предложениях",
+   "de": "Findet ein Muster in 10 echten Sätzen",
+   "fr": "Trouve une régularité dans 10 phrases réelles"
+  },
+  "consensus-task": {
+   "en": "You must agree (who stays on the island)",
+   "ru": "Нужно прийти к согласию (кто остаётся на острове)",
+   "de": "Ihr müsst euch einigen (wer bleibt auf der Insel)",
+   "fr": "Vous devez tomber d’accord (qui reste sur l’île)"
+  },
+  "cooking-along": {
+   "en": "Cooks following a Greek recipe",
+   "ru": "Готовит по греческому рецепту",
+   "de": "Kocht nach einem griechischen Rezept",
+   "fr": "Cuisine en suivant une recette grecque"
+  },
+  "critical-incident": {
+   "en": "A misunderstanding: why did it happen?",
+   "ru": "Недоразумение: почему оно случилось?",
+   "de": "Ein Missverständnis: Wie kam es dazu?",
+   "fr": "Un malentendu : pourquoi s’est-il produit ?"
+  },
+  "critical-incident-activity-type": {
+   "en": "A misunderstanding and its explanation",
+   "ru": "Недоразумение и его объяснение",
+   "de": "Ein Missverständnis und seine Erklärung",
+   "fr": "Un malentendu et son explication"
+  },
+  "critical-reflection": {
+   "en": "The learner examines their assumptions and how their view has changed",
+   "ru": "Ученик пересматривает свои допущения и то, как изменился его взгляд",
+   "de": "Der Lernende prüft seine Annahmen und wie sich seine Sicht verändert hat",
+   "fr": "L’apprenant examine ses présupposés et la façon dont son regard a changé"
+  },
+  "crossword": {
+   "en": "A crossword with the lesson’s words",
+   "ru": "Кроссворд со словами урока",
+   "de": "Ein Kreuzworträtsel mit den Wörtern der Stunde",
+   "fr": "Des mots croisés avec les mots de la leçon"
+  },
+  "cultural-comparison": {
+   "en": "Easter, name days, the table",
+   "ru": "Пасха, именины, застолье",
+   "de": "Ostern, Namenstag, Tischkultur",
+   "fr": "Pâques, fête du prénom, la table"
+  },
+  "culture-capsule": {
+   "en": "One custom in 3 minutes, compared with Russia",
+   "ru": "Один обычай за 3 минуты, со сравнением с Россией",
+   "de": "Ein Brauch in 3 Minuten, im Vergleich mit Russland",
+   "fr": "Une coutume en 3 minutes, comparée à la Russie"
+  },
+  "culture-comparison": {
+   "en": "Easter, name days, the table: Greece ↔ Russia",
+   "ru": "Пасха, именины, застолье: Греция ↔ Россия",
+   "de": "Ostern, Namenstag, Tischkultur: Griechenland ↔ Russland",
+   "fr": "Pâques, fête du prénom, la table : Grèce ↔ Russie"
+  },
+  "customs-quiz": {
+   "en": "What do we do at a wedding, a celebration, a funeral?",
+   "ru": "Что принято на свадьбе, празднике, похоронах?",
+   "de": "Was tut man bei einer Hochzeit, einem Fest, einer Beerdigung?",
+   "fr": "Que fait-on à un mariage, une fête, un enterrement ?"
+  },
+  "debate": {
+   "en": "For and against on a topic",
+   "ru": "За и против по теме",
+   "de": "Pro und Contra zu einem Thema",
+   "fr": "Pour et contre sur un sujet"
+  },
+  "debate-activity-type": {
+   "en": "For or against, with arguments",
+   "ru": "За или против, с аргументами",
+   "de": "Dafür oder dagegen, mit Argumenten",
+   "fr": "Pour ou contre, avec des arguments"
+  },
+  "definitions": {
+   "en": "Explains a word without saying it",
+   "ru": "Объясняет слово, не называя его",
+   "de": "Erklärt ein Wort, ohne es zu sagen",
+   "fr": "Explique un mot sans le prononcer"
+  },
+  "describe-and-guess": {
+   "en": "Describes an object or a person, the other guesses",
+   "ru": "Описывает предмет или человека, другой угадывает",
+   "de": "Beschreibt einen Gegenstand oder eine Person, der andere rät",
+   "fr": "Décrit un objet ou une personne, l’autre devine"
+  },
+  "dialogue-completion": {
+   "en": "Fills in one speaker’s lines",
+   "ru": "Дописывает реплики одного из собеседников",
+   "de": "Ergänzt die Zeilen eines Sprechers",
+   "fr": "Complète les répliques d’un des interlocuteurs"
+  },
+  "dialogue-reordering": {
+   "en": "Puts the lines of a dialogue in order",
+   "ru": "Расставляет реплики диалога по порядку",
+   "de": "Bringt die Zeilen eines Dialogs in die richtige Reihenfolge",
+   "fr": "Remet les répliques d’un dialogue dans l’ordre"
+  },
+  "dilemma-discussion": {
+   "en": "Discussing a public or moral dilemma with arguments",
+   "ru": "Обсуждение общественной или нравственной дилеммы с аргументами",
+   "de": "Ein öffentliches oder moralisches Dilemma mit Argumenten diskutieren",
+   "fr": "Discuter d’un dilemme public ou moral, arguments à l’appui"
+  },
+  "discussion": {
+   "en": "A topic with questions asking for a personal opinion",
+   "ru": "Тема с вопросами о личном мнении",
+   "de": "Ein Thema mit Fragen nach der eigenen Meinung",
+   "fr": "Un sujet avec des questions sur l’avis personnel"
+  },
+  "drama-scene": {
+   "en": "A short scene with dialogue and movement",
+   "ru": "Короткая сценка с диалогом и движениями",
+   "de": "Eine kurze Szene mit Dialog und Bewegung",
+   "fr": "Une courte scène avec dialogue et gestes"
+  },
+  "dubbing": {
+   "en": "Dubs a scene with the sound off",
+   "ru": "Озвучивает сцену без звука",
+   "de": "Synchronisiert eine Szene ohne Ton",
+   "fr": "Double une scène sans le son"
+  },
+  "error-spotting": {
+   "en": "Finds and corrects mistakes in sentences",
+   "ru": "Находит и исправляет ошибки в предложениях",
+   "de": "Findet und korrigiert Fehler in Sätzen",
+   "fr": "Repère et corrige les erreurs dans des phrases"
+  },
+  "escape-room": {
+   "en": "Puzzles in Greek to “get out”",
+   "ru": "Загадки на греческом, чтобы «выбраться»",
+   "de": "Rätsel auf Griechisch, um „hinauszukommen“",
+   "fr": "Des énigmes en grec pour « sortir »"
+  },
+  "essay": {
+   "en": "An argumentative text (B2+)",
+   "ru": "Аргументативный текст (B2+)",
+   "de": "Ein argumentativer Text (B2+)",
+   "fr": "Un texte argumentatif (B2+)"
+  },
+  "examples-and-non-examples": {
+   "en": "The learner sees “yes” and “no” examples and finds the rule or the concept",
+   "ru": "Ученик видит примеры «да» и «нет» и находит правило или понятие",
+   "de": "Der Lernende sieht Ja- und Nein-Beispiele und findet die Regel oder den Begriff",
+   "fr": "L’apprenant voit des exemples « oui » et « non » et trouve la règle ou le concept"
+  },
+  "experiment": {
+   "en": "The learner makes a hypothesis, tests it and draws a conclusion",
+   "ru": "Ученик выдвигает гипотезу, проверяет её и делает вывод",
+   "de": "Der Lernende stellt eine Hypothese auf, prüft sie und zieht einen Schluss",
+   "fr": "L’apprenant formule une hypothèse, la teste et en tire une conclusion"
+  },
+  "false-friends-hunt": {
+   "en": "Words that look Russian but mean something else",
+   "ru": "Слова, похожие на русские, но со другим значением",
+   "de": "Wörter, die russisch aussehen, aber etwas anderes bedeuten",
+   "fr": "Des mots qui ressemblent au russe mais veulent dire autre chose"
+  },
+  "film-scene": {
+   "en": "A scene and a discussion",
+   "ru": "Сцена и обсуждение",
+   "de": "Eine Szene und ein Gespräch darüber",
+   "fr": "Une scène et une discussion"
+  },
+  "find-someone-who": {
+   "en": "Questions to find out who has done what",
+   "ru": "Вопросы, чтобы узнать, кто что делал",
+   "de": "Fragen, um herauszufinden, wer was gemacht hat",
+   "fr": "Des questions pour trouver qui a fait quoi"
+  },
+  "flashcard-drill": {
+   "en": "Greek ↔ Russian, picture ↔ word",
+   "ru": "Греческий ↔ русский, картинка ↔ слово",
+   "de": "Griechisch ↔ Russisch, Bild ↔ Wort",
+   "fr": "Grec ↔ russe, image ↔ mot"
+  },
+  "form-filling": {
+   "en": "Details on an application or a booking",
+   "ru": "Данные в заявлении или бронировании",
+   "de": "Angaben in einem Antrag oder einer Buchung",
+   "fr": "Des informations dans une demande ou une réservation"
+  },
+  "formal-email": {
+   "en": "To a landlord, an office, an employer",
+   "ru": "Арендодателю, в учреждение, работодателю",
+   "de": "An Vermieter, Behörde, Arbeitgeber",
+   "fr": "À un propriétaire, une administration, un employeur"
+  },
+  "gap-fill-with-word-bank": {
+   "en": "Gaps with choices from a list",
+   "ru": "Пропуски с вариантами из списка",
+   "de": "Lücken mit Auswahl aus einer Liste",
+   "fr": "Des trous avec des choix dans une liste"
+  },
+  "gapped-transcript": {
+   "en": "Fills in the text of the recording",
+   "ru": "Дополняет текст аудиозаписи",
+   "de": "Ergänzt den Text der Aufnahme",
+   "fr": "Complète le texte de l’enregistrement"
+  },
+  "gesture-story": {
+   "en": "Each key word has a gesture",
+   "ru": "У каждого ключевого слова свой жест",
+   "de": "Jedes Schlüsselwort hat eine Geste",
+   "fr": "Chaque mot-clé a son geste"
+  },
+  "giving-directions": {
+   "en": "Guides the way on a city map",
+   "ru": "Ведёт по карте города",
+   "de": "Beschreibt den Weg auf dem Stadtplan",
+   "fr": "Guide sur le plan de la ville"
+  },
+  "grammar-auction": {
+   "en": "“Buys” the sentences they believe are correct",
+   "ru": "«Покупает» предложения, которые считает правильными",
+   "de": "„Kauft“ die Sätze, die er für richtig hält",
+   "fr": "« Achète » les phrases qu’il croit correctes"
+  },
+  "grammar-in-context-activity-type": {
+   "en": "Finds and explains the structure in an authentic text",
+   "ru": "Находит и объясняет конструкцию в аутентичном тексте",
+   "de": "Findet und erklärt die Struktur in einem authentischen Text",
+   "fr": "Repère et explique la structure dans un texte authentique"
+  },
+  "grammaticality-judgement": {
+   "en": "Judges whether the sentence holds up",
+   "ru": "Решает, правильно ли построено предложение",
+   "de": "Beurteilt, ob der Satz stimmt",
+   "fr": "Juge si la phrase tient debout"
+  },
+  "greek-loanwords-in-russian": {
+   "en": "“Guess the Greek word”: ангел → άγγελος",
+   "ru": "«Угадай греческое слово»: ангел → άγγελος",
+   "de": "„Errate das griechische Wort“: ангел → άγγελος",
+   "fr": "« Devine le mot grec » : ангел → άγγελος"
+  },
+  "guess-who": {
+   "en": "Describing a person or a famous Greek",
+   "ru": "Описание человека или известного грека",
+   "de": "Beschreibung einer Person oder eines berühmten Griechen",
+   "fr": "Décrire une personne ou un Grec célèbre"
+  },
+  "guided-conversation": {
+   "en": "A conversation tree with branches and rescue phrases",
+   "ru": "Дерево беседы с ветками и фразами-выручалочками",
+   "de": "Ein Gesprächsbaum mit Zweigen und Rettungssätzen",
+   "fr": "Un arbre de conversation avec des branches et des phrases de secours"
+  },
+  "guided-paragraph": {
+   "en": "A paragraph with a frame and sentence starters",
+   "ru": "Абзац с рамкой и началами предложений",
+   "de": "Ein Absatz mit Rahmen und Satzanfängen",
+   "fr": "Un paragraphe avec un cadre et des débuts de phrases"
+  },
+  "handwriting": {
+   "en": "Copies letters and words",
+   "ru": "Переписывает буквы и слова",
+   "de": "Schreibt Buchstaben und Wörter ab",
+   "fr": "Recopie des lettres et des mots"
+  },
+  "hangman": {
+   "en": "Guesses the word letter by letter",
+   "ru": "Угадывает слово по буквам",
+   "de": "Errät das Wort Buchstabe für Buchstabe",
+   "fr": "Devine le mot lettre par lettre"
+  },
+  "highlighting": {
+   "en": "Colours the aorist verbs in a text",
+   "ru": "Выделяет цветом глаголы в аористе в тексте",
+   "de": "Markiert die Verben im Aorist in einem Text farbig",
+   "fr": "Surligne les verbes à l’aoriste dans un texte"
+  },
+  "home-tour": {
+   "en": "Shows their home on camera and describes it",
+   "ru": "Показывает дом на камеру и описывает его",
+   "de": "Zeigt die Wohnung vor der Kamera und beschreibt sie",
+   "fr": "Montre son logement à la caméra et le décrit"
+  },
+  "idioms": {
+   "en": "“Τα έκανε θάλασσα”: a picture and a comparison with Russian",
+   "ru": "«Τα έκανε θάλασσα»: образ и сравнение с русским",
+   "de": "„Τα έκανε θάλασσα“: ein Bild und der Vergleich mit dem Russischen",
+   "fr": "« Τα έκανε θάλασσα » : une image et une comparaison avec le russe"
+  },
+  "image-hotspot": {
+   "en": "Points in the picture to what they hear",
+   "ru": "Показывает на картинке то, что слышит",
+   "de": "Zeigt auf dem Bild, was er hört",
+   "fr": "Montre sur l’image ce qu’il entend"
+  },
+  "improvisation": {
+   "en": "An unexpected situation, answered on the spot",
+   "ru": "Неожиданная ситуация, ответ на ходу",
+   "de": "Eine unerwartete Situation, spontan beantwortet",
+   "fr": "Une situation imprévue, réponse sur-le-champ"
+  },
+  "interpreting": {
+   "en": "Carries a dialogue across between two “people”",
+   "ru": "Переводит диалог между двумя «людьми»",
+   "de": "Dolmetscht einen Dialog zwischen zwei „Personen“",
+   "fr": "Fait passer un dialogue entre deux « personnes »"
+  },
+  "interview-a-native-speaker": {
+   "en": "Prepares questions and interviews someone",
+   "ru": "Готовит вопросы и берёт интервью",
+   "de": "Bereitet Fragen vor und führt ein Interview",
+   "fr": "Prépare des questions et mène une interview"
+  },
+  "interview-the-teacher": {
+   "en": "The learner asks the questions",
+   "ru": "Вопросы задаёт ученик",
+   "de": "Der Lernende stellt die Fragen",
+   "fr": "C’est l’apprenant qui pose les questions"
+  },
+  "intonation-practice": {
+   "en": "Statement or question? Surprise or anger?",
+   "ru": "Утверждение или вопрос? Удивление или гнев?",
+   "de": "Aussage oder Frage? Überraschung oder Ärger?",
+   "fr": "Affirmation ou question ? Surprise ou colère ?"
+  },
+  "jigsaw-reading": {
+   "en": "Each reads a part and retells it",
+   "ru": "Каждый читает часть и пересказывает её",
+   "de": "Jeder liest einen Teil und erzählt ihn nach",
+   "fr": "Chacun lit une partie et la raconte"
+  },
+  "jigsaw-task": {
+   "en": "Pieces of information that fit together",
+   "ru": "Части информации, которые складываются в целое",
+   "de": "Informationsteile, die sich zusammenfügen",
+   "fr": "Des morceaux d’information qui s’assemblent"
+  },
+  "journal-entry": {
+   "en": "A few sentences about their day",
+   "ru": "Несколько предложений о своём дне",
+   "de": "Ein paar Sätze über den eigenen Tag",
+   "fr": "Quelques phrases sur sa journée"
+  },
+  "journal-writing": {
+   "en": "A few sentences about their day, every day",
+   "ru": "Каждый день несколько предложений о своём дне",
+   "de": "Jeden Tag ein paar Sätze über den eigenen Tag",
+   "fr": "Chaque jour, quelques phrases sur sa journée"
+  },
+  "just-a-minute": {
+   "en": "Talks for one minute without stopping",
+   "ru": "Говорит минуту, не останавливаясь",
+   "de": "Spricht eine Minute ohne Pause",
+   "fr": "Parle une minute sans s’arrêter"
+  },
+  "key-word-transformation": {
+   "en": "The same meaning with a given word",
+   "ru": "То же значение с заданным словом",
+   "de": "Gleiche Bedeutung mit einem vorgegebenen Wort",
+   "fr": "Le même sens avec un mot imposé"
+  },
+  "keyword-images": {
+   "en": "Makes a funny picture that links sound and meaning",
+   "ru": "Придумывает смешной образ, связывающий звучание и значение",
+   "de": "Erfindet ein witziges Bild, das Klang und Bedeutung verbindet",
+   "fr": "Invente une image drôle qui relie le son et le sens"
+  },
+  "labelling": {
+   "en": "Writes names on a picture (kitchen, body)",
+   "ru": "Подписывает названия на картинке (кухня, тело)",
+   "de": "Beschriftet ein Bild (Küche, Körper)",
+   "fr": "Écrit des noms sur une image (cuisine, corps)"
+  },
+  "learner-made-quiz": {
+   "en": "The learner makes a quiz for the teacher",
+   "ru": "Ученик составляет викторину для учителя",
+   "de": "Der Lernende erstellt ein Quiz für die Lehrkraft",
+   "fr": "L’apprenant crée un quiz pour l’enseignant"
+  },
+  "learner-storytelling": {
+   "en": "Tells a story from their own life",
+   "ru": "Рассказывает историю из своей жизни",
+   "de": "Erzählt eine Geschichte aus dem eigenen Leben",
+   "fr": "Raconte une histoire de sa propre vie"
+  },
+  "listen-and-draw": {
+   "en": "Draws what you describe (a room, a face)",
+   "ru": "Рисует то, что вы описываете (комнату, лицо)",
+   "de": "Zeichnet, was du beschreibst (ein Zimmer, ein Gesicht)",
+   "fr": "Dessine ce que vous décrivez (une pièce, un visage)"
+  },
+  "listening-for-detail": {
+   "en": "Specific information (prices, times)",
+   "ru": "Конкретная информация (цены, время)",
+   "de": "Bestimmte Informationen (Preise, Uhrzeiten)",
+   "fr": "Des informations précises (prix, horaires)"
+  },
+  "listening-with-a-silent-period": {
+   "en": "The learner listens and shows understanding without having to speak",
+   "ru": "Ученик слушает и показывает понимание, не будучи обязанным говорить",
+   "de": "Der Lernende hört zu und zeigt Verständnis, ohne sprechen zu müssen",
+   "fr": "L’apprenant écoute et montre qu’il comprend sans être obligé de parler"
+  },
+  "literature-discussion": {
+   "en": "A short story or a poem, and a discussion",
+   "ru": "Рассказ или стихотворение и обсуждение",
+   "de": "Eine Kurzgeschichte oder ein Gedicht und ein Gespräch",
+   "fr": "Une nouvelle ou un poème, et une discussion"
+  },
+  "make-a-meme": {
+   "en": "A meme with a Greek caption",
+   "ru": "Мем с греческой подписью",
+   "de": "Ein Meme mit griechischer Bildunterschrift",
+   "fr": "Un mème avec une légende en grec"
+  },
+  "make-an-advert": {
+   "en": "An advert for a product or a place",
+   "ru": "Реклама товара или места",
+   "de": "Werbung für ein Produkt oder einen Ort",
+   "fr": "Une publicité pour un produit ou un lieu"
+  },
+  "matching": {
+   "en": "Word ↔ definition, start ↔ end of a sentence",
+   "ru": "Слово ↔ определение, начало ↔ конец предложения",
+   "de": "Wort ↔ Definition, Satzanfang ↔ Satzende",
+   "fr": "Mot ↔ définition, début ↔ fin de phrase"
+  },
+  "meaningful-drill-activity-type": {
+   "en": "Answers truthfully about themselves with the structure",
+   "ru": "Отвечает правду о себе с помощью конструкции",
+   "de": "Antwortet mit der Struktur wahrheitsgemäß über sich selbst",
+   "fr": "Répond sincèrement sur lui-même avec la structure"
+  },
+  "mediation-task": {
+   "en": "Explains a Russian text in Greek, or the other way round",
+   "ru": "Объясняет по-гречески русский текст или наоборот",
+   "de": "Erklärt einen russischen Text auf Griechisch oder umgekehrt",
+   "fr": "Explique en grec un texte russe, ou l’inverse"
+  },
+  "memory-pairs": {
+   "en": "Turns cards over to find EL–RU pairs",
+   "ru": "Переворачивает карточки, находит пары EL–RU",
+   "de": "Deckt Karten auf und findet EL–RU-Paare",
+   "fr": "Retourne des cartes et trouve les paires EL–RU"
+  },
+  "memory-palace": {
+   "en": "Places words in the rooms of their home",
+   "ru": "Размещает слова по комнатам своего дома",
+   "de": "Legt Wörter in den Zimmern der eigenen Wohnung ab",
+   "fr": "Place des mots dans les pièces de sa maison"
+  },
+  "menu-task": {
+   "en": "Reads a real menu and orders",
+   "ru": "Читает настоящее меню и делает заказ",
+   "de": "Liest eine echte Speisekarte und bestellt",
+   "fr": "Lit un vrai menu et commande"
+  },
+  "message-writing": {
+   "en": "A reply to an invitation, a booking, good wishes",
+   "ru": "Ответ на приглашение, бронирование, поздравление",
+   "de": "Eine Antwort auf eine Einladung, eine Buchung, Glückwünsche",
+   "fr": "Une réponse à une invitation, une réservation, des vœux"
+  },
+  "mind-map": {
+   "en": "Builds a tree of words from one root or topic",
+   "ru": "Строит дерево слов от одного корня или темы",
+   "de": "Baut aus einer Wurzel oder einem Thema einen Wortbaum",
+   "fr": "Construit un arbre de mots à partir d’une racine ou d’un thème"
+  },
+  "myth-retelling": {
+   "en": "Listens to a myth and retells it",
+   "ru": "Слушает миф и пересказывает его",
+   "de": "Hört einen Mythos und erzählt ihn nach",
+   "fr": "Écoute un mythe et le raconte à son tour"
+  },
+  "news-reading": {
+   "en": "A short news item and comments on it",
+   "ru": "Короткая новость и её обсуждение",
+   "de": "Eine kurze Nachricht und ein Kommentar dazu",
+   "fr": "Une brève et un commentaire"
+  },
+  "note-taking": {
+   "en": "Notes from a talk (B2+)",
+   "ru": "Конспект выступления (B2+)",
+   "de": "Notizen zu einem Vortrag (B2+)",
+   "fr": "Prise de notes sur un exposé (B2+)"
+  },
+  "odd-one-out": {
+   "en": "Finds the word that does not fit and explains why",
+   "ru": "Находит лишнее слово и объясняет почему",
+   "de": "Findet das Wort, das nicht passt, und erklärt warum",
+   "fr": "Trouve l’intrus et explique pourquoi"
+  },
+  "open-cloze": {
+   "en": "Gaps without choices (articles, prepositions)",
+   "ru": "Пропуски без вариантов (артикли, предлоги)",
+   "de": "Lücken ohne Auswahl (Artikel, Präpositionen)",
+   "fr": "Des trous sans choix (articles, prépositions)"
+  },
+  "opinion-on-news-or-meme": {
+   "en": "Comments on current news or a joke",
+   "ru": "Комментирует свежую новость или шутку",
+   "de": "Kommentiert eine aktuelle Nachricht oder einen Witz",
+   "fr": "Commente une actualité ou une blague"
+  },
+  "oral-drill": {
+   "en": "A quick spoken change of form",
+   "ru": "Быстрое устное изменение формы",
+   "de": "Schnelle mündliche Formumwandlung",
+   "fr": "Transformation orale rapide de la forme"
+  },
+  "paradigm-completion": {
+   "en": "Fills in an inflection table",
+   "ru": "Заполняет таблицу словоизменения",
+   "de": "Füllt eine Flexionstabelle aus",
+   "fr": "Complète un tableau de flexion"
+  },
+  "parallel-text": {
+   "en": "Greek and Russian side by side",
+   "ru": "Греческий и русский рядом",
+   "de": "Griechisch und Russisch nebeneinander",
+   "fr": "Grec et russe côte à côte"
+  },
+  "paraphrasing": {
+   "en": "Says the same thing in other words",
+   "ru": "Говорит то же самое другими словами",
+   "de": "Sagt dasselbe mit anderen Worten",
+   "fr": "Dit la même chose avec d’autres mots"
+  },
+  "personal-anecdote": {
+   "en": "A story from their own life",
+   "ru": "История из собственной жизни",
+   "de": "Eine Geschichte aus dem eigenen Leben",
+   "fr": "Une histoire de sa propre vie"
+  },
+  "phone-call-simulation": {
+   "en": "Makes an appointment, makes a complaint",
+   "ru": "Записывается на приём, жалуется",
+   "de": "Vereinbart einen Termin, beschwert sich",
+   "fr": "Prend rendez-vous, fait une réclamation"
+  },
+  "photo-story": {
+   "en": "A story from their own photos",
+   "ru": "История по собственным фотографиям",
+   "de": "Eine Geschichte aus den eigenen Fotos",
+   "fr": "Une histoire à partir de ses propres photos"
+  },
+  "pictionary": {
+   "en": "Draws the word on the digital whiteboard",
+   "ru": "Рисует слово на цифровой доске",
+   "de": "Zeichnet das Wort auf das digitale Whiteboard",
+   "fr": "Dessine le mot sur le tableau numérique"
+  },
+  "picture-matching": {
+   "en": "Word or sentence ↔ picture",
+   "ru": "Слово или предложение ↔ картинка",
+   "de": "Wort oder Satz ↔ Bild",
+   "fr": "Mot ou phrase ↔ image"
+  },
+  "picture-sequencing": {
+   "en": "Puts pictures in order and tells the story",
+   "ru": "Раскладывает картинки по порядку и рассказывает",
+   "de": "Bringt Bilder in eine Reihenfolge und erzählt",
+   "fr": "Remet des images dans l’ordre et raconte"
+  },
+  "podcast-comprehension": {
+   "en": "A Greek podcast at their level, with questions",
+   "ru": "Греческий подкаст по уровню, с вопросами",
+   "de": "Ein griechischer Podcast auf dem passenden Niveau, mit Fragen",
+   "fr": "Un podcast grec à son niveau, avec des questions"
+  },
+  "podcast-project": {
+   "en": "Records episodes on a topic",
+   "ru": "Записывает выпуски на одну тему",
+   "de": "Nimmt Folgen zu einem Thema auf",
+   "fr": "Enregistre des épisodes sur un thème"
+  },
+  "poem-recitation": {
+   "en": "Learns and recites a short poem",
+   "ru": "Учит и читает наизусть короткое стихотворение",
+   "de": "Lernt ein kurzes Gedicht und trägt es vor",
+   "fr": "Apprend et récite un petit poème"
+  },
+  "poem-writing": {
+   "en": "Haiku, acrostic, pattern poem",
+   "ru": "Хайку, акростих, стихотворение по образцу",
+   "de": "Haiku, Akrostichon, Mustergedicht",
+   "fr": "Haïku, acrostiche, poème sur un modèle"
+  },
+  "presentation-project": {
+   "en": "A slide presentation on a topic they love",
+   "ru": "Презентация со слайдами на любимую тему",
+   "de": "Eine Präsentation mit Folien zu einem Lieblingsthema",
+   "fr": "Un exposé avec diapositives sur un sujet qu’il aime"
+  },
+  "problem-solving": {
+   "en": "A real problem: the suitcase got lost",
+   "ru": "Реальная проблема: потерялся чемодан",
+   "de": "Ein echtes Problem: Der Koffer ist verloren gegangen",
+   "fr": "Un vrai problème : la valise a été perdue"
+  },
+  "pros-and-cons": {
+   "en": "Weighs a decision (moving house, a job)",
+   "ru": "Взвешивает решение (переезд, работа)",
+   "de": "Wägt eine Entscheidung ab (Umzug, Job)",
+   "fr": "Pèse une décision (déménagement, travail)"
+  },
+  "proverbs": {
+   "en": "A Greek proverb ↔ its Russian counterpart",
+   "ru": "Греческая пословица ↔ русский аналог",
+   "de": "Ein griechisches Sprichwort ↔ sein russisches Gegenstück",
+   "fr": "Un proverbe grec ↔ son équivalent russe"
+  },
+  "quiz-game": {
+   "en": "A quick quiz with points",
+   "ru": "Быстрая викторина с очками",
+   "de": "Ein schnelles Quiz mit Punkten",
+   "fr": "Un quiz rapide avec des points"
+  },
+  "ranking": {
+   "en": "Ranks things (e.g. 5 things for an island) and gives reasons",
+   "ru": "Ранжирует (например, 5 вещей для острова) и объясняет",
+   "de": "Ordnet nach Rang (z. B. 5 Dinge für eine Insel) und begründet",
+   "fr": "Classe (p. ex. 5 objets pour une île) et justifie"
+  },
+  "rapid-fire-questions": {
+   "en": "Many quick questions, short answers",
+   "ru": "Много быстрых вопросов, короткие ответы",
+   "de": "Viele schnelle Fragen, kurze Antworten",
+   "fr": "Beaucoup de questions rapides, des réponses courtes"
+  },
+  "reading-aloud-activity-type": {
+   "en": "Reads with the right stress and rhythm",
+   "ru": "Читает с правильным ударением и ритмом",
+   "de": "Liest mit richtiger Betonung und richtigem Rhythmus",
+   "fr": "Lit avec le bon accent et le bon rythme"
+  },
+  "reading-for-detail": {
+   "en": "Comprehension questions",
+   "ru": "Вопросы на понимание",
+   "de": "Verständnisfragen",
+   "fr": "Questions de compréhension"
+  },
+  "reading-for-gist": {
+   "en": "A title for each paragraph",
+   "ru": "Заголовок для каждого абзаца",
+   "de": "Eine Überschrift für jeden Absatz",
+   "fr": "Un titre pour chaque paragraphe"
+  },
+  "realia-naming": {
+   "en": "Names objects they bring to the camera",
+   "ru": "Называет предметы, которые показывает в камеру",
+   "de": "Benennt Gegenstände, die er vor die Kamera hält",
+   "fr": "Nomme des objets qu’il montre à la caméra"
+  },
+  "recipe-book": {
+   "en": "Collects and writes Greek recipes",
+   "ru": "Собирает и записывает греческие рецепты",
+   "de": "Sammelt und schreibt griechische Rezepte",
+   "fr": "Recueille et écrit des recettes grecques"
+  },
+  "register-shift": {
+   "en": "Friendly message → formal email (εσύ → εσείς)",
+   "ru": "Дружеское сообщение → официальное письмо (εσύ → εσείς)",
+   "de": "Freundliche Nachricht → formelle E-Mail (εσύ → εσείς)",
+   "fr": "Message amical → courriel formel (εσύ → εσείς)"
+  },
+  "relocation-guide": {
+   "en": "Tax number, social security number, renting: a guide for themselves",
+   "ru": "ИНН (ΑΦΜ), СНИЛС (ΑΜΚΑ), аренда: путеводитель для себя",
+   "de": "Steuernummer, Sozialversicherungsnummer, Miete: ein Leitfaden für sich selbst",
+   "fr": "Numéro fiscal, numéro de sécurité sociale, location : un guide pour soi"
+  },
+  "reported-speech": {
+   "en": "“He said that…”",
+   "ru": "«Он сказал, что…»",
+   "de": "„Er sagte, dass …“",
+   "fr": "« Il a dit que… »"
+  },
+  "review": {
+   "en": "A review of a restaurant, a film, a book",
+   "ru": "Отзыв о ресторане, фильме, книге",
+   "de": "Eine Rezension eines Restaurants, Films, Buchs",
+   "fr": "La critique d’un restaurant, d’un film, d’un livre"
+  },
+  "rewrite-after-feedback": {
+   "en": "Rewrites the text based on comments",
+   "ru": "Переписывает текст по замечаниям",
+   "de": "Schreibt den Text anhand von Rückmeldungen neu",
+   "fr": "Réécrit le texte à partir des commentaires"
+  },
+  "role-play-activity-type": {
+   "en": "Roles in a real situation",
+   "ru": "Роли в реальной ситуации",
+   "de": "Rollen in einer echten Situation",
+   "fr": "Des rôles dans une situation réelle"
+  },
+  "root-tree": {
+   "en": "γραφ-: γράφω, γραφείο, τηλεγράφημα, γραφή",
+   "ru": "γραφ-: γράφω, γραφείο, τηλεγράφημα, γραφή",
+   "de": "γραφ-: γράφω, γραφείο, τηλεγράφημα, γραφή",
+   "fr": "γραφ- : γράφω, γραφείο, τηλεγράφημα, γραφή"
+  },
+  "running-dictation": {
+   "en": "Reads a sentence on another screen, remembers it and dictates it",
+   "ru": "Читает предложение на другом экране, запоминает и диктует",
+   "de": "Liest einen Satz auf einem anderen Bildschirm, merkt ihn sich und diktiert ihn",
+   "fr": "Lit une phrase sur un autre écran, la retient et la dicte"
+  },
+  "scavenger-hunt": {
+   "en": "“Bring something red / from the kitchen”",
+   "ru": "«Принеси что-нибудь красное / с кухни»",
+   "de": "„Bring etwas Rotes / aus der Küche“",
+   "fr": "« Apporte quelque chose de rouge / de la cuisine »"
+  },
+  "self-recording": {
+   "en": "Records themselves, listens, compares with a model",
+   "ru": "Записывает себя, слушает, сравнивает с образцом",
+   "de": "Nimmt sich auf, hört zu, vergleicht mit einem Vorbild",
+   "fr": "S’enregistre, écoute, compare avec un modèle"
+  },
+  "sentence-combining": {
+   "en": "Joins sentences with που, όταν, επειδή, αν και",
+   "ru": "Соединяет с помощью που, όταν, επειδή, αν και",
+   "de": "Verbindet Sätze mit που, όταν, επειδή, αν και",
+   "fr": "Relie des phrases avec που, όταν, επειδή, αν και"
+  },
+  "sentence-completion": {
+   "en": "“If I had time…”, continues freely",
+   "ru": "«Если бы у меня было время…» — свободно продолжает",
+   "de": "„Wenn ich Zeit hätte …“ – frei weitergeführt",
+   "fr": "« Si j’avais le temps… » — continue librement"
+  },
+  "sentence-diagramming": {
+   "en": "Subject, verb, object in colours",
+   "ru": "Подлежащее, сказуемое, дополнение разными цветами",
+   "de": "Subjekt, Verb, Objekt in Farben",
+   "fr": "Sujet, verbe, complément en couleurs"
+  },
+  "sentence-expansion": {
+   "en": "From 3 words to a rich sentence (when, where, how)",
+   "ru": "От 3 слов к развёрнутому предложению (когда, где, как)",
+   "de": "Von 3 Wörtern zu einem reichen Satz (wann, wo, wie)",
+   "fr": "De 3 mots à une phrase riche (quand, où, comment)"
+  },
+  "sentence-transformation": {
+   "en": "Active → passive, present → aorist",
+   "ru": "Действительный → страдательный, настоящее → аорист",
+   "de": "Aktiv → Passiv, Präsens → Aorist",
+   "fr": "Actif → passif, présent → aoriste"
+  },
+  "shadowing": {
+   "en": "Speaks along with a recording",
+   "ru": "Говорит одновременно с записью",
+   "de": "Spricht gleichzeitig mit einer Aufnahme mit",
+   "fr": "Parle en même temps qu’un enregistrement"
+  },
+  "short-talk": {
+   "en": "2 minutes on a topic they choose",
+   "ru": "2 минуты на выбранную тему",
+   "de": "2 Minuten zu einem selbst gewählten Thema",
+   "fr": "2 minutes sur un sujet de son choix"
+  },
+  "short-talk-activity-type": {
+   "en": "2 minutes on a topic",
+   "ru": "2 минуты на тему",
+   "de": "2 Minuten zu einem Thema",
+   "fr": "2 minutes sur un sujet"
+  },
+  "silent-viewing": {
+   "en": "Watches without sound, guesses the dialogue, then listens",
+   "ru": "Смотрит без звука, угадывает диалог, потом слушает",
+   "de": "Schaut ohne Ton, errät den Dialog, hört dann zu",
+   "fr": "Regarde sans le son, devine le dialogue, puis écoute"
+  },
+  "simon-says": {
+   "en": "Acts only if I say “Simon says”",
+   "ru": "Выполняет, только если я скажу «Саймон говорит»",
+   "de": "Führt nur aus, wenn ich „Simon sagt“ sage",
+   "fr": "N’agit que si je dis « Jacques a dit »"
+  },
+  "simulation": {
+   "en": "A whole scenario (rental office, citizens’ service centre)",
+   "ru": "Целый сценарий (агентство аренды, МФЦ)",
+   "de": "Ein ganzes Szenario (Vermietungsbüro, Bürgerbüro)",
+   "fr": "Un scénario complet (agence de location, guichet des services publics)"
+  },
+  "simulation-activity-type": {
+   "en": "A whole scenario: renting a home, the citizens’ service centre",
+   "ru": "Целый сценарий: аренда жилья, МФЦ",
+   "de": "Ein ganzes Szenario: Wohnung mieten, Bürgerbüro",
+   "fr": "Un scénario complet : louer un logement, le guichet des services publics"
+  },
+  "social-media-post": {
+   "en": "A post with a photo and a hashtag",
+   "ru": "Пост с фотографией и хештегом",
+   "de": "Ein Beitrag mit Foto und Hashtag",
+   "fr": "Une publication avec une photo et un hashtag"
+  },
+  "song-analysis": {
+   "en": "Lyrics, meaning, era (rebetiko, entechno)",
+   "ru": "Текст, смысл, эпоха (ребетико, эндехно)",
+   "de": "Text, Bedeutung, Epoche (Rebetiko, Entechno)",
+   "fr": "Paroles, sens, époque (rebetiko, entechno)"
+  },
+  "song-and-dance": {
+   "en": "Syrtaki, kalamatianos with the words",
+   "ru": "Сиртаки, каламатьянос со словами",
+   "de": "Sirtaki, Kalamatianos mit dem Text",
+   "fr": "Sirtaki, kalamatianos avec les paroles"
+  },
+  "song-gap-fill": {
+   "en": "Listens and fills in the lyrics",
+   "ru": "Слушает и дополняет текст песни",
+   "de": "Hört zu und ergänzt den Liedtext",
+   "fr": "Écoute et complète les paroles"
+  },
+  "song-line-ordering": {
+   "en": "Puts the lines in order while listening",
+   "ru": "Расставляет строки по порядку, слушая песню",
+   "de": "Bringt die Zeilen beim Hören in die richtige Reihenfolge",
+   "fr": "Remet les vers dans l’ordre en écoutant"
+  },
+  "song-rewrite": {
+   "en": "Changes the lyrics with their own words",
+   "ru": "Меняет текст песни своими словами",
+   "de": "Ändert den Liedtext mit eigenen Wörtern",
+   "fr": "Change les paroles avec ses propres mots"
+  },
+  "sound-only": {
+   "en": "Listens without the picture and imagines the scene",
+   "ru": "Слушает без изображения, представляет сцену",
+   "de": "Hört ohne Bild und stellt sich die Szene vor",
+   "fr": "Écoute sans l’image et imagine la scène"
+  },
+  "sound-sorting": {
+   "en": "Words with θ / δ / γ in groups",
+   "ru": "Слова с θ / δ / γ по группам",
+   "de": "Wörter mit θ / δ / γ in Gruppen",
+   "fr": "Des mots avec θ / δ / γ en groupes"
+  },
+  "spot-the-difference": {
+   "en": "Two pictures; they find the differences by talking",
+   "ru": "Две картинки, находят различия, разговаривая",
+   "de": "Zwei Bilder; die Unterschiede werden im Gespräch gefunden",
+   "fr": "Deux images ; on trouve les différences en parlant"
+  },
+  "srs-deck": {
+   "en": "The lesson’s words in Anki",
+   "ru": "Слова урока в Anki",
+   "de": "Die Wörter der Stunde in Anki",
+   "fr": "Les mots de la leçon dans Anki"
+  },
+  "story-chain": {
+   "en": "One sentence each",
+   "ru": "По одному предложению каждый",
+   "de": "Jeder einen Satz",
+   "fr": "Une phrase chacun"
+  },
+  "story-cubes": {
+   "en": "Random pictures → one story",
+   "ru": "Случайные картинки → одна история",
+   "de": "Zufällige Bilder → eine Geschichte",
+   "fr": "Des images au hasard → une histoire"
+  },
+  "story-writing": {
+   "en": "A story from pictures or words",
+   "ru": "История по картинкам или словам",
+   "de": "Eine Geschichte aus Bildern oder Wörtern",
+   "fr": "Une histoire à partir d’images ou de mots"
+  },
+  "stress-identification": {
+   "en": "Listens and marks the stress",
+   "ru": "Слушает и отмечает ударение",
+   "de": "Hört zu und markiert die Betonung",
+   "fr": "Écoute et marque l’accent"
+  },
+  "substitution-table": {
+   "en": "Combines columns to make sentences",
+   "ru": "Комбинирует столбцы, чтобы составить предложения",
+   "de": "Kombiniert Spalten zu Sätzen",
+   "fr": "Combine des colonnes pour former des phrases"
+  },
+  "subtitling": {
+   "en": "Writes subtitles for a short video",
+   "ru": "Пишет субтитры к короткому видео",
+   "de": "Schreibt Untertitel für ein kurzes Video",
+   "fr": "Écrit les sous-titres d’une courte vidéo"
+  },
+  "summary": {
+   "en": "A summary of a text or a video",
+   "ru": "Краткое изложение текста или видео",
+   "de": "Eine Zusammenfassung eines Textes oder Videos",
+   "fr": "Le résumé d’un texte ou d’une vidéo"
+  },
+  "survey": {
+   "en": "Asks the teacher or friends and reports back",
+   "ru": "Опрашивает учителя или друзей и рассказывает",
+   "de": "Befragt die Lehrkraft oder Freunde und berichtet",
+   "fr": "Interroge l’enseignant ou des amis et en rend compte"
+  },
+  "synonyms-and-antonyms": {
+   "en": "Finds pairs",
+   "ru": "Находит пары",
+   "de": "Findet Paare",
+   "fr": "Trouve des paires"
+  },
+  "table-completion": {
+   "en": "Fills in an inflection or information table",
+   "ru": "Заполняет таблицу словоизменения или сведений",
+   "de": "Füllt eine Flexions- oder Informationstabelle aus",
+   "fr": "Complète un tableau de flexion ou d’informations"
+  },
+  "taboo": {
+   "en": "Describes a word without the forbidden ones",
+   "ru": "Описывает слово без запрещённых слов",
+   "de": "Beschreibt ein Wort ohne die verbotenen Wörter",
+   "fr": "Décrit un mot sans les mots interdits"
+  },
+  "teach-it-back": {
+   "en": "Explains the rule like a teacher",
+   "ru": "Объясняет правило, как учитель",
+   "de": "Erklärt die Regel wie eine Lehrkraft",
+   "fr": "Explique la règle comme un enseignant"
+  },
+  "text-analysis": {
+   "en": "Style, structure, connectors (C1–C2)",
+   "ru": "Стиль, структура, связки (C1–C2)",
+   "de": "Stil, Aufbau, Konnektoren (C1–C2)",
+   "fr": "Style, structure, connecteurs (C1–C2)"
+  },
+  "text-sequencing": {
+   "en": "Puts the pieces of a story or a recipe in order",
+   "ru": "Расставляет по порядку части истории или рецепта",
+   "de": "Bringt Teile einer Geschichte oder eines Rezepts in die richtige Reihenfolge",
+   "fr": "Remet dans l’ordre les morceaux d’une histoire ou d’une recette"
+  },
+  "text-simplification": {
+   "en": "Rewrites a hard text more simply (C1–C2)",
+   "ru": "Переписывает сложный текст проще (C1–C2)",
+   "de": "Schreibt einen schwierigen Text einfacher um (C1–C2)",
+   "fr": "Réécrit plus simplement un texte difficile (C1–C2)"
+  },
+  "timed-free-writing": {
+   "en": "Writes without stopping",
+   "ru": "Пишет, не останавливаясь",
+   "de": "Schreibt ohne anzuhalten",
+   "fr": "Écrit sans s’arrêter"
+  },
+  "timeline-ordering": {
+   "en": "Places events on the timeline",
+   "ru": "Размещает события на шкале времени",
+   "de": "Ordnet Ereignisse auf der Zeitleiste an",
+   "fr": "Place des événements sur la frise chronologique"
+  },
+  "tongue-twister": {
+   "en": "Fast and clear",
+   "ru": "Быстро и чётко",
+   "de": "Schnell und deutlich",
+   "fr": "Vite et clairement"
+  },
+  "tpr-commands": {
+   "en": "“Stand up, take the book, open the window”",
+   "ru": "«Встань, возьми книгу, открой окно»",
+   "de": "„Steh auf, nimm das Buch, öffne das Fenster“",
+   "fr": "« Lève-toi, prends le livre, ouvre la fenêtre »"
+  },
+  "translation-into-greek": {
+   "en": "Translates a short Russian text",
+   "ru": "Переводит короткий русский текст",
+   "de": "Übersetzt einen kurzen russischen Text",
+   "fr": "Traduit un court texte russe"
+  },
+  "translation-into-russian": {
+   "en": "Checks understanding through translation",
+   "ru": "Проверяет понимание через перевод",
+   "de": "Prüft das Verständnis durch Übersetzung",
+   "fr": "Vérifie la compréhension par la traduction"
+  },
+  "trip-planning": {
+   "en": "Plans a 3-day holiday in Crete",
+   "ru": "Планирует 3-дневный отпуск на Крите",
+   "de": "Plant einen 3-tägigen Urlaub auf Kreta",
+   "fr": "Prépare 3 jours de vacances en Crète"
+  },
+  "true-false-not-given": {
+   "en": "Judges statements about a text",
+   "ru": "Оценивает утверждения о тексте",
+   "de": "Beurteilt Aussagen zu einem Text",
+   "fr": "Juge des affirmations sur un texte"
+  },
+  "twenty-questions": {
+   "en": "Guesses with yes/no questions",
+   "ru": "Угадывает с помощью вопросов «да/нет»",
+   "de": "Errät mit Ja-/Nein-Fragen",
+   "fr": "Devine avec des questions oui/non"
+  },
+  "two-truths-and-a-lie": {
+   "en": "Guesses which one is the lie and asks questions",
+   "ru": "Угадывает, что из этого ложь, и задаёт вопросы",
+   "de": "Errät, was gelogen ist, und fragt nach",
+   "fr": "Devine lequel est le mensonge et pose des questions"
+  },
+  "verb-noun-forms": {
+   "en": "Puts the verb or the noun in the right form",
+   "ru": "Ставит глагол или существительное в нужную форму",
+   "de": "Setzt das Verb oder das Nomen in die richtige Form",
+   "fr": "Met le verbe ou le nom à la bonne forme"
+  },
+  "video-comprehension": {
+   "en": "A clip from a series, an advert, the news",
+   "ru": "Отрывок из сериала, рекламы, новостей",
+   "de": "Ein Ausschnitt aus einer Serie, Werbung, Nachrichten",
+   "fr": "Un extrait de série, de publicité, du journal"
+  },
+  "video-diary": {
+   "en": "A short video about their day",
+   "ru": "Короткое видео о своём дне",
+   "de": "Ein kurzes Video über den eigenen Tag",
+   "fr": "Une courte vidéo sur sa journée"
+  },
+  "virtual-tour": {
+   "en": "Street View in Athens, on the island",
+   "ru": "Street View в Афинах, на острове",
+   "de": "Street View in Athen, auf der Insel",
+   "fr": "Street View à Athènes, sur l’île"
+  },
+  "virtual-walk": {
+   "en": "Walks in Athens or on an island and describes it",
+   "ru": "Гуляет по Афинам или острову и описывает",
+   "de": "Spaziert durch Athen oder über eine Insel und beschreibt",
+   "fr": "Se promène à Athènes ou sur une île et décrit"
+  },
+  "vocabulary-notebook": {
+   "en": "Word, inflection, example, picture, Russian",
+   "ru": "Слово, словоизменение, пример, картинка, русский",
+   "de": "Wort, Flexion, Beispiel, Bild, Russisch",
+   "fr": "Mot, flexion, exemple, image, russe"
+  },
+  "webquest": {
+   "en": "Finds information on Greek websites (timetables, hotels)",
+   "ru": "Ищет информацию на греческих сайтах (расписания, отели)",
+   "de": "Sucht Informationen auf griechischen Websites (Fahrpläne, Hotels)",
+   "fr": "Cherche des informations sur des sites grecs (horaires, hôtels)"
+  },
+  "word-bingo": {
+   "en": "Marks whatever they hear",
+   "ru": "Отмечает то, что слышит",
+   "de": "Markiert, was er hört",
+   "fr": "Coche ce qu’il entend"
+  },
+  "word-chain": {
+   "en": "The next word starts with the last letter",
+   "ru": "Следующее слово начинается с последней буквы",
+   "de": "Das nächste Wort beginnt mit dem letzten Buchstaben",
+   "fr": "Le mot suivant commence par la dernière lettre"
+  },
+  "word-cline": {
+   "en": "Puts words in order of intensity (cold → frozen)",
+   "ru": "Расставляет по силе (холодный → ледяной)",
+   "de": "Ordnet nach Stärke (kalt → eisig)",
+   "fr": "Range par intensité (froid → glacé)"
+  },
+  "word-formation": {
+   "en": "Makes the right word from the root (γράφω → γραφείο)",
+   "ru": "Образует нужное слово от корня (γράφω → γραφείο)",
+   "de": "Bildet aus der Wurzel das richtige Wort (γράφω → γραφείο)",
+   "fr": "Forme le bon mot à partir de la racine (γράφω → γραφείο)"
+  },
+  "word-search": {
+   "en": "Finds words in the grid",
+   "ru": "Находит слова в сетке",
+   "de": "Findet Wörter im Gitter",
+   "fr": "Trouve des mots dans la grille"
+  },
+  "would-you-rather": {
+   "en": "Chooses and gives a reason",
+   "ru": "Выбирает и объясняет",
+   "de": "Wählt und begründet",
+   "fr": "Choisit et justifie"
+  }
+ }
+}

@@ -240,3 +240,56 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
 - Oversight shows a review card per item: what will happen in words (`inst.admin.oversight.op.<operation>`, else "an
   assistant's action"), for whom it was asked and when, what an approval changes (folded), and Approve / Reject; the
   operation's code is in an ⓘ.
+
+### Phase 3: the Teaching page (choice C "One Teaching page under More", 2026-12-24)
+
+- Lesson plans, the pedagogy catalogue and teacher training have one nav entry, **Teaching** (`#/inst/teaching`, area
+  `teach`, order 45: after Grades, so it is the first line of More for a teacher of a school; in a tutoring practice,
+  with fewer sections, it takes a slot of the bottom bar by the frame's rule). Its page shows tiles, each a count of what
+  waits that opens its screen, as the overview's do: a section's way in stays at 0 (`always`), any other tile of nothing
+  is left out.
+- The three are areas of their own (`teach`, `catalog`, `training`), each with its lazy piece (build/inst-<area>.js),
+  but only `teach` has a nav entry: the screens of the catalogue (`#/inst/teaching/catalog…`) and of training
+  (`#/inst/teaching/training…`) name `teach.home` as their parent, so the Teaching entry stays current on them.
+- A feature adds its tiles in its own module (`TeachingTile`, src/ui/screens/inst/teaching.ts; lesson plans 10–19, the
+  catalogue 20–29, training 30–39); the page's list (src/features/planning/ui/inst-teaching-tiles.ts) names each module
+  once. The page's words are i18n/inst-teach.
+
+### Phase 3: lesson planning (2026-12-24)
+
+Seven screens in area `teach` (src/features/planning/ui), for those who plan (owner, admin, teacher), each a child of
+the Teaching page; the words are i18n/inst-plan (the rules' names i18n/inst-pedagogy `inst.pedagogy.rule.*`, with the
+code as words when a rule has no name yet). Each follows the owner's choice:
+
+- **My lesson plans** (`teaching/plans`, A): one list with a status pill (Draft, Claude's draft, Published), filters
+  All / Draft / To review / Published (`?show=`), New plan (title, class, minutes) that opens the editor. A plan shows
+  class · minutes · its last change: a plan has no date of its own.
+- **The editor** (`teaching/plans/:planId`, B): tabs Phases, Outcomes, Pedagogy, Check (`?tab=`); Publish (Approve
+  and publish for Claude's draft) only when the check lets it and nothing is unsaved; a ⋮ menu to the draft review,
+  the predictions (a plan of a class), the policy and the outcomes. The check (A) shows each finding to fix as a card
+  with its fix in place — open the tab, take a term out, drop a value, mark items, serve an outcome in a phase — and
+  folds the notes.
+- **Choosing the pedagogy** (`…/pedagogy`, C): three numbered steps, any one at any time — a template (applied on Next:
+  the terms it drops are named), what it fixes (read only, with Declare a variant and its reason), your terms (the
+  class's suggestions first, then the axes the template does not fix).
+- **Outcomes and coverage** (`teaching/outcomes`, B): framework first (the newest, or All outcomes; owners and admins
+  import CASE 1.1 or a short JSON), covered or not yet per outcome, and on one that is not: map an exercise, or add it to
+  a draft. The new query `plan.list_frameworks` lists the frameworks (ADR 060).
+- **Claude's draft beside your plan** (`…/draft`, B): part by part — title, minutes, each phase, outcomes, each axis —
+  your plan (the newest plan of the same class by default, any other by choice) beside Claude's, with Take or Keep
+  mine; Save, once every part is decided, writes the result into the draft, which keeps Claude's mark; nothing reaches
+  learners until a person publishes it from the editor, which is the approval (ADR 061).
+- **Predict and compare** (`…/predict`, B with C): one table, a row per exercise of the plan — your share, the class's,
+  the gap — as cards on a phone; and one question at a time for a set of three or five. A set is one call of
+  `plan.record_class_prediction` (one to five questions of one lesson, each predicted once; ADR 064), the list reads one
+  lesson (`lessonRef`); the calibration of all compared predictions below. Only the teacher sees them.
+- **Pedagogy policy** (`…/policy`, A, as the learner's "Why this?"): the moves `pedagogy.preview_plan` makes of the
+  plan's choices (the template's locked and restricted axes unless a variant replaced them, the teacher's terms as
+  open), each with a "Why this?" link whose lines come from `pedagogy.explain_decision` about its term — who chose
+  it, the rule, its level of the seven (ⓘ lists them) —, a card for each choice of the teacher a default would have
+  changed, and a fold "What each term makes the app do" (`pedagogy.get_coverage`). The learner's "Why this?" on Today
+  stays as it is: it explains the session's decision records (ADR 025), which are not a plan's.
+- Their piece build/inst-teach.js has the budget 80 KB (74.7 KB built), the other areas 64.
+- The tests: src/composition/inst-plan.test.ts (happy-dom) and tests/inst_phase3_plan.js (320 and 1280 px, axe, five
+  languages) over the demo src/composition/inst-plan-seed.ts, which imports the pedagogy catalogue as the platform's
+  service (`importPedagogy`).
