@@ -2427,6 +2427,8 @@
   "engine.act.tool.desk.noClient": "ストリームを読み込めませんでした。ページを再読み込みして、もう一度お試しください。",
   "engine.act.tool.desk.noServer": "プログラムはサーバーで動きますが、現在サーバーに接続できません。しばらくしてからもう一度お試しください。",
   "engine.act.tool.desk.cannotOpen": "プログラムを起動できませんでした。しばらくしてからもう一度お試しください。",
+  "engine.act.tool.desk.off": "このサーバーでは、配信されるプログラムはオフになっています。",
+  "engine.act.tool.desk.publishedOnly": "このプログラムがサーバーで動くのは公開コースだけです。使うには、公開コースで課題を開いてください。",
   "engine.act.tool.desk.phoneBanner": "スマートフォンでは表示のみです。操作するには、大きな画面でこの課題を開いてください。",
   "engine.act.tool.desk.viewOnly": "表示のみ",
   "engine.act.tool.desk.viewOnlyTip": "スマートフォンでは見ることはできますが、プログラムを操作することはできません。",

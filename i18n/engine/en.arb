@@ -15061,6 +15061,14 @@
   "@engine.act.tool.desk.cannotOpen": {
     "description": "Error of a streamed-program task: the workspace did not start."
   },
+  "engine.act.tool.desk.off": "Streamed programs are switched off on this server.",
+  "@engine.act.tool.desk.off": {
+    "description": "Error of a streamed-program task, and of Test my connection: the server opens no desktops (its NOEMA_RUNNER_DESKTOPS is off)."
+  },
+  "engine.act.tool.desk.publishedOnly": "This program runs on our server only for published courses. Open the task in the published course to use it.",
+  "@engine.act.tool.desk.publishedOnly": {
+    "description": "Error of a streamed-program task opened from a course that is not published: the server opens desktops only for published courses (NOEMA_RUNNER_DESKTOPS published)."
+  },
   "engine.act.tool.desk.phoneBanner": "View only on a phone. Open the task on a larger screen to work in it.",
   "@engine.act.tool.desk.phoneBanner": {
     "description": "Banner above the picture on a phone (narrow screen): no input reaches the program."

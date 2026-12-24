@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pin a gVisor release for the runner's CI and k3d test (review R16; .github/workflows/image.yml, runner-k3d.yml,
+# Pin a gVisor release for the runner's CI and k3d test (review R16; .github/workflows/image.yml, runner-k3d.yml, runner-live.yml,
 # tools/runner_k3d.sh): downloads releases/release/<date>/<arch>/gvisor.tar.bz2 for x86_64 and aarch64, and checks each
 # archive's runsc, containerd shim and gvisor-bin/ against a second source: the runsc .deb of gVisor's apt repository for
 # the same date, whose dists/<date>/InRelease must carry a good signature of gVisor's archive key with the pinned

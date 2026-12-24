@@ -1,0 +1,43 @@
+# The TURN server on a local k3d cluster (tools/runner_k3d.sh), in its own namespace noema-turn-test beside the runner's
+# noema-runner-test (review 2 S9): coturn imported by tag (never pulled), no load balancer.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../turn
+images:
+  # imported by tag (the cluster pulls nothing): the same image the TURN kustomization pins by digest
+  - name: coturn/coturn
+    newTag: 4.19.2
+    digest: ""
+patches:
+  # no load balancer in k3d (k3s' servicelb would pull an image): the TURN Service is the cluster's only
+  - target:
+      kind: Service
+      name: noema-turn
+    patch: |-
+      - op: replace
+        path: /spec/type
+        value: ClusterIP
+      - op: remove
+        path: /spec/externalTrafficPolicy
+  - target:
+      kind: Deployment
+      name: noema-turn
+    patch: |-
+      - op: add
+        path: /spec/template/spec/initContainers/0/imagePullPolicy
+        value: Never
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
+  # the desktops are in the runner's test namespace
+  - target:
+      kind: NetworkPolicy
+      name: noema-turn
+    patch: |-
+      - op: replace
+        path: /spec/ingress/1/from/0/namespaceSelector/matchLabels/kubernetes.io~1metadata.name
+        value: noema-runner-test
+      - op: replace
+        path: /spec/egress/0/to/0/namespaceSelector/matchLabels/kubernetes.io~1metadata.name
+        value: noema-runner-test

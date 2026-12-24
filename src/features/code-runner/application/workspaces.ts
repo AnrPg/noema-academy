@@ -21,7 +21,10 @@
  * two quick opens never leave a sandbox nobody holds; a session closed while it started has its sandbox removed once
  * create returns.
  * Flow control (review R1): a browser that falls behind pauses the shell's or the streamer's stream until its socket
- * drains, so the runner holds at most a socket's buffer for it, whatever the program prints.
+ * drains, so the runner holds at most a socket's buffer for it, whatever the program prints. The other way (review 2 S2):
+ * a shell whose TTY takes no more input (its program reads no stdin) pauses the browser's WebSocket until the TTY drains,
+ * so a flood of input waits in the sockets' buffers, whatever the browser sends. The scrollback is a ring of
+ * SCROLLBACK_BYTES per terminal (review 2 S3).
  * A desktop's image (kind desktop) runs its own main process (DESKTOP_MAIN) and is ready when DESKTOP_READY exists; it serves
  * kasmvnc always and selkies only when the API can serve it (a TURN server) and the backend can put it on the stream network.
  * The test desktop of Test my connection (activity STREAM_TEST_ACTIVITY) neither replaces the learner's workspace nor is
@@ -60,7 +63,7 @@ export interface WorkspaceManagerDeps {
   readonly newId: () => string;
   /** a new probe nonce: 32 hex */
   readonly newNonce: () => string;
-  /** workspaces at once on this runner (default 20) */
+  /** workspaces at once on this runner (default 20); the test desktops are counted apart: at most ceil(max / 4) more */
   readonly max?: number;
   readonly idleMs?: number;
   readonly maxMs?: number;
@@ -76,6 +79,9 @@ export interface TerminalClient {
   onDrain(l: () => void): void;
   sendMessage(m: TerminalServerMessage): void;
   close(code: number, reason: string): void;
+  /** read nothing more from the browser until resume: the shell takes no more input now (review 2 S2) */
+  pause(): void;
+  resume(): void;
 }
 /** what the WebSocket hands the terminal */
 export interface TerminalSink {
@@ -117,11 +123,16 @@ interface Session {
   told: 'on' | 'idle' | null;
   term: TerminalStream | null;
   attaching: Promise<Result<TerminalStream>> | null;
-  /** what the shell printed lately, in chunks (at most SCROLLBACK_BYTES and the last chunk): joined only for a reconnect */
-  scroll: Uint8Array[];
-  scrollLen: number;
+  /** what the shell printed lately: a ring of SCROLLBACK_BYTES, made at the first output (review 2 S3: one copy per chunk,
+      never a JS object per chunk kept), read in order only for a reconnect */
+  ring: Uint8Array | null;
+  /** where the next byte goes in the ring, and how many of its bytes are the shell's */
+  ringAt: number;
+  ringLen: number;
   /** the shell's stream is paused: the browser is behind */
   paused: boolean;
+  /** the browser's input is paused: the shell's TTY takes no more (a program that reads no stdin; review 2 S2) */
+  inputPaused: boolean;
   /** the test desktop has had a stream (it closes DESKTOP_LIM.testGraceMs after the last one went away) */
   streamed: boolean;
   client: TerminalClient | null;
@@ -201,20 +212,33 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
       closesInMs: Math.max(0, st.closesAt - now),
     });
   };
+  /** the bytes go into the ring (copied: the chunk may be a view into a larger frame, and is not kept) */
   const keep = (s: Session, b: Uint8Array): void => {
-    s.scroll.push(b);
-    s.scrollLen += b.length;
-    while (s.scroll.length > 1 && s.scrollLen - (s.scroll[0]?.length ?? 0) >= SCROLLBACK_BYTES)
-      s.scrollLen -= s.scroll.shift()?.length ?? 0;
+    const cap = SCROLLBACK_BYTES;
+    const ring = (s.ring ??= new Uint8Array(cap));
+    const src = b.length > cap ? b.subarray(b.length - cap) : b;
+    const first = Math.min(src.length, cap - s.ringAt);
+    ring.set(src.subarray(0, first), s.ringAt);
+    if (first < src.length) ring.set(src.subarray(first), 0);
+    s.ringAt = (s.ringAt + src.length) % cap;
+    s.ringLen = Math.min(cap, s.ringLen + src.length);
   };
+  /** the ring's bytes, oldest first */
   const scrollback = (s: Session): Uint8Array => {
-    const all = new Uint8Array(s.scrollLen);
-    let at = 0;
-    for (const c of s.scroll) {
-      all.set(c, at);
-      at += c.length;
-    }
-    return all.length > SCROLLBACK_BYTES ? all.subarray(all.length - SCROLLBACK_BYTES) : all;
+    const cap = SCROLLBACK_BYTES;
+    const out = new Uint8Array(s.ringLen);
+    if (!s.ring || !s.ringLen) return out;
+    const start = (s.ringAt - s.ringLen + cap) % cap;
+    const first = Math.min(s.ringLen, cap - start);
+    out.set(s.ring.subarray(start, start + first), 0);
+    if (first < s.ringLen) out.set(s.ring.subarray(0, s.ringLen - first), first);
+    return out;
+  };
+  /** the browser may send again (the shell drained its input, a new shell, a new browser) */
+  const unpauseInput = (s: Session): void => {
+    if (!s.inputPaused) return;
+    s.inputPaused = false;
+    s.client?.resume();
   };
   /** the shell may print again (the browser caught up, went away or was replaced) */
   const unpause = (s: Session): void => {
@@ -262,10 +286,15 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
           t.pause();
         }
       });
+      // the TTY took the input that waited: the browser may send again (review 2 S2)
+      t.onDrain(() => {
+        if (s.term === t) unpauseInput(s);
+      });
       t.onEnd(() => {
         if (s.term !== t) return;
         s.term = null;
         s.paused = false;
+        unpauseInput(s);
         // the learner typed exit (or the shell died): a new one at once while someone is connected
         if (s.client && s.status === 'on') void shell(s);
       });
@@ -354,9 +383,11 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
       told: null,
       term: null,
       attaching: null,
-      scroll: [],
-      scrollLen: 0,
+      ring: null,
+      ringAt: 0,
+      ringLen: 0,
       paused: false,
+      inputPaused: false,
       streamed: false,
       client: null,
       size: { cols: 80, rows: 24 },
@@ -498,6 +529,8 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
       if (s.client && s.client !== client) s.client.close(4001, 'replaced');
       s.client = client;
       s.told = null;
+      // the browser before may have been paused for input; this one starts reading
+      s.inputPaused = false;
       // the shell waited for the browser that is gone: it prints again (to this one)
       unpause(s);
       client.onDrain(() => {
@@ -512,7 +545,7 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
       }
       if (had) {
         // the same shell after a reconnect: what it printed lately, then its size again
-        if (s.scrollLen) client.sendBytes(scrollback(s));
+        if (s.ringLen) client.sendBytes(scrollback(s));
         t.value.resize(s.size.cols, s.size.rows);
       }
       tell(s);
@@ -520,10 +553,18 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
         input(b) {
           if (s.client !== client || s.status !== 'on') return;
           touch(s);
-          if (s.term) s.term.write(b);
+          // a TTY that takes no more (its program reads no stdin): the browser is read no more until it drains, so its
+          // bytes wait in the sockets' buffers between, never in the runner's memory (review 2 S2)
+          const put = (t: TerminalStream): void => {
+            if (!t.write(b) && s.client === client && s.term === t && !s.inputPaused) {
+              s.inputPaused = true;
+              client.pause();
+            }
+          };
+          if (s.term) put(s.term);
           else
             void shell(s).then(r => {
-              if (r.ok) r.value.write(b);
+              if (r.ok) put(r.value);
             });
         },
         message(m) {
@@ -537,6 +578,7 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
         gone() {
           if (s.client !== client) return;
           s.client = null;
+          s.inputPaused = false;
           // nobody to wait for: what the shell prints goes to the scrollback only
           unpause(s);
         },

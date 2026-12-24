@@ -2427,6 +2427,8 @@
   "engine.act.tool.desk.noClient": "تعذّر تحميل البث. أعد تحميل الصفحة وحاول مرة أخرى.",
   "engine.act.tool.desk.noServer": "تعمل البرامج على خادمنا، ولا يمكن الوصول إليه الآن. حاول مرة أخرى بعد قليل.",
   "engine.act.tool.desk.cannotOpen": "تعذّر تشغيل البرنامج. حاول مرة أخرى بعد قليل.",
+  "engine.act.tool.desk.off": "البرامج المبثوثة متوقفة على هذا الخادم.",
+  "engine.act.tool.desk.publishedOnly": "يعمل هذا البرنامج على خادمنا للدورات المنشورة فقط. افتح المهمة في الدورة المنشورة لتستخدمه.",
   "engine.act.tool.desk.phoneBanner": "مشاهدة فقط على الهاتف. افتح المهمة على شاشة أكبر للعمل فيها.",
   "engine.act.tool.desk.viewOnly": "مشاهدة فقط",
   "engine.act.tool.desk.viewOnlyTip": "على الهاتف يمكنك المشاهدة، لكن لا يمكنك العمل في البرنامج.",

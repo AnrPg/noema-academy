@@ -20,8 +20,8 @@
        computer (600 px, a mouse) is not a phone: no view only (review R21);
      E Settings › Advanced (the piece's page in the host): three radio cards, picked → saved, Test my connection → Selkies
        blocked, KasmVNC works, what Auto will use; at 320 px nothing scrolls sideways;
-     F the app: Settings has Advanced as its last item only where streamed programs are on; #/me/advanced saves the choice
-       in the account's settings;
+    F the app: Settings has Advanced as its last item only where streamed programs are on (and not where the server opens
+       no desktops, tools.desktops "off"); #/me/advanced saves the choice in the account's settings;
      G fresh TURN credentials before they expire (review R4; code.stream_ice answers credentials good a few seconds): the
        screen asks code.stream_ice again and restarts ICE in place (the desktop answers the browser's offer); a desktop that
        does not answer gets a fresh Selkies stream swapped in at its first picture, and later renewals go straight to that;
@@ -575,9 +575,10 @@ async function shellApp(browser) {
   console.log('F · the app: Settings › Advanced (#/me/advanced)');
   const { appUrl } = require('./serve');
   const url = await appUrl(ROOT);
-  for (const on of [false, true]) {
+  // 'off': streams on, but the server opens no desktops (NOEMA_RUNNER_DESKTOPS=off → tools.desktops, review 2 S11)
+  for (const on of [false, 'off', true]) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 820 } });
-    const cfg = "window.NOEMA_CONFIG.onboarding = false; window.NOEMA_CONFIG.activities = Object.assign({}, window.NOEMA_CONFIG.activities, { 'tool-task@1': true });" + (on ? " window.NOEMA_CONFIG.tools = Object.assign({}, window.NOEMA_CONFIG.tools, { streams: true });" : '');
+    const cfg = "window.NOEMA_CONFIG.onboarding = false; window.NOEMA_CONFIG.activities = Object.assign({}, window.NOEMA_CONFIG.activities, { 'tool-task@1': true });" + (on ? " window.NOEMA_CONFIG.tools = Object.assign({}, window.NOEMA_CONFIG.tools, { streams: true" + (on === 'off' ? ", desktops: 'off'" : '') + " });" : '');
     await ctx.route('**/config.local.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: cfg }));
     const p = await ctx.newPage();
     const errs = []; p.on('pageerror', e => errs.push(String(e)));
@@ -587,6 +588,7 @@ async function shellApp(browser) {
     await p.locator('.ns-view .ns-list .ns-item').first().waitFor({ timeout: 15000 });
     const items = await p.$$eval('.ns-view .ns-list .ns-item b', bs => bs.map(b => b.textContent.trim()));
     if (!on) { ok(!items.includes('Advanced') && items.includes('Accounts'), 'streamed programs off: no Advanced item — ' + items.join(' · ')); await ctx.close(); continue; }
+    if (on === 'off') { ok(!items.includes('Advanced') && items.includes('Accounts'), 'the server opens no desktops: no Advanced item — ' + items.join(' · ')); await ctx.close(); continue; }
     ok(items[items.length - 1] === 'Advanced' && items.indexOf('Accounts') >= 0 && items.indexOf('Accounts') < items.length - 1, 'streamed programs on: Advanced is the last item, after Accounts; the others in their places — ' + items.join(' · '));
     await shot(p, '/stream_shell_settings.png');
     await p.locator('.ns-view .ns-item', { hasText: 'Advanced' }).click();

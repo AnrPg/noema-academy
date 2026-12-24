@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { runInNewContext } from 'node:vm';
 import { join } from 'node:path';
-import { createWeb, headersFor, parseHeaders, withInstitutions, withSiteUrl } from './web-node.ts';
+import { createWeb, desktopsSetting, headersFor, parseHeaders, withInstitutions, withSiteUrl } from './web-node.ts';
 
 test('_headers: rules in order, a later value replacing an earlier one', () => {
   const rules = parseHeaders('/*\n  X-Content-Type-Options: nosniff\n/engine/*\n  Cache-Control: public, max-age=300\n');
@@ -33,6 +33,16 @@ test('config.js: the institutions area’s server and flag are added after the b
     apiUrl: 'https://api-staging.noema-academy.com',
     institutions: true,
   });
+});
+
+test('config.js: the API’s desktops setting reaches the app as tools.desktops, beside the build’s tools (review 2 S11)', () => {
+  const js = "window.NOEMA_CONFIG = { siteUrl: 'https://x', tools: { streams: true } };\n";
+  const out = withInstitutions(js, { desktops: desktopsSetting(' OFF ') ?? 'published' });
+  const w: { NOEMA_CONFIG?: Record<string, unknown> } = {};
+  runInNewContext(out, { window: w, Object });
+  assert.deepEqual(JSON.parse(JSON.stringify(w.NOEMA_CONFIG)), { siteUrl: 'https://x', tools: { streams: true, desktops: 'off' } });
+  assert.equal(desktopsSetting('sometimes'), undefined);
+  assert.equal(desktopsSetting(undefined), undefined);
 });
 
 test('the server: files, aliases, functions, config.js, 404 and no way out of the site folder', async () => {

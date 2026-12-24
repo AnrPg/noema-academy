@@ -125,7 +125,9 @@ export const WORKSPACE_OPERATIONS: readonly OperationDescriptor[] = [
     ],
     emits: ['WorkspaceOpened'],
     idempotent: false,
-    timeoutMs: 120_000,
+    // above the API's own wait for the runner (OPEN_TIMEOUT_MS, 150 s: a cold pod on Kubernetes), so a client that honours
+    // this never gives up first (review 2 S8)
+    timeoutMs: 160_000,
     costClass: 'high',
     examples: [
       {

@@ -282,6 +282,8 @@ test('R1: the manager pauses the shell while the browser is behind, and resumes 
     sendMessage: () => undefined,
     close: () => undefined,
     onDrain: (l: () => void) => drains.push(l),
+    pause: () => undefined,
+    resume: () => undefined,
   };
   const sink = await manager.connect(o.value.id, ME, client);
   assert.ok(sink.ok);

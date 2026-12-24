@@ -2427,6 +2427,8 @@
   "engine.act.tool.desk.noClient": "Transmetimi nuk u ngarkua dot. Ringarkoni faqen dhe provoni përsëri.",
   "engine.act.tool.desk.noServer": "Programet punojnë në serverin tonë, i cili tani nuk arrihet. Provoni përsëri pas pak.",
   "engine.act.tool.desk.cannotOpen": "Programi nuk mundi të niste. Provoni përsëri pas pak.",
+  "engine.act.tool.desk.off": "Programet e transmetuara janë të çaktivizuara në këtë server.",
+  "engine.act.tool.desk.publishedOnly": "Ky program punon në serverin tonë vetëm për kurse të botuara. Hapeni detyrën në kursin e botuar për ta përdorur.",
   "engine.act.tool.desk.phoneBanner": "Në telefon vetëm shikim. Hapeni detyrën në një ekran më të madh për të punuar në të.",
   "engine.act.tool.desk.viewOnly": "Vetëm shikim",
   "engine.act.tool.desk.viewOnlyTip": "Në telefon mund të shikoni, por jo të punoni në program.",

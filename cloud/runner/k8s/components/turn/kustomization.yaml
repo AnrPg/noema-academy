@@ -1,15 +1,12 @@
-# The TURN server of desktops' WebRTC streams (docs/adr/072 "Phase 4c", cloud/runner/README.md "Streamed programs"):
-# coturn with the TURN REST scheme (use-auth-secret: the API mints credentials good 10 minutes per browser), the
-# NetworkPolicies that let it and the desktops reach each other on their few UDP ports and nothing else. Needs the Secret
-# noema-turn (key static-auth-secret, the API's NOEMA_TURN_SECRET too: see secret.example.yaml, not applied) and, for
-# TURN over TLS, the Secret noema-turn-tls (tls.crt, tls.key). The runner then gets NOEMA_RUNNER_DESKTOP_WEBRTC=1.
+# The runner's side of desktops' WebRTC streams (docs/adr/072 "Phase 4c", cloud/runner/README.md "Streamed programs"): the
+# NetworkPolicy that lets a desktop on the stream network and the TURN server reach each other on their few UDP ports and
+# nothing else, and NOEMA_RUNNER_DESKTOP_WEBRTC=1. The TURN server itself (coturn, its Secret) is cloud/runner/k8s/turn,
+# deployed into a namespace of its own (review 2 S9): the runner's Role (pods, pods/exec in its namespace) then reaches
+# neither coturn's pod nor the Secret noema-turn, which a pod the runner made could otherwise mount. Patch the namespace
+# selector of networkpolicy-desktop-stream.yaml to the TURN server's namespace (noema-turn here).
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 resources:
-  - configmap.yaml
-  - deployment.yaml
-  - service.yaml
-  - networkpolicy-turn.yaml
   - networkpolicy-desktop-stream.yaml
 patches:
   - target:

@@ -51,6 +51,8 @@ function client() {
     close: (code, reason) => {
       c.closed = { code, reason };
     },
+    pause: () => undefined,
+    resume: () => undefined,
   };
   return { c, tc };
 }

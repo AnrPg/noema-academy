@@ -153,6 +153,12 @@ limits, the ConfigMap at `/in` (read-only), `emptyDir` at `/work` and `/tmp` wit
 6. A check that the CNI enforces a new pod's NetworkPolicy **before** its program starts: on k3s (kube-router) one run in
    several reached the network for its first moment before the policy applied, and gVisor does not close that gap.
    `tools/runner_k3d.sh`'s network check (at once and after 5 s) shows it on a cluster.
+7. **Time on the way to the API** (review 2 S8): opening a workspace may take up to 150 s on a cold node (a pod polled
+   90 s, its ready check 30 s, and the margin), and `code.open_workspace` says 160 s (`timeoutMs`). An ingress, a load
+   balancer or a proxy in front of the API with a shorter read timeout (60 s is a common default) cuts such an open:
+   give `/v1/ops` (and the MCP endpoint) at least 160 s. The WebSockets of terminals and streams
+   (`/v1/workspaces/terminal`, `/v1/workspaces/stream/*`) are long-lived: no idle timeout below 20 minutes (the runner
+   closes an idle workspace after 15).
 
 ## Terminal workspaces (phase 4b, added 2026-12-24)
 
@@ -160,7 +166,8 @@ The image `images/workspace/` is the machine of a `terminal@1` task (docs/adr/07
 coreutils, findutils, grep, sed, gawk, diffutils, less, nano and tree, no curl or wget, user 65532, git's name and email set
 for the learner. Build it locally as `docker build -t noema-run-workspace:dev cloud/runner/images/workspace` and point the
 runner at it with `NOEMA_RUNNER_IMAGES=ws-workspace=noema-run-workspace:dev`. `NOEMA_RUNNER_MAX_WORKSPACES` (default 20) caps
-the workspaces at once. On Kubernetes the runner's Role needs pods/exec too. `tests/runner_workspace.js` with
+the workspaces at once. Test my connection's desktops (1 CPU, 1 GB, 3 minutes at most) are counted apart, at most a quarter of
+it more (5 by default), so the runner may hold `max + ceil(max / 4)` sandboxes at once. On Kubernetes the runner's Role needs pods/exec too. `tests/runner_workspace.js` with
 `NOEMA_TEST_WORKSPACE_IMAGE=noema-run-workspace:dev` checks it on Docker with gVisor, `tests/runner_k3d.js` on Kubernetes
 (k3d). `.github/workflows/image.yml` builds, tests (`tools/runner_images_test.sh workspace`) and pushes it with the run
 images.
@@ -176,14 +183,20 @@ Build it as `docker build -t noema-run-desktop:dev cloud/runner/images/desktop` 
 the build) checks it on Docker with gVisor, with coturn on an internal network.
 
 Without a TURN server a desktop streams over KasmVNC alone, through the API and the runner as a terminal does: nothing to
-open. Selkies' WebRTC media needs the TURN server of `k8s/components/turn/`:
+open. Selkies' WebRTC media needs the TURN server of `k8s/turn/`, in a namespace of its own (review 2 S9), and the runner's
+side of it, `k8s/components/turn/`:
 
-- **The component**: add `../../components/turn` to the overlay's `components`. It runs coturn 4.19.2 (non-root, read-only
-  root, every capability dropped but `NET_BIND_SERVICE`, which its binary carries as a file capability), a Service of type
-  LoadBalancer, two NetworkPolicies, and sets `NOEMA_RUNNER_DESKTOP_WEBRTC=1` on the runner, so that desktops get the label
-  `noema.run/net=stream`.
-- **The secret**: create the Secret `noema-turn` with the key `static-auth-secret` (at least 32 random characters, see
-  `secret.example.yaml`) and give the API the same value as `NOEMA_TURN_SECRET`, with `NOEMA_TURN_URLS` the addresses
+- **The TURN server**: apply `k8s/turn` (as `overlays/turn-cluster-example` shows) into its own namespace, never the
+  runner's: the runner's Role may create pods and exec into every pod of its namespace, so beside it a compromised runner
+  could read coturn's secret (from coturn's pod, or from a pod of its own that mounts the Secret) and mint TURN credentials
+  for anyone. It runs coturn 4.19.2 (non-root, read-only root, every capability dropped but `NET_BIND_SERVICE`, which its
+  binary carries as a file capability), a Service of type LoadBalancer and its NetworkPolicy, whose namespace selectors
+  name the runner's namespace (patch them).
+- **The component**: add `../../components/turn` to the runner's overlay's `components`. It adds the desktops'
+  NetworkPolicy (its namespace selector names the TURN server's namespace: patch it) and sets
+  `NOEMA_RUNNER_DESKTOP_WEBRTC=1` on the runner, so that desktops get the label `noema.run/net=stream`.
+- **The secret**: create the Secret `noema-turn`, in the TURN server's namespace, with the key `static-auth-secret` (at
+  least 32 random characters, see `secret.example.yaml`) and give the API the same value as `NOEMA_TURN_SECRET`, with `NOEMA_TURN_URLS` the addresses
   browsers use, for example `turn:turn.example.org:3478?transport=udp,turns:turn.example.org:443?transport=tcp`. The API
   mints credentials good for 10 minutes (the TURN REST scheme); no credential reaches a desktop.
 - **What the cluster admin opens** to the internet, on the TURN Service's load balancer only: UDP 3478 and TCP 3478 (TURN),
@@ -191,7 +204,7 @@ open. Selkies' WebRTC media needs the TURN server of `k8s/components/turn/`:
   `tls.crt` and `tls.key` for the TURN host name, and a layer-4 passthrough load balancer: an HTTP ingress cannot carry
   it). Nothing else: the relay ports 49152–49407 face the desktops inside the cluster only, because the browser's
   `iceTransportPolicy` is `relay` and coturn relays to pod addresses only.
-- **The pod network**: `allowed-peer-ip` in `configmap.yaml` is k3s' default pod network, 10.42.0.0/16; change it to the
+- **The pod network**: `allowed-peer-ip` in `turn/configmap.yaml` is k3s' default pod network, 10.42.0.0/16; change it to the
   cluster's pod CIDR. Every other peer is denied, so the TURN server is no way out for anyone.
 - **The NetworkPolicy** lets a desktop on the stream network take UDP 59000 from the TURN server and send to its relay
   ports, and nothing else, in or out; the CNI must enforce NetworkPolicies (k3s' default does).
@@ -240,8 +253,8 @@ of whoever deploys.
   their time limit.
 - **The supply chain** (review R16): every action in `.github/workflows/` is pinned by its commit SHA, the version in a
   comment; update a pin and its comment together. gVisor is pinned by release
-  date and the SHA-512 of `runsc` and `containerd-shim-runsc-v1` per architecture in `image.yml`, `runner-k3d.yml` and
-  `tools/runner_k3d.sh`; `tools/runner_gvisor_pin.sh <release>` checks a new release's archives against the `.deb` of
+  date and the SHA-512 of `runsc` and `containerd-shim-runsc-v1` per architecture in `image.yml`, `runner-k3d.yml`,
+  `runner-live.yml` and `tools/runner_k3d.sh`; `tools/runner_gvisor_pin.sh <release>` checks a new release's archives against the `.deb` of
   gVisor's signed apt repository (its key's fingerprint is pinned in the script) and prints the hashes to paste. A `v*`
   tag pushes each image as `<VERSION>-<tag>` too, which is never pushed again: the gitops repository pins that tag (or
   the digest) and sets `NOEMA_RUNNER_IMAGE_TAG` on the runner to it. The images' apt and apk packages follow their base
@@ -251,3 +264,7 @@ of whoever deploys.
   `images/desktop/` with the other images; `tools/runner_k3d.sh` and `tests/runner_k3d.js` open a desktop on k3d with
   the TURN component under Pod Security "restricted"; `tests/runner_desktop.js` checks the TURN limits against a real
   coturn (another person's username refused, an expired one refused, the loopback and TCP relays refused, the quota).
+- **The live tests in CI** (review R24, the second review): `.github/workflows/runner-live.yml` runs
+  `tests/runner_docker.js`, `tests/runner_workspace.js` and `tests/runner_desktop.js`, each on its own GitHub runner with
+  Docker and the pinned gVisor, on changes to the runner's code, images and manifests, the API's terminal and stream
+  proxies and these tests, and on a manual run. A test that says "skipped" or did not run under runsc fails the job.

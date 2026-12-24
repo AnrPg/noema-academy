@@ -1,6 +1,7 @@
 # A desktop whose WebRTC stream is on (the runner labels it noema.run/net=stream): beside the base's "runs" policy (no
 # ingress, no egress), which still selects it, these are the only ways: in from the TURN pod on Selkies' one UDP port,
-# out to the TURN pod's relay ports. NetworkPolicies add up, so nothing else is open: no DNS, no internet, no other pod,
+# out to the TURN pod's relay ports. The TURN pod is in its own namespace (cloud/runner/k8s/turn, review 2 S9): the
+# selector names it (noema-turn; the gitops repo and the k3d overlay patch the name). NetworkPolicies add up, so nothing else is open: no DNS, no internet, no other pod,
 # not the API. The streams' WebSockets do not come this way (the runner tunnels them through pods/exec).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -17,14 +18,20 @@ spec:
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
-        - podSelector:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: noema-turn
+          podSelector:
             matchLabels:
               app: noema-turn
       ports:
         - { port: 59000, protocol: UDP }
   egress:
     - to:
-        - podSelector:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: noema-turn
+          podSelector:
             matchLabels:
               app: noema-turn
       ports:

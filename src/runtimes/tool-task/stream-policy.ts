@@ -22,7 +22,7 @@ export type AttemptFail = 'ticket' | 'client' | 'failed' | 'timeout' | 'cancelle
 
 export type Attempt =
   | { readonly ok: true; readonly session: StreamSession; readonly ms: number; readonly ice?: StreamIce }
-  | { readonly ok: false; readonly why: AttemptFail; readonly code?: string };
+  | { readonly ok: false; readonly why: AttemptFail; readonly code?: string; readonly rule?: string };
 
 export interface AttemptDeps {
   readonly gateway: StreamGateway;
@@ -38,7 +38,8 @@ export interface AttemptDeps {
 
 /** the soonest a renewal of the TURN credentials comes after they were given */
 export const ICE_RENEW_MIN_MS = 3_000;
-/** a renewal comes this long before the credentials expire, at most (and a fifth of their life at least) */
+/** a renewal comes this long before the credentials expire (half their life when that is shorter). A fixed lead, not a
+    fifth of the life (review 2 S7): credentials that outlive the desktop are then not renewed while it is open */
 export const ICE_RENEW_LEAD_MS = 2 * 60_000;
 
 /** how long from now to renew TURN credentials that expire at expiresAt (the server's epoch ms), review R4. The server mints
@@ -49,7 +50,7 @@ export const ICE_RENEW_LEAD_MS = 2 * 60_000;
 export function iceRenewInMs(expiresAt: number, now: number, maxMs: number = DESKTOP_LIM.iceMaxMs): number {
   const seen = expiresAt - now;
   const life = seen > 0 ? Math.min(seen, maxMs) : maxMs;
-  return Math.max(ICE_RENEW_MIN_MS, life - Math.max(Math.min(ICE_RENEW_LEAD_MS, life / 2), life / 5));
+  return Math.max(ICE_RENEW_MIN_MS, life - Math.min(ICE_RENEW_LEAD_MS, life / 2));
 }
 
 /** a cancellable run */
@@ -93,7 +94,8 @@ export function attempt(
         return;
       }
       if (!tk.ok) {
-        finish({ ok: false, why: 'ticket', code: tk.error.code });
+        const rule = tk.error.params['rule'];
+        finish({ ok: false, why: 'ticket', code: tk.error.code, ...(typeof rule === 'string' ? { rule } : {}) });
         return;
       }
       let ice: StreamIce = { iceServers: [] };
@@ -218,7 +220,9 @@ export function connectStream(d: ConnectDeps): Run<Outcome> {
 
 /** what Test my connection found for one kind */
 export type TestResult =
-  { readonly ok: true; readonly delayMs: number | null; readonly ms: number } | { readonly ok: false; readonly why: AttemptFail };
+  | { readonly ok: true; readonly delayMs: number | null; readonly ms: number }
+  /** rule: the API's reason for a refusal (workspace.desktops: this server opens no desktops; review 2 S11) */
+  | { readonly ok: false; readonly why: AttemptFail; readonly rule?: string };
 
 export interface ConnectionTest {
   readonly selkies: TestResult;
@@ -236,7 +240,7 @@ export function testConnection(d: AttemptDeps & { readonly testMs?: number }): R
     const test = d.gateway.test?.bind(d.gateway);
     if (!test) return { ok: false, why: 'ticket' };
     const a = await attempt(d, kind, () => test(kind), d.testMs ?? STREAM_LIM.testMs, isCancelled);
-    if (!a.ok) return { ok: false, why: a.why };
+    if (!a.ok) return a.rule ? { ok: false, why: a.why, rule: a.rule } : { ok: false, why: a.why };
     // the delay unread: the stream still worked
     const unread: StreamStats = { delayMs: null, fps: null };
     const st = await Promise.resolve()

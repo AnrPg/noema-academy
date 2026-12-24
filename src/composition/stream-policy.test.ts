@@ -223,14 +223,16 @@ test('the setting, the order, the ticket in the address and the bars', () => {
 
 /* ---------- fresh TURN credentials before they expire (review R4) ---------- */
 
-test('iceRenewInMs: before the credentials expire, a fifth of their life or two minutes ahead; a skewed clock never late', async () => {
+test('iceRenewInMs: two minutes before the credentials expire (half a short life); a skewed clock never late', async () => {
   const { iceRenewInMs, ICE_RENEW_MIN_MS } = await import('../runtimes/tool-task/stream-policy.ts');
   const { DESKTOP_LIM } = await import('../contracts/desktops.ts');
   const now = 1_000_000;
   assert.equal(iceRenewInMs(now + 10 * 60_000, now), 8 * 60_000, '10 min: renewed 2 min before');
   assert.equal(iceRenewInMs(now + 6_000, now), ICE_RENEW_MIN_MS, 'a short life: half of it, not sooner than the minimum');
-  const long = iceRenewInMs(now + 2 * 60 * 60_000, now);
-  assert.ok(long > 60 * 60_000 && long <= 2 * 60 * 60_000 - 2 * 60_000, 'two hours: well before the end: ' + String(long));
+  // review 2 S7: a fixed lead, so the credentials of a 2 h desktop (closesAt + 10 min) are not renewed while it is open
+  const desk = DESKTOP_LIM.iceMarginMs + 2 * 60 * 60_000;
+  assert.equal(iceRenewInMs(now + desk, now), desk - 2 * 60_000, 'two hours and the margin: 2 min before they expire');
+  assert.ok(iceRenewInMs(now + desk, now) > 2 * 60 * 60_000, 'after the desktop closed');
   // a browser clock far behind the server's sees a life longer than the server ever mints: counted at most iceMaxMs
   assert.ok(iceRenewInMs(now + 10 * DESKTOP_LIM.iceMaxMs, now) < DESKTOP_LIM.iceMaxMs);
   // a browser clock far ahead sees them expired: counted as the longest life, not renewed in a loop

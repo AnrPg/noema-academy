@@ -20,5 +20,6 @@ export interface RateDecision {
 
 export interface RateLimiter {
   readonly policy: RatePolicy;
+  /** takes `cost` (default 1) when it fits; cost 0 takes nothing and answers what is left (a look before taking) */
   take(key: string, cost?: number): Promise<RateDecision>;
 }
