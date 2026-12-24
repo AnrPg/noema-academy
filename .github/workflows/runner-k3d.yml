@@ -54,7 +54,10 @@ jobs:
           tar xjf gvisor.tar.bz2 runsc
           sudo install -m 0755 runsc /usr/local/bin/runsc
           sudo /usr/local/bin/runsc install
-          sudo systemctl reload docker || sudo systemctl restart docker
+          # restart, not reload: a reload of the runner's dockerd leaves its host-gateway address empty, and k3d
+          # starts its tools node with --add-host host.k3d.internal:host-gateway, which then fails with "could not parse
+          # extra host IP invalid IP: ParseAddr(\"invalid IP\")" (k3d 5.8.3 and 5.9.0 alike); a restart sets it again
+          sudo systemctl restart docker
           docker info --format '{{json .Runtimes}}' | grep -q '"runsc"'
       - name: k3d end to end (${{ matrix.runtime }})
         env:
