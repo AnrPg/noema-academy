@@ -1,12 +1,17 @@
-/* The language courses inside the new frame (docs/LANGUAGES.md §8, docs/NEW_FRAME_AND_LANGUAGES.md), Playwright + Chromium:
-     A. the Languages tab (文A) lists the course (languages, progress, what is due) with its ⋮; the tab's ⋮
+/* The language courses inside the frame (docs/LANGUAGES.md §8, docs/NEW_FRAME_AND_LANGUAGES.md), Playwright + Chromium, against
+   the Lit screens of P2 (src/ui/screens/languages, behind src/adapters/lang-legacy). The sections, in the order they run:
+     A. the Languages tab (文A) lists the course (languages, progress, what is due) with its ⋮ (<noema-menu>); the tab's ⋮
      B. a course inside the frame: #/lang/<course>, crumbs Languages › course, the frame's tabs stay, its colours (--paper, --acc)
      C. the course's own addresses under #/lang/<course>/… (lesson, concept, function, word, settings, ✨ Through Claude), links, ← and the crumbs
-     D. deep links on a fresh load, back / forward, the character opens the language tutor, a session runs inside the frame
-     E. Today's "continue" card; boot: ?subject=lang:<id>, the course you were in, #/ stays Today; a subject afterwards is the one a reload reopens
+     D. deep links on a fresh load, back / forward, the word card's folds, the character opens the language tutor, a session runs inside the frame
+     E. Today's "continue" card leads Today (no welcome panel); boot: ?subject=lang:<id>, the course you were in, #/ stays Today; a subject afterwards is the one a reload reopens
      F. ✨ + New language: the dialog, an account course opens inside the frame on its Through Claude page
-     G. phone 390 px and desktop 1280 px: no horizontal scrolling, the rail; shell: false keeps the full-page course
-   Usage: node tests/lang_frame.js <prepared-repo-dir>   (built with tools/build.py) */
+     H. main's calm style: one primary action, the rest in ⋮ / ▾ / sheets, plain chrome, folds (.lx-ffold, .lx-fsec), settings panels, More, 390 px, four characters' looks
+     J. right to left (Arabic, Hebrew: lang and dir on every foreign span, the frame stays left to right), Escape closes ⋮, sheets, the tutor and the dialog, 320 px
+     G. desktop 1280 px: the rail, room for the course; a learner of knowledge only gets the course from a link
+     I. shell: false keeps the full-page course
+   A section that throws counts as one failure and the next section goes on (each starts from an address of its own).
+   Usage: node tests/lang_frame.js <prepared-repo-dir>   (built with tools/build.py; tests/run_e2e.sh prepares it) */
 const { chromium } = require(process.env.PW || 'playwright');
 const { appUrl } = require('./serve');   // the app over http, as the website serves it (tests/serve.js)
 const path = require('path'), fs = require('fs');
@@ -20,8 +25,13 @@ function errs(page, bag) { page.on('pageerror', e => bag.push('PAGEERROR ' + e.m
 const hash = page => page.evaluate(() => location.hash);
 const crumbs = page => page.$$eval('.ns-crumbs > *', l => l.map(x => x.textContent.trim()).filter(t => t && t !== '›'));
 const inCourse = page => page.waitForSelector('.lx-host .lx-main .lx-view', { timeout: 30000 }).then(() => true).catch(() => false);
-const menuItems = async (page, btn = '#ns-top .ns-menubtn') => { await page.click(btn); await wait(250); const t = await page.$$eval('.ns-pop button', l => l.map(x => (x.querySelector('.mt')?.firstChild?.textContent || x.textContent).trim())); await page.keyboard.press('Escape'); await wait(150); return t; };
+// the frame's ⋮ (#ns-top: .ns-pop of buttons); on phones it starts with "Report a problem" (src/composition/shell/host.ts), left out here
+const menuItems = async (page, btn = '#ns-top .ns-menubtn') => { await page.click(btn); await wait(250); const t = await page.$$eval('.ns-pop button:not(.ns-reportitem)', l => l.map(x => (x.querySelector('.mt')?.firstChild?.textContent || x.textContent).trim())); await page.keyboard.press('Escape'); await wait(150); return t; };
+// a row's ⋮ in the Lit screens: <noema-menu> (src/ui/kit/menu.ts), its items the light-DOM <noema-menu-item>s
+const kitMenu = async (page, scope) => { await page.click(`${scope} noema-menu button[aria-haspopup="menu"]`); await page.waitForSelector(`${scope} noema-menu-item:visible`, { timeout: 5000 }); const t = await page.$$eval(`${scope} noema-menu-item`, l => l.map(x => x.textContent.trim())); await page.keyboard.press('Escape'); await wait(150); return t; };
 const pick = async (page, label, btn = '#ns-top .ns-menubtn') => { await page.click(btn); await page.waitForSelector('.ns-pop', { timeout: 5000 }); await page.locator('.ns-pop button', { hasText: label }).first().click(); };
+// a tab of the frame; on phones the tabs slide away while the page scrolls down (src/ui/screens/shell/frame.ts, #210) and come back at the top
+const tab = async (page, name) => { await page.evaluate(() => scrollTo(0, 0)); await page.waitForFunction(() => !document.body.classList.contains('ns-barshid'), null, { timeout: 5000 }).catch(() => { }); await wait(300); await page.click(`.ns-tab[data-tab="${name}"]`); };
 const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth + 1);
 
 (async () => {
@@ -29,25 +39,28 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   const url = await appUrl(ROOT);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, body: '' }));
-  const page = await ctx.newPage(); const E = []; errs(page, E);
+  const page = await ctx.newPage(); const E = []; errs(page, E); page.setDefaultTimeout(10000);
+  let lesson, pagesOf;
+  const sec = async (name, fn) => { console.log(name); try { await fn(); } catch (e) { ok(false, name.split(' ')[0] + ' stopped: ' + String(e.message || e).split('\n').filter(x => x && !/^Call log/.test(x)).slice(0, 2).join(' — ').replace(/\x1b\[\d+m/g, '')); } };
   await page.goto(url);
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('noema-test:newUI', '1'); localStorage.setItem('noema1:anr:a:settings', JSON.stringify({ onboarded: Date.now(), world: 'both', character: 'owl', studyLangs: ['ar', 'he', 'zh', 'de'] })); });   // D21: all four languages chosen (tests/lang_select.js asks the question)
   await page.goto(url + '?account=anr'); await until(() => page.$('.ns-hello'));
 
-  console.log('A. the Languages tab');
+  await sec('A. the Languages tab', async () => {
   ok(JSON.stringify(await page.$$eval('.ns-tab', l => l.map(x => x.dataset.tab))) === '["today","learn","lang","discover","vault","progress"]', 'Knowledge and Languages: the 文A tab is there');
-  await page.click('.ns-tab[data-tab="lang"]'); await until(() => page.$('.ns-langitem'));
+  await tab(page, 'lang'); await until(() => page.$('.ns-langitem'));
   ok(await hash(page) === '#/lang' && await page.$eval('.ns-tab[data-tab="lang"]', b => b.classList.contains('on')), 'address #/lang, the tab is on');
   const item = await page.$eval(`.ns-langitem[data-course="${COURSE}"]`, b => b.innerText).catch(() => '');
   ok(/Arabic/.test(item) && /German/.test(item) && /🇸🇦/.test(item), 'the library course is listed with its languages: ' + item.replace(/\n/g, ' | '));
   ok(await page.$('.ns-view button:has-text("New language")'), '+ New language on the tab');
-  const im = await menuItems(page, `.ns-itemwrap:has([data-course="${COURSE}"]) .ns-menubtn`);
+  const im = await kitMenu(page, `.ns-itemwrap:has([data-course="${COURSE}"])`);
   ok(['Start', 'Course settings', 'Through Claude'].every(w => im.some(x => x.startsWith(w))), 'the course’s ⋮: ' + im.join(' · '));
   const tm = await menuItems(page);
   ok(tm.some(x => x.startsWith('New language course')) && tm.some(x => x.startsWith('Choose a subject')), 'the tab’s ⋮: ' + tm.join(' · '));
   await page.screenshot({ path: SHOTS + '/lf_a_tab.png' });
 
-  console.log('B. a course inside the frame');
+  });
+  await sec('B. a course inside the frame', async () => {
   await page.click(`.ns-langitem[data-course="${COURSE}"]`);
   ok(await inCourse(page), 'the course opens inside the frame');
   ok(await hash(page) === BASE, 'address: ' + BASE);
@@ -66,8 +79,9 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   ok(await noHScroll(page), 'phone 390 px: nothing scrolls sideways');
   await page.screenshot({ path: SHOTS + '/lf_b_course.png' });
 
-  console.log('C. the course’s addresses under #/lang/<course>/…');
-  const lesson = await page.$eval('.lx-host .lx-moved .lx-lessonbtn', b => b.dataset.node);
+  });
+  await sec('C. the course’s addresses under #/lang/<course>/…', async () => {
+  lesson = await page.$eval('.lx-host .lx-moved .lx-lessonbtn', b => b.dataset.node);
   await page.click('.lx-host .lx-node:not([hidden]) >> nth=0'); await wait(600);
   ok(await hash(page) === `${BASE}/lesson/${lesson}`, 'a lesson page: ' + await hash(page));
   const crL = await crumbs(page);
@@ -79,7 +93,7 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   ok(/#\/lang\/[^/]+\/(node|lesson)\/[^/]+$/.test(await hash(page)), 'a step of the map opens under the course: ' + await hash(page));
   await page.evaluate(() => [...document.querySelectorAll('.ns-crumbs button')].find(b => /Arabic/.test(b.textContent)).click()); await wait(600);   // phones show the last crumb only
   ok(await hash(page) === BASE, 'the course crumb goes home');
-  const pagesOf = await page.evaluate(() => {
+  pagesOf = await page.evaluate(() => {
     const C = NoemaLangUI.UI.C, fn = Object.keys(C.functions).find(f => C.functions[f].category !== 'overview' && C.lang.de.grammar[f]);
     const multi = Object.entries(C.lang.de.lex).find(([, x]) => (x.senses || []).length > 1 && x.senses.every(s => C.concepts[s]));
     return { fn, word: multi && multi[0], concept: multi && multi[1].senses[0], field: (C.data.fields.find(f => (f.concepts || []).length > 30) || C.data.fields[0]).field };
@@ -97,7 +111,8 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   await page.click('#ns-top .ns-back'); await wait(500);
   ok(await hash(page) === BASE, '… and ← again: the course home, in the frame: ' + await hash(page));
 
-  console.log('D. deep links, back / forward, the tutor, a session');
+  });
+  await sec('D. deep links, back / forward, the tutor, a session', async () => {
   await page.goto(url + `${BASE}/c/${pagesOf.concept}`); await page.reload();
   ok(await inCourse(page) && await hash(page) === `${BASE}/c/${pagesOf.concept}`, 'a deep link to a concept opens it in the frame after a fresh load');
   const crC = await crumbs(page);
@@ -125,7 +140,7 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   ok(await hash(page) === `${BASE}/fn/${pagesOf.fn}` && await page.$('.lx-host .lx-view'), 'back: the function again');
   await page.goForward(); await wait(600);
   ok(await hash(page) === `${BASE}/w/de/${encodeURIComponent(pagesOf.word)}`, 'forward: the word');
-  await page.click('.ns-tab[data-tab="today"]'); await wait(500); await page.goBack(); await wait(800);
+  await tab(page, 'today'); await wait(500); await page.goBack(); await wait(800);
   ok(await hash(page) === `${BASE}/w/de/${encodeURIComponent(pagesOf.word)}` && await page.$('.lx-host .lx-view'), 'Today, then back: the course is drawn again where it was');
   await page.click('#ns-fab'); await wait(500);
   ok(await page.$('.lx-tutor') && !(await page.$('.drawer.open')), 'the character opens the course’s own tutor (not a subject’s)');
@@ -144,11 +159,12 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   ok(await page.$('.lx-tutor') && (await page.$eval('.lx-tutor .lx-tname', x => x.textContent)) === ask.name, 'it opens the language tutor, named after the character');
   await page.evaluate(() => { NoemaLangUI.prod.closeLangTutor(); document.querySelector('.lx-asktest')?.remove(); });
 
-  console.log('E. Today, the boot');
-  await page.click('.ns-tab[data-tab="today"]'); await until(() => page.$('.ns-langgo'));
+  });
+  await sec('E. Today, the boot', async () => {
+  await tab(page, 'today'); await until(() => page.$('.ns-langgo'));
   const card = await page.$eval('.ns-langgo', b => b.innerText).catch(() => '');
   ok(/Arabic/.test(card) && /(S00|session|Start)/i.test(card), 'Today: a “continue” card for the course you were in: ' + card.replace(/\n/g, ' | '));
-  ok(await page.$eval('.ns-stack', b => b.firstElementChild?.classList.contains('ns-langgo')) && !(await page.$('.ns-stack .ns-empty')), 'with no subject to continue, the course leads Today (no welcome panel)');
+  ok(await page.$eval('.ns-stack', b => !!b.firstElementChild?.querySelector('.ns-langgo')) && !(await page.$('.ns-stack .ns-empty:visible')), 'with no subject to continue, the course leads Today (no welcome panel)');
   await page.screenshot({ path: SHOTS + '/lf_e_today.png' });
   await page.click('.ns-langgo'); ok(await inCourse(page) && await hash(page) === BASE, 'the card opens the course');
   await page.goto(url + '?account=anr'); await page.evaluate(() => history.replaceState(null, '', location.pathname + location.search)); await page.reload();
@@ -158,14 +174,15 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   await page.evaluate(() => { NoemaCore.storage.kv.delete('noema1:current'); NoemaCore.storage.kv.delete('noema1:anr:meta:lastLang'); });
   await page.goto(url + '?account=anr&subject=lang:' + COURSE);
   ok(await inCourse(page) && await hash(page) === BASE, '?subject=lang:<course> opens it at #/lang/<course>');
-  await page.click('.ns-tab[data-tab="learn"]'); await wait(400); await page.click('.ns-shelflink'); await wait(600);
+  await tab(page, 'learn'); await wait(400); await page.click('noema-roadmap-library .cm-shelflink'); await wait(600);
   await page.click('[data-subject="demo-physics"]'); await until(() => page.$('.subjhead'));
   ok(await page.evaluate(() => JSON.parse(NoemaCore.storage.kv.get('noema1:current')).subj) === 'demo-physics', 'a subject opened afterwards is the one a reload reopens');
-  await page.goto(url + BASE); await inCourse(page); await page.click('.ns-tab[data-tab="today"]'); await wait(600);
+  await page.goto(url + BASE); await inCourse(page); await tab(page, 'today'); await wait(600);
   await page.click('.ns-go:not(.ns-langgo)'); await until(() => page.$('.subjhead'));
   ok(await hash(page) === '#/subject' && await page.evaluate(() => JSON.parse(NoemaCore.storage.kv.get('noema1:current')).subj) === 'demo-physics', 'Today › Continue the subject after a course: the subject again');
 
-  console.log('F. + New language');
+  });
+  await sec('F. + New language', async () => {
   await page.goto(url + '#/lang'); await until(() => page.$('.ns-langitem'));
   await page.click('.ns-view button:has-text("New language")'); await until(() => page.$('.lj-box'));
   ok(await page.$('.lj-box .lj-create'), 'the ✨ new-course dialog');
@@ -174,13 +191,14 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   await page.click('.lj-box button:has-text("Open the course")'); await wait(400);
   ok(await until(() => page.$('.lx-host .lj-h1')) && /^#\/lang\/[^/]+$/.test(await hash(page)) && await hash(page) !== BASE, 'the new account course opens inside the frame, on its ✨ Through Claude page: ' + await hash(page));
   ok((await crumbs(page)).includes('Frame course'), 'crumbs: Languages › Frame course');
-  await page.click('.ns-tab[data-tab="lang"]'); await until(() => page.$$eval('.ns-langitem', l => l.length === 2));
+  await tab(page, 'lang'); await until(() => page.$$eval('.ns-langitem', l => l.length === 2));
   ok(/Your own course/.test(await page.$eval('.ns-langitem:has-text("Frame course")', b => b.innerText).catch(() => '')), 'the tab lists both courses, the new one as your own');
   await page.click(`.ns-langitem[data-course="${COURSE}"]`); ok(await inCourse(page) && await until(async () => await page.locator('.lx-subbar:not([hidden]) .lx-flagchip[data-lang]').count() === 4), 'back to the library course: another course opens in the same page');
   const tabs = await page.evaluate(() => JSON.parse(NoemaCore.storage.kv.get('noema1:anr:a:settings')).world);
   ok(tabs === 'both', 'what I learn is unchanged (both)');
 
-  console.log('H. main’s calm style: one primary action, the rest in ⋮ / ▾ / sheets, plain chrome, the character’s look');
+  });
+  await sec('H. main’s calm style: one primary action, the rest in ⋮ / ▾ / sheets, plain chrome, the character’s look', async () => {
   const prim = () => page.$$eval('.lx-host .btn.primary', l => l.filter(b => b.offsetParent).length);
   const pictos = () => page.$$eval('.lx-host :is(h1,h2,h3,summary,button.btn)', l => l.filter(x => x.offsetParent && !x.closest('.lx-moved, .lx-stage, [lang]:not([lang|="en"])')).map(x => x.textContent.trim()).filter(t => /\p{Extended_Pictographic}/u.test(t.replace(/[←-⇿■-◿✓✕]/g, ''))));
   await page.goto(url + BASE); await inCourse(page); await wait(300);
@@ -265,7 +283,48 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   ok(new Set(Object.values(looks).map(x => x.font)).size >= 3, 'each character’s display font titles the course: ' + Object.values(looks).map(x => x.font).join(' · '));
   await page.setViewportSize({ width: 390, height: 844 });
 
-  console.log('G. widths, the frame off');
+  });
+  await sec('J. right to left, Escape, 320 px', async () => {
+    // Arabic and Hebrew inside the frame: the frame keeps the UI's direction, every foreign span carries its own lang and dir
+    for (const c of ['ar', 'he']) {
+      const w = await page.evaluate(c => { const L = NoemaLangUI.UI.C.lang[c].lex; return Object.keys(L).find(id => (L[id].senses || []).length > 1); }, c);
+      await page.goto(url + `${BASE}/w/${c}/${encodeURIComponent(w)}`); await inCourse(page); await page.waitForSelector('.lx-fword', { timeout: 15000 }); await wait(300);
+      const r = await page.evaluate(c => {
+        const re = c === 'ar' ? /[\u0600-\u06FF]/ : /[\u0590-\u05FF]/, own = [...document.querySelectorAll(`.lx-host [lang|="${c}"]`)];
+        const bare = [...document.querySelectorAll('.lx-host *')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && re.test(n.textContent)) && !e.closest(`[lang|="${c}"]`));
+        return { html: document.documentElement.dir || 'ltr', frame: getComputedStyle(document.querySelector('#ns-top')).direction, n: own.length, rtl: own.filter(e => getComputedStyle(e).direction === 'rtl').length, bare: bare.slice(0, 3).map(e => e.className + ': ' + e.textContent.slice(0, 20)) };
+      }, c);
+      ok(r.html === 'ltr' && r.frame === 'ltr' && r.n > 3 && r.rtl === r.n && !r.bare.length, `${c} word card in the frame: the frame stays left to right, ${r.n} spans in ${c}, every one right to left, none without its lang` + (r.bare.length ? ': ' + r.bare.join(' | ') : ''));
+      ok(await noHScroll(page), `${c} word card at 390 px: nothing scrolls sideways`);
+    }
+    await page.goto(url + '#/lang/ar'); await page.waitForSelector('.lx-lhhead[data-lang="ar"]', { timeout: 20000 });
+    ok(await page.$eval('.lx-lhhead [lang="ar"]', e => e.dir === 'rtl' && getComputedStyle(e).direction === 'rtl').catch(() => false), 'Arabic’s own home: its name in Arabic, right to left');
+    // Escape closes what opens over the page
+    await page.goto(url + BASE); await inCourse(page); await page.evaluate(() => scrollTo(0, 0)); await wait(300);
+    await page.click('#ns-top .ns-menubtn'); await page.waitForSelector('.ns-pop', { timeout: 5000 });
+    await page.keyboard.press('Escape'); await wait(250);
+    ok(await page.locator('.ns-pop').count() === 0, 'Escape closes the frame’s ⋮');
+    await pick(page, 'Drills'); await page.waitForSelector('.ns-sheet');
+    await page.keyboard.press('Escape'); await wait(500);
+    ok(await page.locator('.ns-sheet:visible').count() === 0, 'Escape closes a sheet (⋮ › Drills)');
+    await page.click('#ns-fab'); await page.waitForSelector('.lx-tutor', { timeout: 5000 });
+    await page.focus('.lx-tutor .lx-tin'); await page.keyboard.press('Escape'); await wait(250);
+    ok(await page.locator('.lx-tutor').count() === 0, 'Escape closes the course’s tutor');
+    await page.goto(url + '#/lang'); await until(() => page.$('.ns-langitem'));
+    await page.click('.ns-view button:has-text("New language")'); await page.waitForSelector('.lj-box', { timeout: 5000 });
+    await page.keyboard.press('Escape'); await wait(400);
+    ok(await page.locator('.lj-box').count() === 0 && await hash(page) === '#/lang', 'Escape closes the ✨ new-course dialog, the tab stays');
+    // the smallest phone: 320 px
+    await page.setViewportSize({ width: 320, height: 640 });
+    const bad = [];
+    for (const r of ['#/lang', '#/', BASE, `${BASE}/lesson/${lesson}`, `${BASE}/w/de/${encodeURIComponent(pagesOf.word)}`, `${BASE}/fn/${pagesOf.fn}/de`, `${BASE}/write/de`, `${BASE}/script/ar`, `${BASE}/cmp`, `${BASE}/settings`, `${BASE}/claude`, `${BASE}/peculiar/de`, '#/lang/de']) {
+      await page.goto(url + r); await wait(r.startsWith(BASE) ? 0 : 600); if (r.startsWith(BASE)) await inCourse(page); await wait(250);
+      if (!(await noHScroll(page))) bad.push(r + ' (' + await page.evaluate(() => document.scrollingElement.scrollWidth) + ' px)');
+    }
+    ok(!bad.length, 'phone 320 px: the tab, Today, the home, a lesson, a word, a point, writing, letters, compare, settings, Claude, peculiarities, a language’s home — nothing scrolls sideways' + (bad.length ? ': ' + bad.join(' · ') : ''));
+    await page.setViewportSize({ width: 390, height: 844 });
+  });
+  await sec('G. widths, the frame off', async () => {
   await page.setViewportSize({ width: 1280, height: 900 }); await page.goto(url + `${BASE}/lesson/${lesson}`); await inCourse(page); await wait(400);
   ok(await page.$eval('.ns-tabs', t => t.getBoundingClientRect().width < 200) && await noHScroll(page), 'desktop 1280 px: the rail on the left, nothing scrolls sideways');
   ok(await page.$eval('.lx-host', x => x.getBoundingClientRect().width > 760), 'desktop: the course has room (wider than the frame’s reading column)');
@@ -278,6 +337,8 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   ok(await inCourse(page) && (await page.$$eval('.ns-tab', l => l.map(x => x.dataset.tab))).includes('lang'), 'knowledge only + a link to a course: it opens, the Languages tab appears');
   ok(!E.length, 'no page errors' + (E.length ? ': ' + E.slice(0, 5).join(' | ') : ''));
 
+  });
+  await sec('I. shell: false', async () => {
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await ctx2.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, body: '' }));
   const p2 = await ctx2.newPage(); const E2 = []; errs(p2, E2);
@@ -288,6 +349,7 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   ok(/^#\/(lesson|node)\//.test(await p2.evaluate(() => location.hash)), 'shell: false — the addresses stay #/lesson/…');
   ok(!E2.length, 'shell: false — no page errors' + (E2.length ? ': ' + E2.slice(0, 5).join(' | ') : ''));
 
+  });
   await browser.close();
   console.log(fails ? `\n❌ ${fails} failed` : '\n✅ lang_frame: all passed');
   process.exit(fails ? 1 : 0);
