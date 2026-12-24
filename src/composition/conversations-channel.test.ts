@@ -1,6 +1,7 @@
 /// <reference types="node" />
 /** The conversations channel's queue (src/features/sync/application/conversations-channel.ts): kept in the device's keys,
-    so a change survives a reload; an id leaves it only after its batch was taken; a failed read or send keeps it. */
+    so a change survives a reload; an id leaves it only after its batch was taken and if it was not changed again; a failed
+    read or send keeps it; two pushes at once and two tabs on one device never drop another's id. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { err, ok, OK_VOID } from '../kernel/result.ts';
@@ -20,13 +21,24 @@ function world() {
     ['cv_b', { id: 'cv_b', updatedAt: '2026-12-24T10:00:01.000Z' }],
   ]);
   const sent: string[][] = [];
-  const o = { failRead: false, failSend: false, onSend: (): void => undefined };
+  const o = {
+    failRead: false,
+    failSend: false,
+    onSend: (): void => undefined,
+    /** when set, each send waits until the test lets it through (`release`) */
+    hold: null as ((release: () => void) => void) | null,
+  };
   const server: ConversationServer = {
-    put: recs => {
+    put: async recs => {
       o.onSend();
-      if (o.failSend) return Promise.resolve(err(new NoemaError('cloud.network', 'offline')));
+      const hold = o.hold;
+      if (hold)
+        await new Promise<void>(release => {
+          hold(release);
+        });
+      if (o.failSend) return err(new NoemaError('cloud.network', 'offline'));
       sent.push(recs.map(r => r.id));
-      return Promise.resolve(OK_VOID);
+      return OK_VOID;
     },
     since: () => Promise.resolve(ok({ records: [], cursor: null })),
   };
@@ -37,6 +49,7 @@ function world() {
       get: (_a, id) => (o.failRead ? Promise.reject(new Error('IndexedDB')) : Promise.resolve(records.get(id) ?? null)),
       keep: () => Promise.resolve(),
     },
+    now: () => Date.UTC(2026, 11, 24, 10),
     changed: () => undefined,
     errors: createErrorReporter({ console: QUIET }),
   });
@@ -97,4 +110,57 @@ test('an id whose record is gone leaves the queue without a send', async () => {
   assert.deepEqual(await ch.push(ACC, { keepalive: false }), ok(0));
   assert.deepEqual(w.sent, []);
   assert.equal(await pending(ch), 0);
+});
+
+/** Lets the test end each held send in the order it wants. */
+function gates(w: ReturnType<typeof world>): (() => void)[] {
+  const waiting: (() => void)[] = [];
+  w.o.hold = release => waiting.push(release);
+  return waiting;
+}
+const tick = (): Promise<void> => new Promise(r => setTimeout(r, 0));
+
+test('two pushes at once (the page hidden while the loop sends): a change after the first one ends stays queued', async () => {
+  const w = world();
+  const ch = createConversationsChannel(w.deps());
+  ch.note(ACC, 'cv_a');
+  const waiting = gates(w);
+  const loop = ch.push(ACC, { keepalive: false });
+  const leave = ch.push(ACC, { keepalive: true });
+  await tick();
+  assert.equal(waiting.length, 2, 'both pushes are sending cv_a');
+  waiting[1]?.(); // the keepalive push ends first
+  assert.deepEqual(await leave, ok(1));
+  ch.note(ACC, 'cv_a'); // the tutor's answer lands while the loop's older copy is still on its way
+  waiting[0]?.();
+  assert.deepEqual(await loop, ok(1));
+  assert.equal(await pending(ch), 1, 'the new turn still waits to be sent');
+  assert.equal(await pending(createConversationsChannel(w.deps())), 1, 'and the stored queue has it');
+});
+
+test('two tabs of one device: a tab that writes its queue keeps the ids the other tab queued', async () => {
+  const w = world();
+  const first = createConversationsChannel(w.deps());
+  const second = createConversationsChannel(w.deps());
+  assert.equal(await pending(second), 0); // the second tab read the queue before the first one noted anything
+  first.note(ACC, 'cv_a');
+  second.note(ACC, 'cv_b');
+  assert.equal(await pending(createConversationsChannel(w.deps())), 2, 'a reload (or a closed first tab) still has cv_a');
+  assert.deepEqual(await second.push(ACC, { keepalive: false }), ok(2));
+  assert.deepEqual(w.sent, [['cv_a', 'cv_b']]);
+  assert.equal(await pending(first), 0);
+});
+
+test('an id noted during a push of other ids is cleared by the next push that sends it', async () => {
+  const w = world();
+  const ch = createConversationsChannel(w.deps());
+  ch.note(ACC, 'cv_a');
+  w.o.onSend = () => {
+    ch.note(ACC, 'cv_b');
+    w.o.onSend = () => undefined;
+  };
+  assert.deepEqual(await ch.push(ACC, { keepalive: false }), ok(1));
+  assert.equal(await pending(ch), 1);
+  assert.deepEqual(await ch.push(ACC, { keepalive: false }), ok(1));
+  assert.equal(await pending(ch), 0, 'cv_b is not kept once more after it was sent');
 });

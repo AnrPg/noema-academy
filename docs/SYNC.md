@@ -43,7 +43,9 @@ A device's secrets (the Gemini key: `apiKey`) are never sent; they stay in `noem
 
 Conversations changed on a device wait in `meta:convoUnsent` (their ids, kept across reloads and closed tabs); an id
 leaves it only once the cloud took its batch and the record was not changed again meanwhile, and a failed read or send
-keeps the whole queue. Two saves of one conversation on a device (a pulled copy and a new turn) run one after the other,
+keeps the whole queue. Each id carries the mark of its last change, and a push clears it only if the mark is still the
+one it read, so a change during a send, or two pushes at once (the page hidden while the loop sends), keeps it queued;
+each write of the queue reads the stored one again and joins it, so two tabs of the device keep each other's ids. Two saves of one conversation on a device (a pulled copy and a new turn) run one after the other,
 so the second keeps the first one's turns (`src/features/tutor/application/conversation-store.ts`).
 
 ## The clock

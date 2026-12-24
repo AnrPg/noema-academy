@@ -312,6 +312,7 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
       kv: kv(),
       server: convoServer,
       store: convoStore,
+      now,
       changed,
       errors: errors(),
     }));
