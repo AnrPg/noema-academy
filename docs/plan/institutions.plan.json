@@ -3303,7 +3303,7 @@
    "gate_fixture": "tests/a11y.js + e2e φάσης 3",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-HIER",
