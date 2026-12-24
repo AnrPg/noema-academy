@@ -45,3 +45,29 @@ result envelope. The connector (src/connector) already speaks MCP with web Reque
   checks that no personal field reaches the exporter.
 - The server serves `ops.describe` and `ops.search` (limited to what it serves) until later PRs wire their operations.
 - The Docker image, Helm chart, dashboards and alerts come with PR 3 (P0-DEP); the worker's trace with PR 2.
+
+## Phase-2 review, round 1 (2026-12-24)
+
+- Supabase's `service_role` key, which has no `sub`, is a service principal (review S1-03). `If-Match` fills a command's
+  revision, and a clash answers 412 (review S1-05). A person's token holds `jobs:write`, so they cancel their own jobs
+  (review S1-06).
+- An `Idempotency-Key` whose handler threw is free again; receipts live 24 hours at most, in a bounded cache (reviews
+  S1-01, S1-02). Errors of the database map to `state.stale_revision`, `input.constraint` or `auth.forbidden`; after a
+  failed statement a transaction answers its first error and never commits (reviews S2-06, S2-07).
+- An internal error answers a generic detail; the server logs its code, type, SQLSTATE and a fingerprint of the stack,
+  never its message (reviews S1-14, S1-15). Problem types are `urn:noema:problem:<code>` (review S1-23).
+- A query whose input is sensitive (`sensitiveInput`, first `enrol.get_invitation`) is served as POST with the input in
+  the body and answered `no-store`, so invitation codes never travel in a URL (review S1-21).
+- HTTP and MCP share the rules of the correlation id (`X-Correlation-Id`) and of the idempotency key (MCP's
+  `_meta['noema/idempotencyKey']` is checked as the header is), and `tools/list` counts against the rate limit
+  (review S1-28).
+- `/readyz` checks the database and its pgmq extension (cached five seconds); on SIGTERM it answers 503 for
+  `NOEMA_DRAIN_MS` before the server closes (review S1-24).
+- Members, roles, relations and display names are managed by operations (review S1-04): `iam.list_members`,
+  `iam.get_people`, `iam.set_display_name`, `iam.set_member_role`, `iam.remove_member`, `iam.add_relation`,
+  `iam.remove_relation`, `iam.list_relations` and `iam.explain_access`; an agent's changes wait for approval, only an owner
+  gives or takes the role owner, and the last owner keeps it. A member names themselves (at joining, or later); a name is
+  read only for people the caller may see (review S3-02).
+- No image is built without the type check, the unit tests and the row-level security gate (`verify` in image.yml), and
+  the staging smoke test reads its hosts from the repository variables `STAGING_API` and `STAGING_WEB` and checks that
+  CORS allows the app's origin (reviews S1-16, S1-22).
