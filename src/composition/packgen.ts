@@ -105,6 +105,12 @@ export function packGenPiece(t: (key: string, params?: MessageParams) => string)
       spec: authoring,
       now: () => Date.now(),
       t,
+      report: (e, where) => {
+        (globalThis as { NoemaCore?: { errors?: { report(e: unknown, o: object): unknown } } }).NoemaCore?.errors?.report(e, {
+          where,
+          severity: 'info',
+        });
+      },
     }),
   };
 }

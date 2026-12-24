@@ -94,4 +94,6 @@ export interface PackGenDeps {
   readonly now: () => number;
   /** The learner's words for a key of i18n/roadmaps (the progress lines). */
   readonly t: (key: string, params?: MessageParams) => string;
+  /** A failure the learner is told of in other words (a progress line), kept in the error journal with its cause. */
+  readonly report: (e: unknown, where: string) => void;
 }

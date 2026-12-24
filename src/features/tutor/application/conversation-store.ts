@@ -8,6 +8,8 @@
  *
  * Records are never hard-deleted: a removal writes a tombstone (deleted, no messages), so it reaches the folder and the
  * cloud. A save merges the stored copy's turns this one lacks (another device's branch): nothing either side wrote is lost.
+ * Saves of one record run one after the other (a pulled copy and the tutor's new turn at the same time), so each merges
+ * with what the one before it wrote, never with a copy read before that write.
  */
 import { err, ok, OK_VOID, type AsyncResult, type Result } from '../../../kernel/result.ts';
 import { NoemaError } from '../../../kernel/errors.ts';
@@ -102,9 +104,27 @@ export function createConversationStore(p: ConversationStorePorts) {
         .sort((a, b) => (a.id < b.id ? -1 : 1)),
     );
   }
+  /** the save of each record that runs now (account|id → its end): the next save of that record waits for it */
+  const saving = new Map<string, Promise<unknown>>();
   /** Saves (insert or update) → the record as stored. The folder and the cloud follow the change event. */
   async function put(acc: string, input: unknown, o: PutOptions = {}): AsyncResult<StoredRecord> {
-    let r = normalize(input),
+    const r = normalize(input),
+      k = key(acc, r.id);
+    // a save that rejects (a document store that throws) does not stop the next one; its own caller gets the rejection
+    const run = (saving.get(k) ?? Promise.resolve()).then(
+      () => save(acc, r, o),
+      () => save(acc, r, o),
+    );
+    saving.set(k, run);
+    void run
+      .finally(() => {
+        if (saving.get(k) === run) saving.delete(k);
+      })
+      .catch(() => undefined); // the rejection is the caller's (returned below); this copy only clears the map
+    return run;
+  }
+  async function save(acc: string, input: StoredRecord, o: PutOptions): AsyncResult<StoredRecord> {
+    let r = input,
       silent = !!o.silent,
       keep = !!o.keepUpdatedAt;
     // the turns the stored copy has and this one lacks (another device's branch, pulled meanwhile) stay as branches

@@ -62,6 +62,7 @@ function deps(over: Partial<PackGenDeps> = {}) {
     spec: () => Promise.resolve({ content: '', visual: '' }),
     now: () => Date.UTC(2026, 11, 23),
     t: k => k,
+    report: () => undefined,
     ...over,
   };
   return { d, runs, calls };
@@ -86,6 +87,23 @@ test('generate: research, identity, each chapter, its translations → a checked
   assert.equal(calls.length, 3);
   assert.ok(lines.some(l => l.includes('roadmap.gen.researching')));
   assert.equal(runs.size, 0);
+});
+
+test('generate: a material file that fails to load is reported with its cause, and the learner reads that it is unavailable', async () => {
+  const reported: string[] = [];
+  const { d } = deps({
+    report: (e, where) => reported.push(`${where}: ${(e as Error).message}`),
+  });
+  const lines: string[] = [];
+  await createPackGenerator({ ...d, steps: { ...d.steps, materialFile: () => Promise.reject(new Error('IndexedDB closed')) } }).generate({
+    acc: 'u_1',
+    curriculum: { ...roadmap, nodes: { n1: { title: 'S', material: { files: [{ srcId: 's', name: 'a.pdf' }] } } } },
+    nodeId: 'n1',
+    packId: 'pk4',
+    onLog: l => lines.push(l),
+  });
+  assert.deepEqual(reported, ['packgen.material: IndexedDB closed']);
+  assert.ok(lines.some(l => l.includes('roadmap.gen.fileUnavailable')));
 });
 
 test('generate: a stop is the AI\'s own "aborted" error (the step pauses), and the run so far is kept to resume', async () => {

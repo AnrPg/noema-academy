@@ -50,7 +50,7 @@ function world() {
     configured: () => true,
     session: () => ({ user: { id: '42', email: 'a@b.c' } }),
     status: () => ({}),
-    onStatus: () => undefined,
+    onStatus: () => () => undefined,
     push: acc => {
       log.push('push ' + acc);
       return fail === 'push' ? Promise.reject(new Error('offline')) : Promise.resolve(true);

@@ -52,7 +52,7 @@ export interface NoemaPage {
 export interface CloudGlobal {
   session(): { readonly user: { readonly id: string; readonly email: string } } | null;
   status(): CloudStatusView;
-  onStatus(f: (s: CloudStatusView) => void): void;
+  onStatus(f: (s: CloudStatusView) => void): () => void;
   push(acc: string): Promise<unknown>;
   pull(acc: string): Promise<number>;
   snapshot(label?: string): Promise<unknown>;
@@ -119,9 +119,7 @@ export function browserCloud(): CloudPort {
     configured: () => !!noema().config.supabaseUrl && !!W().NoemaCore?.cloud,
     session: () => W().NoemaCore?.cloud?.session() ?? null,
     status: () => cloudOf().status(),
-    onStatus: f => {
-      cloudOf().onStatus(f);
-    },
+    onStatus: f => cloudOf().onStatus(f),
     push: acc => cloudOf().push(acc),
     pull: acc => cloudOf().pull(acc),
     snapshot: label => (label === undefined ? cloudOf().snapshot() : cloudOf().snapshot(label)),

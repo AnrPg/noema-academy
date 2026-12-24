@@ -93,6 +93,17 @@ const value = async <T>(r: AsyncResult<T>): Promise<T> => {
   throw thrown(x.error);
 };
 
+/** An object whose methods are those of get()'s object at each call (a part that init() may replace). */
+function late<T extends object>(get: () => T): T {
+  return new Proxy({} as T, {
+    get(_, name) {
+      const target = get();
+      const v: unknown = Reflect.get(target, name);
+      return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(target) : v;
+    },
+  });
+}
+
 /** The note a tab keeps while it signs in with another account (sessionStorage), or null. */
 function pkceNote(text: string | null): { readonly verifier?: string; readonly back?: string } | null {
   try {
@@ -230,15 +241,24 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
       return null; // a copy that is not JSON: nothing combined (the usual rules choose)
     }
   };
+  /* The channels are made once per page and handed to the sync service (startAutoSync), so they read the cloud's parts at
+     each call: an init() that changes the parts (another config) is followed by the same channels, with their queues. */
+  const rows = late(() => cloud().remote.rows);
+  const tables = late(() => {
+    const t = cloud().tables;
+    if (!t) throw new NoemaError('cloud.unknown', 'this cloud has no entry tables');
+    return t;
+  });
+  const convoServer = late(() => {
+    const c = cloud().conversations;
+    if (!c) throw new NoemaError('cloud.unknown', 'this cloud has no conversations');
+    return c;
+  });
   const kvChannel = (): KvChannel =>
     (kvCh ??= createKvChannel({
       kv: kv(),
-      rows: cloud().remote.rows,
-      tables: (() => {
-        const t = cloud().tables;
-        if (!t) throw new NoemaError('cloud.unknown', 'this cloud has no entry tables');
-        return t;
-      })(),
+      rows,
+      tables,
       now,
       errors: errors(),
       host: {
@@ -290,13 +310,10 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
   const conversations = (): ConversationsChannel =>
     (convos ??= createConversationsChannel({
       kv: kv(),
-      server: (() => {
-        const c = cloud().conversations;
-        if (!c) throw new NoemaError('cloud.unknown', 'this cloud has no conversations');
-        return c;
-      })(),
+      server: convoServer,
       store: convoStore,
       changed,
+      errors: errors(),
     }));
 
   /* ---------- outside accounts (Google): OAuth with PKCE, docs/adr/031 ---------- */
@@ -375,9 +392,7 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
           : base && key
             ? createSupabase({ url: base, key, fetch: (u, i) => fetch(u, i), store: kv() })
             : root;
-      account = null;
-      kvCh = null;
-      convos = null;
+      account = null; // the channels stay: the sync service holds them (see late above)
       await finishRedirect().catch((e: unknown) => {
         oauthError = e;
         report('cloud.oauth.finish')(e);
@@ -513,7 +528,7 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
         });
         fromCore<Convos>('conversations', page)?.onChange((a, rec) => {
           if (a !== autoAcc) return;
-          conversations().note(rec.id);
+          conversations().note(a, rec.id);
         });
       }
       try {

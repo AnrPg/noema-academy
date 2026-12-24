@@ -41,6 +41,11 @@ ADR 053); rows an older app on another device still writes come through the pull
 
 A device's secrets (the Gemini key: `apiKey`) are never sent; they stay in `noema-device:geminiKey:<account>`.
 
+Conversations changed on a device wait in `meta:convoUnsent` (their ids, kept across reloads and closed tabs); an id
+leaves it only once the cloud took its batch and the record was not changed again meanwhile, and a failed read or send
+keeps the whole queue. Two saves of one conversation on a device (a pulled copy and a new turn) run one after the other,
+so the second keeps the first one's turns (`src/features/tutor/application/conversation-store.ts`).
+
 ## The clock
 
 Every device has an id (`noema-device:id`) and a **hybrid logical clock** (`src/kernel/hlc.ts`, its last stamp kept in

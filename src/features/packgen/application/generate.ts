@@ -82,7 +82,10 @@ export function createPackGenerator(d: PackGenDeps): PackGenerator {
       onLog('📖 ' + d.t('roadmap.gen.reading'));
       R.material = [];
       for (const f of mat) {
-        const blob = await d.steps.materialFile(acc, c, nodeId, f).catch(() => null);
+        const blob = await d.steps.materialFile(acc, c, nodeId, f).catch((e: unknown) => {
+          d.report(e, 'packgen.material'); // the learner reads "file unavailable" below; the cause goes to the journal
+          return null;
+        });
         if (!blob) {
           onLog('   ⚠️ ' + d.t('roadmap.gen.fileUnavailable', { name: f.name }));
           continue;
