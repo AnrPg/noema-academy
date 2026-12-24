@@ -31,6 +31,18 @@ export interface WorkFact {
   readonly late: boolean;
   /** the newest version that has a grade (null: none) */
   readonly gradedVersion: number | null;
+  /** the teacher excused the learner from it (their variant says so): it is not pending */
+  readonly excused: boolean;
+}
+
+/** How long past its due time work still counts as late or missing on the board (S2-13); work waiting for a grade
+ *  stays until it is graded. */
+export const PENDING_WINDOW_DAYS = 60;
+
+/** A class a guardian's ward is enrolled in, with its title. */
+export interface WardClass {
+  readonly classId: string;
+  readonly title: string;
 }
 
 /** A peer review the learner was asked to write and has not submitted yet. */

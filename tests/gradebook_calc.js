@@ -126,6 +126,9 @@ const ok = (cond, what) => {
   ok(code(await gb('g', { learnerId: 'b' })) === 'state.not_found', 'and no other child’s');
   ok(code(await gb('u')) === 'state.not_found' || (await gb('u')).value.data.learners.every(l => l.learnerId === 'u'), 'another class’s teacher reads no learner’s');
   ok((await gb('o')).value.data.learners.length === 3, 'a manager reads them all');
+  await store.transact('o', tx => tx.tenancy.addMembership({ tenantId, personId: 'z', roles: ['learner'], status: 'active', createdAt: now, updatedAt: now }));
+  ok(code(await gb('z')) === 'state.not_found', 'a learner of the school outside the class reads no gradebook of it (S2-32)');
+  ok(code(await call('report.get_outcome_progress', cls, 'z')) === 'state.not_found', 'nor its outcomes');
 
   // 5 · corrections: a new entry, with a reason; the final grade follows
   const fix = { replaces: t1.value.data.id };
@@ -148,13 +151,19 @@ const ok = (cond, what) => {
   const lk = await call('grade.lock_period', { ...cls, until: lock }, 't');
   ok(code(lk) === 'ok' && lk.value.data.lockedUntil === lock && lk.value.receipt.events.length === 1, 'the term is locked (GradesLocked)');
   ok(why(await call('grade.lock_period', { ...cls, until: iso(now - 2 * DAY) }, 't')) === 'lock_back', 'a lock never moves back');
+  ok(why(await call('grade.lock_period', { ...cls, until: iso(now + DAY) }, 't')) === 'lock_future', 'a period is locked once it is over (S2-33)');
   ok(why(await rec('c', 'tests', '15', { takenAt: iso(now - 3 * DAY) })) === 'locked', 'work of the locked period: only with a reason');
   const late = await rec('c', 'tests', '15', { takenAt: iso(now - 3 * DAY), reason: 'took the test late' });
   ok(code(late) === 'ok' && late.value.data.reason === 'took the test late', 'with a reason, on the entry');
   ok((await call('audit.search', { tenantId, action: 'grade.record' }, 'o')).value.data.entries.some(x => x.target === late.value.data.id && x.reasons.includes('locked_period')), 'the audit marks it as for a locked period');
   ok(code(await rec('c', 'homework', '15')) === 'ok', 'work after the lock as usual');
+  const lateFix = await rec('c', 'tests', '16', { replaces: late.value.data.id, reason: 'added a point' });
+  ok(code(lateFix) === 'ok' && lateFix.value.data.takenAt === late.value.data.takenAt, 'a correction keeps the date of the work it corrects: it stays in its period (S2-20)');
+  ok((await call('audit.search', { tenantId, action: 'grade.record' }, 'o')).value.data.entries.some(x => x.target === lateFix.value.data.id && x.reasons.includes('locked_period')), 'and so counts as a grade of the locked period');
   const keep = await call('grade.define_categories', { ...cls, categories: [...categories, { key: 'oral', name: 'Oral', weight: 0 }] }, 't');
   ok(code(keep) === 'ok' && keep.value.data.lockedUntil === lock, 'changing the categories keeps the lock');
+  const reweighed = (await call('audit.search', { tenantId, action: 'grade.define_categories' }, 'o')).value.data.entries;
+  ok(reweighed.filter(x => x.outcome !== 'denied').length === 2 && reweighed.filter(x => x.reasons.includes('locked_period')).length === 1, 'new weights after a lock move the locked finals too: the audit marks it (S2-20)');
   ok(why(await call('grade.define_categories', { ...cls, categories: [categories[1]] }, 't')) === 'category_in_use', 'a category with grades stays');
 
   // 7 · from an assignment's rubric grade
@@ -186,6 +195,13 @@ const ok = (cond, what) => {
   ok(code(await cv('17', 'gr20', sc.value.data.id, 'a', null)) === 'state.not_found', 'a tenant’s scale only with the tenant');
   ok(code(await cv('17', 'gr20', sc.value.data.id, 'x')) === 'state.not_found', 'and only for its members');
   ok(why(await cv('Great', sc.value.data.id, 'gr20')) === 'value', 'a label the scale has not');
+  const fine = (await call('grade.define_scale', { tenantId, name: '0–20 fine', def: { kind: 'numeric', min: 0, max: 20, pass: 10, decimals: 2 } }, 't')).value.data;
+  const edge = (await cv('9.99', fine.id, 'gr20')).value?.data;
+  ok(edge?.score === 4995 && edge.value === '10.0' && edge.passes === true, '9.99 shows as 10.0 out of 20, and 10.0 passes: the label and the verdict agree (S2-10)');
+  const pct = (await cv('9.9', fine.id, 'percent')).value?.data;
+  ok(pct?.value === '50' && pct.passes === true, '9.9 out of 20 shows as 50 %, which passes');
+  const under = (await cv('9.94', fine.id, 'gr20')).value?.data;
+  ok(under?.value === '9.9' && under.passes === false, '9.94 shows as 9.9: not passed');
   const switched = await call('grade.define_categories', { ...cls, categories: [...categories, { key: 'oral', name: 'Oral', weight: 0 }], scale: sc.value.data.id, mastery: 8000 }, 't');
   ok(code(switched) === 'ok', 'the class switches to the school’s scale');
   const inWords = (await gb('a')).value.data;

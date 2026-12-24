@@ -19,6 +19,7 @@ const b = (id: string, startsAt: number, over: Partial<Booking> = {}): Booking =
   cancelledBy: null,
   cancelledAt: null,
   late: false,
+  chargePercent: 0,
   reason: '',
   ...over,
 });

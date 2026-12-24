@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { canonicalEntry, GENESIS, type NewAuditEntry, type OversightItem } from '../../contracts/audit.ts';
 import { sha256Hex } from '../../kernel/bytes.ts';
 import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
+import type { AuditAnchorQueue } from '../audit.ts';
+import type { TenancyUnitOfWork } from '../tenancy.ts';
 
 const T0 = Date.UTC(2026, 11, 23, 10);
 const entry = (tenantId: string, action: string, over: Partial<NewAuditEntry> = {}): NewAuditEntry => ({
@@ -77,20 +79,21 @@ export function auditContract(name: string, make: TenancyFactory): void {
       assert.equal(h3, sha256Hex(canonicalEntry(rest3)));
     });
 
-    test('only managers read the log; an outsider’s refusal is kept, anything else of theirs is not', async () => {
+    test('only managers read the log; nothing of an outsider’s reaches it (a refusal is only counted apart: S1-10)', async () => {
       const run = await practice();
       await run('o', tx => tx.audit.append(entry('tn_audit01', 'org.create_tenant'), T0));
       assert.equal(await run('x', tx => tx.audit.append(entry('tn_audit01', 'org.update_tenant'), T0)), null);
       const denied = await run('x', tx =>
         tx.audit.append(entry('tn_audit01', 'tenant.read', { outcome: 'denied', reasons: ['not_member'] }), T0),
       );
-      assert.equal(denied?.actorId, 'x');
+      assert.equal(denied, null);
       assert.equal(await run('o', tx => tx.audit.append(entry('tn_nowhere1', 'tenant.read', { outcome: 'denied' }), T0)), null);
+      await run('o', tx => tx.audit.append(entry('tn_audit01', 'tenant.sign', { outcome: 'denied', reasons: ['no_permission'] }), T0 + 1));
       assert.deepEqual(
         (await run('o', tx => tx.audit.search('tn_audit01', { limit: 10 }))).map(e => [e.seq, e.actorId, e.outcome]),
         [
           [1, 'o', 'ok'],
-          [2, 'x', 'denied'],
+          [2, 'o', 'denied'],
         ],
       );
       assert.deepEqual(await run('t', tx => tx.audit.search('tn_audit01', { limit: 10 })), []);
@@ -147,6 +150,62 @@ export function auditContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('t', tx => tx.oversight.use('ov_item0001')), true);
       assert.equal(await run('t', tx => tx.oversight.use('ov_item0001')), false);
       assert.equal(await run('t', tx => tx.oversight.findOwn('tn_audit01', 'grade.lock_period', 'a'.repeat(64))), null);
+      // S1-25: a failed run gives its approval back, to its requester only, unless the call has another open item
+      assert.equal(await run('o', tx => tx.oversight.restore('ov_item0001')), false);
+      assert.equal(await run('t', tx => tx.oversight.restore('ov_item0001')), true);
+      assert.equal((await run('t', tx => tx.oversight.findOwn('tn_audit01', 'grade.lock_period', 'a'.repeat(64))))?.status, 'approved');
+      assert.equal(await run('t', tx => tx.oversight.restore('ov_item0001')), false, 'only a used one');
+      assert.equal(await run('t', tx => tx.oversight.use('ov_item0001')), true);
+      await run('t', tx => tx.oversight.enqueue(item('ov_item0002', 'tn_audit01', 't')));
+      assert.equal(await run('t', tx => tx.oversight.restore('ov_item0001')), false, 'the call is open again elsewhere');
+      // and a rejection is found, newest first, by its requester only
+      assert.equal(await run('t', tx => tx.oversight.lastRejected('tn_audit01', 'grade.lock_period', 'a'.repeat(64))), null);
+      assert.equal(await run('o', tx => tx.oversight.decide('tn_audit01', 'ov_item0002', 'rejected', T0 + 7)), true);
+      const no = await run('t', tx => tx.oversight.lastRejected('tn_audit01', 'grade.lock_period', 'a'.repeat(64)));
+      assert.deepEqual([no?.id, no?.decidedAt], ['ov_item0002', T0 + 7]);
+      assert.equal(await run('o', tx => tx.oversight.lastRejected('tn_audit01', 'grade.lock_period', 'a'.repeat(64))), null);
+    });
+  });
+}
+
+export type AuditAnchorFactory = () => Promise<{ readonly transact: TenancyUnitOfWork; readonly queue: AuditAnchorQueue }>;
+
+/** The anchors (phase-2 review S1-09): the worker's queue and the managers' read of the newest one. */
+export function auditAnchorContract(name: string, make: AuditAnchorFactory): void {
+  describe(`AuditAnchorQueue contract: ${name}`, () => {
+    test('each head is anchored once, only as it is in the chain; managers read the newest anchor', async () => {
+      const { transact: run, queue } = await make();
+      const a = sampleTenant('tn_anchor1', 'o');
+      await run('o', tx => tx.tenancy.createTenant(a.tenant, a.owner));
+      await run('o', tx =>
+        tx.tenancy.addMembership({
+          tenantId: 'tn_anchor1',
+          personId: 't',
+          roles: ['teacher'],
+          status: 'active',
+          createdAt: T0,
+          updatedAt: T0,
+        }),
+      );
+      assert.deepEqual(await queue.unanchored(10), [], 'an empty chain has no head');
+      const e1 = await run('o', tx => tx.audit.append(entry('tn_anchor1', 'org.update_tenant'), T0));
+      assert.ok(e1);
+      assert.deepEqual(await queue.unanchored(10), [{ tenantId: 'tn_anchor1', seq: 1, hash: e1.hash }]);
+      const mac = 'c'.repeat(64);
+      assert.equal(
+        await queue.put({ tenantId: 'tn_anchor1', seq: 1, hash: 'f'.repeat(64), at: T0 + 1, mac }),
+        false,
+        'not the chain’s hash',
+      );
+      assert.equal(await queue.put({ tenantId: 'tn_anchor1', seq: 1, hash: e1.hash, at: T0 + 1, mac }), true);
+      assert.equal(await queue.put({ tenantId: 'tn_anchor1', seq: 1, hash: e1.hash, at: T0 + 2, mac }), false, 'anchored once');
+      assert.deepEqual(await queue.unanchored(10), [], 'the head is anchored');
+      const anchor = await run('o', tx => tx.audit.latestAnchor('tn_anchor1'));
+      assert.deepEqual(anchor, { tenantId: 'tn_anchor1', seq: 1, hash: e1.hash, at: T0 + 1, mac });
+      assert.equal(await run('t', tx => tx.audit.latestAnchor('tn_anchor1')), null, 'a teacher does not read the log');
+      assert.equal(await run('x', tx => tx.audit.latestAnchor('tn_anchor1')), null, 'nor an outsider');
+      const e2 = await run('o', tx => tx.audit.append(entry('tn_anchor1', 'org.update_tenant'), T0 + 3));
+      assert.deepEqual(await queue.unanchored(10), [{ tenantId: 'tn_anchor1', seq: 2, hash: e2?.hash }], 'a newer head');
     });
   });
 }

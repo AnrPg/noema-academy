@@ -102,7 +102,8 @@ const ok = (cond, what) => {
   ok(ad.teaching.length === 0 && ad.own.length === 1 && ad.own[0].classId === M, 'a learner: their own class');
   const gd = (await dash('g')).value.data;
   ok(gd.wards.length === 1 && gd.wards[0].learnerId === 'a' && gd.own.length === 0 && gd.teaching.length === 0, 'the guardian: their ward only');
-  ok(JSON.stringify(gd.wards[0].classes) === JSON.stringify(ad.own), 'the guardian sees what the learner sees of themselves, nothing more');
+  ok(JSON.stringify(gd.wards[0].classes.map(({ title, ...c }) => c)) === JSON.stringify(ad.own), 'the guardian sees what the learner sees of themselves, nothing more');
+  ok(gd.wards[0].classes.map(c => c.title).join() === 'Maths', 'with the titles of the ward’s classes, which a guardian reads nowhere else');
   const od = (await dash('o')).value.data;
   ok(od.teaching.length === 2 && od.tenant !== undefined, 'a manager: every class and the tenant');
 

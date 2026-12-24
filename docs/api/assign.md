@@ -562,6 +562,9 @@ Output:
     "adjusted": {
       "type": "boolean"
     },
+    "excused": {
+      "type": "boolean"
+    },
     "createdBy": {
       "type": "string"
     },
@@ -862,6 +865,9 @@ Output:
       ]
     },
     "adjusted": {
+      "type": "boolean"
+    },
+    "excused": {
       "type": "boolean"
     },
     "createdBy": {
@@ -1165,6 +1171,9 @@ Output:
       ]
     },
     "adjusted": {
+      "type": "boolean"
+    },
+    "excused": {
       "type": "boolean"
     },
     "createdBy": {
@@ -1538,6 +1547,9 @@ Output:
             ]
           },
           "adjusted": {
+            "type": "boolean"
+          },
+          "excused": {
             "type": "boolean"
           },
           "createdBy": {
@@ -3449,6 +3461,9 @@ Output:
     "adjusted": {
       "type": "boolean"
     },
+    "excused": {
+      "type": "boolean"
+    },
     "createdBy": {
       "type": "string"
     },
@@ -3779,6 +3794,9 @@ Output:
             ]
           },
           "adjusted": {
+            "type": "boolean"
+          },
+          "excused": {
             "type": "boolean"
           },
           "createdBy": {
@@ -4152,6 +4170,9 @@ Output:
     "adjusted": {
       "type": "boolean"
     },
+    "excused": {
+      "type": "boolean"
+    },
     "createdBy": {
       "type": "string"
     },
@@ -4373,6 +4394,9 @@ Output:
       ]
     },
     "adjusted": {
+      "type": "boolean"
+    },
+    "excused": {
       "type": "boolean"
     },
     "createdBy": {
@@ -4735,6 +4759,9 @@ Output:
     "adjusted": {
       "type": "boolean"
     },
+    "excused": {
+      "type": "boolean"
+    },
     "createdBy": {
       "type": "string"
     },
@@ -4988,7 +5015,7 @@ Example (teacher): Two criteria
 
 ## `assign.set_variant_for`
 
-A learner’s own version of an assignment: other items, and up to 60 extra days. Only what changes is kept, never why. Setting it again replaces it. A teacher of the class or a manager.
+A learner’s own version of an assignment: other items, and up to 60 extra days. Only what changes is kept, never why. Setting it again replaces it. A teacher of the class or a manager. Excused: the assignment is not required of this learner, so it leaves their pending work (not late, not missing).
 
 | | |
 |---|---|
@@ -5034,6 +5061,9 @@ Input:
       "type": "integer",
       "minimum": 0,
       "maximum": 60
+    },
+    "excused": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -5178,6 +5208,9 @@ Output:
       ]
     },
     "adjusted": {
+      "type": "boolean"
+    },
+    "excused": {
       "type": "boolean"
     },
     "createdBy": {

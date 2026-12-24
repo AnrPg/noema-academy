@@ -45,3 +45,5 @@ who else got the work or why someone got more time.
 - Since UI-2 a class's teachers and the tenant's managers find a class's assignments, make a draft and publish it under
   #/inst/assign, and learners find theirs under #/inst/assign/mine (src/features/assignments/ui/inst.ts).
 - Assignment events carry ids only; they may be sent to a tenant's webhooks (ADR 034).
+- Phase 2 review, round 1: an assignment's title and a class's title (and a Roadmap's title as attached to a class)
+  are trimmed, and one made only of spaces is refused (`title`).

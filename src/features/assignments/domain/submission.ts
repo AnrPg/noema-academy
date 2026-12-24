@@ -22,6 +22,8 @@ export interface CountedTime {
 /**
  * The device's time counts when it is believable: not after the arrival, at most 72 hours before it, and not before
  * the assignment was published. Otherwise the arrival counts. Both are kept; the teacher sees which one counted.
+ * `publishedAt` is the earliest believable time: the caller also holds it to the newest part handed in, which was
+ * sent online at a known time (so the 72 hours cannot backdate work still in progress).
  */
 export function countedTime(deviceAt: number | null, receivedAt: number, publishedAt: number | null): CountedTime {
   if (deviceAt === null) return { at: receivedAt, source: 'server', offline: false };

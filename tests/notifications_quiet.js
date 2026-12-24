@@ -235,6 +235,14 @@ const ok = (cond, what) => {
   await store.transact('o', tx => tx.retention.sweep(now + 181 * 86_400_000));
   ok((await inbox('t')).notifications.length === 0 && (await inbox('y')).notifications.length === 0, 'after 180 days the sweep takes the rest');
 
+  // 7b · S1-29: a try the pass deferred (out of time) never started: it does not use up an attempt
+  await call('class.post', { tenantId, classId: cls.id, body: 'Deferred' }, 't');
+  const deferredClaim = await queue.claim(now, 50);
+  for (const w of deferredClaim) await queue.finish(w.notificationId, w.channel, w.attempts, 'pending', now, now, 'deferred');
+  const reclaimed = await queue.claim(now, 50);
+  ok(deferredClaim.length > 0 && reclaimed.length === deferredClaim.length && reclaimed.every(w => w.attempts === (deferredClaim.find(c => c.notificationId === w.notificationId && c.channel === w.channel)?.attempts ?? -1)), 'S1-29: a deferred try gives its attempt back');
+  for (const w of reclaimed) await queue.finish(w.notificationId, w.channel, w.attempts, 'sent', now, null, null);
+
   const types = new Set(outbox.rows().map(r => r.event.type));
   ok(types.has('noema.comm.NotificationPreferencesSet.v1') && types.has('noema.comm.NotificationsRead.v1'), 'the outbox has the events');
   console.log(`notifications_quiet: ${passes} passed, ${fails} failed`);

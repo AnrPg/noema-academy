@@ -108,6 +108,14 @@ export function pgClassroomStore(tx: SqlClient): ClassroomStore {
       );
       return { teacher: rows[0]?.teacher === true, member: rows[0]?.member === true };
     },
+    async standings(tenantId) {
+      const rows = await tx.query<{ id: string; teacher: boolean; member: boolean }>(
+        `select c.id, inst.person_in_class($1, c.id, true) as teacher, inst.person_in_class($1, c.id, false) as member
+           from inst.class_spaces c where c.tenant_id = $1`,
+        [tenantId],
+      );
+      return new Map(rows.map(r => [r.id, { teacher: r.teacher, member: r.member }]));
+    },
     async writable(tenantId) {
       const rows = await tx.query<{ ok: boolean }>('select inst.class_write_allowed($1) as ok', [tenantId]);
       return rows[0]?.ok === true;

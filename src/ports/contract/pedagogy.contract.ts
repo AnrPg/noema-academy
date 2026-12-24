@@ -121,5 +121,34 @@ export function pedagogyContract(name: string, make: PedagogyFactory): void {
         'an id is used once',
       );
     });
+
+    test('decisions: a proposal moves once, to approved or rejected, with who and when (S2-26)', async () => {
+      const run = await make();
+      await run(tx => tx.catalog.put(sampleRelease(), info('1.0.0', 'a'.repeat(64))));
+      await run(tx => tx.catalog.propose(correction('pc_bbbbbb1', 'p', T0)));
+      await run(tx => tx.catalog.propose(correction('pc_bbbbbb2', 'p', T0 + 1)));
+      const moved = await run(tx =>
+        tx.catalog.decide(
+          [
+            { id: 'pc_bbbbbb1', status: 'approved' },
+            { id: 'pc_bbbbbb2', status: 'rejected' },
+            { id: 'pc_nothing1', status: 'approved' },
+          ],
+          T0 + 10,
+          'svc',
+        ),
+      );
+      assert.equal(moved, 2, 'two moved; an unknown id moves nothing');
+      const mine = await run(tx => tx.catalog.corrections({ by: 'p', limit: 10 }));
+      assert.deepEqual(
+        mine.map(c => [c.id, c.status, c.decidedBy, c.decidedAt]),
+        [
+          ['pc_bbbbbb2', 'rejected', 'svc', T0 + 10],
+          ['pc_bbbbbb1', 'approved', 'svc', T0 + 10],
+        ],
+      );
+      assert.equal(await run(tx => tx.catalog.decide([{ id: 'pc_bbbbbb1', status: 'rejected' }], T0 + 20, 'svc')), 0, 'a decision stands');
+      assert.equal(await run(tx => tx.catalog.decide([], T0 + 20, 'svc')), 0);
+    });
   });
 }

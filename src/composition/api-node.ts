@@ -45,7 +45,7 @@ async function send(res: ServerResponse, r: Response): Promise<void> {
   res.end(r.body ? Buffer.from(await r.arrayBuffer()) : undefined);
 }
 
-export function startApi(env: ApiEnv & { readonly PORT?: string }): { close(): Promise<void> } {
+export function startApi(env: ApiEnv & { readonly PORT?: string; readonly NOEMA_DRAIN_MS?: string }): { close(): Promise<void> } {
   const api = createApi(env);
   const port = Number(env.PORT ?? '8787');
   const origin = `http://localhost:${String(port)}`;
@@ -64,14 +64,21 @@ export function startApi(env: ApiEnv & { readonly PORT?: string }): { close(): P
   const ticker = setInterval(() => void api.tracer.flush(), 10_000);
   ticker.unref();
   server.listen(port);
+  // SIGTERM: /readyz says 503 first, so the Service stops sending new requests, then the server closes (S1-24)
   const close = (): Promise<void> =>
     new Promise(done => {
-      clearInterval(ticker);
-      server.close(() => {
-        void api.tracer.flush().finally(done);
-      });
-      server.closeIdleConnections();
-    });
+      api.drain();
+      setTimeout(done, Number(env.NOEMA_DRAIN_MS ?? '5000')).unref();
+    }).then(
+      () =>
+        new Promise<void>(done => {
+          clearInterval(ticker);
+          server.close(() => {
+            void api.tracer.flush().finally(done);
+          });
+          server.closeIdleConnections();
+        }),
+    );
   return { close };
 }
 

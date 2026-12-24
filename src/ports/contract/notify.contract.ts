@@ -65,6 +65,9 @@ export function notifyContract(name: string, make: TenancyFactory): void {
       await assert.rejects(run('x', tx => tx.notify.tell([note('nt_one0003', 'l', 'x', 'sc_other1')])));
       await assert.rejects(run('t', tx => tx.notify.tell([note('nt_one0004', 'l', 'o', 'sc_other2')])));
       await run('t', tx => tx.notify.tell([note('nt_one0005', 'x', 't', 'sc_abcdef')]));
+      // S1-20: a learner tells nobody (a forged notification), and enrol.joined only of their own enrolment
+      await assert.rejects(run('l', tx => tx.notify.tell([note('nt_one0006', 'o', 'l', 'sc_forged1')])));
+      await assert.rejects(run('l', tx => tx.notify.tell([note('nt_one0007', 'o', 'l', 'en_forged1', T0, 'enrol.joined')])));
       assert.deepEqual(
         (await run('l', tx => tx.notify.mine(null, 10, false))).map(n => n.id),
         ['nt_one0001'],

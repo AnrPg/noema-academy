@@ -6,7 +6,8 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { Membership, Tenant } from '../../contracts/tenancy.ts';
+import type { Membership, Role, Tenant } from '../../contracts/tenancy.ts';
+import { DPA_VERSION } from '../../contracts/consent.ts';
 import type { TenancyUnitOfWork } from '../tenancy.ts';
 
 export type TenancyFactory = () => Promise<TenancyUnitOfWork> | TenancyUnitOfWork;
@@ -105,6 +106,119 @@ export function tenancyContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('person-b', tx => tx.tenancy.activeTenant()), null);
       await assert.rejects(run('person-b', tx => tx.tenancy.setActiveTenant('tn_alpha05', T0)));
       assert.equal(await run('person-b', tx => tx.tenancy.activeTenant()), null);
+    });
+
+    test('the people directory: who lists whom, whose names show, the owner rules (S1-04, S3-02)', async () => {
+      const run = await make();
+      const T = 'tn_people01';
+      const a = sampleTenant(T, 'p-own');
+      await run('p-own', tx => tx.tenancy.createTenant(a.tenant, a.owner));
+      const add = (who: string, roles: Membership['roles']) =>
+        run('p-own', tx =>
+          tx.tenancy.addMembership({ tenantId: T, personId: who, roles, status: 'active', createdAt: T0 + 1, updatedAt: T0 + 1 }),
+        );
+      for (const [who, roles] of [
+        ['p-adm', ['admin']],
+        ['p-tch', ['teacher']],
+        ['p-stf', ['staff']],
+        ['p-lrn', ['learner']],
+        ['p-lr2', ['learner']],
+        ['p-grd', ['guardian']],
+      ] as const)
+        await add(who, [...roles]);
+      for (const who of ['p-own', 'p-adm', 'p-tch', 'p-stf', 'p-lrn', 'p-lr2', 'p-grd'])
+        assert.equal(await run(who, tx => tx.tenancy.setDisplayName(T, `Name ${who}`, T0 + 2)), true);
+      assert.equal(await run('p-out', tx => tx.tenancy.setDisplayName(T, 'Intruder', T0)), false, 'no membership, no name');
+      await run('p-own', tx =>
+        tx.access.addRelation({
+          tenantId: T,
+          subjectId: 'p-grd',
+          relation: 'guardian_of',
+          objectId: 'p-lrn',
+          createdBy: 'p-own',
+          createdAt: T0,
+        }),
+      );
+      const list = (who: string, o: { role?: Role; limit: number } = { limit: 50 }) =>
+        run(who, tx => tx.tenancy.members(T, o)).then(r => r.map(m => m.personId));
+      assert.equal((await list('p-own')).length, 7, 'an owner lists everyone');
+      assert.equal((await list('p-stf')).length, 7, 'staff list everyone');
+      assert.deepEqual(await list('p-lrn'), ['p-lrn'], 'a learner lists only themselves');
+      assert.deepEqual(await list('p-out'), [], 'an outsider lists nothing');
+      assert.deepEqual(await list('p-own', { role: 'teacher', limit: 50 }), ['p-tch']);
+      const page1 = await run('p-own', tx => tx.tenancy.members(T, { limit: 3 }));
+      const last = page1.at(-1);
+      assert.ok(last);
+      const page2 = await run('p-own', tx => tx.tenancy.members(T, { limit: 50, after: { at: last.createdAt, personId: last.personId } }));
+      assert.equal(page1.length + page2.length, 7, 'the pages cover everyone once');
+      assert.equal(new Set([...page1, ...page2].map(m => m.personId)).size, 7);
+      assert.equal(page1.find(m => m.personId === 'p-own')?.displayName, 'Name p-own');
+      const names = (who: string, ids: string[]) =>
+        run(who, tx => tx.tenancy.people(T, ids)).then(r => r.map(x => `${x.personId}=${x.displayName}`).sort());
+      const all = ['p-own', 'p-adm', 'p-tch', 'p-stf', 'p-lrn', 'p-lr2', 'p-grd'];
+      assert.equal((await names('p-adm', all)).length, 7);
+      assert.deepEqual(await names('p-lrn', all), ['p-grd=Name p-grd', 'p-lrn=Name p-lrn'], 'a learner: themselves and their guardian');
+      assert.deepEqual(await names('p-grd', all), ['p-grd=Name p-grd', 'p-lrn=Name p-lrn'], 'a guardian: themselves and their ward');
+      assert.deepEqual(await names('p-tch', all), ['p-tch=Name p-tch'], 'a teacher without classes: themselves');
+      assert.deepEqual(await names('p-out', all), [], 'an outsider: nobody');
+      // a class: its teacher lists and sees its learners; the learner and the learner's guardian see its teacher
+      await run('p-tch', tx =>
+        tx.classroom.createSpace({ id: 'cl_people01', tenantId: T, title: 'Maths', unitId: null, createdBy: 'p-tch', createdAt: T0 }),
+      );
+      await run('p-own', tx =>
+        tx.consent.signDpa({
+          tenantId: T,
+          textVersion: DPA_VERSION,
+          signedBy: 'p-own',
+          signerName: 'O',
+          signerRole: 'Owner',
+          signedAt: T0,
+        }),
+      );
+      await run('p-own', tx =>
+        tx.enrolment.createInvitation({
+          id: 'iv_people01',
+          tenantId: T,
+          code: 'PEPXE234',
+          role: 'learner',
+          classId: 'cl_people01',
+          maxUses: 5,
+          uses: 0,
+          expiresAt: null,
+          status: 'active',
+          createdBy: 'p-own',
+          createdAt: T0,
+          revokedBy: null,
+          revokedAt: null,
+        }),
+      );
+      await run('p-lrn', tx => tx.enrolment.accept('PEPXE234', 'en_people01', T0 + 5));
+      assert.deepEqual((await list('p-tch')).sort(), ['p-lrn', 'p-tch'], 'a teacher lists their class');
+      assert.deepEqual(await names('p-tch', all), ['p-lrn=Name p-lrn', 'p-tch=Name p-tch']);
+      assert.deepEqual(
+        await names('p-lrn', all),
+        ['p-grd=Name p-grd', 'p-lrn=Name p-lrn', 'p-tch=Name p-tch'],
+        'a learner sees their teacher',
+      );
+      assert.deepEqual(
+        await names('p-grd', all),
+        ['p-grd=Name p-grd', 'p-lrn=Name p-lrn', 'p-tch=Name p-tch'],
+        'a guardian sees the ward’s teacher',
+      );
+      assert.deepEqual(await names('p-lr2', all), ['p-lr2=Name p-lr2'], 'another learner sees none of them');
+
+      // the owner rules: an admin neither makes nor unmakes an owner; an owner does
+      await assert.rejects(run('p-adm', tx => tx.tenancy.setRoles(T, 'p-tch', ['owner'], T0 + 3)));
+      await assert.rejects(run('p-adm', tx => tx.tenancy.setRoles(T, 'p-own', ['admin'], T0 + 3)));
+      await assert.rejects(run('p-adm', tx => tx.tenancy.endMembership(T, 'p-own', T0 + 3)));
+      assert.equal(await run('p-lrn', tx => tx.tenancy.setRoles(T, 'p-lr2', ['teacher'], T0 + 3)), false, 'only a manager');
+      assert.equal(await run('p-adm', tx => tx.tenancy.setRoles(T, 'p-lr2', ['learner', 'staff'], T0 + 3)), true);
+      assert.equal(await run('p-own', tx => tx.tenancy.setRoles(T, 'p-adm', ['owner', 'admin'], T0 + 3)), true, 'an owner hands over');
+      // ending a membership takes its relations with it
+      assert.equal(await run('p-own', tx => tx.tenancy.endMembership(T, 'p-grd', T0 + 4)), true);
+      assert.equal((await run('p-own', tx => tx.access.relations(T))).length, 0);
+      assert.deepEqual(await names('p-lrn', all), ['p-lrn=Name p-lrn', 'p-tch=Name p-tch'], 'the guardian is gone from the learner’s view');
+      assert.equal(await run('p-grd', tx => tx.tenancy.getTenant(T)), null, 'an ended member reads nothing');
     });
 
     test('a unit of work that fails leaves nothing behind', async () => {

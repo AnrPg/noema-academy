@@ -47,6 +47,8 @@ export interface SubmissionDeps {
   readonly files: FileStore | null;
 }
 
+/** a photo, a recording or a video: what the consent purpose `media` covers */
+const isMedia = (kind: PartKind, mime: string): boolean => kind === 'photo' || kind === 'audio' || /^(video|audio)\//i.test(mime);
 /** how long a link to read a part stays valid */
 const DOWNLOAD_TTL_SEC = 600;
 
@@ -138,20 +140,28 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
   const learnersOf = async (tx: TenancyTx, classId: string): Promise<string[]> =>
     (await tx.classroom.members(classId)).filter(e => e.role === 'learner' && e.until === null).map(e => e.personId);
 
-  /** the learner's own: v, x, due time and items of an assignment published to them in a class they are in */
-  const mine = async (tx: TenancyTx, a: Assignment, learner: string) => {
+  /** every learner's own due time and items of an assignment, its variants and extensions read once */
+  const dues = async (tx: TenancyTx, a: Assignment) => {
     const [vs, xs] = await Promise.all([tx.assign.variants(a.id), tx.assign.extensions(a.id)]);
-    const v: AssignmentVariant | null = vs.find(y => y.learnerId === learner) ?? null;
-    const x: Extension | null = xs.find(y => y.learnerId === learner) ?? null;
-    return { due: effectiveDue(a, v, x), items: effectiveItems(a, v) };
+    return (learner: string) => {
+      const v: AssignmentVariant | null = vs.find(y => y.learnerId === learner) ?? null;
+      const x: Extension | null = xs.find(y => y.learnerId === learner) ?? null;
+      return { due: effectiveDue(a, v, x), items: effectiveItems(a, v), extension: x?.dueAt ?? null };
+    };
   };
-  /** whether a version takes work at `at`: version 1 by the assignment's due time, a later one by its own (none: always) */
-  const lateOf = (a: Assignment, due: number, s: Submission | null, at: number): Lateness =>
-    s && s.version > 1
-      ? s.dueAt === null
-        ? { late: false, days: 0, accepted: true, penalty: 0 }
-        : lateness(a.latePolicy, s.dueAt, at)
-      : lateness(a.latePolicy, due, at);
+  /** the learner's own: v, x, due time and items of an assignment published to them in a class they are in */
+  const mine = async (tx: TenancyTx, a: Assignment, learner: string) => (await dues(tx, a))(learner);
+  /**
+   * The due time of a version: version 1 the assignment's (with the variant's days and an extension); a later one its
+   * own, or an extension granted later still (S2-21: an extension always counts); none: never late.
+   */
+  const versionDue = (due: number, s: Submission | null, extension: number | null): number | null =>
+    s && s.version > 1 ? (s.dueAt === null ? null : Math.max(s.dueAt, extension ?? -Infinity)) : due;
+  /** whether a version takes work at `at` by its due time (none: always) */
+  const lateOf = (a: Assignment, me: { due: number; extension: number | null }, s: Submission | null, at: number): Lateness => {
+    const due = versionDue(me.due, s, me.extension);
+    return due === null ? { late: false, days: 0, accepted: true, penalty: 0 } : lateness(a.latePolicy, due, at);
+  };
 
   /**
    * The learner working on their own submission: a member of an active, switched-on tenant, the assignment published
@@ -277,8 +287,13 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
       const problem = partProblem(input.kind, input.mime, input.size);
       if (problem)
         return err(rule(problem, problem === 'part_type' ? `a ${input.kind} cannot be of type ${input.mime}` : 'a part is at most 250 MB'));
+      // photos, audio and video of the learner need their consent to `media` (a guardian's, for a minor: DPIA §6 A1-ASG)
+      if (isMedia(input.kind, input.mime) && !(await tx.consent.allows(a.tenantId, ctx.principal.id, 'media'))) {
+        await denied(tx, ctx, now, a.tenantId, 'assign.upload_part', a.id, 'no_consent');
+        return err(rule('no_consent', 'photos, audio and video need your consent to media first (iam.record_consent)'));
+      }
       const was = await tx.submit.of(a.id, ctx.principal.id);
-      if (was && was.version > 1 ? !lateOf(a, me.due, was, now).accepted : phaseOf(a, me.due, now) === 'closed') {
+      if (was && was.version > 1 ? !lateOf(a, me, was, now).accepted : phaseOf(a, me.due, now) === 'closed') {
         await denied(tx, ctx, now, a.tenantId, 'assign.upload_part', a.id, 'closed');
         return err(rule('closed', 'the assignment no longer takes work'));
       }
@@ -295,7 +310,7 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
         kind: input.kind,
         mime: input.mime.toLowerCase(),
         size: input.size,
-        path: partPath(base, a.id),
+        path: partPath(base, d.newId()),
         status: 'pending',
         createdAt: now,
         uploadedAt: null,
@@ -360,8 +375,11 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
         const bad = resultsProblem(me.items, results);
         if (bad) return err(rule(bad, bad === 'unknown_item' ? 'a result names an item not in your work' : 'an item has two results'));
         const deviceAt = input.deviceAt !== undefined ? Date.parse(input.deviceAt) : null;
-        const counted = countedTime(deviceAt, now, a.publishedAt);
-        const late = lateOf(a, me.due, was, counted.at);
+        // the device's time is not believed before the newest part it hands in was sent (online, so at a known time)
+        const sent = was && input.partIds?.length ? (await tx.submit.parts(was.id)).filter(p => input.partIds?.includes(p.id)) : [];
+        const notBefore = Math.max(a.publishedAt ?? -Infinity, ...sent.map(p => p.createdAt));
+        const counted = countedTime(deviceAt, now, Number.isFinite(notBefore) ? notBefore : null);
+        const late = lateOf(a, me, was, counted.at);
         if (!late.accepted) {
           await denied(tx, ctx, now, a.tenantId, 'assign.submit', a.id, 'closed');
           return err(rule('closed', 'the assignment no longer takes work'));
@@ -476,28 +494,29 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
       // a group's one submission stands for each of its members
       const by = new Map(list.flatMap(s => (s.members ?? [s.learnerId]).map(l => [l, s] as const)));
       const ids = new Set([...learners.filter(l => addressedTo(a, l)), ...by.keys()]);
-      const rows = await Promise.all(
-        [...ids].sort().map(async l => {
-          const s = by.get(l);
-          const { due } = await mine(tx, a, l);
-          if (!s) return { learnerId: l, status: 'none', dueAt: iso(due) };
-          return {
-            learnerId: l,
-            status: s.status,
-            // an asked-again version has the due time the teacher gave (none: left out)
-            ...(s.version === 1 ? { dueAt: iso(due) } : s.dueAt !== null ? { dueAt: iso(s.dueAt) } : {}),
-            submissionId: s.id,
-            ...(s.groupId !== null ? { groupId: s.groupId } : {}),
-            version: s.version,
-            parts: (await tx.submit.parts(s.id)).filter(p => p.version === s.version).length,
-            ...(s.submittedAt !== null ? { submittedAt: iso(s.submittedAt) } : {}),
-            ...(s.timeSource !== null ? { timeSource: s.timeSource } : {}),
-            offline: s.offline,
-            late: s.late,
-            penalty: s.penalty,
-          };
-        }),
-      );
+      // the variants, extensions and parts read once for the whole list (S2-16)
+      const [own, parts] = await Promise.all([dues(tx, a), tx.submit.partsOf(list.map(x => x.id))]);
+      const rows = [...ids].sort().map(l => {
+        const s = by.get(l);
+        const me = own(l);
+        if (!s) return { learnerId: l, status: 'none', dueAt: iso(me.due) };
+        // an asked-again version has the due time the teacher gave, or a later extension (none: left out)
+        const due = versionDue(me.due, s, me.extension);
+        return {
+          learnerId: l,
+          status: s.status,
+          ...(due !== null ? { dueAt: iso(due) } : {}),
+          submissionId: s.id,
+          ...(s.groupId !== null ? { groupId: s.groupId } : {}),
+          version: s.version,
+          parts: parts.filter(p => p.submissionId === s.id && p.version === s.version).length,
+          ...(s.submittedAt !== null ? { submittedAt: iso(s.submittedAt) } : {}),
+          ...(s.timeSource !== null ? { timeSource: s.timeSource } : {}),
+          offline: s.offline,
+          late: s.late,
+          penalty: s.penalty,
+        };
+      });
       return ok({ data: { assignmentId: a.id, submissions: rows } });
     });
   });

@@ -1,7 +1,7 @@
 /* noema-lite — generators from the operation registry (docs/adr/011): OpenAPI 3.2, MCP tool definitions, a TypeScript SDK
    and Markdown docs. Deterministic: the same registry gives the same bytes (keys in a fixed order, operations by name).
    The registry is TypeScript, so these run with type stripping: npm run gen (node --experimental-strip-types tools/gen/all.mjs). */
-import { defaultRegistry, envelope, httpPath, mcpName, mcpTool } from '../../src/contracts/operations/index.ts';
+import { defaultRegistry, envelope, httpMethod, httpPath, inputInUrl, mcpName, mcpTool } from '../../src/contracts/operations/index.ts';
 import { failureOf } from '../../src/kernel/failure.ts';
 import { EVENT_CATALOG } from '../../src/contracts/events/index.ts';
 import { renderRls } from '../../src/contracts/authz.ts';
@@ -38,13 +38,14 @@ export function openapi(reg = registry()) {
       ...(d.risk ? { 'x-noema-risk': d.risk } : {}),
       security: [{ oauth2: [...d.authorization.scopes.required] }],
     };
-    if (d.kind === 'query') op.parameters = [{ name: 'input', in: 'query', required: true, content: { 'application/json': { schema: d.input } } }];
+    if (inputInUrl(d)) op.parameters = [{ name: 'input', in: 'query', required: true, content: { 'application/json': { schema: d.input } } }];
+    else if (d.kind === 'query') op.requestBody = { required: true, content: { 'application/json': { schema: d.input } } };
     else {
       op.parameters = [{ name: 'Idempotency-Key', in: 'header', required: false, schema: { type: 'string' } }];
       op.requestBody = { required: true, content: { 'application/json': { schema: d.input } } };
     }
     op.responses = responses;
-    paths[httpPath(d)] = { [d.kind === 'query' ? 'get' : 'post']: op };
+    paths[httpPath(d)] = { [httpMethod(d).toLowerCase()]: op };
   }
   const scopes = [...new Set(reg.list().flatMap(d => d.authorization.scopes.required))].sort();
   return {
@@ -158,7 +159,7 @@ export function docs(reg = registry()) {
         `| Kind | ${d.kind} |`,
         `| Context | ${d.context} |`,
         `| Version | ${d.version} |`,
-        `| HTTP | ${code(`${d.kind === 'query' ? 'GET' : 'POST'} ${httpPath(d)}`)} |`,
+        `| HTTP | ${code(`${httpMethod(d)} ${httpPath(d)}`)} |`,
         `| MCP | ${d.transports.mcp ? code(mcpName(d)) : '—'} |`,
         `| Scopes | ${d.authorization.scopes.required.map(code).join(', ')} |`,
         `| Emits | ${d.emits.length ? d.emits.map(code).join(', ') : '—'} |`,

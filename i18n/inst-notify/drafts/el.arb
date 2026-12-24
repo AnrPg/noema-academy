@@ -99,6 +99,7 @@
   "inst.notify.hooks.status.disabled": "Σταματημένο",
   "inst.notify.hooks.reason.gone": "Η διεύθυνση απάντησε ότι δεν υπάρχει πια",
   "inst.notify.hooks.reason.unsubscribed": "Το σταμάτησε ένας διαχειριστής",
+  "inst.notify.hooks.reason.failing": "Τίποτα δεν έφτασε για μέρες· σταμάτησε",
   "inst.notify.hooks.created": "Δημιουργήθηκε {date}",
   "inst.notify.hooks.eventsCount": "{n, plural, one {# συμβάν} other {# συμβάντα}}",
   "inst.notify.hooks.details": "Συμβάντα και αποστολές",

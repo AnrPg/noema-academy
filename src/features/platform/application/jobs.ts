@@ -55,7 +55,7 @@ export function createJobRunner(d: JobRunnerDeps): JobRunner {
       handlers.set(operation, handler);
     },
     async runOne() {
-      const job = await d.store.claim([...handlers.keys()], d.worker, d.now(), leaseMs);
+      const job = await d.store.claim([...handlers.keys()], d.worker, d.now(), leaseMs, maxAttempts);
       if (!job) return null;
       const handler = handlers.get(job.operation);
       if (!handler) return null;

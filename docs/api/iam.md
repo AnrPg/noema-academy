@@ -2,6 +2,104 @@
 
 Generated from the operation registry. Do not edit.
 
+## `iam.add_relation`
+
+Link two members of a tenant: a guardian to their learner (guardian_of), a teacher to a learner they teach (teacher_of) or a teacher to a colleague they co-teach with (co_teacher). An owner or admin; both must be active members with the fitting roles.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/add-relation` |
+| MCP | `noema_iam_add_relation` |
+| Scopes | `iam:write` |
+| Emits | `RelationAdded` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "kind": {
+      "enum": [
+        "teacher_of",
+        "guardian_of",
+        "co_teacher"
+      ]
+    },
+    "from": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "to": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "kind",
+    "from",
+    "to"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "kind": {
+      "enum": [
+        "teacher_of",
+        "guardian_of",
+        "co_teacher"
+      ]
+    },
+    "from": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "to": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "since": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "kind",
+    "from",
+    "to",
+    "since"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Eleni is Ana’s mother
+
+```json
+{"tenantId":"tn_abc123","kind":"guardian_of","from":"p_eleni","to":"p_ana"}
+```
+
 ## `iam.create_service_principal`
 
 Create a service principal for a tenant (an identity for a scheduled job or an agent of the institution). Only an owner or admin, who becomes its sponsor; it may do nothing until granted.
@@ -204,6 +302,197 @@ Example (admin): Stop the nightly report
 
 ```json
 {"servicePrincipalId":"sp_abc123","revision":1}
+```
+
+## `iam.explain_access`
+
+Why the caller may or may not do an action in a tenant (towards a person, with a purpose): the decision, its reasons, the caller’s roles and the relations they hold there.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/iam/explain-access` |
+| MCP | `noema_iam_explain_access` |
+| Scopes | `iam:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "action": {
+      "enum": [
+        "tenant.read",
+        "tenant.update",
+        "member.list",
+        "member.manage",
+        "relation.manage",
+        "role.list",
+        "service_principal.manage",
+        "grant.issue",
+        "learner.view",
+        "learner.assess",
+        "audit.read",
+        "oversight.decide",
+        "consent.manage",
+        "dpa.sign",
+        "retention.manage",
+        "erasure.request",
+        "webhook.manage"
+      ]
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "purpose": {
+      "enum": [
+        "teaching",
+        "assessment",
+        "care",
+        "support",
+        "self"
+      ]
+    }
+  },
+  "required": [
+    "tenantId",
+    "action"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "allow": {
+      "type": "boolean"
+    },
+    "action": {
+      "enum": [
+        "tenant.read",
+        "tenant.update",
+        "member.list",
+        "member.manage",
+        "relation.manage",
+        "role.list",
+        "service_principal.manage",
+        "grant.issue",
+        "learner.view",
+        "learner.assess",
+        "audit.read",
+        "oversight.decide",
+        "consent.manage",
+        "dpa.sign",
+        "retention.manage",
+        "erasure.request",
+        "webhook.manage"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "owner",
+              "admin",
+              "teacher",
+              "staff",
+              "learner",
+              "guardian"
+            ]
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "teacher_of",
+                "guardian_of",
+                "co_teacher"
+              ]
+            }
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "owner",
+          "admin",
+          "teacher",
+          "staff",
+          "learner",
+          "guardian"
+        ]
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "teacher_of",
+              "guardian_of",
+              "co_teacher"
+            ]
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "kind",
+          "to"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "allow",
+    "action",
+    "reasons",
+    "roles",
+    "relations"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): May I see Ana’s work?
+
+```json
+{"tenantId":"tn_abc123","action":"learner.view","personId":"p_ana","purpose":"teaching"}
 ```
 
 ## `iam.get_consents`
@@ -441,6 +730,95 @@ Example (learner): What did I agree to?
 {"tenantId":"tn_abc123","learnerId":"p_learner"}
 ```
 
+## `iam.get_people`
+
+The names of up to 200 people of a tenant, by id: only of those the caller may already see there (themselves, everyone for its managers and staff, the members of the classes they teach, their own teachers, the people they stand in a relation to and the teachers of their wards). Anyone else, and anyone without a name, is left out.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/iam/get-people` |
+| MCP | `noema_iam_get_people` |
+| Scopes | `iam:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "minItems": 1,
+      "maxItems": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "personIds"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "personId",
+          "displayName"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Names for my gradebook
+
+```json
+{"tenantId":"tn_abc123","personIds":["p_ana","p_ben"]}
+```
+
 ## `iam.issue_grant`
 
 Allow a service principal some actions in its tenant, until a time. Only an owner or admin, and only actions the issuer may do themselves.
@@ -569,6 +947,134 @@ Example (admin): Let the report read the tenant
 {"servicePrincipalId":"sp_abc123","actions":["tenant.read"],"expiresAt":"2027-06-30T00:00:00Z"}
 ```
 
+## `iam.list_members`
+
+The members of a tenant with their names and roles, a page at a time (oldest first). An owner, admin or staff member lists everyone; a teacher lists the members of the classes they teach; anyone else only themselves.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/iam/list-members` |
+| MCP | `noema_iam_list_members` |
+| Scopes | `iam:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "role": {
+      "enum": [
+        "owner",
+        "admin",
+        "teacher",
+        "staff",
+        "learner",
+        "guardian"
+      ]
+    },
+    "cursor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "\\S"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "owner",
+                "admin",
+                "teacher",
+                "staff",
+                "learner",
+                "guardian"
+              ]
+            }
+          },
+          "status": {
+            "enum": [
+              "active",
+              "invited",
+              "suspended",
+              "ended"
+            ]
+          },
+          "since": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "personId",
+          "roles",
+          "status",
+          "since"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "next": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Who teaches in my school?
+
+```json
+{"tenantId":"tn_abc123","role":"teacher"}
+```
+
 ## `iam.list_my_memberships`
 
 The caller’s memberships in every tenant, with their roles, and which one is active.
@@ -671,6 +1177,101 @@ Example (learner): Where do I belong?
 
 ```json
 {}
+```
+
+## `iam.list_relations`
+
+The links between members of a tenant: all of them for its owners and admins, otherwise those the caller is part of. With personId, only the links of that person.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/iam/list-relations` |
+| MCP | `noema_iam_list_relations` |
+| Scopes | `iam:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "teacher_of",
+              "guardian_of",
+              "co_teacher"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "since": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "kind",
+          "from",
+          "to",
+          "since"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Whose guardian is Eleni?
+
+```json
+{"tenantId":"tn_abc123","personId":"p_eleni"}
 ```
 
 ## `iam.list_roles`
@@ -912,6 +1513,184 @@ Example (learner): Consent to learning data
 {"tenantId":"tn_abc123","learnerId":"p_learner","purpose":"learning_data","textVersion":"learning_data@2026-12-23"}
 ```
 
+## `iam.remove_member`
+
+End a membership: the person no longer reads or does anything in the tenant, and their relations there go. An owner or admin; only an owner removes an owner, and never the last one.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/remove-member` |
+| MCP | `noema_iam_remove_member` |
+| Scopes | `iam:write` |
+| Emits | `MembershipChanged` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "personId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "status": {
+      "enum": [
+        "ended"
+      ]
+    }
+  },
+  "required": [
+    "tenantId",
+    "personId",
+    "status"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Maria left the school
+
+```json
+{"tenantId":"tn_abc123","personId":"p_maria"}
+```
+
+## `iam.remove_relation`
+
+Remove a link between two members of a tenant. An owner or admin.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/remove-relation` |
+| MCP | `noema_iam_remove_relation` |
+| Scopes | `iam:write` |
+| Emits | `RelationRemoved` |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "kind": {
+      "enum": [
+        "teacher_of",
+        "guardian_of",
+        "co_teacher"
+      ]
+    },
+    "from": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "to": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "kind",
+    "from",
+    "to"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "kind": {
+      "enum": [
+        "teacher_of",
+        "guardian_of",
+        "co_teacher"
+      ]
+    },
+    "from": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "to": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "removed": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "kind",
+    "from",
+    "to",
+    "removed"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Not Ana’s teacher any more
+
+```json
+{"tenantId":"tn_abc123","kind":"teacher_of","from":"p_t","to":"p_ana"}
+```
+
 ## `iam.request_guardian_consent`
 
 Mark a learner as under the age of consent (until a day, when given) and ask one of their guardians to consent for them. A manager of the tenant, or the learner themselves.
@@ -1028,6 +1807,178 @@ Example (admin): Ask a parent
 
 ```json
 {"tenantId":"tn_abc123","learnerId":"p_learner","guardianId":"p_parent","purposes":["learning_data"],"adultOn":"2029-09-01"}
+```
+
+## `iam.set_display_name`
+
+Set the name the caller is shown by in a tenant (1–80 characters). Only the member themselves; it goes with their account when they are erased.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/set-display-name` |
+| MCP | `noema_iam_set_display_name` |
+| Scopes | `iam:write` |
+| Emits | `MembershipChanged` |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "tenantId",
+    "displayName"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "tenantId",
+    "displayName"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Call me Ana P.
+
+```json
+{"tenantId":"tn_abc123","displayName":"Ana P."}
+```
+
+## `iam.set_member_role`
+
+Give a member of a tenant their roles (all of them, replacing the old). An owner or admin; only an owner gives or takes the role owner (handing the tenant over), and the last owner keeps it.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/set-member-role` |
+| MCP | `noema_iam_set_member_role` |
+| Scopes | `iam:write` |
+| Emits | `MembershipChanged` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "owner",
+          "admin",
+          "teacher",
+          "staff",
+          "learner",
+          "guardian"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6
+    }
+  },
+  "required": [
+    "tenantId",
+    "personId",
+    "roles"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "owner",
+          "admin",
+          "teacher",
+          "staff",
+          "learner",
+          "guardian"
+        ]
+      }
+    }
+  },
+  "required": [
+    "tenantId",
+    "personId",
+    "roles"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Make Maria a teacher
+
+```json
+{"tenantId":"tn_abc123","personId":"p_maria","roles":["teacher"]}
 ```
 
 ## `iam.switch_membership`

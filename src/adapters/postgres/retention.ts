@@ -3,7 +3,14 @@
  * names the person; row-level security decides what that person reads and writes, and the saga's steps run in the
  * database's own functions. Statements are parameterised.
  */
-import type { ErasureContext, ErasureRequest, ErasureStep, RetentionPolicy } from '../../contracts/retention.ts';
+import {
+  EXPORT_PARTS,
+  type ErasureContext,
+  type ErasureRequest,
+  type ErasureStep,
+  type ExportPart,
+  type RetentionPolicy,
+} from '../../contracts/retention.ts';
 import type { RetentionStore, StepResult, SubjectRecord } from '../../ports/retention.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
@@ -114,9 +121,25 @@ export function pgRetentionStore(tx: SqlClient): RetentionStore {
       };
       return out;
     },
+    async completionEntry(id, correlationId, at) {
+      const rows = await tx.query<{ ok: boolean }>('select inst.erasure_audit($1, $2, $3) as ok', [id, correlationId, at]);
+      return rows[0]?.ok === true;
+    },
     async finishErasure(id, at) {
       const rows = await tx.query<{ ok: boolean }>('select inst.erasure_finish($1, $2) as ok', [id, at]);
       return rows[0]?.ok === true;
+    },
+    async exportParts(tenantId, subjectId) {
+      const rows = await tx.query<{ r: unknown }>('select inst.export_parts($1, $2) as r', [tenantId, subjectId]);
+      const r = rows[0]?.r as Record<string, unknown> | null | undefined;
+      if (!r) return null;
+      const camel = (k: string): string => k.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+      const out = {} as Record<ExportPart, Record<string, unknown>[]>;
+      for (const part of EXPORT_PARTS) {
+        const list = Array.isArray(r[part]) ? (r[part] as Record<string, unknown>[]) : [];
+        out[part] = list.map(row => Object.fromEntries(Object.entries(row).map(([k, v]) => [camel(k), v])));
+      }
+      return out;
     },
     async subjectRecord(tenantId, subjectId) {
       const rows = await tx.query<{ r: unknown }>('select inst.export_subject($1, $2) as r', [tenantId, subjectId]);
@@ -130,8 +153,8 @@ export function pgRetentionStore(tx: SqlClient): RetentionStore {
         relations: r.relations,
       };
     },
-    async sweep(now) {
-      const rows = await tx.query<{ r: unknown }>('select inst.retention_sweep($1) as r', [now]);
+    async sweep(now, limit) {
+      const rows = await tx.query<{ r: unknown }>('select inst.retention_sweep($1, $2) as r', [now, limit ?? null]);
       return numbers(rows[0]?.r);
     },
   };

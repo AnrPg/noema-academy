@@ -48,6 +48,7 @@ const review = (id: string, submissionId: string, reviewerId: string, by = 't'):
   assignedBy: by,
   assignedAt: T0 + 6,
   submittedAt: null,
+  version: 1,
 });
 
 export function peerContract(name: string, make: TenancyFactory): void {
@@ -109,13 +110,54 @@ export function peerContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('n', tx => tx.peer.submit(say)), false, 'only the reviewer submits it');
       assert.equal(await run('l', tx => tx.peer.submit(say)), true);
       assert.equal(await run('l', tx => tx.peer.submit({ ...say, comment: 'again' })), false, 'once');
-      const seen = (await run('n', tx => tx.peer.reviews('as_peer0001'))).find(r => r.id === 'pr_lonn0001');
       assert.deepEqual(
-        [seen?.status, seen?.comment, seen?.submittedAt],
-        ['submitted', 'Nice.', T0 + 9],
-        'the author reads it once submitted',
+        (await run('n', tx => tx.peer.reviews('as_peer0001'))).map(r => r.id),
+        ['pr_nonl0001'],
+        'the author reads no review row of their work (S2-22)',
       );
+      const seen = (await run('n', tx => tx.peer.feedbackOn('as_peer0001'))).find(r => r.id === 'pr_lonn0001');
+      assert.deepEqual(
+        [seen?.status, seen?.comment, seen?.submittedAt, seen?.reviewerId, seen?.assignedBy, seen?.authors],
+        ['submitted', 'Nice.', T0 + 9, '', '', []],
+        'the author reads it once submitted, through feedbackOn, which names nobody on an anonymous review',
+      );
+      assert.deepEqual(await run('l', tx => tx.peer.feedbackOn('as_peer0001')), [], 'l’s work has no submitted review yet');
       assert.deepEqual(await run('m', tx => tx.peer.reviews('as_peer0001')), [], 'nobody else');
+      assert.deepEqual(await run('m', tx => tx.peer.feedbackOn('as_peer0001')), []);
+      assert.equal(got[0]?.version, 1, 'the version reviewed is kept');
+    });
+
+    test('after the work is asked for again, the reviewer still reads the version they were given (S2-11)', async () => {
+      const run = await assignmentSchool(make);
+      await run('o', tx =>
+        tx.tenancy.addMembership({ tenantId: TN, personId: 'n', roles: ['learner'], status: 'active', createdAt: T0, updatedAt: T0 }),
+      );
+      await run('n', tx => tx.enrolment.accept('ABCDEFGH', 'en_n1', T0 + 1));
+      await run('t', tx => tx.assign.create(sampleAssignment('as_peer0001', 'cl_tclass1', 't')));
+      await run('t', tx => tx.assign.publish('as_peer0001', T0 + 2));
+      const s = work('sb_peern001', 'n');
+      await run('n', tx => tx.submit.start(s));
+      const handed = {
+        ...s,
+        status: 'submitted' as const,
+        clientKey: 'key-n-peer001',
+        text: 'by n',
+        receivedAt: T0 + 4,
+        submittedAt: T0 + 4,
+        timeSource: 'server' as const,
+      };
+      await run('n', tx => tx.submit.handIn(handed));
+      await run('t', tx => tx.peer.assign([review('pr_lonn0001', 'sb_peern001', 'l')]));
+      assert.equal(
+        await run('t', tx => tx.submit.reopen({ submission: handed, by: 't', reason: 'again', nextDueAt: null, at: T0 + 5 })),
+        2,
+      );
+      const w = await run('l', tx => tx.peer.work('pr_lonn0001'));
+      assert.deepEqual(
+        [w?.submission.text, w?.submission.version, w?.submission.status],
+        ['by n', 1, 'submitted'],
+        'version 1, as handed in',
+      );
     });
   });
 }

@@ -36,10 +36,11 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 026_org.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 029_features.sql and the generated 090_policies.sql run, and run again (idempotent)')
+    ok(psql("select count(*) from pg_indexes where schemaname = 'inst' and indexname in ('enrolments_class_current', 'shared_events_contract_order')") == ['2'], 'a class’s current members and a contract’s events in order have their indexes (029, S2-15)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_reteach', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grade_entries', 'grade_scales', 'gradebooks', 'grants', 'guardian_requests', 'invitations', 'item_stats', 'item_stats_scopes', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'org_settings', 'oversight_items', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tenants', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_reteach', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grade_entries', 'grade_scales', 'gradebooks', 'grants', 'guardian_requests', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'org_settings', 'oversight_items', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tenants', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -126,7 +127,13 @@ try:
     import hashlib
     for who, action, outcome in (('b', 'org.update_tenant', 'ok'), ('t', 'tenant.update', 'denied'), ('a', 'tenant.read', 'denied'), ('b', 'iam.issue_grant', 'ok')):
         psql(f"select seq from inst.audit_append('tn_b', '{action}', null, '{outcome}', '{{r1,r2}}', 'corr-1', 1766000000000)", who)
-    ok(psql("select count(*) from inst.audit_log", 'b') == ['4'], "B's owner reads B's four entries (one an outsider's refused attempt)")
+    ok(psql("select count(*) from inst.audit_log", 'b') == ['3'], "B's owner reads B's three entries (an outsider's refused attempt is not one of them: S1-10)")
+    ok(psql("select actor_id || '|' || action || '|' || attempts from inst.security_events where tenant_id = 'tn_b'") == ['a|tenant.read|1'], "… it is counted apart, per hour, without its target")
+    psql("select seq from inst.audit_append('tn_b', 'tenant.read', 'ARBITRARY <script> text', 'denied', '{}', null, 1766000000001)", 'a')
+    ok(psql("select attempts from inst.security_events where tenant_id = 'tn_b'") == ['2'] and psql("select count(*) from inst.audit_log where target like 'ARBITRARY%'") == ['0'], "an outsider's text never reaches the tenant's log; a second attempt in the hour adds to the count")
+    ok(psql("select count(*) from inst.security_events", 'b', expect_error=True), 'the API role reads no security events')
+    psql("select set_config('noema.via', 'agent', false); select seq from inst.audit_append('tn_b', 'org.update_tenant', null, 'ok', '{}', null, 1766000000002)", 'b')
+    ok(psql("select actor_kind from inst.audit_log where tenant_id = 'tn_b' order by seq desc limit 1", 'b') == ['agent'], "an agent's entry says so (S1-08)")
     ok(psql("select count(*) from inst.audit_log", 't') == ['0'] and psql("select count(*) from inst.audit_log", 'a') == ['0'], 'a teacher and an outsider read none')
     ok(psql("select count(*) from inst.audit_append('tn_b', 'tenant.update', null, 'ok', '{}', null, 1)", 'a') == ['0'], "an outsider's non-refusal is not written")
     ok(psql("insert into inst.audit_log (tenant_id, seq, at_ms, actor_id, actor_kind, action, outcome, prev_hash, hash) values ('tn_b', 99, 1, 'b', 'person', 'x', 'ok', repeat('0', 64), repeat('0', 64))", 'b', expect_error=True), 'nobody inserts an entry directly')
@@ -295,6 +302,8 @@ try:
     ok(psql(sc.format(id='sc_zshare5', by='t').replace("'z', 'cl_bclass1'", "'z', 'cl_bclass2'"), 't', expect_error=True), 'a contract carries its enrolment’s class')
     ok(psql("update inst.share_contracts set status = 'ended', ended_by = 'z', ended_at = 33 returning 1", 't', expect_error=True), 'a teacher ends a contract only in their own name')
     ok(psql("update inst.share_contracts set status = 'ended', ended_by = 't', ended_at = 33 returning 1", 't') == ['1'], 'the class’s teacher ends it')
+    ok(psql("update inst.share_contracts set status = 'accepted', ended_by = null, ended_at = null returning 1", 'z', expect_error=True), 'S1-20: the learner cannot open an ended contract again')
+    ok(psql(ev.format(id='ev_4'), 'z', expect_error=True), 'S1-20: nothing goes under an ended contract')
 
     # notifications: a member tells another in their own name; the recipient's choices plan the deliveries, after their
     # quiet hours in their time zone (as quietEnd does); only the recipient reads them
@@ -306,6 +315,8 @@ try:
     ok(psql("select count(*) from inst.notification_deliveries", 't') == ['0'] and psql("select count(*) from inst.notifications", 't') == ['0'], 'the teller reads neither the notification nor its deliveries')
     ok(psql(nt.format(id='nt_rls0002', to='z', src='cp_2', by='b', at=1), 't', expect_error=True), 'nobody tells in another’s name')
     ok(psql(nt.format(id='nt_rls0003', to='z', src='cp_3', by='a', at=1), 'a', expect_error=True), 'someone of another tenant tells nobody here')
+    ok(psql(nt.format(id='nt_rls0005', to='t', src='cp_5', by='z', at=1), 'z', expect_error=True), 'S1-20: a learner tells nobody (a forged notification)')
+    ok(psql(nt.format(id='nt_rls0006', to='t', src='en_forged', by='z', at=1).replace("'class.posted'", "'enrol.joined'"), 'z', expect_error=True), 'S1-20: enrol.joined only of the learner’s own enrolment, to the one who invited them')
     psql(nt.format(id='nt_rls0004', to='y', src='cp_4', by='t', at=1), 't')
     ok(psql("select count(*) from inst.notifications where id = 'nt_rls0004'") == ['0'], 'a notification to someone outside the tenant is dropped')
     ok(psql("update inst.notifications set kind = 'share.ended' returning 1", 'z', expect_error=True) and psql("update inst.notifications set read_at = 5 returning 1", 'z') == ['1'], 'its owner marks it read, nothing else')
@@ -316,6 +327,7 @@ try:
     claimed = psql("select notification_id || ' ' || channel || ' ' || locale || ' ' || attempts from inst.claim_deliveries(1798088400001, 10)")
     ok(claimed == ['nt_rls0001 email en 1'], 'the worker claims what is due (' + ', '.join(claimed) + ')')
     ok(psql("select inst.finish_delivery('nt_rls0001', 'email', 0, 'pending', 1798088400002, 1798088400003, 'late')") == ['f'], 'a claim taken over: the late word of the first worker changes nothing')
+    ok(psql("select inst.finish_delivery('nt_rls0001', 'email', 1, 'pending', 1798088400002, 1798088400002, 'deferred')") == ['t'] and psql("select attempts from inst.claim_deliveries(1798088400002, 10)") == ['1'], 'S1-29: a deferred try gives its attempt back (claimed again: still the first)')
     ok(psql("select inst.finish_delivery('nt_rls0001', 'email', 1, 'sent', 1798088400002, null, null)") == ['t'] and psql("select status from inst.notification_deliveries", 'z') == ['sent'], 'and records it sent; the person sees it')
     psql("update inst.notification_deliveries set status = 'pending', due_at = 1798145940000")
     ok(psql("select count(*) from inst.claim_deliveries(1798146000000, 10)") == ['0'] and psql("select due_at from inst.notification_deliveries", 'z') == ['1798174800000'], 'a retry that comes due at 23:00 in Athens waits until 07:00')
@@ -347,6 +359,18 @@ try:
     ok(psql(f"insert into inst.webhook_deliveries (id, subscription_id, tenant_id, event_id, event_type, body, replay, status, due_at, created_at) values ('wd_replay03', 'wh_rlstest1', 'tn_a', 'x', 'x', '{{}}', true, 'pending', 1, 1)", 'a', expect_error=True), 'nor for another tenant’s subscription')
     ok(psql("select inst.finish_webhook(id, 1, 'failed', 40, null, 410, 'http_410', true) from inst.claim_webhooks(40, 10)") == ['t'] and psql("select status || ' ' || disabled_reason from inst.webhook_subscriptions", 'b') == ['disabled gone'], 'an endpoint that answers 410 stops the subscription')
     ok(psql("update inst.webhook_subscriptions set status = 'active' returning 1", 'b', expect_error=True), 'and a stopped one does not start again')
+    # S1-26: one try in flight per subscription; nothing getting through for 5 days stops it
+    psql(wh.format(id='wh_rlstest4', tn='tn_b', by='b'), 'b')
+    psql(f"select inst.webhook_fanout({ev('ev_w5', 'InvitationAccepted', 'tn_b')}, '{{}}', 50)")
+    psql(f"select inst.webhook_fanout({ev('ev_w6', 'InvitationAccepted', 'tn_b')}, '{{}}', 50)")
+    first = psql("select id from inst.claim_webhooks(51, 10)")
+    ok(len(first) == 1 and psql("select count(*) from inst.claim_webhooks(52, 10)") == ['0'], 'S1-26: one try in flight per subscription')
+    ok(psql(f"select inst.finish_webhook('{first[0]}', 1, 'pending', 53, 54, 500, 'http_500', false)") == ['t'], 'a failed try is tried again later')
+    nxt = psql("select id || ' ' || attempts from inst.claim_webhooks(55, 10)")
+    ok(len(nxt) == 1, 'and the subscription gets one try again')
+    nid, natt = nxt[0].split(' ')
+    late = 53 + 5 * 86400000
+    ok(psql(f"select inst.finish_webhook('{nid}', {natt}, 'pending', {late}, {late + 1}, 500, 'http_500', false)") == ['t'] and psql("select status || ' ' || disabled_reason from inst.webhook_subscriptions where id = 'wh_rlstest4'", 'b') == ['disabled failing'], 'S1-26: nothing through for 5 days: stopped (failing)')
 
     # Web Push devices: each person's own; adding an endpoint takes it from whoever had it; only the worker reads them
     ps = "select inst.add_push_subscription('https://fcm.googleapis.com/fcm/send/{e}', '" + 'B' * 87 + "', '" + 'a' * 22 + "', {at}, 2)"
@@ -483,12 +507,19 @@ try:
 
     # content quality (025): only the worker reads the shared answers and writes the statistics; the class's teacher and
     # the managers read them, a learner does not; the whole tenant's only the managers
-    psql("insert into inst.shared_events (tenant_id, contract_id, enrolment_id, person_id, class_id, event_id, type, subject, item, day, hlc, detail, data, received_at) values ('tn_b', 'sc_zshare1', 'en_zc', 'z', 'cl_bclass1', 'ev_qual01', 'answer.given', 'math', 'q1', '2026-12-23', '000000000000040-00000-d', 'raw', '{\"ok\": true, \"choice\": 0}', 40)", 'z')
+    psql("insert into inst.shared_events (tenant_id, contract_id, enrolment_id, person_id, class_id, event_id, type, subject, item, day, hlc, detail, data, received_at) values ('tn_b', 'sc_zshare1', 'en_zc', 'z', 'cl_bclass1', 'ev_qual01', 'answer.given', 'math', 'q1', '2026-12-23', '000000000000040-00000-d', 'raw', '{\"ok\": true, \"choice\": 0}', 40)")  # a fixture: the contract has ended since (S1-20)
     ok(psql("select count(*) from inst.item_stats_due(10)", 't', expect_error=True) and psql("select count(*) from inst.item_stats_answers('tn_b', null, 'math')", 'b', expect_error=True), 'a person never calls the worker’s functions')
     ok(sorted(psql("select coalesce(class_id, '*') || '|' || subject from inst.item_stats_due(10)")) == ['*|math', 'cl_bclass1|math'], 'the worker finds the class and the whole tenant due')
     ok(psql("select person_id || ':' || item || ':' || (data ->> 'choice') from inst.item_stats_answers('tn_b', 'cl_bclass1', 'math')") == ['z:q1:0'], 'and reads their answers with an item')
     items = '[{"item": "q1", "n": 5, "p": 6000, "d": -2000, "median_ms": 8000, "helped": 0, "options": [], "flags": ["negative_discrimination"], "voided": false}]'
+    psql("select count(*) from inst.item_stats_answers('tn_b', null, 'math')")
+    # an answer arriving after the class's answers were read (S2-14): the class stays due after its save
+    psql("insert into inst.shared_events (tenant_id, contract_id, enrolment_id, person_id, class_id, event_id, type, subject, item, day, hlc, detail, data, received_at) values ('tn_b', 'sc_zshare1', 'en_zc', 'z', 'cl_bclass1', 'ev_qual02', 'answer.given', 'math', 'q1', '2026-12-23', '000000000000030-00000-d', 'raw', '{\"ok\": false, \"choice\": 1}', 30)")  # a fixture: the contract has ended since (S1-20)
+    psql(f"select inst.item_stats_save('tn_b', 'cl_bclass1', 'math', '{{\"learners\": 5, \"answers\": 5, \"hidden\": 0, \"rounds\": 1, \"through\": 40, \"computed_at\": 50}}', '{items}')")
+    ok(sorted(psql("select coalesce(class_id, '*') || '|' || subject from inst.item_stats_due(10)")) == ['*|math', 'cl_bclass1|math'], 'an answer that came after the read (even with an older time) keeps its scopes due (S2-14)')
+    ok(psql("select count(*) from inst.item_stats_dirty", 'b', expect_error=True) or psql("select count(*) from inst.item_stats_dirty", 'b') == ['0'], 'nobody reads the worker’s marks')
     for cls in ("'cl_bclass1'", 'null'):
+        psql(f"select count(*) from inst.item_stats_answers('tn_b', {cls}, 'math')")
         psql(f"select inst.item_stats_save('tn_b', {cls}, 'math', '{{\"learners\": 5, \"answers\": 5, \"hidden\": 0, \"rounds\": 1, \"through\": 40, \"computed_at\": 50}}', '{items}')")
     ok(psql("select count(*) from inst.item_stats_due(10)") == ['0'], 'once saved, nothing is due')
     ok(psql("select flags[1] from inst.item_stats where class_id = 'cl_bclass1'", 't') == ['negative_discrimination'], 'the class’s teacher reads the class’s statistics')
@@ -514,6 +545,18 @@ try:
     passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
     ok(r.returncode == 0 and passed and int(passed.group(1)) >= 39 and failed and failed.group(1) == '0',
        f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore, ClassroomStore, ShareStore, NotifyStore, AssignmentStore, SubmissionStore, FeedbackStore, PeerStore, TutoringStore (with its reports), LedgerStore, GradebookStore, PendingWorkStore, ClassInsightStore, ItemStatsStore and OrgStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    # S2-25: once the cluster has noema_worker, the worker-only functions are its own; the API's role cannot call them
+    psql("create role noema_worker login")
+    psql(sql('028_iam.sql'))
+    def as_role(role, q, expect_error=False):
+        return psql(f"set role {role};\n{q}", None, expect_error)
+    ok(as_role('noema_app', "select count(*) from inst.claim_webhooks(1, 1)", True) and as_role('noema_app', "select inst.retention_sweep(1)", True), 'S2-25: the API’s role cannot call the worker’s functions')
+    ok(as_role('noema_worker', "select count(*) from inst.claim_webhooks(1, 1)") == ['0'] and as_role('noema_worker', "select count(*) from inst.claim_deliveries(1, 1)") == ['0'], 'S2-25: the worker’s role can')
+    ok(as_role('noema_worker', "select count(*) from inst.outbox") is not None, 'and it reads the outbox as noema_app does (a member of it)')
+    # S1-09: the anchors are reached only through their functions; a person may neither list nor write them
+    ok(psql("select count(*) from inst.audit_anchors", 'a', expect_error=True), 'S1-09: nobody reads the anchors table directly')
+    ok(psql("select count(*) from inst.audit_unanchored(10)", 'a', expect_error=True) and as_role('noema_app', "select inst.audit_anchor_put('tn_a', 1, repeat('a', 64), 1, repeat('b', 64))", True), 'S1-09: a person, and the API’s role, cannot sign an anchor')
+    ok(as_role('noema_worker', "select count(*) from inst.audit_unanchored(10)") is not None, 'S1-09: the worker lists the heads to anchor')
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

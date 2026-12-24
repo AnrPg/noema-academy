@@ -12,7 +12,7 @@
  *
  * Tokens are "fake:<person id>": the fake's verifier takes them as that person, with a signed-in person's scopes.
  */
-import { createClient, OPERATION_KINDS, type NoemaOpsClient } from '../contracts/generated/ops-sdk.ts';
+import { BODY_QUERIES, createClient, OPERATION_KINDS, type NoemaOpsClient } from '../contracts/generated/ops-sdk.ts';
 import { ok } from '../kernel/result.ts';
 import type { Role } from '../contracts/tenancy.ts';
 import { DPA_VERSION } from '../contracts/consent.ts';
@@ -85,6 +85,7 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
       fetch: req => api.fetch(req),
       token: () => Promise.resolve(service ? 'fake-service:' + person : fakeToken(person)),
       kindOf: op => OPERATION_KINDS[op],
+      inBody: op => BODY_QUERIES.has(op),
       newKey: () => `key-${newId()}`,
       sleep: () => Promise.resolve(),
     });
@@ -180,6 +181,23 @@ export async function seedDemoSchool(fake: FakeInstitutions): Promise<DemoSchool
   const space = await teacher.classCreateSpace({ tenantId: school.id, title: 'Maths B' });
   const inv = await teacher.enrolCreateInvitation({ tenantId: school.id, role: 'learner', classId: space.id });
   for (const p of DEMO.learners) await as(p).enrolAcceptInvitation({ code: inv.code });
+  // the third demo learner gave the consent purpose `media`, which photos and recordings in a hand-in need (S2-02)
+  for (const p of DEMO.learners.slice(2, 3))
+    await fake.store.transact(p, tx =>
+      tx.consent.record({
+        id: `cs_media_${p}`,
+        tenantId: school.id,
+        subjectId: p,
+        purpose: 'media',
+        textVersion: 'media@2026-12-23',
+        basis: 'self',
+        givenBy: p,
+        status: 'given',
+        givenAt: fake.now(),
+        withdrawnBy: null,
+        withdrawnAt: null,
+      }),
+    );
   const assignment = await teacher.assignCreateFromBank({
     tenantId: school.id,
     classId: space.id,

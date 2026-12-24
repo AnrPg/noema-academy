@@ -75,7 +75,7 @@ function make(d: Draft, source: AssignmentSource): Assignment {
     id: d.id,
     tenantId: d.tenantId,
     classId: d.classId,
-    title: d.title.trim() || d.title,
+    title: d.title.trim(),
     instructions: d.instructions ?? '',
     source,
     learners: d.learners && d.learners.length ? dedupe(d.learners) : null,
@@ -90,8 +90,10 @@ function make(d: Draft, source: AssignmentSource): Assignment {
   };
 }
 
-/** Why a draft cannot be made (null: it can): a due time already past, a section without its chapter. */
-export function draftProblem(a: Assignment, now: number): 'due_in_past' | 'section_without_chapter' | null {
+/** Why a draft cannot be made (null: it can): a title made only of spaces, a due time already past, a section without
+ *  its chapter. */
+export function draftProblem(a: Assignment, now: number): 'title' | 'due_in_past' | 'section_without_chapter' | null {
+  if (!a.title) return 'title';
   if (a.dueAt <= now) return 'due_in_past';
   if (a.source.kind === 'pack' && a.source.section !== null && a.source.chapter === null) return 'section_without_chapter';
   return null;
