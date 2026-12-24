@@ -719,6 +719,15 @@ carries every key above into the log as it was (the keys stay as a backup), and 
 from the converted SM-2 state. Once the runtime records through `NoemaCore.languages` (phase P1), the log is the source and
 syncs by event id like every subject.
 
+**The runtime records through `NoemaCore.languages.progress` (phase P1, wave 3).** The runtime's `review`, `introduce`,
+`recordCheck`, `recordStep`, `practiceFunction`, `reviewGlyph` and `introduceGlyph` hand each change of the open course's
+learner to a progress hook (`lang-learner.ts` `ProgressHook`, installed by the page): one event each, an answer's track the
+one FSRS-6 scheduled (the fields above plus `s`, `d`). `engine/lang/00_base.js` reads the learner from the log's fold
+(`records(course)` → `fromKV`), `save()` records only the settings and prefs that changed, and an open course is read again
+when events of another device or tab arrive. The progress is opened right after the log, at start, and moves the keys above
+in then (and again when an older app's rows come through the sync); nothing writes the keys any more while the log is open.
+Without a hook (Node, the connector, the parity harness) SM-2 schedules in L alone, as before.
+
 ---
 
 ## 6. Exercise types (new, on top of the existing ones)

@@ -205,7 +205,7 @@ const { connectorHandler, removeConnector } = require('./connector_fn');
     ok(await D1.p.evaluate(() => NoemaLangUI.UI.C.languages.join() === 'ar,he,zh,de' && NoemaLangUI.UI.C.data.course.added.de.name === 'German' && Object.keys(NoemaLangUI.UI.C.lang.de.lex).length === 12 && NoemaLangUI.UI.L.settings.languages.includes('de')), 'the course holds German (12 words) and it is one of the learner\'s active languages');
     ok(await D1.p.evaluate(() => (NOEMA_LANGPACKS['lang-mini'].course.languages || []).join() === 'ar,he,zh'), 'the library course itself is unchanged (the package is laid over it)');
     // the learner had chosen languages before: a reload keeps German active once and does not add it twice
-    await D1.p.evaluate(() => { NoemaLangUI.save(true); }); await D1.p.reload(); await wait(800); await useHere(D1.p); await D1.p.waitForSelector('.lx-host .lx-fhome', { timeout: 30000 });
+    await D1.p.evaluate(() => { NoemaLangUI.save(true); return NoemaCore.learning.flush(); }); await D1.p.reload(); await wait(800); await useHere(D1.p); await D1.p.waitForSelector('.lx-host .lx-fhome', { timeout: 30000 });
     ok((await rows(D1.p)).join() === 'ar,he,zh,de' && await D1.p.evaluate(() => NoemaLangUI.UI.L.settings.languages.filter(c => c === 'de').length === 1 && (NoemaLangUI.UI.prefs.addedSeen || []).includes('de')), 'after a reload: still there, active once');
     ok(await D1.p.evaluate(async () => !!(await Noema.idb.get('packs', `langpack|${Noema.account.id}|lang-mini:de`))?.pkg), 'the package is cached on the device (IndexedDB)');
     await D1.p.evaluate(() => { location.hash = '#/lang/lang-mini/lanes'; }); await D1.p.waitForSelector('.lx-lanes2', { timeout: 20000 });

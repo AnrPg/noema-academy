@@ -83,9 +83,9 @@ function preparedReal() {
   const setNative = n => page.evaluate(n => { const k = 'noema1:anr:a:settings'; const s = JSON.parse(NoemaCore.storage.kv.get(k) || '{}'); if (n) s.native = n; else delete s.native; NoemaCore.storage.kv.set(k, JSON.stringify(s)); }, n);
   const uniq = a => [...new Set(a)];
   const notesFor = (sec = 'yours', root = '.lx-gram') => page.locator(`${root} [data-cmp="${sec}"] [data-for]`).evaluateAll(els => els.map(e => e.dataset.for)).then(uniq);
-  const setCourse = s => page.evaluate(s => { const U = NoemaLangUI.UI; Object.assign(U.L.settings, s); NoemaLangUI.save(true); }, s);
+  const setCourse = s => page.evaluate(s => { const U = NoemaLangUI.UI; Object.assign(U.L.settings, s); NoemaLangUI.save(true); return NoemaCore.learning.flush(); }, s);
   const ex = () => page.evaluate(() => document.documentElement.lang + '|' + NoemaLangUI.UI.C.explainLang);
-  await page.goto(url); await page.evaluate(() => localStorage.clear());
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
 
   console.log('— no native language yet');
   await open();
@@ -150,10 +150,10 @@ function preparedReal() {
   console.log('— an English native');
   await setNative({ code: 'en' }); await open('#/fn/' + FN + '/de');
   { const mine = await notesFor(); ok(await ex() === 'en|en' && mine.join() === 'en' && /the \/ a work the same way/.test((await page.locator('.lx-gram [data-cmp="yours"]').allInnerTexts()).join('\n')), 'only the English note: ' + mine.join(', ')); }
-  await open('#/settings'); await page.selectOption('.lx-speaker', 'el'); await wait(900);
+  await open('#/settings'); await page.selectOption('.lx-speaker', 'el'); await wait(900); await page.evaluate(() => { NoemaLangUI.save(true); return NoemaCore.learning.flush(); });   // stored before the page changes (the learning log writes in the background)
   await open('#/fn/' + FN + '/de');
   ok(await ex() === 'el|el' && /Τα γερμανικά/.test(await page.locator('.lx-gram').innerText()) && (await notesFor()).join() === 'en', 'the learner may choose the explanation language (settings.speaker): Greek texts, still the notes of their own language');
-  await open('#/settings'); await page.selectOption('.lx-speaker', ''); await wait(500);
+  await open('#/settings'); await page.selectOption('.lx-speaker', ''); await wait(500); await page.evaluate(() => { NoemaLangUI.save(true); return NoemaCore.learning.flush(); });
 
   console.log('— a native language without a profile, typed in');
   await setNative(null); await open('#/settings');

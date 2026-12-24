@@ -192,14 +192,14 @@ let BROWSER = null;   // closed in the end whatever happened (a failed step must
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); await mockGemini(ctx);
   const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message));
   const url = await appUrl(ROOT);
-  await page.goto(url); await page.evaluate(() => localStorage.clear());
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
   await page.goto(url + '?account=anr&subject=' + SUBJ); await wait(1200);
   // a learner who has passed the foundations and C01–C04 everywhere
   await page.evaluate(() => { const U = NoemaLangUI.UI, N = NoemaLang, d = N.dayNumber();
     for (const c of U.C.languages) for (const nid of U.C.order) { if (!/^(fd|cr)\./.test(nid) || !U.C.lang[c].applies[nid]) continue;
       for (const id of U.C.lang[c].byNode[nid] || []) for (const t of ['r', 'p']) { N.review(U.C, U.L, c, id, t, true, d - 10); N.review(U.C, U.L, c, id, t, true, d - 9); N.review(U.C, U.L, c, id, t, true, d - 6); }
       if (U.C.nodes[nid].kind === 'lesson') N.recordCheck(U.C, U.L, c, nid, 1, d - 6); }
-    NoemaLangUI.save(true); });
+    NoemaLangUI.save(true); return NoemaCore.learning.flush(); });
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/'); await wait(1200);
   await page.screenshot({ path: SHOTS + '/p7_home.png', fullPage: false });
   ok(await page.locator('.lx-prodlanes .lx-lanerow').count() === 4 && await page.locator('.lx-prodlanes .lx-towrite').count() === 4 && await page.locator('.lx-prodlanes .lx-toread').count() === 4, 'the home: a ✍️ Writing and a 📖 Reading lane for every language');
@@ -353,7 +353,7 @@ let BROWSER = null;   // closed in the end whatever happened (a failed step must
   // ---------- phone width ----------
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await mockGemini(phone);
   const pp = await phone.newPage(); pp.on('pageerror', e => E.push(e.message));
-  await pp.goto(url); await pp.evaluate(s => { for (const [k, v] of Object.entries(s)) NoemaCore.storage.kv.set(k, v); }, await page.evaluate(() => Object.fromEntries(NoemaCore.storage.kv.keys().map(k => [k, NoemaCore.storage.kv.get(k)]))));
+  await pp.goto(url); await pp.evaluate(s => { for (const [k, v] of Object.entries(s)) NoemaCore.storage.kv.set(k, v); }, await page.evaluate(() => Object.fromEntries([...NoemaCore.storage.kv.keys().map(k => [k, NoemaCore.storage.kv.get(k)]), ...Object.entries(NoemaCore.languages.progress.records('polyglot-semitic-zh-de')).map(([k, v]) => ['noema1:anr:s:lang:polyglot-semitic-zh-de:' + k, JSON.stringify(v)])])));
   const wide = async () => pp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   for (const hsh of ['#/', '#/write/ar', '#/read/he', '#/write/de/translate', '#/write/zh/clock']) {
     await pp.goto(url + '?account=anr&subject=' + SUBJ + hsh); await wait(900);

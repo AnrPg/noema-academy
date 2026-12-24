@@ -62,7 +62,7 @@ ok(!bad.length, `every word of the pilot course gets its parameters (${bad.slice
   const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, body: '' }));
   const page = await ctx.newPage(), E = []; page.on('pageerror', e => E.push(e.message));
-  await page.goto(url); await page.evaluate(() => localStorage.clear());
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
   const open = async (hash, pg = page) => {
     await pg.goto(url + '?account=anr&subject=' + SUBJ + hash);
     await pg.waitForFunction(() => window.NoemaLangUI?.UI?.C && document.querySelector('.lx-main .lx-view'), null, { timeout: 60000 });
