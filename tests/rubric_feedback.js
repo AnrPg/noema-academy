@@ -64,6 +64,9 @@ const ok = (cond, what) => {
   const cls = (await call('class.create_space', { tenantId, title: 'Physics A' }, 't')).value.data;
   const inv = (await call('enrol.create_invitation', { tenantId, role: 'learner', classId: cls.id }, 't')).value.data;
   for (const p of ['a', 'b', 'c']) await call('enrol.accept_invitation', { code: inv.code }, p);
+  // photos and audio need the consent purpose `media` (S2-02)
+  for (const p of ['a', 'b', 'c'])
+    await store.transact(p, tx => tx.consent.record({ id: `cs_media_${p}`, tenantId, subjectId: p, purpose: 'media', textVersion: 'media@2026-12-23', basis: 'self', givenBy: p, status: 'given', givenAt: now, withdrawnBy: null, withdrawnAt: null }));
   const set = (await call('assign.create_from_bank', { tenantId, classId: cls.id, title: 'Forces', dueAt: iso(now + 2 * DAY), items: ['q1', 'q2'], points: 20, latePolicy: { kind: 'penalty', perDay: 10, max: 30 } }, 't')).value.data;
   const ref = { tenantId, assignmentId: set.id };
 

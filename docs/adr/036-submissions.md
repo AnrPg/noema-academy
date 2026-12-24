@@ -52,3 +52,12 @@ large files, and whether the work was on time must be fair to the learner withou
 - Since ADR 039 a group hands in one submission, which every member reads.
 - A device whose clock is wrong by more than the window is judged by the arrival; a learner who stays offline for more
   than 72 hours needs an extension from the teacher.
+- Phase 2 review, round 1 (S2-02, S2-22): a photo, a recording or a video (by its kind or its type) is sent only with
+  the learner's consent to `media`, which a guardian gives for a minor; otherwise `input.constraint/no_consent`, audited.
+- The database holds a hand-in to believable times (not after the arrival; the arrival's own when the server's; at
+  most 72 hours before it when the device's) and, past the latest due time any of the work's authors has, to being late
+  with at least the policy's share (`inst.submission_handin_check`), a bound on the API's own work.
+- The device's time is not believed before the newest part it hands in was sent, since parts are sent online at a known
+  time.
+- A teacher's list of hand-ins reads the variants, extensions and parts once for the whole list, and the learner's due
+  list reads only the published assignments addressed to them, with their own variants and extensions, at once.

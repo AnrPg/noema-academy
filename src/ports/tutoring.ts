@@ -13,6 +13,9 @@ export interface TutoringStore {
   client(id: string): Promise<Client | null>;
   /** The clients of a tutor that the person may see, by name. */
   clients(tenantId: string, tutorId: string): Promise<readonly Client[]>;
+  /** The person's own client records in the tenant: those whose learner they are or whose learner they are the guardian of,
+   *  by name (never another's, even for a manager). */
+  mine(tenantId: string): Promise<readonly Client[]>;
   addNote(n: ClientNote): Promise<void>;
   /** A client's notes, newest first: only the tutor's own. */
   notes(clientId: string): Promise<readonly ClientNote[]>;
@@ -27,10 +30,15 @@ export interface TutoringStore {
   busy(tenantId: string, tutorId: string, from: number, to: number): Promise<readonly { startsAt: number; endsAt: number }[]>;
   /** The bookings the person may see of a tutor in [from, to), by start. */
   bookings(tenantId: string, tutorId: string, from: number, to: number): Promise<readonly Booking[]>;
-  /** Confirmed → cancelled, by the person (false: it was not confirmed, or they may not). */
-  cancel(id: string, at: number, late: boolean, reason: string): Promise<boolean>;
+  /** The bookings the person may see of these clients in [from, to), by start (at most 200 clients). */
+  bookingsOf(clientIds: readonly string[], from: number, to: number): Promise<readonly Booking[]>;
+  /** Confirmed → cancelled, by the person, with the share charged as the policy says then (false: it was not confirmed,
+   *  or they may not; the learner's side cancels only before the lesson starts). */
+  cancel(id: string, at: number, late: boolean, chargePercent: number, reason: string): Promise<boolean>;
   /** A draft report of the tutor's own client (docs/adr/044; cloud/sql/institutions/021_reports.sql). */
   addReport(r: ProgressReport): Promise<void>;
+  /** Removes the tutor's own drafts of a client for exactly this period (a new preview replaces them); how many. */
+  dropDrafts(clientId: string, from: number, to: number): Promise<number>;
   report(id: string): Promise<ProgressReport | null>;
   /** A client's reports the person may read (drafts: the tutor's alone), newest first. */
   reports(clientId: string): Promise<readonly ProgressReport[]>;

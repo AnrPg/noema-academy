@@ -59,6 +59,7 @@ const ok = (cond, what) => {
   const cl = (await call('tutor.add_client', { tenantId, learnerId: 'l', name: 'Lena', guardianId: 'g' }, 't')).value.data;
   ok(cl.payer === 'guardian' && cl.guardianId === 'g', 'Lena, paid by her guardian');
   ok(why(await call('tutor.add_client', { tenantId, learnerId: 'l', name: 'Again' }, 't')) === 'client_exists', 'once per learner');
+  ok(why(await call('tutor.add_client', { tenantId, learnerId: 'm', name: '   ' }, 't')) === 'name', 'a name made of spaces is no name (S2-30)');
   const cm = (await call('tutor.add_client', { tenantId, learnerId: 'm', name: 'Max' }, 't')).value.data;
   await call('tutor.note', { tenantId, clientId: cl.id, text: 'Struggles with fractions' }, 't');
   ok(code(await call('tutor.note', { tenantId, clientId: cl.id, text: 'Mine' }, 'l')) === 'auth.forbidden', 'a learner writes no note');
@@ -69,10 +70,20 @@ const ok = (cond, what) => {
   ok(code(await call('tutor.get_client', { tenantId, clientId: cl.id }, 'm')) === 'state.not_found', 'm does not read Lena');
 
   // 2 · availability on the tutor's own clock: Monday 17:00–19:00 Athens, one-hour lessons, a 30-minute pause
+  const none = await call('tutor.get_availability', { tenantId }, 't');
+  ok(code(none) === 'ok' && none.value.data.saved === false && none.value.data.rules.length === 0 && none.value.data.timeZone === 'Europe/Athens' && none.value.data.lessonMinutes === 60 && none.value.data.freeCancelHours === 24, 'no hours yet: the tenant’s settings prefill the form, with no window (S2-03, ADR 049)');
   ok(why(await call('tutor.set_availability', { tenantId, timeZone: 'Mars/Olympus', rules: [], lessonMinutes: 60 }, 't')) === 'time_zone', 'a time zone that does not exist');
   ok(why(await call('tutor.set_availability', { tenantId, timeZone: 'Europe/Athens', rules: [{ day: 1, start: '17:00', end: '18:00' }, { day: 1, start: '17:30', end: '19:00' }], lessonMinutes: 60 }, 't')) === 'overlap', 'two windows of a day that overlap');
   const av = await call('tutor.set_availability', { tenantId, timeZone: 'Europe/Athens', rules: [{ day: 1, start: '17:00', end: '19:00' }, { day: 7, start: '03:00', end: '04:00' }], lessonMinutes: 60, bufferMinutes: 30, noticeHours: 2, freeCancelHours: 24, lateCancelPercent: 50 }, 't');
   ok(code(av) === 'ok' && av.value.receipt.events.length === 1, 'set (TutorAvailabilitySet)');
+  const got = await call('tutor.get_availability', { tenantId }, 't');
+  const { saved, ...shape } = got.ok ? got.value.data : {};
+  ok(saved === true && JSON.stringify(shape) === JSON.stringify(av.value.data), 'read back whole: windows and policy as saved (S2-03)');
+  const resave = await call('tutor.set_availability', { tenantId, ...Object.fromEntries(Object.entries(shape).filter(([k]) => !['tutorId', 'setAt'].includes(k))) }, 't');
+  const after = (await call('tutor.get_availability', { tenantId }, 't')).value.data;
+  ok(code(resave) === 'ok' && JSON.stringify(after.rules) === JSON.stringify(shape.rules) && after.lateCancelPercent === 50 && after.bufferMinutes === 30 && after.noticeHours === 2, 'saved again unchanged: nothing is lost');
+  ok((await call('tutor.get_availability', { tenantId, tutorId: 't' }, 'l')).value.data.lateCancelPercent === 50, 'a learner reads the tutor’s policy');
+  ok(code(await call('tutor.get_availability', { tenantId }, 'x')) === 'state.not_found', 'an outsider reads nothing');
   const slots = async (from, to, asker = 'l') => {
     const r = await call('tutor.find_slots', { tenantId, tutorId: 't', from: iso(from), to: iso(to) }, asker);
     return r.ok ? r.value.data.slots.map(s => s.startsAt) : r;
@@ -106,6 +117,18 @@ const ok = (cond, what) => {
   ok(code(byG) === 'ok' && byG.value.data.bookedBy === 'g', 'the guardian books for Lena');
   ok(why(await book(cl.id, now - H, 't')) === 'in_past', 'not in the past');
 
+  // 3b · a learner's and a guardian's own lessons, and the tutor's week in one read
+  const mineL = (await call('tutor.list_my_clients', { tenantId }, 'l')).value.data.items;
+  ok(mineL.length === 1 && mineL[0].id === cl.id && mineL[0].nextBooking?.id === b1.value.data.id && mineL[0].notes === undefined, 'Lena’s own client record with her next lesson, no notes');
+  const mineG = (await call('tutor.list_my_clients', { tenantId }, 'g')).value.data.items;
+  ok(mineG.length === 1 && mineG[0].id === cl.id, 'and her guardian’s');
+  ok((await call('tutor.list_my_clients', { tenantId }, 't')).value.data.items.length === 0, 'the tutor is nobody’s client');
+  ok(code(await call('tutor.list_my_clients', { tenantId }, 'x')) === 'state.not_found', 'an outsider reads nothing');
+  const week = (await call('tutor.list_bookings', { tenantId, from: iso(Date.UTC(2027, 2, 22)), to: iso(Date.UTC(2027, 2, 30)) }, 't')).value.data.items;
+  ok(week.length >= 2 && week.every(b => b.tutorId === 't' && typeof b.clientName === 'string'), 'the tutor’s week, each lesson with its client’s name');
+  ok((await call('tutor.list_bookings', { tenantId, from: iso(Date.UTC(2027, 2, 22)), to: iso(Date.UTC(2027, 2, 30)) }, 'l')).value.data.items.length === 0, 'a learner tutors no lessons');
+  ok(why(await call('tutor.list_bookings', { tenantId, from: iso(now), to: iso(now + 90 * DAY) }, 't')) === 'span', 'at most 62 days at once');
+
   // 4 · cancelling: late on the learner's side charges the policy's share; the tutor's never
   const id1 = b1.value.data.id;
   ok(code(await call('tutor.cancel', { tenantId, bookingId: id1 }, 'm')) === 'state.not_found', 'm cancels nothing of Lena’s');
@@ -118,6 +141,15 @@ const ok = (cond, what) => {
   const c2 = await call('tutor.cancel', { tenantId, bookingId: byG.value.data.id }, 't');
   ok(code(c2) === 'ok' && c2.value.data.late === false && c2.value.data.chargePercent === 0, 'the tutor cancels: never late');
   ok((await slots(Date.UTC(2027, 2, 29), Date.UTC(2027, 2, 30))).length === 1, 'the cancelled lesson’s time is free again');
+
+  // 4b · once a lesson started, only its tutor cancels it (S2-05)
+  const held = (await book(cl.id, Date.UTC(2027, 3, 5, 14), 't')).value.data.id;
+  now = Date.UTC(2027, 3, 7, 9);
+  const afterwards = await call('tutor.cancel', { tenantId, bookingId: held }, 'l');
+  ok(why(afterwards) === 'started', 'the learner cannot cancel a lesson two days after it took place');
+  ok(why(await call('tutor.cancel', { tenantId, bookingId: held }, 'g')) === 'started', 'nor the guardian');
+  ok(code(await call('tutor.cancel', { tenantId, bookingId: held, reason: 'not held' }, 't')) === 'ok', 'the tutor may (a lesson not held)');
+  now = Date.UTC(2027, 2, 25, 9);
 
   // 5 · audit and events: ids only
   const events = outbox.rows().map(r => r.event).filter(e => e.source === '/noema/tutor');

@@ -11,8 +11,8 @@ create index if not exists submission_grades_version on inst.submission_grades (
 
 -- One row per published assignment and learner it addresses: the class's current learners (whole-class work), those it
 -- names, and the authors of work already started (a group's one submission stands for each of its members). The
--- learner's own due time: an asked-again version's (null: none), else an extension's, else the assignment's plus the
--- variant's extra days. graded_version: the newest version that has a grade (null: none). p_classes null: every class
+-- learner's own due time: an asked-again version's (null: none; a later extension counts), else an extension's, else the
+-- assignment's plus the variant's extra days. graded_version: the newest version that has a grade (null: none). p_classes null: every class
 -- the caller may read; p_learner null: every learner.
 create or replace function inst.pending_work(p_tenant text, p_classes text[], p_learner text)
   returns table (tenant_id text, class_id text, assignment_id text, title text, learner_id text, due_at bigint,
@@ -35,7 +35,7 @@ create or replace function inst.pending_work(p_tenant text, p_classes text[], p_
       cross join lateral unnest(coalesce(s.members, array[s.learner_id])) m
   )
   select a.tenant_id, a.class_id, a.id, a.title, r.lid,
-         case when s.version > 1 then s.due_at
+         case when s.version > 1 then case when s.due_at is null then null else greatest(s.due_at, x.due_at) end
               when x.due_at is not null then x.due_at
               else a.due_at + coalesce(v.extra_days, 0)::bigint * 86400000 end,
          a.late_policy, s.id, s.group_id, coalesce(s.status, 'none'), coalesce(s.version, 0)::smallint, s.submitted_at,

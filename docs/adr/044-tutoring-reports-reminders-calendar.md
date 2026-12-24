@@ -42,3 +42,5 @@ notifications of ADR 033.
   refused as `stale`, the screen offers to preview it again with the same period and message; the `.ics` file is
   downloaded from a client's page and from the calendar; the learner and the paying guardian read the sent report on
   their side.
+- Phase 2 review, round 1 (S2-29): a new preview of the same client and period replaces the tutor's earlier drafts of
+  it (the policy lets a tutor delete only their own drafts), so drafts never pile up; a sent report is never removed.

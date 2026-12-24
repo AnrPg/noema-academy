@@ -53,6 +53,27 @@ export function tutorReportsContract(name: string, make: TenancyFactory): void {
       assert.equal(sent.message, 'Good month', 'as previewed');
       for (const p of ['l', 'o']) assert.equal((await run(p, tx => tx.tutoring.reports('ct_tl00001'))).length, 1, `${p} reads it`);
       for (const p of ['u', 'm', 'x']) assert.deepEqual(await run(p, tx => tx.tutoring.reports('ct_tl00001')), [], `${p} reads none`);
+      assert.equal(
+        await run('t', tx => tx.tutoring.dropDrafts('ct_tl00001', T0 - 30 * 86_400_000, T0)),
+        0,
+        'a sent report is never removed',
+      );
+    });
+
+    test('a new preview of the same period replaces the tutor’s own draft (S2-29)', async () => {
+      const run = await practice(make);
+      await run('t', tx => tx.tutoring.addClient(client('ct_tl00001', 'l')));
+      await run('t', tx => tx.tutoring.addReport(report('rp_draft001')));
+      await run('t', tx => tx.tutoring.addReport(report('rp_other01', { from: T0 - 60 * 86_400_000 })));
+      const [from, to] = [T0 - 30 * 86_400_000, T0];
+      assert.equal(await run('u', tx => tx.tutoring.dropDrafts('ct_tl00001', from, to)), 0, 'nobody else removes it');
+      assert.equal(await run('l', tx => tx.tutoring.dropDrafts('ct_tl00001', from, to)), 0);
+      assert.equal(await run('t', tx => tx.tutoring.dropDrafts('ct_tl00001', from, to)), 1);
+      assert.deepEqual(
+        (await run('t', tx => tx.tutoring.reports('ct_tl00001'))).map(r => r.id),
+        ['rp_other01'],
+        'the other period’s draft stays',
+      );
     });
   });
 }

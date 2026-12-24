@@ -178,6 +178,7 @@ export function pendingContract(name: string, make: TenancyFactory): void {
             assignedBy: 't',
             assignedAt: T0 + 40,
             submittedAt: null,
+            version: 1,
           },
         ]),
       );

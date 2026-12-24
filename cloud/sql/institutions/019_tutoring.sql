@@ -16,7 +16,7 @@ do $$ begin
     end if;
   end if;
 end $$;
-select set_config('search_path', 'inst, extensions, public', false);
+-- (btree_gist's operator class is found by type, whatever the search_path: the session's path is left as it was)
 
 create table if not exists inst.tutor_clients (
   id           text primary key check (id ~ '^ct_[A-Za-z0-9_-]{6,64}$'),
@@ -124,6 +124,15 @@ create trigger tutor_note_check before insert on inst.tutor_client_notes for eac
 
 -- when the worker reminded of a booking (null: not yet)
 alter table inst.tutor_bookings add column if not exists reminded_at bigint;
+-- the share of the lesson charged for a late cancelling, fixed by the tutor's policy when it was cancelled (S2-17): a
+-- later change of the policy never changes what the learner was shown
+alter table inst.tutor_bookings add column if not exists charge_percent smallint not null default 0;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'tutor_bookings_charge_percent') then
+    alter table inst.tutor_bookings add constraint tutor_bookings_charge_percent
+      check (charge_percent between 0 and 100 and (late or charge_percent = 0));
+  end if;
+end $$;
 create index if not exists tutor_bookings_due on inst.tutor_bookings (starts_at) where status = 'confirmed' and reminded_at is null;
 
 -- a booking is of the client's tutor and learner, confirmed when made (docs/adr/044: the update check is its own
@@ -137,6 +146,10 @@ begin
   if old.status <> 'confirmed' or new.status <> 'cancelled' or new.reminded_at is distinct from old.reminded_at then
     raise exception 'a booking is cancelled once' using errcode = '23514';
   end if;
+  -- the learner's side cancels only before the lesson starts; afterwards only its tutor (a lesson not held, a no-show)
+  if new.cancelled_by is distinct from old.tutor_id and (new.cancelled_at is null or new.cancelled_at >= old.starts_at) then
+    raise exception 'a lesson that started is cancelled by its tutor alone' using errcode = '23514';
+  end if;
   return new;
 end $$;
 create or replace function inst.tutor_booking_check() returns trigger
@@ -147,7 +160,8 @@ begin
   if c.id is null or c.tutor_id <> new.tutor_id or c.learner_id <> new.learner_id then
     raise exception 'a booking is of the client''s tutor and learner' using errcode = '42501';
   end if;
-  if new.status <> 'confirmed' or new.cancelled_at is not null or new.late or new.reminded_at is not null then
+  if new.status <> 'confirmed' or new.cancelled_at is not null or new.late or new.reminded_at is not null
+     or new.charge_percent <> 0 then
     raise exception 'a booking is made confirmed' using errcode = '23514';
   end if;
   return new;
@@ -160,15 +174,19 @@ drop trigger if exists tutor_booking_update_check on inst.tutor_bookings;
 create trigger tutor_booking_update_check before update on inst.tutor_bookings
   for each row execute function inst.tutor_booking_update_check();
 
--- a tutor's busy spans in [from, to), for any member of the tenant: when, never whose
+-- a tutor's busy spans in [from, to), for any member of the tenant: when, never whose. A tutor who also teaches in
+-- another tenant is busy there too (the exclusion constraint is per person, across tenants), so those spans count, as
+-- times only; the tutor is a member of the asking tenant, so nobody reads the hours of a person outside it.
 create or replace function inst.tutor_busy(p_tenant text, p_tutor text, p_from bigint, p_to bigint)
   returns table (starts_at bigint, ends_at bigint)
   language sql stable security definer set search_path = inst, pg_temp as $$
   select b.starts_at, b.ends_at from inst.tutor_bookings b
-   where inst.person_holds(p_tenant) and b.tenant_id = p_tenant and b.tutor_id = p_tutor and b.status = 'confirmed'
-     and b.starts_at < p_to and b.ends_at > p_from
+   where inst.person_holds(p_tenant)
+     and exists (select 1 from inst.memberships m where m.tenant_id = p_tenant and m.person_id = p_tutor and m.status = 'active')
+     and b.tutor_id = p_tutor and b.status = 'confirmed' and b.starts_at < p_to and b.ends_at > p_from
    order by b.starts_at
 $$;
+create index if not exists tutor_bookings_tutor_all on inst.tutor_bookings (tutor_id, starts_at) where status = 'confirmed';
 revoke all on function inst.tutor_busy(text, text, bigint, bigint) from public;
 
 alter table inst.tutor_clients enable row level security;
@@ -182,9 +200,7 @@ do $$ begin
     execute 'grant select, insert, update on inst.tutor_availability to noema_app';
     execute 'grant select, insert on inst.tutor_bookings to noema_app';
     execute 'revoke update on inst.tutor_bookings from noema_app';
-    execute 'grant update (status, cancelled_by, cancelled_at, late, reason) on inst.tutor_bookings to noema_app';
+    execute 'grant update (status, cancelled_by, cancelled_at, late, charge_percent, reason) on inst.tutor_bookings to noema_app';
     execute 'grant execute on function inst.tutor_busy(text, text, bigint, bigint) to noema_app';
   end if;
 end $$;
-
-select set_config('search_path', 'inst, public', false);

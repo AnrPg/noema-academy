@@ -32,4 +32,6 @@ export interface PeerReview {
   readonly assignedBy: string;
   readonly assignedAt: number;
   readonly submittedAt: number | null;
+  /** the version of the work handed in when the review was assigned (copied by the store): what the reviewer reads */
+  readonly version: number;
 }

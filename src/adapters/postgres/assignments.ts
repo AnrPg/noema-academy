@@ -85,6 +85,28 @@ interface ExtensionRow {
 /** a JSON list (or null) as text[] */
 const list = (n: number): string => `(select array_agg(v) from jsonb_array_elements_text(($${String(n)}::text)::jsonb) v)`;
 
+const VARIANT = 'tenant_id, class_id, assignment_id, learner_id, items, extra_days, set_by, set_at';
+const variantOf = (r: VariantRow): AssignmentVariant => ({
+  tenantId: r.tenant_id,
+  classId: r.class_id,
+  assignmentId: r.assignment_id,
+  learnerId: r.learner_id,
+  items: r.items,
+  extraDays: r.extra_days,
+  setBy: r.set_by,
+  setAt: Number(r.set_at),
+});
+const EXTENSION = 'tenant_id, class_id, assignment_id, learner_id, due_at, granted_by, granted_at';
+const extensionOf = (r: ExtensionRow): Extension => ({
+  tenantId: r.tenant_id,
+  classId: r.class_id,
+  assignmentId: r.assignment_id,
+  learnerId: r.learner_id,
+  dueAt: Number(r.due_at),
+  grantedBy: r.granted_by,
+  grantedAt: Number(r.granted_at),
+});
+
 export function pgAssignmentStore(tx: SqlClient): AssignmentStore {
   return {
     async create(a) {
@@ -171,36 +193,39 @@ export function pgAssignmentStore(tx: SqlClient): AssignmentStore {
     },
     async variants(assignmentId) {
       const rows = await tx.query<VariantRow>(
-        `select tenant_id, class_id, assignment_id, learner_id, items, extra_days, set_by, set_at
-           from inst.assignment_variants where assignment_id = $1 order by learner_id`,
+        `select ${VARIANT} from inst.assignment_variants where assignment_id = $1 order by learner_id`,
         [assignmentId],
       );
-      return rows.map((r): AssignmentVariant => ({
-        tenantId: r.tenant_id,
-        classId: r.class_id,
-        assignmentId: r.assignment_id,
-        learnerId: r.learner_id,
-        items: r.items,
-        extraDays: r.extra_days,
-        setBy: r.set_by,
-        setAt: Number(r.set_at),
-      }));
+      return rows.map(variantOf);
     },
     async extensions(assignmentId) {
       const rows = await tx.query<ExtensionRow>(
-        `select tenant_id, class_id, assignment_id, learner_id, due_at, granted_by, granted_at
-           from inst.assignment_extensions where assignment_id = $1 order by learner_id`,
+        `select ${EXTENSION} from inst.assignment_extensions where assignment_id = $1 order by learner_id`,
         [assignmentId],
       );
-      return rows.map((r): Extension => ({
-        tenantId: r.tenant_id,
-        classId: r.class_id,
-        assignmentId: r.assignment_id,
-        learnerId: r.learner_id,
-        dueAt: Number(r.due_at),
-        grantedBy: r.granted_by,
-        grantedAt: Number(r.granted_at),
-      }));
+      return rows.map(extensionOf);
+    },
+    async publishedFor(tenantId, learnerId) {
+      const rows = await tx.query<AssignmentRow>(
+        `select ${ASSIGNMENT} from inst.assignments
+          where tenant_id = $1 and status = 'published' and (learners is null or $2 = any (learners))
+          order by due_at desc, id`,
+        [tenantId, learnerId],
+      );
+      return rows.map(assignmentOf);
+    },
+    async termsOf(tenantId, learnerId) {
+      const [variants, extensions] = await Promise.all([
+        tx.query<VariantRow>(
+          `select ${VARIANT} from inst.assignment_variants where tenant_id = $1 and learner_id = $2 order by assignment_id`,
+          [tenantId, learnerId],
+        ),
+        tx.query<ExtensionRow>(
+          `select ${EXTENSION} from inst.assignment_extensions where tenant_id = $1 and learner_id = $2 order by assignment_id`,
+          [tenantId, learnerId],
+        ),
+      ]);
+      return { variants: variants.map(variantOf), extensions: extensions.map(extensionOf) };
     },
     async setGroups(assignmentId, groups) {
       // a group the person sees but may not remove is refused, not left (row-level security would skip it silently)

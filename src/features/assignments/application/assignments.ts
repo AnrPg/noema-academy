@@ -465,7 +465,8 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
       const manager = !!m && holds(m, MANAGERS);
       // someone else's assignments: a manager, or a teacher (who then sees only the classes they run)
       if (learner !== person && !manager && !(m && holds(m, ['teacher']))) return err(refusal('assign.get_due_for', 'not_allowed'));
-      const all = await tx.assign.forTenant(input.tenantId);
+      // the learner's published assignments, variants and extensions, each read once (S2-16)
+      const [all, terms] = await Promise.all([tx.assign.publishedFor(input.tenantId, learner), tx.assign.termsOf(input.tenantId, learner)]);
       const due: { at: number; view: Record<string, unknown> }[] = [];
       const classes = new Map<string, { teacher: boolean; learners: string[] }>();
       for (const a of all) {
@@ -479,9 +480,8 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
         // someone else's list: only where the asker runs the class; and only while the learner is in it
         if (learner !== person && !c.teacher) continue;
         if (!c.learners.includes(learner)) continue;
-        const [vs, xs] = await Promise.all([tx.assign.variants(a.id), tx.assign.extensions(a.id)]);
-        const v = vs.find(y => y.learnerId === learner) ?? null;
-        const x = xs.find(y => y.learnerId === learner) ?? null;
+        const v = terms.variants.find(y => y.assignmentId === a.id) ?? null;
+        const x = terms.extensions.find(y => y.assignmentId === a.id) ?? null;
         const view = learnerView(a, v, x, now);
         if (view['phase'] === 'closed' && !input.includeClosed) continue;
         due.push({ at: effectiveDue(a, v, x), view });

@@ -22,4 +22,4 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [plan](plan.md) | 1 |
 | [Platform](platform.md) | 5 |
 | [report](report.md) | 5 |
-| [tutor](tutor.md) | 16 |
+| [tutor](tutor.md) | 19 |

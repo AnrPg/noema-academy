@@ -21,7 +21,7 @@ import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
 import { tell } from '../../communication/application/notify.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
-import { mayTutor } from '../domain/access.ts';
+import { mayReadTutoring, mayTutor } from '../domain/access.ts';
 import { balances } from '../domain/ledger.ts';
 import { calendar, reportFigures, sameFigures } from '../domain/report.ts';
 
@@ -90,7 +90,7 @@ export function handleReportOperations(bus: OperationBus, d: ReportsDeps): void 
   };
   const member = async (tx: TenancyTx, tenantId: string): Promise<boolean> => {
     const [tenant, m] = await Promise.all([tx.tenancy.getTenant(tenantId), tx.tenancy.myMembership(tenantId)]);
-    return !!tenant && tenant.status === 'active' && m?.status === 'active';
+    return mayReadTutoring(m?.personId ?? '', tenant, m);
   };
   /** the figures of a client's period as they stood at `at` */
   const figuresOf = async (tx: TenancyTx, c: Client, from: number, to: number, at: number) => {
@@ -131,6 +131,8 @@ export function handleReportOperations(bus: OperationBus, d: ReportsDeps): void 
           createdAt: now,
           sentAt: null,
         };
+        // the newest preview of a period replaces the tutor's earlier drafts of it (drafts never pile up)
+        await tx.tutoring.dropDrafts(c.id, from, to);
         await tx.tutoring.addReport(r);
         await audited(tx, ctx, now, c.tenantId, 'tutor.preview_progress_report', r.id, [c.id]);
         const e = event(ctx, 'noema.tutor.ReportPreviewed.v1', r.id, r.tenantId, { reportId: r.id, clientId: c.id, tenantId: r.tenantId });
