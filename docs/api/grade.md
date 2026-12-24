@@ -445,7 +445,7 @@ Example (admin): Excellent to fail
 
 ## `grade.get_gradebook`
 
-A class’s gradebook worked out from its entries: per learner, each category’s mean, the final grade (the weighted mean of the categories with entries) in basis points and in the class’s scale, whether it passes, and the entries that count. A class’s teachers and the tenant’s managers read every learner; a learner their own; a guardian their child’s.
+A class’s gradebook worked out from its entries: per learner, each category’s mean, the final grade (the weighted mean of the categories with entries) in basis points and in the class’s scale, whether it passes, and the entries that count. A class’s teachers and the tenant’s managers read every learner; a learner their own; a guardian their child’s. Each learner comes with the published assignments of the class the teacher excused them from (excusedFrom), and the book with the class’s title.
 
 | | |
 |---|---|
@@ -493,6 +493,10 @@ Output:
 {
   "type": "object",
   "properties": {
+    "classTitle": {
+      "type": "string",
+      "maxLength": 200
+    },
     "gradebook": {
       "type": "object",
       "properties": {
@@ -784,12 +788,20 @@ Output:
               ],
               "additionalProperties": false
             }
+          },
+          "excusedFrom": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+            }
           }
         },
         "required": [
           "learnerId",
           "categories",
-          "entries"
+          "entries",
+          "excusedFrom"
         ],
         "additionalProperties": false
       }

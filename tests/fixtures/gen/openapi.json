@@ -4658,7 +4658,7 @@
     "/v1/assign/get-due-for": {
       "get": {
         "operationId": "assign.get_due_for",
-        "summary": "What a learner has to hand in, in the tenant, the soonest due first: published assignments addressed to them in classes they are in, with their own due time, items and phase (closed ones only with includeClosed). The learner themselves; a teacher for the classes they run; a manager.",
+        "summary": "What a learner has to hand in, in the tenant, the soonest due first: published assignments addressed to them in classes they are in, with their own due time, items and phase (closed ones only with includeClosed). The learner themselves; a teacher for the classes they run; a manager. Work due more than 60 days ago is left out, as on the pending-work board; with includeClosed, the 500 newest.",
         "tags": [
           "assign"
         ],
@@ -8114,7 +8114,7 @@
     "/v1/assign/list-submissions": {
       "get": {
         "operationId": "assign.list_submissions",
-        "summary": "Where each learner of an assignment stands: no work, started or handed in, with the time that counted and which clock gave it, offline, late and the penalty. A teacher of the class or a manager.",
+        "summary": "Where each learner of an assignment stands: no work, started or handed in, with the time that counted and which clock gave it, offline, late and the penalty. A teacher of the class or a manager. excused: the teacher excused the learner from it.",
         "tags": [
           "assign"
         ],
@@ -8198,6 +8198,9 @@
                                   "submitted"
                                 ]
                               },
+                              "excused": {
+                                "type": "boolean"
+                              },
                               "dueAt": {
                                 "type": "string",
                                 "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
@@ -8243,7 +8246,8 @@
                             },
                             "required": [
                               "learnerId",
-                              "status"
+                              "status",
+                              "excused"
                             ],
                             "additionalProperties": false
                           }
@@ -19695,7 +19699,7 @@
     "/v1/grade/get-gradebook": {
       "get": {
         "operationId": "grade.get_gradebook",
-        "summary": "A class’s gradebook worked out from its entries: per learner, each category’s mean, the final grade (the weighted mean of the categories with entries) in basis points and in the class’s scale, whether it passes, and the entries that count. A class’s teachers and the tenant’s managers read every learner; a learner their own; a guardian their child’s.",
+        "summary": "A class’s gradebook worked out from its entries: per learner, each category’s mean, the final grade (the weighted mean of the categories with entries) in basis points and in the class’s scale, whether it passes, and the entries that count. A class’s teachers and the tenant’s managers read every learner; a learner their own; a guardian their child’s. Each learner comes with the published assignments of the class the teacher excused them from (excusedFrom), and the book with the class’s title.",
         "tags": [
           "grade"
         ],
@@ -19763,6 +19767,10 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "classTitle": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
                         "gradebook": {
                           "type": "object",
                           "properties": {
@@ -20054,12 +20062,20 @@
                                   ],
                                   "additionalProperties": false
                                 }
+                              },
+                              "excusedFrom": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+                                }
                               }
                             },
                             "required": [
                               "learnerId",
                               "categories",
-                              "entries"
+                              "entries",
+                              "excusedFrom"
                             ],
                             "additionalProperties": false
                           }
@@ -41162,7 +41178,7 @@
     "/v1/report/get-pending-work": {
       "get": {
         "operationId": "report.get_pending_work",
-        "summary": "The pending-work board, read when asked: for each class the person teaches (every class, for a manager) what waits for a grade, who is late and whose work is missing; their own open, late and missing work and the peer reviews to write; and where each ward’s work stands, for a guardian (never the work itself). Counts are whole; each list holds at most 200 items. Each ward comes with the classes they are enrolled in and their titles. Work due more than 60 days ago and never handed in, and work the teacher excused, is no longer pending; work waiting for a grade stays until it is graded.",
+        "summary": "The pending-work board, read when asked: for each class the person teaches (every class, for a manager) what waits for a grade, who is late and whose work is missing; their own open, late and missing work and the peer reviews to write; and where each ward’s work stands, for a guardian (never the work itself). Counts are whole; each list holds at most 200 items. Each ward comes with the classes they are enrolled in and their titles. Work due more than 60 days ago and never handed in, and work the teacher excused, is no longer pending; work waiting for a grade stays until it is graded. Excused work is listed with excused: true (its kind says where it would stand) and counted only under excused.",
         "tags": [
           "report"
         ],
@@ -41259,13 +41275,18 @@
                                   "missing": {
                                     "type": "integer",
                                     "minimum": 0
+                                  },
+                                  "excused": {
+                                    "type": "integer",
+                                    "minimum": 0
                                   }
                                 },
                                 "required": [
                                   "toGrade",
                                   "open",
                                   "late",
-                                  "missing"
+                                  "missing",
+                                  "excused"
                                 ],
                                 "additionalProperties": false
                               },
@@ -41281,6 +41302,9 @@
                                         "late",
                                         "missing"
                                       ]
+                                    },
+                                    "excused": {
+                                      "type": "boolean"
                                     },
                                     "classId": {
                                       "type": "string",
@@ -41331,6 +41355,7 @@
                                   },
                                   "required": [
                                     "kind",
+                                    "excused",
                                     "classId",
                                     "assignmentId",
                                     "title",
@@ -41369,13 +41394,18 @@
                                 "missing": {
                                   "type": "integer",
                                   "minimum": 0
+                                },
+                                "excused": {
+                                  "type": "integer",
+                                  "minimum": 0
                                 }
                               },
                               "required": [
                                 "toGrade",
                                 "open",
                                 "late",
-                                "missing"
+                                "missing",
+                                "excused"
                               ],
                               "additionalProperties": false
                             },
@@ -41391,6 +41421,9 @@
                                       "late",
                                       "missing"
                                     ]
+                                  },
+                                  "excused": {
+                                    "type": "boolean"
                                   },
                                   "classId": {
                                     "type": "string",
@@ -41441,6 +41474,7 @@
                                 },
                                 "required": [
                                   "kind",
+                                  "excused",
                                   "classId",
                                   "assignmentId",
                                   "title",
@@ -41542,13 +41576,18 @@
                                   "missing": {
                                     "type": "integer",
                                     "minimum": 0
+                                  },
+                                  "excused": {
+                                    "type": "integer",
+                                    "minimum": 0
                                   }
                                 },
                                 "required": [
                                   "toGrade",
                                   "open",
                                   "late",
-                                  "missing"
+                                  "missing",
+                                  "excused"
                                 ],
                                 "additionalProperties": false
                               },
@@ -41564,6 +41603,9 @@
                                         "late",
                                         "missing"
                                       ]
+                                    },
+                                    "excused": {
+                                      "type": "boolean"
                                     },
                                     "classId": {
                                       "type": "string",
@@ -41614,6 +41656,7 @@
                                   },
                                   "required": [
                                     "kind",
+                                    "excused",
                                     "classId",
                                     "assignmentId",
                                     "title",
@@ -43069,7 +43112,7 @@
     "/v1/tutor/get-availability": {
       "get": {
         "operationId": "tutor.get_availability",
-        "summary": "A tutor’s weekly hours and cancellation policy as saved (yours, without a tutor): any member of the tenant reads them. When none are saved yet (`saved` false), the tenant’s settings give the lesson’s length, the free time to cancel and the time zone, with no window.",
+        "summary": "A tutor’s weekly hours and cancellation policy as saved (yours, without a tutor): any member of the tenant reads them. When none are saved yet (`saved` false), the tenant’s settings give the lesson’s length, the free time to cancel and the time zone, with no window. `defaults` always holds the policy and time zone a new week starts from (from the tenant’s settings), saved or not.",
         "tags": [
           "tutor"
         ],
@@ -43211,6 +43254,57 @@
                         },
                         "saved": {
                           "type": "boolean"
+                        },
+                        "defaults": {
+                          "type": "object",
+                          "properties": {
+                            "timeZone": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "pattern": "^[A-Za-z0-9_+/-]+$"
+                            },
+                            "lessonMinutes": {
+                              "type": "integer",
+                              "minimum": 15,
+                              "maximum": 240
+                            },
+                            "bufferMinutes": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 120
+                            },
+                            "noticeHours": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 168
+                            },
+                            "horizonDays": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 365
+                            },
+                            "freeCancelHours": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 168
+                            },
+                            "lateCancelPercent": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            }
+                          },
+                          "required": [
+                            "timeZone",
+                            "lessonMinutes",
+                            "bufferMinutes",
+                            "noticeHours",
+                            "horizonDays",
+                            "freeCancelHours",
+                            "lateCancelPercent"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -43224,7 +43318,8 @@
                         "horizonDays",
                         "freeCancelHours",
                         "lateCancelPercent",
-                        "saved"
+                        "saved",
+                        "defaults"
                       ],
                       "additionalProperties": false
                     },
