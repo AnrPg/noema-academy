@@ -1,0 +1,18 @@
+# noema runner (docs/adr/072, cloud/runner/README.md): the service that alone holds the Kubernetes rights and starts one
+# pod per run (images noema-run-<lang>, under gVisor, no network). No namespace here: the gitops repo sets it.
+# The runner's egress to the Kubernetes API is NOT in the base: add one component of ../components (kube-api-cilium on a
+# Cilium cluster, kube-api-ipblock elsewhere), or the runner cannot start a pod.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - serviceaccount.yaml
+  - role.yaml
+  - rolebinding.yaml
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy-runs.yaml
+  - networkpolicy-runner.yaml
+images:
+  # Flux image automation in the gitops repo sets the tag (main-<UTC timestamp> on staging, release-… in production)
+  - name: ghcr.io/anrpg/noema-api
+    newTag: main-set-by-gitops

@@ -112,13 +112,13 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/library/rhetoric.md` | 40,029 | 10,007 | when the agent reads it (skill references/, connector guide) | 284 | 104 |  |
 | `docs/library/simkit.md` | 39,487 | 9,871 | when the agent reads it (skill references/, connector guide) | 341 | 130 |  |
 | `docs/library/craft.md` | 35,373 | 8,843 | when the agent reads it (skill references/, connector guide) | 349 | 99 |  |
+| `docs/INTERACTIVE_CODE.md` | 34,399 | 8,599 | when the agent reads it (skill references/, connector guide) | 246 | 155 |  |
 | `docs/library/anatomy.md` | 34,088 | 8,522 | when the agent reads it (skill references/, connector guide) | 443 | 123 |  |
 | `docs/INTERACTIVE_ENGINES.md` | 33,914 | 8,478 | when the agent reads it (skill references/, connector guide) | 258 | 95 |  |
 | `docs/GLOSSARY.md` | 33,666 | 8,416 | when the agent reads it (skill references/, connector guide) | 218 | 130 | ontology (§1), glossary |
 | `docs/PIPELINES.md` | 32,296 | 8,074 | when the agent reads it (skill references/, connector guide) | 193 | 134 | classify (§2), expand (§4), map (§4), blind_solve (§4), review (§4), checks (§4), translate (§4b), bridges (§4b) |
 | `docs/library/seq.md` | 30,297 | 7,574 | when the agent reads it (skill references/, connector guide) | 296 | 103 |  |
 | `docs/library/clinic.md` | 30,230 | 7,557 | when the agent reads it (skill references/, connector guide) | 223 | 90 |  |
-| `docs/INTERACTIVE_CODE.md` | 29,911 | 7,477 | when the agent reads it (skill references/, connector guide) | 215 | 139 |  |
 | `docs/library/ode.md` | 29,737 | 7,434 | when the agent reads it (skill references/, connector guide) | 321 | 96 |  |
 | `docs/INTERACTIVE_CIRCUIT.md` | 28,201 | 7,050 | when the agent reads it (skill references/, connector guide) | 215 | 96 |  |
 | `docs/library/map.md` | 25,463 | 6,365 | when the agent reads it (skill references/, connector guide) | 245 | 61 |  |
@@ -155,7 +155,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `tools/lang_sources/AGENT_BRIEF.md` | 6,492 | 1,623 | when the agent reads it (skill references/, connector guide) | 40 | 29 |  |
 | `src/connector/prompts.ts` | 9,623 | 2,405 | when the learner picks the prompt | 46 | 35 |  |
 | `docs/ARCHITECTURE.md` | 81,019 | 20,254 | not shipped to agents (repository docs) | 476 | 215 |  |
-| `docs/i18n.md` | 62,428 | 15,607 | not shipped to agents (repository docs) | 434 | 258 |  |
+| `docs/i18n.md` | 62,648 | 15,662 | not shipped to agents (repository docs) | 436 | 259 |  |
 | `docs/ANSWER_LEAKS.md` | 46,040 | 11,510 | not shipped to agents (repository docs) | 236 | 138 |  |
 | `docs/UI_MAP.md` | 40,510 | 10,127 | not shipped to agents (repository docs) | 316 | 129 |  |
 | `docs/TOOL_TASKS.md` | 35,998 | 8,999 | not shipped to agents (repository docs) | 275 | 148 |  |

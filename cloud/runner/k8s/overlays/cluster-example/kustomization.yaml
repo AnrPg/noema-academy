@@ -1,0 +1,9 @@
+# An example of what the gitops repo puts together for a Cilium cluster with gVisor (the owner's: Cilium, RuntimeClass
+# gvisor). The gitops repo keeps its own copy and sets the namespace there; this file is only a reference and is checked
+# by `kubectl kustomize` (tools/runner_k3d.sh).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+components:
+  - ../../components/kube-api-cilium

@@ -1,0 +1,9 @@
+# A suggestion for the namespace, not part of the base: a ResourceQuota and a LimitRange apply to the WHOLE namespace
+# (the API, the web and the worker too), so the cluster admin sizes them with everything else that runs there.
+# The numbers: about 16 runs at once at the default limits (1 CPU, 256 MB; Java 512 MB, python-heavy 2 GB) on top of
+# the services.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - resourcequota.yaml
+  - limitrange.yaml

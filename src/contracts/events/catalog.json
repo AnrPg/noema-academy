@@ -460,6 +460,30 @@
       }
     },
     {
+      "name": "CodeRanOnServer",
+      "type": "noema.code.CodeRanOnServer.v1",
+      "context": "C13",
+      "from": ["code.run_server"],
+      "process": false,
+      "codes": ["ADR 072"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["language", "phase", "exitCode", "timedOut", "oom", "wallMs", "bytes"],
+        "properties": {
+          "language": { "type": "string" },
+          "activityId": { "type": "string" },
+          "phase": { "enum": ["compile", "run"] },
+          "exitCode": { "type": ["integer", "null"] },
+          "timedOut": { "type": "boolean" },
+          "oom": { "type": "boolean" },
+          "wallMs": { "type": "integer" },
+          "bytes": { "type": "integer" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "ConsentRecorded",
       "type": "noema.iam.ConsentRecorded.v1",
       "context": "C1",

@@ -1,0 +1,17 @@
+# the API reaches the runner at http://noema-runner:8080 (NOEMA_RUNNER_URL in the API's environment)
+apiVersion: v1
+kind: Service
+metadata:
+  name: noema-runner
+  labels:
+    app: noema-runner
+    app.kubernetes.io/name: noema-runner
+    app.kubernetes.io/component: runner
+spec:
+  type: ClusterIP
+  selector:
+    app: noema-runner
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
