@@ -8,7 +8,7 @@
    once, the 🎧 lane and its six sets, the session step, auto-play, shadowing with a recording, speak with and without recognition,
    “I can't listen now”, phone width, keyboard, no page errors.
    Usage: node tests/lang_speech.js [prepared-repo-dir]   (built with tools/build.py) */
-const fs = require('fs'), path = require('path'), cp = require('child_process');
+const fs = require('fs'), path = require('path');
 const { appUrl } = require('./serve');   // the app over http, as the website serves it (tests/serve.js)
 const N = require(path.join(__dirname, '..', 'engine', 'langcore.js'));
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
@@ -178,8 +178,9 @@ console.log('— what the device can do, the session, the reviews, the generator
   const g = C.lang.de.grammar[fid], saved = g.generators; g.generators = [{ type: 'dictation' }, { type: 'listen_meaning' }];
   const ex = N.exercises(C, L, 'de', fid, { k: K.de, rng, max: 8 }); g.generators = saved;
   ok(ex.length >= 4 && ex.every(i => ['dictation', 'listen_meaning'].includes(i.type) && i.fn === fid && (C.lang.de.sentenceById[i.sentence].functions || []).includes(fid)), `a realization may list them: ${fid} → dictation / listen_meaning of its own sentences`);
-  const py = cp.spawnSync('python3', ['-c', 'import sys; sys.path.insert(0, "tools"); import validate_lang as v; print(sorted(t for t in v.GENERATORS if t in {"listen_pick","listen_tone","dictation","listen_meaning","shadowing","speak"}))'], { cwd: path.join(__dirname, '..'), encoding: 'utf8' });
-  ok(/'dictation'.*'listen_meaning'.*'listen_pick'.*'listen_tone'.*'shadowing'.*'speak'/.test(py.stdout), 'the validator knows the six ids');
+  // the one validator (P1: src/features/languages/domain/validate.ts, which tools/validate_lang.py runs): its GENERATORS
+  const gen = (/const GENERATORS = new Set\(\[([\s\S]*?)\]\);/.exec(fs.readFileSync(path.join(__dirname, '..', 'src/features/languages/domain/validate.ts'), 'utf8')) || [])[1] || '';
+  ok(['listen_pick', 'listen_tone', 'dictation', 'listen_meaning', 'shadowing', 'speak'].every(t => gen.includes(`'${t}'`)), 'the validator knows the six ids');
   const M = loadCourse(path.join(__dirname, 'fixtures', 'lang-mini')), LM = learner(M, 100, /./), out = {};
   for (const c of M.languages) { const k = N.known(M, LM, c); for (const t of N.SPEECH_TYPES) out[c + ' ' + t] = N.speechItems(M, LM, c, t, { k, rng, max: 4 }).length; }
   ok(Object.entries(out).filter(([k]) => !/listen_tone/.test(k) || /^zh/.test(k)).every(([, n]) => n >= 0) && out['zh listen_tone'] > 0 && out['de dictation'] > 0, 'the mini fixture course: items of every type where its few words allow (' + Object.entries(out).filter(([, n]) => n).length + ' kinds)');
@@ -274,6 +275,7 @@ let BROWSER = null;
   // grammar page and reader
   const fid = await page.evaluate(() => { const U = NoemaLangUI.UI, k = NoemaLang.known(U.C, U.L, 'de'); return Object.keys(U.C.lang.de.grammar).find(f => NoemaLang.selectSentences(U.C, 'de', { known: k.R, functions: [f], maxUnknown: 'auto' }).length >= 3); });
   await open('#/fn/' + encodeURIComponent(fid) + '/de');
+  if (await page.locator('.lx-gram details[data-k=examples]:not([open])').count()) await page.click('.lx-gram details[data-k=examples] > summary');   // the frame's look: the sentences in a fold (lang-gram.ts)
   const gsay = await page.locator('.lx-gram .lx-extext .lx-sent').first().getAttribute('data-say');
   await page.locator('.lx-gram .lx-extext .lx-spk').first().click(); await wait(100);
   ok(!!gsay && (await spoken()).pop().text === gsay && await page.locator('.lx-gram .lx-summary .lx-spk').count() === 0, 'the grammar page: 🔊 after each bank sentence (not on words inside the explanation)');

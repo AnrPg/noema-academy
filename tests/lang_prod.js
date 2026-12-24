@@ -323,9 +323,11 @@ let BROWSER = null;   // closed in the end whatever happened (a failed step must
 
   // ---------- the tutor in a language ----------
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/fn/fn.numerals/de'); await wait(700);
-  ok(await page.locator('.lx-tutorrow [data-intent]').count() === 3, 'the grammar page: tutor buttons — explain this rule, compare the languages, quiz');
+  // P2: the grammar page draws the frame's look: the tutor's intents are actions of the frame's ⋮ (FR.viewActs), sub “Tutor”
+  const tutorActs = () => page.evaluate(() => (NoemaLangUI.FR.viewActs || []).filter(a => a.sub === 'Tutor').map(a => a.label));
+  ok((await tutorActs()).join() === 'Explain this rule,Compare the languages,Quiz this node', 'the grammar page: tutor buttons — explain this rule, compare the languages, quiz');
   const before = AI.calls.length;
-  await page.click('.lx-tutorrow [data-intent=explain]'); await wait(800);
+  await page.evaluate(() => NoemaLangUI.FR.viewActs.find(a => a.sub === 'Tutor' && a.label === 'Explain this rule').run()); await wait(800);
   const tc = AI.calls.slice(before).find(x => x.sys.includes('[noema:lang-tutor]'));
   const summary = await page.evaluate(() => NoemaLangUI.UI.C.lang.de.grammar['fn.numerals'].summary.slice(0, 50));
   ok(!!tc && tc.sys.includes('at most one new word per sentence') && tc.sys.includes(summary) && /KNOWN WORDS in German \(150 of \d+/.test(tc.sys) && tc.sys.includes('Explain this rule'),

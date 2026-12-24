@@ -12,8 +12,6 @@ function wordsEl(tag, props = {}) {
 VIEWS.node = (v, r) => VIEWS.lesson(v, r);
 /** A concept or a word as a tile (55_lesson.js). */
 const conceptTile = (c, { cid = null, lex = null } = {}) => wordsEl('noema-lang-tile', { code: c, cid: cid || '', lex: lex || '' });
-/** The table of a meaning in every language studied (80_poly.js): noema-lang-compare (src/ui/screens/languages/lang-others.ts). */
-const compareTable = cid => wordsEl('noema-lang-compare', { concept: cid });
 /** The parameters of a word (40_ex.js: the lesson's introduction of a word, compact). */
 const paramsBlock = (c, params, { compact = false, max = 6 } = {}) => wordsEl('noema-lang-params', { code: c, params: params || [], compact, max });
 /** One line of a word's first parameters (00_base.js newWordsList). */

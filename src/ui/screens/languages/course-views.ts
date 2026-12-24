@@ -61,14 +61,14 @@ const CLAUDE_VIEWS: Readonly<Record<string, CourseView>> = {
 const POLYPROD_VIEWS: Readonly<Record<string, CourseView>> = {
   cmp: (r, P, doc) => {
     const el = make(doc, 'noema-lang-cmp', NoemaLangCmp);
-    Object.assign(el, { port: P.polyprod, course: P.course, mode: r.arg ?? '', arg: r.arg2 ?? '' });
+    Object.assign(el, { port: P.polyprod, course: P.course, words: P.words, mode: r.arg ?? '', arg: r.arg2 ?? '' });
     return el;
   },
   poly: (r, P, doc) => {
     const known = !!r.arg && P.polyprod.polyTypes().includes(r.arg); // another type: the lane
     const el = known ? make(doc, 'noema-lang-polyrun', NoemaLangPolyRun) : make(doc, 'noema-lang-cmp', NoemaLangCmp);
     if (el instanceof NoemaLangPolyRun) Object.assign(el, { port: P.polyprod, course: P.course, type: r.arg ?? '', arg: r.arg2 ?? '' });
-    else Object.assign(el, { port: P.polyprod, course: P.course, mode: '', arg: '' });
+    else Object.assign(el, { port: P.polyprod, course: P.course, words: P.words, mode: '', arg: '' });
     return el;
   },
   write: (r, P, doc) => {

@@ -248,6 +248,21 @@ function sendTutor(text) { return polyPort()?.sendTutor(text); }
 const INTENT_SIGN = { explain: '📘', compare: '⇄', quiz: '❓', chat: '💬' };
 const INTENT_LABEL = new Proxy({}, { get: (o, x) => typeof x === 'string' && INTENT_SIGN[x] ? INTENT_SIGN[x] + ' ' + LT('lang.tutor.intent.' + x) : undefined });   // lang.tutor.intent.<intent>
 
+/* ---------- the ✍️ 📖 🎓 lanes on the home (10_shell.js VIEWS.home, until its port; 98_speech.js, 99_qa.js and 99z_frame.js
+   arrange the home around .lx-prodlanes) ---------- */
+function prodLanes() {
+  return h('div', { class: 'lx-prodlanes' }, h('h2', { class: 'lx-h2' }, '✍️ ' + LT('lang.view.write') + ' · 📖 ' + LT('lang.view.read')),
+    h('div', { class: 'lx-lanes' }, ...activeLangs().map(c => h('div', { class: 'lx-lanerow', 'data-lang': c },
+      h('span', { class: 'lx-flag' }, info(c).flag), h('b', {}, info(c).label),
+      h('button', { class: 'btn small lx-towrite', 'data-icon': 'edit', onclick: () => go('#/write/' + c) }, '✍️ ' + LT('lang.view.write')),
+      h('button', { class: 'btn small lx-toread', 'data-icon': 'book', onclick: () => go('#/read/' + c) }, '📖 ' + LT('lang.view.read')),
+      h('button', { class: 'btn ghost small lx-totutor', 'data-icon': 'chat', onclick: () => openLangTutor({ lang: c, intent: 'chat' }) }, '🎓 ' + LT('lang.frame.tutor'))))));
+}
+{
+  const home = VIEWS.home;
+  VIEWS.home = (v, r) => { home(v, r); if (UI.scope) return; const map = v.querySelector('.lx-maphead') || [...v.querySelectorAll('h2')].find(x => /The map/.test(x.textContent)); const lanes = prodLanes(); map ? map.before(lanes) : v.append(lanes); };   // i18n-ignore (the map's head is found by its class)
+}
+
 /* ---------- the tutor's row (its intents for a page): the grammar, lesson and node pages hand them to the frame's ⋮ (grammar.ts
    tutorActs, lessons.ts, words-vocab.ts) ---------- */
 const tutorRow = (ctx, intents) => h('div', { class: 'row lx-tutorrow' }, h('span', { class: 'tiny' }, '🎓 ' + LT('lang.tutor.rowLabel') + ' '),

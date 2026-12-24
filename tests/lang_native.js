@@ -79,7 +79,9 @@ function preparedReal() {
   const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message));
   const url = await appUrl(ROOT);
   const open = async (hash = '') => { await page.goto('about:blank'); await page.goto(url + '?account=anr&subject=' + SUBJ + hash);   // a fresh start each time (a hash alone would not reload)
-    await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(900); };
+    await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(900);
+    // P2: the frame's look folds the parts of a grammar page (lang-gram.ts details.lx-fsec): open them to read their notes
+    await page.evaluate(() => document.querySelectorAll('.lx-gram details.lx-fsec:not([open])').forEach(d => { d.open = true; })); };
   const setNative = n => page.evaluate(n => { const k = 'noema1:anr:a:settings'; const s = JSON.parse(NoemaCore.storage.kv.get(k) || '{}'); if (n) s.native = n; else delete s.native; NoemaCore.storage.kv.set(k, JSON.stringify(s)); }, n);
   const uniq = a => [...new Set(a)];
   const notesFor = (sec = 'yours', root = '.lx-gram') => page.locator(`${root} [data-cmp="${sec}"] [data-for]`).evaluateAll(els => els.map(e => e.dataset.for)).then(uniq);

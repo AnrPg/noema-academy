@@ -18,6 +18,7 @@ import { NoemaScreen } from '../screen.ts';
 import type { MessageParams } from '../../../ports/i18n.ts';
 import type { CoursePort } from './course-port.ts';
 import type { ExDone } from '../../../ports/lang-screens/exercises.ts';
+import type { WordsPort } from '../../../ports/lang-screens/words.ts';
 import { NoemaLangEx } from './lang-ex.ts';
 import type {
   BridgeWord,
@@ -261,13 +262,16 @@ export function stripTpl(m: CmpStrip, t: (k: string) => string): TemplateResult 
 }
 
 export class NoemaLangCmp extends PolyScreen {
-  static override properties = { ...PolyScreen.properties, mode: { type: String }, arg: { type: String } };
+  static override properties = { ...PolyScreen.properties, words: { attribute: false }, mode: { type: String }, arg: { type: String } };
+  /** the words (a concept's table in every language: <noema-lang-compare>, lang-others.ts) */
+  declare words: WordsPort | null;
   /** '' (the lane), fn, frame or c */
   declare mode: string;
   declare arg: string;
 
   constructor() {
     super();
+    this.words = null;
     this.mode = '';
     this.arg = '';
   }
@@ -312,7 +316,7 @@ export class NoemaLangCmp extends PolyScreen {
               </button>
             </div>
           </div>
-          <noema-lang-compare .port=${C} concept=${this.arg}></noema-lang-compare>
+          <noema-lang-compare .port=${C} .words=${this.words} concept=${this.arg}></noema-lang-compare>
           <noema-lang-polystrip .port=${P} .course=${C} concept=${this.arg} .folded=${true}></noema-lang-polystrip>`;
     }
     return this.#lane(P, C);

@@ -119,8 +119,10 @@ async function runThrough(page, wrongIn = []) {
   { const mine = await page.locator('[data-cmp="yours"] [data-for]').evaluateAll(els => els.map(e => e.dataset.for));
     ok(mine.length && mine.every(x => x === 'ja'), '… and only its notes open on the grammar page (' + mine.join(', ') + ')'); }
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/peculiar/de'); await wait(900);
-  { const n = await page.locator('.lx-pec').count(), t = await page.locator('.lx-view').innerText();
-    ok(n > 50 && /new for you/.test(t) && /familiar from/.test(t), `D18: the library of German peculiarities (${n} entries, new / familiar marked, any order)`); }
+  { const n = await page.locator('.lx-pec').count(), t = await page.locator('.lx-view').textContent();   // the frame's look: the groups after the first one folded
+    await page.click('.lx-view h1 .ns-hint'); await wait(200);   // … and the counts behind the (i) beside the title
+    const tip = await page.locator('.ns-tip').innerText();
+    ok(n > 50 && /new for you/.test(tip) && /familiar from/.test(t), `D18: the library of German peculiarities (${n} entries, new / familiar marked, any order)`); }
   await page.evaluate(() => { const U = NoemaLangUI.UI, N = window.NoemaLang; for (const id of Object.keys(U.C.lang.de.lex).slice(0, 6)) N.review(U.C, U.L, 'de', id, 'r', true, 0); });
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/fn/fn.plural.noun/de'); await wait(900);
   if (await page.locator('.lx-gram details[data-k=examples]').count()) await page.click('.lx-gram details[data-k=examples] > summary');   // the frame's look: the sentences in a fold (lang-gram.ts)
