@@ -441,9 +441,17 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
     // notifications: the person reads theirs and marks them read; a member of the tenant tells another member (the
     // database checks the recipient is one), in their own name
+    // (phase-2 review S1-20: only staff tell; a learner or a guardian only tells the one who invited them that they
+    // joined, which inst.notification_origin checks against the enrolment and its invitation)
     table: 'notifications',
     select: { self: 'person_id' },
-    insert: { all: [{ self: 'created_by' }, { member: { tenant: 'tenant_id' } }] },
+    insert: {
+      all: [
+        { self: 'created_by' },
+        { member: { tenant: 'tenant_id' } },
+        { any: [{ member: { tenant: 'tenant_id', roles: TUTORS } }, { is: { column: 'kind', value: 'enrol.joined' } }] },
+      ],
+    },
     update: { self: 'person_id' },
   },
   {
@@ -832,7 +840,7 @@ const ident = (c: string): string => {
   return c;
 };
 const literal = (s: string): string => {
-  if (!/^[a-z_]+$/.test(s)) throw new Error(`not a plain value: ${s}`);
+  if (!/^[a-z_]+(\.[a-z_]+)?$/.test(s)) throw new Error(`not a plain value: ${s}`);
   return `'${s}'`;
 };
 

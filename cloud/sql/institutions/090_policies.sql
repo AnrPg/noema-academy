@@ -276,7 +276,7 @@ drop policy if exists notifications_change on inst.notifications;
 drop policy if exists notifications_remove on inst.notifications;
 drop policy if exists notifications_own on inst.notifications;
 create policy notifications_read on inst.notifications for select using (person_id = inst.current_person());
-create policy notifications_create on inst.notifications for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id));
+create policy notifications_create on inst.notifications for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id) and (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) or kind = 'enrol.joined'));
 create policy notifications_change on inst.notifications for update using (person_id = inst.current_person()) with check (person_id = inst.current_person());
 
 -- notification_deliveries

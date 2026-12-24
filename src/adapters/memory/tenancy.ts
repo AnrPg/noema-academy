@@ -1597,7 +1597,14 @@ function notifyFor(db: { t: Tables }, person: string): NotifyStore {
     tell(ns) {
       for (const n of ns) {
         if (!new RegExp(NOTIFICATION_ID_PATTERN).test(n.id)) return Promise.reject(new Error(`bad notification id ${n.id}`));
-        if (!rowAllowed(pn.insert, { created_by: n.createdBy, tenant_id: n.tenantId }, f)) return refused('this notification');
+        if (!rowAllowed(pn.insert, { created_by: n.createdBy, tenant_id: n.tenantId, kind: n.kind }, f))
+          return refused('this notification');
+        // as inst.notification_origin: someone who is not staff tells only the one who invited them that they joined
+        if (n.kind === 'enrol.joined' && !f.holds(n.tenantId, ['owner', 'admin', 'teacher'])) {
+          const e = db.t.enrolments.find(x => x.id === n.source && x.tenantId === n.tenantId && x.personId === n.createdBy);
+          const i = e ? db.t.invitations.get(e.invitationId) : undefined;
+          if (!i || i.createdBy !== n.personId) return refused('this notification');
+        }
       }
       for (const n of ns) {
         // to someone who is not (any more) a member: dropped without a word (as inst.notification_recipient)
@@ -2004,6 +2011,9 @@ function shareFor(db: { t: Tables }, person: string): ShareStore {
     setStatus(id, from, to, at) {
       const c = db.t.shareContracts.get(id);
       if (!seen(c) || c.status !== from || !pc.update || !rowAllowed(pc.update, contractRow(c), f)) return Promise.resolve(false);
+      // as inst.share_contract_forward
+      const forward = (from === 'proposed' && to !== 'proposed') || (from === 'accepted' && to === 'ended');
+      if (!forward) return Promise.reject(new Error(`a share contract moves only forward (${from} → ${to})`));
       const ending = to === 'declined' || to === 'ended';
       const next: ShareContract = {
         ...c,
@@ -2023,6 +2033,8 @@ function shareFor(db: { t: Tables }, person: string): ShareStore {
           return Promise.reject(new Error('a shared event carries its contract'));
         if (c.enrolmentId !== e.enrolmentId || c.classId !== e.classId || c.detail !== e.detail)
           return Promise.reject(new Error('a shared event carries its contract’s enrolment, class and detail'));
+        // as inst.shared_event_open
+        if (c.status !== 'accepted') return refused('a shared event under a contract that is not accepted');
         if (!rowAllowed(pe.insert, eventRow(e), f)) return refused('this shared event');
       }
       let kept = 0;

@@ -288,3 +288,53 @@ do $$ begin
     execute 'grant execute on function inst.export_parts(text, text) to noema_app';
   end if;
 end $$;
+
+-- ── row rules the policies cannot say (phase-2 review S1-20) ────────────────────────────────────────────────────────
+-- A notification by someone who is not staff (the policy lets only enrol.joined through) tells only the one who invited
+-- them, of their own enrolment. Nothing is checked without a person (the worker's reminders).
+create or replace function inst.notification_origin() returns trigger
+  language plpgsql security definer set search_path = pg_catalog, inst as $$
+begin
+  if inst.current_person() is null or new.kind <> 'enrol.joined'
+     or inst.person_holds(new.tenant_id, array['owner', 'admin', 'teacher']) then
+    return new;
+  end if;
+  if not exists (select 1 from inst.enrolments e join inst.invitations i on i.id = e.invitation_id
+                  where e.id = new.source and e.tenant_id = new.tenant_id and e.person_id = new.created_by
+                    and i.created_by = new.person_id) then
+    raise exception 'a member tells only the one who invited them that they joined' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke all on function inst.notification_origin() from public;
+drop trigger if exists notifications_origin on inst.notifications;
+create trigger notifications_origin before insert on inst.notifications for each row execute function inst.notification_origin();
+
+-- A shared event goes only under an accepted contract; a contract moves only forward (proposed → accepted, declined or
+-- ended; accepted → ended), so a learner cannot open again what a teacher ended.
+create or replace function inst.shared_event_open() returns trigger
+  language plpgsql security definer set search_path = pg_catalog, inst as $$
+begin
+  if inst.current_person() is not null
+     and not exists (select 1 from inst.share_contracts c where c.id = new.contract_id and c.status = 'accepted') then
+    raise exception 'a shared event goes only under an accepted contract' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke all on function inst.shared_event_open() from public;
+drop trigger if exists shared_events_open on inst.shared_events;
+create trigger shared_events_open before insert on inst.shared_events for each row execute function inst.shared_event_open();
+
+create or replace function inst.share_contract_forward() returns trigger
+  language plpgsql set search_path = pg_catalog, inst as $$
+begin
+  if new.status is distinct from old.status and not (
+       (old.status = 'proposed' and new.status in ('accepted', 'declined', 'ended'))
+    or (old.status = 'accepted' and new.status = 'ended')) then
+    raise exception 'a share contract moves only forward (% → %)', old.status, new.status using errcode = '23514';
+  end if;
+  return new;
+end $$;
+drop trigger if exists share_contracts_forward on inst.share_contracts;
+create trigger share_contracts_forward before update on inst.share_contracts for each row
+  execute function inst.share_contract_forward();

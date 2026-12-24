@@ -301,6 +301,8 @@ try:
     ok(psql(sc.format(id='sc_zshare5', by='t').replace("'z', 'cl_bclass1'", "'z', 'cl_bclass2'"), 't', expect_error=True), 'a contract carries its enrolment’s class')
     ok(psql("update inst.share_contracts set status = 'ended', ended_by = 'z', ended_at = 33 returning 1", 't', expect_error=True), 'a teacher ends a contract only in their own name')
     ok(psql("update inst.share_contracts set status = 'ended', ended_by = 't', ended_at = 33 returning 1", 't') == ['1'], 'the class’s teacher ends it')
+    ok(psql("update inst.share_contracts set status = 'accepted', ended_by = null, ended_at = null returning 1", 'z', expect_error=True), 'S1-20: the learner cannot open an ended contract again')
+    ok(psql(ev.format(id='ev_4'), 'z', expect_error=True), 'S1-20: nothing goes under an ended contract')
 
     # notifications: a member tells another in their own name; the recipient's choices plan the deliveries, after their
     # quiet hours in their time zone (as quietEnd does); only the recipient reads them
@@ -312,6 +314,8 @@ try:
     ok(psql("select count(*) from inst.notification_deliveries", 't') == ['0'] and psql("select count(*) from inst.notifications", 't') == ['0'], 'the teller reads neither the notification nor its deliveries')
     ok(psql(nt.format(id='nt_rls0002', to='z', src='cp_2', by='b', at=1), 't', expect_error=True), 'nobody tells in another’s name')
     ok(psql(nt.format(id='nt_rls0003', to='z', src='cp_3', by='a', at=1), 'a', expect_error=True), 'someone of another tenant tells nobody here')
+    ok(psql(nt.format(id='nt_rls0005', to='t', src='cp_5', by='z', at=1), 'z', expect_error=True), 'S1-20: a learner tells nobody (a forged notification)')
+    ok(psql(nt.format(id='nt_rls0006', to='t', src='en_forged', by='z', at=1).replace("'class.posted'", "'enrol.joined'"), 'z', expect_error=True), 'S1-20: enrol.joined only of the learner’s own enrolment, to the one who invited them')
     psql(nt.format(id='nt_rls0004', to='y', src='cp_4', by='t', at=1), 't')
     ok(psql("select count(*) from inst.notifications where id = 'nt_rls0004'") == ['0'], 'a notification to someone outside the tenant is dropped')
     ok(psql("update inst.notifications set kind = 'share.ended' returning 1", 'z', expect_error=True) and psql("update inst.notifications set read_at = 5 returning 1", 'z') == ['1'], 'its owner marks it read, nothing else')
@@ -489,7 +493,7 @@ try:
 
     # content quality (025): only the worker reads the shared answers and writes the statistics; the class's teacher and
     # the managers read them, a learner does not; the whole tenant's only the managers
-    psql("insert into inst.shared_events (tenant_id, contract_id, enrolment_id, person_id, class_id, event_id, type, subject, item, day, hlc, detail, data, received_at) values ('tn_b', 'sc_zshare1', 'en_zc', 'z', 'cl_bclass1', 'ev_qual01', 'answer.given', 'math', 'q1', '2026-12-23', '000000000000040-00000-d', 'raw', '{\"ok\": true, \"choice\": 0}', 40)", 'z')
+    psql("insert into inst.shared_events (tenant_id, contract_id, enrolment_id, person_id, class_id, event_id, type, subject, item, day, hlc, detail, data, received_at) values ('tn_b', 'sc_zshare1', 'en_zc', 'z', 'cl_bclass1', 'ev_qual01', 'answer.given', 'math', 'q1', '2026-12-23', '000000000000040-00000-d', 'raw', '{\"ok\": true, \"choice\": 0}', 40)")  # a fixture: the contract has ended since (S1-20)
     ok(psql("select count(*) from inst.item_stats_due(10)", 't', expect_error=True) and psql("select count(*) from inst.item_stats_answers('tn_b', null, 'math')", 'b', expect_error=True), 'a person never calls the worker’s functions')
     ok(sorted(psql("select coalesce(class_id, '*') || '|' || subject from inst.item_stats_due(10)")) == ['*|math', 'cl_bclass1|math'], 'the worker finds the class and the whole tenant due')
     ok(psql("select person_id || ':' || item || ':' || (data ->> 'choice') from inst.item_stats_answers('tn_b', 'cl_bclass1', 'math')") == ['z:q1:0'], 'and reads their answers with an item')

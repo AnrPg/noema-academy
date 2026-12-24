@@ -199,6 +199,10 @@ export function shareContract(name: string, make: TenancyFactory): void {
       const agg = { ...contract('sc_tshare2', 'en_l1', 'l', 'cl_tclass1', 't'), detail: 'aggregate' as const };
       await run('t', tx => tx.share.propose(raw));
       await run('t', tx => tx.share.propose(agg));
+      // S1-20: nothing goes under a contract the learner has not accepted
+      await assert.rejects(run('l', tx => tx.share.receive([shared(raw, 'ev_early', hlc(1))])));
+      await run('l', tx => tx.share.setStatus('sc_tshare1', 'proposed', 'accepted', T0 + 1));
+      await run('l', tx => tx.share.setStatus('sc_tshare2', 'proposed', 'accepted', T0 + 1));
       const row = (n: number): SharedEvent => ({
         ...shared(agg, 'agg:2026-12-23:math:answer.given', hlc(n)),
         item: null,
@@ -212,6 +216,10 @@ export function shareContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('l', tx => tx.share.receive([shared(raw, 'ev_a', hlc(1))])), 1);
       assert.equal(await run('l', tx => tx.share.receive([{ ...shared(raw, 'ev_a', hlc(1)), data: { correct: false } }])), 0);
       assert.deepEqual((await run('t', tx => tx.share.events('sc_tshare1', null, 10)))[0]?.data, { correct: true });
+      // S1-20: a contract moves only forward; an ended one takes no more events
+      assert.equal(await run('t', tx => tx.share.setStatus('sc_tshare1', 'accepted', 'ended', T0 + 6)), true);
+      await assert.rejects(run('l', tx => tx.share.setStatus('sc_tshare1', 'ended', 'accepted', T0 + 7)));
+      await assert.rejects(run('l', tx => tx.share.receive([shared(raw, 'ev_late', hlc(9))])));
     });
 
     test('a member may write while no erasure of theirs is open', async () => {
