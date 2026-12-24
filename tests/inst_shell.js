@@ -345,7 +345,7 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
     await page.route(u => u.pathname.endsWith('/v1/plan/list-lesson-plans'), r => r.fulfill({ status: 503, body: '' }));
     await page.evaluate(() => { location.hash = '#/inst/teaching'; });
     const lost = await page.waitForSelector('noema-inst-teach-home .lp-lost', { timeout: 20000 }).then(() => true, () => false);
-    await wait(500);
+    await page.waitForSelector('noema-inst-teach-home .lp-tile[data-tile="teach.review"]', { timeout: 20000 }).catch(() => null);
     const tiles = await page.$$eval('noema-inst-teach-home .lp-tile', ts => ts.map(x => x.dataset.tile));
     ok(lost && tiles.includes('teach.plans') && tiles.includes('teach.review'), `the Teaching page says counts could not be read, keeps the tiles (${tiles.join(', ')})`);
     ok((await page.$$('noema-inst-teach-home .lp-retry')).length === 1, '… with one Try again');

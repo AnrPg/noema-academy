@@ -593,7 +593,7 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
     await page.click(`${ed} .ia-head .ia-menu-w > button`);
     await page.click(`${ed} .ia-menu-list .lp-mdelete`);
     const words = [await text(page, `${ed} .lp-headform`), await text(page, `${ed} .lp-deleteask`), ...menuWords].join(' | ');
-    ok(/Αντίγραφο/.test(words) && /Αρχειοθέτηση/.test(words) && /Διαγραφή προσχεδίου/.test(words) && /οριστικά/.test(words) && !/Duplicate|Archive|Delete|for good|Change title/.test(words), 'el: the head, the menu and the delete question in Greek');
+    ok(/Δημιουργία αντιγράφου/.test(words) && /Αρχειοθέτηση/.test(words) && /Διαγραφή προσχεδίου/.test(words) && /οριστικά/.test(words) && !/Duplicate|Archive|Delete|for good|Change title/.test(words), 'el: the head, the menu and the delete question in Greek');
     await ctx.close();
   }
 
