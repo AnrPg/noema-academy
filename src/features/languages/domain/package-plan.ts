@@ -10,6 +10,8 @@ import { dicts, get, isObj, iter, pyStr, truthy, type Obj } from './py.ts';
 export interface PlanBatch {
   readonly id: string;
   readonly kind: 'foundations' | 'field' | 'core';
+  /** a field batch: its field */
+  readonly field?: string;
   readonly nodes: string[];
 }
 export interface PackagePlan {
@@ -37,7 +39,6 @@ export function packagePlan(t: CourseTree, root: string, code: string, shared: s
   const J = (rel: string): unknown => readJson(t, join(root, rel));
   const course = J('course.json');
   const nodes = dicts(get(J('core/nodes.json'), 'nodes'));
-  const by = new Map(nodes.map(n => [pyStr(get(n, 'id')), n]));
   const lj = J(`lang/${code}/language.json`);
   let typ: string | null = typeof get(lj, 'typology') === 'string' ? (get(lj, 'typology') as string) : null;
   if (!typ)
@@ -50,6 +51,26 @@ export function packagePlan(t: CourseTree, root: string, code: string, shared: s
         break;
       }
     }
+  const { batches, draft, by } = planOf(nodes, new Set(iter(get(course, 'draft'))), code, typ);
+  return {
+    course: pyStr(get(course, 'id')),
+    typ,
+    batches,
+    draft,
+    titles: Object.fromEntries([...by].map(([id, n]) => [id, pyStr(get(n, 'title'))])),
+  };
+}
+
+/** The playbook's batches over the nodes of a course (file order; prerequisites first) for language code of type typ (null:
+    not known yet — nodes of one type's path are kept); draft: the ids of course.draft. Shared by the course-folder tools
+    (packagePlan) and the app's and connector's lang-claude.ts (langPackagePlan). */
+export function planOf(
+  nodes: readonly Obj[],
+  draft: ReadonlySet<unknown>,
+  code: string,
+  typ: string | null,
+): { batches: PlanBatch[]; draft: string[]; order: string[]; by: Map<string, Obj> } {
+  const by = new Map(nodes.map(n => [pyStr(get(n, 'id')), n]));
   const order: string[] = [],
     seen = new Set<string>();
   const visit = (x: string): void => {
@@ -59,7 +80,6 @@ export function packagePlan(t: CourseTree, root: string, code: string, shared: s
     order.push(x);
   };
   for (const n of nodes) visit(pyStr(get(n, 'id')));
-  const draft = new Set(iter(get(course, 'draft')));
   const ok = (n: Obj): boolean =>
     (!truthy(get(n, 'langs')) || iter(get(n, 'langs')).includes(code)) && (!truthy(get(n, 'path')) || !typ || get(n, 'path') === typ);
   const live = order.map(i => by.get(i) ?? {}).filter(n => ok(n) && !draft.has(get(n, 'id')));
@@ -78,30 +98,26 @@ export function packagePlan(t: CourseTree, root: string, code: string, shared: s
   for (const r of rest) used.add(r);
   for (let i = 0; i < rest.length; i += 3)
     out.push({ id: `F${out.filter(x => x.kind === 'foundations').length + 1}`, kind: 'foundations', nodes: rest.slice(i, i + 3) });
-  const fields = new Map<string, Map<number, string[]>>();
+  const fields = new Map<string, Map<number, string[]>>(),
+    names = new Map<string, string>();
   for (const n of live)
     if (get(n, 'kind') === 'field') {
       const f = JSON.stringify(get(n, 'field') ?? null),
         tier = truthy(get(n, 'tier')) ? Number(get(n, 'tier')) : 1;
       const tiers = fields.get(f) ?? new Map<number, string[]>();
       fields.set(f, tiers);
+      names.set(f, String(get(n, 'field')));
       tiers.set(tier, [...(tiers.get(tier) ?? []), pyStr(get(n, 'id'))]);
     }
   let v = 0;
-  for (const tiers of fields.values())
+  for (const [f, tiers] of fields)
     for (const tr of [...tiers.keys()].sort((a, b) => a - b)) {
       v += 1;
-      out.push({ id: `V${v}`, kind: 'field', nodes: tiers.get(tr) ?? [] });
+      out.push({ id: `V${v}`, kind: 'field', field: names.get(f) ?? '', nodes: tiers.get(tr) ?? [] });
     }
   const core = live.filter(n => !used.has(pyStr(get(n, 'id'))) && get(n, 'kind') !== 'field' && !found(n)).map(n => pyStr(get(n, 'id')));
   for (let i = 0; i < core.length; i += 4) out.push({ id: `K${i / 4 + 1}`, kind: 'core', nodes: core.slice(i, i + 4) });
-  return {
-    course: pyStr(get(course, 'id')),
-    typ,
-    batches: out,
-    draft: order.filter(i => draft.has(i)),
-    titles: Object.fromEntries([...by].map(([id, n]) => [id, pyStr(get(n, 'title'))])),
-  };
+  return { batches: out, draft: order.filter(i => draft.has(i)), order, by };
 }
 
 /** The language of a package into a loaded course (noema.langdata/v1 or a built course.pack.js) → the new data, or the

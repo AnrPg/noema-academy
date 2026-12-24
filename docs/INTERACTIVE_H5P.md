@@ -46,14 +46,13 @@ not inline in the registry: **the file travels beside the pack** (D11), identifi
 | the account (connector, cloud) | `<uid>/packs/<subject>/activities/<id>/item.h5p` (the same path as the pack's source files) | `noema_finish_upload` asks for it with a curl command, checks size, sha256 and the package rules before it accepts the pack |
 | this device | IndexedDB `noema-files`, key `act|<account>|<subject>|<sha256>` | the app, offline |
 | the website library | `library/subjects/<id>/<entry>` beside `pack.js` (`build.py site` copies it) | fetched by URL |
-| the one-file bundle (`dist/noema-lite.html`) | inline as base64 when ≤ `NOEMA_H5P_INLINE_MAX` (default 2 MB) | a bigger item shows its fallback there |
 | a share (public, with a person, a Roadmap step) | beside the shared source files, as `sharedFiles["act:<id>"]` (always sent: the file is the activity) | `attachShared` checks it against the item's `sha256` and keeps it as the item's file |
 
 When a pack is opened, `NoemaSrcFiles.wireActivities` gives each h5p@1 item a **loader function** as a non-enumerable `act.h5p`
 (so it is never stored, synced or shared) and starts reading the file early: this device first, then the account, then the URL
 beside the pack. Every copy is checked against `sha256` and kept on the device, so the item works offline exactly when the pack
 does (when the device cannot keep it, storage full, the checked copy still plays). Export takes the file from what the app holds
-(the one-file bundle's inline copy, the loader) or from beside the library pack, and names any item whose file it cannot get. **The host page reads the file; the frame never fetches anything.**
+(an inline copy, the loader) or from beside the library pack, and names any item whose file it cannot get. **The host page reads the file; the frame never fetches anything.**
 
 `act.h5p` (what the runtime's `load` accepts, `src/runtimes/h5p/runtime.ts`) may be a base64 string or `{data}`, an `ArrayBuffer` / `Uint8Array` / `Blob`, a function
 returning one of these (or a promise of one), or `{url, sha256}` (fetched by the host page with `credentials: 'same-origin'`).
@@ -76,8 +75,8 @@ The last 3 packages are cached in memory by sha256, so Restart is quick.
 only its `frame.bundle.js` (jQuery 3 + the H5P core) and `styles/h5p.css` with the two icon fonts. Its loader is not used (it
 fetches by URL); the runtime does the loader's work in the host. `player.js` (generated) defines
 `window.NoemaH5PPlayer = {version, js, css}`; the runtime loads it with a `<script>` tag from `host.asset('vendor/h5p/3.8.2/player.js')` (the activity core answers with the
-engine folder the page loaded `engine.js` from, or `NOEMA_ENGINE_BASE`; `NOEMA_CONFIG.h5pPlayer` sets another URL; the one-file bundle
-and the activity harness define it inline).
+engine folder the page loaded `engine.js` from, or `NOEMA_ENGINE_BASE`; `NOEMA_CONFIG.h5pPlayer` sets another URL; the activity harness
+defines it inline).
 
 **On by default.** Its manifest (`src/runtimes/manifests.ts`, switch `on`) is known at start, so `ACT.caps()` names `runtime:h5p@1` before its code is loaded (when an item starts), and a pack
 whose `requires` lists it opens. `NOEMA_CONFIG.activities['h5p@1'] = false` turns it off (its items then show their fallback).

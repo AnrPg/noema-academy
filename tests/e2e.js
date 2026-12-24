@@ -11,7 +11,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m)
 const wait = ms => new Promise(r => setTimeout(r, ms));
 /** the first truthy answer of f within ms (a page that is still loading or saving is waited for, not read too early) */
 const until = async (f, ms = 10000) => { const end = Date.now() + ms; for (;;) { const v = await f().catch(() => null); if (v || Date.now() > end) return v; await wait(100); } };
-function errs(page, bag) { page.on('pageerror', e => bag.push('PAGEERROR ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FILE_NOT_FOUND|net::ERR|404|Failed to load resource|Not allowed to load local resource: file:/.test(m.text())) bag.push(m.text()); }); }
+function errs(page, bag) { page.on('pageerror', e => bag.push('PAGEERROR ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/net::ERR|404|Failed to load resource/.test(m.text())) bag.push(m.text()); }); }
 
 async function mockGemini(ctx) {
   await ctx.route('**/generativelanguage.googleapis.com/**', async route => {
@@ -318,13 +318,6 @@ async function mockGemini(ctx) {
   ok(!EA.length && !EB.length, 'no console errors in cloud mode ' + JSON.stringify([...EA, ...EB].slice(0, 5)));
   await devA.close(); await devB.close(); await devC.close(); srv.close();
 
-  /* ======================= C. single-file bundle ======================= */
-  console.log('C. single-file bundle');
-  const pD = await browser.newPage(); const ED = []; errs(pD, ED);
-  await pD.goto('file://' + ROOT + '/dist/noema-lite.html'); await wait(900);
-  await pD.click('.noema-chip:has-text("Databricks")'); await wait(1600);
-  ok(await pD.evaluate(() => Object.keys(SEC).length === 184), 'bundle loads the Databricks pack inline');
-  ok(!ED.length, 'no console errors in bundle ' + JSON.stringify(ED.slice(0, 3)));
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED'); process.exit(fails ? 1 : 0);
 })();

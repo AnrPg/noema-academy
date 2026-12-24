@@ -9,8 +9,6 @@ Every file it writes is GENERATED and never committed (.gitignore, "generated"):
   python3 tools/build.py skill           # + dist/noema-pack-builder.zip  (the Claude skill users add to their own Claude)
                                          #   + dist/noema-language-builder.zip  (a whole language in one prompt, docs/LANGUAGES.md §10.2)
   python3 tools/build.py plugins         # + dist/plugins/noema-lite-{claude,codex}-plugin.zip  (connector + every skill: tools/plugins.py)
-  python3 tools/build.py bundle [--subjects a,b] [--with-local-config]
-                                         # + dist/noema-lite.html  (one self-contained file, e.g. for phone/offline)
   python3 tools/build.py --no-validate   # skip validation (faster)
   python3 tools/build.py --no-esbuild    # keep build/ as it is (npm run dev rebuilds it in watch mode)
 """
@@ -46,7 +44,7 @@ def bundle_file(name):
     return os.path.join(BUILD, e['file']) if e else None
 
 def bundle_text(name):
-    """a bundle's code for an inline <script> (its source-map comment dropped: the one file has no maps beside it)"""
+    """a bundle's code as one file of a zip (its source-map comment dropped: the zip has no maps beside it)"""
     return re.sub(r'\n//# sourceMappingURL=\S+\s*$', '\n', open(bundle_file(name), encoding='utf-8').read())
 
 # index.html's <script src="build/<name>.js"> of a bundle that is not built (its source is not in the tree yet) is left out of the site
@@ -56,7 +54,7 @@ def drop_missing_bundles(html):
 
 AUTHOR_SCHEMAS = ['noema.sim-spec.v1.schema.json', 'noema.circuit.v1.schema.json', 'noema.activities.v1.schema.json']
 def author_schemas_js():
-    # the activity author's copy of the JSON Schemas (a file:// page cannot fetch them): engine/activity_author_schemas.js
+    # the activity author's copy of the JSON Schemas (one script with the author piece, no fetch): engine/activity_author_schemas.js
     sch = {f: rj(os.path.join(ROOT, 'src', 'contracts', 'schemas', f)) for f in AUTHOR_SCHEMAS}
     # and the reference activity of every engine of the library (tools/activities_examples/<ref>/: its entry, spec and words): the author's
     # "Start from the reference activity" (docs/activities-dev/authoring_ui.md)
@@ -88,7 +86,7 @@ def build_engine():
     wt(os.path.join(ENGINE, 'activity_author_schemas.js'), author_schemas_js())
     # the UI catalogs: i18n/<component>/<locale>.arb → engine/i18n/<locale>.js (docs/i18n.md)
     subprocess.run(['node', os.path.join(ROOT, 'tools', 'i18n', 'build.js')], check=True)
-    # the files the page loads on its own (PAGE_SRC: index.html and the bundle, before any subject) are NOT in engine.js again
+    # the files the page loads on its own (PAGE_SRC: index.html, before any subject) are NOT in engine.js again
     check_page_src()
     js = ''.join(f'\n/* ---- {os.path.basename(f)} ---- */\n' + open(f, encoding='utf-8').read() for f in sorted(glob.glob(os.path.join(ENGINE, 'src', '*.js'))) if os.path.basename(f) not in PAGE_SRC)
     # the styles of engine/src and of the typed activity runtimes (src/runtimes/<id>/*.css: what they draw in the activity's box)
@@ -331,20 +329,6 @@ def h5p_entries(m):
     return [a['entry'] for a in items if isinstance(a, dict) and a.get('runtime') == 'h5p@1' and isinstance(a.get('entry'), str) and '..' not in a['entry'].split('/')
             and os.path.isfile(os.path.join(ROOT, os.path.dirname(m['path']), *a['entry'].split('/')))]
 
-H5P_INLINE_MAX = int(os.environ.get('NOEMA_H5P_INLINE_MAX', str(2 * 1024 * 1024)))   # the one-file bundle: a .h5p file up to this size goes inline (base64), a bigger one shows its fallback there
-
-def bundle_h5p(metas, sel):
-    """the one-file bundle: each library activity's .h5p file inline as base64 when it is small enough, else h5p: null (its fallback shows)"""
-    out = ''
-    for m in metas:
-        if m.get('owner') or (sel and m['id'] not in sel): continue
-        for rel in h5p_entries(m):
-            b = open(os.path.join(ROOT, os.path.dirname(m['path']), *rel.split('/')), 'rb').read()
-            val = json.dumps(base64.b64encode(b).decode('ascii')) if len(b) <= H5P_INLINE_MAX else 'null'
-            out += f'<script>(function(p){{var a=p&&p.activities&&(p.activities.items||[]).find(function(x){{return x.entry==={json.dumps(rel)};}});if(a)Object.defineProperty(a,"h5p",{{value:{val},enumerable:false,configurable:true,writable:true}});}})((window.NOEMA_PACKS||{{}})[{json.dumps(m["id"])}]);</script>\n'
-            print(f'  bundle: {m["id"]}/{rel} ' + (f'inline ({len(b) // 1024} KB)' if val != 'null' else f'too big for the one file ({len(b) // 1024} KB > {H5P_INLINE_MAX // 1024} KB): its fallback shows'))
-    return out
-
 def build_site(metas):
     out = os.path.join(ROOT, 'dist', 'site')
     if os.path.exists(out): shutil.rmtree(out)
@@ -451,14 +435,14 @@ def write_service_worker(out):
     print(f'service worker: {len(cfg["shell"])} files precached · version {cfg["version"]}')
 
 # the engine library (src/engines, docs/INTERACTIVE_LIBRARY.md): every engine of sim-spec@1 is an ES module and a plugin of the
-# microkernel, bundled by tools/esbuild.mjs into build/app.js (NoemaCore.engines; the site, the one-file bundle), build/harness.js
+# microkernel, bundled by tools/esbuild.mjs into build/app.js (NoemaCore.engines; the site), build/harness.js
 # (the skill's activity_host/noema-core.js) and build/engines-node.cjs (the node suites); the connector imports it
 # (src/composition/connector.ts) and build/noema-tools.cjs (the Python tools' content checks) runs it.
 ENGINES_LICENSES = ('src/engines/map/vendor/LICENSE-geographiclib-geodesic.txt', 'src/engines/map/vendor/LICENSE-world-atlas')   # map@1's vendored code, inside the bundles
 
 # engine/src files the page loads by themselves, before engine.js (the shell checks packs with them and the ⋮ exports with
 # NoemaXAPI before any subject is open). They run once: engine.js leaves them out, and every page that starts the engine
-# (index.html, the one-file bundle) must load each of them — check_page_src() stops the build when one is missing.
+# (index.html) must load each of them — check_page_src() stops the build when one is missing.
 PAGE_SRC = ('43_xapi.js',)
 def check_page_src():
     html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
@@ -521,7 +505,7 @@ def lang_builder_files():
     for f in sorted(glob.glob(os.path.join(src, '**', '*'), recursive=True)):
         if os.path.isfile(f) and '__pycache__' not in f: out.append((f, os.path.relpath(f, src).replace(os.sep, '/')))
     for t in LANG_SKILL_TOOLS: out.append((os.path.join(ROOT, 'tools', t), 'scripts/' + t))
-    # the checks of validate_lang.py, langlib.py, lang_script.py and lang_course.py are TypeScript (src/features/languages/domain),
+    # the checks of validate_lang.py, langlib.py, lang_script.py, lang_course.py and lang_facade.py are TypeScript (src/features/languages/domain),
     # run in node through noema_core.py and the bridge build/noema-tools.cjs (the pack builder's zip carries both already)
     out += [(os.path.join(ROOT, 'tools', 'noema_core.py'), 'scripts/noema_core.py'), (os.path.join(BUILD, 'noema-tools.cjs'), 'scripts/noema-tools.cjs')]
     out += [(os.path.join(ROOT, 'tools', 'lang_sources', 'mkbrief.py'), 'scripts/mkbrief.py'), (os.path.join(ENGINE, 'langcore.js'), 'scripts/langcore.js'),
@@ -700,93 +684,6 @@ def build_img_function(out_dir):
     wt(os.path.join(out_dir, 'img.mjs'), '/* GENERATED by tools/build.py from engine/imglib.js + cloud/img/proxy.mjs — do not edit */\n' + lib + '\n' + code + '\nexport const config = { path: ["/api/img", "/api/file", "/api/frame", "/api/imgsearch"] };\n')
     print('img →', os.path.relpath(os.path.join(out_dir, 'img.mjs'), ROOT))
 
-def google_fonts_url():
-    """The one-file bundle cannot carry fonts/ (several MB): it asks Google Fonts for the same families, the scripts' Noto ones included (offline: system fonts)."""
-    fams = json.load(open(os.path.join(ROOT, 'fonts', 'fonts.json'), encoding='utf-8'))
-    q = []
-    for name, f in fams.items():
-        w, st = f['weights'], f.get('styles')
-        if st: spec = 'ital,wght@' + ';'.join(f'{i},{x}' for i, k in ((0, 'normal'), (1, 'italic')) for x in sorted(st.get(k, []), key=lambda v: int(v.split()[0])))
-        elif f.get('italic'): spec = 'ital,wght@0,' + ';0,'.join(map(str, w)) + ';1,' + ';1,'.join(map(str, w))
-        elif f.get('variable'): spec = f'wght@{min(w)}..{max(w)}'
-        else: spec = 'wght@' + ';'.join(map(str, w))
-        q.append('family=' + name.replace(' ', '+') + ':' + spec)
-    # the scripts' Noto families (fonts/scripts.css, made by tools/fonts_subset.py): Google serves them in unicode-range slices too
-    for name in json.load(open(os.path.join(ROOT, 'fonts', 'scripts.json'), encoding='utf-8')): q.append('family=' + name.replace(' ', '+') + ':wght@400..700')
-    return 'https://fonts.googleapis.com/css2?' + '&'.join(q) + '&display=swap'
-
-def build_bundle(metas):
-    sel = None
-    if '--subjects' in args: sel = set(args[args.index('--subjects') + 1].split(','))
-    rd = lambda p: open(os.path.join(ROOT, p), encoding='utf-8').read()
-    # a source inlined in a <script>: '</script' would end it, and '<!--' followed later by '<script' (the Python runner's srcdoc,
-    # src/runtimes/py-module/runner.ts) puts the HTML parser in the 'double escaped' state, where '</script>' no longer ends the element (the
-    # engine then swallowed the loader and the bundle stayed blank). Both are written as JS escapes that mean the same text.
-    esc = lambda s: s.replace('</script', '<\\/script').replace('<!--', '<\\x21--')
-    packs = ''.join(f'<script>{esc(rd(m["path"]))}</script>\n' for m in metas if (not sel or m['id'] in sel))
-    packs += ''.join(f'<script>{esc(rd(b["path"]))}</script>\n' for m in metas if (not sel or m['id'] in sel) for b in (m.get('bridgeLocales') or {}).values())   # 文A language bridges
-    packs += ''.join(f'<script>{esc(rd(t["path"]))}</script>\n' for m in metas if (not sel or m['id'] in sel) for t in (m.get('trLocales') or {}).values())   # translations (docs/i18n.md §10)
-    packs += bundle_h5p(metas, sel)   # h5p@1: small .h5p files inline, bigger ones show their fallback
-    reg_metas = [dict(m, path=None) for m in metas if (not sel or m['id'] in sel)]
-    local = ''
-    if '--with-local-config' in args and os.path.exists(os.path.join(ROOT, 'config.local.js')): local = f'<script>{esc(rd("config.local.js"))}</script>'
-    css = rd('engine/engine.css')
-    # every UI catalog inline (the single file works offline in any locale; pseudo-locales only for tests)
-    i18n_cats = ''.join(f'<script>{esc(rd("engine/i18n/" + f))}</script>\n' for f in sorted(os.listdir(os.path.join(ENGINE, 'i18n'))) if f.endswith('.js') and f[:-3] not in ('en-XA', 'ar-XB'))
-    # the TypeScript core (build/app.js: window.NoemaCore) before every older script, and each Worker's code as text: the one
-    # file cannot load build/<worker>.js from file://, so the app starts a Worker from a Blob of <script id="noema-worker:<name>">
-    core_scripts = (f'<script>{esc(bundle_text("app"))}</script>\n' if bundle_file('app') else '') + ''.join(
-        f'<script type="text/plain" id="noema-worker:{n}">{esc(bundle_text(n))}</script>\n' for n, e in sorted(BUILD_MANIFEST['entries'].items()) if e['kind'] == 'worker') + ''.join(
-        f'<script type="text/plain" id="noema-lazy:{n}">{esc(bundle_text(n))}</script>\n' for n, e in sorted(BUILD_MANIFEST['entries'].items()) if e['kind'] == 'lazy')   # build/engines.js: run when first needed
-    app_areas = ''.join(f'<script>{esc(rd("engine/" + f))}</script>\n' for f in APP_AREAS)   # the areas on the frame (engine/app/*.js)
-    html = f'''<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>noema-lite</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f8d5a' stroke-width='2.4' stroke-linecap='round'><circle cx='5' cy='19' r='2'/><circle cx='19' cy='5' r='2'/><path d='M7 19h7a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h7'/></svg>">
-<link href="{google_fonts_url()}" rel="stylesheet">
-<style>{css}</style>
-<style>{rd('engine/tokens.css')}</style></head>
-<body><div id="noema-splash"><div class="logo"></div></div>
-<script>{esc(rd("config.js"))}</script>{local}
-<script>window.NOEMA_BUNDLE = true;</script>
-{build_stamp()}
-{core_scripts}
-<script>{esc(build_registry(reg_metas))}</script>
-{packs}<script>{esc(rd("engine/vendor/marked.umd.js"))}</script>
-<script>{esc(rd("engine/vendor/purify.min.js"))}</script>
-<script>{esc(rd("engine/vendor/intl-messageformat.iife.js"))}</script>
-{i18n_cats}<script>{esc(rd("engine/i18n.js"))}</script>
-<script>{esc(bundle_text("ui"))}</script>
-<script>{esc(rd("engine/art.js"))}</script>
-<script>{esc(rd("engine/convos.js"))}</script>
-<script>{esc(rd("engine/cloud.js"))}</script>
-<script>{esc(rd("engine/imglib.js"))}</script>
-<script>{esc(rd("engine/claude.js"))}</script>
-<script>{esc(rd("engine/srcfiles.js"))}</script>
-<script>{esc(rd("engine/src/43_xapi.js"))}</script>
-<script>{esc(rd("engine/activity_author_schemas.js"))}</script>
-<script>{esc(rd("engine/llm.js"))}</script>
-<script>{esc(rd("engine/wordlink.js"))}</script>
-<script>{esc(rd("engine/packgen.js"))}</script>
-<script>{esc(rd("engine/curriculum.js"))}</script>
-<script>{esc(rd("engine/curjobs.js"))}</script>
-<script>{esc(rd("engine/curshare.js"))}</script>
-<script>{esc(rd("engine/curimport.js"))}</script>
-<script>{esc(rd("engine/sourceplan.js"))}</script>
-<script>{esc(rd("engine/curmap.js"))}</script>
-<script>{esc(rd("engine/vendor/modern-screenshot.umd.js"))}</script>
-{app_areas}<script>{esc(rd("engine/react.js"))}</script>
-<script>{esc(rd("engine/authoring.js"))}</script>
-<script>{esc(rd("engine/vendor/h5p/3.8.2/player.js"))}</script>
-<script>{esc(rd("engine/vendor/gamekit/1/kit-game.js"))}</script>
-<script>{esc(rd("engine/vendor/gamekit/1/kit-physics2d.js"))}</script>
-<script>{esc(rd("engine/vendor/gamekit/1/kit-three.js"))}</script>
-<script>{esc(rd("engine/vendor/gamekit/1/kit-physics3d.js"))}</script>
-<script type="text/plain" id="noema-engine-src">{esc(rd("engine/engine.js"))}</script>
-</body></html>'''
-    out = os.path.join(ROOT, 'dist', 'noema-lite.html'); wt(out, html)
-    print(f'bundle → dist/noema-lite.html ({len(html)/1e6:.1f} MB, {len(reg_metas)} subjects{", with local config" if local else ""})')
-
 if __name__ == '__main__':
     if '--author-schemas' in args: sys.stdout.write(author_schemas_js()); sys.exit(0)   # (tests/activity_author.js: is the copy current?)
     build_contracts()   # first: src/contracts/validate.ts and the types are generated, and the TypeScript bundles import them
@@ -805,5 +702,4 @@ if __name__ == '__main__':
     if 'plugins' in args:
         from plugins import build_plugins   # tools/plugins.py: the Claude and Codex plugin packages (docs/RAG.md §10)
         build_plugins(ROOT, public_config()['siteUrl'] or 'https://noema-lite.netlify.app', os.path.join(ROOT, 'dist', 'noema-pack-builder.zip'), os.path.join(ROOT, 'dist', 'noema-language-builder.zip'), os.path.join(ROOT, 'dist', 'plugins'))
-    if 'bundle' in args: build_bundle(metas)
     if failed: print('FAILED:', ', '.join(failed)); sys.exit(1)

@@ -294,3 +294,14 @@ The rows **Notifications** and **Webhooks** of the table above; `tests/inst_noti
 | **My data** (`admin/me`) | A learner's consents (each text with its version: give, withdraw), a guardian's for their child; download my data; erase my data |
 
 `tests/inst_admin.js` checks every admin screen at 320 px (no sideways scroll, axe), their main actions, a learner's view and the words in five languages.
+
+## Code workshop (`#/playground`, docs/INTERACTIVE_CODE.md "The code workshop")
+| Place | What is there |
+|---|---|
+| **Tab** Workshop (line icon ‹ ›, before Progress) | Only for the learners it makes sense for: Settings › What I learn › Code workshop (Automatic · Show · Hide); Automatic = a coding activity met, a subject of a programming, computer-science or data field, or projects already made |
+| **The bar** | ‹ Back to exercise (a project opened from an activity) · the projects-and-files button (under 840 px of the page) · the language · Run · Debug (Python) · Stop while it runs |
+| **Side list** (beside the editor from 840 px, else behind its button) | Projects (+, ⋮ Rename · Duplicate · History · Take the exercise's code again · Delete), Files (+, ⋮ Rename · Duplicate · Run this file first · Delete; ▸ marks the file Run starts), Examples (folded) |
+| **Editor · output** | Side by side from 640 px of the page, the output under the editor below it. The output side: Input for Run (not for SQL), then Output (SQL: Result · Plan · Schema) · Debug (after Debug) · History (the last 20 runs, Bring back) |
+| From an activity | code@1's Open in workshop opens the activity's own project (the same one every time); Delete offers Undo for 8 s |
+
+`tests/workshop.js` checks it at 320 px and on desktop.

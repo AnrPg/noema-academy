@@ -67,6 +67,11 @@ export function coursePaths(t: CourseTree, root: string, label: string | null = 
     holders.push([`${name0}/${pyStr(L)}`, pyStr(L), typ]);
   }
   for (const ty of sorted(TYPOLOGIES)) holders.push([`${name0}/${ty} type`, null, ty]);
+  return pathsOf(nodes, holders);
+}
+
+/** The path of each holder [name, language (null: a type's path), type] over the nodes (by id, in file order). */
+export function pathsOf(nodes: ReadonlyMap<string, Obj>, holders: readonly (readonly [string, string | null, unknown])[]): Path[] {
   const order = topoOrder(nodes);
   return holders.map(([name, L, typ]): Path => {
     const seen = new Set<string>(),

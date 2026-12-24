@@ -60,7 +60,7 @@ export const TAG_LABEL = lcLabels(
   ),
 );
 /** The owner of a possessed form (PSS1S → “my”, keys lc.expl.owner.<person/number/gender>). */
-const OWNER = lcLabels(
+export const OWNER = lcLabels(
   Object.fromEntries(
     ['1S', '2S', '2SM', '2SF', '3S', '3SM', '3SF', '1P', '2P', '2PM', '2PF', '3P', '3PM', '3PF', '2D', '3D'].map(t => [
       t,
@@ -88,7 +88,7 @@ export function cellLabel(cell: unknown): string {
   return p.map(label).join(' · ') || lcX('lc.expl.basicForm');
 }
 /** What a variant asks for (“Make it plural”): {parameter: {value: key}} — the change of a transform / agree / rewrite item. */
-const VARIANT_KEY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+export const VARIANT_KEY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   Polarity: { NEG: 'lc.ui.variant.negative', POS: 'lc.ui.variant.positive' },
   Mood: { INT: 'lc.ui.variant.question', IMP: 'lc.ui.variant.command' },
   Number: { PL: 'lc.ui.variant.plural', SG: 'lc.ui.variant.singular', DU: 'lc.ui.variant.dual' },

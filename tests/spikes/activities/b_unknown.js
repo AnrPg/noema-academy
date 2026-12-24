@@ -1,9 +1,10 @@
 const { chromium } = require('playwright');
+const { appUrl } = require('../../serve');   // the app over http (tests/serve.js)
 const ROOT = process.argv[2]; const wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const E = [];
   p.on('pageerror', e => E.push('pageerror: ' + e.message));
-  await p.goto('file://' + ROOT + '/index.html'); await p.evaluate(() => localStorage.clear()); await p.reload(); await wait(700);
+  await p.goto(await appUrl(ROOT)); await p.evaluate(() => localStorage.clear()); await p.reload(); await wait(700);
   await p.click('.noema-chip:has-text("Demo Physics")'); await wait(1300);
   const step = async (name, hash) => { const n = E.length; await p.evaluate(h => location.hash = h, hash); await wait(900);
     const txt = await p.evaluate(() => document.querySelector('main')?.innerText.slice(0, 160).replace(/\s+/g, ' '));

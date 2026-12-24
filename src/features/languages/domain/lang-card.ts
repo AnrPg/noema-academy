@@ -12,7 +12,7 @@ import { analyze } from './lang-sentences.ts';
 import { lcU, lcX } from './lang-text.ts';
 import type { Course, CourseLang, Known, Learner, Lex, Profile, Sense, WordFeatureDecl } from './lang-types.ts';
 
-const ARTICLE: Readonly<Record<string, string>> = { MASC: 'der', FEM: 'die', NEUT: 'das' };
+export const ARTICLE: Readonly<Record<string, string>> = { MASC: 'der', FEM: 'die', NEUT: 'das' };
 /** The labels of the principal parts: id (English, stable — the UI may compare it) → key. German pronouns are the language's own words. */
 /* i18n-ignore-start (ids) */
 const PART_KEY: Readonly<Record<string, string>> = {
@@ -437,7 +437,7 @@ export function wordParams(C: Course, lexOrId: string | Lex, code: string, L?: L
       // a character the course has no word for: its reading
       const M = scriptModule(C, code),
         e = M?.items[text],
-        r = e ? ((e.readings as unknown[] | undefined) || (e.wordReadings as unknown[] | undefined) || [])[0] : undefined;
+        r = e ? (e.readings || e.wordReadings || [])[0] : undefined;
       if (r) o.sub = r;
     }
     return o;

@@ -190,7 +190,7 @@ It has a price, so weigh it:
 
 * **17 MB the first time** (Python + numpy), **37 MB with scipy**; a few seconds to start every time (8–10 s with scipy). A
   learner on a phone with mobile data is asked first. After that it works offline.
-* **Only on the website**: never in the one-file app or a copy opened from disk — the fallback picture and text show there, so they
+* **Only on the website** (a secure http(s) origin): where Python cannot run, the fallback picture and text show, so they
   must teach the same idea.
 * Extra packages beyond numpy and scipy come only from the reviewed allow-list (`tools/pywheels_allow.json`) and need
   `"requiresNetwork": true`.

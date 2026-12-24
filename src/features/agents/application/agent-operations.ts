@@ -4,6 +4,7 @@
  * governor decide, and keeps one decision record per proposal (the records store). A person can decide what was only
  * observed or put off, or override any decision; the record keeps both. The outcomes are read later from the log.
  */
+import { localMoment } from '../../../kernel/day.ts';
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type AsyncResult, type Result } from '../../../kernel/result.ts';
 import { AGENT_IDS } from '../../../contracts/settings/index.ts';
@@ -111,7 +112,7 @@ const proposalOf = (r: DecisionRecord): Proposal | null =>
       };
 
 export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountOf: (principalId: string) => string): void {
-  const local = (now: number) => d.local?.(now) ?? { day: new Date(now).toISOString().slice(0, 10), minutes: 12 * 60 };
+  const local = (now: number) => d.local?.(now) ?? localMoment(now);
   const contentFor = async (subject: string | undefined, events: readonly LearningEvent[]): AsyncResult<ContentIndex> => {
     if (!d.content) return ok(EMPTY_CONTENT);
     if (subject !== undefined) return d.content(subject);

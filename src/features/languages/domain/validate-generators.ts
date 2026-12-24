@@ -112,7 +112,7 @@ export function checkGenerators(
       const formsOf = (w: Obj): string[] => Object.keys(isObj(get(w, 'forms')) ? (get(w, 'forms') as Obj) : {});
       let n: number | null = null;
       if (CELL_GENS.has(ts)) {
-        const cells = iter(truthy(get(gen, 'cells')) ? get(gen, 'cells') : get(g, 'paradigmCells')).map(canon);
+        const cells = iter(truthy(get(gen, 'cells')) ? get(gen, 'cells') : get(g, 'paradigmCells')).map(c => canon(pyStr(c)));
         n = ws.filter(
           w =>
             (!cells.length || formsOf(w).some(c => cells.includes(canon(c)))) &&
