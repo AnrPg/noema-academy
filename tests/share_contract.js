@@ -265,9 +265,9 @@ const ok = (cond, what) => {
   ok(code(await propose('t', terms, me)) === 'ok', '… others carry on');
   // the retention sweep: shared events of a contract ended more than a year ago go
   const before = (await read('t')).value.data.events.length;
-  await store.transact('o', tx => tx.retention.sweep(now + 200 * 86_400_000));
+  await store.transact('service:retention', tx => tx.retention.sweep(now + 200 * 86_400_000));
   ok((await read('t')).value.data.events.length === before, 'kept for the period after the end');
-  const swept = await store.transact('o', tx => tx.retention.sweep(now + 366 * 86_400_000));
+  const swept = await store.transact('service:retention', tx => tx.retention.sweep(now + 366 * 86_400_000));
   ok((await read('t')).value.data.events.length === 0 && Object.values(swept).some(v => v > 0), 'then swept');
   ok((await call('learn.get_shared_events', { tenantId, contractId: short.id }, 't')).value.data.events.length === 0, 'and so are those of the contract whose time ran out');
   ok((await call('learn.get_shared_events', { tenantId, contractId: agg.id }, 't')).value.data.events.length === 4, 'a running contract keeps its events');

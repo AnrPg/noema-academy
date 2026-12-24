@@ -157,8 +157,8 @@ export function ledgerContract(name: string, make: TenancyFactory): void {
         [['le_old00001', 'erased:er_tl00001']],
         'naming nobody',
       );
-      assert.equal((await run('t', tx => tx.retention.sweep(T0 - 2400 * DAY)))['tutor_ledger'], 0, 'within its period');
-      assert.equal((await run('o', tx => tx.retention.sweep(T0 - DAY)))['tutor_ledger'], 1, 'then it goes');
+      assert.equal((await run('service:retention', tx => tx.retention.sweep(T0 - 2400 * DAY)))['tutor_ledger'], 0, 'within its period');
+      assert.equal((await run('service:retention', tx => tx.retention.sweep(T0 - DAY)))['tutor_ledger'], 1, 'then it goes');
       assert.equal((await run('t', tx => tx.ledger.entries('ct_tl00001'))).length, 0, 'with its books');
       assert.equal(await run('t', tx => tx.tutoring.client('ct_tl00001')), null, 'the client too');
       assert.equal((await run('t', tx => tx.tutoring.client('ct_tm00001')))?.name, 'Client m', 'a client never erased is not swept');

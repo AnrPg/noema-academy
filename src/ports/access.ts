@@ -45,8 +45,19 @@ export interface Grant {
 export interface AccessStore {
   /** The tenant's relations the person may see (their own, and all of them for a manager). */
   relations(tenantId: string): Promise<readonly RelationTuple[]>;
-  /** Add a relation (a manager; refused otherwise). */
-  addRelation(r: RelationTuple): Promise<void>;
+  /**
+   * The tenant's relations the person may see, a page at a time in (subject, relation, object) order, after a key
+   * (phase-2 review R2-S1-14); with `personId`, only those it is part of.
+   */
+  relationPage(
+    tenantId: string,
+    options: { readonly personId?: string; readonly after?: RelationKey; readonly limit: number },
+  ): Promise<readonly RelationTuple[]>;
+  /**
+   * Add a relation (a manager; refused otherwise). `added` false: it was there already and nothing changed; `relation` is
+   * the one kept (phase-2 review R2-S1-14: a keyed insert, no read of the tenant's relations).
+   */
+  addRelation(r: RelationTuple): Promise<{ readonly added: boolean; readonly relation: RelationTuple }>;
   /** Remove one (false: there was none the person may remove). */
   removeRelation(tenantId: string, subjectId: string, relation: Relation, objectId: string): Promise<boolean>;
   createServicePrincipal(sp: ServicePrincipal): Promise<void>;
@@ -56,4 +67,13 @@ export interface AccessStore {
   saveServicePrincipal(sp: ServicePrincipal, expected: number): Promise<boolean>;
   issueGrant(g: Grant): Promise<void>;
   grantsOf(principalId: string): Promise<readonly Grant[]>;
+  /** Revoke a grant from `at` on (a manager of its tenant); null: none they may revoke, or revoked already. */
+  revokeGrant(id: string, at: number): Promise<Grant | null>;
+}
+
+/** Where a page of relations ends: the last relation's three names. */
+export interface RelationKey {
+  readonly subjectId: string;
+  readonly relation: Relation;
+  readonly objectId: string;
 }

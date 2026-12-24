@@ -153,8 +153,13 @@ export function pgRetentionStore(tx: SqlClient): RetentionStore {
         relations: r.relations,
       };
     },
-    async sweep(now, limit) {
-      const rows = await tx.query<{ r: unknown }>('select inst.retention_sweep($1, $2) as r', [now, limit ?? null]);
+    async sweep(now, limit, categories) {
+      // each category's rows through its index, only the categories still to do (031_platform_r2.sql, R2-S1-05)
+      const rows = await tx.query<{ r: unknown }>('select inst.retention_sweep_batch($1, $2, $3::text[]) as r', [
+        now,
+        limit ?? null,
+        categories ? [...categories] : null,
+      ]);
       return numbers(rows[0]?.r);
     },
   };

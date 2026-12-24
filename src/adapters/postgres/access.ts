@@ -85,11 +85,31 @@ export function pgAccessStore(tx: SqlClient): AccessStore {
       );
       return rows.map(relationOf);
     },
+    async relationPage(tenantId, o) {
+      // the primary key (tenant, subject, relation, object) orders and pages them (R2-S1-14)
+      const rows = await tx.query<RelationRow>(
+        `select tenant_id, subject_id, relation, object_id, created_by, created_at from inst.relations
+          where tenant_id = $1 and ($2::text is null or subject_id = $2 or object_id = $2)
+            and ($3::text is null or (subject_id, relation, object_id) > ($3, $4, $5))
+          order by subject_id, relation, object_id limit $6`,
+        [tenantId, o.personId ?? null, o.after?.subjectId ?? null, o.after?.relation ?? null, o.after?.objectId ?? null, o.limit],
+      );
+      return rows.map(relationOf);
+    },
     async addRelation(r) {
-      await tx.query(
-        'insert into inst.relations (tenant_id, subject_id, relation, object_id, created_by, created_at) values ($1, $2, $3, $4, $5, $6)',
+      // a keyed insert: an existing relation is left as it is (R2-S1-14)
+      const rows = await tx.query(
+        `insert into inst.relations (tenant_id, subject_id, relation, object_id, created_by, created_at) values ($1, $2, $3, $4, $5, $6)
+         on conflict (tenant_id, subject_id, relation, object_id) do nothing returning 1`,
         [r.tenantId, r.subjectId, r.relation, r.objectId, r.createdBy, iso(r.createdAt)],
       );
+      if (rows.length === 1) return { added: true, relation: r };
+      const kept = await tx.query<RelationRow>(
+        `select tenant_id, subject_id, relation, object_id, created_by, created_at from inst.relations
+          where tenant_id = $1 and subject_id = $2 and relation = $3 and object_id = $4`,
+        [r.tenantId, r.subjectId, r.relation, r.objectId],
+      );
+      return { added: false, relation: kept[0] ? relationOf(kept[0]) : r };
     },
     async removeRelation(tenantId, subjectId, relation, objectId) {
       const rows = await tx.query(
@@ -140,6 +160,13 @@ export function pgAccessStore(tx: SqlClient): AccessStore {
         principalId,
       ]);
       return rows.map(grantOf);
+    },
+    async revokeGrant(id, at) {
+      const rows = await tx.query<GrantRow>(
+        `update inst.grants set revoked_at = $2 where id = $1 and revoked_at is null returning ${GRANT_COLUMNS}`,
+        [id, iso(at)],
+      );
+      return rows[0] ? grantOf(rows[0]) : null;
     },
   };
 }

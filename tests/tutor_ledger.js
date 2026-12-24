@@ -173,9 +173,9 @@ const ok = (cond, what) => {
   ok([...store.db.t.tutorBookings.values()].filter(b => b.clientId === cl.id).every(b => charged.has(b.id) && b.learnerId === 'erased:er_lena0001'), 'only the charged bookings stay, naming nobody');
   ok(code(await call('tutor.get_balance', { tenantId, clientId: cl.id }, 'l')) === 'state.not_found', 'Lena reads nothing any more');
   ok(code(await call('tutor.get_balance', { tenantId, clientId: cl.id }, 't')) === 'ok', 'the tutor still reads the books');
-  const early = await store.transact('t', tx => tx.retention.sweep(now + 2000 * 24 * H));
+  const early = await store.transact('service:retention', tx => tx.retention.sweep(now + 2000 * 24 * H));
   ok(early['tutor_ledger'] === 0 && store.db.t.tutorLedger.length === 12, 'kept while tax law asks (6 years by default)');
-  const lapsed = await store.transact('t', tx => tx.retention.sweep(now + 2200 * 24 * H));
+  const lapsed = await store.transact('service:retention', tx => tx.retention.sweep(now + 2200 * 24 * H));
   ok(lapsed['tutor_ledger'] === 1 && store.db.t.tutorLedger.length === 0 && store.db.t.tutorPackages.length === 0 && !store.db.t.tutorClients.has(cl.id), 'then the client goes with its books');
 
   console.log(fails ? `${fails} FAILED, ${passes} passed` : `ALL PASSED (${passes} checks)`);
