@@ -1,0 +1,67 @@
+/* The code workshop (#/playground, src/composition/workshop-screen.ts; docs/UI_MAP.md "Code workshop"): pale and quiet. The side
+   list of projects, files and examples beside the editor from 840 px of the page's width, folded into one button below it; the
+   editor and the output side by side from 640 px, the output under the editor below it. Nothing scrolls sideways at 320 px: only
+   the editor, the output and its tables scroll inside themselves. */
+/* the page takes the frame's whole width (the other pages keep 760 px), so the list, the editor and the output fit side by side */
+body.ns-on main#ns-main:has(> .ns-view.ns-workshop) { max-width: 1440px; }
+.ws { container-type: inline-size; display: grid; gap: 10px; min-width: 0; color: var(--ink); }
+.ws [hidden] { display: none !important; }
+.ws-ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: var(--sw, 1.8); stroke-linecap: var(--cap, round); stroke-linejoin: round; }
+.ws-run .ws-ic path { fill: currentColor; }
+.ws-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.ws-bar .btn.small { min-height: 36px; padding: 6px 12px; gap: 6px; font-weight: 600; }
+.ws-grow { flex: 1 1 0; min-width: 0; }
+.ws-lang { width: auto; min-height: 36px; padding: 4px 8px; max-width: 100%; }
+.ws-sidebtn { max-width: 100%; min-width: 0; font-weight: 500 !important; }
+.ws-sidename { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-body { display: grid; gap: 12px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.ws-side { display: none; min-width: 0; align-content: start; gap: 4px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); }
+.ws-sideopen .ws-side { display: grid; }
+.ws-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+.ws .ws-head h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink3); }
+.ws-add.ns-iconbtn { width: 32px; height: 32px; }
+.ws-add .ws-ic { width: 18px; height: 18px; }
+.ws-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; min-width: 0; }
+.ws-row { display: flex; align-items: center; gap: 2px; min-width: 0; border-radius: 8px; }
+.ws-row.on { background: var(--card); box-shadow: inset 2px 0 0 var(--c); }
+.ws-item { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 8px; border: 0; background: none; color: var(--ink2); font: inherit; font-size: 14px; text-align: start; cursor: pointer; border-radius: 8px; }
+.ws-item:hover { color: var(--ink); background: color-mix(in srgb, var(--c) 6%, transparent); }
+.ws-row.on .ws-item { color: var(--ink); font-weight: 600; }
+.ws-files .ws-name { font-family: var(--mono, ui-monospace, monospace); font-size: 13px; }
+.ws-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-chip { flex: none; margin-inline-start: auto; font-size: 11px; color: var(--ink3); }
+.ws-entry { flex: none; margin-inline-start: auto; color: var(--ok); display: inline-flex; }
+.ws-entry .ws-ic { width: 12px; height: 12px; }
+.ws-entry .ws-ic path { fill: currentColor; }
+.ws-more.ns-iconbtn { width: 30px; height: 30px; opacity: .6; }
+.ws-row:hover .ws-more.ns-iconbtn, .ws-more.ns-iconbtn:focus-visible { opacity: 1; }
+.ws-more svg { width: 17px; height: 17px; }
+.ws-rename { flex: 1 1 auto; min-width: 0; width: 100%; min-height: 32px; padding: 4px 8px; font-size: 14px; }
+.ws-ex { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; }
+.ws-ex summary { cursor: pointer; font-size: 13px; color: var(--ink2); min-height: 28px; display: flex; align-items: center; }
+.ws-split { display: grid; gap: 10px; min-width: 0; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.ws-edcol, .ws-outcol { display: grid; gap: 6px; min-width: 0; }
+.ws-ed { border-radius: 8px; }
+.ws-ed .code-area, .ws-ed .cm-scroller { min-height: 16em; }
+.ws-status { font-size: 13px; color: var(--ink3); min-height: 1.2em; }
+.ws-tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--line); }
+.ws-tab { border: 0; background: none; color: var(--ink3); font: inherit; font-size: 13px; padding: 6px 10px; min-height: 32px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.ws-tab.on { color: var(--ink); border-bottom-color: var(--c); font-weight: 600; }
+.ws-out { min-width: 0; }
+.ws-out:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; border-radius: 8px; }
+.ws-result { max-height: 60vh; }
+.ws-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ws-snap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 13px; }
+.ws-when { font-variant-numeric: tabular-nums; color: var(--ink); }
+.ws-what { color: var(--ink3); flex: 1 1 auto; min-width: 0; }
+.ws-restore.btn.small { padding: 4px 10px; font-size: 13px; }
+.ws-undo { position: sticky; bottom: 8px; z-index: 3; justify-self: center; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 100%; padding: 8px 12px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; box-shadow: 0 8px 24px -12px rgba(0,0,0,.5); }
+.ws-undo .btn.small { padding: 4px 12px; font-size: 13px; background: transparent; color: inherit; border-color: color-mix(in srgb, var(--bg) 50%, transparent); }
+@container (min-width: 640px) {
+  .ws-split { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+}
+@container (min-width: 840px) {
+  .ws-sidebtn { display: none !important; }
+  .ws-body { grid-template-columns: 210px minmax(0, 1fr); }
+  .ws-side, .ws-sideopen .ws-side { display: grid; }
+}

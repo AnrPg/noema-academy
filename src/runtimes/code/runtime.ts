@@ -241,6 +241,22 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
     stopB.dataset.code = 'stop';
     resetB.dataset.code = 'reset';
     bar.append(runB, testB, stopB, resetB);
+    // the code workshop (#/playground, ADR 056): the learner takes this exercise's files there, and Back to exercise brings them here
+    if (host.openWorkshop) {
+      const wsB = button(host.t('engine.act.code.openWorkshop'), 'ghost code-workshop', () => {
+        host.openWorkshop?.({
+          activityId: act.id,
+          title,
+          language: lang,
+          files: { ...files },
+          entry,
+          ...(sqlSetup ? { sqlSetup } : {}),
+          stdin: stdinArea.value,
+        });
+      });
+      wsB.title = host.t('engine.act.code.openWorkshopTip');
+      bar.append(wsB);
+    }
     // Start over asks in place (the app's own words and buttons, no browser dialog)
     const ask = el('div', 'code-ask');
     ask.setAttribute('role', 'group');

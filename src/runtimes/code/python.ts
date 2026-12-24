@@ -28,7 +28,17 @@
      module among them, which can post a reply of its own: the nonce check still refuses one without the nonce, not one with it)
      and rewrite closure cells (cell_contents), and a trace function can jump over a test's lines; a test runs in the learner's module namespace, so a name the learner's module defines
      shadows a builtin the test uses, and a value whose __eq__ always answers True passes `==`.
-   · The reply fits the runner's limit (60,000 characters of JSON): output past it is cut (and marked "…", truncated: true). */
+   · The reply fits the runner's limit (60,000 characters of JSON): output past it is cut (and marked "…", truncated: true).
+   · The debugger (src/runtimes/code/debug, trace() below): a "trace" step runs the entry as Run does, with a trace function on the
+     item's own files, and records every step (line, frames, variables, objects); the trace comes back in pages of base64 (each
+     inside the 60,000 characters), the first with the trace step and the rest with "trace-page" steps. Run and the tests never
+     set the trace function: their steps are as before. The trace function follows only the item's own files (library frames are
+     not followed) and records per event (call, line, return, exception) the line, the stack of the item's frames with their
+     variables, and the objects reachable from them. Frames and objects are interned (an equal snapshot is stored once, a step holds
+     their indices, a heap equal to the step before is left out), so the text stays small. A step shows at most FRAMES frames (the
+     global one and the innermost calls; k: how many between them are left out). A trace stops at MAXS steps, at 60 % of the time
+     budget, or at TBYTES characters; its text goes back in pages of PAGE characters (base64), the first with the trace step, the
+     rest with trace-page steps that name its token. */
 import type { PyService, RunnerPort } from '../py-module/runner.ts';
 import type { ActivityItem } from '../types.ts';
 import { OUT_MAX, outputMatches } from './grade.ts';
@@ -312,7 +322,7 @@ def _make(H, PB, KNOWN, JSP):
             except Exception: pass
         return out
 
-    def run(job, stdin, as_main, test, figs):
+    def run(job, stdin, as_main, test, figs, tr=None):
         # one run of the learner's files from a clean slate: as __main__ (a run, an output test) or as the module "solution", then
         # the test's code (a code test), which counts as run only when its own last line set this step's marker
         files = dict_(job['files'])
@@ -335,6 +345,7 @@ def _make(H, PB, KNOWN, JSP):
             tc = compile_(test + '\n%s = %s\n' % (mark[0], repr_(mark[1])), 'test.py', 'exec') if mark else None
             g = {'__name__': '__main__' if as_main else 'solution', '__builtins__': BMOD}
             if setup: exec_(compile_(setup, 'setup.py', 'exec'), g)
+            if tr is not None: tr[1](out); settrace(tr[0])   # the debugger (trace_step): the entry's frames on
             exec_(compile_(files[entry], os.path.join(WORK, entry), 'exec'), g)
             if tc is None: done = True
             else:
@@ -419,11 +430,215 @@ def _make(H, PB, KNOWN, JSP):
         if cut: rep['truncated'] = True
         return rep
 
+    # ---- the debugger: trace_step, page_step (see the note at the top of python.ts) ----
+    MAXS, TBYTES, PAGE = 1000, 1500000, 40000
+    OBJS, ITEMS, DEPTH, TEXT, FRAMES = 120, 40, 12, 80, 40
+    mono, ascii_ = time.monotonic, base64.b64encode
+    TR = {'tok': '', 'pages': ()}
+
+    class TraceStop(BaseException):
+        pass
+
+    def tracer(files, budget):
+        WD = WORK + '/'
+        seps = (',', ':')
+        st = {'steps': [], 'F': [], 'O': [], 'size': 0, 'stop': None, 'h': None, 'out': None, 't0': mono()}
+        Fi, Oi, refs, fids, keep, pend = {}, {}, {}, {}, [], set()
+        names = sorted(files)
+        PRIM = (int, float, complex)
+
+        def short(s, n):
+            return s if len(s) <= n else s[:n - 1] + '…'
+
+        def text(v, n=TEXT):
+            # repr, short; the repr of a class of the learner's own (its __repr__ could loop or fail) is not called
+            t = type(v)
+            if not (t.__flags__ & 256) and t.__repr__ is not object.__repr__: return '<%s object>' % t.__name__
+            try: return short(repr(v[:n] if t is str else v), n)
+            except BaseException: return '?'
+
+        def first(it, k):
+            # the first k items of an iterable (a set, a dict's items) without copying all of it
+            out = []
+            for x in it:
+                if len(out) >= k: break
+                out.append(x)
+            return out
+
+        def val(v, q):
+            t = type(v)
+            if v is None or t is bool: return [t.__name__, repr(v)]
+            if t in PRIM: return [t.__name__, text(v, 40)]
+            if t is str: return ['str', text(v)]
+            if t in (list, tuple, dict, set, frozenset) or t is FunctionType or (isinstance(v, type) and not (v.__flags__ & 256)) \
+                    or (not isinstance(v, (ModuleType, type)) and hasattr(v, '__dict__') and not callable(v)):
+                r = refs.get(id(v))
+                if r is None:
+                    r = refs[id(v)] = len(refs) + 1
+                    keep.append(v)   # alive until the trace ends: its id is not reused by another object
+                q.append(v)
+                return r
+            if t is ModuleType: return ['module', getattr(v, '__name__', '?')]
+            return [t.__name__, text(v, 60)]
+
+        def attrs(d, q):
+            # an instance's or a class's own attributes (not the dunder ones), at most ITEMS
+            return [[['str', repr(k)], val(x, q)] for k, x in first(((k, x) for k, x in d.items()
+                    if type(k) is str and not (k.startswith('__') and k.endswith('__'))), ITEMS)]
+
+        def obj(v, q):
+            t = type(v)
+            o = {'r': refs[id(v)], 't': t.__name__}
+            if t in (list, tuple, set, frozenset):
+                o['k'] = t.__name__
+                o['i'] = [val(x, q) for x in (v[:ITEMS] if t in (list, tuple) else first(v, ITEMS))]
+                if len(v) > ITEMS: o['m'] = len(v) - ITEMS
+            elif t is dict:
+                o['k'] = 'dict'
+                o['d'] = [[val(k, q), val(x, q)] for k, x in first(v.items(), ITEMS)]
+                if len(v) > ITEMS: o['m'] = len(v) - ITEMS
+            elif t is FunctionType:
+                c = v.__code__
+                o['k'] = 'function'
+                o['s'] = '%s(%s)' % (v.__name__, ', '.join(c.co_varnames[:c.co_argcount + c.co_kwonlyargcount]))
+            elif isinstance(v, type):
+                o['k'] = 'class'
+                o['s'] = v.__name__
+                o['d'] = attrs(v.__dict__, q)
+            else:
+                o['k'] = 'instance'
+                try: d = vars(v)
+                except BaseException: d = {}
+                o['d'] = attrs(d if type(d) is dict else {}, q)
+            return o
+
+        def intern(table, index, o):
+            s = dumps(o, separators=seps)
+            i = index.get(s)
+            if i is None:
+                i = index[s] = len(table)
+                table.append(s)
+                st['size'] += len(s) + 1
+            return i
+
+        def own(f):
+            return f.f_code.co_filename.startswith(WD)
+
+        def record(frame, event, arg):
+            n = len(st['steps'])
+            if n >= MAXS: st['stop'] = 'steps'; raise TraceStop()
+            if mono() - st['t0'] > budget: st['stop'] = 'time'; raise TraceStop()
+            if st['size'] > TBYTES: st['stop'] = 'size'; raise TraceStop()
+            stack, f = [], frame
+            while f is not None:
+                if own(f): stack.append(f)
+                f = f.f_back
+            stack.reverse()
+            hid = len(stack) - FRAMES
+            if hid > 0: stack = stack[:1] + stack[hid + 1:]   # deep recursion: the global frame and the FRAMES - 1 innermost calls
+            q, fr = [], []
+            for f in stack:
+                fid = fids.get(id(f))
+                if fid is None:
+                    fid = fids[id(f)] = len(fids) + 1
+                    keep.append(f)
+                g = f.f_code.co_name == '<module>'
+                try: loc = f.f_globals if g else f.f_locals
+                except BaseException: loc = {}
+                vs = [[k, val(x, q)] for k, x in list(loc.items())
+                      if isinstance(k, str) and not (k.startswith('__') and k.endswith('__')) and type(x) is not ModuleType
+                      and not (g and k.startswith('_noema'))]
+                d = {'i': fid, 'n': f.f_code.co_name, 'l': f.f_lineno, 'v': vs}
+                if f is frame and event == 'return': d['r'] = val(arg, q)
+                fr.append(intern(st['F'], Fi, d))
+            # the objects reachable from the frames, breadth first, at most OBJS of them and DEPTH links deep
+            hs, seen, lvl = [], set(), 0
+            while q and len(hs) < OBJS and lvl <= DEPTH:
+                nq = []
+                for v in q:
+                    if id(v) in seen or len(hs) >= OBJS: continue
+                    seen.add(id(v))
+                    hs.append(intern(st['O'], Oi, obj(v, nq)))
+                q, lvl = nq, lvl + 1
+            hs.sort()
+            rel = os.path.relpath(frame.f_code.co_filename, WORK)
+            s = {'e': event, 'l': frame.f_lineno, 'f': names.index(rel) if rel in names else 0, 's': fr,
+                 'o': st['out'].tell() if st['out'] is not None else 0}
+            if hs != st['h']: s['h'] = hs; st['h'] = hs
+            if hid > 0: s['k'] = hid
+            if event == 'exception':
+                try: s['x'] = short('%s: %s' % (arg[0].__name__, arg[1]), 300)
+                except BaseException: s['x'] = '?'
+            st['size'] += 60 + 4 * len(fr) + (4 * len(hs) if 'h' in s else 0)
+            st['steps'].append(s)
+
+        def local(frame, event, arg):
+            if st['stop']: return None
+            if event == 'exception': pend.add(id(frame))
+            elif event == 'line': pend.discard(id(frame))
+            elif event == 'return' and id(frame) in pend:
+                pend.discard(id(frame))   # the frame is left by an exception that goes on: no step of its own
+                return local
+            if event == 'return' and frame.f_code.co_name == '<module>':
+                event = 'line'   # a module's end: the last state, with no return value of its own
+            record(frame, event, arg)
+            return local
+
+        def glob(frame, event, arg):
+            if st['stop'] or not own(frame): return None
+            if frame.f_code.co_name != '<module>': record(frame, event, arg)   # a module's start is its first line, not a call
+            return local
+
+        def bind(out):
+            st['out'] = out
+            st['t0'] = mono()
+
+        return glob, bind, st, names
+
+    def trace_step(job, n):
+        # one traced run (job: files, entry, setup, stdin, timeMs): the first page of the trace and how many pages it has
+        files = dict_(job['files'])
+        t0 = mono()
+        budget = max(0.2, min(float(job.get('timeMs') or 5000), 10000.0) / 1000.0 * 0.6)
+        g, bind, st, names = tracer(files, budget)
+        r = run(job, job.get('stdin') or '', True, None, False, (g, bind))
+        error = r.get('error')
+        if st['stop'] and error and error.get('type') == 'TraceStop': error = None
+        so = r.get('stdout') or ''
+        steps = st['steps']
+        if error and steps:
+            last = dict_(steps[-1])
+            last.pop('h', None); last.pop('x', None)
+            last['e'] = 'error'
+            last['o'] = len(so)
+            if error.get('file') in names and error.get('line'):
+                last['f'] = names.index(error['file']); last['l'] = error['line']
+            steps.append(last)
+        head = {'v': 1, 'files': names, 'entry': job['entry'], 'stdout': so[:20000], 'max': MAXS,
+                'ms': int((mono() - t0) * 1000)}
+        if error: head['error'] = error
+        if st['stop']: head['stop'] = st['stop']
+        h = dumps(head)
+        body = (h[:-1] + ',"steps":[' + ','.join(dumps(s, separators=(',', ':')) for s in steps) + '],"F":[' + ','.join(st['F']) +
+                '],"O":[' + ','.join(st['O']) + ']}')
+        pages = tuple_(ascii_(body[i:i + PAGE].encode('ascii')).decode('ascii') for i in range(0, max(1, len(body)), PAGE))
+        TR['tok'], TR['pages'] = urandom(8).hex(), pages
+        return {'n': n, 'tok': TR['tok'], 'k': len(pages), 'p': pages[0]}
+
+    def page_step(job, n):
+        # another page of the last trace (job: tok, i)
+        i = job.get('i')
+        if job.get('tok') != TR['tok'] or type(i) is not int or not 0 <= i < len(TR['pages']):
+            return {'n': n, 'error': {'type': 'TraceGone', 'message': ''}}
+        return {'n': n, 'p': TR['pages'][i]}
+
     def step(job, state):
         # one run, or one test (job['test']); the nonce goes back with the reply, as it came
         nonlocal H0
         if H0 is None: H0 = tuple_(H.items())
         n = job.pop('nonce', None)
+        if job.get('mode') == 'trace': return trace_step(job, n)
+        if job.get('mode') == 'trace-page': return page_step(job, n)
         t = job.get('test')
         if job.get('mode') != 'test' or not isinstance(t, dict):
             return reply(run(job, job.get('stdin') or '', True, None, True), n)
@@ -445,6 +660,25 @@ export interface RegexMatcher {
   close(): void;
 }
 
+/** what the debugger (src/runtimes/code/debug) asks the Python runner to follow step by step: the files as the learner has them
+    now, the entry, the setup code and the input */
+export interface PyTraceJob {
+  readonly files: Readonly<Record<string, string>>;
+  readonly entry: string;
+  readonly setup?: string;
+  readonly stdin?: string;
+}
+/** what a traced run answers: the trace as the harness wrote it (raw JSON, decoded and checked by debug/trace.ts decodeTrace), or
+    why there is none: timeout (the run passed timeMs), error (the runner's own words for a failed step), fail (a code: offline…) */
+export interface PyTraceReply {
+  readonly raw?: unknown;
+  readonly timeout?: boolean;
+  readonly error?: CodeError;
+  readonly fail?: string;
+}
+/** the most pages (of 40,000 characters) one trace may come back in: the harness stops a trace at 1,500,000 characters */
+const TRACE_PAGES = 60;
+
 /** the Python runner on one Python service; box holds the hidden runner frame */
 export function createPythonRunner(
   py: PyService,
@@ -454,7 +688,7 @@ export function createPythonRunner(
   /** output tests with match "regex": matched off the page, in the sandbox's Worker, under the test's time (sandbox.ts
    * matchRegex; one regex flavour, JavaScript's, in every language). Without it the page matches (a slow pattern could stall it). */
   regex?: RegexMatcher,
-): CodeRunner & { stop(): void } {
+): CodeRunner & { stop(): void; trace(job: PyTraceJob): Promise<PyTraceReply> } {
   let R: RunnerPort | null = null,
     closed = false,
     queue: Promise<unknown> = Promise.resolve(),
@@ -602,7 +836,39 @@ export function createPythonRunner(
     }
     return { stdout: '', stderr: '', tests };
   }
+  /** one traced run (the debugger): a trace step, then the trace's other pages; their base64 joined is the trace's JSON */
+  async function traceOnce(job: PyTraceJob): Promise<PyTraceReply> {
+    if (closed) return { fail: 'closed' };
+    const gen = stops;
+    const s = await step({ mode: 'trace', files: job.files, entry: job.entry, setup: job.setup ?? '', stdin: job.stdin ?? '', timeMs });
+    if (!('o' in s)) {
+      if (s.code === 'runaway') return { timeout: true };
+      const e = stepError(s);
+      return e ? { error: e } : { fail: failCode(s.code) };
+    }
+    const k = typeof s.o.k === 'number' && Number.isInteger(s.o.k) ? s.o.k : 0;
+    const tok = str(s.o.tok);
+    if (k < 1 || k > TRACE_PAGES || typeof s.o.p !== 'string') return { fail: 'build' };
+    const pages = [s.o.p];
+    for (let i = 1; i < k; i++) {
+      if (stops !== gen) return { fail: 'stopped' };
+      const sp = await step({ mode: 'trace-page', tok, i });
+      if (!('o' in sp) || typeof sp.o.p !== 'string') return { fail: 'o' in sp ? 'build' : failCode(sp.code) };
+      pages.push(sp.o.p);
+    }
+    try {
+      return { raw: JSON.parse(pages.map(p => atob(p)).join('')) as unknown };
+    } catch {
+      return { fail: 'build' };
+    }
+  }
   return {
+    /** the debugger: one run of the entry followed step by step (queued after the jobs before it, like run) */
+    trace(job) {
+      const p = queue.then(() => traceOnce(job));
+      queue = p.catch(() => undefined);
+      return p;
+    },
     run(job) {
       const p = queue.then(() => once(job));
       queue = p.catch(() => undefined);

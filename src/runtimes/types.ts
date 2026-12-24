@@ -62,6 +62,24 @@ export interface RuntimeHost {
   num(n: number, opts?: Intl.NumberFormatOptions): string;
   /** the sim-spec@1 view for a runtime that computes the outputs itself (py-module@1), or null where sim-spec@1 is not here */
   simView(box: HTMLElement, ctx: SimViewContext, opts: SimViewOptions): SimView | null;
+  /** the code workshop (#/playground; docs/INTERACTIVE_CODE.md "The code workshop"), only where the app has it (the frame): code@1's
+      "Open in workshop" opens the activity's own project there, made from these files the first time; the app adds the
+      subject and the address of the exercise to come back to */
+  openWorkshop?(payload: WorkshopPayload): void;
+}
+
+/** what code@1 hands the workshop: the activity, its language and the learner's files as they are now */
+export interface WorkshopPayload {
+  readonly activityId: string;
+  /** the activity's title in the learner's language */
+  readonly title?: string;
+  readonly language: string;
+  readonly files: Readonly<Record<string, string>>;
+  readonly entry: string;
+  /** sql: the tables and rows (sql.setup), as the project's setup.sql */
+  readonly sqlSetup?: string;
+  /** what the Input box holds */
+  readonly stdin?: string;
 }
 
 /** what the sim-spec@1 view gets from the runtime that hosts it */
