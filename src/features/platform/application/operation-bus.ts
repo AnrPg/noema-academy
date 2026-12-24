@@ -7,7 +7,8 @@
  *     3. the input matches its schema (input.invalid, params.path);
  *     4. a repeated idempotency key with the same input answers the first receipt (replayed), also while the first call
  *        is still running (it waits for it: the handler runs once); with another input, idempotency.key_conflict;
- *     5. the handler runs; a command or a job that emitted no event is a bug (invariant.failed);
+ *     5. the handler runs; a command or a job that emitted no event is a bug (invariant.failed), unless it says it
+ *        changed nothing (noop: the reason `noop`);
  *     6. the answer is wrapped: data, receipt (operation, version, key, correlation id, time, events), reasons, next actions,
  *        warnings, provenance.
  * Handlers are registered per operation name by the features (settings, plugins, decision records …).
@@ -41,6 +42,11 @@ export interface HandlerOutput<T = unknown> {
   readonly reasons?: readonly Reason[];
   readonly warnings?: readonly Warning[];
   readonly provenance?: { readonly [component: string]: string };
+  /**
+   * The command changed nothing (it was already so: a relation that was not there, a member already gone), so it
+   * emits no event; the bus then answers the reason `noop` instead of invariant.failed (phase-2 review R2-S1-11).
+   */
+  readonly noop?: boolean;
 }
 export type OperationHandler = (input: never, ctx: CallContext) => AsyncResult<HandlerOutput>;
 
@@ -157,8 +163,13 @@ export function createOperationBus(deps: {
           return out;
         }
         const events = out.value.events ?? [];
-        if (d.kind !== 'query' && events.length === 0)
-          return err(new NoemaError('invariant.failed', `invariant failed: ${name} emitted no event`));
+        const noop = out.value.noop === true && events.length === 0;
+        if (d.kind !== 'query' && events.length === 0 && !noop) {
+          const broken = new NoemaError('invariant.failed', `invariant failed: ${name} emitted no event`);
+          // the approval it spent is given back, as for any failed run (R2-S1-17)
+          await failed(broken);
+          return err(broken);
+        }
         const result: OperationResult = Object.freeze({
           data: out.value.data,
           receipt: Object.freeze({
@@ -170,7 +181,7 @@ export function createOperationBus(deps: {
             events: Object.freeze([...events]),
             replayed: false,
           }),
-          reasons: out.value.reasons ?? [],
+          reasons: noop ? [...(out.value.reasons ?? []), { code: 'noop' }] : (out.value.reasons ?? []),
           nextActions: d.nextActions ?? [],
           warnings: out.value.warnings ?? [],
           provenance: out.value.provenance ?? {},

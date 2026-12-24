@@ -14017,7 +14017,7 @@
     "/v1/audit/verify-chain": {
       "get": {
         "operationId": "audit.verify_chain",
-        "summary": "Check a tenant’s audit log end to end: every entry follows the one before, none is missing, and each hash matches its fields. Names the first entry where the chain breaks. The chain’s newest anchor, signed by the worker with a key the database never sees, shows a chain rewritten inside the database too (problem anchor). Only its owner or an admin.",
+        "summary": "Check a tenant’s audit log end to end: every entry follows the one before, none is missing, and each hash matches its fields. Names the first entry where the chain breaks. Each anchor, signed by the worker with a key the database never sees, shows a chain rewritten inside the database too (problem anchor), and an entry whose anchor never came or came hours late shows anchors removed to hide one (problem unanchored). Only its owner or an admin. A long chain is checked in parts: while the answer has next, call again with afterSeq = next.",
         "tags": [
           "audit"
         ],
@@ -14045,6 +14045,10 @@
                     "tenantId": {
                       "type": "string",
                       "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "afterSeq": {
+                      "type": "integer",
+                      "minimum": 1
                     }
                   },
                   "required": [
@@ -14086,6 +14090,10 @@
                           "type": "string",
                           "pattern": "^[0-9a-f]{64}$"
                         },
+                        "next": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
                         "broken": {
                           "type": "object",
                           "properties": {
@@ -14099,7 +14107,8 @@
                                 "link",
                                 "gap",
                                 "tenant",
-                                "anchor"
+                                "anchor",
+                                "unanchored"
                               ]
                             }
                           },
@@ -15821,6 +15830,15 @@
                                 "type": "object",
                                 "description": "the ids the notification is about (a contract, a class and a post, an invitation)"
                               },
+                              "subject": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120
+                              },
+                              "link": {
+                                "type": "string",
+                                "pattern": "^#/inst/[A-Za-z0-9_/-]{0,200}$"
+                              },
                               "createdAt": {
                                 "type": "string",
                                 "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
@@ -16309,6 +16327,161 @@
                       },
                       "required": [
                         "available"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comm/get-push-state": {
+      "post": {
+        "operationId": "comm.get_push_state",
+        "summary": "Whether this device gets pushes (its endpoint is subscribed on the server) and whether it gets them for you, not for another account that signed in on it before. The tenant names the screen asking; pushes are per person and device.",
+        "tags": [
+          "comm"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C11",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "comm:read"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "endpoint": {
+                    "type": "string",
+                    "minLength": 9,
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "endpoint"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "subscribed": {
+                          "type": "boolean"
+                        },
+                        "accountMatches": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "subscribed",
+                        "accountMatches"
                       ],
                       "additionalProperties": false
                     },
@@ -21326,6 +21499,7 @@
                         "GradeScaleDefined",
                         "GradesLocked",
                         "GrantIssued",
+                        "GrantRevoked",
                         "GroupFormed",
                         "GroupsFormed",
                         "GuardianConsentRequested",
@@ -21463,7 +21637,7 @@
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 208
+                    "maxItems": 209
                   },
                   "description": {
                     "type": "string",
@@ -22554,7 +22728,7 @@
     "/v1/iam/explain-access": {
       "get": {
         "operationId": "iam.explain_access",
-        "summary": "Why the caller may or may not do an action in a tenant (towards a person, with a purpose): the decision, its reasons, the caller’s roles and the relations they hold there.",
+        "summary": "Why the caller may or may not do an action in a tenant (towards a person, with a purpose): the decision, its reasons, the caller’s roles and the relations they hold there. With subjectId, an owner or admin asks the same about another member.",
         "tags": [
           "iam"
         ],
@@ -22617,6 +22791,11 @@
                         "support",
                         "self"
                       ]
+                    },
+                    "subjectId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
                     }
                   },
                   "required": [
@@ -23186,7 +23365,7 @@
     "/v1/iam/get-people": {
       "get": {
         "operationId": "iam.get_people",
-        "summary": "The names of up to 200 people of a tenant, by id: only of those the caller may already see there (themselves, everyone for its managers and staff, the members of the classes they teach, their own teachers, the people they stand in a relation to and the teachers of their wards). Anyone else, and anyone without a name, is left out.",
+        "summary": "The names of up to 50 people of a tenant, by id: only of those the caller may already see there (themselves, everyone for its managers and staff, the members of the classes they teach, their own teachers, the people they stand in a relation to and the teachers of their wards, their private tutor and a tutor’s own clients, the members of their groups, and who reviewed their work without hiding). Anyone else, and anyone without a name, is left out.",
         "tags": [
           "iam"
         ],
@@ -23223,7 +23402,7 @@
                         "maxLength": 200
                       },
                       "minItems": 1,
-                      "maxItems": 200
+                      "maxItems": 50
                     }
                   },
                   "required": [
@@ -23617,7 +23796,7 @@
     "/v1/iam/list-members": {
       "get": {
         "operationId": "iam.list_members",
-        "summary": "The members of a tenant with their names and roles, a page at a time (oldest first). An owner, admin or staff member lists everyone; a teacher lists the members of the classes they teach; anyone else only themselves.",
+        "summary": "The members of a tenant with their names and roles, a page at a time (oldest first). An owner, admin or staff member lists everyone; a teacher lists the members of the classes they teach; anyone else only themselves. With q, only those whose name holds that text (any case).",
         "tags": [
           "iam"
         ],
@@ -23655,6 +23834,11 @@
                         "learner",
                         "guardian"
                       ]
+                    },
+                    "q": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
                     },
                     "cursor": {
                       "type": "string",
@@ -24045,7 +24229,7 @@
     "/v1/iam/list-relations": {
       "get": {
         "operationId": "iam.list_relations",
-        "summary": "The links between members of a tenant: all of them for its owners and admins, otherwise those the caller is part of. With personId, only the links of that person.",
+        "summary": "The links between members of a tenant: all of them for its owners and admins, otherwise those the caller is part of. With personId, only the links of that person. A page at a time (next: the cursor of the next page).",
         "tags": [
           "iam"
         ],
@@ -24078,6 +24262,16 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 200
+                    },
+                    "cursor": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 700
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 500
                     }
                   },
                   "required": [
@@ -24143,6 +24337,9 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "next": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -24887,7 +25084,7 @@
     "/v1/iam/remove-relation": {
       "post": {
         "operationId": "iam.remove_relation",
-        "summary": "Remove a link between two members of a tenant. An owner or admin.",
+        "summary": "Remove a link between two members of a tenant (a guardian’s or a teacher’s access to a learner ends with it). An owner or admin; an agent’s removal waits for a person’s approval. A link that is not there changes nothing.",
         "tags": [
           "iam"
         ],
@@ -24897,6 +25094,10 @@
         "x-noema-emits": [
           "RelationRemoved"
         ],
+        "x-noema-risk": {
+          "aiActHighRisk": false,
+          "humanOversight": "approve"
+        },
         "security": [
           {
             "oauth2": [
@@ -25233,6 +25434,224 @@
                         "learnerId",
                         "guardianId",
                         "purposes"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/iam/revoke-grant": {
+      "post": {
+        "operationId": "iam.revoke_grant",
+        "summary": "Take back a grant of a service principal at once: from now on it no longer allows its actions. Only an owner or admin of its tenant; revoking twice changes nothing.",
+        "tags": [
+          "iam"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C1",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "GrantRevoked"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "iam:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "servicePrincipalId": {
+                    "type": "string",
+                    "pattern": "^sp_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "grantId": {
+                    "type": "string",
+                    "pattern": "^gr_[A-Za-z0-9_-]{6,64}$"
+                  }
+                },
+                "required": [
+                  "servicePrincipalId",
+                  "grantId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^gr_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "servicePrincipalId": {
+                          "type": "string",
+                          "pattern": "^sp_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "tenant.read",
+                              "tenant.update",
+                              "member.list",
+                              "member.manage",
+                              "relation.manage",
+                              "role.list",
+                              "service_principal.manage",
+                              "grant.issue",
+                              "learner.view",
+                              "learner.assess",
+                              "audit.read",
+                              "oversight.decide",
+                              "consent.manage",
+                              "dpa.sign",
+                              "retention.manage",
+                              "erasure.request",
+                              "webhook.manage"
+                            ]
+                          }
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "revokedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "servicePrincipalId",
+                        "actions",
+                        "createdAt",
+                        "revokedAt"
                       ],
                       "additionalProperties": false
                     },
@@ -33390,7 +33809,7 @@
     "/v1/org/create-tenant": {
       "post": {
         "operationId": "org.create_tenant",
-        "summary": "Create a tenant (a tutor’s practice, a centre, a school or a university) with its kind’s defaults; the caller becomes its owner. A person may create a tutor’s practice (up to 30 people); the other kinds are created by the platform.",
+        "summary": "Create a tenant (a tutor’s practice, a centre, a school or a university) with its kind’s defaults; the caller becomes its owner. A person may create a tutor’s practice (up to 30 people); the other kinds are created by the platform. The platform’s service names the person who owns the new tenant (ownerId) and never becomes a member itself.",
         "tags": [
           "org"
         ],
@@ -33441,6 +33860,11 @@
                   "country": {
                     "type": "string",
                     "pattern": "^[A-Za-z]{2}$"
+                  },
+                  "ownerId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
                   }
                 },
                 "required": [
@@ -33616,6 +34040,16 @@
           },
           "404": {
             "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
             "content": {
               "application/problem+json": {
                 "schema": {

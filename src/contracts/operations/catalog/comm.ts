@@ -28,6 +28,10 @@ const notification = obj(
     tenantId: str(),
     kind,
     params: open('the ids the notification is about (a contract, a class and a post, an invitation)'),
+    // what it is about and where it leads (phase-2 review R2-S3-06): the title of the assignment or class it names, as
+    // the reader may read it (never a person's name or free text), and the screen that shows the item
+    subject: str({ minLength: 1, maxLength: 120 }),
+    link: str({ pattern: '^#/inst/[A-Za-z0-9_/-]{0,200}$' }),
     createdAt: WHEN,
     readAt: WHEN,
     deliveries: arr(
@@ -158,6 +162,19 @@ export const COMM_OPERATIONS: readonly OperationDescriptor[] = [
         },
       },
     ],
+    runs: 'server',
+  }),
+  query({
+    name: 'comm.get_push_state',
+    context: 'C11',
+    summary:
+      'Whether this device gets pushes (its endpoint is subscribed on the server) and whether it gets them for you, not for another account that signed in on it before. The tenant names the screen asking; pushes are per person and device.',
+    audiences: ['admin', 'teacher', 'learner', 'guardian'],
+    input: obj({ tenantId: str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' }), endpoint: str({ minLength: 9, maxLength: 1000 }) }, ['endpoint']),
+    output: obj({ subscribed: bool(), accountMatches: bool() }, ['subscribed', 'accountMatches']),
+    errors: [],
+    sensitiveInput: true,
+    examples: [{ title: 'Is this browser mine?', audience: 'learner', input: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc123' } }],
     runs: 'server',
   }),
   command({

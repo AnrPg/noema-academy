@@ -194,7 +194,9 @@ export async function seedDemoSchool(fake: FakeInstitutions): Promise<DemoSchool
   const owner = as(DEMO.owner),
     teacher = as(DEMO.teacher);
   // a school is created by the platform's service, for its owner
-  const school = await fake.client(DEMO.owner, true).orgCreateTenant({ kind: 'school', name: 'Demo School', country: 'GR' });
+  const school = await fake
+    .client(DEMO.owner, true)
+    .orgCreateTenant({ kind: 'school', name: 'Demo School', country: 'GR', ownerId: DEMO.owner });
   await member(school.id, DEMO.teacher, 'teacher');
   await member(school.id, DEMO.guardian, 'guardian');
   const first = DEMO.learners[0] ?? '';

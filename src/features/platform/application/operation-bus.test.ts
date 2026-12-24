@@ -100,3 +100,25 @@ test('S1-25: the guard hears of a run that failed (an error or a throw), never o
   assert.deepEqual(codes, ['internal.unexpected', 'state.stale_revision', 'ok']);
   assert.deepEqual(heard, ['internal.unexpected', 'state.stale_revision']);
 });
+
+test('R2-S1-11/17: a no-op answers the reason noop; a change without an event fails and the guard hears of it', async () => {
+  const heard: string[] = [];
+  const guard: CallGuard = {
+    before: () => Promise.resolve(ok(undefined)),
+    after: () => Promise.resolve(),
+    failed: (_d, _i, _c, e) => {
+      heard.push(e.code);
+      return Promise.resolve();
+    },
+  };
+  const b = bus({ guard });
+  let calls = 0;
+  b.handle(OP, () => Promise.resolve(ok(++calls === 1 ? { data: null, noop: true } : { data: null })));
+  const r1 = await b.call(OP, INPUT, ctx('n1'));
+  assert.ok(r1.ok);
+  assert.deepEqual(r1.value.receipt.events, []);
+  assert.deepEqual(r1.value.reasons, [{ code: 'noop' }]);
+  const r2 = await b.call(OP, INPUT, ctx('n2'));
+  assert.equal(r2.ok ? 'ok' : r2.error.code, 'invariant.failed');
+  assert.deepEqual(heard, ['invariant.failed'], 'the approval spent on a broken run is given back');
+});

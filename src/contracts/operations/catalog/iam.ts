@@ -11,6 +11,7 @@ import { ROLES } from '../../tenancy.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const SP_ID = str({ pattern: '^sp_[A-Za-z0-9_-]{6,64}$' });
+const GRANT_ID = str({ pattern: '^gr_[A-Za-z0-9_-]{6,64}$' });
 // an ISO 8601 time with its zone (e.g. 2027-06-30T00:00:00Z)
 const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$' });
 const action = oneOf([...ACTIONS]);
@@ -96,7 +97,7 @@ export const IAM_OPERATIONS: readonly OperationDescriptor[] = [
     ]),
     output: obj(
       {
-        id: str({ pattern: '^gr_[A-Za-z0-9_-]{6,64}$' }),
+        id: GRANT_ID,
         servicePrincipalId: SP_ID,
         actions: arr(action),
         createdAt: WHEN,
@@ -111,6 +112,33 @@ export const IAM_OPERATIONS: readonly OperationDescriptor[] = [
         title: 'Let the report read the tenant',
         audience: 'admin',
         input: { servicePrincipalId: 'sp_abc123', actions: ['tenant.read'], expiresAt: '2027-06-30T00:00:00Z' },
+      },
+    ],
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'iam.revoke_grant',
+    context: 'C1',
+    summary:
+      'Take back a grant of a service principal at once: from now on it no longer allows its actions. Only an owner or admin of its tenant; revoking twice changes nothing.',
+    audiences: ['admin', 'teacher'],
+    input: obj({ servicePrincipalId: SP_ID, grantId: GRANT_ID }, ['servicePrincipalId', 'grantId']),
+    output: obj({ id: GRANT_ID, servicePrincipalId: SP_ID, actions: arr(action), createdAt: WHEN, expiresAt: WHEN, revokedAt: WHEN }, [
+      'id',
+      'servicePrincipalId',
+      'actions',
+      'createdAt',
+      'revokedAt',
+    ]),
+    errors: ['state.not_found'],
+    emits: ['GrantRevoked'],
+    idempotent: true,
+    examples: [
+      {
+        title: 'The report may no longer read the tenant',
+        audience: 'admin',
+        input: { servicePrincipalId: 'sp_abc123', grantId: 'gr_abc123' },
       },
     ],
     runs: 'server',
@@ -136,12 +164,13 @@ export const IAM_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'iam.list_members',
     context: 'C1',
     summary:
-      'The members of a tenant with their names and roles, a page at a time (oldest first). An owner, admin or staff member lists everyone; a teacher lists the members of the classes they teach; anyone else only themselves.',
+      'The members of a tenant with their names and roles, a page at a time (oldest first). An owner, admin or staff member lists everyone; a teacher lists the members of the classes they teach; anyone else only themselves. With q, only those whose name holds that text (any case).',
     audiences: [...STAFF_AUDIENCES, 'learner', 'guardian'],
     input: obj(
       {
         tenantId: TENANT_ID,
         role,
+        q: str({ minLength: 1, maxLength: 80 }),
         cursor: str({ minLength: 1, maxLength: 200 }),
         limit: int({ minimum: 1, maximum: 200 }),
       },
@@ -176,9 +205,9 @@ export const IAM_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'iam.get_people',
     context: 'C1',
     summary:
-      'The names of up to 200 people of a tenant, by id: only of those the caller may already see there (themselves, everyone for its managers and staff, the members of the classes they teach, their own teachers, the people they stand in a relation to and the teachers of their wards). Anyone else, and anyone without a name, is left out.',
+      'The names of up to 50 people of a tenant, by id: only of those the caller may already see there (themselves, everyone for its managers and staff, the members of the classes they teach, their own teachers, the people they stand in a relation to and the teachers of their wards, their private tutor and a tutor’s own clients, the members of their groups, and who reviewed their work without hiding). Anyone else, and anyone without a name, is left out.',
     audiences: [...STAFF_AUDIENCES, 'learner', 'guardian'],
-    input: obj({ tenantId: TENANT_ID, personIds: arr(PERSON, { minItems: 1, maxItems: 200 }) }, ['tenantId', 'personIds']),
+    input: obj({ tenantId: TENANT_ID, personIds: arr(PERSON, { minItems: 1, maxItems: 50 }) }, ['tenantId', 'personIds']),
     output: obj({ items: arr(obj({ personId: PERSON, displayName: DISPLAY_NAME }, ['personId', 'displayName'])) }, ['items']),
     errors: ['state.not_found'],
     examples: [{ title: 'Names for my gradebook', audience: 'teacher', input: { tenantId: 'tn_abc123', personIds: ['p_ana', 'p_ben'] } }],
@@ -264,7 +293,8 @@ export const IAM_OPERATIONS: readonly OperationDescriptor[] = [
   command({
     name: 'iam.remove_relation',
     context: 'C1',
-    summary: 'Remove a link between two members of a tenant. An owner or admin.',
+    summary:
+      'Remove a link between two members of a tenant (a guardian’s or a teacher’s access to a learner ends with it). An owner or admin; an agent’s removal waits for a person’s approval. A link that is not there changes nothing.',
     audiences: ['admin', 'agent'],
     input: obj({ tenantId: TENANT_ID, kind: relationKind, from: PERSON, to: PERSON }, ['tenantId', 'kind', 'from', 'to']),
     output: obj({ tenantId: TENANT_ID, kind: relationKind, from: PERSON, to: PERSON, removed: { type: 'boolean' } }, [
@@ -277,6 +307,7 @@ export const IAM_OPERATIONS: readonly OperationDescriptor[] = [
     errors: ['state.not_found'],
     emits: ['RelationRemoved'],
     idempotent: true,
+    risk: { aiActHighRisk: false, humanOversight: 'approve' },
     examples: [
       {
         title: 'Not Ana’s teacher any more',
@@ -291,11 +322,15 @@ export const IAM_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'iam.list_relations',
     context: 'C1',
     summary:
-      'The links between members of a tenant: all of them for its owners and admins, otherwise those the caller is part of. With personId, only the links of that person.',
+      'The links between members of a tenant: all of them for its owners and admins, otherwise those the caller is part of. With personId, only the links of that person. A page at a time (next: the cursor of the next page).',
     audiences: [...STAFF_AUDIENCES, 'learner', 'guardian'],
-    input: obj({ tenantId: TENANT_ID, personId: PERSON }, ['tenantId']),
-    output: obj({ items: arr(relationView) }, ['items']),
+    input: obj(
+      { tenantId: TENANT_ID, personId: PERSON, cursor: str({ minLength: 1, maxLength: 700 }), limit: int({ minimum: 1, maximum: 500 }) },
+      ['tenantId'],
+    ),
+    output: obj({ items: arr(relationView), next: str() }, ['items']),
     errors: ['state.not_found'],
+    pagination: 'cursor',
     examples: [{ title: 'Whose guardian is Eleni?', audience: 'admin', input: { tenantId: 'tn_abc123', personId: 'p_eleni' } }],
     runs: 'server',
     mcp: true,
@@ -304,12 +339,18 @@ export const IAM_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'iam.explain_access',
     context: 'C1',
     summary:
-      'Why the caller may or may not do an action in a tenant (towards a person, with a purpose): the decision, its reasons, the caller’s roles and the relations they hold there.',
+      'Why the caller may or may not do an action in a tenant (towards a person, with a purpose): the decision, its reasons, the caller’s roles and the relations they hold there. With subjectId, an owner or admin asks the same about another member.',
     audiences: [...STAFF_AUDIENCES, 'learner', 'guardian'],
-    input: obj({ tenantId: TENANT_ID, action, personId: PERSON, purpose: oneOf(['teaching', 'assessment', 'care', 'support', 'self']) }, [
-      'tenantId',
-      'action',
-    ]),
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        action,
+        personId: PERSON,
+        purpose: oneOf(['teaching', 'assessment', 'care', 'support', 'self']),
+        subjectId: PERSON,
+      },
+      ['tenantId', 'action'],
+    ),
     output: obj(
       {
         allow: { type: 'boolean' },
