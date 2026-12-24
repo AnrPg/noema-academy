@@ -104,14 +104,6 @@
   "@inst.class.join.guardian": {
     "description": "After joining when the learner said they are under age."
   },
-  "inst.class.join.toClass": "Open the class",
-  "@inst.class.join.toClass": {
-    "description": "Button to the class just joined."
-  },
-  "inst.class.join.switch": "Choose {where} in the institution switcher above (reload the page if it is not there yet).",
-  "@inst.class.join.switch": {
-    "description": "After joining another institution than the one shown."
-  },
   "inst.class.join.state.used_up": "This invitation has been used up. Ask for a new one.",
   "@inst.class.join.state.used_up": {
     "description": "Invitation that has no uses left."
@@ -580,9 +572,9 @@
   "@inst.class.pic.lead": {
     "description": "Title of the class picture. {title}: the class."
   },
-  "inst.class.pic.filterSubject": "Course or Roadmap code (optional)",
+  "inst.class.pic.filterSubject": "Course",
   "@inst.class.pic.filterSubject": {
-    "description": "Label of the subject filter."
+    "description": "Label of the picture's filter: one course or Roadmap of the class (a list)."
   },
   "inst.class.pic.filterFrom": "Answers from (optional)",
   "@inst.class.pic.filterFrom": {
@@ -604,9 +596,9 @@
   "@inst.class.pic.privacyTip": {
     "description": "Tooltip on how the picture protects learners."
   },
-  "inst.class.pic.hidden": "{n, plural, one {# small group is not shown} other {# small groups are not shown}} (fewer than 5 learners).",
+  "inst.class.pic.hidden": "{n, plural, one {# row is hidden} other {# rows are hidden}} to protect privacy.",
   "@inst.class.pic.hidden": {
-    "description": "How many cells were held back."
+    "description": "How many rows of the picture are hidden because they count fewer than 5 learners. A ⓘ explains why."
   },
   "inst.class.pic.cut": "Only the newest answers are counted: older ones were left out.",
   "@inst.class.pic.cut": {
@@ -632,17 +624,17 @@
   "@inst.class.pic.help": {
     "description": "Heading: learners with few right answers. Never a ranking."
   },
-  "inst.class.pic.helpTip": "Learners with at most half right over 5 exercises or more, listed by id, never ranked.",
+  "inst.class.pic.helpTip": "Learners with at most half right over 5 exercises or more, listed by name, never ranked.",
   "@inst.class.pic.helpTip": {
-    "description": "Tooltip of the help heading."
+    "description": "Tooltip of the list of learners who may need help."
   },
-  "inst.class.pic.helpLine.items": "{share} right over {n} exercises",
+  "inst.class.pic.helpLine.items": "{share} right over {n, plural, one {# exercise} other {# exercises}}",
   "@inst.class.pic.helpLine.items": {
-    "description": "A learner’s line. {share}: a percentage; {n}: how many exercises."
+    "description": "Why a learner may need help: share right over a number of exercises."
   },
-  "inst.class.pic.helpLine.answers": "{share} right over {n} answers (daily totals)",
+  "inst.class.pic.helpLine.answers": "{share} right over {n, plural, one {# answer} other {# answers}} (daily totals)",
   "@inst.class.pic.helpLine.answers": {
-    "description": "A learner’s line from daily totals."
+    "description": "Why a learner may need help: share right over a number of answers (daily totals)."
   },
   "inst.class.pic.again": "What to teach again",
   "@inst.class.pic.again": {
@@ -747,5 +739,25 @@
   "inst.class.pic.defaultTitle": "Again: {item}",
   "@inst.class.pic.defaultTitle": {
     "description": "Default title of a reteaching lesson. {item}: an exercise id."
+  },
+  "inst.class.join.name": "Your name here",
+  "@inst.class.join.name": {
+    "description": "Label of the field for the person's name in the institution they join (seen by its teachers and classmates)."
+  },
+  "inst.class.join.nameTip": "Your teachers and classmates see this name in this institution only. You can change it later under My data.",
+  "@inst.class.join.nameTip": {
+    "description": "Tooltip of the name field when joining."
+  },
+  "inst.class.pic.allCourses": "All courses",
+  "@inst.class.pic.allCourses": {
+    "description": "The course filter's first choice: every course of the class."
+  },
+  "inst.class.pic.hiddenTip": "A row that counts fewer than 5 learners is never shown, so no one can be recognised in it.",
+  "@inst.class.pic.hiddenTip": {
+    "description": "Tooltip of the hidden rows of the class picture."
+  },
+  "inst.class.pic.hiddenOptions": "{n, plural, one {# more option hidden (fewer than 5 learners)} other {# more options hidden (fewer than 5 learners)}}",
+  "@inst.class.pic.hiddenOptions": {
+    "description": "Under a misconception: how many of its options are not shown because fewer than 5 learners gave them."
   }
 }

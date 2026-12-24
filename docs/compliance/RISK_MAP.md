@@ -206,7 +206,9 @@ tasks here in the same way before it closes.
 - **AI Act:** no AI system. Content quality from mistakes (Ξ27, ADR 048): the worker counts shared answers into
   statistics per exercise and option and flags signs of a defect by fixed thresholds; it judges items, not learners,
   and evidence resting on a defective item is voided in the learner's favour. Tagging a distractor by an agent waits
-  for approval (`library.tag_distractor`, `approve`).
+  for approval (`library.tag_distractor`, `approve`). Today that voiding is done on the server only: a voided exercise
+  counts for nothing in its class's picture (`report.get_class_insight`, ADR 047 and 048) and stays voided on later
+  passes; on the learner's device it is not yet fed back into their own evidence.
 - **Personal data:** yes. It reads shared answers; it keeps counts per item, never per learner, and keeps no exercise
   answered by fewer than five learners.
 - **Risk:** low.

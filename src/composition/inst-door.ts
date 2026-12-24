@@ -28,6 +28,8 @@ export interface InstPageDeps {
   toast(text: string): void;
   signIn(): void;
   locale(): string;
+  /** runs the lazy piece of an area's screens, build/inst-<area>.js (next to build/inst.js), once; → its elements */
+  loadArea(area: string): Promise<unknown>;
 }
 export interface InstChrome {
   readonly crumbs: readonly { readonly label: string; readonly href?: string }[];
@@ -72,6 +74,7 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
     }
   };
   const api = win.NOEMA_CONFIG?.apiUrl;
+  const areas: Record<string, () => Promise<unknown>> = {};
   const deps: InstPageDeps = {
     apiUrl: typeof api === 'string' && api ? api : null,
     token: () => win.NoemaCloud?.token?.() ?? Promise.resolve(null),
@@ -84,6 +87,7 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
     toast: t => win.Noema?.toast?.(t, 4000),
     signIn: () => void win.Noema?.openAccountPicker?.(),
     locale: () => win.NoemaI18n?.locale ?? 'en',
+    loadArea: area => (areas[area] ??= pieceLoader<unknown>(script, 'inst-' + area, '__noemaInstArea:' + area))(),
   };
   shell.registerTab(() => ({ key: 'inst', href: '#/inst', icon: 'school', label: T('inst.tab'), title: T('inst.tabSub') }));
   shell.registerPage('inst', () => {

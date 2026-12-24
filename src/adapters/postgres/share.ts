@@ -2,7 +2,14 @@
  * ShareStore over cloud/sql/institutions/009_share.sql (plan E1-SHARE). It runs in the tenancy transaction, which names
  * the person; row-level security decides what that person reads and writes. Statements are parameterised.
  */
-import type { ShareableType, ShareContract, SharedEvent, ShareDetail, ShareStatus } from '../../contracts/share.ts';
+import {
+  onceEach,
+  type ShareableType,
+  type ShareContract,
+  type SharedEvent,
+  type ShareDetail,
+  type ShareStatus,
+} from '../../contracts/share.ts';
 import type { ShareStore, ShareTotals } from '../../ports/share.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
@@ -80,6 +87,9 @@ export const eventOf = (r: EventRow): SharedEvent => ({
 });
 export const EVENT =
   'tenant_id, contract_id, enrolment_id, person_id, class_id, event_id, type, subject, item, day, hlc, detail, data, received_at';
+/** the columns of EVENT with their types, for a batch read from JSON (jsonb_to_recordset) */
+const RECORD =
+  'tenant_id text, contract_id text, enrolment_id text, person_id text, class_id text, event_id text, type text, subject text, item text, day text, hlc text, detail text, data jsonb, received_at bigint';
 
 export function pgShareStore(tx: SqlClient): ShareStore {
   return {
@@ -138,36 +148,49 @@ export function pgShareStore(tx: SqlClient): ShareStore {
       return rows.length === 1;
     },
     async receive(events) {
+      // one statement per kind of row, each for the whole batch (S2-16), never one per event; an event id twice in the
+      // batch counts once (an insert … on conflict do update may touch a row only once)
+      const once = onceEach(events);
       let kept = 0;
-      for (const e of events) {
-        const rows = await tx.query<{ event_id: string }>(
+      for (const detail of ['raw', 'aggregate'] as const) {
+        const rows = once.filter(e => e.detail === detail);
+        if (rows.length === 0) continue;
+        const out = await tx.query<{ event_id: string }>(
           `insert into inst.shared_events (${EVENT})
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, ($13::text)::jsonb, $14)
+           select x.tenant_id, x.contract_id, x.enrolment_id, x.person_id, x.class_id, x.event_id, x.type, x.subject, x.item,
+                  x.day, x.hlc, x.detail, x.data, x.received_at
+             from jsonb_to_recordset(($1::text)::jsonb) as x(${RECORD})
            on conflict (contract_id, event_id) ${
-             e.detail === 'aggregate'
-               ? `do update set data = excluded.data, hlc = excluded.hlc, received_at = excluded.received_at
-                  where inst.shared_events.detail = 'aggregate' and inst.shared_events.data is distinct from excluded.data`
+             detail === 'aggregate'
+               ? // a daily total: the newer total of its day; an older one delivered late changes nothing (S2-18)
+                 `do update set data = excluded.data, hlc = excluded.hlc, received_at = excluded.received_at
+                  where inst.shared_events.detail = 'aggregate' and inst.shared_events.data is distinct from excluded.data
+                    and excluded.hlc >= inst.shared_events.hlc`
                : 'do nothing'
            }
            returning event_id`,
           [
-            e.tenantId,
-            e.contractId,
-            e.enrolmentId,
-            e.personId,
-            e.classId,
-            e.eventId,
-            e.type,
-            e.subject,
-            e.item,
-            e.day,
-            e.hlc,
-            e.detail,
-            JSON.stringify(e.data),
-            e.receivedAt,
+            JSON.stringify(
+              rows.map(e => ({
+                tenant_id: e.tenantId,
+                contract_id: e.contractId,
+                enrolment_id: e.enrolmentId,
+                person_id: e.personId,
+                class_id: e.classId,
+                event_id: e.eventId,
+                type: e.type,
+                subject: e.subject,
+                item: e.item,
+                day: e.day,
+                hlc: e.hlc,
+                detail: e.detail,
+                data: e.data,
+                received_at: e.receivedAt,
+              })),
+            ),
           ],
         );
-        kept += rows.length;
+        kept += out.length;
       }
       return kept;
     },
@@ -186,6 +209,21 @@ export function pgShareStore(tx: SqlClient): ShareStore {
         [contractId],
       );
       return rows.map((r): ShareTotals => ({ type: r.type, count: Number(r.n), lastAt: Number(r.last) }));
+    },
+    async totalsOf(contractIds) {
+      const out = new Map<string, ShareTotals[]>();
+      if (contractIds.length === 0) return out;
+      const rows = await tx.query<{ contract_id: string; type: string; n: number | string; last: number | string }>(
+        `select contract_id, type, count(*) as n, max(received_at) as last from inst.shared_events
+          where contract_id = any ($1::text[]) group by contract_id, type order by contract_id, type`,
+        [[...new Set(contractIds)]],
+      );
+      for (const r of rows) {
+        const list = out.get(r.contract_id) ?? [];
+        list.push({ type: r.type, count: Number(r.n), lastAt: Number(r.last) });
+        out.set(r.contract_id, list);
+      }
+      return out;
     },
     async writable(tenantId) {
       const rows = await tx.query<{ ok: boolean }>('select inst.class_write_allowed($1) as ok', [tenantId]);

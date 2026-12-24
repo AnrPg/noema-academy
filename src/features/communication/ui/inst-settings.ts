@@ -27,7 +27,7 @@ export class NotifySettings extends InstScreen {
     return p;
   });
   #pushLoad = new InstLoad(this, async ctx => {
-    this.#push = await pushState(this.pushEnv, ctx.ops);
+    this.#push = await pushState(this.pushEnv, ctx.ops, ctx.person);
     return this.#push;
   });
 
@@ -76,7 +76,7 @@ export class NotifySettings extends InstScreen {
     this.requestUpdate();
     try {
       const key = (this.#pushKey ??= crypto.randomUUID());
-      this.#push = this.#push === 'on' ? await pushOff(this.pushEnv, c.ops, key) : await pushOn(this.pushEnv, c.ops, key);
+      this.#push = this.#push === 'on' ? await pushOff(this.pushEnv, c.ops, key) : await pushOn(this.pushEnv, c.ops, key, c.person);
       this.#pushKey = null;
     } catch (x) {
       c.toast(errorText(this.i18n, x));

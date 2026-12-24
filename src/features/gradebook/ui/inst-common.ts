@@ -7,9 +7,13 @@ import { css, html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { icon, type IconName } from '../../../ui/kit/icons.ts';
 import type { I18n } from '../../../ports/i18n.ts';
-import { adoptInstCss, errorText, InstScreen } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, errorText, InstScreen, personName } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { sourceScreen, tileLabel, tileShow, type Tile } from './inst-view.ts';
+import type { ScaleDef } from '../../../contracts/gradebook.ts';
+import { toLabel } from '../domain/scales.ts';
+import { IN_SCALE, sourceScreen, tileLabel, tileShow, type Tile } from './inst-view.ts';
+
+export type { ScaleDef };
 
 /** The gradebook's rules in the area's words, else the area's general text for the code. */
 export function gradeError(i18n: I18n, e: unknown): string {
@@ -19,16 +23,21 @@ export function gradeError(i18n: I18n, e: unknown): string {
   return errorText(i18n, e);
 }
 
-/** The titles of the classes the person may list (none for a guardian: the screens then name a class by its id). */
-/** a class's gradebook (narrowed to a learner) with the titles of the classes */
+/** a class's gradebook (narrowed to a learner) with the titles of the classes; the learners' names are loaded too */
 export async function bookAndTitles(ctx: InstContext, learnerId?: string) {
   const classId = ctx.params['classId'] ?? '';
   const [book, titles] = await Promise.all([
     ctx.ops.gradeGetGradebook(learnerId ? { tenantId: ctx.tenant.id, classId, learnerId } : { tenantId: ctx.tenant.id, classId }),
     classTitles(ctx),
   ]);
+  await ctx.people.load([...book.learners.map(l => l.learnerId), ...(learnerId ? [learnerId] : [])]);
   return { book, titles };
 }
+
+/**
+ * The titles of the classes the person may list. A guardian lists none: their wards' classes come with their titles in
+ * the pending work and the dashboard (`more`), and a class with no known title is "a class", never its id (S3-02).
+ */
 
 export async function classTitles(ctx: InstContext): Promise<ReadonlyMap<string, string>> {
   try {
@@ -56,20 +65,30 @@ export const bar = (ratio: number): TemplateResult =>
   html`<span class="gr-bar" aria-hidden="true"><i style=${styleMap({ '--gr-w': `${Math.round(ratio * 100)}%` })}></i></span>`;
 
 /** One tile of a dashboard: its label, its number as a link to its source, and ⓘ saying where the number comes from. */
-export function tileView(t: I18n['t'], i18n: I18n, ctx: InstContext, tile: Tile): TemplateResult {
-  const label = tileLabel(tile.key);
+export function tileView(
+  t: I18n['t'],
+  i18n: I18n,
+  ctx: InstContext,
+  tile: Tile,
+  how: { readonly mine?: boolean; readonly scale?: ScaleDef | undefined } = {},
+): TemplateResult {
+  const label = tileLabel(tile.key, how.mine);
   const name = t(label.key, label.params);
   const show = tileShow(tile);
   const to = sourceScreen(tile.source);
   const href = to ? ctx.href(to.screen, to.params, to.query) : null;
+  const scale = show.kind === 'ratio' && IN_SCALE.has(tile.key) ? how.scale : undefined;
+  const graded = scale !== undefined && tile.value !== undefined;
   const value =
-    show.kind === 'ratio'
-      ? i18n.format.percent(show.ratio, { maximumFractionDigits: 0 })
-      : show.kind === 'count'
-        ? show.of === undefined
-          ? i18n.format.number(show.n)
-          : t('inst.grades.tile.of', { n: show.n, of: show.of })
-        : t(show.kind === 'small_cell' ? 'inst.grades.tile.hidden' : 'inst.grades.tile.noData');
+    scale !== undefined && tile.value !== undefined
+      ? toLabel(scale, tile.value)
+      : show.kind === 'ratio'
+        ? i18n.format.percent(show.ratio, { maximumFractionDigits: 0 })
+        : show.kind === 'count'
+          ? show.of === undefined
+            ? i18n.format.number(show.n)
+            : t('inst.grades.tile.of', { n: show.n, of: show.of })
+          : t(show.kind === 'small_cell' ? 'inst.grades.tile.hidden' : 'inst.grades.tile.noData');
   const about =
     show.kind === 'small_cell'
       ? t('inst.grades.tile.smallCell')
@@ -82,7 +101,7 @@ export function tileView(t: I18n['t'], i18n: I18n, ctx: InstContext, tile: Tile)
         ? html`<a class="gr-num" href=${href} aria-label=${t('inst.grades.tile.link', { name, value })}>${value}</a>`
         : html`<span class=${quiet ? 'gr-num gr-quiet' : 'gr-num'}>${value}</span>`
     }
-    ${show.kind === 'ratio' ? bar(show.ratio) : nothing}
+    ${show.kind === 'ratio' && !graded ? bar(show.ratio) : nothing}
   </li>`;
 }
 
@@ -168,7 +187,7 @@ export class GradesScreen extends InstScreen {
 
   /** the command's error, in the area's words */
   protected errorView(): TemplateResult | typeof nothing {
-    return this.#cmd.error ? html`<p class="gr-err" role="alert">${this.#cmd.error}</p>` : nothing;
+    return this.#cmd.error ? html`<p class="ia-err gr-err" role="alert">${this.#cmd.error}</p>` : nothing;
   }
 
   /** a word of the area: g('board.title') is inst.grades.board.title */
@@ -186,8 +205,13 @@ export class GradesScreen extends InstScreen {
       : html`<span class=${passes ? 'ia-pill gr-ok' : 'ia-pill gr-warn'}>${this.g(passes ? 'passes' : 'fails')}</span>`;
   }
 
-  /** a class's title, else its id (a guardian lists no class) */
-  protected classTitle(titles: ReadonlyMap<string, string> | undefined, classId: string): string {
-    return titles?.get(classId) ?? classId;
+  /** a class's title (the one the server sent with it, else the listed one), else "a class" — never its id */
+  protected classTitle(titles: ReadonlyMap<string, string> | undefined, classId: string, title?: string): string {
+    return title || titles?.get(classId) || this.g('aClass');
+  }
+
+  /** a person's name, "you", or "unnamed" — never an id */
+  protected who(id: string | null | undefined): string {
+    return this.ctx ? personName(this.ctx, this.t.bind(this), id) : '';
   }
 }

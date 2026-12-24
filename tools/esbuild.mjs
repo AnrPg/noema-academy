@@ -88,7 +88,7 @@ const BROWSERS = ['chrome111', 'edge111', 'firefox114', 'safari16.4']; // Baseli
 /** kind: page = a script of the site; worker = a Worker of the app; sw = the service worker;
     harness = a browser script for pages other than the app (not in the site); dev = a browser script the development pages load
     on demand (not in the site); node = a bundle for Node (format esm | cjs)
-    @typedef {{ name: string, in: string, kind: 'page' | 'lazy' | 'worker' | 'sw' | 'harness' | 'dev' | 'node', out: string, budgetKB: number, format?: 'esm' | 'cjs', shared?: 'ui' | 'runtimes', templates?: 'collapse', defaultExport?: true }} Entry */
+    @typedef {{ name: string, in: string, kind: 'page' | 'lazy' | 'worker' | 'sw' | 'harness' | 'dev' | 'node', out: string, budgetKB: number, format?: 'esm' | 'cjs', shared?: 'ui' | 'inst' | 'runtimes', templates?: 'collapse', defaultExport?: true }} Entry */
 /** defaultExport (a cjs node bundle): module.exports is the entry's default export itself (require(…) gives that object, as the older
     CommonJS files did), not a namespace with a `default` field */
 /** lazy = a script of the site the page runs only when it needs it (build/<name>.js, loaded by URL) */
@@ -139,7 +139,18 @@ export const ENTRIES = [
     out: 'lesson-updates.js',
     budgetKB: 96,
   }, // 💬→📖 a chat used to improve a lesson (docs/LESSON_UPDATES.md): the windows, the service, the gate; loaded the first time one is opened (NoemaShell.lessonUpdates)   // 👁 the file viewer (src/features/viewer: readers, libraries' loader, screen) on build/ui.js's Lit; loaded the first time a file is opened or read (NoemaCore.viewer)
-  { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', templates: 'collapse', out: 'inst.js', budgetKB: 256 }, // the institutions area (docs/adr/054): its frame, the typed client of noema-api and its HTTP transport, and every area's screens (src/features/*/ui/inst.ts) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
+  { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', templates: 'collapse', out: 'inst.js', budgetKB: 96 }, // (96: each area's screens are their own piece below since the phase-2 review, S3-16; 256 while it held them all) the institutions area (docs/adr/054): its frame, the typed client of noema-api and its HTTP transport, and every area's list of screens (src/features/*/ui/inst.ts; their elements are the pieces below) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
+  // each area's screens of the institutions area (phase-2 review S3-16, docs/adr/054): build/inst-<area>.js, on build/inst.js's
+  // frame and kit (src/composition/inst-shared.ts) and build/ui.js's Lit, loaded the first time a screen of that area opens
+  ...['tutor', 'class', 'assign', 'grades', 'admin', 'notify'].map(area => ({
+    name: 'inst-' + area,
+    in: `src/composition/inst-${area}-piece.ts`,
+    kind: 'lazy',
+    shared: 'inst',
+    templates: 'collapse',
+    out: `inst-${area}.js`,
+    budgetKB: 64,
+  })),
   { name: 'engines-node', in: 'src/engines/node.ts', kind: 'node', format: 'cjs', out: 'engines-node.cjs', budgetKB: 4096 },
   { name: 'noema-tools', in: 'src/composition/noema-tools.ts', kind: 'node', format: 'cjs', out: 'noema-tools.cjs', budgetKB: 6144 }, // (6144: the explanation facades' extract, parity, lint, tasks and round trip, src/features/languages/domain/facade-*.ts, which replace tools/lang_facade.py; 6080: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 6016: the language courses' validator, script check and langlib, src/features/languages/domain, which replace tools/validate_lang.py; 5888: the error tags of distractors and the misconception library with the error ontology, CONTENT_SPEC Q4d; 5792: Q5d, the checks of picture exercises; 5760: glossary.merge and the drill builder of the glossary kit, glossary_drills.py) the engine library + the content checks + the runtimes' checks (src/runtimes) + engine/src/38
   { name: 'runtimes-node', in: 'src/runtimes/node.ts', kind: 'node', format: 'cjs', out: 'runtimes-node.cjs', budgetKB: 600 }, // the runtimes' checks and code for the node suites (600: code@1's sandbox, grading, Python harness with its tracer and the SQL info, ADR 052 / 056)
@@ -339,9 +350,13 @@ export function pageContracts(root = ROOT) {
     module that build/ui.js shares (src/composition/ui-shared.ts, UI_SHARED) reads it from globalThis.__noemaUiShared, so
     the page keeps one Lit, one kit and one class per element; an import of any other module of Lit or of
     src/ui/{core,kit,frame,router} fails the build (it would be a second copy: add it to ui-shared.ts). */
-export function uiShared(root = ROOT) {
-  const table = readFileSync(path.join(root, 'src', 'composition', 'ui-shared.ts'), 'utf8');
-  const keys = new Set([...table.matchAll(/^\s+'?([\w@./-]+)'?: \w+,$/gm)].map(m => m[1]));
+export function uiShared(root = ROOT, also = []) {
+  const tableKeys = file =>
+    new Set([...readFileSync(path.join(root, 'src', 'composition', file), 'utf8').matchAll(/^\s+'?([\w@./-]+)'?: \w+,$/gm)].map(m => m[1]));
+  const keys = tableKeys('ui-shared.ts');
+  // the tables of other pieces this one is built on (an area's piece on build/inst.js: src/composition/inst-shared.ts)
+  const more = also.map(([file, global]) => ({ keys: tableKeys(file), global }));
+  const globalOf = key => more.find(t => t.keys.has(key))?.global ?? '__noemaUiShared';
   const guarded = abs => {
     const r = path.relative(root, abs).split(path.sep).join('/');
     return /^node_modules\/(lit|lit-html|lit-element|@lit)\//.test(r) || /^src\/ui\/(core|kit|frame|router)\//.test(r);
@@ -374,7 +389,8 @@ export function uiShared(root = ROOT) {
         const r = await b.resolve(a.path, { resolveDir: a.resolveDir, kind: a.kind, importer: a.importer, pluginData: { uiShared: true } });
         if (r.errors.length) return { errors: r.errors };
         const rel = path.relative(root, r.path).split(path.sep).join('/');
-        const key = keys.has(a.path) ? a.path : keys.has(rel) ? rel : null;
+        const shared = k => keys.has(k) || more.some(t => t.keys.has(k));
+        const key = shared(a.path) ? a.path : shared(rel) ? rel : null;
         if (key) return { path: key, namespace: 'noema-ui-shared', pluginData: { abs: r.path } };
         if (guarded(r.path))
           return { errors: [{ text: `${a.path} (${rel}) is not shared by build/ui.js: add it to src/composition/ui-shared.ts` }] };
@@ -382,10 +398,12 @@ export function uiShared(root = ROOT) {
       });
       b.onLoad({ filter: /.*/, namespace: 'noema-ui-shared' }, async a => {
         const ex = await exportsOf(a.path, a.pluginData.abs);
-        const m = `globalThis.__noemaUiShared[${JSON.stringify(a.path)}]`;
+        const g = globalOf(a.path);
+        const m = `(globalThis.${g} || {})[${JSON.stringify(a.path)}]`;
+        const owner = g === '__noemaUiShared' ? 'build/ui.js' : 'build/inst.js';
         return {
           contents:
-            `const m = ${m};\nif (!m) throw new Error(${JSON.stringify('build/ui.js shares no ' + a.path)});\n` +
+            `const m = ${m};\nif (!m) throw new Error(${JSON.stringify(owner + ' shares no ' + a.path)});\n` +
             (ex.length ? `export const { ${ex.join(', ')} } = m;\n` : ''),
           loader: 'js',
         };
@@ -539,13 +557,18 @@ export function runtimesShared(root = ROOT, table = runtimesTable(root), stamp =
     css`` tagged template of src/, a run of spaces and tabs becomes one space, and a run with line breaks keeps only its line
     breaks (the source map's lines stay where they were). HTML and CSS read any run of white space as one, so nothing
     rendered changes; a template that holds <pre> or <textarea> is left as written, and so is a run after a backslash (a
-    line continuation). esbuild's minifier never touches a template's text: the indentation of the screens' templates
-    was about a tenth of build/inst.js. */
+    line continuation), and a quoted string of a css`` template (content: "a  b" keeps its two spaces: phase-2 review
+    S3-32). One caveat: text that a style shows with white-space: pre, pre-wrap or pre-line outside <pre>/<textarea>
+    would lose its runs too — none does today; such text belongs in a <pre> or in an expression (${…}), which is never
+    touched. esbuild's minifier never touches a template's text: the indentation of the screens' templates was about a
+    tenth of build/inst.js. */
 export function collapseTemplates(root = ROOT) {
   const SRC = path.join(root, 'src') + path.sep;
   const TAGS = new Set(['html', 'svg', 'css']);
-  const squeeze = text =>
+  const runs = text =>
     text.replace(/(\\?)([ \t\r\n]+)/g, (m, bs, ws) => (bs ? m : ws.includes('\n') ? '\n'.repeat(ws.split('\n').length - 1) : ' '));
+  // a css`` template: its quoted strings stay as written (the odd parts of the split are the strings)
+  const squeeze = (text, tag) => (tag === 'css' ? text.split(/("[^"\n]*"|'[^'\n]*')/).map((x, i) => (i % 2 ? x : runs(x))).join('') : runs(text));
   return {
     name: 'noema-collapse-templates',
     async setup(b) {
@@ -565,7 +588,7 @@ export function collapseTemplates(root = ROOT) {
                   [t.head.getStart(file) + 1, t.head.end - 2],
                   ...t.templateSpans.map(sp => [sp.literal.getStart(file) + 1, sp.literal.end - (ts.isTemplateTail(sp.literal) ? 1 : 2)]),
                 ];
-            if (!parts.some(([s, e]) => /<(pre|textarea)\b/i.test(text.slice(s, e)))) edits.push(...parts);
+            if (!parts.some(([s, e]) => /<(pre|textarea)\b/i.test(text.slice(s, e)))) edits.push(...parts.map(p => [...p, node.tag.text]));
           }
           ts.forEachChild(node, visit);
         };
@@ -574,8 +597,8 @@ export function collapseTemplates(root = ROOT) {
         edits.sort((x, y) => x[0] - y[0]);
         let out = '',
           at = 0;
-        for (const [s, e] of edits) {
-          out += text.slice(at, s) + squeeze(text.slice(s, e));
+        for (const [s, e, tag] of edits) {
+          out += text.slice(at, s) + squeeze(text.slice(s, e), tag);
           at = e;
         }
         return { contents: out + text.slice(at), loader: 'ts' };
@@ -624,8 +647,14 @@ function options(e, workers, shared = { table: runtimesTable(), stamp: '' }) {
     target: BROWSERS,
     ...(e.kind === 'page'
       ? { plugins: [...common.plugins, pageContracts()] }
-      : e.shared === 'ui'
-        ? { plugins: [...common.plugins, uiShared(), ...(e.templates === 'collapse' ? [collapseTemplates()] : [])] }
+      : e.shared === 'ui' || e.shared === 'inst'
+        ? {
+            plugins: [
+              ...common.plugins,
+              uiShared(ROOT, e.shared === 'inst' ? [['inst-shared.ts', '__noemaInstShared']] : []),
+              ...(e.templates === 'collapse' ? [collapseTemplates()] : []),
+            ],
+          }
         : e.shared === 'runtimes'
           ? { plugins: [...common.plugins, runtimesShared(ROOT, shared.table, shared.stamp, e.out)] }
           : e.name === 'runtimes'

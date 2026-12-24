@@ -59,6 +59,13 @@ describe('view-model helpers', () => {
     assert.equal(toMinor('25,5', 'EUR'), 2550);
     assert.equal(toMinor('100', 'JPY'), 100);
     assert.ok(Number.isNaN(toMinor('abc', 'EUR')));
+    // S3-25: the locale's grouping, the currency's own decimals, never a silent rounding
+    assert.equal(toMinor('1.234,50', 'EUR', 'de'), 123450);
+    assert.equal(toMinor('1,234.50', 'EUR', 'en'), 123450);
+    assert.equal(toMinor('1 234,5', 'EUR', 'fr'), 123450);
+    assert.equal(toMinor('1.234', 'KWD', 'en'), 1234);
+    assert.ok(Number.isNaN(toMinor('100.5', 'JPY')), 'yen has no decimals');
+    assert.ok(Number.isNaN(toMinor('1.005', 'EUR')), 'a cent is the least');
     assert.equal(new Date(weekStart(Date.UTC(2027, 1, 4, 12))).getDay(), 1);
   });
 });
@@ -70,6 +77,12 @@ describe('the tutor', () => {
     await until(() => el.querySelector('.ia-list a.ia-item'));
     assert.match(text(el), /Ana/);
     const form = el.querySelector('form') as HTMLFormElement;
+    // S3-13: the tenant's learners are read when the form opens, and picked by name (S3-02)
+    const details = el.querySelector('details') as HTMLDetailsElement;
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    const option = await until(() => form.querySelector(`select[name="learner"] option[value="${extra.newLearner}"]`));
+    assert.equal(option.textContent, 'Ben Ioannou');
     await submit(form, { learner: extra.newLearner, name: 'Ben' });
     await until(() => went.length);
     const list = await fake.client(DEMO.teacher).tutorGetClient({ tenantId: demo.practice.id });
@@ -128,28 +141,37 @@ describe('the tutor', () => {
     await until(() => /Likes geometry/.test(text(el)));
   });
 
-  test('the ledger: a charge, a payment, a refund, a package', async () => {
+  test('the ledger: one New entry form with a kind switch (S3-19) — a charge, a payment, a refund, a package', async () => {
     const el = await mountInstScreen('tutor.ledger', await ctx(DEMO.teacher, { clientId: demo.clientId }));
-    await until(() => el.querySelector('details form'));
+    await until(() => el.querySelector('details.tt-new form'));
     const ops = fake.client(DEMO.teacher);
     const bal = () => ops.tutorGetBalance({ tenantId: demo.practice.id, clientId: demo.clientId });
-    const forms = () => [...el.querySelectorAll<HTMLFormElement>('details form')];
-    const form = (i: number): HTMLFormElement => forms()[i] as HTMLFormElement;
+    assert.equal(el.querySelectorAll('details form').length, 1, 'one form at a time');
+    const kind = async (k: string): Promise<HTMLFormElement> => {
+      const sel = el.querySelector<HTMLSelectElement>('select[name="kind"]');
+      assert.ok(sel);
+      await until(() => sel.querySelector(`option[value="${k}"]`));
+      sel.value = k;
+      sel.dispatchEvent(new Event('change'));
+      return until(() => el.querySelector<HTMLFormElement>(`form.tt-${k}`));
+    };
     const before = (await bal()).entries.length;
-    await submit(form(0), { amount: '30', currency: 'EUR' }); // a lesson: its booking chosen by default
+    await submit(await kind('charge'), { amount: '30', currency: 'EUR' }); // a lesson: its booking chosen by default
     await eventually(async () => (await bal()).entries.length === before + 1);
-    await submit(form(1), { amount: '20', currency: 'eur', method: 'bank_transfer' });
+    await submit(await kind('payment'), { amount: '20', currency: 'eur', method: 'bank_transfer' });
     await eventually(async () => (await bal()).entries.length === before + 2);
-    await until(() => forms().length === 4);
-    await submit(form(2), { amount: '5' });
+    await submit(await kind('refund'), { amount: '5' });
     await eventually(async () => (await bal()).entries.some(x => x.kind === 'refund'));
-    await submit(form(3), { lessons: '10', amount: '250', currency: 'EUR' });
+    await submit(await kind('package'), { lessons: '10', amount: '250', currency: 'EUR' });
     await eventually(async () => (await bal()).packages.length === 1);
     await until(() => /Lessons left/.test(text(el)));
     // a refund larger than the payment: explained
-    await submit(form(2), { amount: '999' });
+    await submit(await kind('refund'), { amount: '999' });
     await until(() => el.querySelector('.tt-problem'));
     assert.match(text(el), /cannot be more/);
+    // yen has no decimals: refused in words, never rounded (S3-25)
+    await submit(await kind('payment'), { amount: '20.5', currency: 'JPY' });
+    await until(() => /amount/i.test(el.querySelector('.tt-problem')?.textContent ?? ''));
   });
 
   test('a report: previewed, then sent', async () => {
@@ -172,6 +194,9 @@ describe('the tutor', () => {
     const form = await until(() => el.querySelector<HTMLFormElement>('form'));
     assert.match(text(el), /replaces/);
     assert.equal((form.querySelector('[name="tz"]') as HTMLInputElement).value, 'Europe/Athens');
+    // the saved hours are read back whole (tutor.get_availability): every day 08:00–21:00 in the demo, not a plain week
+    assert.equal(form.querySelectorAll('.tt-win').length, 7);
+    assert.equal((form.querySelector('.tt-win input[type="time"]') as HTMLInputElement).value, '08:00');
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     await until(() => /free times? in the next 7 days/.test(text(el)));
   });
@@ -201,11 +226,14 @@ describe('the tutor', () => {
 });
 
 describe('the learner and the guardian', () => {
-  test('My lessons finds the client through the report; the page has no notes; the report reads', async () => {
+  test('My lessons lists the client (tutor.list_my_clients) with the tutor and the next lesson; the page has no notes', async () => {
     const ana = DEMO.learners[0] ?? '';
     const el = await mountInstScreen('tutor.mine', await ctx(ana));
     const link = await until(() => el.querySelector<HTMLAnchorElement>('a.ia-item'));
     assert.match(link.getAttribute('href') ?? '', /#\/inst\/tutor\/lessons\/ct_/);
+    // the tutor's name, where the server lets the learner read it (iam.get_people does not list a private tutor yet)
+    assert.doesNotMatch(text(link), /No name yet|[0-9a-f]{8}-[0-9a-f]{4}-/);
+    assert.match(text(link), /Next lesson/, 'S3-05: the next lesson, no notification needed');
     document.body.replaceChildren();
     const page = await mountInstScreen('tutor.lessons', await ctx(ana, { clientId: demo.clientId }));
     await until(() => page.querySelector('h1'));
@@ -219,9 +247,10 @@ describe('the learner and the guardian', () => {
     assert.doesNotMatch(text(r), /Send report/);
   });
 
-  test('the guardian who does not pay has no lessons listed', async () => {
+  test('a guardian sees their ward’s lessons (tutor.list_my_clients, ADR 042), with no notification needed (S3-05)', async () => {
     const el = await mountInstScreen('tutor.mine', await ctx(DEMO.guardian));
-    await until(() => el.querySelector('.ia-empty'));
+    const link = await until(() => el.querySelector<HTMLAnchorElement>('a.ia-item'));
+    assert.match(text(link), /Ana/);
   });
 
   test('Greek: no key shows', async () => {

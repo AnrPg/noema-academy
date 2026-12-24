@@ -97,6 +97,24 @@ export class NotifyInbox extends InstScreen {
     void this.#data.reload();
   }
 
+  /** another institution's notification: its name, a press switches to it (S3-31); one the person left: "another institution" */
+  #other(tenantId: string): TemplateResult {
+    const c = this.ctx;
+    const t = c?.tenants.find(x => x.id === tenantId);
+    return t && c
+      ? html`<button
+          type="button"
+          class="ia-pill nt-tenant"
+          aria-label=${this.t('inst.notify.inbox.switchTo', { name: t.name })}
+          @click=${() => {
+            c.switchTo(t.id);
+          }}
+        >
+          ${t.name}
+        </button>`
+      : html`<span class="ia-pill">${this.t('inst.notify.inbox.otherTenant')}</span>`;
+  }
+
   #item(n: InstNotification): TemplateResult {
     const c = this.ctx;
     const now = this.services.clock.now();
@@ -112,7 +130,7 @@ export class NotifyInbox extends InstScreen {
         >
         <span class="ia-row ia-muted"
           ><time datetime=${n.createdAt}>${this.i18n.format.date(n.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}</time>${
-            c && n.tenantId !== c.tenant.id ? html`<span class="ia-pill">${this.t('inst.notify.inbox.otherTenant')}</span>` : nothing
+            c && n.tenantId !== c.tenant.id ? this.#other(n.tenantId) : nothing
           }</span
         >
         ${lines.length ? html`<span class="ia-muted">${this.i18n.format.list(lines, { type: 'unit' })}</span>` : nothing}

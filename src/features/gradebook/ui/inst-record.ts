@@ -87,7 +87,10 @@ export class GradesRecord extends GradesScreen {
               pick(
                 'learner',
                 b.learners.map(
-                  l => html`<option value=${l.learnerId} ?selected=${l.learnerId === (old?.learnerId ?? want)}>${l.learnerId}</option>`,
+                  l =>
+                    html`<option value=${l.learnerId} ?selected=${l.learnerId === (old?.learnerId ?? want)}>
+                      ${this.who(l.learnerId)}
+                    </option>`,
                 ),
               ),
             )}

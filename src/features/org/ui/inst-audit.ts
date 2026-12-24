@@ -1,11 +1,12 @@
 /**
- * #/inst/admin/audit — the audit log (plan X1-AUD, docs/adr/023): who did what, to which id, with what outcome (ids and
- * reason codes, never names), filtered by person, operation and outcome, a page at a time; and a check that its hash
- * chain holds.
+ * #/inst/admin/audit — the audit log (plan X1-AUD, docs/adr/023): who did what (a person by name, an agent, the
+ * service), to which id, with what outcome (the log itself keeps ids and reason codes, never names: the names are read
+ * for the screen), filtered by person (picked by name), operation and outcome, a page at a time; and a check that its
+ * hash chain holds, with the last anchor verified or not.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import { instError, instLoading, instEmpty } from '../../../ui/screens/inst/kit.ts';
+import { instError, instLoading, instEmpty, peopleSelect, personName, tenantMembers, type Member } from '../../../ui/screens/inst/kit.ts';
 import type { AuditSearchInput, AuditSearchOutput, AuditVerifyChainOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { AdminScreen, field, formValues, when } from './inst-admin-kit.ts';
 
@@ -26,7 +27,9 @@ export function auditQuery(tenantId: string, v: Readonly<Record<string, string>>
 }
 
 export class AdminAudit extends AdminScreen {
-  static override properties = { ...AdminScreen.properties, page: { state: true }, chain: { state: true } };
+  static override properties = { ...AdminScreen.properties, page: { state: true }, chain: { state: true }, members: { state: true } };
+  /** the members, for the person filter */
+  declare members: readonly Member[];
   declare page: { kind: 'loading' } | { kind: 'error'; error: unknown } | { kind: 'ready'; value: AuditSearchOutput } | null;
   declare chain: AuditVerifyChainOutput | null;
   #filter: Record<string, string> = {};
@@ -37,6 +40,7 @@ export class AdminAudit extends AdminScreen {
     super();
     this.page = null;
     this.chain = null;
+    this.members = [];
   }
 
   override willUpdate(): void {
@@ -44,6 +48,10 @@ export class AdminAudit extends AdminScreen {
       this.#for = this.ctx;
       this.chain = null;
       void this.#search({});
+      const c = this.ctx;
+      void tenantMembers(c).then(m => {
+        if (this.ctx === c) this.members = m;
+      });
     }
   }
 
@@ -55,6 +63,7 @@ export class AdminAudit extends AdminScreen {
     this.page = { kind: 'loading' };
     try {
       const r = await c.ops.auditSearch(auditQuery(c.tenant.id, filter, more));
+      await c.people.load(r.entries.filter(e => e.actorKind === 'person').map(e => e.actorId));
       this.#rows = [...this.#rows, ...r.entries];
       this.page = { kind: 'ready', value: r };
     } catch (error) {
@@ -89,7 +98,9 @@ export class AdminAudit extends AdminScreen {
                     ><span class="ia-muted">#${e.seq} · ${when(this.i18n, e.at)}</span></span
                   >
                   <span class="ia-muted"
-                    >${this.t('inst.admin.audit.by.' + e.actorKind)} <code>${e.actorId}</code>${
+                    >${this.t('inst.admin.audit.by.' + e.actorKind)}${
+                      e.actorKind === 'person' && this.ctx ? html` <b>${personName(this.ctx, this.t.bind(this), e.actorId)}</b>` : nothing
+                    }${
                       e.target ? html` → <code>${e.target}</code>` : nothing
                     }${e.reasons.length ? html` · <code>${e.reasons.join(', ')}</code>` : nothing}</span
                   >
@@ -125,22 +136,37 @@ export class AdminAudit extends AdminScreen {
       </div>
       ${
         ch
-          ? html`<p role="status" class=${ch.ok ? 'ia-done' : 'ia-admin-err'}>
+          ? html`<p role="status" class=${ch.ok ? 'ia-done' : 'ia-err'}>
+                ${
+                  ch.ok
+                    ? this.t('inst.admin.audit.intact', { n: ch.checked })
+                    : this.t('inst.admin.audit.broken', {
+                        seq: ch.broken?.seq ?? 0,
+                        problem: this.t('inst.admin.audit.problem.' + (ch.broken?.problem ?? 'hash')),
+                      })
+                }
+              </p>
               ${
-                ch.ok
-                  ? this.t('inst.admin.audit.intact', { n: ch.checked })
-                  : this.t('inst.admin.audit.broken', {
-                      seq: ch.broken?.seq ?? 0,
-                      problem: this.t('inst.admin.audit.problem.' + (ch.broken?.problem ?? 'hash')),
-                    })
-              }
-            </p>`
+                ch.anchor
+                  ? html`<p class="ia-muted">
+                      ${this.t(ch.anchor.ok ? 'inst.admin.audit.anchorOk' : 'inst.admin.audit.anchorBad', {
+                        seq: ch.anchor.seq,
+                        when: when(this.i18n, ch.anchor.at),
+                      })}
+                      <noema-tip topic=${this.t('inst.admin.audit.anchor')}>${this.t('inst.admin.audit.anchorTip')}</noema-tip>
+                    </p>`
+                  : html`<p class="ia-muted">${this.t('inst.admin.audit.noAnchor')}</p>`
+              }`
           : nothing
       }
       ${this.failed()}
       <form class="ia-card" @submit=${(e: Event) => void this.#search(formValues(e))}>
         <div class="ia-grid">
-          ${field('aa-actor', this.t('inst.admin.audit.actor'), html`<input id="aa-actor" name="actor" autocomplete="off" />`)}
+          ${field(
+            'aa-actor',
+            this.t('inst.admin.audit.actor'),
+            peopleSelect('aa-actor', 'actor', this.members, k => this.t(k), { required: false }),
+          )}
           ${field('aa-action', this.t('inst.admin.audit.action'), html`<input id="aa-action" name="action" autocomplete="off" />`, this.t('inst.admin.audit.actionTip'))}
           ${field(
             'aa-outcome',

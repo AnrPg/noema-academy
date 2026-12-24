@@ -8,7 +8,7 @@
   "inst.tutor.clients.addGo": "Ajouter",
   "inst.tutor.clients.added": "Client ajouté",
   "inst.tutor.clients.learner": "Compte de l’élève",
-  "inst.tutor.clients.learnerTip": "L’élève doit être membre de cet établissement. Pendant que tu tapes, les élèves de tes classes sont proposés.",
+  "inst.tutor.clients.learnerTip": "Les membres de cet établissement qui apprennent ici, par leur nom.",
   "inst.tutor.clients.name": "Nom que tu utilises",
   "inst.tutor.clients.payer": "Qui paie",
   "inst.tutor.clients.guardian": "Compte du responsable",
@@ -155,7 +155,7 @@
   "inst.tutor.mine.title": "Mes cours particuliers",
   "inst.tutor.mine.nav": "Cours particuliers",
   "inst.tutor.mine.navSub": "Tes cours avec un prof, ton solde et tes rapports",
-  "inst.tutor.mine.empty": "Tes cours apparaissent ici après le premier rappel ou rapport de ton prof.",
+  "inst.tutor.mine.empty": "Pas encore de cours particuliers.",
   "inst.tutor.mine.next": "Prochain cours : {date}",
   "inst.tutor.err.taken": "Il y a déjà un autre cours à cette heure. Choisis une autre heure.",
   "inst.tutor.err.not_offered": "Ce créneau n’est plus libre. Choisis-en un autre.",
@@ -186,5 +186,8 @@
   "inst.tutor.err.refunded": "Ce paiement a déjà été remboursé.",
   "inst.tutor.err.too_much": "Un remboursement ne peut dépasser ce qui reste du paiement.",
   "inst.tutor.err.erasing": "Tes données dans cet établissement sont en cours d’effacement.",
-  "inst.tutor.err.which": "Choisis un rapport ou un client."
+  "inst.tutor.err.which": "Choisis un rapport ou un client.",
+  "inst.tutor.mine.tutor": "Avec {tutor}",
+  "inst.tutor.ledger.new": "Nouvelle écriture",
+  "inst.tutor.ledger.kind": "Type"
 }

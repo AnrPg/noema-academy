@@ -8,7 +8,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { ClassGetSpaceOutput, ClassGetStreamOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
-import { instError, InstLoad } from '../../../ui/screens/inst/kit.ts';
+import { instError, InstLoad, personName } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { btn, ClassScreen, field, linkBtn, muted, part, row } from './inst-base.ts';
 
@@ -19,6 +19,7 @@ export class ClassSpace extends ClassScreen {
   #data = new InstLoad(this, async ctx => {
     const q = { tenantId: ctx.tenant.id, classId: ctx.params['classId'] ?? '' };
     const [space, stream] = await Promise.all([ctx.ops.classGetSpace(q), ctx.ops.classGetStream(q)]);
+    await ctx.people.load([...space.members.map(m => m.personId), ...stream.posts.map(p => p.authorId)]);
     this.#more = [];
     this.#next = stream.next ?? null;
     return { space, stream };
@@ -37,7 +38,8 @@ export class ClassSpace extends ClassScreen {
     const c = this.ctx,
       form = e.target as HTMLFormElement;
     if (!c) return;
-    if (await this.run(what, k => fn(c, form, k) ?? Promise.reject(new Error('empty')))) {
+    const input = [...new FormData(form).entries()].map(([k, v]) => [k, typeof v === 'string' ? v : v.name]);
+    if (await this.run(what, input, k => fn(c, form, k) ?? Promise.reject(new Error('empty')))) {
       form.reset();
       void this.#data.reload();
     }
@@ -70,6 +72,7 @@ export class ClassSpace extends ClassScreen {
     if (!c || !this.#next) return;
     try {
       const page = await c.ops.classGetStream({ tenantId: c.tenant.id, classId: c.params['classId'] ?? '', cursor: this.#next });
+      await c.people.load(page.posts.map(p => p.authorId));
       this.#more = [...this.#more, ...page.posts];
       this.#next = page.next ?? null;
       this.#moreError = null;
@@ -83,8 +86,8 @@ export class ClassSpace extends ClassScreen {
     return html`<li class="ia-item">
       <span class="ia-row ia-muted"
         >${p.pinned ? html`<span class="ia-pill"><span class="ia-ico" aria-hidden="true">${icon('pushpin')}</span> ${this.t('inst.class.space.pinned')}</span>` : nothing}
-        ${this.i18n.format.date(p.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}
-        ${p.authorId === c.person ? `· ${this.t('inst.class.space.you')}` : nothing}</span
+        ${this.i18n.format.date(p.createdAt, { dateStyle: 'medium', timeStyle: 'short' })} ·
+        ${personName(c, this.t.bind(this), p.authorId)}</span
       >
       <p class="ic-body">${p.body}</p>
       ${
@@ -116,7 +119,7 @@ export class ClassSpace extends ClassScreen {
                 m =>
                   html`<li class="ia-item">
                     <span class="ia-row"
-                      ><span class="ic-id">${m.personId}</span
+                      ><b>${personName(c, this.t.bind(this), m.personId)}</b
                       >${m.personId === c.person ? html`<span class="ia-pill">${this.t('inst.class.space.you')}</span>` : nothing}</span
                     >${muted(this.t('inst.class.space.since', { date: this.day(m.since) }))}
                   </li>`,

@@ -21,16 +21,22 @@ export class GradesBoard extends GradesScreen {
       ctx.ops.reportGetPendingWork(classId ? { tenantId: ctx.tenant.id, classId } : { tenantId: ctx.tenant.id }),
       classTitles(ctx),
     ]);
-    return { board, titles };
+    const all = new Map(titles);
+    for (const w of board.wards) for (const k of w.classes) if (k.title) all.set(k.classId, k.title);
+    const items = [...board.teaching.flatMap(k => k.items), ...board.own.items, ...board.wards.flatMap(w => w.items)];
+    await ctx.people.load([...board.wards.map(w => w.learnerId), ...items.flatMap(i => i.learners ?? [])]);
+    return { board, titles: all };
   });
 
-  #counts(n: Counts): TemplateResult {
+  /** the counts in a teacher's words, or (mine) in a learner's and a guardian's: "waiting for a grade", "due", "not handed in" */
+  #counts(n: Counts, mine = false): TemplateResult {
+    const words = mine ? 'board.mine.' : 'board.count.';
     return html`<p class="ia-row gr-counts">
-      ${KINDS.map(k => html`<span class="ia-pill" data-kind=${k}>${this.g('board.count.' + k, { n: n[k] })}</span>`)}
+      ${KINDS.map(k => html`<span class="ia-pill" data-kind=${k}>${this.g(words + k, { n: n[k] })}</span>`)}
     </p>`;
   }
 
-  #items(items: readonly Item[], titles: ReadonlyMap<string, string>, withClass: boolean): TemplateResult {
+  #items(items: readonly Item[], titles: ReadonlyMap<string, string>, withClass: boolean, mine = false): TemplateResult {
     if (!items.length) return html`<p class="ia-muted">${this.g('board.none')}</p>`;
     const f = this.i18n.format;
     return html`<ul class="ia-list">
@@ -39,7 +45,7 @@ export class GradesBoard extends GradesScreen {
           html`<li class="ia-item" data-kind=${i.kind}>
             <span class="ia-row"
               ><span class=${i.kind === 'missing' || i.kind === 'late' ? 'ia-pill gr-warn' : 'ia-pill'}
-                >${this.g('board.kind.' + i.kind)}</span
+                >${this.g((mine ? 'board.mineKind.' : 'board.kind.') + i.kind)}</span
               ><b>${i.title}</b></span
             >
             <span class="ia-muted"
@@ -51,7 +57,7 @@ export class GradesBoard extends GradesScreen {
                     : this.g('board.noDue')
               }</span
             >
-            ${i.learners?.length ? html`<span class="ia-muted">${f.list(i.learners)}</span>` : nothing}
+            ${i.learners?.length ? html`<span class="ia-muted">${f.list(i.learners.map(x => this.who(x)))}</span>` : nothing}
           </li>`,
       )}
     </ul>`;
@@ -79,7 +85,7 @@ export class GradesBoard extends GradesScreen {
             b.own.items.length || b.own.reviews.length
               ? html`<section class="gr-sec gr-own">
                   <h2>${this.g('board.own')}</h2>
-                  ${this.#counts(b.own.counts)} ${this.#items(b.own.items, titles, true)}
+                  ${this.#counts(b.own.counts, true)} ${this.#items(b.own.items, titles, true, true)}
                   ${
                     b.own.reviews.length
                       ? html`<h3>${this.g('board.reviews')}</h3>
@@ -99,8 +105,8 @@ export class GradesBoard extends GradesScreen {
           ${b.wards.map(
             w =>
               html`<section class="gr-sec gr-ward" data-learner=${w.learnerId}>
-                <h2>${this.g('dash.ward', { learner: w.learnerId })}</h2>
-                ${this.#counts(w.counts)} ${this.#items(w.items, titles, true)}
+                <h2>${this.g('dash.ward', { learner: this.who(w.learnerId) })}</h2>
+                ${this.#counts(w.counts, true)} ${this.#items(w.items, titles, true, true)}
               </section>`,
           )}
         `,

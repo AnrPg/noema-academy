@@ -98,6 +98,22 @@ test('the inbox: the teacher’s notifications, mark one, mark all', async () =>
   el.remove();
 });
 
+test('another institution’s notification names it, and a press switches to it (S3-31)', async () => {
+  const went: string[] = [];
+  const ctx = await fake.context(DEMO.teacher, demo.practice.id);
+  const el = await mountInstScreen('notify.inbox', {
+    ...ctx,
+    switchTo: id => {
+      went.push(id);
+    },
+  });
+  const other = await until(() => el.querySelector<HTMLButtonElement>('.nt-tenant'));
+  assert.equal(other.textContent.trim(), demo.school.name);
+  other.click();
+  assert.deepEqual(went, [demo.school.id]);
+  el.remove();
+});
+
 const stubPush = (): { env: PushEnv; subs: PushSub[] } => {
   const subs: PushSub[] = [];
   let perm: NotificationPermission = 'default';
@@ -157,6 +173,72 @@ test('push on this device: no key, then on and off with the server told', async 
   assert.equal(await pushOff(env, withKey, 'k2'), 'off');
   assert.equal(subs.length, 0);
   assert.deepEqual(told, ['commSubscribePush', 'commUnsubscribePush']);
+});
+
+test('push belongs to the account, not the browser (S3-06): another account reads off and gets its own subscription', async () => {
+  const { env, subs } = stubPush();
+  const kept = new Map<string, string>();
+  let n = 0;
+  const store = {
+    getItem: (k: string) => kept.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      kept.set(k, v);
+    },
+    removeItem: (k: string) => {
+      kept.delete(k);
+    },
+  };
+  const dropped: string[] = [];
+  const device: PushEnv = {
+    ...env,
+    store,
+    manager: () =>
+      Promise.resolve({
+        getSubscription: () => Promise.resolve(subs[0] ?? null),
+        subscribe: () => {
+          const endpoint = `https://push.example/${String(++n)}`;
+          const sub: PushSub = {
+            endpoint,
+            toJSON: () => ({ keys: { p256dh: 'p', auth: 'a' } }),
+            unsubscribe: () => {
+              dropped.push(endpoint);
+              subs.length = 0;
+              return Promise.resolve(true);
+            },
+          };
+          subs.push(sub);
+          return Promise.resolve(sub);
+        },
+      }),
+  };
+  const key = 'B' + 'A'.repeat(86);
+  const told: string[] = [];
+  const withKey = (who: string): NoemaOpsClient =>
+    new Proxy(fake.client(who), {
+      get(t, p, r) {
+        if (p === 'commGetPushKey') return () => Promise.resolve({ available: true, publicKey: key });
+        if (p === 'commSubscribePush')
+          return (input: { endpoint: string }) => {
+            told.push(`${who}:${input.endpoint}`);
+            return Promise.resolve({});
+          };
+        return Reflect.get(t, p, r) as unknown;
+      },
+    });
+  const a = DEMO.learners[0] ?? '',
+    b = DEMO.learners[1] ?? '';
+  assert.equal(await pushOn(device, withKey(a), 'k1', a), 'on');
+  assert.equal(await pushState(device, withKey(a), a), 'on');
+  assert.equal(await pushState(device, withKey(b), b), 'off', 'B does not read A’s subscription as theirs');
+  assert.equal(await pushOn(device, withKey(b), 'k2', b), 'on');
+  assert.deepEqual(dropped, ['https://push.example/1'], 'A’s subscription is dropped, not reused for B');
+  assert.deepEqual(told, [`${a}:https://push.example/1`, `${b}:https://push.example/2`]);
+  assert.equal(await pushState(device, withKey(a), a), 'off');
+  // the browser renewed B's subscription (pushsubscriptionchange): told to the server at B's next look
+  subs.length = 0;
+  await device.manager().then(m => m?.subscribe({ userVisibleOnly: true, applicationServerKey: new Uint8Array() }));
+  assert.equal(await pushState(device, withKey(b), b), 'on');
+  assert.equal(told.at(-1), `${b}:https://push.example/3`);
 });
 
 test('the settings: the choices, saved; push says the server has none', async () => {

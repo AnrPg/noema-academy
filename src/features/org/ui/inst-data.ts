@@ -6,9 +6,9 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
 import { InstLoad } from '../../../ui/screens/inst/kit.ts';
-import type { AuditGetErasureOutput, AuditSetRetentionInput } from '../../../contracts/generated/ops-sdk.ts';
+import type { AuditGetErasureOutput } from '../../../contracts/generated/ops-sdk.ts';
 import type { I18n } from '../../../ports/i18n.ts';
-import { AdminScreen, classPeople, field, formValues, peopleList, when } from './inst-admin-kit.ts';
+import { AdminScreen, field, formValues, peopleSelect, tenantMembers, when } from './inst-admin-kit.ts';
 
 /** an erasure's receipt: its state, each context's step (what was kept), what is still to run */
 export const erasureReceipt = (i18n: I18n, r: AuditGetErasureOutput): TemplateResult =>
@@ -44,19 +44,31 @@ export class AdminData extends AdminScreen {
   static override properties = { ...AdminScreen.properties, receipt: { state: true } };
   declare receipt: AuditGetErasureOutput | null;
   #ret = new InstLoad(this, ctx => ctx.ops.auditGetRetention({ tenantId: ctx.tenant.id }));
-  #people = new InstLoad(this, classPeople);
+  #people = new InstLoad(this, ctx => tenantMembers(ctx));
 
   constructor() {
     super();
     this.receipt = null;
   }
 
-  async #setDays(e: Event, category: AuditSetRetentionInput['category']): Promise<void> {
-    const c = this.ctx;
-    const days = Number(formValues(e)['days']);
-    if (!c || !Number.isInteger(days)) return;
-    const input = { tenantId: c.tenant.id, category, days };
-    if (await this.act('retain', input, key => c.ops.auditSetRetention(input, { idempotencyKey: key }))) {
+  /** one Save for every category changed (each within its bounds); each change is its own command (S3-19) */
+  async #save(e: Event): Promise<void> {
+    const c = this.ctx,
+      cats = this.#ret.value?.categories;
+    const v = formValues(e);
+    if (!c || !cats) return;
+    const changes = cats.flatMap(k => {
+      const days = Number(v['days:' + k.id]);
+      return Number.isInteger(days) && days >= k.minDays && days <= k.maxDays && days !== k.days
+        ? [{ tenantId: c.tenant.id, category: k.id, days }]
+        : [];
+    });
+    if (!changes.length) return;
+    const done = await this.act('retain', changes, async key => {
+      for (const [i, input] of changes.entries()) await c.ops.auditSetRetention(input, { idempotencyKey: `${key}-${String(i)}` });
+      return true;
+    });
+    if (done) {
       this.toast('inst.admin.retention.saved');
       await this.#ret.reload();
     }
@@ -94,41 +106,45 @@ export class AdminData extends AdminScreen {
       ${this.#ret.render(
         this.i18n,
         r =>
-          html`<ul class="ia-list">
-            ${r.categories.map(
-              k =>
-                html`<li class="ia-item">
-                  <form class="ia-row" @submit=${(e: Event) => void this.#setDays(e, k.id)}>
-                    ${field(
-                      'ar-' + k.id,
-                      this.t('inst.admin.retention.cat.' + k.id),
-                      html`<input
-                        id=${'ar-' + k.id}
-                        name="days"
-                        type="number"
-                        inputmode="numeric"
-                        min=${k.minDays}
-                        max=${k.maxDays}
-                        .value=${String(k.days)}
-                      />`,
-                      this.t('inst.admin.retention.bounds', { min: k.minDays, max: k.maxDays, def: k.defaultDays }),
-                    )}
-                    <button class="ia-btn" type="submit" ?disabled=${!!this.busy}>
-                      ${icon('check')}<span>${this.t('inst.admin.retention.save')}</span>
-                    </button>
-                  </form>
-                  ${k.setAt ? html`<span class="ia-muted">${this.t('inst.admin.retention.setAt', { when: when(this.i18n, k.setAt) })}</span>` : nothing}
-                </li>`,
-            )}
-          </ul>`,
+          html`<form class="ia-card" @submit=${(e: Event) => void this.#save(e)}>
+            <div class="ia-grid">
+              ${r.categories.map(k =>
+                field(
+                  'ar-' + k.id,
+                  this.t('inst.admin.retention.cat.' + k.id),
+                  html`<input
+                    id=${'ar-' + k.id}
+                    name=${'days:' + k.id}
+                    type="number"
+                    inputmode="numeric"
+                    required
+                    min=${k.minDays}
+                    max=${k.maxDays}
+                    .value=${String(k.days)}
+                  />`,
+                  this.t('inst.admin.retention.bounds', { min: k.minDays, max: k.maxDays, def: k.defaultDays }) +
+                    (k.setAt ? ' ' + this.t('inst.admin.retention.setAt', { when: when(this.i18n, k.setAt) }) : ''),
+                ),
+              )}
+            </div>
+            <div class="ia-actions">
+              <button class="ia-btn ia-main" type="submit" ?disabled=${!!this.busy}>
+                ${icon('check')}<span>${this.t('inst.admin.retention.save')}</span>
+              </button>
+            </div>
+          </form>`,
       )}
       ${this.failed()}
       <div class="ia-card">
         <h2>${this.t('inst.admin.erase.title')}</h2>
         <form @submit=${(e: Event) => void this.#erase(e)}>
           <p class="ia-muted">${this.t('inst.admin.erase.lead')}</p>
-          ${field('ae-person', this.t('inst.admin.erase.person'), html`<input id="ae-person" name="person" required list="ae-people" autocomplete="off" />`, this.t('inst.admin.erase.personTip'))}
-          ${peopleList('ae-people', this.#people.value ?? [])}
+          ${field(
+            'ae-person',
+            this.t('inst.admin.erase.person'),
+            peopleSelect('ae-person', 'person', this.#people.value ?? [], k => this.t(k)),
+            this.t('inst.admin.erase.personTip'),
+          )}
           <label class="ia-check"><input type="checkbox" name="sure" required />${this.t('inst.admin.erase.sureOther')}</label>
           <div class="ia-actions">
             <button class="ia-btn" type="submit" ?disabled=${!!this.busy}>

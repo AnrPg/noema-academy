@@ -68,7 +68,13 @@ export abstract class BookingScreen extends TutorScreen {
         >
         ${
           b.status === 'cancelled'
-            ? html`<span class="ia-pill">${this.t(b.late ? 'inst.tutor.booking.late' : 'inst.tutor.booking.cancelled')}</span>`
+            ? html`<span class="ia-pill"
+                >${
+                  b.late && b.chargePercent !== undefined
+                    ? this.t('inst.tutor.cancel.late', { percent: b.chargePercent })
+                    : this.t(b.late ? 'inst.tutor.booking.late' : 'inst.tutor.booking.cancelled')
+                }</span
+              >`
             : nothing
         }
       </span>

@@ -10,11 +10,12 @@
  */
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import { errorText, InstLoad } from '../../../ui/screens/inst/kit.ts';
+import { errorText, InstLoad, personName } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import type { AssignUploadPartOutput } from '../../../contracts/generated/ops-sdk.ts';
+import { DPA_VERSION } from '../../../contracts/consent.ts';
 import { ASSIGN_DEVICE, HandInOutbox, newClientKey, type HandIn } from './inst-device.ts';
-import { AsgScreen, localIn, maybe, type Choice } from './inst-kit.ts';
+import { AsgScreen, localIn, maybe, ruleOf, type Choice } from './inst-kit.ts';
 
 const outboxOf = (ctx: InstContext): HandInOutbox => new HandInOutbox(ASSIGN_DEVICE.store(), ctx.person);
 
@@ -139,6 +140,10 @@ interface Sending {
 
 const kindOf = (mime: string): 'photo' | 'audio' | 'file' =>
   mime.startsWith('image/') ? 'photo' : mime.startsWith('audio/') ? 'audio' : 'file';
+/** a photo, a recording or a video: what the consent purpose `media` covers (the server's rule) */
+const isMedia = (mime: string): boolean => /^(image|audio|video)\//i.test(mime);
+/** the consent text of `media` in force (the date of the compliance texts, as the consent screens sign it) */
+const MEDIA_TEXT = 'media@' + DPA_VERSION.slice(DPA_VERSION.indexOf('@') + 1);
 
 export class AssignDo extends LearnerScreen {
   #text: string | null = null;
@@ -153,6 +158,7 @@ export class AssignDo extends LearnerScreen {
       maybe(ctx.ops.assignGetFeedback(q)),
       maybe(ctx.ops.assignGetPeerFeedback(q)),
     ]);
+    await ctx.people.load(peer?.received.map(r => r.reviewerId) ?? []);
     const a = due.assignments.find(x => x.id === q.assignmentId);
     if (!a) throw Object.assign(new Error('not found'), { code: 'state.not_found', params: { entity: 'assignment' } });
     // the grade in the learner's own log (only when the server sends it: their share contract allows it, ADR 041)
@@ -200,19 +206,79 @@ export class AssignDo extends LearnerScreen {
       f.state = 'done';
     } catch (e) {
       f.state = 'failed';
-      this.failed = { name: 'file', text: errorText(this.i18n, e) };
+      if (ruleOf(e) === 'no_consent') this.#media = { kind: 'ask', then: f };
+      else this.fail('file', errorText(this.i18n, e));
     }
     this.requestUpdate();
   }
 
-  #add(e: Event): void {
+  /**
+   * photos, recordings and videos need the learner's consent to `media` first (the server refuses them without it,
+   * input.constraint no_consent, S2-02): asked here before the first one is sent, once
+   */
+  #media: { readonly kind: 'ask'; readonly then: Sending | null } | null = null;
+
+  #who(id: string): string {
+    return this.ctx ? personName(this.ctx, this.t.bind(this), id) : '';
+  }
+
+  async #mediaAllowed(c: InstContext): Promise<boolean> {
+    try {
+      const mine = await c.ops.iamGetConsents({ tenantId: c.tenant.id, learnerId: c.person });
+      return mine.inForce.some(x => x.purpose === 'media' && x.status === 'given');
+    } catch {
+      return true; // unknown: the server decides, and its refusal asks
+    }
+  }
+
+  async #giveMedia(): Promise<void> {
+    const c = this.ctx,
+      ask = this.#media;
+    if (!c || !ask) return;
+    const input = { tenantId: c.tenant.id, learnerId: c.person, purpose: 'media' as const, textVersion: MEDIA_TEXT };
+    const ok = await this.act('media', key => c.ops.iamRecordConsent(input, { idempotencyKey: key }), undefined, input);
+    if (!ok) return;
+    this.#media = null;
+    const waiting = this.#files.filter(f => f.state === 'failed' || f === ask.then);
+    for (const f of waiting) void this.#send(f);
+    this.requestUpdate();
+  }
+
+  async #add(e: Event): Promise<void> {
     const input = e.target as HTMLInputElement;
-    for (const file of input.files ?? []) {
+    const c = this.ctx;
+    const files = [...(input.files ?? [])];
+    input.value = '';
+    if (!c || !files.length) return;
+    const media = files.some(f => isMedia(f.type));
+    const allowed = !media || (await this.#mediaAllowed(c));
+    for (const file of files) {
       const f: Sending = { file, name: file.name, size: file.size, sent: 0, state: 'sending' };
       this.#files.push(f);
-      void this.#send(f);
+      if (allowed || !isMedia(file.type)) void this.#send(f);
+      else f.state = 'failed';
     }
-    input.value = '';
+    if (!allowed) this.#media = { kind: 'ask', then: null };
+    this.requestUpdate();
+  }
+
+  #mediaCard(): TemplateResult | typeof nothing {
+    if (!this.#media) return nothing;
+    return html`<div class="ia-card asg-media" role="group" aria-labelledby="asg-media-h">
+      <span class="ia-row"
+        ><b id="asg-media-h">${this.t('inst.assign.media.ask')}</b
+        ><noema-tip topic=${this.t('inst.assign.media.ask')}>${this.t('inst.assign.media.tip')}</noema-tip></span
+      >
+      ${this.errOf('media')}
+      <div class="ia-actions">
+        ${this.btn('media', this.t('inst.assign.media.give'), () => void this.#giveMedia(), { icon: 'check', main: true })}
+        ${this.btn('', this.t('inst.assign.media.not'), () => {
+          this.#media = null;
+          this.#files = this.#files.filter(f => !(f.state === 'failed' && isMedia(f.file.type)));
+          this.requestUpdate();
+        })}
+      </div>
+    </div>`;
   }
 
   async #handIn(title: string, uploaded: readonly string[]): Promise<void> {
@@ -235,10 +301,9 @@ export class AssignDo extends LearnerScreen {
   async #deliver(box: HandInOutbox, h: HandIn): Promise<void> {
     const c = this.ctx;
     if (!c) return;
-    this.busy = 'hand';
-    this.requestUpdate();
+    this.hold('hand');
     const r = ASSIGN_DEVICE.online() ? await box.send(c.ops, h) : 'waiting';
-    this.busy = '';
+    this.hold('');
     if (r === 'sent') {
       c.toast(this.t('inst.assign.hand.done'));
       this.#files = [];
@@ -265,7 +330,7 @@ export class AssignDo extends LearnerScreen {
         <h2>${this.t('inst.assign.hand.title')}</h2>
         ${
           waiting.refused
-            ? html`<p class="asg-err" role="alert">${errorText(this.i18n, { code: waiting.refused })}</p>
+            ? html`<p class="ia-err" role="alert">${errorText(this.i18n, { code: waiting.refused })}</p>
                 <div class="ia-actions">
                   ${this.btn(
                     '',
@@ -319,7 +384,7 @@ export class AssignDo extends LearnerScreen {
             </li>`,
         )}
       </ul>
-      ${this.errOf('file')}
+      ${this.errOf('file')} ${this.#mediaCard()}
       <div class="ia-actions">
         <input
           id="asg-file"
@@ -327,7 +392,7 @@ export class AssignDo extends LearnerScreen {
           type="file"
           multiple
           @change=${(e: Event) => {
-            this.#add(e);
+            void this.#add(e);
           }}
         />
         <label class="ia-btn" for="asg-file">${icon('attach')}<span>${this.t('inst.assign.hand.add')}</span></label>
@@ -343,6 +408,10 @@ export class AssignDo extends LearnerScreen {
         )}
       </div>
       <p class="ia-muted">${this.t('inst.assign.hand.tip')}</p>
+      <p class="ia-row ia-muted">
+        ${this.t('inst.assign.media.exif')}
+        <noema-tip topic=${this.t('inst.assign.media.exif')}>${this.t('inst.assign.media.exifTip')}</noema-tip>
+      </p>
     </div>`;
   }
 
@@ -424,7 +493,7 @@ export class AssignDo extends LearnerScreen {
                   ${peer.received.map(
                     r =>
                       html`<div class="asg-quote">
-                        <p><b>${r.anonymous || !r.reviewerId ? this.t('inst.assign.peer.classmate') : r.reviewerId}</b></p>
+                        <p><b>${r.anonymous || !r.reviewerId ? this.t('inst.assign.peer.classmate') : this.#who(r.reviewerId)}</b></p>
                         ${this.shown(r.choices, r.comment)}
                       </div>`,
                   )}
@@ -481,6 +550,7 @@ export class AssignReview extends AsgScreen {
           { idempotencyKey: key },
         ),
       'inst.assign.peer.sent',
+      { choices, comment: this.#comment },
     );
     if (r) void this.#data.reload();
   }

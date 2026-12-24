@@ -487,5 +487,17 @@
   "inst.notify.hooks.yes": "Yes",
   "@inst.notify.hooks.yes": {
     "description": "Button: yes, do it."
+  },
+  "inst.notify.hooks.failing": "{n, plural, one {# webhook was stopped: nothing got through for 5 days.} other {# webhooks were stopped: nothing got through for 5 days.}}",
+  "@inst.notify.hooks.failing": {
+    "description": "Banner: how many webhooks were stopped because nothing got through"
+  },
+  "inst.notify.hooks.failingTip": "When every delivery fails for 5 days, the webhook stops. Fix the endpoint, then make a new secret: that starts a new webhook like it.",
+  "@inst.notify.hooks.failingTip": {
+    "description": "Tip: why a webhook stops and how to start it again"
+  },
+  "inst.notify.inbox.switchTo": "From {name} — open it",
+  "@inst.notify.inbox.switchTo": {
+    "description": "Accessible name of a notification's institution name: a press opens that institution"
   }
 }

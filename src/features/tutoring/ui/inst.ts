@@ -7,25 +7,20 @@
  * own entries (My lessons, a client's page and a sent report for them). The server checks every operation.
  */
 import type { Role } from '../../../contracts/tenancy.ts';
-import type { InstScreenDef } from '../../../ui/screens/inst/registry.ts';
-import { TutorCalendar } from './inst-calendar.ts';
-import { TutorClient, TutorLessons } from './inst-client.ts';
-import { TutorClients } from './inst-clients.ts';
-import { TutorHours } from './inst-hours.ts';
-import { TutorLedger } from './inst-ledger.ts';
-import { TutorMine } from './inst-mine.ts';
-import { TutorLessonReport, TutorReport } from './inst-report.ts';
+import type { InstScreenDef, InstTenantKind } from '../../../ui/screens/inst/registry.ts';
 
 const TUTORS: readonly Role[] = ['owner', 'admin', 'teacher'];
 const CLIENTS: readonly Role[] = ['learner', 'guardian'];
+/** private lessons are a tutoring practice's and a learning centre's, never a school's (S3-07) */
+const KINDS: readonly InstTenantKind[] = ['tutor', 'centre'];
 
 export const TUTOR_SCREENS: readonly InstScreenDef[] = [
   {
     id: 'tutor.clients',
     area: 'tutor',
+    kinds: KINDS,
     path: 'tutor',
     tag: 'noema-inst-tutor-clients',
-    element: TutorClients,
     title: 'inst.tutor.clients.title',
     roles: TUTORS,
     nav: { label: 'inst.tutor.nav', icon: 'user', order: 10, sub: 'inst.tutor.navSub' },
@@ -33,9 +28,9 @@ export const TUTOR_SCREENS: readonly InstScreenDef[] = [
   {
     id: 'tutor.calendar',
     area: 'tutor',
+    kinds: KINDS,
     path: 'tutor/calendar',
     tag: 'noema-inst-tutor-calendar',
-    element: TutorCalendar,
     title: 'inst.tutor.calendar.title',
     roles: TUTORS,
     nav: { label: 'inst.tutor.calendar.nav', icon: 'today', order: 11, sub: 'inst.tutor.calendar.navSub' },
@@ -43,9 +38,9 @@ export const TUTOR_SCREENS: readonly InstScreenDef[] = [
   {
     id: 'tutor.hours',
     area: 'tutor',
+    kinds: KINDS,
     path: 'tutor/hours',
     tag: 'noema-inst-tutor-hours',
-    element: TutorHours,
     title: 'inst.tutor.hours.title',
     roles: TUTORS,
     parent: 'tutor.calendar',
@@ -53,9 +48,9 @@ export const TUTOR_SCREENS: readonly InstScreenDef[] = [
   {
     id: 'tutor.client',
     area: 'tutor',
+    kinds: KINDS,
     path: 'tutor/client/:clientId',
     tag: 'noema-inst-tutor-client',
-    element: TutorClient,
     title: 'inst.tutor.client.title',
     roles: TUTORS,
     parent: 'tutor.clients',
@@ -63,9 +58,9 @@ export const TUTOR_SCREENS: readonly InstScreenDef[] = [
   {
     id: 'tutor.ledger',
     area: 'tutor',
+    kinds: KINDS,
     path: 'tutor/client/:clientId/ledger',
     tag: 'noema-inst-tutor-ledger',
-    element: TutorLedger,
     title: 'inst.tutor.ledger.title',
     roles: TUTORS,
     parent: 'tutor.client',
@@ -73,9 +68,9 @@ export const TUTOR_SCREENS: readonly InstScreenDef[] = [
   {
     id: 'tutor.report',
     area: 'tutor',
+    kinds: KINDS,
     path: 'tutor/client/:clientId/report/:reportId?',
     tag: 'noema-inst-tutor-report',
-    element: TutorReport,
     title: 'inst.tutor.report.title',
     roles: TUTORS,
     parent: 'tutor.client',
@@ -83,9 +78,9 @@ export const TUTOR_SCREENS: readonly InstScreenDef[] = [
   {
     id: 'tutor.mine',
     area: 'tutor',
+    kinds: KINDS,
     path: 'tutor/mine',
     tag: 'noema-inst-tutor-mine',
-    element: TutorMine,
     title: 'inst.tutor.mine.title',
     roles: CLIENTS,
     nav: { label: 'inst.tutor.mine.nav', icon: 'today', order: 12, sub: 'inst.tutor.mine.navSub' },
@@ -93,9 +88,9 @@ export const TUTOR_SCREENS: readonly InstScreenDef[] = [
   {
     id: 'tutor.lessons',
     area: 'tutor',
+    kinds: KINDS,
     path: 'tutor/lessons/:clientId',
     tag: 'noema-inst-tutor-lessons',
-    element: TutorLessons,
     title: 'inst.tutor.client.title',
     roles: CLIENTS,
     parent: 'tutor.mine',
@@ -103,9 +98,9 @@ export const TUTOR_SCREENS: readonly InstScreenDef[] = [
   {
     id: 'tutor.lessonReport',
     area: 'tutor',
+    kinds: KINDS,
     path: 'tutor/lessons/:clientId/report/:reportId',
     tag: 'noema-inst-tutor-lesson-report',
-    element: TutorLessonReport,
     title: 'inst.tutor.report.title',
     roles: CLIENTS,
     parent: 'tutor.lessons',

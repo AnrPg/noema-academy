@@ -8,7 +8,7 @@
   "inst.tutor.clients.addGo": "Προσθήκη",
   "inst.tutor.clients.added": "Ο πελάτης προστέθηκε",
   "inst.tutor.clients.learner": "Λογαριασμός μαθητή",
-  "inst.tutor.clients.learnerTip": "Ο μαθητής πρέπει να είναι μέλος αυτού του ιδρύματος. Καθώς γράφεις, προτείνονται μαθητές των τάξεών σου.",
+  "inst.tutor.clients.learnerTip": "Τα μέλη του ιδρύματος που μαθαίνουν εδώ, με το όνομά τους.",
   "inst.tutor.clients.name": "Όνομα που χρησιμοποιείς",
   "inst.tutor.clients.payer": "Ποιος πληρώνει",
   "inst.tutor.clients.guardian": "Λογαριασμός κηδεμόνα",
@@ -155,7 +155,7 @@
   "inst.tutor.mine.title": "Τα ιδιαίτερά μου",
   "inst.tutor.mine.nav": "Ιδιαίτερα",
   "inst.tutor.mine.navSub": "Τα μαθήματά σου με δάσκαλο, υπόλοιπο και αναφορές",
-  "inst.tutor.mine.empty": "Τα μαθήματά σου εμφανίζονται εδώ μετά την πρώτη υπενθύμιση ή αναφορά του δασκάλου σου.",
+  "inst.tutor.mine.empty": "Δεν έχεις ακόμη ιδιαίτερα μαθήματα.",
   "inst.tutor.mine.next": "Επόμενο μάθημα: {date}",
   "inst.tutor.err.taken": "Έχεις άλλο μάθημα εκείνη την ώρα. Διάλεξε άλλη ώρα.",
   "inst.tutor.err.not_offered": "Αυτή η ώρα δεν είναι πια ελεύθερη. Διάλεξε άλλη.",
@@ -186,5 +186,8 @@
   "inst.tutor.err.refunded": "Αυτή η πληρωμή έχει ήδη επιστραφεί.",
   "inst.tutor.err.too_much": "Η επιστροφή δεν μπορεί να ξεπερνά ό,τι απομένει από την πληρωμή.",
   "inst.tutor.err.erasing": "Τα δεδομένα σου σε αυτό το ίδρυμα διαγράφονται.",
-  "inst.tutor.err.which": "Διάλεξε αναφορά ή πελάτη."
+  "inst.tutor.err.which": "Διάλεξε αναφορά ή πελάτη.",
+  "inst.tutor.mine.tutor": "Με {tutor}",
+  "inst.tutor.ledger.new": "Νέα εγγραφή",
+  "inst.tutor.ledger.kind": "Είδος"
 }

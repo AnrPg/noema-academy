@@ -9,7 +9,7 @@
   "inst.grades.dash.tenant": "Всё учреждение",
   "inst.grades.dash.teaching": "Классы, где ты преподаёшь",
   "inst.grades.dash.own": "Твои классы",
-  "inst.grades.dash.ward": "Ученик {learner}",
+  "inst.grades.dash.ward": "{learner}",
   "inst.grades.dash.wardEmpty": "У этого ученика пока нет оценок и заданий.",
   "inst.grades.dash.empty": "Здесь пока ничего нет.",
   "inst.grades.tile.final": "Итоговая оценка",
@@ -172,5 +172,18 @@
   "inst.grades.err.scale_range": "Максимум должен быть больше минимума.",
   "inst.grades.err.scale_pass": "Проходной балл должен быть значением шкалы.",
   "inst.grades.err.scale_bands": "Диапазонам нужны разные метки и проценты, один — с 0.",
-  "inst.grades.tile.link": "Открыть источник «{name}»: {value}"
+  "inst.grades.tile.link": "Открыть источник «{name}»: {value}",
+  "inst.grades.aClass": "Класс",
+  "inst.grades.board.mine.toGrade": "Ждут оценки: {n}",
+  "inst.grades.board.mine.open": "Сдать: {n}",
+  "inst.grades.board.mine.late": "С опозданием: {n}",
+  "inst.grades.board.mine.missing": "Не сдано: {n}",
+  "inst.grades.board.mineKind.to_grade": "Ждёт оценки",
+  "inst.grades.board.mineKind.open": "Сдать",
+  "inst.grades.board.mineKind.late": "С опозданием",
+  "inst.grades.board.mineKind.missing": "Не сдано",
+  "inst.grades.tile.mine.to_grade": "Ждут оценки",
+  "inst.grades.tile.mine.open": "Сдать",
+  "inst.grades.tile.mine.late": "С опозданием",
+  "inst.grades.tile.mine.missing": "Не сдано"
 }

@@ -3,9 +3,10 @@
  * command — an idempotency key kept while the person retries the same action and forgotten on success, the button busy
  * meanwhile, the error in the interface language under the form (never the server's English).
  */
-import { html, nothing, type TemplateResult } from 'lit';
+import type { nothing } from 'lit';
+import { html, type TemplateResult } from 'lit';
 import { icon, type IconName } from '../../../ui/kit/icons.ts';
-import { adoptInstCss, errorText, InstScreen } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, InstCommand, InstScreen } from '../../../ui/screens/inst/kit.ts';
 import { CLASS_CSS } from './inst-css.ts';
 
 /** a button of the area: a line icon and its words; `run` absent: it submits its form */
@@ -26,47 +27,41 @@ export const row = (...items: unknown[]): TemplateResult => html`<div class="ia-
 /** a labelled field */
 export const field = (label: string, control: TemplateResult): TemplateResult => html`<label class="ic-field">${label}${control}</label>`;
 export const muted = (text: string): TemplateResult => html`<p class="ia-muted">${text}</p>`;
-/** a section with its heading (and its ⓘ when `tip` is given) */
+/** a section with its heading (and its ⓘ beside it, never inside it, when `tip` is given) */
 export const part = (id: string, title: string, body: unknown, tip?: string): TemplateResult =>
   html`<section aria-labelledby=${id}>
-    <h2 id=${id}>${title}${tip ? html` <noema-tip topic=${title}>${tip}</noema-tip>` : nothing}</h2>
+    ${
+      tip
+        ? html`<div class="ia-row">
+            <h2 id=${id}>${title}</h2>
+            <noema-tip topic=${title}>${tip}</noema-tip>
+          </div>`
+        : html`<h2 id=${id}>${title}</h2>`
+    }
     ${body}
   </section>`;
 
 export class ClassScreen extends InstScreen {
-  #keys = new Map<string, string>();
-  /** the command running now (its name), and the last one's error */
-  protected busy = '';
-  protected failed: { readonly what: string; readonly text: string } | null = null;
+  /** the screen's commands (kit.ts InstCommand: one key per action and input, one at a time, the error's words) */
+  #cmd = new InstCommand(this);
+  /** the command running now (its name) */
+  protected get busy(): string {
+    return this.#cmd.busy;
+  }
 
   override connectedCallback(): void {
     super.connectedCallback();
     adoptInstCss(this.ownerDocument, 'inst-class', CLASS_CSS);
   }
 
-  /** a command named `what`: `fn(key)` with the action's idempotency key; → its answer, or null when it failed */
-  protected async run<T>(
+  /** a command named `what` with this input: `fn(key)` with its idempotency key; → its answer, or null when it failed */
+  protected run<T>(
     what: string,
+    input: unknown,
     fn: (idempotencyKey: string) => Promise<T>,
     explain?: (e: unknown) => string | null,
   ): Promise<T | null> {
-    if (this.busy) return null;
-    let key = this.#keys.get(what);
-    if (!key) this.#keys.set(what, (key = crypto.randomUUID()));
-    this.busy = what;
-    this.failed = null;
-    this.requestUpdate();
-    try {
-      const out = await fn(key);
-      this.#keys.delete(what);
-      return out;
-    } catch (e) {
-      this.failed = { what, text: explain?.(e) ?? errorText(this.i18n, e) };
-      return null;
-    } finally {
-      this.busy = '';
-      this.requestUpdate();
-    }
+    return this.#cmd.run(what, input, fn, explain);
   }
 
   /** a day in the interface language */
@@ -76,7 +71,7 @@ export class ClassScreen extends InstScreen {
 
   /** the error of the command `what`, announced */
   protected failure(what: string): TemplateResult | typeof nothing {
-    return this.failed?.what === what ? html`<p class="ic-err" role="alert">${this.failed.text}</p>` : nothing;
+    return this.#cmd.failure(what);
   }
 
   /** a field's value of a form by its name */
