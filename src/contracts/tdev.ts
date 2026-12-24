@@ -14,6 +14,7 @@
  *  · Everything here is the teacher's own: only they read it (row-level security), no manager or head teacher; events
  *    carry ids only.
  */
+import { SETTINGS } from './settings/catalog.ts';
 import { ORG_LOCALES, type OrgLocale } from './org.ts';
 
 export const TDEV_LOCALES = ORG_LOCALES;
@@ -191,6 +192,15 @@ export interface Rehearsal {
   readonly scenarios: readonly string[];
   readonly seed: number;
   readonly createdAt: number;
+}
+
+/**
+ * Whether teacher development is on for a tenant (setting `tdev.enabled`, docs/adr/016): the tenant's switch when a manager
+ * set it, else the platform's level, the registry's default for this app version (phase-3 review S1-12).
+ */
+export function tdevEnabled(sw: Pick<TdevSwitch, 'enabled'> | null): { readonly enabled: boolean; readonly level: 'platform' | 'tenant' } {
+  if (sw) return { enabled: sw.enabled, level: 'tenant' };
+  return { enabled: SETTINGS.find(s => s.key === 'tdev.enabled')?.default !== false, level: 'platform' };
 }
 
 /** A tenant's switch for teacher development (setting `tdev.enabled`, docs/adr/016): off hides it, the data stays. */

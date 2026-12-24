@@ -216,6 +216,8 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
     ],
     runs: 'server',
     idempotent: false,
+    // If-Match and the SDK's concurrency apply (phase-3 review S1-19)
+    expectedRevision: true,
   }),
   query({
     name: 'tdev.get_simulation_view',

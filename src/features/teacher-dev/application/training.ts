@@ -20,6 +20,7 @@ import {
   MAX_REHEARSAL_TERMS,
   MAX_REHEARSAL_TITLE,
   seedOf,
+  tdevEnabled,
   textIn,
   type DiagnosisAnswer,
   type Rehearsal,
@@ -78,7 +79,16 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
       tx.tenancy.myMembership(tenantId),
       tx.tdev.switchOf(tenantId),
     ]);
-    const no = mayTrain(ctx.principal.id, tenant, m, sw?.enabled ?? true, write);
+    // the effective setting: the tenant's switch, else the platform's level (S1-12)
+    const no = mayTrain(ctx.principal.id, tenant, m, tdevEnabled(sw).enabled, write);
+    // a write while the person's data in the tenant is being erased would outlive the erasure (phase-3 review S1-05)
+    if (!no && write && !(await tx.classroom.writable(tenantId))) {
+      await tx.audit.append(
+        { tenantId, action, target: null, outcome: 'denied', reasons: ['erasing'], correlationId: ctx.correlationId ?? null },
+        now,
+      );
+      return rule('erasing', 'your data in this tenant is being erased');
+    }
     if (!no) return null;
     if (no !== 'not_member')
       await tx.audit.append(
@@ -585,6 +595,21 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
             now,
           );
         return err(refusal('tdev.set_enabled', no));
+      }
+      // the switch names who set it: not while that person's data in the tenant is being erased (S1-05)
+      if (!(await tx.classroom.writable(input.tenantId))) {
+        await tx.audit.append(
+          {
+            tenantId: input.tenantId,
+            action: 'tdev.set_enabled',
+            target: input.tenantId,
+            outcome: 'denied',
+            reasons: ['erasing'],
+            correlationId: ctx.correlationId ?? null,
+          },
+          now,
+        );
+        return err(rule('erasing', 'your data in this tenant is being erased'));
       }
       await tx.tdev.setSwitch({ tenantId: input.tenantId, enabled: input.enabled, setBy: ctx.principal.id, setAt: now });
       await audited(tx, ctx, now, input.tenantId, 'tdev.set_enabled', input.tenantId, [input.enabled ? 'on' : 'off']);

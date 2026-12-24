@@ -191,3 +191,67 @@ do $$ begin
 end $$;
 create unique index if not exists class_predictions_once on inst.class_predictions (tenant_id, made_by, lesson_ref, subject, coalesce(item, ''))
   where lesson_ref is not null;
+
+-- ─── rows the API would never write (S1-09) ───────────────────────────────────────────────────────────────────────────
+-- an outcome of a framework comes with the framework's import, in the same transaction (a manager's: 090), so a
+-- framework's outcomes, their count and its hash never change once imported
+create or replace function inst.learning_outcome_framework() returns trigger
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+begin
+  if new.framework_id is not null and not exists (
+       select 1 from inst.outcome_frameworks f
+        where f.tenant_id = new.tenant_id and f.id = new.framework_id and f.xmin::text = pg_current_xact_id()::text) then
+    raise exception 'an outcome of a framework comes with its import' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+revoke all on function inst.learning_outcome_framework() from public;
+drop trigger if exists learning_outcome_framework on inst.learning_outcomes;
+create trigger learning_outcome_framework before insert on inst.learning_outcomes
+  for each row execute function inst.learning_outcome_framework();
+
+-- a run starts running, with no result, at revision 1 (it ends only through its update: 034); a run of a rehearsal is of its teacher's own rehearsal (the
+-- foreign key alone would pass another teacher's: it does not see row-level security)
+create or replace function inst.tdev_simulation_start() returns trigger
+  language plpgsql set search_path = inst, pg_temp as $$
+begin
+  if new.status <> 'running' or new.result is not null or new.completed_at is not null or new.revision <> 1 then
+    raise exception 'a run starts running, with no result, at revision 1' using errcode = '23514';
+  end if;
+  if new.rehearsal_id is not null and not exists (
+       select 1 from inst.tdev_rehearsals r
+        where r.tenant_id = new.tenant_id and r.id = new.rehearsal_id and r.person_id = new.person_id) then
+    raise exception 'a run of a rehearsal is of its teacher''s own rehearsal' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+revoke all on function inst.tdev_simulation_start() from public;
+drop trigger if exists tdev_simulation_start on inst.tdev_simulations;
+create trigger tdev_simulation_start before insert on inst.tdev_simulations
+  for each row execute function inst.tdev_simulation_start();
+
+-- ─── teacher development takes the erasure lock (S1-05) ───────────────────────────────────────────────────────────────
+-- a rehearsal, a run or a switch written while the person's data in the tenant is being erased would outlive the
+-- erasure with their id: inst.class_write_allowed takes the lock the erasure steps take and says no while one is open
+-- (the API refuses first, rule 'erasing'; the erasure's own update writes an id linked to nobody and passes)
+create or replace function inst.tdev_write_allowed() returns trigger
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+begin
+  -- the row carries the writer's id (a switch's set_by; the erasure step's anonymising update carries none)
+  if inst.current_person() is not null
+     and to_jsonb(new) ->> (case tg_table_name when 'tdev_switches' then 'set_by' else 'person_id' end) = inst.current_person()
+     and not inst.class_write_allowed(new.tenant_id) then
+    raise exception 'your data in this tenant is being erased' using errcode = '23514', constraint = 'erasing';
+  end if;
+  return new;
+end $$;
+revoke all on function inst.tdev_write_allowed() from public;
+drop trigger if exists tdev_rehearsal_erasing on inst.tdev_rehearsals;
+create trigger tdev_rehearsal_erasing before insert on inst.tdev_rehearsals
+  for each row execute function inst.tdev_write_allowed();
+drop trigger if exists tdev_simulation_erasing on inst.tdev_simulations;
+create trigger tdev_simulation_erasing before insert or update on inst.tdev_simulations
+  for each row execute function inst.tdev_write_allowed();
+drop trigger if exists tdev_switch_erasing on inst.tdev_switches;
+create trigger tdev_switch_erasing before insert or update on inst.tdev_switches
+  for each row execute function inst.tdev_write_allowed();

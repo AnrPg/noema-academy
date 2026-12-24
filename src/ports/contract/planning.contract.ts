@@ -119,6 +119,14 @@ export function planningContract(name: string, make: TenancyFactory): void {
       );
       assert.equal(await run('o', tx => tx.plans.framework(TN, fw.name, fw.version)), null, 'nothing of it was kept');
       await run('o', tx => tx.plans.addFramework(fw, [of('lo_fw00001', 'P.1'), of('lo_fw00002', 'P.2')]));
+      await assert.rejects(
+        run('t', tx => tx.plans.addOutcome(outcome('lo_tfw0001', 't', { frameworkId: fw.id, code: 'P.9' }))),
+        'a teacher adds no outcome to a framework (S1-09)',
+      );
+      await assert.rejects(
+        run('o', tx => tx.plans.addOutcome(of('lo_ofw0001', 'P.9'))),
+        'nor a manager, after its import (S1-09)',
+      );
       assert.deepEqual(await run('l', tx => tx.plans.framework(TN, fw.name, fw.version)), fw);
       await assert.rejects(
         run('o', tx => tx.plans.addFramework(framework('fw_phys2025', 'o'), [])),

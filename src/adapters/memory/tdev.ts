@@ -65,6 +65,10 @@ export function trainingFor(db: { t: TrainingTables }, f: RowFacts): TrainingSto
       if (s.revision !== 1) return fails('a run starts at revision 1');
       if (s.rehearsalId !== null && !db.t.tdevRehearsals.some(r => r.id === s.rehearsalId && r.tenantId === s.tenantId))
         return fails('no such rehearsal');
+      // a run starts running with no result, and is of its teacher's own rehearsal (038, phase-3 review S1-09)
+      if (s.status !== 'running' || s.result !== null || s.completedAt !== null) return fails('a run starts running');
+      if (s.rehearsalId !== null && !db.t.tdevRehearsals.some(r => r.id === s.rehearsalId && r.personId === s.personId))
+        return fails("a run of a rehearsal is of its teacher's own rehearsal");
       db.t.tdevSimulations = [...db.t.tdevSimulations, frozen(s)];
       return Promise.resolve();
     },

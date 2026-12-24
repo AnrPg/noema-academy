@@ -443,7 +443,14 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
     table: 'learning_outcomes',
     select: { member: { tenant: 'tenant_id' } },
-    insert: { all: [{ self: 'made_by' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+    // an outcome of a framework comes with its import, by a manager (and in the same transaction: 038); phase-3 review S1-09
+    insert: {
+      all: [
+        { self: 'made_by' },
+        { member: { tenant: 'tenant_id', roles: TUTORS } },
+        { any: [{ isNull: 'framework_id' }, manager('tenant_id')] },
+      ],
+    },
   },
   {
     table: 'outcome_frameworks',

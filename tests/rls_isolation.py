@@ -529,6 +529,10 @@ try:
     fw = "insert into inst.outcome_frameworks (id, tenant_id, name, version, hash, outcomes, imported_by, imported_at) values ('{id}', 'tn_b', 'F', '{v}', repeat('a', 64), 1, '{by}', 50)"
     ok(psql(fw.format(id='fw_rlsbyt01', v='1', by='t'), 't', expect_error=True), 'a teacher imports no framework')
     psql(fw.format(id='fw_rls00001', v='1', by='b'), 'b')
+    lof = "insert into inst.learning_outcomes (id, tenant_id, framework_id, code, text, made_by, made_at) values ('{id}', 'tn_b', 'fw_rls00001', '{code}', 'Reads a graph', '{by}', 50)"
+    ok(psql(lof.format(id='lo_rlsfwt01', code='X.1', by='t'), 't', expect_error=True), 'S1-09: a teacher adds no outcome to a framework')
+    ok(psql(lof.format(id='lo_rlsfwb01', code='X.1', by='b'), 'b', expect_error=True), 'S1-09: nor a manager, after its import (only in the transaction that imports it)')
+    ok(psql("begin;\n" + fw.format(id='fw_rls00002', v='2', by='b') + ";\n" + lof.format(id='lo_rlsfwb02', code='X.1', by='b').replace('fw_rls00001', 'fw_rls00002') + ";\ncommit;\nselect count(*) from inst.learning_outcomes where framework_id = 'fw_rls00002'", 'b') == ['1'], 'S1-09: the import brings its outcomes')
     ok(psql("select count(*) from inst.outcome_frameworks", 'a') == ['0'] and psql("select count(*) from inst.learning_outcomes", 'a') == ['0'], "A's owner reads none of B's outcomes")
     om = "insert into inst.outcome_maps (id, tenant_id, outcome_id, kind, subject, item, made_by, made_at) values ('{id}', 'tn_b', 'lo_rls00001', 'item', 'math', 'q1', '{by}', 50)"
     ok(psql(om.format(id='om_rlsbyz01', by='z'), 'z', expect_error=True), 'a learner maps no outcome')
@@ -598,6 +602,21 @@ try:
     ok(psql(sw.format(by='t'), 'b', expect_error=True), 'a manager switches it in their own name')
     psql(sw.format(by='b'), 'b')
     ok(psql("select enabled from inst.tdev_switches", 't') == ['f'] and psql("select count(*) from inst.tdev_switches", 'a') == ['0'], 'every member reads the switch; another tenant does not')
+    # S1-09: a run starts running, with no result, at revision 1, and is of its teacher's own rehearsal
+    psql(rh.format(id='rh_rlsbyc02', who='c'), 'c')
+    ok(psql(sim.format(id='sim_rlsofc1', who='t', rh="'rh_rlsbyc02'"), 't', expect_error=True), 'S1-09: no run of another teacher’s rehearsal')
+    ok(psql(sim.format(id='sim_rlsdone', who='t', rh='null').replace("'running', 1, 1, 1)", "'completed', 1, 1, 1)"), 't', expect_error=True), 'S1-09: a run starts running')
+    ok(psql(sim.format(id='sim_rlsrev9', who='t', rh='null').replace("'running', 1, 1, 1)", "'running', 1, 1, 9)"), 't', expect_error=True), 'S1-09: at revision 1')
+    psql("delete from inst.tdev_rehearsals where id = 'rh_rlsbyc02'")
+    # S1-05: teacher development takes the erasure lock: nothing is written in the name of a person being erased
+    psql("insert into inst.erasure_requests (id, tenant_id, subject_id, requested_by, created_at) values ('er_tdev1', 'tn_b', 't', 'b', 60)")
+    ok(psql(rh.format(id='rh_rlslate1', who='t'), 't', expect_error=True), 'S1-05: no rehearsal while the teacher’s erasure is open')
+    ok(psql(sim.format(id='sim_rlslate', who='t', rh='null'), 't', expect_error=True), 'S1-05: no run either')
+    psql("insert into inst.erasure_requests (id, tenant_id, subject_id, requested_by, created_at) values ('er_tdev2', 'tn_b', 'b', 'b', 60)")
+    ok(psql("update inst.tdev_switches set enabled = true, set_by = 'b' returning 1", 'b', expect_error=True), 'S1-05: no switch set by a manager being erased')
+    ok(psql("select set_config('noema.person', 'b', false) \\g /dev/null\nupdate inst.tdev_switches set set_by = 'erased:er_tdev2' returning 1") == ['1'], 'S1-05: the erasure’s own anonymising write (as the subject, who asked) passes')
+    psql("update inst.tdev_switches set set_by = 'b'")
+    psql("delete from inst.erasure_requests where id in ('er_tdev1', 'er_tdev2')")
 
     # pedagogy at run time (035, docs/adr/064): the managers bind terms in their own name, never a rule of the law, the
     # revision moves on by one; a policy is published once and never changed; a teacher's prediction is theirs alone

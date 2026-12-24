@@ -59,6 +59,21 @@ nothing produced by AI reaching a learner.
   ends once, and its revision moves by one per save; the adapter writes every column so the trigger sees any change)
   and `inst.tdev_switches`. Erasure (context enrolment) deletes the person's rehearsals and runs and anonymises who set
   the switch; the person's export carries their rehearsals and runs (`tdev_rehearsals`, `tdev_simulations`).
+- **Phase 3 review, round 1** (2026-12-24):
+  - **The effective switch** (S1-12): the tenant's switch when a manager set one, else the platform's level, which is
+    the registry's default for this app version (`tdevEnabled` in `src/contracts/tdev.ts`; the API keeps no platform
+    assignments of settings yet, so the platform changes it with a release). Where a manager finds it: the switch is
+    not one of `org.get_settings`' fields (those are the tenant's own settings, ADR 049); `tdev.set_enabled` sets it and
+    every training read refuses with `switched_off` while it is off. The Settings screen shows it when the shared
+    per-tenant flag store comes (Consequences).
+  - **The erasure lock** (S1-05): every training write (a rehearsal, a run, an action, a switch) first asks
+    `classroom.writable` (`inst.class_write_allowed`, the lock the erasure steps take) and is refused with `erasing`
+    (audited) while the person's erasure is open; the database refuses the same rows by triggers
+    (`cloud/sql/institutions/038_phase3_r1.sql`, rule `erasing`), except the erasure's own anonymising write.
+  - **Rows the API never writes** (S1-09): a run is inserted running, with no result, at revision 1, and a run of a
+    rehearsal is of its teacher's own rehearsal (a trigger in 038; the foreign key alone does not see row-level
+    security); the memory adapter refuses the same.
+  - `tdev.act` declares its `expectedRevision` (`concurrency`), so `If-Match` applies (S1-19).
 - **Texts**: the scenarios carry their own five languages; the labels a screen needs (criteria, kinds of simulation,
   suggestions) are in `i18n/inst-tdev` (English, and drafts in el, ru, de, fr). Screens wait for UI-3.
 

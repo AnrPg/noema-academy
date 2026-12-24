@@ -265,7 +265,7 @@ drop policy if exists learning_outcomes_change on inst.learning_outcomes;
 drop policy if exists learning_outcomes_remove on inst.learning_outcomes;
 drop policy if exists learning_outcomes_own on inst.learning_outcomes;
 create policy learning_outcomes_read on inst.learning_outcomes for select using (inst.person_holds(tenant_id));
-create policy learning_outcomes_create on inst.learning_outcomes for insert with check (made_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+create policy learning_outcomes_create on inst.learning_outcomes for insert with check (made_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and (framework_id is null or inst.person_holds(tenant_id, array['owner', 'admin'])));
 
 -- outcome_frameworks
 alter table inst.outcome_frameworks enable row level security;

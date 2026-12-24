@@ -42,7 +42,7 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
   const pf = policyOf('outcome_frameworks');
   const pm = policyOf('outcome_maps');
   const pp = policyOf('lesson_plans');
-  const orow = (o: LearningOutcome) => ({ tenant_id: o.tenantId, made_by: o.madeBy });
+  const orow = (o: LearningOutcome) => ({ tenant_id: o.tenantId, made_by: o.madeBy, framework_id: o.frameworkId });
   const frow = (x: OutcomeFramework) => ({ tenant_id: x.tenantId, imported_by: x.importedBy });
   const mrow = (m: OutcomeMap) => ({ tenant_id: m.tenantId, made_by: m.madeBy });
   const prow = (p: LessonPlan) => ({ tenant_id: p.tenantId, class_id: p.classId, made_by: p.madeBy, status: p.status });
@@ -83,8 +83,8 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
   return {
     addOutcome(o) {
       if (!rowAllowed(po.insert, orow(o), f)) return refused('this outcome');
-      if (o.frameworkId !== null && !db.t.outcomeFrameworks.some(x => x.tenantId === o.tenantId && x.id === o.frameworkId))
-        return fails('no such framework');
+      // an outcome of a framework comes only with its import (addFramework; 038, phase-3 review S1-09)
+      if (o.frameworkId !== null) return fails('an outcome of a framework comes with its import');
       const no = outcomeProblem(o, db.t.learningOutcomes);
       if (no) return fails(no);
       db.t.learningOutcomes = [...db.t.learningOutcomes, o];

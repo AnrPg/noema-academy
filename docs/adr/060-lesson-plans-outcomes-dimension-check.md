@@ -73,6 +73,10 @@ strategy loadouts; nothing produced by AI reaches a learner without a teacher's 
   first) starts from a framework, so `plan.list_frameworks` (query, any member, over MCP) lists the tenant's imported
   frameworks, the newest import first; `LessonPlanStore.frameworks` reads them in every adapter, checked by the
   contract tests.
+- **A framework is closed once imported (phase 3 review, round 1, S1-09).** An outcome of a framework comes only with the
+  framework's import: the row rule lets only a manager insert an outcome with a `framework_id`, and a trigger of
+  `038_phase3_r1.sql` lets it in only in the transaction that inserted the framework, so a framework's outcomes, their
+  count and its hash never change afterwards (`addOutcome` refuses a `frameworkId` in every adapter).
 
 ## Consequences
 

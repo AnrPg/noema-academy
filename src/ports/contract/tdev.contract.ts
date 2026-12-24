@@ -126,6 +126,23 @@ export function trainingContract(name: string, make: TenancyFactory): void {
         run('t', tx => tx.tdev.addSimulation(sim('sim_tdev004', 'u'))),
         'never in another’s name',
       );
+      await run('u', tx => tx.tdev.addRehearsal({ ...rehearsal('rh_tdev002', 'u'), createdAt: T0 + 5 }));
+      await assert.rejects(
+        run('t', tx => tx.tdev.addSimulation(sim('sim_tdev005', 't', { rehearsalId: 'rh_tdev002' }))),
+        'never a run of another teacher’s rehearsal (S1-09)',
+      );
+      await assert.rejects(
+        run('t', tx =>
+          tx.tdev.addSimulation(
+            sim('sim_tdev006', 't', {
+              status: 'completed',
+              result: { criteria: { thinking: 10_000 }, total: 10_000 },
+              completedAt: T0,
+            }),
+          ),
+        ),
+        'a run starts running, with no result (S1-09)',
+      );
       const got = await run('t', tx => tx.tdev.simulation('sim_tdev001'));
       assert.ok(got);
       assert.equal(got.seed, 7);

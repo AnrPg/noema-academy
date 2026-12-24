@@ -93,3 +93,11 @@ test('the input checker: types, required, enum, ranges, patterns, no extra prope
   );
   assert.deepEqual(checkValue({ type: 'number' }, 2), [], 'an integer is a number');
 });
+
+test('an operation that takes expectedRevision declares its concurrency, so If-Match and the SDK apply (phase-3 review S1-19)', () => {
+  const missing = OPERATIONS.filter(d => {
+    const props = (d.input as { properties?: Record<string, unknown> }).properties ?? {};
+    return 'expectedRevision' in props && d.concurrency?.expectedRevision !== true;
+  }).map(d => d.name);
+  assert.deepEqual(missing, []);
+});
