@@ -32,6 +32,13 @@ const i18n: I18n = {
     relative: (v, unit) => new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(v, unit),
     list: (items, o) => new Intl.ListFormat('en', o).format([...items]),
     compare: (a, b) => a.localeCompare(b, 'en'),
+    language: code => {
+      try {
+        return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code;
+      } catch {
+        return code; // a code Intl cannot name: shown as it is
+      }
+    },
   },
   onChange: () => () => undefined,
 };

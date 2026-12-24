@@ -21,6 +21,8 @@ export interface I18nFormats {
   relative(value: number, unit: Intl.RelativeTimeFormatUnit): string;
   list(items: readonly string[], options?: Intl.ListFormatOptions): string;
   compare(a: string, b: string): number;
+  /** a language's name in the interface language (Intl.DisplayNames; the code when it has none) */
+  language(code: string): string;
 }
 
 export interface I18n {

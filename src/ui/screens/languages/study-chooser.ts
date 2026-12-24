@@ -10,8 +10,20 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { NoemaScreen } from '../screen.ts';
 import type { LanguagesPort, OfferedLanguage } from './languages-port.ts';
 
-/** A language's own name and its name in the interface language (Intl; the code when the browser cannot name it). */
-export function langNames(code: string, locale: string): { readonly own: string; readonly ui: string } {
+/**
+ * A course's title as the interface shows it: a library title made of the English names of its languages ("German",
+ * "Arabic · Hebrew · Chinese · German") is said in the interface language, name by name; any other title is the course's
+ * own words, shown as written. `languages`: the codes the names may stand for (the course's, or every language offered).
+ */
+export function courseTitleIn(title: string, languages: readonly string[], uiName: (code: string) => string): string {
+  const byName = new Map(languages.map(c => [langNames(c, 'en').ui.toLowerCase(), c] as const));
+  const parts = title.split(' · ').map(x => byName.get(x.trim().toLowerCase()));
+  return parts.every(c => c !== undefined) ? parts.map(c => uiName(c)).join(' · ') : title;
+}
+
+/** A language's own name and its name in the interface language (Intl; the code when the browser cannot name it). On a
+    screen pass `uiName`, the app's formatter (I18nFormats.language), so the interface's name follows its locale. */
+export function langNames(code: string, locale: string, uiName?: (code: string) => string): { readonly own: string; readonly ui: string } {
   const cap = (s: string, loc: string): string => {
     const a = Array.from(s);
     return a.length ? (a[0] ?? '').toLocaleUpperCase(loc) + a.slice(1).join('') : '';
@@ -24,7 +36,7 @@ export function langNames(code: string, locale: string): { readonly own: string;
     }
   };
   let own = name([code]);
-  const ui = name([locale, 'en']);
+  const ui = uiName ? uiName(code) : name([locale, 'en']);
   if (!own || own.toLowerCase() === code.toLowerCase()) own = ui || code;
   return { own: cap(own, code), ui: cap(ui || code, locale) };
 }
@@ -48,6 +60,8 @@ const FLAGS: Readonly<Record<string, string>> = {
 export const flag = (code: string): string => FLAGS[code] ?? code.toUpperCase();
 
 export class NoemaStudyChooser extends NoemaScreen {
+  /** a language's name in the interface language (the app's formatter) */
+  readonly #lang = (code: string): string => this.i18n.format.language(code);
   static override properties = {
     port: { attribute: false },
     course: { type: String },
@@ -104,20 +118,28 @@ export class NoemaStudyChooser extends NoemaScreen {
       <p class="noema-study-why">
         ${
           this.none
-            ? this.t('loader.study.noneHere', { langs: mine.map(c => langNames(c, loc).ui).join(' · ') })
+            ? this.t('loader.study.noneHere', { langs: mine.map(c => langNames(c, loc, this.#lang).ui).join(' · ') })
             : this.t('loader.study.why')
         }
       </p>
       <div class="noema-study-langs">
         ${list.map(o => {
-          const nm = langNames(o.code, loc),
+          const nm = langNames(o.code, loc, this.#lang),
             on = this.picked.has(o.code);
           return html`<button
             class=${'noema-study-lang' + (on ? ' on' : '')}
             type="button"
             data-lang=${o.code}
             aria-pressed=${on ? 'true' : 'false'}
-            title=${o.titles.join(' · ')}
+            title=${o.titles
+              .map(t =>
+                courseTitleIn(
+                  t,
+                  list.map(x => x.code),
+                  this.#lang,
+                ),
+              )
+              .join(' · ')}
             @click=${() => {
               this.#toggle(o.code);
             }}
