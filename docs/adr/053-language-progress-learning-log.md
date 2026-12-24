@@ -5,6 +5,7 @@
   verified, a test proves that no progress is lost).
 * **See:** the learning log (`src/features/study/domain/events`, noema.events/v1), FSRS-6 (`src/features/study/domain/fsrs.ts`),
   docs/SYNC.md, docs/LANGUAGES.md §5.6 (the learner state), engine/langcore.js (the runtime).
+  (2026-12-24, review P1-R1-13: the runtime is `src/features/languages/domain` now — engine/langcore.js is deleted.)
 
 ## Context
 
@@ -67,6 +68,8 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
 - The runtime calls `LanguageProgress` (introduce, review, check, step, practise, saveSettings, records) instead of writing KV
   records; langcore's `sm2` stays only for the parity harness until langcore.js is deleted (P1's last step).
   (2026-12-24: engine/langcore.js is deleted; the parity harness became the golden test `tools/lang_golden.mjs`.)
+  (2026-12-24, review P1-R1-13: `sm2` is not only the golden test's: it is the live scheduler wherever the progress is not
+  open — the page's KV fallback, the connector, Node and the skill's scripts.)
   (2026-12-24, review P1-R1-03: the golden test reads frozen copies of its inputs, `tests/fixtures/lang-golden/inputs.json.gz`,
   and fails when they do not hash as recorded, instead of skipping a section; `--record` needs `--because`, since it now
   records the TypeScript runtime's own answers. It runs without a hook (SM-2); the FSRS-6 hook path is pinned by a scripted
@@ -92,7 +95,8 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   `engine/lang/00_base.js` says which (`live(L => L === UI.L)`), so a copy made for a what-if (the script lane's questions
   "as if the letters were met") records nothing. The page's runtime build installs a hook that looks
   `NoemaCore.languages.progress.hook` up at each call (`src/composition/langcore-progress.ts`); until engine/langcore.js is
-  deleted it does the same lookup.
+  deleted it does the same lookup. (2026-12-24, review P1-R1-13: it is deleted; `build/langcore.js` is the page's only
+  runtime and hands the hook over through `noemaLang({ hook })`.)
 - **Open after the log.** `src/composition/shell/learning.ts` opens the progress right after the learning log (the migration
   runs then, once; a later run adds only what is new). The rows an older app still writes arrive through the sync
   (`noema:remote` with `s:lang:` keys) and are migrated as they come.

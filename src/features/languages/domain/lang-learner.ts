@@ -1,5 +1,5 @@
 /**
- * The learner of a language course (engine/langcore.js; docs/LANGUAGES.md §5): L, plain JSON — per language the items (two
+ * The learner of a language course (ported from the deleted engine/langcore.js; docs/LANGUAGES.md §5): L, plain JSON — per language the items (two
  * spaced-repetition tracks per word: r recognition, p production; SM-2 at day granularity), the grammar functions' answer log,
  * the lesson checks and the ladder's steps (D22). Every state is derived from the tracks (nothing to drift). Stored one key per
  * (language, node) and per (language, function) by toKV / fromKV (§5.6).

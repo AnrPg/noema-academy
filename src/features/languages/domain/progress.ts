@@ -1,8 +1,9 @@
 /**
  * A language course's progress on the learning log (event sourcing) and its scheduling by FSRS-6.
  *
- * The course runtime (engine/langcore.js) keeps a learner state L: per language its words' and letters' two tracks
- * (r recognition, p production), lesson checks, ladder steps and grammar functions. Until now it stored L as KV records
+ * The course runtime (src/features/languages/domain, lang-learner.ts) keeps a learner state L: per language its words'
+ * and letters' two tracks (r recognition, p production), lesson checks, ladder steps and grammar functions. Until now it
+ * stored L as KV records
  * (noema1:<account>:s:lang:<course>:<record>, langcore toKV / fromKV) scheduled by SM-2. Now every change is an event of
  * the log (subject lang:<course>; the types lang.* of noema.events/v1) and this fold gives back the same records, so the
  * runtime reads what it read before (records → langcore fromKV) and syncs like a knowledge subject (by event id).
