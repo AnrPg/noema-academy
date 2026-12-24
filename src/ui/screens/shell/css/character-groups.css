@@ -1,0 +1,86 @@
+/* the characters in three folded groups (gallery and first start).
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS_AT): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* the characters in three folded groups (gallery and first start) */
+.ns-chgrp {
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--paper);
+  margin: 10px 0;
+}
+.ns-chgrp > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.ns-chgrp > summary::-webkit-details-marker {
+  display: none;
+}
+.ns-chgt {
+  font-weight: 700;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.ns-chfaces {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  justify-content: flex-end;
+}
+.ns-chfaces .ns-face {
+  width: 30px;
+  height: 28px;
+  flex: none;
+  margin-inline-start: -6px;
+}
+.ns-chgrp[open] > summary .ns-domchev {
+  transform: rotate(90deg);
+}
+.ns-chgrp[open] > summary .ns-chfaces {
+  visibility: hidden;
+}
+.ns-chgrp > .ns-gal,
+.ns-chgrp > .ns-pick {
+  padding: var(--space-1) var(--space-3) var(--space-3);
+}
+.ns-pickgroups .ns-chgrp {
+  margin: 6px 0;
+}
+@media (max-width: 420px) {
+  .ns-chfaces .ns-face {
+    width: 24px;
+    height: 22px;
+  }
+}
+.ns-dom > .ns-list {
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--r) var(--r);
+  background: none;
+}
+.ns-shelf {
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+}
+.ns-shelflink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  font-size: 0.86rem;
+  color: var(--ink3);
+  padding: 6px var(--space-3);
+  border-radius: var(--r-pill);
+}
+.ns-shelflink:hover {
+  color: var(--ink2);
+  background: var(--line);
+}
+.linkish {
+  color: var(--ink2);
+}

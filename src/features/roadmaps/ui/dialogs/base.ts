@@ -1,6 +1,6 @@
 /**
  * The base of the Roadmap dialogs: a Roadmap element drawn in the light DOM inside an overlay of the older screens
- * (`.noema-overlay > .noema-ovbox`), so the page's sheets (engine/src/30_shell.css: cg-*, cm-*) and the browser suites read
+ * (`.noema-overlay > .noema-ovbox`), so the page's sheets (src/features/roadmaps/ui/css/*.css: cg-*, cm-*) and the browser suites read
  * the classes they always read. Each dialog is opened by open.ts, which hands it `close` (the overlay's). The dialogs are
  * the lazy piece build/roadmap-dialogs.js on build/ui.js's Lit and kit: of src/ui they import only its shared core.
  */

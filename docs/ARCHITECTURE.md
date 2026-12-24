@@ -470,7 +470,11 @@ engine starts and keeps the page names the older engine calls (`ACT`, `interacti
 `dropUnrunnable`, `checkRequires`). What it still reads of the engine's own scope is one interface, `EngineScope`
 (`src/composition/engine-scope.ts`, the one module of src that reads the engine's scope; ADR 071). Its sheet `src/features/activities/ui/activities.css`, and the study pages' sheets
 `src/features/study/ui/css/visual.css` and `media.css`, are written into `engine/engine.css` at the place of the files they
-replaced (`tools/build.py` `ENGINE_CSS_AT`), so the cascade is the same. A page without the app (the skill's harness) checks
+replaced (`tools/build.py` `ENGINE_CSS_AT`), so the cascade is the same. The frame's two former sheets
+(`engine/src/30_shell.css`, `95_shell.css`) are 31 sheets beside what they style — `src/ui/screens/shell/css/*.css` (the frame,
+Today, Progress, Me, the gallery, a subject's pages), `src/ui/styles/*.css` (shared: the calm `.btn`, ⋮ menus, help, sharing),
+`src/features/{tutor,roadmaps,viewer,shell,study}/ui/…css` — at the same two places, in the old order; their values that are the
+same for every character are design tokens (`--space-*`, `--motion-*`, `--ease`, `--spring`, `--z-*`, `--r-pill`). A page without the app (the skill's harness) checks
 messages with `NoemaCore.activityProtocol` of `build/harness.js`.
 
 ### 6.5 Area 5's screens: languages and activities (phase 3)

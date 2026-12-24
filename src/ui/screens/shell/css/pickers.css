@@ -1,0 +1,394 @@
+/* the splash, the overlays, the account and subject pickers, the account chip and its menu.
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS_AT): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* ---------- shell: splash, pickers, subject/account chips, account menu ---------- */
+#noema-splash {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  z-index: 5;
+  transition: opacity var(--motion-slow);
+}
+#noema-splash .logo {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--line);
+  animation: splashDot 1.6s ease-in-out infinite alternate;
+}
+@keyframes splashDot {
+  to {
+    transform: scale(1.6);
+    opacity: 0.5;
+  }
+}
+.noema-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--bg) 70%, rgba(20, 22, 30, 0.55));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: viewIn var(--motion-slow);
+}
+.noema-overlay.out {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.noema-inuse-ov {
+  z-index: var(--z-overlay);
+}
+.noema-inuse {
+  width: min(420px, 100%);
+  text-align: center;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.noema-inuse h2 {
+  margin: var(--space-1) 0 0;
+  font-size: 20px;
+}
+.noema-inuse p {
+  margin: 0;
+  line-height: 1.5;
+}
+.noema-inuse p.small {
+  font-size: 13.5px;
+}
+.noema-inuse .btn {
+  margin: 6px 0 2px;
+  min-width: 160px;
+}
+.noema-inuse-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 45%, transparent);
+  animation: inusePulse 2.4s ease-out infinite;
+}
+@keyframes inusePulse {
+  to {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .noema-inuse-dot {
+    animation: none;
+  }
+}
+.noema-ovbox {
+  width: min(760px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  padding: 26px;
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.45);
+  animation: pop 0.4s var(--spring);
+}
+.noema-ovbox .noema-langtag,
+.noema-ovbox .nb-tag {
+  opacity: 0.8;
+} /* on a dialog's grey chips the faded tag needs more ink (4.5:1) */
+.noema-ovbox:focus {
+  outline: none;
+} /* a dialog box focused as a whole (tabindex=-1) shows no ring and keeps its corners (src/ui/screens/shell/css/frame.css leaves it out) */
+.noema-ovhead {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.noema-ovhead h1 {
+  font-size: 26px;
+}
+.noema-ovhead p {
+  margin: 2px 0 0;
+}
+.noema-accgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+.noema-acc {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-5) var(--space-3);
+  border-radius: 22px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  transition:
+    transform var(--motion-base),
+    border-color var(--motion-base);
+  animation: slideIn 0.4s both;
+}
+.noema-acc:hover {
+  transform: translateY(-4px);
+  border-color: var(--violet);
+}
+.noema-acc.add {
+  border-style: dashed;
+}
+.noema-accemo {
+  font-size: 40px;
+  line-height: 1.1;
+}
+.noema-acc small {
+  color: var(--ink2);
+  font-size: 12px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.noema-cloudrow {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.noema-google,
+body.ns-on .btn.noema-google {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+} /* Google's own colours in every theme; outranks body.ns-on .btn (src/ui/styles/calm.css) */
+.noema-google svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.noema-form {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: 6px;
+}
+.noema-form.pop {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border-radius: 18px;
+  background: var(--bg2);
+  animation: pop var(--motion-slow);
+}
+.noema-input {
+  width: 100%;
+  padding: var(--space-3) 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  outline: none;
+  font-size: 16px;
+}
+.noema-input:focus {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 4px var(--violet-bg);
+}
+.noema-search {
+  margin-bottom: var(--space-4);
+}
+.noema-emos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.noema-emo {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  font-size: 22px;
+  border: 1.5px solid var(--line);
+  transition: transform var(--motion-fast);
+}
+.noema-emo.on {
+  border-color: var(--violet);
+  background: var(--violet-bg);
+  transform: scale(1.08);
+}
+.linkish {
+  text-decoration: underline;
+  color: var(--ink2);
+}
+.noema-group {
+  margin-bottom: 18px;
+}
+.noema-grouphead {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-bottom: var(--space-2);
+}
+.noema-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.noema-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px var(--space-4);
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  font-weight: 700;
+  font-size: 15px;
+  transition:
+    transform 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s;
+  animation: pop 0.35s both;
+}
+.noema-chip:hover {
+  transform: translateY(-3px);
+  border-color: var(--violet);
+  box-shadow: 0 10px 22px -14px var(--violet);
+}
+.noema-chip.on {
+  background: var(--violet-bg);
+  border-color: var(--violet);
+}
+.noema-chip .e {
+  font-size: 20px;
+}
+.noema-chip .p {
+  font-size: 11.5px;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.noema-chip .o {
+  font-size: 13px;
+}
+/* the language of a pack's content when it is not the UI language (docs/i18n.md §10) */
+.noema-langtag,
+.nb-tag {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 5px;
+  border: 1px solid currentColor;
+  opacity: 0.62;
+  vertical-align: middle;
+  margin-inline-start: 6px;
+  flex: none;
+}
+.noema-ovfoot {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.acchip {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  transition: transform var(--motion-fast);
+}
+.acchip:hover {
+  transform: scale(1.06);
+}
+.syncdot {
+  position: absolute;
+  inset-inline-end: -1px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  background: var(--ink3);
+}
+.syncdot.ok {
+  background: var(--ok);
+}
+.syncdot.busy {
+  background: var(--warn);
+  animation: blink 1s infinite;
+}
+.syncdot.err {
+  background: var(--bad);
+}
+.accbody {
+  min-height: 200px;
+}
+.accbody h3 {
+  margin: 0 0 6px;
+}
+.subrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px var(--space-3);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  margin-bottom: var(--space-2);
+}
+.dangerzone {
+  margin-top: 24px;
+  padding: 14px var(--space-4);
+  border-radius: 16px;
+  border: 1.5px dashed var(--bad);
+  background: var(--bad-bg);
+}
+.herohead strong {
+  font-weight: 800;
+  background: linear-gradient(90deg, #ff6b6b, #ffb020 30%, #2ec4b6 55%, #4d7cfe 75%, #a35cff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.katex {
+  font-size: 1.06em;
+}
+.katex-display {
+  padding: var(--space-1) 0;
+}
+@media (max-width: 720px) {
+  .noema-ovbox {
+    padding: 18px;
+    border-radius: 22px;
+  }
+  .noema-accgrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .topbar {
+    overflow: hidden;
+  }
+}
+@media (max-width: 440px) {
+  .topbar .hide-s {
+    display: none;
+  }
+  .iconbtn.tutor {
+    padding: 0 10px;
+  }
+}

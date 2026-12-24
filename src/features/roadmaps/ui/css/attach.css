@@ -1,0 +1,129 @@
+/* 📦 subjects you already have, on steps · 📚 the Shelf’s map button.
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS_AT): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* 📦 subjects you already have, on steps · 📚 the Shelf (docs/CURRICULUM.md §9) */
+.cm-attachwarn {
+  display: block;
+  margin: 10px 0;
+  padding: 10px var(--space-3);
+  border-radius: 12px;
+  background: var(--warn-bg);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.cm-attachshared {
+  margin-top: 6px;
+  font-weight: 600;
+}
+.cm-attachchips {
+  max-height: 42vh;
+  overflow: auto;
+  margin: var(--space-2) 0;
+}
+.cm-attachchip .o {
+  color: var(--ink2);
+  font-weight: 500;
+} /* ink2, not a faded ink3: 4.5:1 on the chip */
+.cm-attachlist {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding-inline-start: 22px;
+  max-height: 48vh;
+  overflow: auto;
+}
+.cm-attachlist li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--space-2);
+  align-items: center;
+}
+.cm-attachstep {
+  font-weight: 700;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.pick-curs {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  margin: var(--space-1) 0 var(--space-3);
+}
+.pick-cur {
+  display: grid;
+  gap: var(--space-1);
+  text-align: start;
+  padding: 10px var(--space-3);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.pick-cur:hover {
+  border-color: var(--violet);
+}
+.pick-cur .tiny {
+  color: var(--ink2);
+}
+.pick-nocur {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px var(--space-2);
+  align-items: center;
+}
+.pick-shelf {
+  margin: 6px 0 var(--space-1);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-2);
+}
+.pick-shelf > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink2);
+  font-size: 14px;
+  padding: var(--space-1) 0;
+}
+.pick-shelf[open] > summary {
+  margin-bottom: 6px;
+}
+@media (max-width: 560px) {
+  .cm-attachlist li {
+    grid-template-columns: 1fr;
+  }
+}
+.noema-mapbtn {
+  position: absolute;
+  bottom: -7px;
+  inset-inline-end: -7px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition:
+    opacity var(--motion-fast),
+    transform var(--motion-fast);
+  box-shadow: var(--shadow);
+  padding: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+.noema-chipwrap:hover .noema-mapbtn,
+.noema-mapbtn:focus-visible {
+  opacity: 1;
+}
+.noema-mapbtn:hover {
+  transform: scale(1.12);
+}
+@media (hover: none) {
+  .noema-mapbtn {
+    opacity: 0.85;
+  }
+}

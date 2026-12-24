@@ -1,7 +1,7 @@
 /**
  * The frame of the Roadmap screens on the classic pages (config.shell false), where a map or the library is a full-screen
  * overlay instead of a page of the frame: the bar above a map (← the Roadmaps, ➕ a step, 👥, ⚙️, ✕) and an overlay's
- * footer with its Close button. Light DOM (engine/src/30_shell.css: .cm-ovtop, .noema-ovfoot).
+ * footer with its Close button. Light DOM (src/features/roadmaps/ui/css/curricula.css .cm-ovtop, src/ui/screens/shell/css/pickers.css .noema-ovfoot).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { I18n } from '../../../ports/i18n.ts';

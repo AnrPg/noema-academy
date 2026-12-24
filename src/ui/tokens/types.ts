@@ -116,7 +116,8 @@ export interface BaseTokens {
   readonly typography: { readonly font: string; readonly mono: string; readonly system: string };
   /** the spacing scale (px) */
   readonly space: Readonly<Record<'1' | '2' | '3' | '4' | '5' | '6' | '7', Length>>;
-  readonly radius: { readonly r: Length; readonly rSm: Length };
+  /** r and rSm: the character's shape changes them; pill (a fully round end) is the same for everyone */
+  readonly radius: { readonly r: Length; readonly rSm: Length; readonly pill: Length };
   readonly shadow: { readonly light: string; readonly dark: string };
   /** colours that stay the same under every character and scheme: the AI gradient (white text on it), the streak's orange */
   readonly brand: { readonly ai: string; readonly streak: Colour };

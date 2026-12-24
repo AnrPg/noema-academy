@@ -1,6 +1,6 @@
 /**
  * The small DOM toolkit the older screens draw with inside the frame (window.NoemaShell.h, .menuButton, .sheet, .modal
- * …): their pages, dialogs and ⋮ menus keep the classes engine/src/95_shell.css styles. Text is always text (titles come
+ * …): their pages, dialogs and ⋮ menus keep the classes src/ui/screens/shell/css and src/ui/styles style. Text is always text (titles come
  * from packs and other people); only `html` sets markup, and only the app's own (icons, art).
  */
 export type Kid = Node | string | number | null | undefined | false | readonly Kid[];

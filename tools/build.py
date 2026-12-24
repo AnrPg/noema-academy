@@ -86,6 +86,9 @@ def build_contracts():
 ENGINE_CSS_AT = {'32_activities.css': 'src/features/activities/ui/activities.css', '35_visual.css': 'src/features/study/ui/css/visual.css',
                  '38_media.css': 'src/features/study/ui/css/media.css',
                  '10_base.css': 'src/ui/styles/base.css', '97_rtl.css': 'src/ui/styles/rtl.css', '98_fit.css': 'src/ui/styles/fit.css'}
+# the frame's sheets (were engine/src/30_shell.css and 95_shell.css), split by what they style: at the old places, in this order
+ENGINE_CSS_AT.update({f'{at}_shell_{i:02}.css': 'src/' + f for at, fs in (('30', ['ui/screens/shell/css/pickers.css', 'ui/styles/help.css', 'features/tutor/ui/css/thread.css', 'ui/styles/cloud.css', 'ui/styles/sharing.css', 'features/roadmaps/ui/css/claude-guide.css', 'features/roadmaps/ui/css/curricula.css', 'features/viewer/ui/viewer.css', 'features/roadmaps/ui/css/step-editor.css', 'features/study/ui/css/explain.css', 'features/roadmaps/ui/css/import-map.css', 'features/roadmaps/ui/css/new-roadmap.css', 'features/roadmaps/ui/css/attach.css', 'ui/styles/study-chooser.css']),
+    ('95', ['ui/screens/shell/css/frame.css', 'ui/styles/calm.css', 'ui/screens/shell/css/learning.css', 'ui/screens/shell/css/character-groups.css', 'ui/screens/shell/css/me-menu.css', 'ui/styles/menus.css', 'ui/screens/shell/css/today.css', 'ui/screens/shell/css/progress.css', 'ui/screens/shell/css/gallery.css', 'ui/screens/shell/css/me.css', 'ui/screens/shell/css/subject.css', 'features/tutor/ui/css/tutor.css', 'features/roadmaps/ui/css/map-page.css', 'features/shell/ui/reactions.css', 'features/tutor/ui/css/ask.css', 'features/tutor/ui/css/conversations.css', 'ui/screens/shell/css/search.css'])) for i, f in enumerate(fs)})
 
 def build_engine():
     wt(os.path.join(ENGINE, 'activity_author_schemas.js'), author_schemas_js())

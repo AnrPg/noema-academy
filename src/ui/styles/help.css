@@ -1,0 +1,152 @@
+/* help: the ⓘ tooltips, collapsible sections, guides, the setup banner.
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS_AT): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* ---------- help: tooltips, collapsible sections, guides, setup banner ---------- */
+/* the ⓘ: an 18 px disc in a 24 px target (WCAG 2.5.8): the transparent border is the extra room, the negative margin keeps the line as it was */
+.htip {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-inline-start: 3px;
+  margin-block: -3px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+  font-style: italic;
+  font-family: Georgia, serif;
+  background: var(--bg2);
+  background-clip: padding-box;
+  color: var(--ink2);
+  border: 3px solid transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: help;
+  vertical-align: middle;
+  flex: none;
+}
+.htip .htipbox {
+  position: absolute;
+  z-index: 120;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  width: min(280px, 72vw);
+  padding: 10px var(--space-3);
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  font: 500 13px/1.45 var(--font);
+  font-style: normal;
+  text-align: start;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.18s,
+    transform 0.18s;
+}
+.htip .htipbox code {
+  background: rgba(255, 255, 255, 0.15);
+  color: inherit;
+  border: none;
+}
+.htip:hover .htipbox,
+.htip:focus .htipbox,
+.htip.show .htipbox,
+summary:focus-visible > .htip .htipbox {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+details.accsec {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  margin-bottom: 10px;
+  overflow: visible;
+}
+details.accsec > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 13px 14px;
+  font-weight: 750;
+  user-select: none;
+}
+details.accsec > summary::-webkit-details-marker {
+  display: none;
+}
+details.accsec > summary .chev {
+  transition: transform 0.25s;
+  color: var(--ink3);
+  font-size: 12px;
+}
+details.accsec[open] > summary .chev {
+  transform: rotate(90deg);
+}
+details.accsec > summary .accico svg.i {
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+  color: var(--ink2);
+}
+details.accsec[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+.accsecbody {
+  padding: var(--space-3) 14px 14px;
+  animation: slideIn var(--motion-slow);
+}
+.pill.warnpill {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.guide .gsteps {
+  margin: 6px 0 var(--space-2);
+  padding-inline-start: 22px;
+  display: grid;
+  gap: 7px;
+}
+.guide .gsteps li {
+  line-height: 1.5;
+}
+.guide a,
+.gnotes a {
+  color: var(--violet-ink);
+  font-weight: 650;
+  word-break: break-all;
+}
+.gnotes {
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--ink2);
+  background: var(--bg2);
+  border-radius: 12px;
+  padding: 10px var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.setupbar {
+  border-radius: 18px;
+  padding: 10px var(--space-3);
+  margin: -6px 0 18px;
+  background: linear-gradient(135deg, var(--warn-bg), color-mix(in srgb, #ff6b6b 10%, var(--card)));
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line));
+  animation: slideIn 0.4s;
+}
+.setuprow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  font-weight: 650;
+  font-size: 14.5px;
+}
+.setuprow .iconbtn {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+}

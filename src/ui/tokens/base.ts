@@ -56,7 +56,7 @@ export const BASE: BaseTokens = {
       '"Noto Sans Arabic","Noto Sans Hebrew","Noto Sans Devanagari",var(--noema-cjk,"Noto Sans SC"),ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',
   },
   space: { 1: '4px', 2: '8px', 3: '12px', 4: '16px', 5: '20px', 6: '28px', 7: '40px' },
-  radius: { r: '18px', rSm: '12px' },
+  radius: { r: '18px', rSm: '12px', pill: '999px' },
   shadow: {
     light: '0 1px 2px rgba(31,35,48,.05),0 8px 24px -12px rgba(31,35,48,.18)',
     dark: '0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.6)',

@@ -1,0 +1,138 @@
+/* Progress.
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS_AT): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* ---------- Progress ---------- */
+.ns-level {
+  flex-direction: row !important;
+  align-items: center;
+  gap: var(--space-5) !important;
+  flex-wrap: wrap;
+}
+.ns-level .grow {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ns-ringwrap {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  flex: none;
+}
+.ns-ringwrap .ringc {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  text-align: center;
+}
+.ns-ringwrap .ringc b {
+  font-family: var(--display);
+  font-weight: var(--dw);
+  font-size: 2.3rem;
+  line-height: 1;
+}
+.ns-trail {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+}
+.ns-coll {
+  width: 100%;
+  max-width: 360px;
+  margin-inline: auto;
+}
+.ns-coll svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ns-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-2);
+  align-items: end;
+  height: 110px;
+}
+.ns-bars div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  justify-content: flex-end;
+}
+.ns-bars i {
+  width: 100%;
+  max-width: 30px;
+  border-radius: 8px 8px 4px 4px;
+  background: var(--t1);
+  transform-origin: bottom;
+  animation: ns-grow 0.9s ease-out both;
+  animation-delay: calc(var(--i) * 0.06s);
+  min-height: 2px;
+}
+.ns-bars i.today {
+  background: var(--acc);
+}
+@keyframes ns-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.ns-bars span {
+  font-size: 0.75rem;
+  color: var(--ink3);
+  font-weight: 700;
+}
+.ns-medals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  text-align: center;
+}
+.ns-medal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ns-medal .m .ns-svg svg {
+  width: 30px;
+  height: 30px;
+}
+.ns-medal .m {
+  width: 66px;
+  height: 66px;
+  border-radius: var(--ir);
+  display: grid;
+  place-items: center;
+  font-family: var(--display);
+  font-weight: var(--dw);
+  font-size: 1.3rem;
+  background: var(--bgc);
+  color: var(--fgc);
+  border: 3px solid var(--paper);
+  box-shadow: 0 0 0 2px var(--bgc);
+}
+[data-m='dragon'] .ns-medal .m,
+[data-m='knight'] .ns-medal .m,
+[data-m='robot'] .ns-medal .m,
+[data-m='prism'] .ns-medal .m {
+  border-radius: 50%;
+}
+.ns-medal.lock .m {
+  background: transparent;
+  border: 2px dashed var(--ink3);
+  box-shadow: none;
+  color: var(--ink3);
+}
+.ns-medal small {
+  font-size: 0.82rem;
+  color: var(--ink2);
+  line-height: 1.3;
+}

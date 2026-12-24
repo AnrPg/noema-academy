@@ -1,0 +1,36 @@
+/* the connector's consent list and the cloud self-test.
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS_AT): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* Claude guide + connector consent (loader overlays) */
+
+.noema-consent {
+  margin: var(--space-1) 0 var(--space-2);
+  padding-inline-start: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* cloud self-test */
+.selftest {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.strow {
+  padding: var(--space-2) 10px;
+  border-radius: 10px;
+  background: var(--bg2);
+}
+.strow.ok {
+  background: var(--ok-bg);
+}
+.strow.bad {
+  background: var(--bad-bg);
+}
+.strow .sti {
+  margin-inline-end: 6px;
+}
+.sthint {
+  margin-top: 3px;
+  font-weight: 600;
+}

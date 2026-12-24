@@ -1,0 +1,755 @@
+/* big reactions (src/features/shell/ui/reactions.ts).
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS_AT): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* ---------- big reactions: a small stage with the character and its props; never takes clicks ---------- */
+.ns-fx {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  z-index: var(--z-fx);
+}
+.ns-cele {
+  position: fixed;
+  z-index: var(--z-fx);
+  pointer-events: none;
+  inset-inline-end: 24px;
+  top: 64px;
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  animation: ns-celein var(--motion-view) cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.ns-cele.out {
+  animation: ns-fadeout 0.4s ease-in forwards;
+}
+.ns-cele.still {
+  top: 72px;
+}
+@keyframes ns-celein {
+  from {
+    opacity: 0;
+    transform: scale(0.4) translateY(-20px);
+  }
+}
+@keyframes ns-fadeout {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+.ns-cele .cb {
+  position: relative;
+  z-index: 3;
+  max-width: 240px;
+  padding: var(--space-2) 14px;
+  border-radius: 16px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-family: var(--display);
+  font-weight: var(--dw);
+  font-style: var(--dsty, normal);
+  font-size: 1.05rem;
+  line-height: 1.3;
+  box-shadow: 0 10px 30px -16px rgba(0, 0, 0, 0.4);
+  text-align: center;
+}
+.ns-cele .stage {
+  position: relative;
+  width: 200px;
+  height: 224px;
+}
+.ns-cele .stage > .ns-face {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
+  width: 100%;
+  height: 82%;
+  z-index: 1;
+}
+.ns-cele .stage > .ns-face svg {
+  transform-origin: 50% 94%;
+}
+.ns-cele .prop {
+  position: absolute;
+  display: block;
+  z-index: 2;
+}
+.ns-cele .prop.pb {
+  z-index: 0;
+}
+.ns-cele .prop svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.ns-cele .cf {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  z-index: 2;
+  animation: ns-burst 1.9s cubic-bezier(0.15, 0.8, 0.3, 1) both;
+}
+.ns-cele .cf svg {
+  width: 100%;
+  height: 100%;
+}
+@keyframes ns-burst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.3);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(1);
+    opacity: 0;
+  }
+}
+@media (max-width: 759px) {
+  .ns-cele {
+    right: auto;
+    left: 50%;
+    top: auto;
+    bottom: calc(46px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    width: 230px;
+    animation: ns-rise 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  }
+  .ns-cele.out {
+    animation: ns-sink 0.4s ease-in forwards;
+  }
+  .ns-cele.still {
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  }
+  .ns-cele .stage {
+    width: 170px;
+    height: 190px;
+  }
+}
+@keyframes ns-rise {
+  from {
+    transform: translate(-50%, 70%);
+    opacity: 0;
+  }
+}
+@keyframes ns-sink {
+  to {
+    transform: translate(-50%, 70%);
+    opacity: 0;
+  }
+}
+/* the moves */
+.v-dance .stage > .ns-face svg {
+  animation: ns-dance 0.5s ease-in-out infinite alternate;
+}
+.v-spin .stage > .ns-face svg {
+  transform-origin: 50% 58%;
+  animation: ns-spin 1.2s cubic-bezier(0.3, 0.7, 0.4, 1) 0.15s 2 both;
+}
+@keyframes ns-spin {
+  0% {
+    transform: none;
+  }
+  25% {
+    transform: translateY(-30px) scale(0.95, 1.05);
+  }
+  55% {
+    transform: translateY(-44px) rotate(360deg);
+  }
+  80% {
+    transform: translateY(0) rotate(360deg) scale(1.08, 0.92);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+.v-boing .stage > .ns-face svg {
+  animation: ns-boing 0.6s ease-in-out 4;
+}
+@keyframes ns-boing {
+  0%,
+  100% {
+    transform: scale(1.14, 0.84);
+  }
+  50% {
+    transform: translateY(-40px) scale(0.9, 1.12);
+  }
+}
+.ns-cele .spring {
+  transform-origin: 50% 100%;
+  animation: ns-spring 0.6s ease-in-out 4;
+}
+@keyframes ns-spring {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(2.6);
+  }
+}
+.v-wobble .stage > .ns-face svg {
+  animation: ns-jelly 1.1s ease-in-out 2;
+}
+@keyframes ns-jelly {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: scale(1.2, 0.8);
+  }
+  30% {
+    transform: scale(0.84, 1.16);
+  }
+  45% {
+    transform: scale(1.1, 0.92) skewX(7deg);
+  }
+  60% {
+    transform: scale(0.96, 1.04) skewX(-6deg);
+  }
+  75% {
+    transform: skewX(3deg);
+  }
+}
+.v-zoom .stage > .ns-face {
+  animation: ns-zoomin 1s var(--spring) both;
+}
+@keyframes ns-zoomin {
+  0% {
+    transform: translateX(170%) skewX(-20deg);
+  }
+  55% {
+    transform: translateX(-10%) skewX(12deg);
+  }
+  78% {
+    transform: translateX(4%) skewX(-5deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.v-zoom .stage > .ns-face svg {
+  animation: ns-hop 0.7s ease-out 1.1s 2;
+}
+.ns-cele .speed {
+  animation: ns-speed 1s ease-out both;
+}
+@keyframes ns-speed {
+  0% {
+    opacity: 0;
+    transform: translateX(80px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+.v-peek .stage {
+  overflow: hidden;
+  border-radius: 0 0 40% 40%;
+}
+.v-peek .stage > .ns-face {
+  animation: ns-peek 3.2s ease-in-out both;
+}
+@keyframes ns-peek {
+  0% {
+    transform: translateY(80%);
+  }
+  22% {
+    transform: translateY(16%);
+  }
+  32% {
+    transform: translateY(20%) rotate(-5deg);
+  }
+  46% {
+    transform: translateY(16%) rotate(6deg);
+  }
+  60% {
+    transform: translateY(18%) rotate(-3deg);
+  }
+  75%,
+  100% {
+    transform: translateY(16%);
+  }
+}
+.v-balloons .stage > .ns-face,
+.v-balloons .balloons {
+  animation: ns-floaty 3s ease-in-out both;
+}
+@keyframes ns-floaty {
+  0% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-24px) rotate(-3deg);
+  }
+  60% {
+    transform: translateY(-34px) rotate(3deg);
+  }
+  100% {
+    transform: translateY(-44px) rotate(-2deg);
+  }
+}
+.v-faint .stage > .ns-face svg {
+  animation: ns-faint 2.9s ease-in-out both;
+}
+@keyframes ns-faint {
+  0% {
+    transform: none;
+  }
+  10% {
+    transform: rotate(6deg);
+  }
+  20% {
+    transform: rotate(-8deg);
+  }
+  34%,
+  60% {
+    transform: rotate(-80deg) translateY(8px) scale(0.92);
+  }
+  72% {
+    transform: translateY(-34px) rotate(10deg);
+  }
+  84% {
+    transform: scale(1.08, 0.92);
+  }
+  100% {
+    transform: none;
+  }
+}
+.v-faint .orb {
+  inset-inline-start: 2%;
+  top: 58%;
+  animation: ns-showmid 2.9s both;
+}
+@keyframes ns-showmid {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  36%,
+  60% {
+    opacity: 1;
+  }
+  66%,
+  100% {
+    opacity: 0;
+  }
+}
+.v-dizzy .stage > .ns-face svg {
+  animation: ns-dizzy 1.2s ease-in-out 2;
+}
+@keyframes ns-dizzy {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: rotate(-8deg) translateX(-7px);
+  }
+  40% {
+    transform: rotate(7deg) translateX(7px);
+  }
+  60% {
+    transform: rotate(-6deg) translateX(-5px);
+  }
+  80% {
+    transform: rotate(4deg);
+  }
+}
+.ns-cele .orb {
+  width: 50%;
+  height: 16%;
+}
+.ns-cele .orb i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px;
+  animation: ns-orbit 1s linear infinite;
+}
+.ns-cele .orb i:nth-child(2) {
+  animation-delay: -0.33s;
+}
+.ns-cele .orb i:nth-child(3) {
+  animation-delay: -0.66s;
+}
+@keyframes ns-orbit {
+  0% {
+    transform: translate(-44px, 0) scale(0.8);
+  }
+  25% {
+    transform: translate(0, 9px) scale(1.1);
+  }
+  50% {
+    transform: translate(44px, 0) scale(0.8);
+  }
+  75% {
+    transform: translate(0, -9px) scale(0.5);
+  }
+  100% {
+    transform: translate(-44px, 0) scale(0.8);
+  }
+}
+.v-sweat .stage > .ns-face svg {
+  animation: ns-shake var(--motion-view) linear 5;
+}
+@keyframes ns-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-4px) rotate(-1deg);
+  }
+  75% {
+    transform: translateX(4px) rotate(1deg);
+  }
+}
+.ns-cele .drop {
+  animation: ns-drop 1.3s ease-in 0.2s 2 both;
+}
+@keyframes ns-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(34px);
+  }
+}
+.v-hearts .stage > .ns-face svg,
+.v-trophy .stage > .ns-face svg,
+.v-cake .stage > .ns-face svg,
+.v-map .stage > .ns-face svg,
+.v-sign .stage > .ns-face svg {
+  animation: ns-hop 0.7s ease-out 3;
+}
+.ns-cele .ht {
+  width: 26px;
+  height: 24px;
+  animation: ns-heartup 2.3s ease-out both;
+}
+@keyframes ns-heartup {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.4);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-130px) scale(1.15) rotate(var(--r, 0deg));
+  }
+}
+.v-zzz .stage > .ns-face svg {
+  animation: ns-sleepy 3s ease-in-out both;
+}
+@keyframes ns-sleepy {
+  0% {
+    transform: none;
+  }
+  30%,
+  100% {
+    transform: rotate(-8deg) translateY(2px) scale(1, 0.96);
+  }
+}
+.ns-cele .zz {
+  font-family: var(--display);
+  font-weight: 800;
+  color: var(--ink2);
+  font-size: 26px;
+  line-height: 1;
+  animation: ns-zup 2.4s ease-out both;
+}
+@keyframes ns-zup {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(34px, -70px) scale(1.25);
+  }
+}
+.v-timer .stage > .ns-face svg {
+  animation: ns-nerv 1s ease-in-out infinite;
+}
+@keyframes ns-nerv {
+  0%,
+  100% {
+    transform: none;
+  }
+  10% {
+    transform: translateY(-6px) scale(0.98, 1.03);
+  }
+  20% {
+    transform: none;
+  }
+}
+.ns-cele .watch {
+  transform-origin: 50% 60%;
+  animation: ns-tick 1s ease-in-out infinite;
+}
+@keyframes ns-tick {
+  0% {
+    transform: scale(1.1) rotate(-4deg);
+  }
+  12% {
+    transform: rotate(4deg);
+  }
+  25%,
+  100% {
+    transform: none;
+  }
+}
+.ns-cele .watch .arc2 {
+  animation: ns-drain 5s linear both;
+}
+@keyframes ns-drain {
+  to {
+    stroke-dashoffset: 226;
+  }
+}
+.ns-cele .lift {
+  animation: ns-liftup 1.6s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+@keyframes ns-liftup {
+  0% {
+    opacity: 0;
+    transform: translateY(46px) scale(0.6);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.06);
+  }
+  55%,
+  100% {
+    transform: none;
+  }
+}
+.ns-cele .twk {
+  width: 18px;
+  height: 18px;
+  animation: ns-twinkle 1.1s ease-in-out infinite;
+}
+@keyframes ns-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+.ns-cele .unroll {
+  transform-origin: 50% 50%;
+  animation: ns-unroll 0.8s ease-out 0.25s both;
+}
+@keyframes ns-unroll {
+  from {
+    transform: scaleX(0.1);
+  }
+}
+.ns-cele .plant {
+  animation: ns-plant 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 1.1s both;
+}
+@keyframes ns-plant {
+  from {
+    opacity: 0;
+    transform: translateY(-70px);
+  }
+}
+.ns-cele .chest .lid {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: ns-lid 0.5s ease-out 0.4s both;
+}
+@keyframes ns-lid {
+  to {
+    transform: rotate(-34deg) translate(-4px, -6px);
+  }
+}
+.ns-cele .chest .shine {
+  animation: ns-shine 2.5s ease-out 0.5s both;
+}
+@keyframes ns-shine {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.3;
+  }
+}
+.v-chest .stage > .ns-face svg,
+.v-treasure .stage > .ns-face svg,
+.v-fireworks .stage > .ns-face svg {
+  animation: ns-dance var(--motion-view) ease-in-out 0.3s infinite alternate;
+}
+.ns-cele .bell {
+  transform-origin: 50% 100%;
+}
+.v-flex .bar2 {
+  animation: ns-lift3 0.7s ease-in-out 4;
+}
+@keyframes ns-lift3 {
+  0%,
+  100% {
+    transform: translateY(20px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.v-flex .stage > .ns-face svg {
+  animation: ns-squat 0.7s ease-in-out 4;
+}
+@keyframes ns-squat {
+  0%,
+  100% {
+    transform: scale(1.05, 0.94);
+  }
+  50% {
+    transform: scale(0.98, 1.04);
+  }
+}
+.ns-cele .fl {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ns-flick var(--motion-slow) ease-in-out infinite alternate;
+}
+@keyframes ns-flick {
+  to {
+    transform: scale(0.8, 1.15) skewX(6deg);
+  }
+}
+.ns-cele .fw {
+  width: 46%;
+  height: 42%;
+  animation: ns-fw 1.3s ease-out infinite both;
+}
+@keyframes ns-fw {
+  0% {
+    opacity: 1;
+    transform: scale(0.1);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+.ns-cele .hand {
+  animation: ns-hand 2.6s ease-in-out both;
+}
+@keyframes ns-hand {
+  0% {
+    opacity: 0;
+    transform: translateX(-50px) rotate(-35deg);
+  }
+  35%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-20px) rotate(-10deg);
+  }
+}
+.ns-cele .pow {
+  animation: ns-powin 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.85s both;
+}
+@keyframes ns-powin {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-20deg);
+  }
+}
+.v-highfive .stage > .ns-face svg {
+  transform-origin: 30% 94%;
+  animation: ns-lean 2.6s ease-in-out both;
+}
+@keyframes ns-lean {
+  0%,
+  20% {
+    transform: none;
+  }
+  35%,
+  60% {
+    transform: rotate(-9deg) translateX(-6px);
+  }
+  75%,
+  100% {
+    transform: none;
+  }
+}
+.ns-cele .stick {
+  transform-box: fill-box;
+  transform-origin: 10% 90%;
+  animation: ns-stick 0.16s ease-in-out infinite alternate;
+}
+.ns-cele .stick.b {
+  animation-delay: -0.16s;
+}
+@keyframes ns-stick {
+  from {
+    transform: rotate(-26deg);
+  }
+  to {
+    transform: rotate(12deg);
+  }
+}
+.v-drum .stage > .ns-face svg {
+  animation: ns-shake 0.32s linear 8;
+}
+.ns-cele .sign {
+  transform-origin: 50% 100%;
+  animation: ns-signw 0.8s ease-in-out 0.3s 3 alternate;
+}
+@keyframes ns-signw {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+
+/* calm for those who asked for it */
+@media (prefers-reduced-motion: reduce) {
+  body.ns-on *,
+  body.ns-on *::before,
+  body.ns-on *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

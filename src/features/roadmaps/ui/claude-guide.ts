@@ -1,5 +1,5 @@
 /**
- * ✨ Create with Claude and ❓ Set up Claude (docs/CLAUDE_CONNECTOR.md), in Lit (light DOM: engine/src/30_shell.css styles
+ * ✨ Create with Claude and ❓ Set up Claude (docs/CLAUDE_CONNECTOR.md), in Lit (light DOM: src/features/roadmaps/ui/css/claude-guide.css styles
  * the .cg-* classes). Three ways:
  *   A. here in noema-academy with the learner's Claude API key (engine/claude.js) — the learner never leaves the app
  *   B. in the Claude app or website with the learner's Claude plan + the noema-academy connector (+ the optional skill)

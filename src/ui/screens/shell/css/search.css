@@ -1,0 +1,29 @@
+/* the frame’s search button and highlight.
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS_AT): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* ---------- 🔎 the search: its page and sheet are src/features/search/ui (styles.ts); the frame keeps its button and the highlight ---------- */
+.ns-find svg {
+  width: 20px;
+  height: 20px;
+}
+.ns-collink {
+  margin-inline-start: var(--space-3);
+}
+/* a place opened from the search: outlined for a moment */
+body.ns-on .ns-hit {
+  outline: 2px solid var(--acc);
+  outline-offset: 6px;
+  border-radius: 8px;
+  transition: outline-color 1.2s;
+}
+.ns-tip p {
+  margin: 0 0 6px;
+  line-height: 1.4;
+}
+.ns-tip p:last-child {
+  margin: 0;
+}
+.ns-tip {
+  cursor: pointer;
+  text-align: start;
+}

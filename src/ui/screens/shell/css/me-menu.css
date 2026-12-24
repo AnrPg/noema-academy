@@ -1,0 +1,165 @@
+/* Me ▾, My subjects, the page others see.
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS_AT): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* ---------- Me ▾, My subjects, the page others see (2026-10-11) ---------- */
+.ns-pop.ns-mepop {
+  position: fixed;
+  z-index: var(--z-popover);
+}
+.ns-mename {
+  display: block;
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ns-railme[aria-expanded='true'] .ns-me,
+#ns-topme[aria-expanded='true'] {
+  box-shadow: 0 0 0 3px var(--acc-soft);
+}
+.ns-fitrow {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: nowrap;
+  align-items: center;
+  margin-top: var(--space-1);
+}
+.ns-fitrow > * {
+  flex: none;
+  white-space: nowrap;
+}
+.ns-fitrow .btn {
+  gap: 7px;
+}
+.ns-fitrow .btn svg.i {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.ns-fitrow.stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+.ns-fitrow.stack > * {
+  justify-content: center;
+  white-space: normal;
+}
+.ns-hovertip {
+  position: fixed;
+  z-index: 99;
+  max-width: min(300px, calc(100vw - 16px));
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.84rem;
+  line-height: 1.35;
+  pointer-events: none;
+  animation: ns-fade var(--motion-fast);
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.4);
+}
+.ns-subjtree {
+  gap: 10px;
+}
+.ns-sgrp .ns-sgrp {
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.ns-sgrp .ns-sgrp > summary {
+  padding: 11px 14px;
+  border-radius: 0;
+}
+.ns-sstations {
+  display: flex;
+  flex-direction: column;
+}
+.ns-sst {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ns-sst b {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ns-sst small {
+  color: var(--ink3);
+  font-size: 0.82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ns-hid {
+  color: var(--ink3);
+  opacity: 0.7;
+}
+.ns-sbody {
+  padding: 0 14px var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ns-sbody > .ns-itemwrap {
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--paper);
+}
+.ns-sbody .ns-item {
+  padding: 10px var(--space-3);
+}
+.ns-schs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ns-sch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 7px var(--space-2);
+  border-radius: 10px;
+  color: var(--ink2);
+  font-size: 0.92rem;
+}
+.ns-sch:hover {
+  background: color-mix(in srgb, var(--acc-soft) 45%, transparent);
+}
+.ns-sch .n {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--line);
+  color: var(--ink3);
+}
+.ns-sch.done .n {
+  background: var(--t2);
+  color: var(--t2i);
+}
+.ns-sch .ns-svg {
+  color: var(--t2i);
+}
+.ns-avatar {
+  object-fit: cover;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+img.ns-avatar.big,
+.ns-avatar.big {
+  width: 72px;
+  height: 72px;
+  font-size: 2rem;
+}

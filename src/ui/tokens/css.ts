@@ -44,6 +44,7 @@ export function baseCss(): string {
     ['shadow', b.shadow.light],
     ['r', b.radius.r],
     ['r-sm', b.radius.rSm],
+    ['r-pill', b.radius.pill],
     ['font', b.typography.font],
     ['mono', b.typography.mono],
     ['grad-ai', b.brand.ai],
