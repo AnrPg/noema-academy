@@ -1,4 +1,4 @@
-/* noema-lite — THE rules every new subject pack meets (format noema.packrules/v1): the ONE source for the app, the connector, the
+/* noema-academy — THE rules every new subject pack meets (format noema.packrules/v1): the ONE source for the app, the connector, the
    Gemini generator, the Python tools (through the Node bridge, build/noema-tools.cjs: `node noema-tools.cjs rules` prints them)
    and the skill. docs/PIPELINES.md §4, tools/CONTENT_SPEC.md.
    Each check has an id, a level (error | warn) and what it asks; the Python tools, make_pack.py and build.py get the same verdicts.

@@ -1,4 +1,4 @@
-/* noema-lite — bytes without the platform: UTF-8, base64 and SHA-256 (FIPS 180-4), synchronous and pure, so the same code
+/* noema-academy — bytes without the platform: UTF-8, base64 and SHA-256 (FIPS 180-4), synchronous and pure, so the same code
    gives the same digest in a page, a Worker, the connector and the Node tools (the content checks compare a bundle's sha256
    with its registry entry everywhere, never only where crypto.subtle happens to exist). */
 

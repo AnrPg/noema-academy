@@ -30,7 +30,7 @@ import zipfile
 bundle = None
 if zipfile.is_zipfile(a[0]):
     bundle = zipfile.ZipFile(a[0])
-    if 'pack.json' not in bundle.namelist(): sys.exit('not a noema-lite package (no pack.json inside)')
+    if 'pack.json' not in bundle.namelist(): sys.exit('not a noema-academy package (no pack.json inside)')
     p = json.loads(bundle.read('pack.json').decode('utf-8'))
 else: p = json.load(open(a[0], encoding='utf-8'))
 if p.get('format') != 'noema-pack': sys.exit('not a noema-pack file')

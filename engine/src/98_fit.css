@@ -1,4 +1,4 @@
-/* noema-lite: every screen fits its width, down to 320px phones — nothing scrolls sideways (docs/UI_MAP.md "Small screens").
+/* noema-academy: every screen fits its width, down to 320px phones — nothing scrolls sideways (docs/UI_MAP.md "Small screens").
    Strips of chips and tabs wrap, code and diagrams wrap their lines, tables wrap their cells, long formulas break at their operators.
    Only the Roadmap map and the PDF viewer pan, as pictures do. */
 .katex-display>.katex{white-space:normal;max-width:100%}

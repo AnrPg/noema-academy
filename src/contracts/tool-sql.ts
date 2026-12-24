@@ -1,4 +1,4 @@
-/* noema-lite — the read-only queries a tool task may declare (docs/adr/057 "Author-declared queries", docs/TOOL_TASKS.md §10).
+/* noema-academy — the read-only queries a tool task may declare (docs/adr/057 "Author-declared queries", docs/TOOL_TASKS.md §10).
 
    A Databricks task can ask for the result of a fixed SQL statement the AUTHOR wrote in the pack (never the learner, never an
    AI): "how many rows does main.sales.orders hold now?". The statement runs in the learner's own workspace with the learner's

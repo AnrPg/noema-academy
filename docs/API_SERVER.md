@@ -188,8 +188,8 @@ that role the worker-only functions and takes them from `noema_app`. `028_iam.sq
 One image serves both (`Dockerfile`): `noema api` (default) or `noema worker`. `.github/workflows/image.yml` builds it on
 GitHub Actions, checks `/healthz`, and pushes (up to five tries, since ghcr.io now and then answers "unknown blob") `ghcr.io/anrpg/noema-api:main-<UTC timestamp>` on every push to main and
 `release-<UTC timestamp>` on a `v*` tag. Flux image automation in the gitops repo (proj-palee/gitops, folder
-`noema-lite/`) picks the newest tag: `main-…` to staging (`api.noema-staging.anr.4kq.net`), `release-…` to production
-(`api.noema.anr.4kq.net`). To release: `git tag v<version> && git push origin v<version>`.
+`noema-academy/`) picks the newest tag: `main-…` to staging (`api-staging.noema-academy.com`), `release-…` to production
+(`api.noema-academy.com`). To release: `git tag v<version> && git push origin v<version>`.
 
 `/healthz` names the build that runs (`main-<UTC timestamp>+<commit>`, the image's `NOEMA_API_VERSION`).
 `.github/workflows/staging-smoke.yml` waits after every main image until staging runs it, then checks the API (`/healthz`,
@@ -206,7 +206,7 @@ additive, so an older build runs on the newer schema.
 serves it with `src/composition/web-node.ts` on port 8080: the files of dist/site with the rules of its `_headers`, `/policy`
 and `/terms`, and the functions of dist/functions at their paths (the Claude connector at `/mcp` and
 `/.well-known/oauth-protected-resource…`, the picture fetcher at `/api/img`…). `NOEMA_SITE_URL` (e.g.
-`https://noema-staging.anr.4kq.net`) is the address it is served at: it replaces `siteUrl` in /config.js and in the
+`https://staging.noema-academy.com`) is the address it is served at: it replaces `siteUrl` in /config.js and in the
 connector's OAuth metadata. The connector's secrets come from the environment as on Netlify (`NOEMA_GEMINI_API_KEY`,
 `NOEMA_EMBED_MODEL`, `NOEMA_TUTOR_PAYWALL`). `.github/workflows/image.yml` builds `ghcr.io/anrpg/noema-web` with the same
 `main-…` / `release-…` tags as noema-api. Locally: `python3 tools/build.py site && node --experimental-strip-types src/composition/web-node.ts`.
@@ -220,5 +220,5 @@ app's origin must be in the API's `NOEMA_API_ORIGINS`.
 Supabase Auth's Google provider (docs/adr/031): the sign-in form shows "Continue with Google" when the server's public
 settings (`/auth/v1/settings`) list it. The app sends the learner to `<supabaseUrl>/auth/v1/authorize?provider=google` with a
 PKCE challenge and comes back to the address it was opened from with `?code=…`, which `engine/cloud.js` exchanges for a
-session. Google's OAuth client has one redirect URI, `https://noema-api.4kq.net/auth/v1/callback`; every address the app is
+session. Google's OAuth client has one redirect URI, `https://auth.noema-academy.com/auth/v1/callback`; every address the app is
 served at must be in Supabase Auth's allowed redirect list (`GOTRUE_URI_ALLOW_LIST`).

@@ -8,7 +8,7 @@
   served over http(s) only. Where this record speaks of them (D9, §10 "not in the one-file bundle", §11's inline `.h5p`
   files, the inline schemas and kits), that part no longer applies: py-module@1 runs where `availableHere('website')` holds,
   and `.h5p` files come from the device, the account or beside the library pack.
-* **Date:** 2026-11-04 · **Requested by:** ANR · **Brief:** the "Handoff: Interactive Activities for noema-lite" message (thread "Add interactive activities to packs").
+* **Date:** 2026-11-04 · **Requested by:** ANR · **Brief:** the "Handoff: Interactive Activities for noema-academy" message (thread "Add interactive activities to packs").
 * **Scope of this ADR:** the design for all phases P1–P5 and the results of the four P0 spikes. No feature code ships with it; the spike
   scripts are kept in `tests/spikes/activities/` so anyone can run them again.
 
@@ -24,7 +24,7 @@
 | Translations `translations/<locale>/chNN.json` | Yes; each locale becomes its own file `translations/<locale>.json` in the `.noema.zip` (`pack.translations[loc] = {file: true}`), checked by `checkTranslation` / `validate.py --source`. | Activity string tables ride in the same per-locale translation file (§5.4). |
 | Packs are `"v": 2`, old apps refuse newer ones | **No engine checks `v` at all.** `make_pack.py` writes `v: 1`, `pack_i18n` raises it to 2 when there are translations. | Bumping to `v: 3` protects nobody (spike b). |
 | Old apps ignore unknown things | Unknown **block**: `renderBlock` renders an empty box (harmless). Unknown **exercise type**: `R[ex.type] \|\| R.mcq` → `ex.options.map` → **TypeError, the exercise view breaks** (spike b). | See decision D1. |
-| The app is a PWA with a service worker | **There is no service worker.** The website needs the network; offline means the `file://` copy or the one-file bundle (`build.py bundle`). Packs themselves are kept in IndexedDB (`noema-lite` DB, store `packs`). | See decision D9. |
+| The app is a PWA with a service worker | **There is no service worker.** The website needs the network; offline means the `file://` copy or the one-file bundle (`build.py bundle`). Packs themselves are kept in IndexedDB (`noema-academy` DB, store `packs`). | See decision D9. |
 | The app sets `frame-ancestors` / a CSP | `dist/site/_headers` (written by `build.py site`) sets only `nosniff`, `Referrer-Policy`, caching, and CORS on `/library/*`. No CSP. | P1 adds `frame-ancestors 'self'` for the app and CORS + CORP headers for the Python assets (P4). |
 | Stale apps | `NoemaCurriculumJobs.stale()` compares `build.json` with the tab's build and reloads the tab when it comes back to the front. | Reused for "this pack needs a newer app" (D1). |
 | UI strings | Engine strings go through `tE()` and the engine catalogues `engine/i18n/<locale>.js` (built from `i18n/`), shell strings through `engine/i18n_shell.js`; every UI language gets every key (project rule). | All host UI of activities (Restart, Skip activity, notices, the Tier B controls) goes through `tE()` in every UI language. Content strings of an activity are pack content (en/el/ru + the pack's own language). |

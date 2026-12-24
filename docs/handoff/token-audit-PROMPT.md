@@ -1,5 +1,5 @@
-You are auditing the repository AnrPg/noema-lite for one thing: places where an LLM agent (Claude in a chat, in
-Claude Code or in a sandbox, following our skills and the noema-lite connector) spends more input or output tokens than
+You are auditing the repository AnrPg/noema-academy for one thing: places where an LLM agent (Claude in a chat, in
+Claude Code or in a sandbox, following our skills and the noema-academy connector) spends more input or output tokens than
 the task needs, because data is shared with the model that a script, a file or a smaller answer could carry instead.
 
 Before you start, read CLAUDE.md, README.md, docs/CLAUDE_CONNECTOR.md, docs/PIPELINES.md and the handoff

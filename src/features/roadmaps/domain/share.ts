@@ -1,4 +1,4 @@
-/* noema-lite — 👥 shared curricula (docs/CURRICULUM.md §8): the rules of the shared map, without the network.
+/* noema-academy — 👥 shared curricula (docs/CURRICULUM.md §8): the rules of the shared map, without the network.
    The owner shares a curriculum — 🌍 public (anyone finds it in “Explore curricula” and joins) or with people by e-mail
    (they accept the invitation). Everybody who joined studies the SAME map with their OWN progress (their own account),
    and the prepared steps are COMMON:

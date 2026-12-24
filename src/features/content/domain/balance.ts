@@ -1,4 +1,4 @@
-/* noema-lite — the quantity rules every new chapter meets (rules.ts RULES: every exercise type, difficulty and focus tag at
+/* noema-academy — the quantity rules every new chapter meets (rules.ts RULES: every exercise type, difficulty and focus tag at
    least `min` times; tools/CONTENT_SPEC.md "Balance"). subject.features.code / .math make the rules' feature values required;
    'pictures' when the chapter has a picture (docs/VISUAL.md §5: only pictures that teach). The caller decides whether the
    issues are errors or warnings (pack.ts, chapter.ts). */

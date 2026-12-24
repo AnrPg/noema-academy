@@ -1,4 +1,4 @@
-/* noema-lite — the learning events of Roadmaps (the learning log, event sourcing: src/contracts/schemas/noema.events.v1).
+/* noema-academy — the learning events of Roadmaps (the learning log, event sourcing: src/contracts/schemas/noema.events.v1).
    "The learner's current level per Roadmap" is not a stored value: it is folded from these events.
 
      roadmap.level.reached   a level is done (every step up to it mastered; its test passed when the Roadmap asks for one)

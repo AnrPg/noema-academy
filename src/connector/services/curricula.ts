@@ -152,7 +152,7 @@ export async function pickCurriculum(
   if (!all.length)
     return {
       error:
-        'This account has no curriculum yet. In noema-lite: 🧭 Curricula → ➕ New curriculum or 📥 Import a map (choose “Claude app” as the AI).',
+        'This account has no curriculum yet. In noema-academy: 🧭 Curricula → ➕ New curriculum or 📥 Import a map (choose “Claude app” as the AI).',
     };
   if (id) {
     const c = all.find(x => x.id === id) ?? all.find(x => (x.title || x.goal || '').toLowerCase() === id.toLowerCase());
@@ -191,7 +191,7 @@ export function workLine(ctx: ToolContext, c: Curriculum): string {
         ? ` · 👥 shared by ${c.shared.ownerName || 'its owner'}`
         : ' · 👥 shared by the learner'
       : '';
-  return `- “${c.title || c.goal}” — curriculum_id ${c.id}${sh} · ${n} steps${(c.parts ?? []).length > 1 ? ` in ${(c.parts ?? []).length} parts` : ''}, ${ready} prepared · made with ${c.provider === 'claudeapp' ? 'the Claude app' : 'noema-lite (API key / Gemini)'}\n  ${bits.length ? 'To do: ' + bits.join('; ') : 'nothing waiting for you'}`;
+  return `- “${c.title || c.goal}” — curriculum_id ${c.id}${sh} · ${n} steps${(c.parts ?? []).length > 1 ? ` in ${(c.parts ?? []).length} parts` : ''}, ${ready} prepared · made with ${c.provider === 'claudeapp' ? 'the Claude app' : 'noema-academy (API key / Gemini)'}\n  ${bits.length ? 'To do: ' + bits.join('; ') : 'nothing waiting for you'}`;
 }
 
 /** 📦 Attach a saved subject to a step of one of the learner's curricula (docs/CURRICULUM.md §9): the app applies it from the
@@ -277,7 +277,7 @@ export async function downloadLines(
     }
     if (!meta?.cloud) {
       out.push(
-        `- ${d.name}: ⚠️ not in the learner's cloud yet (it is uploaded when noema-lite is open on the device where it was added). Ask the learner to attach it to this chat, or build the step without it and say so.`,
+        `- ${d.name}: ⚠️ not in the learner's cloud yet (it is uploaded when noema-academy is open on the device where it was added). Ask the learner to attach it to this chat, or build the step without it and say so.`,
       );
       continue;
     }

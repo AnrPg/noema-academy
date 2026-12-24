@@ -1,7 +1,7 @@
-# ADR 032 · The app is called Noema Academy (the identifiers stay noema-lite)
+# ADR 032 · The app is called Noema Academy (the identifiers followed in ADR 059)
 
 * **Status:** accepted (2026-12-22); the owner asked for the rename (2026-12-22, 20:27 UTC).
-* **See:** docs/i18n.md (the glossary), ADR 031 (Google's consent screen shows the app name)
+* **See:** ADR 059 (replaces the second point: the identifiers are renamed too), docs/i18n.md (the glossary), ADR 031 (Google's consent screen shows the app name)
 
 ## Context
 

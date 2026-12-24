@@ -1,12 +1,12 @@
 ---
 name: noema-language-builder
-description: Add a whole new language to a noema-lite language course from ONE request ("add Persian to my polyglot course"), taught through each learner's native language (D19 + R1–R3: neutral texts, structured contrast notes for every supported native and type, the word's parameters mapped first) — typology and catalogue of phenomena, the exhaustive map of the word's parameters per part of speech, the language's facade, every lesson's words with full paradigms and profiles, grammar pages, sentences, links and an audit, run as sub-agents following the noema-lite playbook — then pack it as a language package and upload it straight into the learner's noema-lite account, where the app adds the language to the course. Use whenever the user wants a new language in a noema-lite language course.
+description: Add a whole new language to a noema-academy language course from ONE request ("add Persian to my polyglot course"), taught through each learner's native language (D19 + R1–R3: neutral texts, structured contrast notes for every supported native and type, the word's parameters mapped first) — typology and catalogue of phenomena, the exhaustive map of the word's parameters per part of speech, the language's facade, every lesson's words with full paradigms and profiles, grammar pages, sentences, links and an audit, run as sub-agents following the noema-academy playbook — then pack it as a language package and upload it straight into the learner's noema-academy account, where the app adds the language to the course. Use whenever the user wants a new language in a noema-academy language course.
 ---
 
 # noema-language-builder
 
-You add ONE language to ONE noema-lite language course and deliver it as ONE file — a **language package**
-(`noema.langpack/v1`, `references/LANGUAGES.md` §10.2) — uploaded into the learner's account. The noema-lite app then
+You add ONE language to ONE noema-academy language course and deliver it as ONE file — a **language package**
+(`noema.langpack/v1`, `references/LANGUAGES.md` §10.2) — uploaded into the learner's account. The noema-academy app then
 shows the language in the course by itself, on every device: a lane in ⫴ parallel lanes, a chip, a row on the course home.
 
 > **First rule — D19 (`$T/references/language-packs.md`): the language is taught through each learner's native language.**
@@ -42,15 +42,15 @@ shows the language in the course by itself, on every device: a lane in ⫴ paral
 > and the checklist of the language's type (`wordFeaturesChecklist` says why an item is not a word parameter).
 
 `$T` below is the folder of this skill (the one with `scripts/`, `references/`, `library/`). In the noema-pack-builder
-toolkit the same files sit next to `LANGUAGE_BUILDER.md` (this text). Everything works without the noema-lite repository.
+toolkit the same files sit next to `LANGUAGE_BUILDER.md` (this text). Everything works without the noema-academy repository.
 
 ## 0. Be honest first
 * **Scale.** This is the whole of `references/NEW_LANGUAGE_PLAYBOOK.md`: ≈ 25 batches (typology and phenomena, the
   facade, the foundations F1–F6, the fields V1–V3, the core K1…, links, audit), each one a careful session with its audit
   turn — hundreds of words with complete paradigms and profiles, ≥ 15 sentences per lesson. It takes **hours**.
 * **It needs** a sandbox that runs long tasks (python3, curl, network to kaikki.org for Wiktionary data and to the
-  noema-lite website) and, best, **sub-agents** (an Agent / Task tool): Claude Code, or the Claude app / Cowork with code
-  execution and the noema-lite connector. In a plain chat without code execution it **cannot be done** — say so, explain
+  noema-academy website) and, best, **sub-agents** (an Agent / Task tool): Claude Code, or the Claude app / Cowork with code
+  execution and the noema-academy connector. In a plain chat without code execution it **cannot be done** — say so, explain
   what is needed, and stop. Never fake a package.
 * **Quality.** Correctness over speed (D3/D5): never invent a form, gender, plural, vowel mark, tone or example; ground
   everything in Wiktionary (`lang_refcheck.fetch`), WALS and reference grammars; leave out what you cannot ground. Never
@@ -67,7 +67,7 @@ grammar page has a contrast note for every supported native (en el ru fr ar de h
 notes, every note structured (R2); the word's parameters mapped first (R3); every word used is in the lexicon (D20).
 
 ## 2. Setup
-With the noema-lite connector, call **`noema_language_package_guide`** (course, language): it returns these
+With the noema-academy connector, call **`noema_language_package_guide`** (course, language): it returns these
 instructions specialised for that course and language — the batches with their node ids, the links to the course file
 and the toolkit. Follow it; the rest of this file is the same procedure in general form.
 ```bash

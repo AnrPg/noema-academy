@@ -9,7 +9,7 @@ Read first: `README.md`, `docs/TUTOR_MODE.md` (the design of tutor mode), `docs/
 
 ## Context
 
-noema-lite is a study app. Its MCP connector (`src/connector`, a Netlify function at `/mcp`) lets a learner's own LLM chat
+noema-academy is a study app. Its MCP connector (`src/connector`, a Netlify function at `/mcp`) lets a learner's own LLM chat
 (Claude, etc.) act on their account. **Tutor mode** (PR #96, merged) turns that chat into a tutor: a mandatory opening
 questionnaire → a learner profile → a session with a concept plan → every teaching reply ends with ≥ 3 hard exercises,
 checked by `noema_tutor_turn` before the reply is sent, graded later against hidden solutions stored on the server.

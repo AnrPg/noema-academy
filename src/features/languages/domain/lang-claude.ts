@@ -635,9 +635,9 @@ export function packageGuide(data: LangCourseData, code: string, o: PackageGuide
   ];
   const get = (o.files || []).map(f => `curl -sSL -o work/${f.name} "${f.url}"`).join('\n');
 
-  return `# Add ${name} (${code}) to “${c.title}” — one prompt, the whole language (noema-lite, docs/LANGUAGES.md §10.2)
+  return `# Add ${name} (${code}) to “${c.title}” — one prompt, the whole language (noema-academy, docs/LANGUAGES.md §10.2)
 
-You build a complete **language package** for ONE language of ONE course and upload it into the learner's noema-lite account;
+You build a complete **language package** for ONE language of ONE course and upload it into the learner's noema-academy account;
 the app then adds ${name} to the course by itself on every device. This is the skill **noema-language-builder** specialised for
 this course and language: follow it step by step, in order.
 
@@ -730,7 +730,7 @@ ${
     ? 'Give the learner work/' + code + '.langpack.json.'
     : `Then call **noema_lang_package_start** with course_id "${c.id}" and language "${code}", run the curl command it returns
 (it PUTs work/${code}.langpack.json into the learner's private storage), and call **noema_lang_package_finish** with the same
-course_id and language: it checks the package exactly as noema-lite does and lists every problem — fix them in ${dir},
+course_id and language: it checks the package exactly as noema-academy does and lists every problem — fix them in ${dir},
 package again, upload again. When it is accepted, the app adds ${name} to the course on every device.`
 }
 
@@ -1852,7 +1852,7 @@ export function taskSpec(
     typ = lj?.typology;
   const concepts = conceptsOf(data),
     head = `Course “${c.title}” (${c.id}) · languages: ${c.languages.map(x => `${nameOf(x)} (${x})`).join(', ')} · explanations in ${nameOf(c.explainLang)} (${c.explainLang})${(c.knownLanguages || []).length ? ' · the learner already speaks: ' + (c.knownLanguages || []).join(', ') + ' (familiarity only — texts stay neutral, D19)' : ''}`;
-  const system = `You write content for a noema-lite language course (docs/LANGUAGES.md). Correctness first: every form, gender, plural, vowel mark, tone and fact is grounded in reference data. Answer only through the requested JSON structure.`;
+  const system = `You write content for a noema-academy language course (docs/LANGUAGES.md). Correctness first: every form, gender, plural, vowel mark, tone and fact is grounded in reference data. Answer only through the requested JSON structure.`;
   const frames = (data.frames || []).map(f => `${T(f.id)}: ${T(f.meaning)}`).join('\n') || '(none yet)';
   const fnsList = (data.functions || []).map(f => `${f.id} (${f.category}) — ${f.title}`).join('\n') || '(none yet)';
   let title: string,
@@ -1865,7 +1865,7 @@ Depth per language: ${Object.entries(c.defaults?.depth || {})
       .map(([k, v]) => `${k} ${v}`)
       .join(
         ', ',
-      )}. Build on the library course: the same node ids, function ids and concept ids for the same subjects, in the same order (D13) — then the check of the parallel order passes. The library course file (with every concept) is ${courseUrl || 'library/languages/<id>/course.pack.js on the noema-lite website'}.`;
+      )}. Build on the library course: the same node ids, function ids and concept ids for the same subjects, in the same order (D13) — then the check of the parallel order passes. The library course file (with every concept) is ${courseUrl || 'library/languages/<id>/course.pack.js on the noema-academy website'}.`;
     ctx = (opt(peers) || [])
       .map(p => {
         const tp = topo(p?.nodes || []);
@@ -1966,15 +1966,15 @@ export function taskText(
 ${task.kind === KIND.compare || task.kind === KIND.core ? '' : `5. python3 scripts/lang_refcheck.py ${folder}${L}                       → every form against Wiktionary (kaikki.org); explain a deliberate difference in ref.override\n`}6. python3 scripts/lang_course.py answer ${folder} ${task.id} > answer.json   → the answer, read back from the folder`;
   const how =
     mode === 'connector'
-      ? `## How to answer\nCall **noema_lang_submit** with course_id "${data.course.id}", task_id "${task.id}" and result_json = the answer (ONE JSON object, no prose, no code fence). It is checked exactly as noema-lite checks it: if it lists problems, fix ALL of them and submit the corrected object again. When it is accepted, call noema_lang_task for the next task.`
-      : `## How to answer\nAnswer with exactly ONE JSON object that matches the JSON Schema below — only the JSON, nothing before or after it. The learner pastes it into noema-lite, which checks it; if it lists problems, fix all of them and send the whole corrected object again.`;
-  return `# noema-lite language task — ${t.title}\n\n## Your role\n${t.system}\n\n${t.prompt}\n\n${check}\n\n${how}\n\n## JSON Schema of the answer\n${JSON.stringify(t.schema)}\nThe full schema of every file: schemas/noema.lang.v1.schema.json in the toolkit; the contract: references/LANGUAGES.md (§4) and the skill's LANGUAGES.md.`;
+      ? `## How to answer\nCall **noema_lang_submit** with course_id "${data.course.id}", task_id "${task.id}" and result_json = the answer (ONE JSON object, no prose, no code fence). It is checked exactly as noema-academy checks it: if it lists problems, fix ALL of them and submit the corrected object again. When it is accepted, call noema_lang_task for the next task.`
+      : `## How to answer\nAnswer with exactly ONE JSON object that matches the JSON Schema below — only the JSON, nothing before or after it. The learner pastes it into noema-academy, which checks it; if it lists problems, fix all of them and send the whole corrected object again.`;
+  return `# noema-academy language task — ${t.title}\n\n## Your role\n${t.system}\n\n${t.prompt}\n\n${check}\n\n${how}\n\n## JSON Schema of the answer\n${JSON.stringify(t.schema)}\nThe full schema of every file: schemas/noema.lang.v1.schema.json in the toolkit; the contract: references/LANGUAGES.md (§4) and the skill's LANGUAGES.md.`;
 }
 /** The message the learner pastes into a Claude chat with the connector. */
 export function message(rec: LangRecord, { count = 1 }: { count?: number } = {}): string {
   const w = work(rec),
     n = w.queued.length;
-  return `Use the noema-lite connector to write my noema-lite language course “${rec.title}” (course_id ${rec.id}): ${n ? `do the next ${count > 1 ? `${Math.min(count, n)} queued tasks` : 'queued task'} (${n} waiting)` : 'see what is left to do'}.\nCall noema_lang_task with course_id "${rec.id}" and follow what it returns — check every answer with the toolkit (validate_lang.py, lang_refcheck.py) before noema_lang_submit; after each accepted answer call noema_lang_task again. Stop after ${count > 1 ? `${count} tasks` : 'one task'} or when it says there is nothing left. Do not ask me questions — choose sensible defaults.`;
+  return `Use the noema-academy connector to write my noema-academy language course “${rec.title}” (course_id ${rec.id}): ${n ? `do the next ${count > 1 ? `${Math.min(count, n)} queued tasks` : 'queued task'} (${n} waiting)` : 'see what is left to do'}.\nCall noema_lang_task with course_id "${rec.id}" and follow what it returns — check every answer with the toolkit (validate_lang.py, lang_refcheck.py) before noema_lang_submit; after each accepted answer call noema_lang_task again. Stop after ${count > 1 ? `${count} tasks` : 'one task'} or when it says there is nothing left. Do not ask me questions — choose sensible defaults.`;
 }
 
 /** The constants of the queue and the checks (NoemaLang.LANGJOBS). */

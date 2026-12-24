@@ -1,4 +1,4 @@
-/* noema-lite — 📚 From your sources: ONE way from a pile of material to a Roadmap or to one subject (docs/FROM_SOURCES.md).
+/* noema-academy — 📚 From your sources: ONE way from a pile of material to a Roadmap or to one subject (docs/FROM_SOURCES.md).
      1. inventory   every file read once on this device: pages, outline, the first lines (nothing is uploaded) — application
      2. proposal    the shape the material calls for, with its reasons — always BOTH alternatives, so the learner can flip:
                       • one subject (a concise treatise: one coherent topic, up to 18 chapters) — it lands on the Shelf, a
@@ -901,5 +901,5 @@ export const courseMessage = (
   inv: readonly Pick<SourceItem, 'name'>[],
   { language = '', goal = '' }: { language?: string; goal?: string } = {},
 ): string =>
-  `Please make a noema-lite subject for me with the noema-lite connector, from the files I attach (${inv.map(it => it.name).join(', ')}).\nTitle: ${plan.title}\n${language ? `Language: ${language}\n` : ''}${goal ? `My goal: ${goal}\n` : ''}\n${courseBrief(plan)}`;
+  `Please make a noema-academy subject for me with the noema-academy connector, from the files I attach (${inv.map(it => it.name).join(', ')}).\nTitle: ${plan.title}\n${language ? `Language: ${language}\n` : ''}${goal ? `My goal: ${goal}\n` : ''}\n${courseBrief(plan)}`;
 /* i18n-ignore-end */

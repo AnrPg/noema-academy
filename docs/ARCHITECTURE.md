@@ -1,4 +1,4 @@
-# noema-lite architecture
+# noema-academy architecture
 
 This is the target architecture of the redesign and how far phase 1 has come. The decisions behind it are in
 `docs/adr/002-…` to `docs/adr/006-…`. The code is in `src/`, which is TypeScript 6 strict, bundled by esbuild. The old

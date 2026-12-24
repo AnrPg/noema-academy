@@ -1,4 +1,4 @@
-/* noema-lite — the Roadmap's graph: a directed acyclic graph of steps, an edge from a prerequisite to the step that needs it
+/* noema-academy — the Roadmap's graph: a directed acyclic graph of steps, an edge from a prerequisite to the step that needs it
    (docs/CURRICULUM.md §1, §2, §6b). Pure functions over ids and edges. */
 import type { Edge, Roadmap } from './model.ts';
 

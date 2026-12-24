@@ -1,4 +1,4 @@
-/* noema-lite — the golden test of the language runtime (src/features/languages/domain, built as build/langcore-node.cjs).
+/* noema-academy — the golden test of the language runtime (src/features/languages/domain, built as build/langcore-node.cjs).
 
    It began as the parity harness of phase P1 (engine/langcore.js → TypeScript): it ran the OLD runtime and the NEW one side by
    side on every course under library/languages (and the mini course of the tests), with the same learner history and the same

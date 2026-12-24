@@ -1,8 +1,8 @@
 # noema-pack-builder — shape, dag, audit, expand, plan, next, import
 
-## Curricula: steps, maps and chapter plans (noema-lite connector)
-A noema-lite **curriculum** is a map of steps; every step becomes a subject pack. When the learner asks you to work on one
-(“prepare the next step of my curriculum…”, or the prompt *Work on my noema-lite curriculum*):
+## Curricula: steps, maps and chapter plans (noema-academy connector)
+A noema-academy **curriculum** is a map of steps; every step becomes a subject pack. When the learner asks you to work on one
+(“prepare the next step of my curriculum…”, or the prompt *Work on my noema-academy curriculum*):
 1. A new Roadmap from the learner's own material: `noema_create_roadmap` (§0b); new material for one that exists: a new part (§0c). `noema_curricula` shows what waits; `noema_curriculum_task(curriculum_id)` returns the next task as complete instructions.
 2. **Map / chapter-plan tasks** (agents of the curriculum): think it through, then `noema_curriculum_submit(curriculum_id,
    task_id, result_json)` with ONE JSON object matching the task's schema. It is checked like the app's own agents — fix

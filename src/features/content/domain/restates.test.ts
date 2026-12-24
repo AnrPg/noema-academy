@@ -1,4 +1,4 @@
-/* noema-lite — exercise.restates and the honest labels (restates.ts, quality.ts difficulty.steps / tag.exam;
+/* noema-academy — exercise.restates and the honest labels (restates.ts, quality.ts difficulty.steps / tag.exam;
    tools/CONTENT_SPEC.md Q4–Q4c, user rule 2026-12-18). The DNA lesson below states, word for word, both facts its two exercises
    asked; they were tagged exam trap and one rated difficulty 3. */
 import { test } from 'node:test';

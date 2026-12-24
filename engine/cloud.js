@@ -1,5 +1,5 @@
 /* =====================================================================================
-   noema-lite — cloud adapter (Supabase: Auth + PostgREST + Storage), dependency-free.
+   noema-academy — cloud adapter (Supabase: Auth + PostgREST + Storage), dependency-free.
    Every row/object is owned by the signed-in user and protected by row-level security
    (see cloud/supabase.sql). The browser only ever holds the public publishable key.
    The sync itself is NoemaCore.sync (src/features/sync, docs/SYNC.md): its loop and the "one device at a time" lease are

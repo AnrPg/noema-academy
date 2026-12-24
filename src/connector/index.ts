@@ -1,5 +1,5 @@
-/* The noema-lite MCP connector (docs/CLAUDE_CONNECTOR.md): lets a learner's OWN Claude (claude.ai / Desktop, their own
-   plan) create and update subject packs, Roadmaps and language courses directly in their noema-lite account.
+/* The noema-academy MCP connector (docs/CLAUDE_CONNECTOR.md): lets a learner's OWN Claude (claude.ai / Desktop, their own
+   plan) create and update subject packs, Roadmaps and language courses directly in their noema-academy account.
    Every call carries the user's own access token, so Supabase row-level security applies exactly as in the app: this
    server holds NO secret key. src/composition/connector.ts builds it with the engine and the bundled data. */
 import type { ConnectorEnv } from './env.ts';

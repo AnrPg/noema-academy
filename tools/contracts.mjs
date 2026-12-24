@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* noema-lite — the contracts build (npm run contracts; package.json "prebuild" runs it before every build).
+/* noema-academy — the contracts build (npm run contracts; package.json "prebuild" runs it before every build).
 
    The JSON Schemas in src/contracts/schemas/*.schema.json are the ONE source of every data format. From them this writes
    (all GENERATED, git-ignored, never edited by hand):
@@ -21,7 +21,7 @@
                                               the SDK of the operation registry and each operation's kind; docs/adr/054)
 
    Checks while it builds: every file is draft 2020-12 with a stable versioned $id
-   (https://noema-lite.netlify.app/schemas/noema.<name>.v<N>.schema.json, the file's own name), every schema compiles in
+   (https://noema-academy.com/schemas/noema.<name>.v<N>.schema.json, the file's own name), every schema compiles in
    ajv's strict mode, and every $ref resolves.
    Usage: node tools/contracts.mjs [--check]   (--check: only compile and report, write nothing) */
 import fs from 'node:fs';
@@ -36,8 +36,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'src', 'contracts');
 const SCHEMAS = path.join(DIR, 'schemas');
 const GEN = path.join(DIR, 'generated');
-const BASE = 'https://noema-lite.netlify.app/schemas/';
-const ID_RE = /^https:\/\/noema-lite\.netlify\.app\/schemas\/(noema\.[a-z][a-z0-9-]*\.v[0-9]+)\.schema\.json$/;
+const BASE = 'https://noema-academy.com/schemas/';
+const ID_RE = /^https:\/\/noema-academy\.com\/schemas\/(noema\.[a-z][a-z0-9-]*\.v[0-9]+)\.schema\.json$/;
 const standalone = standaloneMod.default;
 const CHECK = process.argv.includes('--check');
 

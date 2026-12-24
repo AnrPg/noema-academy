@@ -1,4 +1,4 @@
-/* noema-lite — the multimedia of a pack (docs/MULTIMEDIA.md): the providers' addresses, the registry's items, their uses, and the
+/* noema-academy — the multimedia of a pack (docs/MULTIMEDIA.md): the providers' addresses, the registry's items, their uses, and the
    rules pack.animations (an explained animation in every chapter) and pack.mediaSearch (the search for videos recorded). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -65,7 +65,7 @@ const anim = {
   kind: 'animation',
   title: 'Diffusion',
   alt: 'Dots spread from the left half of a box until they fill it evenly.',
-  credit: 'Drawn by noema-lite',
+  credit: 'Drawn by noema-academy',
   license: 'own',
   frames: [
     { data: SVG, caption: 'All the dots start on the left.', ms: 900 },

@@ -1,4 +1,4 @@
-/* noema-lite — 📥 import a curriculum map you already have (docs/CURRICULUM.md §6b).
+/* noema-academy — 📥 import a curriculum map you already have (docs/CURRICULUM.md §6b).
    A map is any DAG — branches (one step opens several) and joins (a step needs several, e.g. A→B, A→C, B→D, C→D)
    are normal; only a real loop (a step that would come before itself) is refused, with the steps on it named.
    Formats, read without any AI:
@@ -7,7 +7,7 @@
                         per level: “Topic (any order)” / “(in order)”. Extra links: “Topic (after: A, 2.1)” / “Topic ← A”.
      • arrows           one chain per line: “Algebra → Calculus → Probability”, “A, B → C” (a join), “A → B, C” (a branch)
      • Mermaid          flowchart / graph, shapes, &, labelled links, subgraphs (“Prerequisites”, “Applications”)
-     • JSON             noema-lite's export, dag_creator, generic nodes + edges / prerequisites, nested children
+     • JSON             noema-academy's export, dag_creator, generic nodes + edges / prerequisites, nested children
    Files (the material of the steps) can be named in the map, in any format:
      • on the step:     “Topic 📎 book.pdf pp. 40–62, notes/topic/*.md”   (JSON: "files" / "folder")
      • in a files section at the end:   📎 Files

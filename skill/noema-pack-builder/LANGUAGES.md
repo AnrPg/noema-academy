@@ -1,6 +1,6 @@
-# Language courses — how to answer a task (noema-lite, docs/LANGUAGES.md §10)
+# Language courses — how to answer a task (noema-academy, docs/LANGUAGES.md §10)
 
-A noema-lite **language course** is not a subject pack. It is a set of language-neutral concepts (fields), a DAG of
+A noema-academy **language course** is not a subject pack. It is a set of language-neutral concepts (fields), a DAG of
 nodes (lessons, core lessons, field tiers), grammar functions and sentence frames — and for every language its
 `language.json`, lexicons (one file per node), grammar realizations and a sentence bank. The learner's app makes every
 exercise **from what you store** (paradigms, sentences): you never write an answer key, so every form must be right.

@@ -10,7 +10,7 @@ export const tool: Tool = {
   definition: {
     name: 'noema_lang_package_finish',
     description:
-      "Step 2: checks the uploaded language package exactly as noema-lite does (every form against its paradigm cells, the facade of every word, sentences, grammar pages, the catalogue of phenomena, the parallel order — and that it fills the course's nodes without adding any) and, when it passes, records it in the learner's account: the app adds the language to the course on every device. Otherwise it lists every problem — fix them, package again, upload again.",
+      "Step 2: checks the uploaded language package exactly as noema-academy does (every form against its paradigm cells, the facade of every word, sentences, grammar pages, the catalogue of phenomena, the parallel order — and that it fills the course's nodes without adding any) and, when it passes, records it in the learner's account: the app adds the language to the course on every device. Otherwise it lists every problem — fix them, package again, upload again.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -91,7 +91,7 @@ export const tool: Tool = {
           return true;
         });
         return (
-          `✅ ${pkg.name} (${code}) is in the learner's noema-lite account for “${pc.title}”: ${words} words (${absent} absent) in ${rec.counts.nodes} nodes, ${rec.counts.grammar} grammar pages, ${rec.counts.sentences} sentences, ${rec.counts.phenomena} phenomena.` +
+          `✅ ${pkg.name} (${code}) is in the learner's noema-academy account for “${pc.title}”: ${words} words (${absent} absent) in ${rec.counts.nodes} nodes, ${rec.counts.grammar} grammar pages, ${rec.counts.sentences} sentences, ${rec.counts.phenomena} phenomena.` +
           `\nThe app adds it to the course by itself on every device the next time the course opens: a lane in ⫴ parallel lanes, a chip, a row on the course home (⋮ › ${pkg.name} › Remove this language takes it away again).` +
           `\nTell the learner what was written, what is absent, and what a native speaker should still check (work/${code}-native-check.md).`
         );

@@ -52,7 +52,7 @@ export function createMcpServer(d: ServerDeps, o: McpOptions): McpServer {
   const byTool = new Map<string, OperationDescriptor>();
   for (const op of ops.values()) byTool.set(mcpName(op), op);
   const tools = [...ops.values()].map(mcpTool).sort((a, b) => (a.name < b.name ? -1 : 1));
-  const serverInfo = { name: 'noema-api', title: 'noema-lite API', version: d.version };
+  const serverInfo = { name: 'noema-api', title: 'noema-academy API', version: d.version };
   const maxBody = o.maxBodyBytes ?? 1 << 20;
 
   const reply = (status: number, body: unknown, headers: Record<string, string>): Response =>

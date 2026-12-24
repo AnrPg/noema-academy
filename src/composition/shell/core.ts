@@ -391,7 +391,7 @@ export function createCore(core0: NoemaCoreBridge) {
       const conversations = C ? await C.list(acc, { includeDeleted: true }).catch(() => []) : [];
       const events = await core.learning.eventsOf(acc); // the learning log (noema.events/v1): answers, reviews, XP, settings…
       return {
-        format: 'noema-lite-backup',
+        format: 'noema-academy-backup',
         version: 3,
         conversationSchema: C?.SCHEMA,
         conversations,
@@ -406,7 +406,7 @@ export function createCore(core0: NoemaCoreBridge) {
       };
     },
     fileName(acc: string): string {
-      return `noema-lite-backup_${acc}_${stamp()}.json`;
+      return `noema-academy-backup_${acc}_${stamp()}.json`;
     },
     download(obj: Backup): void {
       jset(`${P}${obj.account.id}:meta:lastDownloadBackup`, Date.now());
@@ -421,7 +421,7 @@ export function createCore(core0: NoemaCoreBridge) {
     },
     validate(obj: unknown): Backup {
       const o = obj as Partial<Backup> | null;
-      if (o && (o.format === 'noema-lite-backup' || OLD_FORMATS.backupFormats.includes(String(o.format))) && o.data) return o as Backup;
+      if (o && (o.format === 'noema-academy-backup' || OLD_FORMATS.backupFormats.includes(String(o.format))) && o.data) return o as Backup;
       // the export of the single-file app (Databricks Quest): {xp, res, read, settings, ...}
       const q = obj as { res?: unknown; settings?: unknown; xp?: unknown } | null;
       if (q?.res && q.settings && typeof q.settings === 'object' && typeof q.xp === 'number') {
@@ -431,7 +431,7 @@ export function createCore(core0: NoemaCoreBridge) {
         st['srcOn'] = settings['srcOn'] ?? null;
         delete settings['srcOn'];
         return {
-          format: 'noema-lite-backup',
+          format: 'noema-academy-backup',
           version: 1,
           legacy: true,
           createdAt: new Date().toISOString(),
@@ -579,11 +579,11 @@ export function createCore(core0: NoemaCoreBridge) {
       const dirty = jget<number>(`${P}${acc}:meta:dirty`, 0),
         last = jget<number>(`${P}${acc}:meta:lastFolderBackup`, 0);
       if (!force && dirty <= last) return true;
-      // the folder:  <chosen>/backups/noema-lite-backup_<acc>_<day>.json (+ _latest)   <chosen>/conversations/<subject>/<YYYY-MM>/<id>.json|.md
+      // the folder:  <chosen>/backups/noema-academy-backup_<acc>_<day>.json (+ _latest)   <chosen>/conversations/<subject>/<YYYY-MM>/<id>.json|.md
       const bdir = await hd.getDirectoryHandle('backups', { create: true });
       const obj = await backup.collect(acc);
       const day = core.clock.today();
-      for (const name of [`noema-lite-backup_${acc}_${day}.json`, `noema-lite-backup_${acc}_latest.json`]) {
+      for (const name of [`noema-academy-backup_${acc}_${day}.json`, `noema-academy-backup_${acc}_latest.json`]) {
         const fh = await bdir.getFileHandle(name, { create: true }),
           w = await fh.createWritable();
         await w.write(JSON.stringify(obj, null, 1));

@@ -1,4 +1,4 @@
-/* noema-lite — the content checks as one service: createContentChecks(env) binds every check of the domain to the engines and
+/* noema-academy — the content checks as one service: createContentChecks(env) binds every check of the domain to the engines and
    runtime checkers of env (src/features/content/domain/env.ts). One source for the app (NoemaCore.content), the connector,
    the Gemini generator and the Node tools (build/noema-tools.cjs, the bridge tools/*.py and the skill call). */
 import { auditPack, auditReport, AUDIT_BARS, JUDGEMENT } from '../domain/audit.ts';

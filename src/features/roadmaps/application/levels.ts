@@ -1,4 +1,4 @@
-/* noema-lite — the learner on a Roadmap's ladder (docs/CURRICULUM.md §11): where they are, and moving up.
+/* noema-academy — the learner on a Roadmap's ladder (docs/CURRICULUM.md §11): where they are, and moving up.
    Moving up is automatic: when every step up to a level is mastered, the level is reached (an event in the learning log);
    a Roadmap with `levelTest` asks for the level's final test first, and a passed test reaches it. Several levels done at once
    (steps mastered by "I already know this") are reached one after the other, in order. */

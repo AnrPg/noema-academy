@@ -1,4 +1,4 @@
-/* noema-lite — the answer-leak checks (docs/ANSWER_LEAKS.md): an exercise must not give its answer away by its form —
+/* noema-academy — the answer-leak checks (docs/ANSWER_LEAKS.md): an exercise must not give its answer away by its form —
    the right option the longest, the only careful one, the only one with a number, the one that repeats the question or
    copies the lesson; options that point at each other by place ("all of the above") although the app shuffles them; a word
    bank with no extra word; the answer of one exercise written in the question of another. Deterministic and cheap, so

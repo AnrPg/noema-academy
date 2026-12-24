@@ -25,4 +25,4 @@ the app turns a wrong answer into a cause and a remedy.
 
 ## Consequences
 
-- No strategy loadouts and no knowledge graph: diagnosis uses only what noema-lite already has.
+- No strategy loadouts and no knowledge graph: diagnosis uses only what noema-academy already has.

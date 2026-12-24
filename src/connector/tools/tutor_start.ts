@@ -32,7 +32,7 @@ export const tool: Tool = {
       : '';
     return text(
       [
-        `noema-lite TUTOR MODE (${TUTOR_VERSION})${topic ? ` — topic: “${topic}”` : ''}${access.note ? `\n${access.note}` : ''}`,
+        `noema-academy TUTOR MODE (${TUTOR_VERSION})${topic ? ` — topic: “${topic}”` : ''}${access.note ? `\n${access.note}` : ''}`,
         '',
         '## What to do now',
         profile

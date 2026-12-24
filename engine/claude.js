@@ -1,5 +1,5 @@
-/* noema-lite — "Create with Claude" INSIDE the app, with the learner's own Claude API key (docs/CLAUDE_CONNECTOR.md §A).
-   The browser talks to the Claude API directly (the key never reaches a noema-lite server):
+/* noema-academy — "Create with Claude" INSIDE the app, with the learner's own Claude API key (docs/CLAUDE_CONNECTOR.md §A).
+   The browser talks to the Claude API directly (the key never reaches a noema-academy server):
      1. uploads the noema-pack-builder skill to the key's workspace (once; a new version when the skill changes),
      2. uploads the sources (Files API) into a code-execution container,
      3. runs the conversation loop (pause_turn, client tool noema_web_image, max_tokens) until Claude
@@ -198,7 +198,7 @@ window.NoemaClaude = (() => {
   /* ---------- the conversation ---------- */
   /* i18n-ignore-start */   // prompts, tool definitions and messages for Claude: English (docs/i18n.md §5.2, approach 6)
   const today = () => NoemaCore.clock.today();
-  const SYSTEM = (job = {}) => `You are building a noema-lite subject pack for the user, running inside the noema-lite app through the Claude API (the user is watching a progress screen; they are not technical).
+  const SYSTEM = (job = {}) => `You are building a noema-academy subject pack for the user, running inside the noema-academy app through the Claude API (the user is watching a progress screen; they are not technical).
 The noema-pack-builder skill is available in your code-execution container — follow its SKILL.md and both references completely (coverage, quality bar, ≥ 3 picture exercises per picture, all three kinds of pictures). Differences in THIS environment:
 ${job.kind === 'node' ? (job.files?.length ? NODE_FILES : NODE_SOURCES) : `1. The user's source files are uploaded into the container. Find them first (e.g. \`ls -la /mnt/user-data/uploads 2>/dev/null; find / -xdev -type f \\( -iname '*.pdf' -o -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.txt' -o -iname '*.md' -o -iname '*.docx' \\) -mmin -1440 2>/dev/null | grep -v -E '^/(proc|sys|usr|lib|opt|etc|var)' | head -50\`). If some PDFs were attached as documents instead (see the user message), read them directly.
    EVERY uploaded file goes into the package: copy it into work/<id>/sources/ (or, if you split a PDF, ONLY its parts — scripts/split_pdf.py) and give each file its own source in sources.json with "file": "sources/<name>" (SKILL.md §3b). make_pack.py refuses a source without its file and a file without its source.`}
@@ -209,7 +209,7 @@ ${job.kind === 'node' ? (job.files?.length ? NODE_FILES : NODE_SOURCES) : `1. Th
 4. Keep tool output short: print counts and summaries, never whole files or long JSON — every printed line costs the user money.
 5. Write chapters with Python scripts. Validate with make_pack.py until it has zero errors. Then copy the built PACKAGE to the output directory, in the same command:
    python3 <skill>/scripts/make_pack.py work/<id> /tmp/out && cp /tmp/out/<id>.noema.zip "$OUTPUT_DIR/"
-   That package (the pack + every source file in work/<id>/sources/) is imported into noema-lite automatically, and its files open in the app at the cited pages. Finish with a short summary for the user (chapters, exercises, picture exercises, pictures) in the language of the sources.
+   That package (the pack + every source file in work/<id>/sources/) is imported into noema-academy automatically, and its files open in the app at the cited pages. Finish with a short summary for the user (chapters, exercises, picture exercises, pictures) in the language of the sources.
 6. SKILL.md step 6 (connector / upload) does not apply here.`;
 
   /** Curriculum nodes (engine/curriculum.js) have no uploaded sources: Claude researches them. */
@@ -218,7 +218,7 @@ ${job.kind === 'node' ? (job.files?.length ? NODE_FILES : NODE_SOURCES) : `1. Th
   const NODE_FILES = `1. This pack is ONE NODE of a learning curriculum (the user message has the plan: the node, what the learner already knows, the chapters to write). The learner gave the material of this node: the uploaded files (find them first, e.g. \`ls -la /mnt/user-data/uploads 2>/dev/null; find / -xdev -type f -mmin -1440 \\( -iname '*.pdf' -o -iname '*.docx' -o -iname '*.pptx' -o -iname '*.md' -o -iname '*.txt' -o -iname '*.png' -o -iname '*.jpg' \\) 2>/dev/null | grep -v -E '^/(proc|sys|usr|lib|opt|etc|var)' | head -50\`). THESE FILES ARE THE SOURCES: build the pack from them — read every page that belongs to this node; each planned chapter teaches and tests everything its pages contain ("From the material" in the plan) — every topic, definition, mechanism, example, figure, table and detail, nothing skipped — and cites those pages. Do NOT research the theory on the web (use web_search only to find pictures). Where a planned chapter is not covered by the files, write it briefly from your own reliable knowledge and say so in the coverage notes. Package every file (SKILL.md §3b) with the source ids given in the plan (m1, m2…; the parts of a split PDF get their own ids). Write one pack chapter per planned chapter, in the planned order and with the planned titles; do not re-teach the prerequisites the learner already mastered.`;
   const TOOL_WEB_IMAGE = {
     name: 'noema_web_image',
-    description: 'Download a picture from the web for the pack (your sandbox has no internet; the noema-lite app downloads it). Give the image file url — or a page: Wikimedia / Wikipedia file pages and any web page are resolved to their picture. Returns the picture so you can check it is correct, relevant and sharp, plus its size W×H in pixels (use these coordinates for regions). Then register it in media.json as a "fetch": "app" web picture with the url this tool reports.',
+    description: 'Download a picture from the web for the pack (your sandbox has no internet; the noema-academy app downloads it). Give the image file url — or a page: Wikimedia / Wikipedia file pages and any web page are resolved to their picture. Returns the picture so you can check it is correct, relevant and sharp, plus its size W×H in pixels (use these coordinates for regions). Then register it in media.json as a "fetch": "app" web picture with the url this tool reports.',
     input_schema: { type: 'object', properties: { url: { type: 'string', description: 'The image file url (best) or the page it is on' }, page_url: { type: 'string', description: 'The page where you found it (for the credit)' } }, required: ['url'] },
   };
   const TOOL_IMAGE_SEARCH = {
@@ -248,11 +248,11 @@ ${job.kind === 'node' ? (job.files?.length ? NODE_FILES : NODE_SOURCES) : `1. Th
   function firstMessage(job, pdfAsDocument) {
     const files = job.files || [];
     if (job.kind === 'node') {
-      const blocks = [{ type: 'text', text: [`Create a noema-lite subject pack for one node of my curriculum.`, `Title: ${job.title}`, `Subject id: ${job.subjectId}`, `Language of the material: ${job.language || 'en'}`, files.length ? `My files for this node (uploaded): ${files.map(f => f.name).join(', ')}` : '', '', job.brief || ''].filter(x => x !== null).join('\n') }];
+      const blocks = [{ type: 'text', text: [`Create a noema-academy subject pack for one node of my curriculum.`, `Title: ${job.title}`, `Subject id: ${job.subjectId}`, `Language of the material: ${job.language || 'en'}`, files.length ? `My files for this node (uploaded): ${files.map(f => f.name).join(', ')}` : '', '', job.brief || ''].filter(x => x !== null).join('\n') }];
       for (const f of files) blocks.push(pdfAsDocument && /pdf/.test(f.type) ? { type: 'document', source: { type: 'file', file_id: f.fileId }, title: f.name } : { type: 'container_upload', file_id: f.fileId });
       return { role: 'user', content: blocks };
     }
-    const lines = [`Create a noema-lite subject pack.`, `Title: ${job.title}`, `Subject id: ${job.subjectId}`, `Language of the material: ${job.language || 'same as the sources'}`, `My goal: ${job.goal || 'understanding'}`];
+    const lines = [`Create a noema-academy subject pack.`, `Title: ${job.title}`, `Subject id: ${job.subjectId}`, `Language of the material: ${job.language || 'same as the sources'}`, `My goal: ${job.goal || 'understanding'}`];
     if (job.notes) lines.push(`Notes from me: ${job.notes}`);
     if (job.brief) lines.push(job.brief);   // 📚 From your sources: the chapter plan the learner confirmed (docs/FROM_SOURCES.md)
     if (job.links?.length) lines.push(`Links to read as sources (use web search / your knowledge of them; the sandbox has no internet):\n- ${job.links.join('\n- ')}`);

@@ -1,4 +1,4 @@
-/* noema-lite — what the content checks need from outside the domain, injected (the domain imports no engine): the expression
+/* noema-academy — what the content checks need from outside the domain, injected (the domain imports no engine): the expression
    language of sim-spec@1 and the engines of the library, each with its own model checks (src/engines, NoemaCore.engines).
    composition/ hands the real ones in (the app: the engines it has loaded; the Node tools and the connector: all of them). A
    check whose engine is not given says so ("… is not loaded here"), never passes it silently. */

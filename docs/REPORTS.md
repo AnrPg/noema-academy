@@ -61,7 +61,7 @@ and the status (new → seen → fixing → fixed / won't fix / duplicate), a no
 and Delete. Opening a new report marks it seen.
 
 ## 4. Fixing with Claude
-With the noema-lite connector and an admin account: *"look at the new problem reports and fix them"*. `noema_reports` lists
+With the noema-academy connector and an admin account: *"look at the new problem reports and fix them"*. `noema_reports` lists
 them, `noema_report` returns the brief, the full locator and the screenshot, and `noema_report_update` sets the status,
 our note and `fixed_in`. Or paste the brief from the admins' page into a Claude Code session in this repository.
 

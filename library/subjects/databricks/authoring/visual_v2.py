@@ -13,7 +13,7 @@ MEDIA = os.path.join(HERE, '..', 'media')
 sys.path.insert(0, os.path.join(HERE, '..', '..', '..', '..', 'tools'))
 from svgkit import write_registry
 SRC = json.load(open(os.path.join(HERE, '..', 'sources.json'), encoding='utf-8'))['chapters']
-UA = 'noema-lite/1.0 (+https://noema-lite.netlify.app; educational)'
+UA = 'noema-academy/1.0 (+https://noema-academy.com; educational)'
 SPARK = 'https://raw.githubusercontent.com/apache/spark/master/docs/img/'
 CREDIT = 'Apache Spark documentation, The Apache Software Foundation'
 TODAY = datetime.date.today().isoformat()

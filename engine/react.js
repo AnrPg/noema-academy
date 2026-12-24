@@ -1,5 +1,5 @@
 /* =====================================================================================
-   noema-lite — the character's reactions to what the learner did (docs/UI_MAP.md §Reactions).
+   noema-academy — the character's reactions to what the learner did (docs/UI_MAP.md §Reactions).
    Small: always, on the tutor button (a hop when right, a tilt when wrong).
    Big: a little stage with the character and its props, top right on wide screens, rising from the bottom on phones.
    Rules (decided 2026-10-08):

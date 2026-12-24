@@ -1,4 +1,4 @@
-/* noema-lite — the switches of the rules pack.glossary and pack.games / pack.engines (switches.ts; paused 2026-12-17, on again
+/* noema-academy — the switches of the rules pack.glossary and pack.games / pack.engines (switches.ts; paused 2026-12-17, on again
    since 2026-12-20, both at the owner's request): off, a pack without a glossary, an ontology or minigames passes every check that would refuse it, each issue
    still reported as a [paused] warning; on, the refusal is back. The two switches are independent; other rules stay on. */
 import { test } from 'node:test';

@@ -1,4 +1,4 @@
-/* noema-lite — 👁 the file viewer (docs/SOURCES.md): what kind a file is, from its name or its type. Pure. */
+/* noema-academy — 👁 the file viewer (docs/SOURCES.md): what kind a file is, from its name or its type. Pure. */
 
 export const KINDS = Object.freeze({
   pdf: ['pdf'],

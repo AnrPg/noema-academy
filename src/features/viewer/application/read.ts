@@ -1,4 +1,4 @@
-/* noema-lite — 👁 the file viewer: a file read into what the viewer shows (a view), and the text of a file for the AI (the
+/* noema-academy — 👁 the file viewer: a file read into what the viewer shows (a view), and the text of a file for the AI (the
    Roadmaps' and the generator's material). Each kind is read with the library it needs, loaded only then.
    Supported: PDF (pages, zoom, jump to a page) · images (PNG, JPEG, GIF, WebP, AVIF, BMP, ICO, SVG, HEIC/HEIF, TIFF) · text
    and code (TXT, LOG, MD, JSON, XML, YAML, INI, CSV/TSV as a table, source code) · HTML (sandboxed) · Word DOCX ·

@@ -1,4 +1,4 @@
-/* noema-lite — a proposal of several lessons (docs/LESSON_UPDATES.md §3): what a chat brings may belong in more than one
+/* noema-academy — a proposal of several lessons (docs/LESSON_UPDATES.md §3): what a chat brings may belong in more than one
    chapter of the subject, so an answer carries one PART per chapter (each a LessonUpdate of that chapter). The parts are
    prepared, checked and applied one after the other in the order of the chapters, each on the lesson as the parts before
    it left it — so an addition may use what an earlier part teaches, and Q0 still holds across the whole subject. An answer

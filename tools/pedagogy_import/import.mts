@@ -26,7 +26,7 @@ const arg = (name: string): string | undefined => {
 };
 const readJson = <T,>(f: string): T => JSON.parse(fs.readFileSync(f, 'utf8')) as T;
 
-export const SOURCE_NAME = 'Little Kenling pedagogy ontology (its ADRs 0017, 0019, 0020), through the noema-lite ACL';
+export const SOURCE_NAME = 'Little Kenling pedagogy ontology (its ADRs 0017, 0019, 0020), through the noema-academy ACL';
 
 /** The release text as written: canonical order of the object as built, two-space JSON, a final newline. */
 export const releaseText = (r: object): string => `${JSON.stringify(r, null, 1)}\n`;

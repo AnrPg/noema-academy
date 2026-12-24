@@ -22,7 +22,7 @@ import { fromProblem } from '../../kernel/failure.ts';
 export type OperationKind = 'query' | 'command' | 'job';
 
 export interface HttpOpsSettings {
-  /** noema-api's address, e.g. https://api.noema-staging.anr.4kq.net (no trailing slash needed) */
+  /** noema-api's address, e.g. https://api-staging.noema-academy.com (no trailing slash needed) */
   readonly baseUrl: string;
   /** the page's fetch (a test passes the in-memory API's own) */
   readonly fetch: (req: Request) => Promise<Response>;

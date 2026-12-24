@@ -23,8 +23,8 @@ concurrency:
 # the hosts are repository variables (Settings → Secrets and variables → Actions → Variables: STAGING_API, STAGING_WEB),
 # so the rename is a change of settings; until they are set, the hosts staging has today (phase-2 review S1-22)
 env:
-  API: ${{ vars.STAGING_API || 'https://api.noema-staging.anr.4kq.net' }}
-  WEB: ${{ vars.STAGING_WEB || 'https://noema-staging.anr.4kq.net' }}
+  API: ${{ vars.STAGING_API || 'https://api-staging.noema-academy.com' }}
+  WEB: ${{ vars.STAGING_WEB || 'https://staging.noema-academy.com' }}
 
 jobs:
   smoke:

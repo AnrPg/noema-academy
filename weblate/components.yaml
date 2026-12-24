@@ -1,4 +1,4 @@
-# Weblate configuration as code for noema-lite (docs/i18n.md §9, weblate/README.md).
+# Weblate configuration as code for noema-academy (docs/i18n.md §9, weblate/README.md).
 # Applied by `python3 tools/i18n/weblate_setup.py apply` — a dry run unless --apply is given; idempotent (creates what is
 # missing, PATCHes what differs, never deletes). Field names are those of the Weblate REST API
 # (https://docs.weblate.org/en/latest/api.html; your instance documents itself at /api/schema/).
@@ -8,8 +8,8 @@
 github:
   # SSH URL: Weblate clones and pushes with its own SSH key (a deploy key with write access on the repository), and the
   # GitHub webhook payload reports this exact URL — Weblate matches webhooks to components by exact repository URL.
-  repo: git@github.com:OWNER/noema-lite.git
-  web: https://github.com/OWNER/noema-lite
+  repo: git@github.com:OWNER/noema-academy.git
+  web: https://github.com/OWNER/noema-academy
   # what the app's catalogs are read from and what Weblate's pull requests target
   branch: main
   # Weblate pushes its commits to this branch of the same repository and opens a pull request from it to `branch`.
@@ -19,9 +19,9 @@ github:
 # ------------------------------------------------------------------------------------------------ the app's interface
 ui:
   project:
-    slug: noema-lite
-    name: noema-lite
-    web: https://noema-lite.example.com
+    slug: noema-academy
+    name: noema-academy
+    web: https://noema-academy.example.com
     access_control: 100            # private: only invited translators see it
     translation_review: true       # translator → reviewer approves
     source_review: false           # English is edited in the repository only
@@ -29,7 +29,7 @@ ui:
     # The REST API may not expose it: weblate_setup.py checks it and tells you when to set it in the UI.
     commit_policy: 30
     instructions: |
-      Translate the noema-lite study app. Read the description of every string (where it appears, length limits).
+      Translate the noema-academy study app. Read the description of every string (where it appears, length limits).
       Keep ICU placeholders exactly ({n}, {title}…); plurals use every CLDR category of your language.
       Use the glossary (component "Glossary") for the app's terms. Address: el εσύ · ru ты · fr tu · de du · it tu ·
       es tú · pt tu · sq ti · tr sen · hi आप · ja です/ます · zh 你 · ar أنت (MSA).
@@ -38,7 +38,7 @@ ui:
   # One component per i18n/<component>/ that has an en.arb (the glossary folder is separate, below). New folders become
   # new components on the next `apply`.
   discover: "i18n/*/en.arb"
-  main_component: core            # holds the Git repository; every other component links to it (weblate://noema-lite/core)
+  main_component: core            # holds the Git repository; every other component links to it (weblate://noema-academy/core)
   component_defaults:
     name: "{component}"
     slug: "{component}"
@@ -61,7 +61,7 @@ ui:
     commit_pending_age: 24                       # hours: changes are committed (and the PR updated) at least daily
     file_format_params:
       json_indent: 2
-    repoweb: "https://github.com/OWNER/noema-lite/blob/{{branch}}/{{filename}}#L{{line}}"
+    repoweb: "https://github.com/OWNER/noema-academy/blob/{{branch}}/{{filename}}#L{{line}}"
     # agreement: set from weblate/CLA.md by weblate_setup.py — only once the lawyer-reviewed text has replaced the DRAFT
   component_overrides:
     email:
@@ -100,9 +100,9 @@ ui:
 # facades as the single source of truth; the exchange branch is derived.
 courses:
   project:
-    slug: noema-lite-courses
-    name: noema-lite language courses
-    web: https://noema-lite.example.com
+    slug: noema-academy-courses
+    name: noema-academy language courses
+    web: https://noema-academy.example.com
     access_control: 100
     translation_review: true
     source_review: false

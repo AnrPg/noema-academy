@@ -43,7 +43,7 @@ const I18N = new URL('../../../../i18n/', import.meta.url);
 
 const LOC: Locator = {
   route: { hash: '#/s/ch01-s01', page: 's' },
-  app: { version: '1.0.0', commit: 'abc123def4567890', url: 'https://noema-lite.netlify.app/' },
+  app: { version: '1.0.0', commit: 'abc123def4567890', url: 'https://noema-academy.com/' },
   subject: {
     id: 'demo-physics',
     title: 'Demo Physics',

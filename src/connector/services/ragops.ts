@@ -20,7 +20,7 @@ export const INDEX_BUDGET_MS = 18_000;
 export const SHA_RE = /^[0-9a-f]{64}$/;
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const INSTALL_HINT =
-  'The index of sources is not installed on this noema-lite cloud project yet: its owner runs cloud/supabase.sql (section 20) in the Supabase SQL editor once (docs/RAG.md §8).';
+  'The index of sources is not installed on this noema-academy cloud project yet: its owner runs cloud/supabase.sql (section 20) in the Supabase SQL editor once (docs/RAG.md §8).';
 
 export const pagesPath = (uid: string, sha: string): string => `${uid}/rag/${sha}/pages.json`;
 

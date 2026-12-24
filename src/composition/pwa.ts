@@ -1,4 +1,4 @@
-/* noema-lite — the page side of the service worker (build/pwa.js, loaded by index.html on the site and on npm run dev).
+/* noema-academy — the page side of the service worker (build/pwa.js, loaded by index.html on the site and on npm run dev).
    Registers /sw.js (scope /): the app shell offline after the first visit, the Python files of py-module@1 (src/composition/sw.ts).
    A press on a notification moves this tab to its address by its hash (the worker's message "noema-open").
    When a newer build's worker takes over a tab that was opened with an older one, a small note says so, with "Reload"

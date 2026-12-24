@@ -1,7 +1,7 @@
 {
-  "name": "noema-lite",
+  "name": "noema-academy",
   "private": true,
-  "description": "noema-lite: the app, the connector and the tools (docs/ARCHITECTURE.md)",
+  "description": "noema-academy: the app, the connector and the tools (docs/ARCHITECTURE.md)",
   "engines": {
     "node": ">=22"
   },
