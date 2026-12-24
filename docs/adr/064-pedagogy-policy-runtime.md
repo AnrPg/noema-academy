@@ -47,7 +47,10 @@ before a lesson and to see afterwards how close they were.
   deterministic, nothing stored). Its input: per axis the teacher's choice — *locked* (these terms), *restricted* (among
   these, perhaps with the teacher's pick) or *open* (perhaps with a pick) —, constraints (rules the law, the learner's
   accommodations or the assessment forbid), suggestions (policy level) and the learner's preferences; the plan is named
-  by an opaque id of the planning feature (it is echoed, never read). Steps: (1) the teacher's terms are kept as they
+  by an opaque id of the planning feature (it is echoed, never read). A term the teacher picks stands on the teacher's
+  level: `locked` on a locked axis, `restricted` otherwise — on an open axis too, which the pick restricts to itself
+  (review S2-01: at the policy level a suggestion of a stronger binding priority could remove the pick's move). So the
+  teacher's terms always rank above the selector's own candidates. Steps: (1) the teacher's terms are kept as they
   are; only the catalogue's own refusals take one out (`myth`, `unknown_term`, `wrong_axis`), shown as a rejection with
   `teacher: true`; (2) the policy's bound acting terms fill an axis the teacher restricted without a pick, then the
   suggestions and the preferences fill only where the teacher left room — otherwise they are rejected with
@@ -57,12 +60,17 @@ before a lesson and to see afterwards how close they were.
   one below it yields, and the rejection of the constraint says so (`teacher_locked`, `teacher_choice`) — so an
   assessment rule never silently overrides a teacher's lock, and a learner's accommodation outranks it openly; (5) moves
   that exclude each other (questions before explanations / explanation first; depth / breadth; question before reveal /
-  explanation first) keep the stronger (`lower_priority`, or the teacher's codes when the teacher's move wins).
+  explanation first) keep the stronger (`lower_priority`, or the teacher's codes when the teacher's move wins); when
+  exactly one side is a teacher's term, the teacher's side wins and the other is rejected with `teacher_choice`. A move
+  that a teacher's term asks for, led by another term, is still flagged `teacher`.
 - **Never silently.** Every answer says `teacherChoicesKept`, worked out by a second check
-  (`keepsTeacherChoices`): every term the teacher chose that the catalogue accepts is in the plan as the teacher's.
+  (`keepsTeacherChoices`): every term the teacher chose that the catalogue accepts is in the plan as the teacher's, and
+  no move a teacher's term asks for was removed by the selector's own levels (policy, learner preference); a higher
+  level (law, accommodation, assessment) may remove one, and the rejection shows it to the teacher.
   Every rejection names its level (`from`), what beat it (`by`) and one of the reason codes (`REASON_CODES`).
   `pedagogy.explain_decision` takes the same input and exactly one term or rule, and returns the entries that name it:
-  applied, rejected (with every code) or absent. Learners may ask it (why their preference was refused); previews are
+  applied, partly (a chosen term some of whose moves were rejected), rejected (with every code; also a chosen term whose
+  every move was rejected) or absent. Learners may ask it (why their preference was refused); previews are
   for teachers and managers.
 - **Teacher predictions** (`plan.record_class_prediction`, `plan.list_class_predictions`, `inst.class_predictions`).
   Before a lesson a teacher of the class predicts, in basis points, how many of the class will get an exercise or a
