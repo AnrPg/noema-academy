@@ -4,7 +4,8 @@
  * a desktop task's program reaches the screen — Auto, Selkies or KasmVNC, saved when picked in the account's settings
  * ("streamMode") — and tests both streams from here. The group's code is tool-task@1's (src/runtimes/tool-task/
  * stream-settings.ts, in build/tools.js): the page loads that piece the first time, as Settings › Accounts does. The Settings
- * item shows where streamed programs are switched on (streamsOn: tool tasks on and NOEMA_CONFIG.tools.streams true, opt-in);
+ * item shows where streamed programs are switched on (streamsOn: tool tasks on and NOEMA_CONFIG.tools.streams true, opt-in,
+ * and the server's desktops not off: NOEMA_CONFIG.tools.desktops, review 2 S11);
  * the page answers its address always.
  */
 import { h } from './dom.ts';
@@ -23,14 +24,16 @@ interface AdvancedPieceLike {
 interface PageWindow {
   NoemaI18n?: { t(key: string, vars?: Readonly<Record<string, unknown>>): string; locale?: string };
   NoemaCore?: { runtimes?: { load(id: string): Promise<unknown> } };
-  NOEMA_CONFIG?: { tools?: { streams?: unknown } };
+  NOEMA_CONFIG?: { tools?: { streams?: unknown; desktops?: unknown } };
   __noemaToolsPiece?: AdvancedPieceLike;
 }
 const W = (): PageWindow => globalThis as unknown as PageWindow;
 const tE = (k: string, v?: Readonly<Record<string, string | number>>): string => W().NoemaI18n?.t(k, v) ?? k;
 
-/** are streamed programs switched on here (the Advanced item of Settings shows then) */
-export const streamsOn = (): boolean => toolTasksOn() && W().NOEMA_CONFIG?.tools?.streams === true;
+/** are streamed programs switched on here (the Advanced item of Settings shows then): not where the server opens no
+    desktops (tools.desktops "off", its NOEMA_RUNNER_DESKTOPS, written by noema-web; review 2 S11) */
+export const streamsOn = (): boolean =>
+  toolTasksOn() && W().NOEMA_CONFIG?.tools?.streams === true && W().NOEMA_CONFIG?.tools?.desktops !== 'off';
 
 /** draws #/me/advanced */
 export function advancedPage(shell: ToolsPageShell, app: Pick<ToolsPageApp, 'L' | 'settings' | 'put'>): () => void {

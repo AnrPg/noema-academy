@@ -8,7 +8,8 @@
      it with terminal@1 (the runner's probe, the shared assertion engine): every check passes; a reconnect gets the same
      shell and its scrollback; the box has no network and no curl; Restart (close, open) starts again from the task's files;
      `yes` with a browser that stops reading keeps the runner's memory bounded (flow control, review R1) and Ctrl-C still
-     works; every container is removed at the end.
+     works; a browser that floods input into `sleep 600` is read no more once the TTY is full (review 2 S2); every container
+     is removed at the end.
    Skipped, with a message, when no Docker daemon answers. Run: node tests/runner_workspace.js */
 const cp = require('child_process'), fs = require('fs'), path = require('path'), http = require('http');
 const ROOT = path.resolve(__dirname, '..');
@@ -175,6 +176,39 @@ const until = async (f, ms = 15_000) => { const end = Date.now() + ms; while (Da
     t3.seen.text = '';
     ok(await t3.type('echo after-$((6*7))', /after-42/), 'Ctrl-C reached the shell and the terminal answers again');
     t3.conn.close(1000, '');
+    // review 2 S2 (the reviewer's inflood.mjs): input to a program that reads none (sleep). The browser sends as fast as
+    // its own socket takes it; once the TTY is full the runner reads the browser no more, so what it sent waits in the
+    // sockets' buffers between (a few MB), not in the runner's memory (1.4 GB in 8 s before)
+    const fi = await bus.call('code.open_workspace', { activityId: 'git-first-commit', workspaceId: fresh.value.data.workspace.id }, me);
+    const t4 = await terminal(fi.value.data.path);
+    ok(await t4.type('echo flood-$((5*5))', /flood-25/), 'a terminal for the input flood');
+    t4.conn.sendBinary(Buffer.from('sleep 600\r'));
+    await sleep(1000);
+    const chunk = Buffer.alloc(32 * 1024, 0x61);
+    let sent = 0, stop = false;
+    const pump = () => { while (!stop) { sent += chunk.length; if (!t4.conn.sendBinary(chunk)) return; } };
+    t4.conn.socket.on('drain', pump);
+    // the TTY echoes what it takes (and drops what does not fit a line): that echo is the test's to forget, not the runner's
+    require('v8').setFlagsFromString('--expose-gc');
+    const gc = require('vm').runInNewContext('gc');
+    t4.seen.text = '';
+    gc();
+    const in0 = process.memoryUsage().rss;
+    let inMax = in0;
+    pump();
+    for (let i = 0; i < 40; i++) {
+      await sleep(200);
+      t4.seen.text = '';
+      if (i % 5 === 4) { gc(); inMax = Math.max(inMax, process.memoryUsage().rss); }
+    }
+    stop = true;
+    const inGrew = inMax - in0;
+    // before the fix the runner took 1.4 GB in 8 s and grew 1.7 GB; now it takes what the TTY takes (gVisor's echoes and
+    // drops some 6 MB/s) and holds no more than the sockets' buffers
+    ok(sent < 256 * 1024 * 1024 && inGrew < 96 * 1024 * 1024,
+      `input to a shell that reads none: ${(sent / 1048576).toFixed(1)} MB taken in 8 s (as fast as the TTY takes it), the process grew ${(inGrew / 1048576).toFixed(1)} MB`);
+    t4.conn.socket.destroy();
+    await bus.call('code.close_workspace', { workspaceId: fresh.value.data.workspace.id }, me);
   } finally {
     await running.close();
     api.close();

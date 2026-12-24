@@ -181,7 +181,10 @@ export function mountStreamSettings(box: HTMLElement, d: StreamSettingsDeps): ()
     const v = await r.done;
     if (testing !== r) return;
     testing = null;
-    result = v;
+    // the server opens no desktops (NOEMA_RUNNER_DESKTOPS off): say so, not "blocked" twice (review 2 S11)
+    const off = [v.selkies, v.kasmvnc].some(x => !x.ok && x.rule === 'workspace.desktops');
+    result = off ? null : v;
+    if (off) testError = t('engine.act.tool.desk.off');
     drawTest();
     testArea.querySelector<HTMLElement>('[data-k=test]')?.focus();
   }

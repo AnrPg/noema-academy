@@ -498,3 +498,12 @@ server runner and streamed to the browser (docs/adr/072 "The screens"). Like `te
   and the fallback to a tiny RFB server, Selkies over WebRTC with a peer page, 320 px view only). Since the first review of
   phase 4 also `src/adapters/stream/selkies.test.ts` (the ICE restart) and `tests/stream_frame.js` D2 (a tablet, a narrow
   window with a mouse) and G (the credentials renewed in place, or by a fresh stream).
+- **When the server opens no desktops** (docs/adr/072, the second review, S11): a refused desktop says why in the
+  learner's words. The rule `workspace.desktops` reads "Streamed programs are switched off on this server."
+  (`engine.act.tool.desk.off`) or, for a task of a course that is not published, "This program runs on our server only for
+  published courses. Open the task in the published course to use it." (`engine.act.tool.desk.publishedOnly`). noema-web
+  writes the API's `NOEMA_RUNNER_DESKTOPS` into `/config.js` as `tools.desktops`; where it is `off` the app does not show
+  Settings › Advanced, and a Test my connection the server refuses shows the first words.
+- **Credentials that outlive the desktop** (the second review, S7) are renewed 2 minutes before they expire, not a fifth
+  of their life before, so a desktop's own credentials are not renewed while it is open; a renewal that gets the same
+  `expiresAt` back restarts nothing.

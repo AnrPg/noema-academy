@@ -15,7 +15,8 @@
  *   NOEMA_RUNNER_IMAGE_PREFIX      default ghcr.io/anrpg/noema-run-; NOEMA_RUNNER_IMAGE_TAG default RUNNER_IMAGE_TAG
  *   NOEMA_RUNNER_IMAGES            per-language image references, "lang=ref,lang=ref" (local and test images); a
  *                                  workspace image is "ws-<id>=ref" (ws-workspace=noema-run-workspace:dev)
- *   NOEMA_RUNNER_MAX_WORKSPACES    terminal workspaces at once (default 20)
+ *   NOEMA_RUNNER_MAX_WORKSPACES    workspaces at once, terminals and desktops (default 20); Test my connection's light
+ *                                  desktops are counted apart, at most a quarter more (5 by default; review 2 S5)
  *   NOEMA_RUNNER_INSTANCE          the label of this runner's workspaces (default main): one runner per backend and instance
  *                                  (tests that share a Docker daemon each take their own)
  *   desktops (phase 4c):        NOEMA_RUNNER_DOCKER_DESKTOP_NETWORK (docker: the internal network of the TURN server a

@@ -2427,6 +2427,8 @@
   "engine.act.tool.desk.noClient": "Não foi possível carregar a transmissão. Recarregue a página e tente de novo.",
   "engine.act.tool.desk.noServer": "Os programas funcionam no nosso servidor, que não está acessível neste momento. Tente de novo daqui a pouco.",
   "engine.act.tool.desk.cannotOpen": "Não foi possível iniciar o programa. Tente de novo daqui a pouco.",
+  "engine.act.tool.desk.off": "Os programas transmitidos estão desligados neste servidor.",
+  "engine.act.tool.desk.publishedOnly": "Este programa só funciona no nosso servidor para cursos publicados. Abra a tarefa no curso publicado para o usar.",
   "engine.act.tool.desk.phoneBanner": "Só visualização num telemóvel. Abra a tarefa num ecrã maior para trabalhar nela.",
   "engine.act.tool.desk.viewOnly": "Só visualização",
   "engine.act.tool.desk.viewOnlyTip": "Num telemóvel pode ver, mas não trabalhar no programa.",

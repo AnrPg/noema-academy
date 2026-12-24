@@ -65,7 +65,7 @@ const NET = 'noema-desktop-test', SUBNET = '172.31.251', TURN_IP = `${SUBNET}.2`
   ok(sh('docker', ['network', 'create', '--internal', '--subnet', `${SUBNET}.0/24`, NET]).status === 0, `the internal network ${NET}`);
   const TURN_SECRET = 'runner-desktop-test-only-turn-'.padEnd(48, 't');
   // a key of the component's ConfigMap: the block under "  <key>: |", each line indented by four spaces
-  const cm = require('fs').readFileSync(path.join(ROOT, 'cloud/runner/k8s/components/turn/configmap.yaml'), 'utf8');
+  const cm = require('fs').readFileSync(path.join(ROOT, 'cloud/runner/k8s/turn/configmap.yaml'), 'utf8');
   const block = key => {
     const out = [];
     for (const l of cm.split(`\n  ${key}: |\n`)[1].split('\n')) { if (!l.startsWith('    ')) break; out.push(l.slice(4)); }

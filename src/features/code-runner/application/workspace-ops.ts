@@ -122,6 +122,17 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
           params: { retryAfterMs: r.resetSec * 1000 },
         });
   };
+  /** is there room for one more in the person's bucket, without taking it (cost 0: review 2 S10) */
+  const roomIn = async (limiter: RateLimiter | undefined, key: string): Promise<NoemaError | null> => {
+    if (!limiter) return null;
+    const r = await limiter.take(key, 0);
+    return r.allowed && r.remaining >= 1
+      ? null
+      : new NoemaError('rate.limited', `too many workspace calls: try again in ${String(r.resetSec)} s`, {
+          retryable: true,
+          params: { retryAfterMs: r.resetSec * 1000 },
+        });
+  };
   const event = (person: string, type: string, data: Readonly<Record<string, unknown>>, correlationId?: string): CloudEvent => ({
     specversion: '1.0',
     id: d.newId(),
@@ -193,6 +204,13 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
       state = st.value;
       reused = true;
     } else {
+      // review 2 S10: every bucket is looked at before any is taken (a refused desktop costs none of the 10 opens; a
+      // learner past their tickets hears it before a workspace is opened for nothing), then the opens are taken; the
+      // ticket is taken once one is issued (review R18)
+      const noRoom =
+        (desktop ? await roomIn(d.desktopLimiter, `workspace_desktop:${person}`) : null) ??
+        (desktop ? null : await roomIn(d.ticketLimiter, `workspace_ticket:${person}`));
+      if (noRoom) return err(noRoom);
       const overOpen =
         (await limited(d.openLimiter, `workspace_open:${person}`)) ??
         (desktop ? await limited(d.desktopLimiter, `workspace_desktop:${person}`) : null);
@@ -308,6 +326,8 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
     // a test counts as a desktop and as a ticket, and in a bucket of new workspaces of its own (review R11: tests do not
     // use up the 10 opens in 10 minutes of the learner's tasks)
     const over =
+      (await roomIn(d.desktopLimiter, `workspace_desktop:${person}`)) ??
+      (await roomIn(d.ticketLimiter, `workspace_ticket:${person}`)) ??
       (await limited(d.openLimiter, `workspace_test:${person}`)) ??
       (await limited(d.desktopLimiter, `workspace_desktop:${person}`)) ??
       (await limited(d.ticketLimiter, `workspace_ticket:${person}`));

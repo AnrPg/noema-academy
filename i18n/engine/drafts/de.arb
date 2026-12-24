@@ -2453,6 +2453,8 @@
   "engine.act.tool.desk.noClient": "Der Stream konnte nicht geladen werden. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
   "engine.act.tool.desk.noServer": "Programme laufen auf unserem Server, der gerade nicht erreichbar ist. Versuchen Sie es gleich noch einmal.",
   "engine.act.tool.desk.cannotOpen": "Das Programm konnte nicht starten. Versuchen Sie es gleich noch einmal.",
+  "engine.act.tool.desk.off": "Gestreamte Programme sind auf diesem Server ausgeschaltet.",
+  "engine.act.tool.desk.publishedOnly": "Dieses Programm läuft auf unserem Server nur für veröffentlichte Kurse. Öffnen Sie die Aufgabe im veröffentlichten Kurs, um es zu nutzen.",
   "engine.act.tool.desk.phoneBanner": "Auf dem Smartphone nur ansehen. Öffnen Sie die Aufgabe auf einem größeren Bildschirm, um darin zu arbeiten.",
   "engine.act.tool.desk.viewOnly": "Nur ansehen",
   "engine.act.tool.desk.viewOnlyTip": "Auf dem Smartphone können Sie zusehen, aber nicht im Programm arbeiten.",

@@ -52,6 +52,8 @@ export interface DockerWorkspaceOptions {
   readonly desktopNetwork?: string;
   /** the runner's instance (WORKSPACE_RUNNER_LABEL; default RUNNER_INSTANCE): list() gives only its own and unlabelled ones */
   readonly instance?: string;
+  /** how long one call to the Engine may take before it is dropped (default DOCKER_CALL_MS; review 2 S4) */
+  readonly callMs?: number;
 }
 
 interface Answer {
@@ -62,6 +64,9 @@ export const WS_NAME = (id: string): string => `noema-ws-${id}`;
 /** create's wait for the workspace to be ready (default readyMs) */
 export const DOCKER_READY_MS = 30_000;
 const USER = '65532:65532';
+/** one call to the Engine (create, put the files, start, exec, remove, list) is dropped past this: a hung Engine never holds
+    an owner's opens, which run one after the other, for ever (review 2 S4) */
+export const DOCKER_CALL_MS = 60_000;
 
 export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
   const socketPath = o.socketPath ?? '/var/run/docker.sock';
@@ -69,6 +74,10 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
 
   function call(method: string, path: string, body?: unknown, contentType = 'application/json'): Promise<Answer> {
     return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        req.destroy(new Error(`no answer in ${String(o.callMs ?? DOCKER_CALL_MS)} ms`));
+      }, o.callMs ?? DOCKER_CALL_MS);
+      timer.unref();
       const data =
         body === undefined ? undefined : body instanceof Uint8Array ? Buffer.from(body) : Buffer.from(JSON.stringify(body), 'utf8');
       const req = request(
@@ -82,12 +91,19 @@ export function dockerWorkspaces(o: DockerWorkspaceOptions): Workspaces {
           const chunks: Buffer[] = [];
           res.on('data', (c: Buffer) => chunks.push(c));
           res.on('end', () => {
+            clearTimeout(timer);
             resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks) });
           });
-          res.on('error', reject);
+          res.on('error', e => {
+            clearTimeout(timer);
+            reject(e);
+          });
         },
       );
-      req.on('error', reject);
+      req.on('error', e => {
+        clearTimeout(timer);
+        reject(e);
+      });
       req.end(data);
     });
   }

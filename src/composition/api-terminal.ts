@@ -22,6 +22,9 @@ import { TERMINAL_PATH } from '../features/code-runner/application/workspace-ops
 import { acceptHandshake, isWebSocketHandshake, refuseUpgrade } from '../adapters/websocket/websocket.ts';
 import type { RunnerTerminal } from '../adapters/runner-http/workspaces-http.ts';
 
+/** what a browser may send before its 101 is kept up to this (it sends nothing; review 2 S1) */
+export const EARLY_BYTES = 64 * 1024;
+
 export interface TerminalProxyDeps {
   readonly tickets: Tickets | null;
   readonly connect: RunnerTerminal | null;
@@ -40,6 +43,11 @@ export function terminalProxy(d: TerminalProxyDeps): (req: IncomingMessage, sock
   return (req, socket, head) => {
     const url = new URL(req.url ?? '/', 'http://api');
     if (url.pathname !== TERMINAL_PATH) return false;
+    // review 2 S1: Node takes its own 'error' listener off a socket it hands to 'upgrade'. Without one, a browser that
+    // resets its connection (an RST) at any moment below, while the runner is asked, would throw in the whole process
+    socket.on('error', () => {
+      socket.destroy();
+    });
     void (async () => {
       if (!isWebSocketHandshake(req)) {
         refuseUpgrade(socket, 400, 'a WebSocket handshake (version 13) was expected');
@@ -92,14 +100,22 @@ export function terminalProxy(d: TerminalProxyDeps): (req: IncomingMessage, sock
         else open.delete(owner);
       };
       // a browser that goes while the runner is asked frees its place at once (review R5). The socket of an upgrade is
-      // half-open and not read: it is read now (a browser sends nothing before its 101; what comes is kept for the runner)
-      const early: Buffer[] = [];
-      const keep = (c: Buffer): void => {
-        early.push(c);
-      };
+      // half-open and not read: it is read now (a browser sends nothing before its 101; what comes is kept for the runner,
+      // at most EARLY_BYTES of it: past that the socket is destroyed, review 2 S1)
       const gone = (): void => {
         release();
         socket.destroy();
+      };
+      const early: Buffer[] = [];
+      let earlyBytes = 0;
+      const keep = (c: Buffer): void => {
+        earlyBytes += c.length;
+        if (earlyBytes > EARLY_BYTES) {
+          early.length = 0;
+          gone();
+          return;
+        }
+        early.push(c);
       };
       socket.on('data', keep);
       socket.once('end', gone);

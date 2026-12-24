@@ -1,0 +1,85 @@
+# The server runner on a real Docker Engine under gVisor (docs/adr/072; review R24 of the first phase 4 review, left open by
+# the second): the three end-to-end tests that run its sandboxes for real, each on its own runner:
+#   docker     tests/runner_docker.js: the Sandboxes contract, the runner over signed HTTP (output, stdin, args, timeout,
+#              oom, no network), every container removed;
+#   workspace  tests/runner_workspace.js: a terminal workspace through the API's proxy (the Git task end to end, reconnect,
+#              Restart, no network), flow control both ways (`yes` to a browser that reads nothing, input flooded into
+#              `sleep`), the leftovers of a runner that stopped;
+#   desktop    tests/runner_desktop.js: a desktop through the stream proxy (KasmVNC's RFB, Selkies' signalling) and the
+#              TURN limits against a real coturn.
+# Each builds the image it needs from this tree. gVisor is the dated release image.yml pins, checked by the same sha512
+# (tools/runner_gvisor_pin.sh prints them; move GVISOR_RELEASE in every workflow together). On changes to the runner's
+# code, its images and manifests, the API's two proxies, these tests, and on a manual run.
+name: runner-live
+on:
+  pull_request:
+    paths:
+      - 'cloud/runner/**'
+      - 'src/adapters/sandboxes/**'
+      - 'src/features/code-runner/**'
+      - 'src/composition/runner-*.ts'
+      - 'src/composition/api-terminal.ts'
+      - 'src/composition/api-stream.ts'
+      - 'tests/runner_docker.js'
+      - 'tests/runner_workspace.js'
+      - 'tests/runner_desktop.js'
+      - '.github/workflows/runner-live.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'cloud/runner/**'
+      - 'src/adapters/sandboxes/**'
+      - 'src/features/code-runner/**'
+      - 'src/composition/runner-*.ts'
+      - 'src/composition/api-terminal.ts'
+      - 'src/composition/api-stream.ts'
+      - 'tests/runner_docker.js'
+      - 'tests/runner_workspace.js'
+      - 'tests/runner_desktop.js'
+      - '.github/workflows/runner-live.yml'
+  workflow_dispatch: {}
+permissions: { contents: read }
+concurrency:
+  group: runner-live-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  live:
+    name: runner under gVisor · ${{ matrix.test }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [docker, workspace, desktop]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with: { node-version: '22', cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: gVisor
+        # GVISOR_SHA512_*: pinned here, not read from the server the archive comes from (review R16); the same release and
+        # hashes as image.yml and runner-k3d.yml
+        env:
+          GVISOR_RELEASE: '20261223'
+          GVISOR_SHA512_X86_64: 43e83acfca44dbabf59ba62c65aff363e1cea217b224b9a6994d9f608d736ad86f256e3091b2d3ae62ff79771d20793030554587e4295fc53b00429ade794b94
+          GVISOR_SHA512_AARCH64: 61475bae831ca4b7296965fb228d5efad5ac0eca235ba9b9cc43fb127330e4d18731c324f15d400b89c522e7ba1ad929a1199dabc142d98c808e60254a8141b8
+        run: |
+          arch=$(uname -m)
+          case "$arch" in x86_64) want=$GVISOR_SHA512_X86_64 ;; aarch64) want=$GVISOR_SHA512_AARCH64 ;; *) echo "no pinned gVisor for $arch"; exit 1 ;; esac
+          url="https://storage.googleapis.com/gvisor/releases/release/${GVISOR_RELEASE}/${arch}"
+          curl -fsSLO "${url}/gvisor.tar.bz2"
+          echo "${want}  gvisor.tar.bz2" | sha512sum -c
+          tar xjf gvisor.tar.bz2 runsc
+          sudo install -m 0755 runsc /usr/local/bin/runsc
+          sudo /usr/local/bin/runsc install
+          sudo systemctl reload docker || sudo systemctl restart docker
+          runsc --version
+          docker info --format '{{json .Runtimes}}' | grep -q '"runsc"'
+      # the test says "skipped" without a Docker daemon: here that is a failure
+      - name: tests/runner_${{ matrix.test }}.js under gVisor
+        run: |
+          node tests/runner_${{ matrix.test }}.js 2>&1 | tee runner-test.log
+          status=${PIPESTATUS[0]}
+          if grep -q '^runner_[a-z]*: skipped' runner-test.log; then echo "the test was skipped"; exit 1; fi
+          if ! grep -q 'runtime runsc' runner-test.log; then echo "the test did not run under gVisor"; exit 1; fi
+          exit "$status"

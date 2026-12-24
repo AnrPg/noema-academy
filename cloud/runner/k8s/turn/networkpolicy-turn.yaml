@@ -1,7 +1,8 @@
 # The TURN pod: browsers from anywhere on its listening ports; the desktops (noema.run/net=stream) on its relay ports, which
 # is where a desktop's ICE checks and media go; out only to the desktops' one UDP port (59000, Selkies' UDP mux). No DNS,
 # no internet, no other pod: even with valid credentials nobody can relay anywhere else (and coturn's allowed-peer-ip says
-# the same).
+# the same). The desktops are in the runner's namespace (noema-runs here; the gitops repo and the k3d overlay patch the
+# name), the TURN server in its own (review 2 S9).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -20,7 +21,10 @@ spec:
         - { port: 3478, protocol: TCP }
         - { port: 5349, protocol: TCP }
     - from:
-        - podSelector:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: noema-runs
+          podSelector:
             matchLabels:
               app.kubernetes.io/part-of: noema-runner
               noema.run/net: stream
@@ -28,7 +32,10 @@ spec:
         - { port: 49152, endPort: 49407, protocol: UDP }
   egress:
     - to:
-        - podSelector:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: noema-runs
+          podSelector:
             matchLabels:
               app.kubernetes.io/part-of: noema-runner
               noema.run/net: stream

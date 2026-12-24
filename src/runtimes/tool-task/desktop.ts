@@ -84,7 +84,12 @@ const openWords = (e: NoemaError): string =>
         ? 'engine.act.tool.term.rateLimited'
         : e.code === 'auth.not_signed_in'
           ? 'engine.act.tool.term.signIn'
-          : 'engine.act.tool.desk.cannotOpen';
+          : // the server's rule for desktops (review 2 S11): none here, or only for a published course's task
+            e.code === 'input.constraint' && e.params['rule'] === 'workspace.desktops'
+            ? e.params['reason'] === 'off'
+              ? 'engine.act.tool.desk.off'
+              : 'engine.act.tool.desk.publishedOnly'
+            : 'engine.act.tool.desk.cannotOpen';
 
 /** draws the desktop task into the full-screen dialog `fs` → what closes it */
 export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close(): void } {
@@ -561,6 +566,9 @@ export function mountDesktopTask(fs: HTMLElement, d: DesktopTaskDeps): { close()
       renewLater(s, was, { ms: RENEW_RETRY_MS });
       return;
     }
+    // the server gave the same credentials again (they already last until the desktop closes): nothing to restart, and
+    // nothing more to ask for (review 2 S7)
+    if (r.value.expiresAt !== undefined && r.value.expiresAt === was.expiresAt) return;
     if (inPlace && s.updateIce) {
       const yes = await s.updateIce(r.value);
       if (!still()) return;

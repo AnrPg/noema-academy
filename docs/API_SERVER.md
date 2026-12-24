@@ -265,6 +265,10 @@ The app itself calls noema-api for the institutions area (docs/adr/054): the typ
 /config.js from `NOEMA_API_URL`, signed with the learner's Supabase session; `NOEMA_INSTITUTIONS=on` shows the area. The
 app's origin must be in the API's `NOEMA_API_ORIGINS`.
 
+Give noema-web the API's `NOEMA_RUNNER_DESKTOPS` too (off, published or all; docs/adr/072, the second review of phase 4,
+S11): noema-web writes it into /config.js as `tools.desktops`, and with `off` the app hides Settings › Advanced (Test my
+connection could only fail there). Set both from one value.
+
 ### Sign in with Google
 
 Supabase Auth's Google provider (docs/adr/031): the sign-in form shows "Continue with Google" when the server's public

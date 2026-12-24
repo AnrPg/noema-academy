@@ -6,8 +6,10 @@
 #      noema-api image built from this tree as ghcr.io/anrpg/noema-api:k3d (NOEMA_K3D_API_IMAGE names a local image)
 #   3. kubectl apply -k cloud/runner/k8s/overlays/k3d (with the TURN component) in namespace noema-runner-test, labelled
 #      with Pod Security "restricted" as components/own-namespace labels the runner's own namespace (every pod below must
-#      pass it; review R10), with the Secrets noema-runner and noema-turn; the runner's RBAC checked; the TURN server ready
-#      after its init container wrote its configuration, its secret on no command line (review R17)
+#      pass it; review R10), with the Secret noema-runner; the TURN server (overlays/k3d-turn) in a namespace of its own,
+#      noema-turn-test, labelled the same, with the Secret noema-turn (review 2 S9); the runner's RBAC checked (nothing in
+#      the TURN server's namespace); the TURN server ready after its init container wrote its configuration, its secret on
+#      no command line (review R17)
 #   4. a run pod made by hand the way the runner makes one (ConfigMap at /in, the same pod spec), its log, the
 #      NOEMA-RESULT line; a second run pod that tries the network and must find it closed (NetworkPolicy "runs")
 #   5. the runner Deployment (NOEMA_RUNNER_BACKEND=kubernetes) ready, then tests/runner_k3d.js through a port-forward:
@@ -25,6 +27,8 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 NAME=${NOEMA_K3D_CLUSTER:-noema-runner-test}
 NS=noema-runner-test
+# the TURN server's own namespace (review 2 S9; overlays/k3d and overlays/k3d-turn name both)
+TURN_NS=noema-turn-test
 VERSION=$(tr -d ' \n' <"$ROOT/cloud/runner/images/VERSION")
 RUN_IMAGE=ghcr.io/anrpg/noema-run-go:$VERSION
 # the images the end-to-end test runs: go, c (c-cpp) and the terminal workspace
@@ -87,7 +91,7 @@ echo "k3d: $("$K3D" version | head -n 1); kubectl: $("$KUBECTL" version --client
 
 # every overlay renders (the cluster example too: no cluster needed for that)
 say "kustomize"
-for o in base overlays/k3d overlays/cluster-example; do
+for o in base overlays/k3d overlays/cluster-example turn overlays/k3d-turn overlays/turn-cluster-example; do
   "$KUBECTL" kustomize "$ROOT/cloud/runner/k8s/$o" >"$WORK/rendered.yaml" || { echo "kustomize $o failed"; exit 1; }
   if grep -q '^  namespace:' "$WORK/rendered.yaml"; then fail "$o sets a namespace (the gitops repo sets it)"; fi
   echo "$o: $(grep -c '^kind:' "$WORK/rendered.yaml") objects"
@@ -229,28 +233,32 @@ mapfile -t pss < <(grep -oE 'pod-security\.kubernetes\.io/[a-z-]+: [a-z0-9.]+' "
 SECRET=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
 "$KUBECTL" -n "$NS" create secret generic noema-runner --from-literal=NOEMA_RUNNER_SECRET="$SECRET" >/dev/null
 TURN_SECRET=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
-"$KUBECTL" -n "$NS" create secret generic noema-turn --from-literal=static-auth-secret="$TURN_SECRET" >/dev/null
+"$KUBECTL" create namespace "$TURN_NS" >/dev/null
+"$KUBECTL" label namespace "$TURN_NS" "${pss[@]}" >/dev/null
+"$KUBECTL" -n "$TURN_NS" create secret generic noema-turn --from-literal=static-auth-secret="$TURN_SECRET" >/dev/null
 "$KUBECTL" -n "$NS" apply -k "$ROOT/cloud/runner/k8s/overlays/k3d"
+"$KUBECTL" -n "$TURN_NS" apply -k "$ROOT/cloud/runner/k8s/overlays/k3d-turn"
 # the runner's account may do what the runner needs, and no more
 for check in "create pods" "delete pods" "create configmaps" "patch configmaps" "get pods/log" "create pods/exec" "watch pods" "create pods/attach"; do
   # shellcheck disable=SC2086 # verb and resource
   r=$("$KUBECTL" -n "$NS" auth can-i $check --as="system:serviceaccount:$NS:noema-runner")
   [ "$r" = yes ] || fail "noema-runner cannot $check"
 done
-for check in "create secrets" "get secrets" "create deployments" "patch pods" "create pods --namespace=default"; do
+for check in "create secrets" "get secrets" "create deployments" "patch pods" "create pods --namespace=default" \
+  "create pods/exec --namespace=$TURN_NS" "get pods --namespace=$TURN_NS" "get secrets --namespace=$TURN_NS"; do
   # shellcheck disable=SC2086
   r=$("$KUBECTL" -n "$NS" auth can-i $check --as="system:serviceaccount:$NS:noema-runner" || true)
   [ "$r" = no ] || fail "noema-runner may $check"
 done
 echo "RBAC: as designed"
 # the TURN server: its init container renders the configuration with the secret (a file, never an argument)
-if "$KUBECTL" -n "$NS" rollout status deployment/noema-turn --timeout=120s >/dev/null; then
-  cmd=$("$KUBECTL" -n "$NS" exec deployment/noema-turn -c coturn -- sh -c 'tr "\000" " " </proc/1/cmdline; echo; stat -c "%a %U" /run/coturn/turnserver.conf')
+if "$KUBECTL" -n "$TURN_NS" rollout status deployment/noema-turn --timeout=120s >/dev/null; then
+  cmd=$("$KUBECTL" -n "$TURN_NS" exec deployment/noema-turn -c coturn -- sh -c 'tr "\000" " " </proc/1/cmdline; echo; stat -c "%a %U" /run/coturn/turnserver.conf')
   if grep -q "$TURN_SECRET" <<<"$cmd" || ! grep -q '^600 nobody$' <<<"$cmd"; then fail "coturn's secret or configuration is exposed: $cmd"; fi
   echo "TURN: ready under Pod Security restricted; command line: $(head -n 1 <<<"$cmd")"
 else
-  "$KUBECTL" -n "$NS" get pods -l app=noema-turn -o wide || true
-  "$KUBECTL" -n "$NS" logs deployment/noema-turn --all-containers --tail=20 2>/dev/null | sed 's/^/  | /' || true
+  "$KUBECTL" -n "$TURN_NS" get pods -l app=noema-turn -o wide || true
+  "$KUBECTL" -n "$TURN_NS" logs deployment/noema-turn --all-containers --tail=20 2>/dev/null | sed 's/^/  | /' || true
   fail "noema-turn is not ready"
 fi
 

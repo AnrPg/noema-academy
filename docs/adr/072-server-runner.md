@@ -1,7 +1,7 @@
 # ADR 072 · The server runner: languages the browser cannot run, one sealed container per run
 
 * **Status:** accepted (2026-12-24): phases 4a, 4b and 4c are built on it and merged (#236, #239, #241), with the decisions
-  after the first review of phase 4 below; proposed 2026-12-24 as phase 4a of the plan "teach software tools inside the app"
+  after the first and the second review of phase 4 below; proposed 2026-12-24 as phase 4a of the plan "teach software tools inside the app"
   (PR 4).
 * **See:** ADR 052 (code@1), 056 (the code workshop), 057 (tool tasks: the API calls a provider for the learner), 004 and 012
   (NoemaError and the failure classes); docs/INTERACTIVE_CODE.md "The server runner"; cloud/runner/ (the images and the
@@ -199,7 +199,8 @@ kind `desktop` and streams its picture to the browser.
   purpose does not open another (`workspace.ticket`, why `purpose`), checked before it is used up.
 - **Media over TURN only.** The browser's peer connection is `iceTransportPolicy: relay` with the API's TURN server; the
   desktop answers from UDP 59000 and the TURN server relays to it. coturn 4.19.2 (BSD-3-Clause, pinned by digest),
-  `cloud/runner/k8s/components/turn/`: `use-auth-secret` with a static secret (the TURN REST scheme: user
+  `cloud/runner/k8s/turn/` (in a namespace of its own since the second review, S9; the runner's side is
+  `components/turn/`): `use-auth-secret` with a static secret (the TURN REST scheme: user
   `<expiry>:<label>`, password base64 HMAC-SHA1 of the user), the relay ports 49152–49407, every peer denied but the pod
   network (`allowed-peer-ip`), no multicast, quotas; a NetworkPolicy lets desktops labelled `noema.run/net=stream` take UDP
   59000 from the TURN server only and reach nothing but its relay ports. The API mints the credentials
@@ -281,7 +282,7 @@ pod, a Role that reaches the API's pods, and a CI that never built the desktop.
   `workspace.published`, `reason` no-task, no-source or unreadable). A local pack's task (the learner's own course) cannot be
   checked by the server, and a device holds no key the server could trust beyond the person's own token, so a "signed
   activity reference from the device" would only restate the person's claim. Such a task opens a terminal workspace (1 CPU,
-  bounded by one workspace per person and the opening rate), and a desktop only where the deployment allows it:
+  bounded by one workspace per person and the opening rate; an **accepted risk**, stated in "After the second review"), and a desktop only where the deployment allows it:
   `NOEMA_RUNNER_DESKTOPS` = `published` (the default: a desktop only for a published task), `all` (a local task's too) or
   `off` (none, Test my connection included; rule `workspace.desktops`). Desktops, the test's included, have a rate of their
   own: 6 an hour per person (`workspace_desktop:<person>`). The device names the open course's published pack
@@ -302,7 +303,7 @@ pod, a Role that reaches the API's pods, and a CI that never built the desktop.
   sends no ORIGIN, so a realm cannot be chosen per desktop); there is no peer list per username, and no hook that could
   bind a username to one desktop's address. So a person's credentials can address any pod in `allowed-peer-ip`; the
   NetworkPolicies narrow that to UDP 59000 of stream desktops (Selkies' ICE drops a packet without its session's
-  credentials). **Accepted risk:** a learner who holds a shell in their own desktop (xterm) and the TURN credentials can
+  credentials). **Accepted risk** (restated in "After the second review"): a learner who holds a shell in their own desktop (xterm) and the TURN credentials can
   relay UDP between the desktop and their own machine: the "no internet" seal of a desktop then holds only up to their own
   machine, at most 5 Mbit/s, while the desktop is open, within the quota. The narrowest peer range is the runner
   namespace's own IP pool (Cilium multi-pool IPAM): then `allowed-peer-ip` covers desktops and runs only, not the TURN
@@ -316,7 +317,8 @@ pod, a Role that reaches the API's pods, and a CI that never built the desktop.
   `tools/runner_k3d.sh` labels its namespace the same way: the runner, coturn with its init container, the runs, a
   terminal workspace and a desktop all pass `restricted` on k3d. The cluster example adds the component.
 - **The quota (R13).** `components/quota` holds the arithmetic of the runner's defaults at their worst (8 python-ml runs, 20
-  desktops: about 58 CPUs and 58 Gi). A 403 "exceeded quota" of the Kubernetes API is `runner.busy` (retryable,
+  desktops: about 58 CPUs and 58 Gi; with the runner's new size and the 5 test desktops about 62 and 62 Gi since the second
+  review, S6). A 403 "exceeded quota" of the Kubernetes API is `runner.busy` (retryable,
   `params.reason` quota, without the API's text: `src/adapters/sandboxes/kube-quota.ts`), not `sandbox.failed`.
 - **The owner key (R15)** is an HMAC of the person's id under a key derived from `NOEMA_RUNNER_SECRET` (label
   "noema-workspace-owner"; `ownerKeyer` in `src/contracts/workspaces.ts`), the same in `code.*` and `learn.check_tool_task`.
@@ -388,6 +390,70 @@ and a clock mixed with another. Decided:
   min" counts from `WORKSPACE_LIM.idleMs`, not a fixed 15.
 - **Names (R23).** Selkies 2 is named as itself (no longer "selkies-gstreamer") in `src/contracts/streams.ts` and the
   client.
+
+## After the second review of phase 4 (added 2026-12-24)
+
+The second review (S1–S11, and what was left of R1, R7, R9, R10, R13, R24, R29) found an API that a reset connection could
+crash, terminal input without flow control, a scrollback that cost a JS object per chunk, and smaller drift. Decided:
+
+- **An upgraded socket always has an `'error'` listener on the API (S1).** Node takes its own off a socket it hands to
+  `'upgrade'`; the API's upgrade handler (`api-node.ts`) and both proxies (`api-terminal.ts`, `api-stream.ts`) add one
+  first, so an RST while the runner is asked destroys that socket only, and its `'close'` frees the person's count. What a
+  browser sends before its 101 (nothing, normally) is kept up to `EARLY_BYTES` (64 KB); past that the socket is destroyed.
+- **Flow control from the browser to the shell too (S2).** `TerminalClient` gets `pause` and `resume` (the runner's
+  `WsConn`); when the shell's `write` answers false (its TTY takes no more: a program that reads no stdin), the browser's
+  socket is read no more until the terminal drains (`onDrain`), a new shell starts, a new browser comes or it goes. A flood
+  of input then waits in the sockets' buffers between browser, API and runner. Measured on gVisor
+  (`tests/runner_workspace.js`, `sleep 600` and a client sending as fast as its socket takes): 1.4 GB taken and +1.6 GB
+  before, now as fast as the TTY takes it (gVisor's echoes and drops some 6 MB/s) with the process flat.
+- **The scrollback is a ring (S3):** 64 KB per terminal, made at its first output; every chunk is copied in and none is
+  kept (a chunk may be a view into a Kubernetes frame). 65 536 one-byte chunks held 34.5 MB before; now 64 KB.
+- **Every call to the Docker Engine has a time (S4):** `DOCKER_CALL_MS`, 60 s (`callMs`), so a hung Engine never holds an
+  owner's serial opens for ever. Kubernetes already had its times.
+- **The test desktops are counted apart, and that is documented (S5):** `NOEMA_RUNNER_MAX_WORKSPACES` (20) plus at most a
+  quarter of it of Test my connection's light desktops (5); the runner may hold `max + ceil(max / 4)` sandboxes.
+- **The quota's arithmetic is current (S6):** the runner's 250m / 256 Mi (2 CPUs, 1 GiB limits) and the 5 test desktops:
+  `requests.cpu` 62, `requests.memory` 62 Gi, `limits` 64 / 64 Gi (`components/quota`).
+- **TURN renewals (S7):** a fixed lead of 2 minutes (half a short life), not a fifth of the life, so credentials that last
+  until the desktop closes plus 10 minutes are not renewed while it is open; and a renewal that gets the same `expiresAt`
+  restarts nothing and asks no more. A browser-initiated ICE restart against a real Selkies is still not tested.
+- **`code.open_workspace` publishes 160 s (S8)**, above the API's own 150 s wait; `cloud/runner/README.md` asks the
+  cluster admin for at least 160 s on `/v1/ops` in any ingress or proxy in front of the API.
+- **The TURN server in a namespace of its own (S9, R10).** In the runner's namespace the runner's Role (create pods,
+  pods/exec) could read coturn's secret, by exec into coturn's pod or by a pod of its own that mounts the Secret
+  `noema-turn`, and then mint TURN credentials for anyone. `cloud/runner/k8s/turn/` is now a kustomization of its own,
+  deployed into another namespace (`overlays/turn-cluster-example`, Pod Security restricted); its NetworkPolicy and the
+  desktops' (`components/turn`) select each other across the two namespaces by name. `tools/runner_k3d.sh` deploys it into
+  `noema-turn-test` and checks that the runner may not exec, list pods or read Secrets there.
+- **Buckets are looked at before any is taken (S10):** `RateLimiter.take(key, 0)` takes nothing and answers what is left;
+  `code.open_workspace` looks at the desktop bucket (a desktop) or the ticket bucket (a terminal) before it takes an open,
+  so a refused desktop costs none of the 10 opens and a learner past 30 tickets a minute is told before a workspace opens;
+  `code.stream_test` the same. The ticket itself is still taken only when one is issued (R18).
+- **A refused desktop says why (S11).** The rule `workspace.desktops` reads `engine.act.tool.desk.off` ("Streamed programs
+  are switched off on this server.") or `engine.act.tool.desk.publishedOnly` (a local copy of a course under the default
+  `published`), in all 15 languages; Test my connection shows the first when the server refuses the test for it.
+  noema-web writes the API's `NOEMA_RUNNER_DESKTOPS` (given to both services) into `/config.js` as `tools.desktops`; with
+  `off` the app hides Settings › Advanced.
+- **The live tests run in CI (R24):** `.github/workflows/runner-live.yml` runs `tests/runner_docker.js`,
+  `runner_workspace.js` and `runner_desktop.js` on Docker with the pinned gVisor, on changes to the runner, its images and
+  manifests, the API's proxies and these tests, and on a manual run.
+- **Accepted risks, stated plainly.**
+  - *Local-pack terminals (R7).* A task of a course that is not published (the learner's own copy, an author's draft)
+    opens a **terminal** workspace with the image, files and folder the device sends. The server cannot check such a task:
+    the device holds no key the server could trust beyond the person's own token. So any signed-in learner can open a
+    terminal workspace of a known terminal image with files of their choosing, bounded by one workspace per person, 10 new
+    ones in 10 minutes, 1 CPU and at most 512 MB, no network, 15 minutes idle and 2 hours at most, and
+    `NOEMA_RUNNER_MAX_WORKSPACES` for everyone. There is no per-tenant cap. Desktops are not opened this way unless the
+    deployment sets `NOEMA_RUNNER_DESKTOPS=all`. We accept this.
+  - *TURN reaches every pod of its peer range (R9).* coturn's `allowed-peer-ip` is server-wide; by default it is the
+    cluster's whole pod range (10.42.0.0/16 on k3s), not one desktop's address. A person's credentials can address any pod
+    in it; only the NetworkPolicies (UDP 59000 of stream desktops, nothing else) and Selkies' own ICE checks stop more. A
+    learner with a shell in their own desktop and its credentials can relay UDP between the desktop and their own machine,
+    at most 5 Mbit/s, within the quota, while it is open. Narrowing `allowed-peer-ip` to the runner namespace's own IP pool
+    is the cluster admin's to do. We accept this.
+- **Tests:** `src/composition/runner-review2.test.ts` (S1 for both proxies: an RST during the wait, the bytes before the
+  101; S2, S3, S4, S8, S10; each fails on the code before this change), `tests/runner_workspace.js` (S2 on gVisor),
+  `src/composition/stream-policy.test.ts` (S7), `src/composition/web-node.test.ts` and `tests/stream_frame.js` F (S11).
 
 ## Consequences
 

@@ -2427,6 +2427,8 @@
   "engine.act.tool.desk.noClient": "無法載入串流。請重新載入頁面後再試。",
   "engine.act.tool.desk.noServer": "程式在我們的伺服器上執行，但目前無法連線到伺服器。請稍後再試。",
   "engine.act.tool.desk.cannotOpen": "程式無法啟動。請稍後再試。",
+  "engine.act.tool.desk.off": "此伺服器已關閉串流程式。",
+  "engine.act.tool.desk.publishedOnly": "此程式只為已發布的課程在我們的伺服器上執行。請在已發布的課程中開啟任務來使用它。",
   "engine.act.tool.desk.phoneBanner": "手機上僅能觀看。要在其中操作，請在更大的螢幕上開啟此任務。",
   "engine.act.tool.desk.viewOnly": "僅觀看",
   "engine.act.tool.desk.viewOnlyTip": "在手機上你可以觀看，但不能在程式中操作。",

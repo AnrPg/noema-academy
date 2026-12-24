@@ -2427,6 +2427,8 @@
   "engine.act.tool.desk.noClient": "Non è stato possibile caricare il flusso. Ricarica la pagina e riprova.",
   "engine.act.tool.desk.noServer": "I programmi girano sul nostro server, che ora non è raggiungibile. Riprova tra un momento.",
   "engine.act.tool.desk.cannotOpen": "Il programma non è riuscito ad avviarsi. Riprova tra un momento.",
+  "engine.act.tool.desk.off": "I programmi in streaming sono disattivati su questo server.",
+  "engine.act.tool.desk.publishedOnly": "Questo programma gira sul nostro server solo per i corsi pubblicati. Apri l’attività nel corso pubblicato per usarlo.",
   "engine.act.tool.desk.phoneBanner": "Solo visione su un telefono. Apri l’attività su uno schermo più grande per lavorarci.",
   "engine.act.tool.desk.viewOnly": "Solo visione",
   "engine.act.tool.desk.viewOnlyTip": "Su un telefono puoi guardare, ma non lavorare nel programma.",

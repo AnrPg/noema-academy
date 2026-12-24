@@ -6,37 +6,25 @@ resources:
   - ../../base
 components:
   - ../../components/kube-api-ipblock
-  # desktops' TURN server (tools/runner_k3d.sh makes the Secret noema-turn, imports coturn and checks its init container
-  # and the desktop's stream label; review R3, R17)
+  # the runner's side of desktops' TURN server (its NetworkPolicy; the server itself is overlays/k3d-turn in the namespace
+  # noema-turn-test: tools/runner_k3d.sh makes the Secret noema-turn there, imports coturn and checks its init container and
+  # the desktop's stream label; review R3, R17, review 2 S9)
   - ../../components/turn
 images:
   - name: ghcr.io/anrpg/noema-api
     newTag: k3d
-  # imported by tag (the cluster pulls nothing): the same image the component pins by digest
-  - name: coturn/coturn
-    newTag: 4.19.2
-    digest: ""
 patches:
-  # no load balancer in k3d (k3s' servicelb would pull an image): the TURN Service is the cluster's only
+  # the TURN server's namespace in the test (overlays/k3d-turn)
   - target:
-      kind: Service
-      name: noema-turn
+      kind: NetworkPolicy
+      name: noema-runner-desktop-stream
     patch: |-
       - op: replace
-        path: /spec/type
-        value: ClusterIP
-      - op: remove
-        path: /spec/externalTrafficPolicy
-  - target:
-      kind: Deployment
-      name: noema-turn
-    patch: |-
-      - op: add
-        path: /spec/template/spec/initContainers/0/imagePullPolicy
-        value: Never
-      - op: add
-        path: /spec/template/spec/containers/0/imagePullPolicy
-        value: Never
+        path: /spec/ingress/0/from/0/namespaceSelector/matchLabels/kubernetes.io~1metadata.name
+        value: noema-turn-test
+      - op: replace
+        path: /spec/egress/0/to/0/namespaceSelector/matchLabels/kubernetes.io~1metadata.name
+        value: noema-turn-test
   - target:
       kind: Deployment
       name: noema-runner

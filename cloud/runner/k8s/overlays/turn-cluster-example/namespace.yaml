@@ -1,0 +1,15 @@
+# The TURN server's own namespace (review 2 S9): nothing of the runner's runs here, and the runner's Role does not reach it.
+# Pod Security "restricted", as the runner's own (coturn and its init container pass it). The gitops repository names it
+# with its kustomization's `namespace:` (e.g. tenant-m4-turn).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: noema-turn
+  labels:
+    app.kubernetes.io/part-of: noema-stream
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: latest

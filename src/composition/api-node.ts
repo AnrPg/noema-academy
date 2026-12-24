@@ -130,6 +130,10 @@ export function startApi(env: ApiEnv & { readonly PORT?: string; readonly NOEMA_
     },
   });
   server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+    // Node takes its own 'error' listener off an upgraded socket: a reset one must not throw in the process (review 2 S1)
+    socket.on('error', () => {
+      socket.destroy();
+    });
     if (!terminal(req, socket, head) && !streams(req, socket, head)) refuseUpgrade(socket, 404, 'no such route', 'state.not_found');
   });
   // telemetry leaves at least every 10 s, however little traffic there is

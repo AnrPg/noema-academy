@@ -8,7 +8,8 @@
  * NOEMA_SITE_URL (the address it is served at, e.g. https://staging.noema-academy.com) replaces the build's `siteUrl` in
  * /config.js and in the connector (src/composition/connector.ts), so one image serves staging and production.
  * NOEMA_API_URL (noema-api's address) and NOEMA_INSTITUTIONS (on | off: the institutions area, docs/adr/054) are added to
- * /config.js as `apiUrl` and `institutions`.
+ * /config.js as `apiUrl` and `institutions`. NOEMA_RUNNER_DESKTOPS (the API's setting, given to both: off | published | all,
+ * docs/adr/072) is added as `tools.desktops`: with `off` the app hides Settings › Advanced (review 2 S11).
  * Self-contained (node: modules only): the image runs it with type stripping, without the rest of src/.
  */
 import { createReadStream } from 'node:fs';
@@ -82,12 +83,25 @@ const TYPES: Record<string, string> = {
 export const withSiteUrl = (configJs: string, siteUrl: string): string =>
   configJs.replace(/(siteUrl\s*:\s*)'[^']*'/, (_m, k: string) => `${k}'${siteUrl.replace(/'/g, '')}'`);
 
+/** which desktops the API opens (its NOEMA_RUNNER_DESKTOPS; src/contracts/desktops.ts DesktopPolicy, repeated here: this
+    file imports nothing of src/) */
+export type DesktopsSetting = 'off' | 'published' | 'all';
+export const desktopsSetting = (v: string | undefined): DesktopsSetting | undefined => {
+  const t = v?.trim().toLowerCase();
+  return t === 'off' || t === 'published' || t === 'all' ? t : undefined;
+};
+
 /** /config.js with the institutions area's settings (docs/adr/054): `apiUrl` (noema-api's address) and `institutions` (the
     flag: true shows the area), added after the build's object so one image serves staging and production. */
-export const withInstitutions = (configJs: string, o: { readonly apiUrl?: string; readonly institutions?: boolean }): string => {
+export const withInstitutions = (
+  configJs: string,
+  o: { readonly apiUrl?: string; readonly institutions?: boolean; readonly desktops?: DesktopsSetting },
+): string => {
   const lines: string[] = [];
   if (o.apiUrl) lines.push(`window.NOEMA_CONFIG.apiUrl = ${JSON.stringify(o.apiUrl.replace(/\/+$/, ''))};`);
   if (o.institutions !== undefined) lines.push(`window.NOEMA_CONFIG.institutions = ${String(o.institutions)};`);
+  if (o.desktops)
+    lines.push(`window.NOEMA_CONFIG.tools = Object.assign({}, window.NOEMA_CONFIG.tools, { desktops: ${JSON.stringify(o.desktops)} });`);
   return lines.length ? `${configJs.replace(/\s*$/, '')}\n${lines.join('\n')}\n` : configJs;
 };
 
@@ -101,6 +115,8 @@ export interface WebOptions {
   /** noema-api's address and the institutions flag, written into /config.js (NOEMA_API_URL, NOEMA_INSTITUTIONS) */
   readonly apiUrl?: string;
   readonly institutions?: boolean;
+  /** NOEMA_RUNNER_DESKTOPS, written into /config.js as tools.desktops */
+  readonly desktops?: DesktopsSetting;
   /** the largest request body a function is handed (default 1 MiB) */
   readonly maxBody?: number;
 }
@@ -212,7 +228,7 @@ export function createWeb(o: WebOptions): (req: IncomingMessage, res: ServerResp
       }
       const type = TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream';
       const head = { 'content-type': type, 'cache-control': 'public, max-age=0, must-revalidate', ...extra };
-      if (path === '/config.js' && (o.siteUrl || o.apiUrl || o.institutions !== undefined)) {
+      if (path === '/config.js' && (o.siteUrl || o.apiUrl || o.institutions !== undefined || o.desktops)) {
         const raw = await readFile(file, 'utf8');
         const body = withInstitutions(o.siteUrl ? withSiteUrl(raw, o.siteUrl) : raw, o);
         res.writeHead(200, { ...head, 'cache-control': 'no-cache' });
@@ -240,6 +256,7 @@ export async function startWeb(env: NodeJS.ProcessEnv): Promise<{ close(): Promi
   const apiUrl = env['NOEMA_API_URL']?.trim();
   const flag = env['NOEMA_INSTITUTIONS']?.trim().toLowerCase();
   const institutions = flag ? ['1', 'on', 'true', 'yes'].includes(flag) : undefined;
+  const desktops = desktopsSetting(env['NOEMA_RUNNER_DESKTOPS']);
   const handle = createWeb({
     site,
     functions,
@@ -247,6 +264,7 @@ export async function startWeb(env: NodeJS.ProcessEnv): Promise<{ close(): Promi
     ...(siteUrl ? { siteUrl } : {}),
     ...(apiUrl ? { apiUrl } : {}),
     ...(institutions !== undefined ? { institutions } : {}),
+    ...(desktops ? { desktops } : {}),
   });
   const server = createServer((req, res) => void handle(req, res));
   const port = Number(env['PORT'] ?? '8080');

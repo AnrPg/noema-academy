@@ -325,6 +325,13 @@ export function workspaceRoutes(o: {
             close: (code, reason) => {
               conn.close(code, reason);
             },
+            // the shell's TTY takes no more input: the browser's socket is read no more until it drains (review 2 S2)
+            pause: () => {
+              conn.pause();
+            },
+            resume: () => {
+              conn.resume();
+            },
           },
           size,
         )
