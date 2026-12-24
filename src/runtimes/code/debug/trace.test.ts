@@ -203,3 +203,28 @@ test('traceRun: a timeout, a failure, an error of the runner and a thrown promis
   assert.equal(ok.steps.length, 5);
   assert.deepEqual(ok.files, ['main.py']);
 });
+
+test('decodeTrace: a frame with more names than it shows says how many more (W12: at most 60 names a frame)', () => {
+  const t = decodeTrace({
+    v: 1,
+    files: ['main.py'],
+    entry: 'main.py',
+    stdout: '',
+    max: 1000,
+    steps: [{ e: 'line', l: 1, f: 0, s: [0, 1], o: 0, h: [] }],
+    F: [
+      { i: 1, n: '<module>', l: 1, v: [['a', ['int', '1']]], m: 4000 },
+      { i: 2, n: 'f', l: 1, v: [], m: -3 },
+    ],
+    O: [],
+  });
+  const fr = t.steps[0]?.frames ?? [];
+  assert.equal(fr[0]?.more, 4000);
+  assert.equal(fr[1]?.more, undefined, 'a count that is not positive is left out');
+});
+
+test('decodeTrace: a trace the harness stopped at its size keeps its steps and says why', () => {
+  const t = decodeTrace({ ...RAW, stop: 'size' });
+  assert.equal(t.stop, 'size');
+  assert.equal(t.steps.length, 5);
+});

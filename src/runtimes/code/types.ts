@@ -119,9 +119,9 @@ export interface CodeRunner {
   close(): void;
 }
 
-/* ---------- the SQL view of the code workshop (sqlview.ts; sandbox.ts sqlInfo) ---------- */
+/* ---------- the SQL view of the code workshop (sqlview.ts, sqlplan.ts; sandbox.ts sqlInfo) ---------- */
 
-/** one step of SQLite's EXPLAIN QUERY PLAN, with the steps under it (sqlview.ts planTree builds them from the plan's rows) */
+/** one step of SQLite's EXPLAIN QUERY PLAN, with the steps under it (sqlplan.ts planTree builds them from the plan's rows) */
 export interface PlanNode {
   /** the row's id (EXPLAIN QUERY PLAN's first column) */
   readonly id: number;

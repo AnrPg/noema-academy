@@ -2,17 +2,27 @@
  * #/playground, the code workshop (docs/INTERACTIVE_CODE.md "The code workshop", docs/UI_MAP.md "Code workshop"): a page of the frame and its
  * Workshop tab (the rail and the bottom bar, before Progress) for the learners it makes sense for, and "Open in workshop" from a
  * code@1 activity (NoemaShell.workshop.open, which the activity core's RuntimeHost.openWorkshop calls). Its code is the lazy piece
- * build/workshop.js (src/composition/workshop-piece.ts), run on the first visit. The projects live in the account's store
- * (noema1:<account>:a:workshop, one key per project: workshop.p.<id>), so the backups and the sync carry them.
+ * build/workshop.js (src/composition/workshop-piece.ts), run on the first visit. The projects live in the account's store, one
+ * key per project (noema1:<account>:a:workshop.p.<id>, src/composition/workshop-store.ts), so the backups and the sync carry them.
  *
  * Who sees the tab (src/features/workshop/domain/projects.ts workshopEligible): Settings › What I learn › Code workshop forces it
- * on or off; otherwise a learner who met a code@1 activity (the activity core notes each subject whose pack has one:
- * NoemaShell.workshop.noteCode), studies a subject of a programming, computer-science or data field, or already has projects.
+ * on or off; otherwise a learner who studies a subject with a code@1 activity (the activity core notes each subject whose pack
+ * has one: NoemaShell.workshop.noteCode) or a subject of a programming, computer-science or data field (noted when it is the open
+ * subject or a recent place), for as long as that subject is not hidden or removed; or who already has projects. The noted
+ * subjects are one record, { id: why } (a:workshop.met), which the sync merges entry by entry.
  */
-import { workshopEligible, type ActivityFiles, type EligibleWhy } from '../../features/workshop/domain/projects.ts';
+import {
+  isCodeField,
+  parseMet,
+  workshopEligible,
+  type ActivityFiles,
+  type EligibleWhy,
+  type MetWhy,
+} from '../../features/workshop/domain/projects.ts';
 import { pieceLoader } from '../pieces.ts';
 import type { WorkshopPiece } from '../workshop-piece.ts';
 import type { WorkshopScreen } from '../workshop-screen.ts';
+import { projectIds, type WorkshopKv } from '../workshop-store.ts';
 import { h, type MenuEntry } from './dom.ts';
 import type { Chrome, Recent } from './host.ts';
 
@@ -34,6 +44,8 @@ export interface WorkshopApp {
     set(key: string, value: unknown): boolean;
     del(key: string): void;
     accountKey(name: string): string;
+    /** a write to this key would be refused: the account is in use on another device, or was just restored (AccountKv) */
+    paused?(key: string): boolean;
   };
   readonly config: Readonly<Record<string, unknown>>;
   readonly registry: { readonly subjects?: readonly unknown[] };
@@ -58,8 +70,14 @@ export interface WorkshopDoor {
 
 interface PageWindow {
   NoemaI18n?: { t(key: string, vars?: Record<string, unknown>): string; fmt?: { number(n: number, o?: Intl.NumberFormatOptions): string } };
-  NOEMA_ENGINE_BASE?: string;
-  NOEMA_CONFIG?: Record<string, unknown>;
+  /** the device's store (src/adapters/browser/storage.ts): the keys of an account, and this device's own values */
+  NoemaCore?: {
+    storage?: {
+      kv?: { get(k: string): string | null; set(k: string, v: string): boolean; delete(k: string): void; keys(p?: string): string[] };
+    };
+  };
+  /** the learner's subjects now (engine/app/library.js subjectsFor: the hidden ones flagged) */
+  Noema?: { subjectsFor?(acc: string): Promise<readonly unknown[]> };
 }
 const W = (): PageWindow => globalThis as unknown as PageWindow;
 const tE = (k: string, v?: Record<string, unknown>): string => W().NoemaI18n?.t(k, v) ?? k.split('.').pop() ?? k;
@@ -67,27 +85,90 @@ type Obj = Readonly<Record<string, unknown>>;
 const isObj = (v: unknown): v is Obj => v != null && typeof v === 'object' && !Array.isArray(v);
 const onPlayground = (): boolean => /^#\/playground(?:[/?]|$)/.test(location.hash);
 
-/** how many projects the account has (the index the piece keeps: src/composition/workshop-store.ts) */
-function projectCount(kv: WorkshopApp['kv']): number {
-  try {
-    const v = JSON.parse(kv.get(kv.accountKey('workshop')) ?? 'null') as unknown;
-    return isObj(v) && Array.isArray(v.ids) ? v.ids.length : 0;
-  } catch {
-    return 0;
-  }
+/** the account's store as the workshop uses it: Noema.kv for what syncs, the device's store for the keys and this device's own
+    values (meta:…, never synced) */
+function workshopKv(kv: WorkshopApp['kv']): WorkshopKv {
+  const dev = (): NonNullable<NonNullable<PageWindow['NoemaCore']>['storage']>['kv'] => W().NoemaCore?.storage?.kv;
+  const meta = (name: string): string => kv.accountKey('').replace(/:a:$/, ':meta:') + name;
+  return {
+    get: key => kv.get(key),
+    set: (key, v) => kv.set(key, v),
+    del: key => {
+      kv.del(key);
+    },
+    accountKey: name => kv.accountKey(name),
+    keys: prefix => dev()?.keys(prefix) ?? [],
+    local(name, value) {
+      const d = dev();
+      if (value === null) d?.delete(meta(name));
+      else if (value !== undefined) d?.set(meta(name), value);
+      return d?.get(meta(name)) ?? null;
+    },
+    paused: key => kv.paused?.(key) ?? false,
+  };
 }
 
 /** #/playground in the frame, its tab, and NoemaShell.workshop */
 export function registerWorkshopPage(shell: WorkshopShell, app: WorkshopApp, script: string | undefined): WorkshopDoor {
-  const load = pieceLoader<WorkshopPiece>(script, 'workshop', '__noemaWorkshopPiece');
-  const codeKey = (): string => app.kv.accountKey('workshop.code');
-  const codeSubjects = (): string[] => {
-    try {
-      const v = JSON.parse(app.kv.get(codeKey()) ?? '[]') as unknown;
-      return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-    } catch {
-      return [];
+  const loadPiece = pieceLoader<WorkshopPiece>(script, 'workshop', '__noemaWorkshopPiece');
+  // build/workshop.js reads the code@1 runners from build/runtimes.js (RUNTIMES_SHARED), so that piece loads first
+  const load = async (): Promise<WorkshopPiece> => {
+    const rt = (globalThis as { NoemaCore?: { runtimes?: { load(id: string): Promise<unknown> } } }).NoemaCore?.runtimes;
+    if (rt) await rt.load('code@1');
+    return loadPiece();
+  };
+  const wkv = workshopKv(app.kv);
+  const metKey = (): string => app.kv.accountKey('workshop.met');
+  const OLD_CODE = 'workshop.code'; // an older version's list of subjects with a code@1 activity
+  const met = (): Record<string, MetWhy> => {
+    const read = (key: string): unknown => {
+      try {
+        return JSON.parse(app.kv.get(key) ?? 'null') as unknown;
+      } catch {
+        return null;
+      }
+    };
+    return { ...parseMet(read(app.kv.accountKey(OLD_CODE))), ...parseMet(read(metKey())) };
+  };
+  /** notes a subject (a record: the sync keeps the entries of both devices) */
+  const note = (id: string, why: MetWhy): void => {
+    const have = met();
+    if (have[id] === 'activity' || have[id] === why) return;
+    const next = Object.fromEntries(Object.entries({ ...have, [id]: why }).slice(-200));
+    if (app.kv.set(metKey(), JSON.stringify(next))) app.kv.del(app.kv.accountKey(OLD_CODE));
+  };
+  /** the learner's subjects now (not hidden, not removed), as engine/app/library.js last told; null until it has */
+  let mine: Set<string> | null = null,
+    mineOf = '',
+    asking = false,
+    askedAt = 0;
+  const refreshMine = (): void => {
+    const acc = app.account?.id;
+    if (acc !== mineOf) {
+      mine = null; // another account: its own subjects
+      mineOf = acc ?? '';
+      askedAt = 0;
     }
+    const ask = acc && !asking && Date.now() - askedAt > 15_000 ? W().Noema?.subjectsFor?.(acc) : undefined;
+    if (!ask) return;
+    asking = true;
+    askedAt = Date.now();
+    ask
+      .then(list => {
+        if (acc !== mineOf) return;
+        const ids = new Set(list.filter((s): s is Obj => isObj(s) && s.hidden !== true).map(s => String(s.id)));
+        const changed = !mine || ids.size !== mine.size || [...ids].some(id => !mine?.has(id));
+        mine = ids;
+        if (changed) recheck();
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        asking = false;
+      });
+  };
+  const hiddenNow = (): Set<string> => {
+    const h = app.settings()['hiddenSubjects'];
+    return new Set(Array.isArray(h) ? h.filter((x): x is string => typeof x === 'string') : []);
   };
   const info = (id: string): { group?: string | null; code?: boolean } | null => {
     const fromReg = (app.registry.subjects ?? []).find((s): s is Obj => isObj(s) && s.id === id);
@@ -97,21 +178,27 @@ export function registerWorkshopPage(shell: WorkshopShell, app: WorkshopApp, scr
     const f = isObj(s.features) ? s.features : {};
     return { group: typeof s.group === 'string' ? s.group : null, code: f.code === true };
   };
+  /** the open subject and the recent places of a programming or data field are noted (they count until hidden or removed) */
+  const noteFields = (): void => {
+    if (!app.account?.id) return;
+    const open = isObj(app.subject) && typeof app.subject.id === 'string' ? [app.subject.id] : [];
+    for (const id of new Set([...open, ...shell.recent().map(r => r.subj)])) if (id && isCodeField(info(id))) note(id, 'field');
+  };
   const eligible = (): EligibleWhy | null => {
     if (!app.account?.id) return null;
-    const open = isObj(app.subject) && typeof app.subject.id === 'string' ? [app.subject.id] : [];
+    const hidden = hiddenNow();
     return workshopEligible({
       override: app.settings()['workshop'],
-      codeSubjects: codeSubjects(),
-      studied: [...new Set([...open, ...shell.recent().map(r => r.subj)])],
-      subjectInfo: info,
-      projects: projectCount(app.kv),
+      met: met(),
+      current: id => !hidden.has(id) && (!mine || mine.has(id) || (isObj(app.subject) && app.subject.id === id)),
+      projects: projectIds(wkv).length,
     });
   };
   const available = (): boolean => app.config['shell'] !== false;
   let shown: boolean | null = null;
   /** draws the tabs again when the answer changed (a subject opened, a project made, the switch moved) */
   const recheck = (): void => {
+    noteFields();
     const now = available() && !!eligible();
     if (now !== shown) {
       shown = now;
@@ -119,6 +206,7 @@ export function registerWorkshopPage(shell: WorkshopShell, app: WorkshopApp, scr
     }
   };
   shell.registerTab(() => {
+    refreshMine();
     shown = available() && !!eligible();
     return shown
       ? { key: 'workshop', href: '#/playground', icon: 'code', label: tE('engine.workshop.tab'), title: tE('engine.workshop.tabTip') }
@@ -159,7 +247,7 @@ export function registerWorkshopPage(shell: WorkshopShell, app: WorkshopApp, scr
     }
     if (!onPlayground() || !box.isConnected) return;
     screen ??= piece.mount({
-      kv: app.kv,
+      kv: wkv,
       t: tE,
       num: n => W().NoemaI18n?.fmt?.number(n) ?? String(n),
       now: () => Date.now(),
@@ -177,7 +265,8 @@ export function registerWorkshopPage(shell: WorkshopShell, app: WorkshopApp, scr
 
   shell.registerPage('playground', () => {
     const title = tE('engine.workshop.title');
-    void draw(shell.page({ tab: 'workshop', crumbs: [[title]], cls: 'ns-workshop' }));
+    // reading: the tutor shows as the small face, so the full character does not cover the editor and the output
+    void draw(shell.page({ tab: 'workshop', crumbs: [[title]], cls: 'ns-workshop', reading: true }));
   });
 
   return {
@@ -192,9 +281,7 @@ export function registerWorkshopPage(shell: WorkshopShell, app: WorkshopApp, scr
     },
     noteCode(id) {
       if (!id || !app.account?.id) return;
-      const have = codeSubjects();
-      if (have.includes(id)) return;
-      app.kv.set(codeKey(), JSON.stringify([...have, id].slice(-200)));
+      note(id, 'activity');
       recheck();
     },
     eligible,

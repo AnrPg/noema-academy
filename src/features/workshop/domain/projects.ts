@@ -2,9 +2,10 @@
  * The code workshop (#/playground, docs/INTERACTIVE_CODE.md "The code workshop"): the learner's projects as data. A project is a few files in one
  * language that the learner edits and runs, kept on this device in the account's store. A project opened from a code@1 activity
  * ("Open in workshop") remembers where it came from and the address to go back to; the same activity always opens the same
- * project. Every Run keeps a snapshot of the files (the last SNAPSHOTS_MAX, an unchanged run adds none), so earlier versions can
- * be brought back. Everything here is pure: the time and the ids come from the caller; what is read from storage is checked here
- * (parseProject) before use.
+ * project. Every Run keeps a snapshot of the files in the project's history (the last SNAPSHOTS_MAX, an unchanged run adds none),
+ * so earlier versions can be brought back; the history is kept apart from the project (it is read only when needed, and a save
+ * while typing does not write it). Everything here is pure: the time and the ids come from the caller; what is read from storage
+ * is checked here (parseProject, parseHistory) before use.
  */
 
 export type WorkshopLanguage = 'python' | 'javascript' | 'typescript' | 'sql';
@@ -38,6 +39,8 @@ export interface ProjectOrigin {
   /** the address of the exercise or the lesson to go back to (a hash, #/…) */
   readonly back: string;
 }
+/** the most packages a project names (Python: what the activity imports, as code@1 loads them) */
+export const PACKAGES_MAX = 20;
 
 export interface Project {
   readonly id: string;
@@ -50,10 +53,23 @@ export interface Project {
   /** what the Input box holds (input() reads it) */
   readonly stdin: string;
   readonly from?: ProjectOrigin;
+  /** code run before the entry, not shown as a file (a code@1 activity's hidden setup: the helpers its task uses) */
+  readonly setup?: string;
+  /** Python packages the runner loads (a code@1 activity's packages: numpy, pandas…) */
+  readonly packages?: readonly string[];
   readonly createdAt: number;
   readonly updatedAt: number;
-  readonly snapshots: readonly Snapshot[];
 }
+
+/** what a project keeps apart from its files: its snapshots, and the activity's files as "Open in workshop" last handed them
+    (for "Take the exercise's code again") */
+export interface ProjectHistory {
+  readonly snapshots: readonly Snapshot[];
+  readonly activity?: ActivityCopy;
+}
+export const NO_HISTORY: ProjectHistory = Object.freeze({ snapshots: [] });
+/** an activity's files as handed over (what "Take the exercise's code again" brings back) */
+export type ActivityCopy = Pick<ActivityFiles, 'language' | 'files' | 'entry' | 'sqlSetup' | 'setup' | 'packages' | 'stdin'>;
 
 /** what "Open in workshop" hands over (RuntimeHost.openWorkshop, with the subject and the address the app adds) */
 export interface ActivityFiles {
@@ -65,6 +81,10 @@ export interface ActivityFiles {
   readonly files: Readonly<Record<string, string>>;
   readonly entry: string;
   readonly sqlSetup?: string;
+  /** the activity's hidden setup code (run before the learner's code) */
+  readonly setup?: string;
+  /** the Python packages the activity loads */
+  readonly packages?: readonly string[];
   readonly stdin?: string;
 }
 
@@ -155,11 +175,25 @@ export function newProject(o: {
     stdin: '',
     createdAt: o.now,
     updatedAt: o.now,
-    snapshots: [],
   };
 }
 
-/** the project of a code@1 activity, made from its files the first time (the activity's SQL setup becomes setup.sql) */
+/** the packages as storage or an activity gave them: names only, at most PACKAGES_MAX */
+const cleanPackages = (v: unknown): string[] =>
+  Array.isArray(v)
+    ? [...new Set(v.filter((x): x is string => typeof x === 'string' && /^[A-Za-z0-9][\w.-]{0,60}$/.test(x)))].slice(0, PACKAGES_MAX)
+    : [];
+/** the setup and the packages of an activity or a stored project, only when there are some */
+const extras = (setup: unknown, packages: unknown): Pick<Project, 'setup' | 'packages'> => {
+  const pk = cleanPackages(packages);
+  return {
+    ...(typeof setup === 'string' && setup.trim() && setup.length <= PROJECT_CHARS_MAX ? { setup } : {}),
+    ...(pk.length ? { packages: pk } : {}),
+  };
+};
+
+/** the project of a code@1 activity, made from its files the first time (the activity's SQL setup becomes setup.sql; its hidden
+    setup and its packages come along, so what runs in the lesson runs here) */
 export function fromActivity(a: ActivityFiles, o: { id: string; name: string; now: number }): Project | null {
   if (!isLanguage(a.language)) return null;
   const files: Record<string, string> = {};
@@ -176,8 +210,18 @@ export function fromActivity(a: ActivityFiles, o: { id: string; name: string; no
     entry,
     stdin: typeof a.stdin === 'string' ? a.stdin : '',
     from: { activityId: a.activityId, subjectId: a.subjectId ?? null, back: safeBack(a.back) },
+    ...extras(a.setup, a.packages),
   };
 }
+/** what the history keeps of the activity's files (the parts fromActivity reads) */
+export const activityCopy = (a: ActivityCopy): ActivityCopy => ({
+  language: a.language,
+  files: { ...a.files },
+  entry: a.entry,
+  ...(a.sqlSetup ? { sqlSetup: a.sqlSetup } : {}),
+  ...extras(a.setup, a.packages),
+  ...(a.stdin ? { stdin: a.stdin } : {}),
+});
 /** the address to go back to: only an address of this app (#/…), else Today */
 export const safeBack = (h: unknown): string => (typeof h === 'string' && /^#\/[^\s]*$/.test(h) && h.length <= 500 ? h : '#/');
 
@@ -187,6 +231,16 @@ export const projectOfActivity = (list: readonly Project[], activityId: string, 
 
 /** the project with the address to go back to brought up to date (the same activity opened from another page) */
 export const withBack = (p: Project, back: string): Project => (p.from ? { ...p, from: { ...p.from, back: safeBack(back) } } : p);
+/** the activity's project opened again from it: the address to go back to, and the activity's hidden setup and packages (not the
+    learner's to edit) brought up to date; the same project when nothing changed */
+export function relink(p: Project, a: ActivityFiles): Project {
+  if (!p.from) return p;
+  const x = extras(a.setup, a.packages);
+  if (p.from.back === safeBack(a.back) && p.setup === x.setup && (p.packages ?? []).join() === (x.packages ?? []).join()) return p;
+  const b = withBack(p, a.back);
+  const rest = Object.fromEntries(Object.entries(b).filter(([key]) => key !== 'setup' && key !== 'packages')) as unknown as Project;
+  return { ...rest, ...x };
+}
 
 const touched = (p: Project, now: number, change: Partial<Project>): Project => ({ ...p, ...change, updatedAt: now });
 
@@ -250,13 +304,17 @@ export function restoreFile(p: Project, u: { name: string; text: string; index: 
   return touched(p, now, { files: Object.fromEntries(entries) });
 }
 
-/** the project's language; the entry becomes a code file of it (made from the starter when it has none) */
+/** converts the project to another language (the learner asked for it): the entry becomes a code file of it (made from the
+    starter when it has none); code files of the old language that still hold only its starter go, so switching back and forth
+    leaves no stray files */
 export function setLanguage(p: Project, lang: WorkshopLanguage, now: number): Project | null {
   if (lang === p.language) return p;
-  const have = Object.keys(p.files).find(n => languageOf(n) === lang);
-  if (have) return touched(p, now, { language: lang, entry: have });
-  const name = freeName(`main.${EXT[lang]}`, Object.keys(p.files));
-  const files = { ...p.files, [name]: STARTER[lang] };
+  const old = p.language;
+  const kept = Object.fromEntries(Object.entries(p.files).filter(([n, t]) => !(languageOf(n) === old && t === STARTER[old])));
+  const have = Object.keys(kept).find(n => languageOf(n) === lang);
+  if (have) return touched(p, now, { language: lang, files: kept, entry: have });
+  const name = freeName(`main.${EXT[lang]}`, Object.keys(kept));
+  const files = { ...kept, [name]: STARTER[lang] };
   return filesFit(files) ? touched(p, now, { language: lang, files, entry: name }) : null;
 }
 /** the file Run starts: a code file of the project's language */
@@ -266,22 +324,31 @@ export function setEntry(p: Project, name: string, now: number): Project {
     : p;
 }
 
-/** keeps a snapshot of the files as they are (none when they equal the newest one); the oldest go past SNAPSHOTS_MAX */
-export function addSnapshot(p: Project, now: number, label: Snapshot['label'] = 'run'): Project {
-  const last = p.snapshots[p.snapshots.length - 1];
-  if (last && sameFiles(last.files, p.files)) return p;
-  const snapshots = [...p.snapshots, { at: now, files: { ...p.files }, label }].slice(-SNAPSHOTS_MAX);
-  return { ...p, snapshots };
+/** keeps a snapshot of the files as they are (none when they equal the newest one: the same history comes back); the oldest go
+    past SNAPSHOTS_MAX */
+export function addSnapshot(
+  h: ProjectHistory,
+  files: Readonly<Record<string, string>>,
+  now: number,
+  label: Snapshot['label'] = 'run',
+): ProjectHistory {
+  const last = h.snapshots[h.snapshots.length - 1];
+  if (last && sameFiles(last.files, files)) return h;
+  return { ...h, snapshots: [...h.snapshots, { at: now, files: { ...files }, label }].slice(-SNAPSHOTS_MAX) };
 }
 /** puts back the files of a snapshot (the files of now are kept as a snapshot first, so the step can be taken back) */
-export function restoreSnapshot(p: Project, at: number, now: number): Project | null {
-  const s = p.snapshots.find(x => x.at === at);
+export function restoreSnapshot(
+  p: Project,
+  h: ProjectHistory,
+  at: number,
+  now: number,
+): { project: Project; history: ProjectHistory } | null {
+  const s = h.snapshots.find(x => x.at === at);
   if (!s) return null;
-  const kept = addSnapshot(p, now, 'restore');
   const files = { ...s.files };
   const entry =
     files[p.entry] !== undefined ? p.entry : (Object.keys(files).find(n => languageOf(n) === p.language) ?? Object.keys(files)[0] ?? '');
-  return touched(kept, now, { files, entry });
+  return { project: touched(p, now, { files, entry }), history: addSnapshot(h, p.files, now, 'restore') };
 }
 
 /** renames a project (null: an empty name) */
@@ -289,7 +356,8 @@ export function renameProject(p: Project, raw: string, now: number): Project | n
   const name = cleanProjectName(raw);
   return name ? (name === p.name ? p : touched(p, now, { name })) : null;
 }
-/** a copy of a project: a free project (it no longer belongs to the activity), its snapshots not copied */
+/** a copy of a project: a free project (it no longer belongs to the activity; its setup and packages stay, so it still runs);
+    its history is not copied */
 export function duplicateProject(p: Project, o: { id: string; name: string; now: number }): Project {
   return {
     id: o.id,
@@ -298,9 +366,9 @@ export function duplicateProject(p: Project, o: { id: string; name: string; now:
     files: { ...p.files },
     entry: p.entry,
     stdin: p.stdin,
+    ...extras(p.setup, p.packages),
     createdAt: o.now,
     updatedAt: o.now,
-    snapshots: [],
   };
 }
 
@@ -326,12 +394,6 @@ export function parseProject(raw: unknown): Project | null {
   const files = strRec(raw.files);
   if (!files || !Object.keys(files).length) return null;
   const entry = typeof raw.entry === 'string' && files[raw.entry] !== undefined ? raw.entry : (Object.keys(files)[0] ?? '');
-  const snaps: Snapshot[] = [];
-  for (const s of Array.isArray(raw.snapshots) ? raw.snapshots : []) {
-    const f = isObj(s) ? strRec(s.files) : null;
-    if (!isObj(s) || !f || typeof s.at !== 'number') continue;
-    snaps.push({ at: s.at, files: f, label: s.label === 'restore' || s.label === 'activity' ? s.label : 'run' });
-  }
   const from =
     isObj(raw.from) && typeof raw.from.activityId === 'string'
       ? {
@@ -349,40 +411,81 @@ export function parseProject(raw: unknown): Project | null {
     entry,
     stdin: typeof raw.stdin === 'string' ? raw.stdin : '',
     ...(from ? { from } : {}),
+    ...extras(raw.setup, raw.packages),
     createdAt: created,
     updatedAt: num(raw.updatedAt, created),
-    snapshots: snaps.slice(-SNAPSHOTS_MAX),
   };
+}
+/** a project's history as storage held it (a project saved by an older version held its snapshots itself: they are read too) */
+export function parseHistory(raw: unknown): ProjectHistory {
+  if (!isObj(raw)) return NO_HISTORY;
+  const snaps: Snapshot[] = [];
+  for (const s of Array.isArray(raw.snapshots) ? raw.snapshots : []) {
+    const f = isObj(s) ? strRec(s.files) : null;
+    if (!isObj(s) || !f || typeof s.at !== 'number') continue;
+    snaps.push({ at: s.at, files: f, label: s.label === 'restore' || s.label === 'activity' ? s.label : 'run' });
+  }
+  const a = raw.activity;
+  const files = isObj(a) ? strRec(a.files) : null;
+  const activity =
+    isObj(a) && files && Object.keys(files).length && typeof a.language === 'string' && typeof a.entry === 'string'
+      ? activityCopy({
+          language: a.language,
+          files,
+          entry: a.entry,
+          ...(typeof a.sqlSetup === 'string' ? { sqlSetup: a.sqlSetup } : {}),
+          ...(typeof a.setup === 'string' ? { setup: a.setup } : {}),
+          ...(Array.isArray(a.packages) ? { packages: cleanPackages(a.packages) } : {}),
+          ...(typeof a.stdin === 'string' ? { stdin: a.stdin } : {}),
+        })
+      : null;
+  return { snapshots: snaps.slice(-SNAPSHOTS_MAX), ...(activity ? { activity } : {}) };
 }
 
 /* ---------- who sees the Workshop tab ---------- */
 /** the subject groups that are fields of programming, computer science or data (library/groups.json) */
 export const CODE_GROUPS: readonly string[] = ['ai-cs', 'data-cloud'];
 
+/** why a subject made the workshop fit: its pack has a code@1 activity, or it is in a field of programming or data */
+export type MetWhy = 'activity' | 'field';
+/** a subject's group and features, as the registry or the subject itself says */
+export interface SubjectInfo {
+  readonly group?: string | null;
+  readonly code?: boolean;
+}
+/** a subject is in a field of programming, computer science or data (its group, or a pack that teaches code) */
+export const isCodeField = (info: SubjectInfo | null): boolean =>
+  !!info && ((!!info.group && CODE_GROUPS.includes(info.group)) || info.code === true);
+
 export interface EligibilityInput {
   /** Settings › What I learn › Code workshop: 'on' or 'off' forces it, anything else is automatic */
   readonly override: unknown;
-  /** subjects (Roadmap steps are subjects too) whose pack has a code@1 activity, as the app noted them when it opened them */
-  readonly codeSubjects: readonly string[];
-  /** the subjects the learner studies (their recent places and the open subject) */
-  readonly studied: readonly string[];
-  /** a subject's group and features, as the registry or the subject itself says */
-  readonly subjectInfo: (id: string) => { readonly group?: string | null; readonly code?: boolean } | null;
+  /** the subjects (Roadmap steps are subjects too) that made the workshop fit when the learner opened them, and why */
+  readonly met: Readonly<Record<string, MetWhy>>;
+  /** the subject is still one the learner studies (not hidden, not removed) */
+  readonly current: (id: string) => boolean;
   /** how many projects the learner has */
   readonly projects: number;
 }
 /** why the tab shows (null: it does not) */
 export type EligibleWhy = 'on' | 'activity' | 'field' | 'projects';
-/** The Workshop tab shows for a learner it makes sense for: forced on in Settings; or they have met a code@1 activity (a subject
-    or Roadmap step that has one); or a subject they study is in a field of programming, computer science or data (its group, or
-    a pack that teaches code); or they already have projects. Forced off hides it (the page stays reachable by its address). */
+/** The Workshop tab shows for a learner it makes sense for: forced on in Settings; or a subject they still study has a code@1
+    activity, or is in a field of programming, computer science or data; or they already have projects (made or opened by them:
+    the workshop never makes one by itself). A subject counts from the time the learner opens it until they hide or remove it.
+    Forced off hides it (the page stays reachable by its address). */
 export function workshopEligible(i: EligibilityInput): EligibleWhy | null {
   if (i.override === 'on') return 'on';
   if (i.override === 'off') return null;
-  if (i.codeSubjects.length) return 'activity';
-  for (const s of i.studied) {
-    const info = i.subjectInfo(s);
-    if (info && ((info.group && CODE_GROUPS.includes(info.group)) || info.code === true)) return 'field';
-  }
+  const now = Object.entries(i.met).filter(([id]) => i.current(id));
+  if (now.some(([, w]) => w === 'activity')) return 'activity';
+  if (now.length) return 'field';
   return i.projects > 0 ? 'projects' : null;
+}
+/** the subjects noted as storage held them: { id: why } (an older version kept a list of the subjects with a code@1 activity) */
+export function parseMet(raw: unknown): Record<string, MetWhy> {
+  const out: Record<string, MetWhy> = {};
+  const ok = (id: unknown): id is string => typeof id === 'string' && id !== '__proto__' && id.length <= 200;
+  if (Array.isArray(raw)) for (const id of raw) if (ok(id)) out[id] = 'activity';
+  if (isObj(raw)) for (const [id, w] of Object.entries(raw)) if (ok(id) && (w === 'activity' || w === 'field')) out[id] = w;
+  return out;
 }

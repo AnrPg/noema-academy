@@ -120,11 +120,11 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/library/clinic.md` | 30,230 | 7,557 | when the agent reads it (skill references/, connector guide) | 223 | 90 |  |
 | `docs/library/ode.md` | 29,737 | 7,434 | when the agent reads it (skill references/, connector guide) | 321 | 96 |  |
 | `docs/INTERACTIVE_CIRCUIT.md` | 28,201 | 7,050 | when the agent reads it (skill references/, connector guide) | 215 | 96 |  |
+| `docs/INTERACTIVE_CODE.md` | 25,901 | 6,475 | when the agent reads it (skill references/, connector guide) | 182 | 112 |  |
 | `docs/library/map.md` | 25,463 | 6,365 | when the agent reads it (skill references/, connector guide) | 245 | 61 |  |
 | `docs/library/graph.md` | 24,925 | 6,231 | when the agent reads it (skill references/, connector guide) | 252 | 79 |  |
 | `docs/library/text.md` | 23,131 | 5,782 | when the agent reads it (skill references/, connector guide) | 220 | 71 |  |
 | `docs/INTERACTIVE_LIBRARY.md` | 23,042 | 5,760 | when the agent reads it (skill references/, connector guide) | 134 | 61 |  |
-| `docs/INTERACTIVE_CODE.md` | 22,624 | 5,656 | when the agent reads it (skill references/, connector guide) | 162 | 95 |  |
 | `docs/library/genetics.md` | 21,623 | 5,405 | when the agent reads it (skill references/, connector guide) | 202 | 65 |  |
 | `docs/library/geom.md` | 21,347 | 5,336 | when the agent reads it (skill references/, connector guide) | 199 | 52 |  |
 | `docs/NEW_LANGUAGE_PLAYBOOK.md` | 20,705 | 5,176 | when the agent reads it (skill references/, connector guide) | 157 | 95 |  |
@@ -157,7 +157,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/ARCHITECTURE.md` | 62,975 | 15,743 | not shipped to agents (repository docs) | 403 | 180 |  |
 | `docs/i18n.md` | 60,722 | 15,180 | not shipped to agents (repository docs) | 429 | 256 |  |
 | `docs/ANSWER_LEAKS.md` | 45,998 | 11,499 | not shipped to agents (repository docs) | 236 | 138 |  |
-| `docs/UI_MAP.md` | 33,708 | 8,427 | not shipped to agents (repository docs) | 270 | 99 |  |
+| `docs/UI_MAP.md` | 34,846 | 8,711 | not shipped to agents (repository docs) | 278 | 105 |  |
 | `docs/CLAUDE_CONNECTOR.md` | 32,458 | 8,114 | not shipped to agents (repository docs) | 182 | 93 |  |
 | `docs/TUTOR_MODE.md` | 19,194 | 4,798 | not shipped to agents (repository docs) | 133 | 79 |  |
 | `docs/API_SERVER.md` | 18,207 | 4,551 | not shipped to agents (repository docs) | 115 | 57 |  |

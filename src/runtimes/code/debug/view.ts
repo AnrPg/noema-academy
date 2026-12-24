@@ -6,7 +6,11 @@
    picture's header — and everything printed so far, folded. For screen readers the slider says "step 12 of 40, line 5" and a text
    alternative lists the frames, their variables and the objects. Keys: ← → step, Home / End first and last (the slider's own keys
    too). The step moves the marked line in the editor (CodeEditor.mark(line, 'step'), 'error' at the last step of a program an
-   exception stopped). The picture scrolls inside itself; the page never scrolls sideways (320 px). */
+   exception stopped). The picture scrolls inside itself; the page never scrolls sideways (320 px).
+   Arrows (W11): every name of a frame gets one; an item of an object gets one when the object it refers to is drawn close by (at
+   most NEAR boxes away in the column), otherwise a chip "→ n" names the object (numbered in its corner) and its arrow shows only
+   with "Show all arrows"; past MAX_ARROWS the rest are chips too. A step is drawn in one pass: the boxes, then (in the next
+   animation frame) every position read at once and all arrows written as two paths (lines, heads), so a step costs one layout. */
 import type { CodeEditor } from '../editor-door.ts';
 import {
   changedObjects,
@@ -40,10 +44,18 @@ export interface DebuggerView {
   go(step: number): void;
   /** the step shown */
   readonly step: number;
+  /** draws now what waits for the next animation frame (a step asked for by the slider, the arrows) */
+  flush(): void;
   destroy(): void;
 }
 
 const K = 'engine.act.code.debug.';
+/** an item's arrow is drawn when its object is at most this many boxes away in the objects' column (else a chip "→ n") */
+const NEAR = 2;
+/** the most arrows a step draws (the others are chips) */
+const MAX_ARROWS = 150;
+/** with "Show all arrows": the most a step draws */
+const MAX_ALL = 600;
 const SVG = 'http://www.w3.org/2000/svg';
 const errText = (type: string, message: string): string => (message ? type + ': ' + message : type);
 /** an attribute's name, bare (the trace sends it as Python writes a str: 'next') */
@@ -107,6 +119,7 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
       get step() {
         return 0;
       },
+      flush: () => undefined,
       destroy() {
         root.remove();
         opts.editor?.mark(null);
@@ -146,6 +159,7 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
     b.type = 'button';
     b.dataset.dbg = icon;
     b.setAttribute('aria-label', t(K + key));
+    b.setAttribute('aria-controls', id + '-mem');
     b.title = t(K + tip);
     const ic = svg('svg', { viewBox: '0 0 16 16', width: '16', height: '16', 'aria-hidden': 'true', focusable: 'false' });
     ic.append(svg('path', { d: ICONS[icon] ?? '' }));
@@ -165,6 +179,7 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
   slider.max = String(n - 1);
   slider.step = '1';
   slider.setAttribute('aria-label', t(K + 'slider'));
+  slider.setAttribute('aria-controls', id + '-mem');
   const fwdB = btn('forward', 'forwardKey', 'forward', () => {
     go(step + 1);
   });
@@ -183,29 +198,28 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
   if (trace.stop) stopNote.textContent = t(K + STOP_KEYS[trace.stop], { n: num(trace.maxSteps) });
 
   const mem = el('section', 'dbg-mem');
+  mem.id = id + '-mem';
   mem.setAttribute('aria-labelledby', id + '-h');
   const head = el('div', 'dbg-mem-h');
   const title = el('h3', 'dbg-mem-t', t(K + 'memory'));
   title.id = id + '-h';
   const trail = el('ol', 'dbg-trail');
   trail.setAttribute('aria-label', t(K + 'stack'));
-  head.append(title, trail);
+  // "Show all arrows": also the arrows of the chips (objects far down or up the column); shown while a step has chips
+  const allB = el('button', 'btn small ghost dbg-all', t(K + 'allArrows'));
+  allB.type = 'button';
+  allB.setAttribute('aria-pressed', 'false');
+  allB.setAttribute('aria-controls', id + '-mem');
+  allB.hidden = true;
+  let all = false;
+  head.append(title, trail, allB);
   const pic = el('div', 'dbg-pic');
   pic.setAttribute('aria-hidden', 'true'); // the text alternative (sr) says the same
   const arrows = svg('svg', { class: 'dbg-arrows', 'aria-hidden': 'true', focusable: 'false' });
-  const defs = svg('defs', {});
-  const marker = svg('marker', {
-    id: id + '-ah',
-    viewBox: '0 0 10 10',
-    refX: '9',
-    refY: '5',
-    markerWidth: '6',
-    markerHeight: '6',
-    orient: 'auto-start-reverse',
-  });
-  marker.append(svg('path', { d: 'M0 0L10 5L0 10z', class: 'dbg-ah' }));
-  defs.append(marker);
-  arrows.append(defs);
+  // all the arrows of a step in two paths: the lines, and their heads (drawn here, not as markers: one element each)
+  const lines = svg('path', { class: 'dbg-a', d: '' });
+  const heads = svg('path', { class: 'dbg-ah', d: '' });
+  arrows.append(lines, heads);
   const cols = el('div', 'dbg-cols');
   const framesCol = el('div', 'dbg-col');
   const objsCol = el('div', 'dbg-col');
@@ -233,23 +247,57 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
     s.title = v.type;
     return s;
   };
-  /** a value in a frame or an object: its text, or a dot an arrow leaves from (the object it refers to) */
-  const value = (v: TraceValue | undefined, heap: TraceStep['heap']): HTMLElement => {
+  /* what a step draws, filled by render(), read by drawArrows() */
+  interface Dot {
+    readonly el: HTMLElement;
+    readonly to: number;
+    /** from an object (not a frame): the arrow goes into the target's top or bottom */
+    readonly fromObj: boolean;
+    /** a chip: its arrow only with "Show all arrows" */
+    readonly chip: boolean;
+  }
+  let dots: Dot[] = [];
+  let boxes = new Map<number, HTMLElement>();
+  /** the step's objects: their place in the column, from 0 */
+  let place = new Map<number, number>();
+  let drawn = 0;
+  /** a value in a frame or an object (at place `from` in the column, -1: a frame): its text, a dot an arrow leaves from, or a
+      chip "→ n" when the object it refers to is far away in the column (or the step has too many arrows) */
+  const value = (v: TraceValue | undefined, from: number): HTMLElement => {
     if (!v) return el('span', 'dbg-v');
     if (v.kind === 'prim') return prim(v);
     const box = el('span', 'dbg-v dbg-v-ref');
-    const d = el('span', 'dbg-dot');
+    const at = place.get(v.ref);
+    if (at === undefined) {
+      const d = el('span', 'dbg-dot dbg-far'); // past the picture's limits: no arrow
+      box.append(d);
+      return box;
+    }
+    const chip = drawn >= MAX_ARROWS || (from >= 0 && Math.abs(at - from) > NEAR);
+    let d: HTMLElement;
+    if (chip) {
+      d = el('span', 'dbg-chip', '→' + num(at + 1));
+      d.title = t(K + 'srRef', { n: num(at + 1) });
+    } else {
+      d = el('span', 'dbg-dot');
+      drawn++;
+    }
     d.dataset.to = String(v.ref);
-    if (!heap.has(v.ref)) d.classList.add('dbg-far'); // past the picture's limits: no arrow
     box.append(d);
+    dots.push({ el: d, to: v.ref, fromObj: from >= 0, chip });
     return box;
   };
   const objLabel = (o: TraceObject): string => (o.kind === 'function' || o.kind === 'class' ? o.kind : o.type);
 
-  function drawObject(o: TraceObject, heap: TraceStep['heap'], changed: boolean): HTMLElement {
+  function drawObject(o: TraceObject, at: number, changed: boolean): HTMLElement {
     const box = el('div', 'dbg-obj' + (changed ? ' chg' : ''));
     box.dataset.obj = String(o.ref);
-    box.append(el('div', 'dbg-obj-t', objLabel(o)));
+    const h = el('div', 'dbg-obj-h');
+    const nb = el('span', 'dbg-obj-n', num(at + 1)); // the number the chips name (shown when one does)
+    nb.hidden = true;
+    h.append(el('span', 'dbg-obj-t', objLabel(o)), nb);
+    box.append(h);
+    boxes.set(o.ref, box);
     const body = el('div', 'dbg-obj-b');
     if (o.kind === 'function' || (o.kind === 'class' && !o.pairs?.length)) {
       body.append(el('span', 'dbg-fn', o.label ?? o.type));
@@ -259,7 +307,7 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
       o.items.forEach((v, i) => {
         const c = el('div', 'dbg-cell');
         if (o.kind === 'list' || o.kind === 'tuple') c.append(el('small', '', num(i)));
-        c.append(value(v, heap));
+        c.append(value(v, at));
         cells.append(c);
       });
       if (o.more) cells.append(el('div', 'dbg-cell dbg-more', t(K + 'more', { n: num(o.more) })));
@@ -271,7 +319,7 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
       for (const [k, v] of rows) {
         const r = el('div', 'dbg-row');
         // an attribute's name is shown bare; a dict's key as Python writes it
-        r.append(o.kind === 'dict' ? value(k, heap) : el('span', 'dbg-k', attrName(k)), value(v, heap));
+        r.append(o.kind === 'dict' ? value(k, at) : el('span', 'dbg-k', attrName(k)), value(v, at));
         body.append(r);
       }
       if (o.more) body.append(el('div', 'dbg-more', t(K + 'more', { n: num(o.more) })));
@@ -290,6 +338,11 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
     if (!s) return;
     const changed = changedVars(trace, step);
     const changedObj = changedObjects(trace, step);
+    const objs = objectOrder(s);
+    dots = [];
+    boxes = new Map();
+    place = new Map(objs.map((o, i) => [o.ref, i]));
+    drawn = 0;
     // the frames
     framesCol.replaceChildren(el('div', 'dbg-col-h', t(K + 'frames')));
     const hiddenNote = s.hidden ? t(K + 'framesHidden', { n: num(s.hidden) }) : '';
@@ -301,22 +354,31 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
       const ch = changed.get(f.id);
       for (const [k, v] of f.vars) {
         const r = el('div', 'dbg-row' + (ch?.has(k) ? ' chg' : ''));
-        r.append(el('span', 'dbg-k', k), value(v, s.heap));
+        r.append(el('span', 'dbg-k', k), value(v, -1));
         fb.append(r);
       }
+      if (f.more) fb.append(el('div', 'dbg-row dbg-more', t(K + 'more', { n: num(f.more) })));
       if (f.ret) {
         const r = el('div', 'dbg-row dbg-ret');
-        r.append(el('span', 'dbg-k', t(K + 'returns')), value(f.ret, s.heap));
+        r.append(el('span', 'dbg-k', t(K + 'returns')), value(f.ret, -1));
         fb.append(r);
       }
       if (!f.vars.length && !f.ret) fb.append(el('div', 'dbg-empty', t(K + 'noVars')));
       framesCol.append(fb);
     });
     // the objects
-    const objs = objectOrder(s);
     objsCol.replaceChildren(el('div', 'dbg-col-h', t(K + 'objects')));
     if (!objs.length) objsCol.append(el('div', 'dbg-empty', t(K + 'noObjects')));
-    for (const o of objs) objsCol.append(drawObject(o, s.heap, changedObj.has(o.ref)));
+    objsCol.append(...objs.map((o, i) => drawObject(o, i, changedObj.has(o.ref))));
+    // the numbers the chips name; "Show all arrows" while there are chips
+    let chips = 0;
+    for (const d of dots) {
+      if (!d.chip) continue;
+      chips++;
+      const nb = boxes.get(d.to)?.querySelector<HTMLElement>('.dbg-obj-n');
+      if (nb) nb.hidden = false;
+    }
+    allB.hidden = !chips && !all;
     // the trail of calls
     trail.replaceChildren(
       ...s.frames.map((f, fi) => {
@@ -341,10 +403,10 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
       now.append(el('span', 'dbg-muted', t(K + 'nothingPrinted')));
     }
     // everything printed so far
-    const all = trace.stdout.slice(0, s.out);
+    const sofar = trace.stdout.slice(0, s.out);
     outSum.textContent = t(K + 'output');
-    outPre.textContent = all || t(K + 'outputEmpty');
-    outPre.classList.toggle('dbg-muted', !all);
+    outPre.textContent = sofar || t(K + 'outputEmpty');
+    outPre.classList.toggle('dbg-muted', !sofar);
     // the controls
     slider.value = String(step);
     slider.setAttribute('aria-valuetext', valueText(s));
@@ -356,8 +418,29 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
     cur.setAttribute('y', String(H - d));
     cur.setAttribute('height', String(d));
     sr.replaceChildren(...textAlternative(s, objs));
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(drawArrows);
+    later();
+  }
+
+  /** the arrows in the next animation frame (once, however many times a frame asks) */
+  function later(): void {
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+  /** the slider's and the bars' moves wait for the next animation frame too: one step drawn a frame, the last one asked */
+  let want: number | null = null;
+  function frame(): void {
+    raf = 0;
+    if (want !== null) {
+      const w = want;
+      want = null;
+      go(w); // asks for the arrows again: drawn in this frame below
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+    drawArrows();
+  }
+  function goLater(i: number): void {
+    want = i;
+    later();
   }
 
   function valueText(s: TraceStep): string {
@@ -388,6 +471,7 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
       ul.setAttribute('aria-label', frameName(f.name));
       ul.append(el('li', '', frameName(f.name)));
       for (const [k, v] of f.vars) ul.append(el('li', '', t(K + 'srVar', { name: k, value: say(v) })));
+      if (f.more) ul.append(el('li', '', t(K + 'more', { n: num(f.more) })));
       if (f.ret) ul.append(el('li', '', t(K + 'srReturn', { value: say(f.ret) })));
       out.push(ul);
     }
@@ -408,42 +492,83 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
     return out;
   }
 
-  /** an arrow from every dot to its object: to the object's left edge from the frames, to its top from another object */
+  /** an arrow from every dot to its object: to the object's left edge from the frames, to its right edge from another object.
+      Every position is read first (one layout), then the two paths are written once. */
   function drawArrows(): void {
-    for (const p of [...arrows.querySelectorAll('path.dbg-a')]) p.remove();
     const pr = pic.getBoundingClientRect();
-    arrows.setAttribute('width', String(pic.scrollWidth));
-    arrows.setAttribute('height', String(pic.scrollHeight));
-    const at = (r: DOMRect): { x: number; y: number; w: number; h: number } => ({
-      x: r.left - pr.left + pic.scrollLeft,
-      y: r.top - pr.top + pic.scrollTop,
-      w: r.width,
-      h: r.height,
-    });
-    for (const d of pic.querySelectorAll<HTMLElement>('.dbg-dot[data-to]')) {
-      const target = objsCol.querySelector<HTMLElement>(`[data-obj="${d.dataset.to ?? ''}"]`);
-      if (!target) continue;
-      const a = at(d.getBoundingClientRect()),
-        b = at(target.getBoundingClientRect());
-      if (!a.w || !b.w) continue;
-      const x1 = a.x + a.w / 2,
-        y1 = a.y + a.h / 2;
-      let path: string;
-      if (objsCol.contains(d)) {
-        // from an object to another: into the target's top (below) or bottom (above), a little in from its left edge
-        const x2 = b.x + Math.min(18, b.w / 2);
-        const down = b.y > y1;
-        const y2 = down ? b.y - 1 : b.y + b.h + 1;
-        const bend = Math.max(16, Math.abs(y2 - y1) / 2) * (down ? 1 : -1);
-        path = `M${px(x1)} ${px(y1)}C${px(x1 + 24)} ${px(y1)} ${px(x2)} ${px(y2 - bend)} ${px(x2)} ${px(y2)}`;
-      } else {
-        const x2 = b.x - 1,
-          y2 = b.y + Math.min(12, b.h / 2);
-        const dx = Math.max(18, (x2 - x1) / 2);
-        path = `M${px(x1)} ${px(y1)}C${px(x1 + dx)} ${px(y1)} ${px(x2 - dx)} ${px(y2)} ${px(x2)} ${px(y2)}`;
+    const sl = pic.scrollLeft,
+      sTop = pic.scrollTop,
+      w = pic.scrollWidth,
+      h = pic.scrollHeight;
+    const rects = new Map<number, DOMRect>();
+    const srcRects = new Map<Element, DOMRect>();
+    let line = '',
+      head = '',
+      count = 0;
+    const max = all ? MAX_ALL : MAX_ARROWS;
+    for (const d of dots) {
+      if (count >= max) break;
+      if (d.chip && !all) continue;
+      let b = rects.get(d.to);
+      if (!b) {
+        const target = boxes.get(d.to);
+        if (!target) continue;
+        b = target.getBoundingClientRect();
+        rects.set(d.to, b);
       }
-      arrows.append(svg('path', { class: 'dbg-a', d: path, 'marker-end': `url(#${id}-ah)` }));
+      const a = d.el.getBoundingClientRect();
+      if (!a.width || !b.width) continue;
+      const x1 = a.left - pr.left + sl + a.width / 2,
+        y1 = a.top - pr.top + sTop + a.height / 2;
+      const bx = b.left - pr.left + sl,
+        by = b.top - pr.top + sTop;
+      let x2: number, y2: number, c1x: number, c1y: number, c2x: number, c2y: number;
+      if (d.fromObj) {
+        // from an object to another (or itself): out past the right edges of both, then into the target's right edge, so the
+        // line runs beside the column, not behind its boxes
+        x2 = bx + b.width + 1;
+        y2 = by + Math.min(12, b.height / 2);
+        const src = d.el.closest('.dbg-obj');
+        let sr = src ? srcRects.get(src) : undefined;
+        if (src && !sr) {
+          sr = src.getBoundingClientRect();
+          srcRects.set(src, sr);
+        }
+        const right = Math.max(sr ? sr.right : a.right, b.right) - pr.left + sl;
+        const xr = Math.min(w - 4, right + 12 + Math.min(24, Math.abs(y2 - y1) / 12));
+        c1x = xr;
+        c1y = y1;
+        c2x = xr;
+        c2y = y2;
+      } else {
+        x2 = bx - 1;
+        y2 = by + Math.min(12, b.height / 2);
+        const dx = Math.max(18, (x2 - x1) / 2);
+        c1x = x1 + dx;
+        c1y = y1;
+        c2x = x2 - dx;
+        c2y = y2;
+      }
+      line += `M${px(x1)} ${px(y1)}C${px(c1x)} ${px(c1y)} ${px(c2x)} ${px(c2y)} ${px(x2)} ${px(y2)}`;
+      // the head: a small triangle along the curve's last direction
+      const tx = x2 - c2x,
+        ty = y2 - c2y,
+        tl = Math.hypot(tx, ty) || 1;
+      const ux = tx / tl,
+        uy = ty / tl;
+      const L = 6,
+        W = 3;
+      head += `M${px(x2)} ${px(y2)}L${px(x2 - ux * L - uy * W)} ${px(y2 - uy * L + ux * W)}L${px(x2 - ux * L + uy * W)} ${px(
+        y2 - uy * L - ux * W,
+      )}Z`;
+      count++;
     }
+    // the writes, after every read
+    arrows.setAttribute('width', String(w));
+    arrows.setAttribute('height', String(h));
+    lines.setAttribute('d', line);
+    heads.setAttribute('d', head);
+    arrows.dataset.n = String(count);
   }
 
   function go(i: number): void {
@@ -460,7 +585,13 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
 
   /* ---------- input ---------- */
   on(slider, 'input', () => {
-    go(Number(slider.value));
+    goLater(Number(slider.value));
+  });
+  on(allB, 'click', () => {
+    all = !all;
+    allB.setAttribute('aria-pressed', String(all));
+    allB.classList.toggle('on', all);
+    later();
   });
   const keys = (ev: Event): void => {
     const e = ev as KeyboardEvent;
@@ -482,7 +613,7 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
   const fromX = (ev: Event): void => {
     const e = ev as PointerEvent;
     const r = barsWrap.getBoundingClientRect();
-    if (r.width > 0) go(Math.floor(((e.clientX - r.left) / r.width) * n));
+    if (r.width > 0) goLater(Math.floor(((e.clientX - r.left) / r.width) * n));
   };
   on(barsWrap, 'pointerdown', e => {
     dragging = true;
@@ -501,15 +632,12 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
   const ro =
     typeof ResizeObserver === 'function'
       ? new ResizeObserver(() => {
-          drawArrows();
+          later();
         })
       : null;
   ro?.observe(pic);
   ro?.observe(cols);
-  on(outBox, 'toggle', () => {
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(drawArrows);
-  });
+  on(outBox, 'toggle', later);
 
   go(opts.start ?? 0);
 
@@ -517,6 +645,13 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
     go,
     get step() {
       return step;
+    },
+    flush() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      frame();
+      cancelAnimationFrame(raf);
+      raf = 0;
     },
     destroy() {
       cancelAnimationFrame(raf);
