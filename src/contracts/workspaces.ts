@@ -12,6 +12,8 @@ import type { Json } from './tool-task.ts';
 /** one image a workspace may run (WORKSPACE_IMAGES); later phases add docker, k3d, k9s… as more entries */
 export interface WorkspaceImage {
   readonly id: string;
+  /** terminal: a shell (terminal@1); desktop: a GUI program streamed to the browser (desktop@1, docs/adr/072 "Phase 4c") */
+  readonly kind: 'terminal' | 'desktop';
   /** the image's name after the runner's prefix (<prefix><image>:<tag>, the same as the run images: noema-run-<image>) */
   readonly image: string;
   /** it has git (the probe reads repositories only then) */
@@ -29,6 +31,7 @@ export interface WorkspaceImage {
 export const WORKSPACE_IMAGES: Readonly<Record<string, WorkspaceImage>> = Object.freeze({
   workspace: Object.freeze({
     id: 'workspace',
+    kind: 'terminal',
     image: 'workspace',
     git: true,
     holds: 'bash, git, coreutils, findutils, grep, sed, gawk, diffutils, less, nano, tree',
@@ -39,6 +42,7 @@ export const WORKSPACE_IMAGES: Readonly<Record<string, WorkspaceImage>> = Object
   }),
   bash: Object.freeze({
     id: 'bash',
+    kind: 'terminal',
     image: 'bash',
     git: false,
     holds: 'bash, coreutils, grep, sed, gawk, findutils, diffutils, jq, bc (the image of the bash runs)',
@@ -47,8 +51,27 @@ export const WORKSPACE_IMAGES: Readonly<Record<string, WorkspaceImage>> = Object
     pids: 128,
     homeMb: 128,
   }),
+  // phase 4c (docs/adr/072 "Phase 4c: streamed programs"): one X display, KasmVNC and Selkies on it, xterm as the demo program
+  desktop: Object.freeze({
+    id: 'desktop',
+    kind: 'desktop',
+    image: 'desktop',
+    git: false,
+    holds: 'an X display (KasmVNC, software rendering), openbox, xterm; streamed with Selkies (WebRTC) or KasmVNC',
+    cpus: 2,
+    memoryMb: 2048,
+    pids: 256,
+    homeMb: 512,
+  }),
 });
-export const WORKSPACE_IMAGE_IDS: readonly string[] = Object.freeze(Object.keys(WORKSPACE_IMAGES));
+/** the images of terminal workspaces (terminal@1's "workspace.image") */
+export const WORKSPACE_IMAGE_IDS: readonly string[] = Object.freeze(
+  Object.values(WORKSPACE_IMAGES)
+    .filter(i => i.kind === 'terminal')
+    .map(i => i.id),
+);
+/** every workspace image the runner has, terminal and desktop (code.open_workspace's "image") */
+export const ALL_WORKSPACE_IMAGE_IDS: readonly string[] = Object.freeze(Object.keys(WORKSPACE_IMAGES));
 
 export const WORKSPACE_LIM = Object.freeze({
   /** closed after this long without typing (or Stay) */
@@ -112,6 +135,10 @@ export interface WorkspaceState {
   /** when it closes in any case (the 2 h cap) */
   readonly closesAt: number;
   readonly end?: WorkspaceEnd;
+  /** terminal or desktop (phase 4c; the runner says it, an older runner leaves it out: terminal) */
+  readonly kind?: 'terminal' | 'desktop';
+  /** a desktop: the streams it serves, the preferred first (selkies only where WebRTC can reach it) */
+  readonly streams?: readonly ('selkies' | 'kasmvnc')[];
 }
 
 /** a message of the terminal's WebSocket in a text frame (binary frames are the terminal's bytes) */
@@ -201,6 +228,16 @@ mkdir -p ${WORKSPACE_HOME}/.noema && : >${WORKSPACE_HOME}/.noema/history
 trap 'exit 0' TERM INT
 while :; do sleep 3600 & wait $!; done`,
 ]);
+
+/** the backends' readiness check: wait (up to 30 s) until the file exists (the keep-alive's ~/.noema/history, a desktop's
+    DESKTOP_READY); the path is an argument, never part of the script */
+export const readyCommand = (path: string): readonly string[] => [
+  '/bin/sh',
+  '-c',
+  'i=0; while [ ! -e "$1" ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done; [ -e "$1" ]',
+  'noema-ready',
+  path,
+];
 
 /** the probe: bash with the runner's nonce as its only argument; it prints NUL-separated records "<nonce>\t<kind>\t…" and
     changes nothing (git with GIT_OPTIONAL_LOCKS=0, no hooks, no fsmonitor, no pager). A record without the nonce (the

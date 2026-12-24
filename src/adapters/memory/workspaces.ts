@@ -1,13 +1,13 @@
 /**
  * Workspaces in memory (docs/adr/072 "Phase 4b"): a fake for unit tests. Nothing runs: a terminal echoes what it gets (a
  * prompt after Enter, `exit` ends it), and `exec` answers what `run(argv, workspace)` says (default: exit 0, nothing
- * printed). It keeps the port's rules: create needs a fresh id, attach and exec on a removed workspace answer
+ * printed); a tunnel echoes what it gets, or answers what `tunnel(port, bytes)` says. It keeps the port's rules: create needs a fresh id, attach and exec on a removed workspace answer
  * workspace.closed, remove is idempotent, list shows what is left.
  */
 import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok, OK_VOID } from '../../kernel/result.ts';
 import { WORKSPACE_ID_RE } from '../../contracts/workspaces.ts';
-import type { ExecResult, TerminalStream, Workspaces, WorkspaceSpec } from '../../ports/workspaces.ts';
+import type { ByteStream, ExecResult, TerminalStream, Workspaces, WorkspaceSpec } from '../../ports/workspaces.ts';
 
 export interface MemoryWorkspace {
   readonly spec: WorkspaceSpec;
@@ -17,6 +17,8 @@ export interface MemoryWorkspace {
   readonly sizes: { readonly cols: number; readonly rows: number }[];
   /** terminals open now */
   open: number;
+  /** the ports of the tunnels opened, in order */
+  readonly tunnels: number[];
 }
 
 export interface MemoryWorkspaces extends Workspaces {
@@ -34,6 +36,8 @@ export function memoryWorkspaces(
     readonly run?: (argv: readonly string[], ws: MemoryWorkspace) => Partial<ExecResult>;
     /** create fails (the backend refuses) */
     readonly refuse?: boolean;
+    /** a server behind a tunnel to this port: for each tunnel, what it answers to each write (default: the bytes back) */
+    readonly tunnel?: (port: number, ws: MemoryWorkspace) => (bytes: Uint8Array) => Uint8Array | null;
   } = {},
 ): MemoryWorkspaces {
   const now = o.now ?? Date.now;
@@ -54,7 +58,7 @@ export function memoryWorkspaces(
       if (all.has(spec.id))
         return Promise.resolve(err(new NoemaError('sandbox.failed', `memory: ${spec.id} exists`, { params: { step: 'create' } })));
       made.push(spec);
-      all.set(spec.id, { spec, typed: '', sizes: [], open: 0 });
+      all.set(spec.id, { spec, typed: '', sizes: [], open: 0, tunnels: [] });
       return Promise.resolve(ok({ id: spec.id, startedAt: now() }));
     },
     attach(id, a) {
@@ -116,6 +120,39 @@ export function memoryWorkspaces(
           timedOut: r.timedOut ?? false,
         }),
       );
+    },
+    tunnel(id, port) {
+      const ws = all.get(id);
+      if (!ws) return Promise.resolve(err(closed(id)));
+      ws.tunnels.push(port);
+      const data: ((b: Uint8Array) => void)[] = [];
+      const ends: (() => void)[] = [];
+      let ended = false;
+      const end = (): void => {
+        if (ended) return;
+        ended = true;
+        for (const l of ends) l();
+      };
+      const server = o.tunnel?.(port, ws) ?? ((b: Uint8Array): Uint8Array => b);
+      const t: ByteStream = {
+        write(b) {
+          if (ended || !all.has(id)) return;
+          const back = server(b);
+          if (back)
+            queueMicrotask(() => {
+              for (const l of data) l(back);
+            });
+        },
+        onData(l) {
+          data.push(l);
+        },
+        onEnd(l) {
+          if (ended) l();
+          else ends.push(l);
+        },
+        close: end,
+      };
+      return Promise.resolve(ok(t));
     },
     remove(id) {
       all.delete(id);

@@ -28,6 +28,8 @@ import { keyRefused, linkError, linkHelper, localstackHelp, typedIn } from './li
 import { resultList, scoreWords, verdictWords } from './result.ts';
 import { createTaskSession, gradedChecks, readTask } from './session.ts';
 import { mountTerminalTask } from './terminal.ts';
+import { mountDesktopTask } from './desktop.ts';
+import { STREAM_MODE_KEY, readStreamMode } from '../../contracts/streams.ts';
 import type { ToolLinkInfo } from '../../ports/tool.ts';
 
 export const RUNTIME = 'tool-task@1';
@@ -68,6 +70,8 @@ const EXPIRES_SOON_MS = 10 * 60_000;
 export interface ToolTaskOptions {
   /** opens Settings › Accounts at one tool's page (an address of the frame), where the app has it */
   readonly manage?: (tool: string) => void;
+  /** opens Settings › Advanced (the stream of streamed programs, desktop@1), where the app has it */
+  readonly advanced?: () => void;
 }
 
 export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}): ActivityRuntime {
@@ -207,7 +211,8 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
     let asking = false;
     /** the terminal task's screen (terminal@1), while it is open */
     let term: { close(): void } | null = null;
-    const inTerminal = (x: EventTarget | null): boolean => x instanceof Element && !!x.closest('.tt-termbox');
+    // the terminal's box, and a streamed program's picture (desktop@1): their keys are the program's
+    const inTerminal = (x: EventTarget | null): boolean => x instanceof Element && !!x.closest('.tt-termbox, .tt-streambox');
     const onDocKey = (e: KeyboardEvent): void => {
       if (!fs || e.key !== 'Tab') return;
       if (inTerminal(e.target)) {
@@ -247,6 +252,38 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
       doc.documentElement.classList.add('tt-open');
       doc.addEventListener('keydown', onDocKey, true);
       dropTips = tooltips(fs);
+      if (task.workspace && task.desktop) {
+        // a streamed program (desktop@1): its own screen, drawn once (the stream lives as long as the screen)
+        fs.append(live);
+        term = mountDesktopTask(fs, {
+          t,
+          tt,
+          num,
+          now: () => host.now(),
+          at,
+          title,
+          task,
+          session,
+          gateway: host.streams ?? null,
+          client: host.streamClient ?? null,
+          mode: () => readStreamMode(host.setting(STREAM_MODE_KEY)),
+          label,
+          saveState,
+          out,
+          say,
+          shut,
+          warn: code => {
+            host.warn('[tool-task]', code);
+          },
+          settings: o.advanced
+            ? () => {
+                shut();
+                o.advanced?.();
+              }
+            : null,
+        });
+        return;
+      }
       if (task.workspace) {
         // a terminal task: its own screen, drawn once (the terminal lives as long as the screen)
         fs.append(live);

@@ -36,6 +36,7 @@ import { registerAuthorPage } from './shell/author-page.ts';
 import { registerLanguages } from './shell/languages.ts';
 import { registerWorkshopPage, type WorkshopDoor } from './shell/workshop-page.ts';
 import { forgetAccountTools, toolTasksOn, toolsPage } from './shell/tools-page.ts';
+import { advancedPage, streamsOn } from './shell/advanced-page.ts';
 import { createCore, sha256, type NoemaCoreObject } from './shell/core.ts';
 import { guardDom, h, type MenuEntry } from './shell/dom.ts';
 import { createHost, type Host, type HostCore, type Recent } from './shell/host.ts';
@@ -784,6 +785,7 @@ export function createApp(win: Window = window): App {
         shell.drawTabs();
       },
       ...(toolTasksOn() ? { accounts: { title: tW('engine.act.tool.set.accounts'), sub: tW('engine.act.tool.set.accountsSub') } } : {}),
+      ...(streamsOn() ? { advanced: { title: tW('engine.act.tool.adv.title'), sub: tW('engine.act.tool.adv.itemSub') } } : {}),
       workshop: {
         value: () => {
           const v = settings()['workshop'];
@@ -917,6 +919,10 @@ export function createApp(win: Window = window): App {
         },
         sub ? decodeURIComponent(sub) : null,
       );
+      return;
+    }
+    if (sec === 'advanced') {
+      advancedPage(shell, { L, settings, put: putS });
       return;
     }
     if (sec === 'look') {

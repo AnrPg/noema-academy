@@ -14,6 +14,7 @@ import {
 import { prepareProblems } from '../../../../contracts/tool-prepare.ts';
 import { queryProblems } from '../../../../contracts/tool-sql.ts';
 import { WORKSPACE_IMAGE_IDS, workspaceFilesProblem } from '../../../../contracts/workspaces.ts';
+import { DESKTOP_IMAGE_IDS } from '../../../../contracts/streams.ts';
 import { has, isNum, isObj, qv, type Obj } from '../util.ts';
 import { KEY_RE } from './rules.ts';
 
@@ -96,12 +97,13 @@ export function checkToolTaskItem(a: Obj): string[] {
   // a tool in a terminal workspace (terminal@1, docs/TOOL_TASKS.md §19): the image, the starting files, where the shell starts
   if (tool.workspace) {
     const w = a.workspace;
-    if (!isObj(w)) E.push(`workspace is required for ${tool.id}: {image, files?, cwd?} (images: ${WORKSPACE_IMAGE_IDS.join(', ')})`);
+    // a streamed desktop (desktop@1, docs/TOOL_TASKS.md §20) names a desktop image; a terminal one of the terminal images
+    const images = tool.desktop ? DESKTOP_IMAGE_IDS : WORKSPACE_IMAGE_IDS;
+    if (!isObj(w)) E.push(`workspace is required for ${tool.id}: {image, files?, cwd?} (images: ${images.join(', ')})`);
     else {
       for (const k of Object.keys(w))
         if (!['image', 'files', 'cwd'].includes(k)) E.push(`workspace: unknown field ${k} (image, files, cwd)`);
-      if (!(typeof w.image === 'string' && WORKSPACE_IMAGE_IDS.includes(w.image)))
-        E.push(`workspace.image must be one of ${WORKSPACE_IMAGE_IDS.join(', ')}`);
+      if (!(typeof w.image === 'string' && images.includes(w.image))) E.push(`workspace.image must be one of ${images.join(', ')}`);
       const files = w.files ?? {};
       if (!isObj(files) || !Object.values(files).every(v => typeof v === 'string'))
         E.push('workspace.files is path → text (the starting files under the home)');
@@ -111,7 +113,7 @@ export function checkToolTaskItem(a: Obj): string[] {
         if (why) E.push(`workspace: ${why}`);
       }
     }
-  } else if (a.workspace != null) E.push(`workspace is for a tool in a terminal workspace (terminal@1), not ${tool.id}`);
+  } else if (a.workspace != null) E.push(`workspace is for a tool in a workspace (terminal@1, desktop@1), not ${tool.id}`);
   // fixed read-only queries the author declares (Databricks SQL): one SELECT each, nothing that writes or calls out
   for (const m of queryProblems(a.queries, tool.queries)) E.push(m.startsWith('queries') ? m : `queries: ${m}`);
 
@@ -173,7 +175,8 @@ export function checkToolTaskItem(a: Obj): string[] {
       // that needs a real account, docs/TOOL_TASKS.md §6)
       key(x.expected, `${w}.expected`, false);
       if (x.command != null) {
-        if (!tool.workspace) E.push(`${w}.command is for a terminal task (terminal@1): the command its Paste button puts in the terminal`);
+        if (!tool.workspace || tool.desktop)
+          E.push(`${w}.command is for a terminal task (terminal@1): the command its Paste button puts in the terminal`);
         else if (!(typeof x.command === 'string' && x.command.trim() && x.command.length <= COMMAND_CHARS && !/[\r\n]/.test(x.command)))
           E.push(`${w}.command is one line of at most ${String(COMMAND_CHARS)} characters (pasted, never run by itself)`);
       }

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { workspacesContract } from '../../ports/contract/workspaces.contract.ts';
 import { WORKSPACE_KEEPALIVE } from '../../contracts/workspaces.ts';
+import { DESKTOP_MAIN, DESKTOP_READY } from '../../contracts/desktops.ts';
 import { memoryWorkspaces } from '../memory/workspaces.ts';
 import { fakeKubernetes } from '../testing/fake-kubernetes.ts';
 import { dockerWorkspaces } from './docker-workspaces.ts';
@@ -45,8 +46,25 @@ if (dockerImage)
       image: dockerImage,
       now: Date.now,
       real: true,
+      // the terminal image has no socat and nothing on its loopback: tests/runner_desktop.js tests the tunnel on a desktop
+      tunnel: null,
     }),
     { timeoutMs: 60_000 },
+  );
+const desktopImage = process.env['NOEMA_TEST_DESKTOP_IMAGE'];
+if (desktopImage)
+  workspacesContract(
+    'docker desktop (gVisor)',
+    () => ({
+      workspaces: dockerWorkspaces({ runtime: process.env['NOEMA_TEST_RUNTIME'] ?? 'runsc', now: Date.now }),
+      image: desktopImage,
+      now: Date.now,
+      real: true,
+      spec: { command: DESKTOP_MAIN, readyPath: DESKTOP_READY, limits: { cpus: 2, memoryMb: 2048, pids: 256, homeMb: 256 } },
+      // KasmVNC's own web server on the desktop's loopback answers a plain GET
+      tunnel: { port: 6901, send: 'GET / HTTP/1.0\r\n\r\n', want: 'Server: KasmVNC' },
+    }),
+    { timeoutMs: 90_000 },
   );
 
 test('kubernetes: the terminal is an exec with a TTY on the agreed sub-protocol; a resize goes on channel 4', async () => {
