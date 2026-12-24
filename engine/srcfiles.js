@@ -146,7 +146,7 @@ window.NoemaSrcFiles = (() => {
   const actCloudPath = (subj, a) => `packs/${subj}/${a.entry}`;   // = src/connector/services/packfiles.ts actPath (under the user's folder)
   /** Is this blob the .h5p file the item names (its bytes and sha256)? */
   const isItemFile = async (a, blob) => !!blob && (!a.bytes || blob.size === a.bytes) && (await sha256(blob).catch(() => null)) === a.sha256;
-  // the bytes, not the Blob: WebKit refuses a Blob in IndexedDB in some places (a file:// page: the transaction fails with no error)
+  // the bytes, not the Blob: WebKit refuses a Blob in IndexedDB in some places (the transaction fails with no error)
   const keepActivityFile = async (acc, subj, a, blob) => DB.put(actKey(acc, subj, a.sha256), { bytes: await blob.arrayBuffer(), id: a.id, size: blob.size, added: new Date().toISOString() });
   /** Keep the .h5p file of an item (checked against its bytes and sha256 first) → true when kept. */
   async function putActivityFile(acc, subj, a, blob, { upload = true } = {}) {
@@ -159,7 +159,7 @@ window.NoemaSrcFiles = (() => {
   async function attachActivityFiles(acc, pack, fileOf) {
     const res = { attached: [], missing: [] };
     for (const a of h5pItems(pack)) {
-      if (typeof a.h5p === 'string') continue;   // inline (a one-file copy): nothing to keep
+      if (typeof a.h5p === 'string') continue;   // inline in the pack: nothing to keep
       let blob = null; try { blob = await fileOf(a.entry, a); } catch (e) { }
       (blob && await putActivityFile(acc, pack.subject.id, a, blob) ? res.attached : res.missing).push(a.id);
     }
@@ -178,7 +178,7 @@ window.NoemaSrcFiles = (() => {
     return new Uint8Array(await blob.arrayBuffer());
   }
   const unb64 = s => { const bin = atob(String(s).replace(/^data:[^,]*;base64,/, '').replace(/\s+/g, '')), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
-  /** The .h5p bytes of an item for a package or a share: what the app holds for it (the one-file bundle's inline copy, the loader
+  /** The .h5p bytes of an item for a package or a share: what the app holds for it (its inline copy, the loader
       wireActivities gave it), else activityFile; checked against its sha256 → Uint8Array | null */
   async function itemBytes(acc, subj, a, held, base) {
     let u = null;

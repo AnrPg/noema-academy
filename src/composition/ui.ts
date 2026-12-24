@@ -1,6 +1,6 @@
 /**
- * The entry of build/ui.js (tools/esbuild.mjs, kind "page"): the app's UI root (ui-root.ts). index.html and the one-file
- * bundle load it right after build/app.js and engine/i18n.js, before every older script, so window.Noema,
+ * The entry of build/ui.js (tools/esbuild.mjs, kind "page"): the app's UI root (ui-root.ts). index.html loads it right
+ * after build/app.js and engine/i18n.js, before every older script, so window.Noema,
  * window.NoemaThemes and window.NoemaShell exist when they load; the app starts once the page has loaded. The only
  * module with a side effect on import; tests import ui-root.ts instead.
  */

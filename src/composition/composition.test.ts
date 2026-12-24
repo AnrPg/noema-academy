@@ -14,7 +14,7 @@ import { fakeDocument } from '../adapters/testing/fake-dom.ts';
 import { Container, token } from './container.ts';
 import { buildBridge } from './bridge.ts';
 import { createToolsContainer } from './tools.ts';
-import { createAppContainer, workerFactory, WORKER_SOURCE_ID } from './browser.ts';
+import { createAppContainer, workerFactory } from './browser.ts';
 import { AI, CLOUD, COMPUTE, ERRORS, NOTIFIER, STORAGE } from './tokens.ts';
 import { browserStorage } from '../adapters/browser/storage.ts';
 import { browserNotifier, domSurface } from '../adapters/browser/notifier.ts';
@@ -150,7 +150,7 @@ test('browser root: a full storage alerts the learner once a minute in the live 
   assert.ok(c.get(COMPUTE));
 });
 
-test("browser root: the Worker comes from the bundle's inline copy, else next to app.js, never on file://", () => {
+test('browser root: the Worker is build/worker.js next to app.js', () => {
   const made: string[] = [];
   class W {
     onmessage = null;
@@ -161,18 +161,10 @@ test("browser root: the Worker comes from the bundle's inline copy, else next to
     postMessage(): void {}
     terminate(): void {}
   }
-  const blobs = { createObjectURL: () => 'blob:core-worker' };
-  const withInline = {
-    Worker: W,
-    Blob,
-    URL: blobs,
-    document: { getElementById: (id: string) => (id === WORKER_SOURCE_ID ? { textContent: 'self.x=1' } : null) },
-  };
-  workerFactory(withInline, null)();
-  workerFactory({ Worker: W, document: { getElementById: () => null }, location: { protocol: 'https:' } }, 'https://x/build/worker.js')();
-  assert.deepEqual(made, ['blob:core-worker', 'https://x/build/worker.js']);
+  workerFactory({ Worker: W }, 'https://x/build/worker.js')();
+  assert.deepEqual(made, ['https://x/build/worker.js']);
   assert.equal(
-    codeOf(() => workerFactory({ Worker: W, location: { protocol: 'file:' } }, 'file:///build/worker.js')()),
+    codeOf(() => workerFactory({ Worker: W }, null)()),
     'compute.unavailable',
   );
   assert.equal(

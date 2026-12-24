@@ -57,7 +57,7 @@ export interface Raster {
 }
 
 export interface ViewerLibs {
-  /** pdf.js, when it loads (a page opened from file:// cannot import it) */
+  /** pdf.js, when it loads (offline before it was cached, it cannot) */
   pdf(bytes: Uint8Array): Promise<PdfDoc | 'unavailable'>;
   zip(bytes: ArrayBuffer | Uint8Array): Promise<Zip>;
   /** Word → HTML (its pictures inline) and its raw text (mammoth) */

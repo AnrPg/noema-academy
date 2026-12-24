@@ -1,12 +1,15 @@
 /**
  * The shared helpers of the language courses (docs/LANGUAGES.md): feature cells (UniMorph-style), vowel marks (Arabic
- * ḥarakāt, Hebrew niqqud), Chinese characters and pinyin, sentences from their tokens. The one source of
- * tools/langlib.py (a shim over build/noema-tools.cjs); checked against tests/fixtures/lang-vectors.json like
- * engine/langcore.js. Messages are the validator's, word for word.
+ * ḥarakāt, Hebrew niqqud), Chinese characters and pinyin, sentences from their tokens. The one source of the runtime
+ * (lang-basics.ts re-exports them for engine/langcore.js's API) and of tools/langlib.py (a shim over build/noema-tools.cjs);
+ * checked against tests/fixtures/lang-vectors.json like engine/langcore.js. Messages are the validator's, word for word.
+ * A value that is not a string is read as the runtime reads it (String(x), nothing for null): the validator hands over
+ * Python's str() of a JSON value itself.
  */
+import { textOf } from '../../../kernel/text.ts';
 import { chars, get, pyStr, sorted } from './py.ts';
 
-export const nfc = (s: string): string => s.normalize('NFC');
+export const nfc = (s: unknown): string => (s == null ? '' : textOf(s)).normalize('NFC');
 
 /* ---------- feature cells (UniMorph-style) ---------- */
 export const CELL_POS: ReadonlySet<string> = new Set(['N', 'V', 'ADJ', 'ADV', 'PRON', 'DET', 'ADP', 'NUM', 'PART', 'CLF', 'AUX']);
@@ -31,7 +34,7 @@ export const UD_POS: ReadonlySet<string> = new Set([
 ]);
 
 export const cellParts = (cell: unknown): string[] =>
-  pyStr(cell)
+  textOf(cell || '')
     .split(';')
     .filter(x => x !== '');
 /** 'V;PRS;IND;3;SG;FEM' → 'V;3;FEM;IND;PRS;SG' (POS first, the rest sorted) — the order of tags never matters. */
@@ -64,7 +67,7 @@ const NO_MARKS: ReadonlySet<number> = new Set();
 export const marksOf = (lang: string): ReadonlySet<number> => (lang === 'ar' ? AR_MARKS : lang === 'he' ? HE_MARKS : NO_MARKS);
 const cp = (ch: string): number => ch.codePointAt(0) ?? 0;
 /** The unvocalized spelling: remove the vowel marks (and turn alif waṣla into a plain alif). */
-export function stripMarks(lang: string, s: string): string {
+export function stripMarks(lang: string, s: unknown): string {
   const m = marksOf(lang);
   let out = chars(nfc(s))
     .filter(ch => !m.has(cp(ch)))
@@ -72,9 +75,9 @@ export function stripMarks(lang: string, s: string): string {
   if (lang === 'ar') out = out.replaceAll('ٱ', 'ا');
   return out;
 }
-export const hasMarks = (lang: string, s: string): boolean => {
+export const hasMarks = (lang: string, s: unknown): boolean => {
   const m = marksOf(lang);
-  return chars(s).some(ch => m.has(cp(ch)));
+  return chars(textOf(s)).some(ch => m.has(cp(ch)));
 };
 export const letters = (s: string): string[] => chars(s).filter(ch => /\p{L}/u.test(ch));
 
@@ -122,7 +125,7 @@ function plenOf(s: string): number {
 }
 const isToneMark = (ch: string): boolean => Object.prototype.hasOwnProperty.call(TONE_MARKS, ch);
 
-export const pinyinSplit = (s: string): string[] =>
+export const pinyinSplit = (s: unknown): string[] =>
   nfc(s)
     .trim()
     .toLowerCase()
@@ -178,7 +181,7 @@ export function pinyinSyllableErrors(syl: string): string[] {
   return err;
 }
 /** 'hu2 luo2 bo5' / 'lv4' → 'hú luó bo' / 'lǜ'. */
-export function pinyinNumbersToMarks(s: string): string {
+export function pinyinNumbersToMarks(s: unknown): string {
   const out: string[] = [];
   for (const syl of pinyinSplit(s)) {
     const m = /^([a-zü:v]+)([0-5])?$/u.exec(syl);
@@ -198,7 +201,7 @@ export function pinyinNumbersToMarks(s: string): string {
   }
   return out.join(' ');
 }
-export const pinyinMarksToNumbers = (s: string): string =>
+export const pinyinMarksToNumbers = (s: unknown): string =>
   pinyinSplit(s)
     .map(syl => {
       const r = pinyinTone(syl);
@@ -209,7 +212,7 @@ export const pinyinMarksToNumbers = (s: string): string =>
 /* ---------- sentences ---------- */
 /** The written sentence from its tokens: 'space' (words separated, punctuation attached to the word before; p: 'open'
     attaches to the word after) or 'none' (Chinese). */
-export function joinTokens(tokens: readonly unknown[], how: unknown): string {
+export function joinTokens(tokens: readonly unknown[], how?: unknown): string {
   let out = '',
     glueNext = true;
   for (const k of tokens) {

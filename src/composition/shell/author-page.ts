@@ -2,7 +2,7 @@
  * #/author, the activity author (docs/activities-dev/authoring_ui.md): a page of the frame (NoemaShell.registerPage) and of the
  * classic screens (Noema.app.author, which the study engine's router calls with shell: false). Its code is the lazy piece
  * build/author.js (src/composition/author.ts), run on the first visit with what it needs first: the shipped schemas and
- * reference activities (engine/activity_author_schemas.js; the one-file bundle has them inline), every engine of the library
+ * reference activities (engine/activity_author_schemas.js), every engine of the library
  * with the schema kernel (NoemaCore.engines) and the content checks (NoemaCore.contracts.ready()). The activity is not added
  * to the open subject: the author downloads its folder.
  */
@@ -29,17 +29,10 @@ interface PageWindow {
 const W = (): PageWindow => globalThis as unknown as PageWindow;
 const tE = (k: string): string => W().NoemaI18n?.t(k) ?? k.split('.').pop() ?? k;
 
-/** runs a classic script once: the inline copy of the one-file bundle (<script type="text/plain" id>), else its file */
-function runScript(src: string, inlineId: string | null): Promise<void> {
+/** runs a classic script once, from its file */
+function runScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const s = document.createElement('script'),
-      inline = inlineId ? document.getElementById(inlineId)?.textContent : null;
-    if (inline) {
-      s.textContent = inline;
-      document.head.append(s);
-      resolve();
-      return;
-    }
+    const s = document.createElement('script');
     s.src = src;
     s.onload = () => {
       resolve();
@@ -59,12 +52,12 @@ let loading: Promise<AuthorPiece> | null = null;
 /** everything the author needs, once (a failed load may be tried again) */
 function loadAuthor(): Promise<AuthorPiece> {
   return (loading ??= (async () => {
-    if (!W().NoemaActivitySchemas) await runScript((W().NOEMA_ENGINE_BASE ?? 'engine/') + 'activity_author_schemas.js', null);
+    if (!W().NoemaActivitySchemas) await runScript((W().NOEMA_ENGINE_BASE ?? 'engine/') + 'activity_author_schemas.js');
     const C = W().NoemaCore;
     if (!C) throw new Error('NoemaCore is not on the page');
     // the author offers every engine of the library: each one's table and checks, and the schema kernel its forms come from
     await Promise.all([C.engines.load(C.engines.ids()), C.engines.loadSchema(), C.contracts.ready()]);
-    if (!W().__noemaAuthorPiece) await runScript(pieceUrl(), 'noema-lazy:author');
+    if (!W().__noemaAuthorPiece) await runScript(pieceUrl());
     const p = W().__noemaAuthorPiece;
     if (!p) throw new Error('build/author.js did not load');
     return p;

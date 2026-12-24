@@ -10,7 +10,7 @@
  * NoemaShell.workshop.noteCode), studies a subject of a programming, computer-science or data field, or already has projects.
  */
 import { workshopEligible, type ActivityFiles, type EligibleWhy } from '../../features/workshop/domain/projects.ts';
-import { pieceLoader, type PieceHost } from '../pieces.ts';
+import { pieceLoader } from '../pieces.ts';
 import type { WorkshopPiece } from '../workshop-piece.ts';
 import type { WorkshopScreen } from '../workshop-screen.ts';
 import { h, type MenuEntry } from './dom.ts';
@@ -78,8 +78,8 @@ function projectCount(kv: WorkshopApp['kv']): number {
 }
 
 /** #/playground in the frame, its tab, and NoemaShell.workshop */
-export function registerWorkshopPage(shell: WorkshopShell, app: WorkshopApp, page: PieceHost, script: string | undefined): WorkshopDoor {
-  const load = pieceLoader<WorkshopPiece>(page, script, 'workshop', '__noemaWorkshopPiece');
+export function registerWorkshopPage(shell: WorkshopShell, app: WorkshopApp, script: string | undefined): WorkshopDoor {
+  const load = pieceLoader<WorkshopPiece>(script, 'workshop', '__noemaWorkshopPiece');
   const codeKey = (): string => app.kv.accountKey('workshop.code');
   const codeSubjects = (): string[] => {
     try {

@@ -10,8 +10,7 @@
    py-module@1 (PY=0 skips it): over http, see python() below.
    h5p@1 (docs/INTERACTIVE_H5P.md): planets-quiz's .h5p file is taken from the .noema.zip and kept on the device beside the pack; the
    block plays it in the pack's own language, the state comes back after a reload, the sim exercise is graded right and wrong
-   from H5P's score, no request leaves the frame, French and Greek through h5pByLocale, the runtime off / a refused translation → the fallback;
-   the one-file bundle (act-bundle-inline.html / act-bundle-big.html, built by run_e2e.sh) plays it inline or shows the fallback.
+   from H5P's score, no request leaves the frame, French and Greek through h5pByLocale, the runtime off / a refused translation → the fallback.
    Usage: node tests/activities_app.js <prepared-repo-dir> <pack.json from tests/activities_pack.py (NOEMA_ACT_PACK)>   (BROWSERS=chromium,firefox,webkit) */
 const pw = require(process.env.PW || 'playwright');
 const { appUrl } = require('./serve');   // the app over http, as the website serves it (tests/serve.js)
@@ -69,7 +68,7 @@ async function run(name) {
       if (!window.JSZip && window.NoemaCore?.viewer) await NoemaCore.viewer.jszip();
       const inZip = async blob => { const f = (await JSZip.loadAsync(blob)).file('activities/planets-quiz/item.h5p'); return f ? (await f.async('uint8array')).length : 0; };
       const fresh = id => { const q = JSON.parse(JSON.stringify(pk)); q.subject = { ...q.subject, id }; return q; }, item = q => q.activities.items.find(x => x.id === 'planets-quiz');
-      // the one-file bundle: the item holds its .h5p inline (not enumerable) and nothing is kept on this device for the subject
+      // an item that holds its .h5p inline (base64, not enumerable) and nothing kept on this device for the subject
       const q1 = fresh('pq-inline'); Object.defineProperty(item(q1), 'h5p', { value: b64, enumerable: false, configurable: true, writable: true });
       const b1 = await SF.makeBundle(acc, fresh('pq-inline'), { live: q1 }); out.inline = { size: await inZip(b1.blob), missing: b1.missing };
       const realFetch = window.fetch; window.fetch = async (url, o) => String(url) === 'lib-base/activities/planets-quiz/item.h5p' ? new Response(new Blob([u])) : realFetch(url, o);
@@ -89,7 +88,7 @@ async function run(name) {
       return out;
     }, [PACK, PQ_FILE.toString('base64')]);
     const W = r.want;
-    ok(r.inline.size === W && !r.inline.missing.length, `export from the one-file bundle: the item's inline .h5p goes into the package ${JSON.stringify(r.inline)}`);
+    ok(r.inline.size === W && !r.inline.missing.length, `export of an item that holds its .h5p inline: it goes into the package ${JSON.stringify(r.inline)}`);
     ok(r.lib.size === W && !r.lib.missing.length, `export of a library subject before its .h5p is kept here: taken from beside the library pack ${JSON.stringify(r.lib)}`);
     ok(r.none.size === 0 && JSON.stringify(r.none.missing) === '["planets-quiz"]', `export with the .h5p nowhere to be had: the item is reported missing ${JSON.stringify(r.none)}`);
     ok(r.quota === W, `this device cannot keep the .h5p (storage full): the checked download is still played (${r.quota} of ${W} bytes)`);
@@ -199,7 +198,6 @@ async function run(name) {
   await xapiApp(p, ctx, E);
   await embedApp(p, ctx, E);
   await h5p(p, ctx, E);
-  await h5pBundle(browser, E);
   await browser.close();
 }
 
@@ -825,10 +823,10 @@ async function p6engines(p, ctx, E) {
    files (tools/fetch_pyodide.py) and the site's own _headers. The runtime is on by default; the test also forces the flag on, whatever config.js says.
    Checks: the first-use note (sizes from the manifest), the Python sim renders in the sim-spec view, a slider changes Python's outputs,
    the checks grader grades Python's outputs right and wrong, Settings › "Prepare Python for offline" → ready offline (classic and shell),
-   offline after prepare (/vendor aborted) it still runs, the Greek words, the one-file bundle (over http and from disk) shows the fallback. */
+   offline after prepare (/vendor aborted) it still runs, the Greek words. */
 async function python(name) {
   const fs = require('fs'), cp = require('child_process');
-  const SITE = path.join(ROOT, 'dist', 'site'), BUNDLE = path.join(ROOT, 'dist', 'noema-lite.html');
+  const SITE = path.join(ROOT, 'dist', 'site');
   console.log('— py-module@1');
   if (!fs.existsSync(path.join(SITE, 'index.html'))) { console.log('  SKIP: no dist/site (python3 tools/build.py site)'); return; }
   if (!fs.existsSync(path.join(SITE, 'vendor', 'pyodide', 'manifest.json'))) {
@@ -846,7 +844,6 @@ async function python(name) {
   const srv = http.createServer((q, r) => {
     let u = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (u.endsWith('/')) u += 'index.html';
     if (u.startsWith('/vendor/')) { VH.push(u); if (BLOCK) { r.writeHead(503); return r.end(); } }
-    if (u === '/bundle.html') { r.writeHead(200, { 'content-type': TYPES['.html'] }); return r.end(fs.readFileSync(BUNDLE)); }
     const f = path.join(SITE, u);
     if (u.includes('..') || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); return r.end(); }
     const hd = { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' };
@@ -856,7 +853,7 @@ async function python(name) {
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const URL0 = `http://127.0.0.1:${srv.address().port}`;
   const man = JSON.parse(fs.readFileSync(path.join(SITE, 'vendor', 'pyodide', 'manifest.json'), 'utf8'));
   const browser = await pw[name].launch(name === 'chromium' && process.env.PW_CHANNEL !== '' ? { channel: process.env.PW_CHANNEL || 'chromium' } : {});
-  // the runtime switched on (NOEMA_CONFIG.activities['py-module@1'] = true), whatever config.js says — the same for the site and the bundle
+  // the runtime switched on (NOEMA_CONFIG.activities['py-module@1'] = true), whatever config.js says
   const flagOn = () => { let c; Object.defineProperty(window, 'NOEMA_CONFIG', { configurable: true, get: () => c, set: v => { c = v; if (v && typeof v === 'object') v.activities = Object.assign({}, v.activities, { 'py-module@1': true }); } }); };
   const E = [];
   const page = async (ctx, url, newUI) => {
@@ -954,24 +951,6 @@ async function python(name) {
     ok(await until(() => p.evaluate(() => window.__pyLines.some(x => /κατεβάζει περίπου \d+\s*MB μία φορά/.test(x))), 15000), 'the first-use note in Greek ' + await p.evaluate(() => window.__pyLines.join(' | ')));
     await ctx3.close(); await ctx.close();
 
-    console.log('— py-module@1: where Python cannot run (the one-file bundle, over http and from disk)');
-    const fbOf = q => q.evaluate(s => { const r = document.querySelector(s); return r ? { sim: !!r.querySelector('.sim'), fb: !!r.querySelector('.act-fallback img'), note: r.querySelector('.act-note')?.textContent || '', text: r.querySelector('.act-fbtext')?.textContent || '' } : null; }, SEL);
-    if (fs.existsSync(BUNDLE)) {
-      const c4 = await browser.newContext(); await c4.addInitScript(flagOn); const V4 = [];   // this context's own /vendor requests (the server's list may still get late ones of the pages closed before)
-      c4.on('request', r => { if (new URL(r.url()).pathname.startsWith('/vendor/')) V4.push(new URL(r.url()).pathname); });
-      const b = await page(c4, URL0 + '/bundle.html'); await openBlock(b); await wait(800);
-      const f = await fbOf(b);
-      const bu = await b.evaluate(() => ({ bundle: !!window.NOEMA_BUNDLE, py: NoemaCore.runtimes.available('py-module@1') || ACT.hasRuntime('py-module@1') }));
-      ok(bu.bundle && !bu.py && f && !f.sim && f.fb && /works only on the website/.test(f.note) && !V4.length, `the one-file bundle (even over http): the fallback, "works only on the website", no /vendor request ${JSON.stringify({ ...bu, vendor: V4.slice(0, 4), ...f, text: undefined })}`);
-      await c4.close();
-    } else console.log('  (no dist/noema-lite.html: python3 tools/build.py bundle)');
-    if (fs.existsSync(BUNDLE)) {   // the one file as it is used: opened from disk
-      const c5 = await browser.newContext(); await c5.addInitScript(flagOn);
-      const fp = await page(c5, 'file://' + BUNDLE); await openBlock(fp); await wait(800);
-      const f5 = await fbOf(fp);
-      ok(f5 && !f5.sim && f5.fb && /works only on the website/.test(f5.note) && /moving-average|8 kHz|1 kHz/i.test(f5.text + ' ' + (await fp.evaluate(s => document.querySelector(s + ' img')?.alt || '', SEL))), `the one-file bundle from disk (file://): the fallback picture and text, "works only on the website" ${JSON.stringify(f5)}`);
-      await c5.close();
-    }
     ok(!E.length, 'no page errors ' + JSON.stringify(E.slice(0, 3)));
   } finally { await browser.close(); srv.close(); }
 }
@@ -1054,28 +1033,6 @@ async function h5p(p, ctx, E) {
   await wait(1000);
   ok(hits.length === 0, `no request leaves the H5P frame: ${JSON.stringify(hits)}`);
   ok(E.length === E0, 'no page errors ' + JSON.stringify(E.slice(E0, E0 + 3)));
-}
-/* h5p@1 in the one-file bundle (tools/build.py bundle_h5p): the .h5p inline up to NOEMA_H5P_INLINE_MAX; over it, the fallback. */
-async function h5pBundle(browser, E) {
-  for (const [file, inline] of [['act-bundle-inline.html', true], ['act-bundle-big.html', false]]) {
-    const f = path.join(ROOT, file);
-    if (!fs.existsSync(f)) { ok(false, `${file}: not built (tests/run_e2e.sh builds it)`); continue; }
-    console.log(`— h5p@1 in the one-file bundle (${inline ? 'the .h5p inline' : 'the .h5p too big for the one file'})`);
-    const c = await browser.newContext({ viewport: { width: 1280, height: 900 } }), p = await c.newPage(); p.setDefaultTimeout(10000);
-    const PE = []; p.on('pageerror', e => PE.push(e.message)); hits.length = 0;
-    await p.goto('file://' + f + '?subject=demo-physics'); await wait(1500);
-    ok(await until(() => p.evaluate(() => typeof SUBJ !== 'undefined' && SUBJ.id === 'demo-physics' && !!ACT.ITEMS['planets-quiz'])), `${file}: the subject opens with its H5P item`);
-    const kind = await p.evaluate(() => { const a = ACT.ITEMS['planets-quiz']; return { has: 'h5p' in a, type: a.h5p === null ? 'null' : typeof a.h5p, own: !Object.keys(a).includes('h5p') }; });
-    ok(kind.has && kind.own && kind.type === (inline ? 'string' : 'null'), `${file}: the item's .h5p is ${inline ? 'inline (base64)' : 'left out (null)'} and not enumerable ${JSON.stringify(kind)}`);
-    await p.evaluate(() => { location.hash = '#/s/ch01-s01'; }); await wait(800);
-    const sa = await p.$('button:has-text("show all")'); if (sa) { await sa.click(); await wait(200); }
-    const SEL = 'main .act-blk .act[data-activity="planets-quiz"]';
-    await p.locator(SEL).first().scrollIntoViewIfNeeded(); await h5pStart(p, SEL);
-    if (inline) ok(!!(await h5pFrame(p)), `${file}: the H5P item plays from the one file`);
-    else ok(await until(() => p.evaluate(s => { const r = document.querySelector(s); return !!r && !r.querySelector('iframe') && !!r.querySelector('.act-fallback img') && /Jupiter/.test(r.querySelector('.act-fbtext')?.textContent || ''); }, SEL), 15000), `${file}: too big for the one file — its fallback picture and text`);
-    ok(hits.length === 0 && !PE.length, `${file}: no request, no page errors ${JSON.stringify(hits)} ${JSON.stringify(PE.slice(0, 3))}`);
-    await c.close();
-  }
 }
 (async () => {
   const srv = http.createServer((q, r) => { hits.push(q.url); r.end('gone'); }); await new Promise(r => srv.listen(0, '127.0.0.1', r)); BEACON = `http://127.0.0.1:${srv.address().port}/beacon`;

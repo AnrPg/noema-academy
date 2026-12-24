@@ -72,7 +72,7 @@ export function createApp(win: Window = window): App {
   const mt = pageTranslationUi(win as never),
     bridge = pageBridgeUi(win as never),
     // 💬→📖 a chat with the tutor used to improve a lesson (docs/LESSON_UPDATES.md)
-    lessonUpdates = lessonUpdatesDoor(win as never, { document }, (document.currentScript as HTMLScriptElement | null)?.src);
+    lessonUpdates = lessonUpdatesDoor(win as never, (document.currentScript as HTMLScriptElement | null)?.src);
   const N = createCore(core) as NoemaCoreObject & NoemaAreas & AppExtras;
   const session = {
     get: (): unknown => {
@@ -871,11 +871,10 @@ export function createApp(win: Window = window): App {
       },
       settings,
     },
-    { document },
     uiScript,
   );
   // #/inst: the institutions area when the site switches it on (docs/adr/054; its code loads on the first visit: build/inst.js)
-  instDoor(win, { document }, uiScript, shell);
+  instDoor(win, uiScript, shell);
   // the 5-minute try's bar, above the top bar
   const bar = document.createElement('noema-preview-bar');
   shell.preview.append(bar);
@@ -1057,6 +1056,6 @@ export function createApp(win: Window = window): App {
   }
   themes.apply(); // the first screen already wears the learner's character
   // the screens of area 5 (languages and activities): a lazy piece next to this script, on its Lit and kit
-  const area5 = area5Door({ document }, (document.currentScript as HTMLScriptElement | null)?.src);
+  const area5 = area5Door((document.currentScript as HTMLScriptElement | null)?.src);
   return { Noema: N, themes, shell: Object.assign(shell, { area5, mt, bridge, lessonUpdates, workshop }), start };
 }

@@ -21,16 +21,12 @@ LANGS = os.path.join(ROOT, 'library', 'languages')
 
 
 def implemented_generators():
-    """Exercise types the runtime really makes (engine/langcore.js exercises(); in the skill's toolkit: scripts/langcore.js)."""
-    lc = os.path.join(ROOT, 'engine', 'langcore.js')
-    if not os.path.exists(lc): lc = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'langcore.js')
-    src = open(lc, encoding='utf-8').read()
-    out = set(re.findall(r"gen\.type === '([a-z_]+)'", src))
-    for m in re.finditer(r"\[((?:'[a-z_]+',?\s*)+)\]\.includes\(gen\.type\)", src): out |= set(re.findall(r"'([a-z_]+)'", m.group(1)))
-    out |= set(re.findall(r"\bGEN\.([a-z_]+)\s*=", src))   # generators registered by later phases (GEN.<type> = ctx => items)
-    m = re.search(r"const GEN_SCRIPT = \{(.*?)\n  \};", src, re.S)   # P4: the script exercises (§6.1), registered as GEN.<type> in a loop
-    if m: out |= set(re.findall(r"^    ([a-z_]+)\(ctx\) \{", m.group(1), re.M))
-    return out | {'learn_batch', 'recognize'}   # the vocabulary lane (engine/lang/30_vocab.js)
+    """Exercise types the runtime really makes: the TypeScript domain's list (src/features/languages/domain/validate-rules.ts
+    IMPLEMENTED_TYPES, which tools/lang_parity.mjs proves equal to the runtime's generators), through noema_core.py and
+    build/noema-tools.cjs (in the skill's toolkit: scripts/noema-tools.cjs)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import noema_core
+    return set(noema_core.call('lang.exerciseTypes')['implemented'])
 
 
 SHARED = {'id', 'lemma', 'pos', 'class', 'senses', 'forms', 'formsAlt', 'alts', 'prefix', 'role', 'gender', 'translit', 'pinyin', 'trad', 'plene',

@@ -1,7 +1,7 @@
 /**
  * Compute in Web Workers: a small pool (one job per Worker at a time). A job past its time limit, or cancelled, has its
  * Worker terminated — an endless loop stops for real — and the pool starts a fresh one when needed. A Worker that cannot
- * start (file://, a blocked script) makes the adapter fall back to the inline Compute for that and every later job.
+ * start (a blocked or missing script) makes the adapter fall back to the inline Compute for that and every later job.
  */
 import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok, type AsyncResult, type Result } from '../../kernel/result.ts';

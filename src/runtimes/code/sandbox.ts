@@ -522,10 +522,7 @@ async function frameDoc(nonce: string): Promise<string> {
       '<\\/$1',
     );
   const csp = CSP(await b64sha(js)).replace(/"/g, '&quot;');
-  // '<' + 'script': the app's one-file bundle inlines this code in a <script> whose text also holds '<!--' (loop-guard.ts); a literal
-  // '<script' after it would put the HTML parser in its 'double escaped' state (tools/build.py esc)
-  const tag = String.fromCharCode(60) + 'script>';
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}">${tag}${js}</script></head><body></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><script>${js}</script></head><body></body></html>`;
 }
 
 /** the files of a JavaScript or TypeScript job that are not code (.txt, .csv, .json): what readFile(name) reads */

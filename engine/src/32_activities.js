@@ -70,7 +70,7 @@ const ACT = (() => {
   const PARTS = reg && reg.parts && typeof reg.parts === 'object' && !Array.isArray(reg.parts) ? reg.parts : {};   // activities/_parts: the parts a spec reuses ({use, with}, docs/INTERACTIVE.md §12.8)
   const RUNTIMES = {}, GRADERS = {}, ENGINES = {};
   // every runtime is on unless config.js switches it off (docs/adr/001 §4 "Feature flags"): NOEMA_CONFIG.activities['py-module@1'] = false;
-  // py-module@1 still needs the website (its descriptor's rule in src/runtimes/manifests.ts: never file:// or the one-file bundle)
+  // py-module@1 still needs the website (its descriptor's rule in src/runtimes/manifests.ts)
   const flags = () => Object.assign({ 'html-app@1': true, 'py-module@1': true }, window.NOEMA_CONFIG?.activities || {});
   /** the typed runtimes (src/runtimes, NoemaCore.runtimes): known at once by their manifests, their code loaded when an activity needs it */
   const RTL = () => window.NoemaCore?.runtimes || null;
@@ -78,7 +78,7 @@ const ACT = (() => {
   /** switched on by the deployment: a typed runtime by its own rule ('opt-in': only when config.js says true), the others unless false */
   const switchedOn = id => (RTL()?.has(id) ? RTL().isOn(id, flags()) : flags()[id] !== false);
   /** a runtime that is registered (or a typed one not loaded yet), switched on and can run here (available(): py-module@1 only on the
-      website, never file:// or the one-file bundle) */
+      website) */
   const enabled = id => !!((own(id) || !!RTL()?.has(id)) && switchedOn(id) && (own(id) ? typeof RUNTIMES[id].available !== 'function' || RUNTIMES[id].available() : RTL().available(id)));
   /** the words the fallback shows where a runtime that is switched on cannot run (its own, or a typed runtime's descriptor's) */
   const unavailableNote = id => { if (!switchedOn(id)) return null; const R0 = RUNTIMES[id]; if (R0) return typeof R0.unavailable === 'function' ? R0.unavailable() : null; const k = RTL()?.unavailableNote(id); return k ? tE(k) : null; };
@@ -249,8 +249,8 @@ const ACT = (() => {
     }
     function teardown() {
       sess.alive = false; clearInterval(pingT); clearTimeout(timer); clearTimeout(saveT);
-      try { sess.port?.send('destroy'); } catch (e) { }
-      try { sess.port?.close(); } catch (e) { }
+      try { sess.port?.send('destroy'); } catch (e) { /* the frame is already gone: nothing left to tell it */ }
+      try { sess.port?.close(); } catch (e) { /* the port is already closed */ }
       sess.port = null;
       const i = LIVE.indexOf(sess); if (i >= 0) LIVE.splice(i, 1);
       box.innerHTML = ''; box.classList.remove('act-running');
@@ -316,7 +316,7 @@ const ACT = (() => {
       teardown(); if (!waiting) makeRoom();
       box.classList.remove('act-fallback'); box.classList.add('act-running'); note.textContent = tE('engine.act.loading');
       setBar(btn('↻ ' + tE('engine.act.restart'), () => { sess.attemptId = uid(); sess.events = []; sess.result = null; start(); }, 'btn ghost small'),
-        document.fullscreenEnabled ? btn('⛶ ' + tE('engine.act.fullscreen'), () => { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen?.().catch(() => { }); }, 'btn ghost small') : null);
+        document.fullscreenEnabled ? btn('⛶ ' + tE('engine.act.fullscreen'), () => { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen?.().catch(NoemaCore.errors.catcher('engine.act.fullscreen', { severity: 'debug' })); }, 'btn ghost small') : null);
       if (RUNTIMES[a.runtime].autoHeight) { box.style.height = ''; box.style.aspectRatio = ''; }   // rendered by the app itself: as tall as it needs
       else if (ctx.height && ctx.height !== 'auto') box.style.height = Math.max(120, Math.min(+ctx.height || 360, 2000)) + 'px';
       else if (ctx.aspect && /^\d+:\d+$/.test(ctx.aspect)) { const [w, hh] = ctx.aspect.split(':').map(Number); box.style.aspectRatio = w + ' / ' + hh; }
@@ -444,7 +444,7 @@ function simWidget(ex, api) {
     el,
     answer: () => { const g = sess.grade?.(); return g ? { ok: g.ok, score: g.score } : {}; },
     check() { const g = sess.grade?.(); if (!g) return null; if (Array.isArray(g.checks)) showChecks(g.checks); sess.saveAttempt?.(); return NoemaCore.study.grade(ex, { ok: !!g.ok, ...(typeof g.score === 'number' ? { score: g.score } : {}) }).ok; },
-    reveal() { if (hintBtn) hintBtn.disabled = true; try { sess.port?.reveal?.(); } catch (e) { } if (sess.result?.passed && ex.reveal) el.append(h('div', { class: 'explain' }, h('div', { html: fmt(ex.reveal) }))); },
+    reveal() { if (hintBtn) hintBtn.disabled = true; try { sess.port?.reveal?.(); } catch (e) { NoemaCore.errors.report(e, { where: 'engine.act.reveal', severity: 'debug' }); } if (sess.result?.passed && ex.reveal) el.append(h('div', { class: 'explain' }, h('div', { html: fmt(ex.reveal) }))); },
     bonus: () => -Math.round((4 + (ex.difficulty || 1) * 4) * (1 - Math.max(0.5, Math.pow(0.85, used)))),   // each hint used: score × 0.85, never below × 0.5 (docs/adr/001 D8)
     given: () => sess.result ? `(the activity reported: ${sess.result.passed ? 'passed' : 'not passed'}, score ${sess.result.score}${sess.result.detail ? ', ' + sess.result.detail : ''})` : '',   // i18n-ignore (AI context)
   };

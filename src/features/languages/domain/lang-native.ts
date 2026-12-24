@@ -4,6 +4,7 @@
  * languages spoken at C1 / C2; the comparison notes a learner sees and in which sections; the Markdown subset of a note; the
  * explanation locale; the rule every AI prompt gets. Pure: the app passes the account's a:settings.native and settings.knows.
  */
+import { tier1Complete } from './facade-coverage.ts';
 import { textOf } from '../../../kernel/text.ts';
 import { lcX } from './lang-text.ts';
 import type { Course, KnownLang, Learner, Phenomenon, World, WorldLanguage } from './lang-types.ts';
@@ -513,17 +514,8 @@ export function noteMarkdown(text: unknown): NoteBlock[] {
 
 /** A facade's status, or {status, coverage} (coverage["1"] = {total, done, stale, missing} as tools/lang_facade.py writes it). */
 export type FacadeStatus = string | { status?: string; coverage?: Record<string, unknown> | null; [k: string]: unknown } | null | undefined;
-/** Is a locale facade complete enough to be offered (§3.1: Tier 1)? No address missing (stale ones are still shown until
- *  refreshed); no coverage = trusted. */
-const facadeTier1 = (f: FacadeStatus): boolean => {
-  const cov = f && typeof f === 'object' ? f.coverage : null,
-    t = cov ? (cov['1'] ?? cov.tier1) : undefined;
-  if (t == null || t === true) return true;
-  if (typeof t === 'number') return t >= 1;
-  if (typeof t !== 'object') return false;
-  const c = t as { missing?: number; done?: number; stale?: number; total?: number };
-  return !((c.missing ?? 0) > 0) && (c.done || 0) + (c.stale || 0) >= (c.total || 0);
-};
+/** Is a locale facade complete enough to be offered (§3.1: Tier 1)? facade-coverage.ts, the shape tools/lang_facade.py writes. */
+const facadeTier1 = (f: FacadeStatus): boolean => tier1Complete(f && typeof f === 'object' ? f.coverage : null);
 /** May a facade be shown? status on; preview on a deploy-preview host; draft with config.i18nDrafts — and Tier 1 complete. */
 export function facadeUsable(f: FacadeStatus, { preview = false, drafts = false }: { preview?: boolean; drafts?: boolean } = {}): boolean {
   const st = typeof f === 'string' ? f : f && f.status;
