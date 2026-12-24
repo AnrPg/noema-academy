@@ -1,0 +1,313 @@
+{
+  "$comment": "HAND-BUILT from the example responses of the Databricks REST API reference (docs.databricks.com/api, read December 2026), NOT recorded from a live workspace: the documented fields and shapes, with names fitted to a sample task (src/adapters/tool-http/fixture.test-util.ts). Re-check against a Free Edition workspace before the tool leaves opt-in (docs/adr/057).",
+  "sources": [
+    "https://docs.databricks.com/api/uc-catalogs/v1/list-catalogs",
+    "https://docs.databricks.com/api/uc-schemas/v1/list-schemas",
+    "https://docs.databricks.com/api/uc-tables/v1/list-tables",
+    "https://docs.databricks.com/api/warehouses/v1/list-warehouses",
+    "https://docs.databricks.com/api/jobs/v2/list-jobs",
+    "https://docs.databricks.com/api/clusters/v2/list-clusters",
+    "https://docs.databricks.com/api/scim/v1/me",
+    "https://docs.databricks.com/api/workspace-objects/v1/list",
+    "https://docs.databricks.com/api/statement-execution/v1/execute-statement"
+  ],
+  "host": "dbc-a1b2c3d4-e5f6.cloud.databricks.com",
+  "states": {
+    "empty": {
+      "GET /api/2.1/unity-catalog/catalogs?max_results=0": {
+        "body": {
+          "catalogs": [
+            {
+              "name": "main",
+              "catalog_type": "MANAGED_CATALOG",
+              "owner": "learner@example.com",
+              "comment": "Main catalog",
+              "metastore_id": "11111111-2222-3333-4444-555555555555",
+              "created_at": 1700000000000,
+              "created_by": "learner@example.com",
+              "full_name": "main",
+              "securable_type": "CATALOG",
+              "isolation_mode": "OPEN",
+              "browse_only": false
+            },
+            {
+              "name": "samples",
+              "catalog_type": "SYSTEM_CATALOG",
+              "owner": "System user",
+              "comment": "Read-only samples",
+              "full_name": "samples"
+            },
+            {
+              "name": "system",
+              "catalog_type": "SYSTEM_CATALOG",
+              "owner": "System user",
+              "comment": "System catalog (auto-created)",
+              "full_name": "system"
+            }
+          ]
+        }
+      },
+      "GET /api/2.1/unity-catalog/schemas?catalog_name=main&max_results=0": {
+        "body": {
+          "schemas": [
+            {
+              "name": "default",
+              "catalog_name": "main",
+              "owner": "learner@example.com",
+              "comment": "Default schema (auto-created)",
+              "full_name": "main.default",
+              "catalog_type": "MANAGED_CATALOG"
+            },
+            {
+              "name": "information_schema",
+              "catalog_name": "main",
+              "owner": "System user",
+              "comment": "Information schema (auto-created)",
+              "full_name": "main.information_schema"
+            }
+          ]
+        }
+      },
+      "GET /api/2.1/unity-catalog/tables?catalog_name=main&max_results=50&omit_username=true&schema_name=default": {
+        "body": {
+          "tables": []
+        }
+      },
+      "GET /api/2.0/sql/warehouses": {
+        "body": {
+          "warehouses": [
+            {
+              "id": "0123456789abcdef",
+              "name": "Serverless Starter Warehouse",
+              "state": "STOPPED",
+              "cluster_size": "2X-Small",
+              "warehouse_type": "PRO",
+              "enable_serverless_compute": true,
+              "auto_stop_mins": 10,
+              "max_num_clusters": 1,
+              "min_num_clusters": 1,
+              "creator_name": "learner@example.com",
+              "num_clusters": 0
+            }
+          ]
+        }
+      },
+      "GET /api/2.2/jobs/list?expand_tasks=true&limit=100": {
+        "body": {}
+      },
+      "GET /api/2.1/clusters/list?page_size=100": {
+        "body": {}
+      },
+      "GET /api/2.0/preview/scim/v2/Me": {
+        "body": {
+          "id": "1234567890123456",
+          "userName": "learner@example.com",
+          "displayName": "Learner",
+          "active": true,
+          "emails": [
+            {
+              "type": "work",
+              "value": "learner@example.com",
+              "primary": true
+            }
+          ]
+        }
+      },
+      "GET /api/2.0/workspace/list?path=/Users/learner@example.com": {
+        "body": {}
+      }
+    },
+    "done": {
+      "GET /api/2.1/unity-catalog/tables?catalog_name=main&max_results=50&omit_username=true&schema_name=default": {
+        "body": {
+          "tables": [
+            {
+              "name": "orders",
+              "catalog_name": "main",
+              "schema_name": "default",
+              "table_type": "MANAGED",
+              "data_source_format": "DELTA",
+              "full_name": "main.default.orders",
+              "storage_location": "s3://example-metastore/11111111/tables/aaaaaaaa",
+              "owner": "learner@example.com",
+              "comment": "Orders of the shop",
+              "metastore_id": "11111111-2222-3333-4444-555555555555",
+              "table_id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+              "created_at": 1700000000000,
+              "updated_at": 1700000100000,
+              "columns": [
+                {
+                  "name": "amount",
+                  "type_text": "decimal(10,2)",
+                  "type_name": "DECIMAL",
+                  "position": 1,
+                  "type_precision": 10,
+                  "type_scale": 2,
+                  "nullable": true,
+                  "comment": "in euro"
+                },
+                {
+                  "name": "id",
+                  "type_text": "bigint",
+                  "type_name": "LONG",
+                  "position": 0,
+                  "nullable": false
+                },
+                {
+                  "name": "at",
+                  "type_text": "timestamp",
+                  "type_name": "TIMESTAMP",
+                  "position": 2,
+                  "nullable": true
+                }
+              ],
+              "properties": {
+                "delta.minReaderVersion": "1",
+                "delta.minWriterVersion": "2",
+                "delta.enableChangeDataFeed": "true"
+              }
+            }
+          ],
+          "next_page_token": null
+        }
+      },
+      "GET /api/2.0/sql/warehouses": {
+        "body": {
+          "warehouses": [
+            {
+              "id": "0123456789abcdef",
+              "name": "Serverless Starter Warehouse",
+              "state": "RUNNING",
+              "cluster_size": "2X-Small",
+              "warehouse_type": "PRO",
+              "enable_serverless_compute": true,
+              "auto_stop_mins": 10,
+              "max_num_clusters": 1,
+              "min_num_clusters": 1,
+              "creator_name": "learner@example.com",
+              "num_clusters": 1
+            }
+          ]
+        }
+      },
+      "GET /api/2.2/jobs/list?expand_tasks=true&limit=100": {
+        "body": {
+          "jobs": [
+            {
+              "job_id": 11223344,
+              "creator_user_name": "learner@example.com",
+              "created_time": 1700000200000,
+              "settings": {
+                "name": "nightly-orders",
+                "max_concurrent_runs": 1,
+                "tasks": [
+                  {
+                    "task_key": "report",
+                    "depends_on": [
+                      {
+                        "task_key": "ingest"
+                      }
+                    ],
+                    "sql_task": {
+                      "warehouse_id": "0123456789abcdef",
+                      "query": {
+                        "query_id": "q-1"
+                      }
+                    }
+                  },
+                  {
+                    "task_key": "ingest",
+                    "notebook_task": {
+                      "notebook_path": "/Users/learner@example.com/etl/ingest",
+                      "source": "WORKSPACE"
+                    }
+                  }
+                ],
+                "schedule": {
+                  "quartz_cron_expression": "0 0 2 * * ?",
+                  "timezone_id": "Europe/Athens",
+                  "pause_status": "UNPAUSED"
+                }
+              }
+            }
+          ],
+          "has_more": false
+        }
+      },
+      "GET /api/2.0/workspace/list?path=/Users/learner@example.com": {
+        "body": {
+          "objects": [
+            {
+              "path": "/Users/learner@example.com/etl",
+              "object_type": "DIRECTORY",
+              "object_id": 1111
+            },
+            {
+              "path": "/Users/learner@example.com/notes.md",
+              "object_type": "FILE",
+              "object_id": 1112
+            }
+          ]
+        }
+      },
+      "GET /api/2.0/workspace/list?path=/Users/learner@example.com/etl": {
+        "body": {
+          "objects": [
+            {
+              "path": "/Users/learner@example.com/etl/ingest",
+              "object_type": "NOTEBOOK",
+              "language": "PYTHON",
+              "object_id": 2222
+            }
+          ]
+        }
+      },
+      "POST /api/2.0/sql/statements statement=SELECT count(*) AS n, max(amount) AS top FROM main.default.orders": {
+        "body": {
+          "statement_id": "01eda0e7-e315-1846-84e2-79a963ffad44",
+          "status": {
+            "state": "SUCCEEDED"
+          },
+          "manifest": {
+            "format": "JSON_ARRAY",
+            "schema": {
+              "column_count": 2,
+              "columns": [
+                {
+                  "name": "n",
+                  "position": 0,
+                  "type_name": "LONG",
+                  "type_text": "BIGINT"
+                },
+                {
+                  "name": "top",
+                  "position": 1,
+                  "type_name": "DECIMAL",
+                  "type_text": "DECIMAL(10,2)",
+                  "type_precision": 10,
+                  "type_scale": 2
+                }
+              ]
+            },
+            "total_chunk_count": 1,
+            "chunks": [
+              {
+                "chunk_index": 0,
+                "row_offset": 0,
+                "row_count": 1
+              }
+            ],
+            "total_row_count": 1,
+            "truncated": false
+          },
+          "result": {
+            "chunk_index": 0,
+            "row_offset": 0,
+            "row_count": 1,
+            "data_array": [["3", "120.50"]]
+          }
+        }
+      }
+    }
+  }
+}

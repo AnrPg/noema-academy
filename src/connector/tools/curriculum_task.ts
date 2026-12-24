@@ -3,7 +3,6 @@ import { argFlag, argStr, fail, text, type Tool } from '../tool.ts';
 import { claimStep, curState, downloadLines, pickCurriculum, sharedOn } from '../services/curricula.ts';
 import type { Task } from '../engine/api.ts';
 import { findLevel, ladderLine } from '../../features/roadmaps/domain/index.ts';
-import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
 import { rulesPart } from '../services/guide.ts';
 import { corpusGate, corpusOfRoadmap } from '../services/corpus.ts';
 
@@ -66,7 +65,7 @@ export const tool: Tool = {
       levelArg = argStr(args, 'level');
     let level = '';
     if (levelArg) {
-      const R = c as unknown as Roadmap,
+      const R = c,
         l = findLevel(R, levelArg);
       if (!l)
         return fail(
@@ -76,11 +75,17 @@ export const tool: Tool = {
         );
       level = l.id;
     }
-    let t: Task | null = null;
+    let t: Task | null = null,
+      refused = '';
     for (let tries = 0; tries < 8; tries++) {
       // a step is handed out only once it is claimed for this run (another run may claim it a moment earlier → the next one)
-      t = CJ.next(c, { want: want || 'any', step: stepArg, force, level });
-      if (!t || t.error || t.kind !== 'step') break;
+      const next = CJ.next(c, { want: want || 'any', step: stepArg, force, level });
+      if (next && 'error' in next) {
+        refused = next.error;
+        break;
+      }
+      t = next;
+      if (!t || t.kind !== 'step') break;
       if (peek)
         return text(
           `Next step (not claimed — peek): “${t.stepTitle}” (${t.nid}) · subject_id ${t.packId}. ${CJ.work(c, { level }).steps.length} step(s) queued in all${level ? ` at level ${level}` : ''}. To prepare it, call noema_curriculum_task again without peek.`,
@@ -88,20 +93,17 @@ export const tool: Tool = {
       if (await claimStep(ctx, c.id, t.nid, { force: force && !!stepArg, c, user: ctx.user })) break;
       if (stepArg) {
         const x = sharedOn(ctx, c) && CS ? await CS.core.row(ctx.sb.api, c.id, t.nid).catch(() => null) : null;
-        t = {
-          ...t,
-          error:
-            x && x.author !== ctx.uid
-              ? `“${t.stepTitle}” is ${x.status === 'ready' ? 'prepared' : 'being prepared'} by ${x.author_name || 'another member'} of this shared curriculum — do not prepare it again.`
-              : `“${t.stepTitle}” has just been taken by another run — do not prepare it twice. If that run has stopped without saving it, call again with force = true.`,
-        };
+        refused =
+          x && x.author !== ctx.uid
+            ? `“${t.stepTitle}” is ${x.status === 'ready' ? 'prepared' : 'being prepared'} by ${x.author_name || 'another member'} of this shared curriculum — do not prepare it again.`
+            : `“${t.stepTitle}” has just been taken by another run — do not prepare it twice. If that run has stopped without saving it, call again with force = true.`;
         break;
       }
       const n = c.nodes[t.nid];
       if (n) n.pack = { ...n.pack, claimedAt: new Date().toISOString() };
       t = null;
     }
-    if (t?.error) return fail(t.error);
+    if (refused) return fail(refused);
     if (!t && gate) return fail(gate.text);
     if (!t) {
       const busy = CJ.work(c, { level }).claimed;
@@ -120,10 +122,10 @@ export const tool: Tool = {
     if (t.kind !== 'step')
       return text(
         CJ.taskText(c, t, 'connector', {
-          fileLines: t.downloads?.length ? await downloadLines(ctx, `work/plan-${c.id}`, t.downloads) : [],
+          fileLines: t.kind === 'plan' && t.downloads.length ? await downloadLines(ctx, `work/plan-${c.id}`, t.downloads) : [],
         }),
       );
-    const lines = t.downloads?.length
+    const lines = t.downloads.length
       ? await downloadLines(ctx, `work/${t.packId}/sources`, t.downloads, sharedOn(ctx, c) ? (c.shared?.files ?? null) : null)
       : [];
     return text(CJ.stepText(c, t, { mode: 'connector', fileLines: lines }) + rulesPart(ctx.env.docs.rules, '2'));

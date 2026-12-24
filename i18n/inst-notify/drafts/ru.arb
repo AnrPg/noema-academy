@@ -99,6 +99,7 @@
   "inst.notify.hooks.status.disabled": "Остановлен",
   "inst.notify.hooks.reason.gone": "Адрес ответил, что больше не существует",
   "inst.notify.hooks.reason.unsubscribed": "Остановлен администратором",
+  "inst.notify.hooks.reason.failing": "Несколько дней ничего не доходило; остановлено",
   "inst.notify.hooks.created": "Создан {date}",
   "inst.notify.hooks.eventsCount": "{n, plural, one {# событие} few {# события} many {# событий} other {# события}}",
   "inst.notify.hooks.details": "События и доставки",
@@ -120,5 +121,8 @@
   "inst.notify.hooks.stopped": "Вебхук остановлен",
   "inst.notify.hooks.confirm.stop": "Остановить? Больше ничего не будет отправлено.",
   "inst.notify.hooks.confirm.renew": "Создать новый секрет? Этот вебхук остановится.",
-  "inst.notify.hooks.yes": "Да"
+  "inst.notify.hooks.yes": "Да",
+  "inst.notify.hooks.failing": "{n, plural, one {# вебхук остановлен: 5 дней ничего не доходило.} few {# вебхука остановлены: 5 дней ничего не доходило.} many {# вебхуков остановлено: 5 дней ничего не доходило.} other {# вебхука остановлено: 5 дней ничего не доходило.}}",
+  "inst.notify.hooks.failingTip": "Если 5 дней не проходит ни одна доставка, вебхук останавливается. Исправь адрес, затем создай новый секрет: так начнётся такой же новый вебхук.",
+  "inst.notify.inbox.switchTo": "Из «{name}» — открыть"
 }

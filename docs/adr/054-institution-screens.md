@@ -89,3 +89,32 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
   entry's `templates: 'collapse'`): in the static text of every `html`, `svg` and `css` tagged template, a run of spaces
   becomes one and a run with line breaks keeps only its line breaks, except in a template that holds `<pre>` or
   `<textarea>`. With all six areas the piece went from 280 KB to 248 KB and stays within its 256 KB budget.
+- Since the phase-2 review (S3), each area's elements are a lazy piece of their own, build/inst-<area>.js (64 KB each,
+  `src/composition/inst-<area>-piece.ts`), built on build/inst.js's frame and kit, which it shares through
+  `src/composition/inst-shared.ts` (`globalThis.__noemaInstShared`) as build/ui.js shares Lit; build/inst.js keeps the
+  frame, the client, the transport and every area's list of screens, and its budget is 96 KB. An area's piece is loaded
+  the first time one of its screens opens (`InstAreaDeps.loadArea`). A quoted string of a `css` template keeps its white
+  space when the templates are collapsed.
+- The nav has one entry per area (its only screen's label, else the area's name, `inst.area.<area>`) and the area's
+  screens as a second row under it; under 600 px the first row folds into a menu button, and a skip link leads past it.
+  A screen may name the kinds of tenant it is for (`kinds`: the tutor's screens in a practice or a centre); a screen
+  marked `open` (joining a class with a code) is shown to a person with no membership yet, with a context of no tenant.
+- Every screen names people by their name in the tenant (`iam.get_people`, read by 200 and kept per person and tenant in
+  `ctx.people`; `personName()` says "you" or "no name yet", never an id), and a picker of people lists the tenant's
+  members by name (`iam.list_members`, `peopleSelect`). A person sets the name the others see when they join
+  (`enrol.accept_invitation` `displayName`) and on My data (`iam.set_display_name`); the demo school's ids are UUIDs and
+  its people have names, so the tests show an id that leaks.
+- A screen runs its commands through `InstCommand` (or its area's wrapper of it): one at a time, the idempotency key kept
+  per action and input until it succeeds, the failure shown under the form in the person's language, with the words of
+  the rule the server names (`inst.err.input.constraint.<rule>`) when there are any.
+- The area shows its own messages in a status line (`ctx.toast`), puts every screen in a new element when the address,
+  the tenant or the person changes (no state of one account or tenant reaches the next), switches the tenant only after
+  the server has, and after a move sets the document's title (screen · tenant) and focuses the screen's heading.
+- A grade on a dashboard is written in its class's scale, as the gradebook writes it; a percent is shown only for a share.
+  A learner and a guardian read their work in their own words ("waiting for a grade", "not handed in"), and a tile out of
+  nothing (0 of 0) is left out.
+- Before a photo or a recording is handed in, the screen asks for the media consent (`media@<date of the DPA>`), and says
+  that a photo's location data is removed.
+- A push subscription is given to one account on a device: the device keeps a note of the account and the endpoint,
+  another account reads "off" and gets a subscription of its own, and signing out drops the subscription and the
+  account's unsent hand-ins on that device (`noema:signout`). A press on a notification moves an open tab by its hash.

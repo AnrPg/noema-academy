@@ -82,19 +82,23 @@ export function toScore(def: ScaleDef, raw: string): number | null {
   return Math.round((lo + hi) / 2);
 }
 
+/** Basis points as the number a numeric scale shows: rounded once, to its decimals (S2-10). */
+function shown(def: Extract<ScaleDef, { kind: 'numeric' }>, score: number): number {
+  const s = Math.max(0, Math.min(FULL, score));
+  const f = 10 ** def.decimals;
+  return Math.round((def.min + (s / FULL) * (def.max - def.min)) * f) / f;
+}
+
 /** Basis points written in the scale. */
 export function toLabel(def: ScaleDef, score: number): string {
   const s = Math.max(0, Math.min(FULL, score));
-  if (def.kind === 'numeric') {
-    const n = def.min + (s / FULL) * (def.max - def.min);
-    return n.toFixed(def.decimals);
-  }
+  if (def.kind === 'numeric') return shown(def, s).toFixed(def.decimals);
   return sorted(def.bands).find(x => s >= x.min)?.label ?? '';
 }
 
-/** Whether basis points pass in the scale. */
+/** Whether basis points pass in the scale: decided on the value shown, so a label and its verdict never disagree. */
 export function passes(def: ScaleDef, score: number): boolean {
-  if (def.kind === 'numeric') return def.min + (score / FULL) * (def.max - def.min) >= def.pass;
+  if (def.kind === 'numeric') return shown(def, score) >= def.pass;
   const pass = def.bands.find(x => x.label === def.pass);
   return pass !== undefined && score >= pass.min;
 }

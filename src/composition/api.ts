@@ -12,6 +12,7 @@ import { handleJobOperations } from '../features/platform/application/jobs.ts';
 import { handleTenancyOperations } from '../features/org/application/tenancy.ts';
 import { handleOrgSettingsOperations } from '../features/org/application/settings.ts';
 import { handleAccessOperations } from '../features/identity/application/access.ts';
+import { handleMemberOperations } from '../features/identity/application/members.ts';
 import { handleAuditOperations, handleOversightOperations, oversightGuard } from '../features/compliance/application/audit.ts';
 import { handleDpaOperations } from '../features/compliance/application/dpa.ts';
 import { handleRetentionOperations } from '../features/compliance/application/retention.ts';
@@ -32,6 +33,12 @@ import { handleInsightOperations } from '../features/analytics/application/insig
 import { handleQualityOperations } from '../features/content/application/quality.ts';
 import { handleDashboardOperations } from '../features/analytics/application/dashboard.ts';
 import { handlePedagogyOperations } from '../features/pedagogy/application/catalog.ts';
+import { handleToolTaskOperations } from '../features/tool-tasks/application/check.ts';
+import { createToolRegistry } from './tool-tasks.ts';
+import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
+import type { ToolFetch } from '../adapters/tool-http/rest.ts';
+import { publicToolTasks } from '../adapters/storage/public-tool-tasks.ts';
+import type { ToolTaskSource } from '../ports/tool.ts';
 import { memoryPedagogyCatalog, memoryPedagogyTx } from '../adapters/memory/pedagogy.ts';
 import { pgPedagogyTx } from '../adapters/postgres/pedagogy.ts';
 import type { PedagogyUnitOfWork } from '../ports/pedagogy.ts';
@@ -59,6 +66,8 @@ import type { Tracer } from '../ports/telemetry.ts';
 import { createHttpApi, type HttpApi } from '../interfaces/http/api.ts';
 import { createMcpServer, type McpServer } from '../interfaces/mcp/server.ts';
 import type { ServerDeps } from '../interfaces/invoke.ts';
+import type { Principal } from '../features/platform/application/operation-bus.ts';
+import { AsyncLocalStorage } from 'node:async_hooks';
 
 /** The server's settings, from the environment (docs/API_SERVER.md). */
 export interface ApiEnv {
@@ -88,6 +97,13 @@ export interface ApiEnv {
   readonly NOEMA_STORAGE_PUBLIC_URL?: string;
   /** the Supabase service key Storage takes (never sent to a device) */
   readonly NOEMA_STORAGE_SERVICE_KEY?: string;
+  /** comma-separated OAuth client ids of agents (MCP clients): their tokens are agents' on HTTP too (docs/adr/024) */
+  readonly NOEMA_AGENT_CLIENTS?: string;
+  /** the key the worker signs the audit chains' anchors with; the API checks them with it (S1-09, docs/adr/023) */
+  readonly NOEMA_AUDIT_ANCHOR_KEY?: string;
+  /** the public bucket of published packs (https://<project>.supabase.co/storage/v1/object/public/noema-public): the server
+      grades a published tool task with its pack's checks (docs/adr/057); unset: with the device's list, marked so */
+  readonly NOEMA_PACKS_URL?: string;
 }
 
 /** The file store from the environment, or none. */
@@ -107,6 +123,8 @@ export function filesFrom(
 export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'ops:read',
   'jobs:read',
+  // a person cancels their own jobs (jobs.cancel decides whose: S1-06)
+  'jobs:write',
   'platform:read',
   'platform:write',
   'learn:*',
@@ -179,10 +197,16 @@ export interface ApiParts {
   readonly pedagogy?: PedagogyUnitOfWork;
   /** the file store of submissions' parts (default: from the environment) */
   readonly files?: FileStore | null;
+  /** the tools' fetch (default: pinnedFetch, public addresses only) */
+  readonly toolFetch?: ToolFetch;
+  /** the published tool tasks (default: from NOEMA_PACKS_URL, or none) */
+  readonly toolTasks?: ToolTaskSource;
 }
 
 export interface Api {
   fetch(req: Request): Promise<Response>;
+  /** From now on /readyz answers 503, so the Service sends no new request while the pod drains (SIGTERM, S1-24). */
+  drain(): void;
   readonly http: HttpApi;
   readonly mcp: McpServer;
   readonly tracer: Tracer;
@@ -207,20 +231,34 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   const db = !parts.jobs && env.NOEMA_DATABASE_URL ? pgClient(env.NOEMA_DATABASE_URL, { application: 'noema-api' }) : null;
   const jobs = parts.jobs ?? (db ? pgJobStore(db) : memoryJobStore());
   const outbox = parts.outbox ?? (db ? pgOutbox(db) : memoryOutbox(now));
-  const ready =
+  // ready: not draining, and the database and its queue answer (S1-24; the answer is kept 5 s, so probes cost little)
+  const draining = { on: false };
+  const probe =
     parts.ready ??
     (db
       ? (): Promise<boolean> =>
-          db.query('select 1').then(
-            () => true,
+          // the database answers and holds the queue's extension (no pgmq privilege needed for the probe)
+          db.query<{ ok: boolean }>("select exists (select 1 from pg_extension where extname = 'pgmq') as ok").then(
+            rows => rows[0]?.ok === true,
             () => false,
           )
       : undefined);
+  let lastProbe: { at: number; ok: Promise<boolean> } | null = null;
+  const ready = (): Promise<boolean> => {
+    if (draining.on) return Promise.resolve(false);
+    if (!probe) return Promise.resolve(true);
+    if (!lastProbe || now() - lastProbe.at > 5000) lastProbe = { at: now(), ok: probe() };
+    return lastProbe.ok;
+  };
+  // the kind of the caller of the operation running now, for the audit log's actor kind (S1-08)
+  const callers = new AsyncLocalStorage<Principal['kind']>();
+  const via = (): 'person' | 'agent' => (callers.getStore() === 'agent' ? 'agent' : 'person');
   let bus = parts.bus;
   if (!bus) {
     // tenants and memberships (I1-TEN): row-level security in Postgres, the same rules in memory
     const tenancy =
-      parts.tenancy ?? (!parts.outbox && db ? pgTenancyTx(db) : memoryTenancy(outbox, { forgetJobs: forgetOf(jobs) }).transact);
+      parts.tenancy ??
+      (!parts.outbox && db ? pgTenancyTx(db, { via }) : memoryTenancy(outbox, { forgetJobs: forgetOf(jobs), via }).transact);
     // every call passes human oversight once it is valid and new (approve: agents wait for a person)
     bus = createOperationBus({ registry, clock: { now }, newId, guard: oversightGuard({ transact: tenancy, now, newId }) });
     // the registry is served for every operation the server answers, never for the device's own
@@ -232,8 +270,10 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleOrgSettingsOperations(own, { transact: tenancy, now, newId });
     // roles, service principals and grants (I1-AUTHZ), in the same units of work
     handleAccessOperations(own, { transact: tenancy, now, newId });
+    // members, their roles, relations and names (S1-04, S3-02)
+    handleMemberOperations(own, { transact: tenancy, now, newId });
     // the audit log (X1-AUD)
-    handleAuditOperations(own, { transact: tenancy, now });
+    handleAuditOperations(own, { transact: tenancy, now, anchorKey: env.NOEMA_AUDIT_ANCHOR_KEY || null });
     // the oversight queue for the screens (UI-2)
     handleOversightOperations(own, { transact: tenancy, now, newId });
     // consents and the DPA (I1-CONS)
@@ -279,6 +319,29 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // the pedagogy catalogue: releases and proposed corrections, platform-wide (docs/adr/055)
     const pedagogy = parts.pedagogy ?? (!parts.outbox && db ? pgPedagogyTx(db) : memoryPedagogyTx(memoryPedagogyCatalog(), outbox));
     handlePedagogyOperations(own, { transact: pedagogy, now, newId });
+    // a tool task checked in the learner's own account (docs/adr/057): the tools' own hosts only (a learner's workspace or stack
+    // must be of the vendor's domains and resolve to a public address: pinnedFetch), no redirect, the key for that call only;
+    // the checks of a published task come from its public pack where the deployment can read packs (NOEMA_PACKS_URL)
+    handleToolTaskOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      tools: createToolRegistry({ fetch: parts.toolFetch ?? pinnedFetch(), now }),
+      deadline: () => AbortSignal.timeout(25_000),
+      ...(parts.toolTasks
+        ? { published: parts.toolTasks }
+        : env.NOEMA_PACKS_URL
+          ? {
+              published: publicToolTasks({
+                baseUrl: env.NOEMA_PACKS_URL,
+                fetch: async (u, init) => {
+                  const r = await fetch(u, { ...(init.signal ? { signal: init.signal } : {}), redirect: 'error' });
+                  return { status: r.status, text: () => r.text() };
+                },
+              }),
+            }
+          : {}),
+    });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));
@@ -314,17 +377,38 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   const limit = Number(env.NOEMA_RATE_LIMIT ?? '600');
   const limiter =
     parts.limiter ?? memoryRateLimiter({ name: 'person', limit: Number.isFinite(limit) && limit > 0 ? limit : 600, windowSec: 60 }, now);
-  const deps: ServerDeps = { registry, bus, verifier, tracer, limiter, now, newId, defaultScopes, version };
+  const agentClients = new Set(
+    (env.NOEMA_AGENT_CLIENTS ?? '')
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean),
+  );
+  const deps: ServerDeps = {
+    registry,
+    bus,
+    verifier,
+    tracer,
+    limiter,
+    now,
+    newId,
+    defaultScopes,
+    version,
+    agentClients,
+    asCaller: (kind, run) => callers.run(kind, run),
+  };
   const allowedOrigins = (env.NOEMA_API_ORIGINS ?? '')
     .split(',')
     .map(s => s.trim())
     .filter(Boolean);
-  const http = createHttpApi(deps, { allowedOrigins, ...(ready ? { ready } : {}) });
+  const http = createHttpApi(deps, { allowedOrigins, ready });
   const mcp = createMcpServer(deps, { allowedOrigins, instructions: INSTRUCTIONS });
   return {
     http,
     mcp,
     tracer,
+    drain: () => {
+      draining.on = true;
+    },
     fetch: req => (new URL(req.url).pathname.replace(/\/+$/, '') === '/mcp' ? mcp.handle(req) : http.handle(req)),
   };
 }

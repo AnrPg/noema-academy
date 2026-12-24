@@ -14,6 +14,7 @@ import { Issues, isObj, type Obj } from '../features/languages/domain/py.ts';
 import { scriptCheck } from '../features/languages/domain/script-check.ts';
 import { coursePaths, orderConflicts, type Path } from '../features/languages/domain/validate-order.ts';
 import { checkPhenomena, phenomenaPath, world } from '../features/languages/domain/validate-world.ts';
+import { EXERCISE_TYPES, IMPLEMENTED_TYPES } from '../features/languages/domain/validate-rules.ts';
 import { validateCourse } from '../features/languages/domain/validate.ts';
 
 const slash = (p: string): string => p.split(path.sep).join('/');
@@ -115,6 +116,9 @@ export const LANG_OPS: Readonly<Record<string, (...args: unknown[]) => unknown>>
   'lang.coursePaths': (root, label) =>
     coursePaths(diskTree, str(root), strOrNull(label)).map(([n, steps]) => [n, steps.map(([id, g]) => [id, [...g]])]),
   'lang.orderConflicts': (paths, mine, limit) => orderConflicts(pathsOf(paths), strOrNull(mine), typeof limit === 'number' ? limit : 12),
+  /** the exercise types: {allowed: every type a grammar page may ask for, implemented: the types the runtime makes}
+      (tools/lang_phenomena.py checks the catalogues of phenomena against them) */
+  'lang.exerciseTypes': () => ({ allowed: [...EXERCISE_TYPES].sort(), implemented: [...IMPLEMENTED_TYPES].sort() }),
   /** lang_script.check(root, code, strict) → [errors, warnings] */
   'lang.script': (root, code, strict) => scriptCheck(diskTree, str(root), str(code), strict !== false),
   /** lang_course.plan(root, code) → {course, typ, batches, draft, titles} */

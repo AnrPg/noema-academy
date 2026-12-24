@@ -124,6 +124,11 @@ export function createCmEditor(parent: HTMLElement, o: EditorOptions): CodeEdito
     replace(text) {
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
     },
+    insert(text) {
+      if (view.state.readOnly) return;
+      view.dispatch(view.state.replaceSelection(text), { scrollIntoView: true, userEvent: 'input' });
+      view.focus();
+    },
     label(text) {
       label = text;
       view.dispatch({ effects: aria.reconfigure(EditorView.contentAttributes.of({ 'aria-label': text })) });

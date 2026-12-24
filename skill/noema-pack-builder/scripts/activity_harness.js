@@ -139,7 +139,7 @@ const SQLJS = (() => {
 const playerPath = [path.join(srcDir, 'h5p', 'player.js'), path.join(srcDir, '..', 'vendor', 'h5p', '3.8.2', 'player.js')].find(f => fs.existsSync(f));
 const H5POK = WASMOK && !!playerPath;
 // the game kits of minigames ("kits", docs/INTERACTIVE_GAMEKIT.md): the app's own files (skill zip: activity_host/gamekit/;
-// repository: engine/vendor/gamekit/<version>/), inlined in the page as the one-file app does; the runtime puts them in the frame
+// repository: engine/vendor/gamekit/<version>/), inlined in the page; the runtime puts them in the frame
 const kitDir = [path.join(srcDir, 'gamekit'), path.join(srcDir, '..', 'vendor', 'gamekit', '1')].find(d => fs.existsSync(path.join(d, 'kit-game.js')));
 const KITFILES = kitDir && items.some(a => Array.isArray(a.kits) && a.kits.length) ? ['game', 'physics2d', 'three', 'physics3d', 'jolt'].map(f => path.join(kitDir, `kit-${f}.js`)).filter(f => fs.existsSync(f)) : [];
 const OWN = (() => { try { return rj(path.join(SDIR, 'subject.json')).language || 'en'; } catch (e) { return 'en'; } })();

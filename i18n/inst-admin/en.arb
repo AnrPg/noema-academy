@@ -1,8 +1,8 @@
 {
   "@@locale": "en",
-  "inst.admin.nav.setup": "Setup",
+  "inst.admin.nav.setup": "Get started",
   "@inst.admin.nav.setup": {
-    "description": "Nav entry: the setup checklist of the institution."
+    "description": "Nav entry: the steps to get the institution started (DPA, settings, people). Two or three words."
   },
   "inst.admin.nav.setupSub": "The first steps, one by one",
   "@inst.admin.nav.setupSub": {
@@ -32,9 +32,9 @@
   "@inst.admin.nav.consentSub": {
     "description": "One line under the consent nav entry."
   },
-  "inst.admin.nav.data": "Data",
+  "inst.admin.nav.data": "Retention & erasure",
   "@inst.admin.nav.data": {
-    "description": "Nav entry: retention periods and erasure requests."
+    "description": "Nav entry: how long each kind of data is kept, and erasure requests."
   },
   "inst.admin.nav.dataSub": "Retention and erasure",
   "@inst.admin.nav.dataSub": {
@@ -72,9 +72,9 @@
   "@inst.admin.setup.allDone": {
     "description": "Setup: every step is done."
   },
-  "inst.admin.setup.progress": "{done} of {total} steps done",
+  "inst.admin.setup.progress": "{done} of {total, plural, one {# step} other {# steps}} done",
   "@inst.admin.setup.progress": {
-    "description": "Setup: how many steps are done."
+    "description": "Progress of the setup checklist: done steps of all."
   },
   "inst.admin.setup.step.settings": "Check the settings",
   "@inst.admin.setup.step.settings": {
@@ -404,9 +404,9 @@
   "@inst.admin.consent.learner": {
     "description": "Field: the learner’s id."
   },
-  "inst.admin.consent.learnerTip": "Their id, from a class list or as they gave it to you.",
+  "inst.admin.consent.learnerTip": "A learner of the institution.",
   "@inst.admin.consent.learnerTip": {
-    "description": "Tooltip of the learner field."
+    "description": "Tooltip of the learner field (a list of the tenant's learners by name)."
   },
   "inst.admin.consent.show": "Show",
   "@inst.admin.consent.show": {
@@ -592,9 +592,9 @@
   "@inst.admin.me.child": {
     "description": "Field: a guardian’s child id."
   },
-  "inst.admin.me.childTip": "Their id, as the institution gave it to you.",
+  "inst.admin.me.childTip": "The children the institution linked to you.",
   "@inst.admin.me.childTip": {
-    "description": "Tooltip of the child field."
+    "description": "Tip of a guardian's child picker"
   },
   "inst.admin.me.readText": "Read",
   "@inst.admin.me.readText": {
@@ -627,10 +627,6 @@
   "inst.admin.export.ask": "Prepare file",
   "@inst.admin.export.ask": {
     "description": "Button: start the export."
-  },
-  "inst.admin.export.check": "Check again",
-  "@inst.admin.export.check": {
-    "description": "Button: check whether the export is ready."
   },
   "inst.admin.export.download": "Download",
   "@inst.admin.export.download": {
@@ -682,11 +678,11 @@
   },
   "inst.admin.erase.person": "Person",
   "@inst.admin.erase.person": {
-    "description": "Field: the person’s id to erase."
+    "description": "Field: the member whose data is erased (a list of names)."
   },
-  "inst.admin.erase.personTip": "Their id, from a class list or their request.",
+  "inst.admin.erase.personTip": "The member who asked in writing for their data to be erased.",
   "@inst.admin.erase.personTip": {
-    "description": "Tooltip of the person field."
+    "description": "Tooltip of the person field of an erasure."
   },
   "inst.admin.erase.sureOther": "This person asked for it; erase their data.",
   "@inst.admin.erase.sureOther": {
@@ -760,9 +756,9 @@
   "@inst.admin.context.identity": {
     "description": "A part of the system an erasure runs through."
   },
-  "inst.admin.data.title": "Data",
+  "inst.admin.data.title": "Retention & erasure",
   "@inst.admin.data.title": {
-    "description": "Title of the data screen (retention and erasure)."
+    "description": "Title of the screen of retention periods and erasure requests."
   },
   "inst.admin.retention.title": "How long we keep",
   "@inst.admin.retention.title": {
@@ -804,7 +800,7 @@
   "@inst.admin.retention.cat.submissions": {
     "description": "A kind of record kept for a number of days (a field label)."
   },
-  "inst.admin.retention.bounds": "From {min} to {max} days; the usual is {def}.",
+  "inst.admin.retention.bounds": "From {min} to {max, plural, one {# day} other {# days}}; the usual is {def}.",
   "@inst.admin.retention.bounds": {
     "description": "Tooltip: the allowed range and the default."
   },
@@ -947,5 +943,261 @@
   "inst.admin.oversight.none": "Nothing waits for you.",
   "@inst.admin.oversight.none": {
     "description": "Oversight: the queue is empty."
+  },
+  "inst.admin.retention.cat.grades": "Grades (days)",
+  "@inst.admin.retention.cat.grades": {
+    "description": "A kind of record kept for a number of days (a field label)."
+  },
+  "inst.admin.retention.cat.class_posts": "Class posts (days)",
+  "@inst.admin.retention.cat.class_posts": {
+    "description": "A kind of record kept for a number of days (a field label): the posts of a class's stream."
+  },
+  "inst.admin.retention.cat.tutor_ledger": "Tutoring ledger (days)",
+  "@inst.admin.retention.cat.tutor_ledger": {
+    "description": "A kind of record kept for a number of days (a field label): the tutoring practice's charges and payments."
+  },
+  "inst.admin.members.people": "People",
+  "@inst.admin.members.people": {
+    "description": "Heading: the institution's members"
+  },
+  "inst.admin.members.peopleTip": "Change a member's role or remove them. The last owner stays: hand the institution over first.",
+  "@inst.admin.members.peopleTip": {
+    "description": "Tip: what a manager can do with members"
+  },
+  "inst.admin.members.roleOf": "Role of {name}",
+  "@inst.admin.members.roleOf": {
+    "description": "Accessible name of a member's role picker"
+  },
+  "inst.admin.members.setRole": "Change role",
+  "@inst.admin.members.setRole": {
+    "description": "Button: save the role picked"
+  },
+  "inst.admin.members.roleSet": "{name}: {role} now.",
+  "@inst.admin.members.roleSet": {
+    "description": "Message after a role change"
+  },
+  "inst.admin.members.remove": "Remove",
+  "@inst.admin.members.remove": {
+    "description": "Button: remove a member from the institution"
+  },
+  "inst.admin.members.removeAsk": "Remove {name} from the institution?",
+  "@inst.admin.members.removeAsk": {
+    "description": "Question before removing a member"
+  },
+  "inst.admin.members.removeYes": "Yes, remove",
+  "@inst.admin.members.removeYes": {
+    "description": "Confirms the removal"
+  },
+  "inst.admin.members.removeNo": "Keep",
+  "@inst.admin.members.removeNo": {
+    "description": "Cancels the removal"
+  },
+  "inst.admin.members.removed": "{name} was removed.",
+  "@inst.admin.members.removed": {
+    "description": "Message after a member is removed"
+  },
+  "inst.admin.why.go": "Why can I see them?",
+  "@inst.admin.why.go": {
+    "description": "Button on a learner: explain why the manager may see them"
+  },
+  "inst.admin.why.allow": "You may see this learner:",
+  "@inst.admin.why.allow": {
+    "description": "Heading of the explanation when access is allowed"
+  },
+  "inst.admin.why.deny": "You may not see this learner:",
+  "@inst.admin.why.deny": {
+    "description": "Heading of the explanation when access is refused"
+  },
+  "inst.admin.why.code.role": "as {role}",
+  "@inst.admin.why.code.role": {
+    "description": "Reason: the role allows it; {role} is the role"
+  },
+  "inst.admin.why.code.relation": "as {role}, through: {path}",
+  "@inst.admin.why.code.relation": {
+    "description": "Reason: a link allows it; {role} role, {path} the links"
+  },
+  "inst.admin.why.code.self": "it is you",
+  "@inst.admin.why.code.self": {
+    "description": "Reason: it is the person themselves"
+  },
+  "inst.admin.why.code.no_relation": "as {role}, but with no link to them",
+  "@inst.admin.why.code.no_relation": {
+    "description": "Reason refused: the role needs a link that is missing"
+  },
+  "inst.admin.why.code.no_permission": "none of your roles allows it",
+  "@inst.admin.why.code.no_permission": {
+    "description": "Reason refused: no role allows it"
+  },
+  "inst.admin.why.code.not_member": "you are not an active member here",
+  "@inst.admin.why.code.not_member": {
+    "description": "Reason refused: not a member"
+  },
+  "inst.admin.why.code.purpose_missing": "no purpose was given",
+  "@inst.admin.why.code.purpose_missing": {
+    "description": "Reason refused: no purpose given"
+  },
+  "inst.admin.why.code.tenant_suspended": "the institution is suspended (reading only)",
+  "@inst.admin.why.code.tenant_suspended": {
+    "description": "Reason refused: institution suspended"
+  },
+  "inst.admin.why.code.tenant_disabled": "the institution is switched off",
+  "@inst.admin.why.code.tenant_disabled": {
+    "description": "Reason refused: institution switched off"
+  },
+  "inst.admin.why.code.grant": "a grant allows it",
+  "@inst.admin.why.code.grant": {
+    "description": "Reason: a grant allows it"
+  },
+  "inst.admin.why.code.no_grant": "no valid grant",
+  "@inst.admin.why.code.no_grant": {
+    "description": "Reason refused: no valid grant"
+  },
+  "inst.admin.why.code.principal_disabled": "the account is switched off",
+  "@inst.admin.why.code.principal_disabled": {
+    "description": "Reason refused: the service account is off"
+  },
+  "inst.admin.why.code.principal_expired": "the account has expired",
+  "@inst.admin.why.code.principal_expired": {
+    "description": "Reason refused: the service account expired"
+  },
+  "inst.admin.why.code.sponsor_gone": "the person responsible for the account has left",
+  "@inst.admin.why.code.sponsor_gone": {
+    "description": "Reason refused: the person who vouched for the account left"
+  },
+  "inst.admin.rel.title": "Guardians and co-teachers",
+  "@inst.admin.rel.title": {
+    "description": "Heading: links between people (guardians, teachers, co-teachers)"
+  },
+  "inst.admin.rel.tip": "A link lets a guardian follow their child, and a teacher see a learner outside a class.",
+  "@inst.admin.rel.tip": {
+    "description": "Tip: what a link gives"
+  },
+  "inst.admin.rel.kind": "Link",
+  "@inst.admin.rel.kind": {
+    "description": "Label: the kind of link"
+  },
+  "inst.admin.rel.kind.guardian_of": "guardian of",
+  "@inst.admin.rel.kind.guardian_of": {
+    "description": "Link kind"
+  },
+  "inst.admin.rel.kind.teacher_of": "teacher of",
+  "@inst.admin.rel.kind.teacher_of": {
+    "description": "Link kind"
+  },
+  "inst.admin.rel.kind.co_teacher": "co-teacher with",
+  "@inst.admin.rel.kind.co_teacher": {
+    "description": "Link kind"
+  },
+  "inst.admin.rel.from": "Person",
+  "@inst.admin.rel.from": {
+    "description": "Label: the first person of a link"
+  },
+  "inst.admin.rel.to": "With",
+  "@inst.admin.rel.to": {
+    "description": "Label: the second person of a link"
+  },
+  "inst.admin.rel.add": "Add link",
+  "@inst.admin.rel.add": {
+    "description": "Button: create the link"
+  },
+  "inst.admin.rel.added": "Link added.",
+  "@inst.admin.rel.added": {
+    "description": "Message after a link is added"
+  },
+  "inst.admin.rel.remove": "Remove",
+  "@inst.admin.rel.remove": {
+    "description": "Button: remove a link"
+  },
+  "inst.admin.rel.removeOf": "Remove the link between {from} and {to}",
+  "@inst.admin.rel.removeOf": {
+    "description": "Accessible name of the remove button of a link"
+  },
+  "inst.admin.rel.removed": "Link removed.",
+  "@inst.admin.rel.removed": {
+    "description": "Message after a link is removed"
+  },
+  "inst.admin.rel.empty": "No links yet.",
+  "@inst.admin.rel.empty": {
+    "description": "No links yet"
+  },
+  "inst.admin.me.name": "Your name",
+  "@inst.admin.me.name": {
+    "description": "Heading: the name others see"
+  },
+  "inst.admin.me.nameLabel": "Name others see",
+  "@inst.admin.me.nameLabel": {
+    "description": "Label of the display name field"
+  },
+  "inst.admin.me.nameTip": "Only members of this institution who work with you see it.",
+  "@inst.admin.me.nameTip": {
+    "description": "Tip of the display name field"
+  },
+  "inst.admin.me.nameSave": "Save name",
+  "@inst.admin.me.nameSave": {
+    "description": "Button: save the display name"
+  },
+  "inst.admin.me.nameSaved": "Name saved.",
+  "@inst.admin.me.nameSaved": {
+    "description": "Message after the name is saved"
+  },
+  "inst.admin.me.childOne": "Consents of {name}",
+  "@inst.admin.me.childOne": {
+    "description": "A guardian with one child: whose consents are shown"
+  },
+  "inst.admin.me.noChild": "No child is linked to you yet. The institution links them.",
+  "@inst.admin.me.noChild": {
+    "description": "A guardian with no linked child"
+  },
+  "inst.admin.export.waiting": "Preparing… this page checks by itself.",
+  "@inst.admin.export.waiting": {
+    "description": "The export is being prepared; the screen checks by itself"
+  },
+  "inst.admin.erase.ownerFirst": "As the owner, hand the institution over to another owner first; then you can ask for erasure.",
+  "@inst.admin.erase.ownerFirst": {
+    "description": "An owner cannot erase their data here"
+  },
+  "inst.admin.audit.by.agent": "By an AI agent",
+  "@inst.admin.audit.by.agent": {
+    "description": "Audit actor kind: an AI agent acting for someone"
+  },
+  "inst.admin.audit.anchor": "Anchor",
+  "@inst.admin.audit.anchor": {
+    "description": "Name of the audit anchor (tip topic)"
+  },
+  "inst.admin.audit.anchorOk": "Last anchor (#{seq}, {when}): verified",
+  "@inst.admin.audit.anchorOk": {
+    "description": "The last anchor matches; {seq} entry number, {when} time"
+  },
+  "inst.admin.audit.anchorBad": "Last anchor (#{seq}, {when}): not verified",
+  "@inst.admin.audit.anchorBad": {
+    "description": "The last anchor does not match"
+  },
+  "inst.admin.audit.noAnchor": "No anchor yet.",
+  "@inst.admin.audit.noAnchor": {
+    "description": "No anchor written yet"
+  },
+  "inst.admin.audit.anchorTip": "A copy of the log's fingerprint kept outside it, so a change of older entries shows.",
+  "@inst.admin.audit.anchorTip": {
+    "description": "What an anchor is"
+  },
+  "inst.admin.me.corrections": "My corrections to the dictionary",
+  "@inst.admin.me.corrections": {
+    "description": "Heading: the person's proposed corrections to the pedagogy dictionary"
+  },
+  "inst.admin.me.correction.proposed": "Waiting",
+  "@inst.admin.me.correction.proposed": {
+    "description": "Status of a correction"
+  },
+  "inst.admin.me.correction.approved": "Accepted",
+  "@inst.admin.me.correction.approved": {
+    "description": "Status of a correction"
+  },
+  "inst.admin.me.correction.rejected": "Not accepted",
+  "@inst.admin.me.correction.rejected": {
+    "description": "Status of a correction"
+  },
+  "inst.admin.me.decided": "decided {when}",
+  "@inst.admin.me.decided": {
+    "description": "When a correction was decided"
   }
 }

@@ -6,7 +6,7 @@
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import { adoptInstCss, errorText, InstScreen } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, InstCommand, InstScreen } from '../../../ui/screens/inst/kit.ts';
 import type { AssignGetRubricOutput, AssignGetDueForOutput } from '../../../contracts/generated/ops-sdk.ts';
 
 export type Rubric = AssignGetRubricOutput;
@@ -27,6 +27,11 @@ export async function maybe<T>(p: Promise<T>): Promise<T | null> {
     throw e;
   }
 }
+/** the rule of an input.constraint refusal (params.rule), else null */
+export const ruleOf = (e: unknown): string | null => {
+  const o = typeof e === 'object' && e !== null ? (e as { code?: unknown; params?: { rule?: unknown } }) : {};
+  return o.code === 'input.constraint' && typeof o.params?.rule === 'string' ? o.params.rule : null;
+};
 /** no answer from the server (offline, a gateway down) */
 export const unreachable = (e: unknown): boolean => ['dependency.unavailable', 'rate.limited'].includes(code(e));
 
@@ -39,47 +44,50 @@ export const localIn = (t: number): string => {
 };
 
 export class AsgScreen extends InstScreen {
-  #keys = new Map<string, string>();
-  /** the action running now ('' none) and the last action's error */
-  protected busy = '';
-  protected failed: { readonly name: string; readonly text: string } | null = null;
+  /** the screen's commands (kit.ts InstCommand: one key per action and input, one at a time, the error's words) */
+  #cmd = new InstCommand(this);
+  #own = '';
+  /** the action running now ('' none): a command, or work of the screen's own (`hold`) */
+  protected get busy(): string {
+    return this.#cmd.busy || this.#own;
+  }
+
+  /** marks work of the screen's own as running ('' when it ends) */
+  protected hold(name: string): void {
+    this.#own = name;
+    this.requestUpdate();
+  }
+
+  /** shows an error beside an action without a command */
+  protected fail(name: string, text: string): void {
+    this.#cmd.failed = { what: name, text };
+    this.requestUpdate();
+  }
 
   override connectedCallback(): void {
     super.connectedCallback();
     adoptInstCss(this.ownerDocument, 'inst-assign', ASG_CSS);
   }
 
-  /** drops what the person typed for another address (the area keeps the element while only the params change) */
+  /** drops what the person typed for another address (kept for the screens that call it; the area makes a new element) */
   protected fresh(): void {
-    this.#keys.clear();
-    this.failed = null;
+    this.#cmd.failed = null;
   }
 
-  /** runs a command once: the same key while it is retried, a toast on success, the error beside the action */
-  protected async act<T>(name: string, run: (key: string) => Promise<T>, done?: string): Promise<T | undefined> {
-    if (this.busy) return undefined;
-    let key = this.#keys.get(name);
-    if (!key) this.#keys.set(name, (key = crypto.randomUUID()));
-    this.busy = name;
-    this.failed = null;
-    this.requestUpdate();
-    try {
-      const out = await run(key);
-      this.#keys.delete(name);
-      if (done) this.ctx?.toast(this.t(done));
-      return out;
-    } catch (e) {
-      this.failed = { name, text: errorText(this.i18n, e) };
-      return undefined;
-    } finally {
-      this.busy = '';
-      this.requestUpdate();
-    }
+  /**
+   * runs a command once: the same key while it is retried with the same `input` (what the action sends), a message on
+   * success, the error beside the action
+   */
+  protected async act<T>(name: string, run: (key: string) => Promise<T>, done?: string, input?: unknown): Promise<T | undefined> {
+    const out = await this.#cmd.run(name, input, run);
+    if (out === null) return undefined;
+    if (done) this.ctx?.toast(this.t(done));
+    return out;
   }
 
   /** the error of this action, if it failed last */
   protected errOf(name: string): TemplateResult | typeof nothing {
-    return this.failed?.name === name ? html`<p class="asg-err" role="alert">${this.failed.text}</p>` : nothing;
+    return this.#cmd.failure(name);
   }
 
   protected btn(
@@ -111,8 +119,9 @@ export class AsgScreen extends InstScreen {
     return this.i18n.format.date(t, { dateStyle: 'medium', timeStyle: 'short' });
   }
 
-  /** the pills of an assignment: draft / its phase, Claude's draft waiting for a person */
-  protected pills(a: Pick<Assignment, 'status' | 'phase' | 'aiDraft'>): TemplateResult {
+  /** the pills of an assignment: draft / its phase (or "excused" for the learner it was excused for), Claude's draft waiting for a person */
+  protected pills(a: Pick<Assignment, 'status' | 'phase' | 'aiDraft'> & { readonly excused?: boolean }): TemplateResult {
+    if (a.excused) return html`<span class="ia-pill asg-excused">${this.t('inst.assign.excused')}</span>`;
     const phase = a.status === 'draft' ? 'draft' : (a.phase ?? 'open');
     return html`<span class="ia-pill asg-${phase}">${this.t('inst.assign.phase.' + phase)}</span>${
         a.aiDraft && !a.aiDraft.approvedAt ? html` <span class="ia-pill asg-ai">${this.t('inst.assign.ai.pill')}</span>` : nothing

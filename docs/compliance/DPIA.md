@@ -179,6 +179,9 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 - **Processing:** who did what, as ids and reason codes, for years; oversight items and decisions.
 - **Risks:** a long-lived record of a person's acts. **Measures:** no names or free text; read only by managers; after
   an erasure its ids are linked to nobody; hash chain against tampering.
+  The chain's head is signed hourly with a key the database never sees, so even the database's owner cannot rewrite it
+  unseen (ADR 023, review S1-09). Refusals by people outside the tenant are only counted, without entering its log, and
+  the counts go after 90 days.
 - **Residual:** low. **Decision:** go.
 
 ### E1-INV
@@ -254,6 +257,11 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 - **Risks:** small counts identifying a learner. **Measures:** no row names a learner; an exercise with fewer than five
   learners is not kept; teachers read their class's, managers the tenant's; an erasure has the counts worked out again
   without the person; an agent's tag waits for approval.
+- **Basis:** the basis of the sharing it reads, the learner's consent to `learning_data` (a share contract runs only
+  while it is in force), not the consent purpose `research`: the counts serve the
+  class's own exercises and never leave the tenant (ADR 048). `research` stays the purpose of any analysis that leaves
+  the tenant. An exercise the analysis voided counts for nothing in its class's picture; it is not yet fed back into the
+  evidence on the learner's device.
 - **Residual:** low. **Decision:** go.
 
 ### T1-TUT
@@ -286,6 +294,9 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 - **Processing:** aggregates of grades and work per role.
 - **Risks:** dashboards inviting ranking of learners or teachers. **Measures:** no ranking by default, never of teachers;
   every number shows where it comes from; readers only those who may read the records.
+  A tile about fewer than five learners shows no number (`small_cell`). That rule is about display, not access: the
+  tile's source gives the same reader every learner's record anyway, so it keeps a small group from being read off a
+  dashboard at a glance, and protects nothing beyond that (ADR 051).
 - **Residual:** low. **Decision:** go.
 
 ### PD1-CAT

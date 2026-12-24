@@ -74,6 +74,8 @@ export interface Grade {
   readonly gradedAt: number;
   /** the submission's version it grades */
   readonly version: number;
+  /** a group's members, as its submission names them (filled by the store; absent for one learner's work) */
+  readonly members?: readonly string[] | null;
 }
 
 /** Where a comment sits: a stretch of the text, a region of a part (fractions of its width and height), a moment. */

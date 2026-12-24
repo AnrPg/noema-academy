@@ -4,7 +4,7 @@
  * multi-word words, Chinese segmentation.
  */
 import { codePoints, decapFirst, nfc, stripMarks } from './lang-basics.ts';
-import { BANK_TYPES } from './lang-grammar.ts';
+import { BANK_TYPES } from './lang-grammar-auto.ts';
 import { known } from './lang-learner.ts';
 import { knownSplit, ownSegmentation, type TextToken } from './lang-script.ts';
 import type { Course, FormMatch, Known, KnownIds, Learner, Sentence } from './lang-types.ts';

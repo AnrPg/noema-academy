@@ -264,6 +264,26 @@ const ok = (cond, what) => {
   ok((await refresh()).scopes === 2, 'the worker works them out again');
   ok((await get('t', { classId, subject: 'phys' })).value.data.learners === 19, 'without the person: 19 learners');
 
+  // 6 · an exercise voided by an earlier pass stays voided: the worker hands the analysis what it voided (S2-27)
+  {
+    const ref = { tenantId, classId, subject: 'phys' };
+    const plain = Array.from({ length: 6 }, (_, i) => ({ person: `v${i}`, item: 'qz', hlc: `00000000000000${i}-00000-d`, ok: i % 2 === 0, choice: String(i % 2), ms: 5000, hints: 0 }));
+    let saved = null;
+    await refreshItemStats({
+      now: () => now,
+      newId: () => 'ev_spy',
+      work: {
+        due: async () => [ref],
+        answers: async () => ({ answers: plain, through: 1 }),
+        current: async () => [{ item: 'qz', n: 6, p: 5000, d: 0, medianMs: null, helped: 0, options: [], flags: [], voided: true }],
+        save: async (_s, items) => {
+          saved = items;
+        },
+      },
+    });
+    ok(saved && saved.find(i => i.item === 'qz')?.voided === true, 'voided before, voided still, though its answers now raise no flag');
+  }
+
   console.log(`distractor_stats: ${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })().catch(e => {

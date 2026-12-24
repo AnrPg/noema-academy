@@ -51,7 +51,7 @@ export const tool: Tool = {
       return fail('links_json is not valid JSON — send ONE JSON object { "links": [...], "remove": [...] } (no prose around it).');
     }
     const r = E.sourcePlan.linkFromClaude(c, d);
-    if (r.errors)
+    if ('errors' in r)
       return fail(
         `Your links have ${r.errors.length} problem(s) — fix ALL of them and call noema_link_roadmap_steps again with the complete corrected object (noema_roadmap_map lists the steps and their ids):${bulletList(r.errors)}`,
       );

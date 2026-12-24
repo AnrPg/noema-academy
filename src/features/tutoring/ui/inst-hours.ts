@@ -1,9 +1,9 @@
 /**
  * #/inst/tutor/hours — a tutor's weekly hours (docs/adr/042): windows per weekday as wall-clock times in their time zone
  * (a 17:00 lesson stays at 17:00 when summer time starts or ends), the lesson's length, the pause after it, the least
- * notice, how far ahead learners book, and the cancellation policy. Saving replaces the earlier hours whole; the server
- * reads back only the zone and the lesson's length (tutor.find_slots), so the form starts from those and a plain week.
- * After saving, the screen says how many free slots the next seven days now offer.
+ * notice, how far ahead learners book, and the cancellation policy. Saving replaces the earlier hours whole; the form
+ * starts from the saved hours (tutor.get_availability reads them back whole), else from a plain week in the device's
+ * zone. After saving, the screen says how many free slots the next seven days now offer.
  */
 import { html, type TemplateResult } from 'lit';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
@@ -21,12 +21,11 @@ interface Window {
   end: string;
 }
 
+const PLAIN = { lessonMinutes: 60, bufferMinutes: 0, noticeHours: 12, horizonDays: 60, freeCancelHours: 24, lateCancelPercent: 100 };
+
 async function load(ctx: InstContext) {
-  const now = Date.now();
-  return ctx.ops
-    .tutorFindSlots({ tenantId: ctx.tenant.id, tutorId: ctx.person, from: iso(now), to: iso(now + DAY) })
-    .then(s => ({ timeZone: s.timeZone, lessonMinutes: s.lessonMinutes, set: true }))
-    .catch(() => ({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, lessonMinutes: 60, set: false }));
+  const a = await ctx.ops.tutorGetAvailability({ tenantId: ctx.tenant.id }).catch(() => null);
+  return a?.saved ? { ...a, set: true } : { ...PLAIN, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, rules: null, set: false };
 }
 
 export class TutorHours extends TutorScreen {
@@ -34,7 +33,11 @@ export class TutorHours extends TutorScreen {
   declare windows: Window[];
   /** the free slots of the next seven days, after saving */
   declare free: number | null;
-  #data = new InstLoad(this, load);
+  #data = new InstLoad(this, async ctx => {
+    const d = await load(ctx);
+    if (d.rules) this.windows = d.rules.map(w => ({ ...w }));
+    return d;
+  });
 
   constructor() {
     super();
@@ -154,11 +157,11 @@ export class TutorHours extends TutorScreen {
         })}
         <div class="tt-fields">
           ${n('lesson', this.t('inst.tutor.hours.lesson'), d.lessonMinutes, [15, 240])}
-          ${n('buffer', this.t('inst.tutor.hours.buffer'), 0, [0, 120], this.t('inst.tutor.hours.bufferTip'))}
-          ${n('notice', this.t('inst.tutor.hours.notice'), 12, [0, 168], this.t('inst.tutor.hours.noticeTip'))}
-          ${n('horizon', this.t('inst.tutor.hours.horizon'), 60, [1, 365], this.t('inst.tutor.hours.horizonTip'))}
-          ${n('free', this.t('inst.tutor.hours.freeCancel'), 24, [0, 168], this.t('inst.tutor.hours.freeCancelTip'))}
-          ${n('late', this.t('inst.tutor.hours.late'), 100, [0, 100], this.t('inst.tutor.hours.lateTip'))}
+          ${n('buffer', this.t('inst.tutor.hours.buffer'), d.bufferMinutes, [0, 120], this.t('inst.tutor.hours.bufferTip'))}
+          ${n('notice', this.t('inst.tutor.hours.notice'), d.noticeHours, [0, 168], this.t('inst.tutor.hours.noticeTip'))}
+          ${n('horizon', this.t('inst.tutor.hours.horizon'), d.horizonDays, [1, 365], this.t('inst.tutor.hours.horizonTip'))}
+          ${n('free', this.t('inst.tutor.hours.freeCancel'), d.freeCancelHours, [0, 168], this.t('inst.tutor.hours.freeCancelTip'))}
+          ${n('late', this.t('inst.tutor.hours.late'), d.lateCancelPercent, [0, 100], this.t('inst.tutor.hours.lateTip'))}
         </div>
         ${this.said('save')} ${this.submit('save', this.t('inst.tutor.hours.save'))}
         ${this.free === null ? '' : html`<p class="ia-muted" role="status">${this.t('inst.tutor.hours.freeNow', { n: this.free })}</p>`}

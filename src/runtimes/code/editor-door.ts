@@ -28,6 +28,9 @@ export interface CodeEditor {
   set(text: string, readOnly: boolean, at?: EditorCaret): void;
   /** replaces the whole text as an edit the learner made (undo, onChange): the tests and the workshop's examples */
   replace(text: string): void;
+  /** puts text in at the caret (over the selection) as an edit the learner made, and focuses the editor: the workshop's SQL view
+      inserts a table's or a column's name */
+  insert?(text: string): void;
   label(text: string): void;
   /** marks one line (1-based) as the step shown, or none; the line scrolls into view */
   mark(line: number | null, kind?: 'step' | 'error'): void;
@@ -44,7 +47,7 @@ const KEY = '__noemaEditorPiece';
 const piece = (): EditorPiece | undefined => (globalThis as Record<string, unknown>)[KEY] as EditorPiece | undefined;
 
 let loading: Promise<EditorPiece | null> | null = null;
-/** build/editor.js once: the one-file bundle's inline copy, else the file beside build/runtimes.js; null where it cannot load */
+/** build/editor.js once: the file beside build/runtimes.js; null where it cannot load */
 export function loadEditor(): Promise<EditorPiece | null> {
   return (loading ??= new Promise<EditorPiece | null>(resolve => {
     const ready = piece();
@@ -53,18 +56,11 @@ export function loadEditor(): Promise<EditorPiece | null> {
       return;
     }
     const s = document.createElement('script');
-    const inline = document.getElementById('noema-lazy:editor')?.textContent;
     const done = (): void => {
       const p = piece() ?? null;
       if (!p) loading = null; // tried again next time
       resolve(p);
     };
-    if (inline) {
-      s.textContent = inline;
-      document.head.append(s);
-      done();
-      return;
-    }
     const rt = [...document.scripts].map(x => x.src).find(u => /\bbuild\/(?:runtimes|app|ui)\.js(\?.*)?$/.test(u));
     s.src = rt ? rt.replace(/(?:runtimes|app|ui)\.js(\?.*)?$/, 'editor.js$1') : 'build/editor.js';
     s.onload = done;
@@ -186,6 +182,12 @@ function plainEditor(parent: HTMLElement, o: EditorOptions): PlainEditor {
       area.value = text;
       area.dispatchEvent(new Event('input'));
     },
+    insert(text) {
+      if (area.readOnly) return;
+      area.focus();
+      area.setRangeText(text, area.selectionStart, area.selectionEnd, 'end');
+      area.dispatchEvent(new Event('input'));
+    },
     label(text) {
       area.setAttribute('aria-label', text);
     },
@@ -233,6 +235,9 @@ export function createEditor(parent: HTMLElement, o: EditorOptions): CodeEditor 
     },
     replace: t => {
       impl.replace(t);
+    },
+    insert: t => {
+      impl.insert?.(t);
     },
     label(t) {
       label = t;

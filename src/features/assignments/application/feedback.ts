@@ -25,7 +25,7 @@ import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import type { Assignment } from '../../../contracts/assignments.ts';
 import type { Anchor, Choice, Grade, InlineComment, Rubric, RubricCriterion } from '../../../contracts/feedback.ts';
 import { MAX_COMMENTS } from '../../../contracts/feedback.ts';
-import { MAX_VERSIONS, SUBMISSIONS_BUCKET, type Submission } from '../../../contracts/submissions.ts';
+import { MAX_VERSIONS, namesAuthor, neutralName, SUBMISSIONS_BUCKET, type Submission } from '../../../contracts/submissions.ts';
 import type { PeerReview } from '../../../contracts/peer.ts';
 import type { FileStore } from '../../../ports/files.ts';
 import { holds, MANAGERS } from '../../../contracts/tenancy.ts';
@@ -387,7 +387,11 @@ export function handleFeedbackOperations(bus: OperationBus, d: FeedbackDeps): vo
         return err(rule('assigned_already', 'peer reviews of this assignment are assigned already'));
       const works = (await tx.submit.forAssignment(a.id))
         .filter(s => s.status === 'submitted')
-        .map(s => ({ submissionId: s.id, authors: [...(s.members ?? []).filter(m => m !== s.learnerId), s.learnerId] }));
+        .map(s => ({
+          submissionId: s.id,
+          version: s.version,
+          authors: [...(s.members ?? []).filter(m => m !== s.learnerId), s.learnerId],
+        }));
       const plan = peerPlan(works, input.perWork, `${a.id}:${d.newId()}`);
       if (plan === 'too_few') return err(rule('too_few', `more than ${String(input.perWork)} pieces of handed-in work are needed`));
       const anonymous = input.anonymous ?? true;
@@ -406,6 +410,7 @@ export function handleFeedbackOperations(bus: OperationBus, d: FeedbackDeps): vo
         assignedBy: ctx.principal.id,
         assignedAt: now,
         submittedAt: null,
+        version: works.find(w => w.submissionId === p.submissionId)?.version ?? 1,
       }));
       await tx.peer.assign(reviews);
       await audited(tx, ctx, now, a.tenantId, 'assign.assign_peer_reviews', a.id, [
@@ -476,22 +481,26 @@ export function handleFeedbackOperations(bus: OperationBus, d: FeedbackDeps): vo
       const learner = input.learnerId ?? person;
       if (learner !== person && !who.teacher) return err(noSubmission());
       const [r, all, s] = await Promise.all([tx.feedback.rubric(a.id), tx.peer.reviews(a.id), tx.submit.of(a.id, learner)]);
-      // on the learner's work: the submitted ones (all of them for the teachers)
-      const received = all.filter(x => x.submissionId === s?.id && (who.teacher || x.status === 'submitted'));
+      // on the learner's work: the submitted ones (all of them for the teachers); its authors read them through
+      // feedbackOn, which never names the writer of an anonymous one
+      const received = who.teacher
+        ? all.filter(x => x.submissionId === s?.id)
+        : (await tx.peer.feedbackOn(a.id)).filter(x => x.submissionId === s?.id);
       const mine = all.filter(x => x.reviewerId === learner);
       const toReview = await Promise.all(
         mine.map(async x => {
-          // the work, for the reviewer themselves
+          // the work, for the reviewer themselves; an anonymous review names no file as its author did, and a file kept
+          // where the path still names its author (sent before S2-01) is not linked
           const w = learner === person ? await tx.peer.work(x.id) : null;
           const parts = w
             ? await Promise.all(
-                w.parts.map(async p => ({
+                w.parts.map(async (p, i) => ({
                   id: p.id,
                   kind: p.kind,
-                  name: p.name,
+                  name: x.anonymous ? neutralName(p, i) : p.name,
                   mime: p.mime,
                   size: p.size,
-                  ...(d.files && p.status === 'uploaded'
+                  ...(d.files && p.status === 'uploaded' && !(x.anonymous && namesAuthor(p.path))
                     ? { url: await d.files.signDownload(SUBMISSIONS_BUCKET, p.path, DOWNLOAD_TTL_SEC) }
                     : {}),
                 })),

@@ -139,6 +139,7 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
         await denied(tx, ctx, now, input.tenantId, 'class.create_space', null, 'erasing');
         return err(erasing());
       }
+      if (!input.title.trim()) return err(new NoemaError('input.constraint', 'a class needs a title', { params: { rule: 'title' } }));
       if (input.unitId !== undefined && tenant?.structure !== 'units')
         return err(
           new NoemaError('input.constraint', 'this tenant has one level: a class names no unit', { params: { rule: 'no_units' } }),
@@ -146,7 +147,7 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
       const s: ClassSpace = {
         id: safeId('cl_', d.newId()),
         tenantId: input.tenantId,
-        title: input.title.trim() || input.title,
+        title: input.title.trim(),
         unitId: input.unitId ?? null,
         createdBy: person,
         createdAt: now,
@@ -164,7 +165,9 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
       const no = await reading(tx, ctx.principal.id, input.tenantId);
       if (no) return err(no);
       const spaces = await tx.classroom.spaces(input.tenantId);
-      const views = await Promise.all(spaces.map(async s => spaceView(s, await tx.classroom.standing(input.tenantId, s.id))));
+      // the person's standing in every class at once (S2-16), not two queries per class
+      const standing = await tx.classroom.standings(input.tenantId);
+      const views = spaces.map(s => spaceView(s, standing.get(s.id) ?? { teacher: false, member: false }));
       return ok({ data: { spaces: views } });
     }),
   );
@@ -258,11 +261,13 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
     return d.transact(person, async tx => {
       const run = await running(tx, ctx, now, 'class.attach_roadmap', input.tenantId, input.classId);
       if ('error' in run) return err(run.error);
+      if (!input.title.trim())
+        return err(new NoemaError('input.constraint', 'a Roadmap is attached with its title', { params: { rule: 'title' } }));
       const r: ClassRoadmap = {
         tenantId: input.tenantId,
         classId: input.classId,
         roadmapId: input.roadmapId,
-        title: input.title,
+        title: input.title.trim(),
         attachedBy: person,
         attachedAt: now,
       };

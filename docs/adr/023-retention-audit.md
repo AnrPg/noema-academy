@@ -102,3 +102,33 @@ Schools must keep grades for years; learners may ask for erasure; every sensitiv
   `noema.export/v1` document, the job's result (`jobs.get`).
 - Asking for an erasure or an export is a person's own act, served over HTTP only; reading the periods and a receipt is
   served to agents too. Gates: `tests/erasure_saga.js` and `tests/rls_isolation.py`.
+
+## Phase-2 review, round 1 (2026-12-24)
+
+- The chain has one writer, `inst.audit_write` (no grant to the API's role); `inst.audit_append` calls it for the person
+  of the unit of work. Someone who holds no membership of a tenant leaves no entry in its chain: their refusals are only
+  counted, per tenant, actor, action and hour, in `inst.security_events`, which the worker sweeps after 90 days
+  (review S1-10).
+- A hash chain alone shows edits only by someone who cannot recompute it. So the worker anchors it (review S1-09): every
+  hour it signs each tenant's head (tenant, sequence number, hash, time) with HMAC-SHA-256 under
+  `NOEMA_AUDIT_ANCHOR_KEY`, a key the database never sees, and keeps the anchor in `inst.audit_anchors`, which only
+  definer functions reach (the worker writes, a tenant's managers read the newest). It also logs each anchor's sequence
+  number and MAC to the telemetry, a copy outside the database. `audit.verify_chain` checks the chain and then the newest
+  anchor: an anchored entry that changed, or an anchor not signed with the key, breaks the chain with the problem
+  `anchor`. The chain is checked from the start in one call; with an anchor, a later change of the check may start from
+  it.
+- An erasure always closes (review S1-13): when the person who asked holds no membership any more, its completion is
+  recorded by `service:erasure` (`inst.erasure_audit`, through the chain's one writer). A request that stopped is taken
+  up again by its requester with `audit.resume_erasure`, which tells `ErasureRequested` again; the steps are idempotent.
+  A message the worker buries is logged as an error naming its subscriber.
+- Export is `noema.export/v2` (review S1-12): one part per context (`EXPORT_PARTS`, read by `inst.export_parts`), each
+  holding only the subject's own rows; what names other people is cut to the subject (an assignment's learners, a class
+  re-teach list), and an anonymous peer review keeps no reviewer. `tests/erasure_columns.py` checks that every table that
+  names a person is exported, or explained in its list of tables not exported, and that every person column is erased,
+  anonymised or explained (reviews S1-11, S1-30).
+- The retention sweep deletes in batches (review S1-27): `inst.retention_sweep(now, limit)` deletes at most `limit` rows
+  per category, and the worker calls it again, each time in its own transaction, until every category has fewer left;
+  each category's predicate has an index.
+- A DPA signature keeps the SHA-256 of the text signed (`DPA_TEXT_SHA256`, checked against docs/compliance/DPA.md by the
+  unit tests, so a changed text needs a new version), and only the tenant's managers see who signed; other members see
+  the role and the day (review S1-30).

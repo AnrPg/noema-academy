@@ -39,10 +39,16 @@ export function sourceScreen(source: Tile['source']): ScreenRef | null {
   }
 }
 
-/** The i18n key and parameters of a tile's label ("outcome:<key>" names the outcome). */
-export function tileLabel(key: string): { readonly key: string; readonly params: Readonly<Record<string, string>> } {
+/** The tiles that are a grade, written in the class's scale (ADR 045: one scale per class), not as a percent (S3-11). */
+export const IN_SCALE: ReadonlySet<string> = new Set(['final', 'mean_final']);
+
+/** The counts of work, which a learner and a guardian read in their own words ("waiting for a grade", not "to grade"). */
+const WORK: ReadonlySet<string> = new Set(['to_grade', 'open', 'late', 'missing']);
+
+/** The i18n key and parameters of a tile's label ("outcome:<key>" names the outcome); `mine`: a learner's or a guardian's tile. */
+export function tileLabel(key: string, mine = false): { readonly key: string; readonly params: Readonly<Record<string, string>> } {
   if (key.startsWith('outcome:')) return { key: 'inst.grades.tile.outcome', params: { outcome: key.slice('outcome:'.length) } };
-  return { key: 'inst.grades.tile.' + key, params: {} };
+  return { key: (mine && WORK.has(key) ? 'inst.grades.tile.mine.' : 'inst.grades.tile.') + key, params: {} };
 }
 
 /** What a tile shows: hidden (fewer than five learners), nothing yet, a share of the whole (0–1, for a bar), or a count. */

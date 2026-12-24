@@ -5,7 +5,7 @@
  * CQRS read models. The caller sends JSON-like input (structured-clone data), gets progress, and may cancel or set a time
  * limit. A job that runs past its limit or is cancelled has its Worker stopped (an endless loop cannot freeze the app):
  * compute.timeout / compute.cancelled. A handler that throws is compute.failed (a NoemaError it threw keeps its code).
- * Where no Worker can start (file://, a test), the inline adapter runs the same jobs on the main thread.
+ * Where no Worker can start (a blocked script, a test), the inline adapter runs the same jobs on the main thread.
  */
 import type { AsyncResult } from '../kernel/result.ts';
 

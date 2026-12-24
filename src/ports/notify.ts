@@ -76,7 +76,9 @@ export interface DeliveryQueue {
    *  inside the person's quiet hours as they are now waits for their end instead. */
   claim(now: number, limit: number): Promise<readonly DeliveryWork[]>;
   /** Record what became of a claimed delivery: sent, skipped (nothing to send it with), failed for good, or pending again
-   *  at `retryAt`. `attempt` (the claimed try's number) names the claim. False when it is not claimed (any more) by it. */
+   *  at `retryAt`. `attempt` (the claimed try's number) names the claim. False when it is not claimed (any more) by it.
+   *  Pending with the error 'deferred': the try never started (the pass ran out of time), so it gives its attempt back
+   *  (phase-2 review S1-29). */
   finish(
     notificationId: string,
     channel: NotifyChannel,

@@ -1,7 +1,7 @@
 /**
  * The study area's routes (area 2): the subject's pages, one table (routes.ts draws them). The first matching route wins,
  * so the longer patterns of a page come first. Light on purpose: the frame registers the segments before the pages' code
- * (build/study.js) is in (NoemaCore.studyUi.segments, engine/app/study.js).
+ * (build/study.js) is in (NoemaCore.studyUi.segments, src/composition/study-area.ts).
  */
 import { defineRoutes } from '../../../ui/router/routes.ts';
 

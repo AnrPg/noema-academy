@@ -32,7 +32,7 @@ const ok = (cond, what) => {
   const { discardTracer } = await src('adapters/otel/tracer.ts');
   const { memoryOutbox, memoryQueue, memoryInbox, memoryJobStore, memoryPlatformTx } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
-  const { ERASURE_CONTEXTS, erasedId, EXPORT_FORMAT } = await src('contracts/retention.ts');
+  const { ERASURE_CONTEXTS, erasedId, EXPORT_FORMAT, EXPORT_PARTS } = await src('contracts/retention.ts');
 
   const DAY = 86_400_000;
   let now = Date.UTC(2026, 11, 23, 10);
@@ -144,6 +144,7 @@ const ok = (cond, what) => {
   const job = (await bus.call('jobs.get', { id: exp.value.data.id }, who('m'))).value.data;
   ok(job.state === 'done' && job.result.format === EXPORT_FORMAT && job.result.subjectId === 'm', 'the job’s result is the export document');
   ok(job.result.membership.roles.includes('learner') && job.result.relations.length === 1, 'with m’s membership and relation');
+  ok(EXPORT_PARTS.every(k => Array.isArray(job.result.parts[k])), 'and every other context’s part (noema.export/v2)');
   ok(code(await bus.call('jobs.get', { id: exp.value.data.id }, who('t'))) === 'state.not_found', 'only m reads it');
 
   // retention periods
@@ -168,6 +169,28 @@ const ok = (cond, what) => {
   ok((await bus.call('audit.get_erasure', { tenantId, requestId: self.value.data.requestId }, who('o'))).value.data.status === 'done', 'm erases themselves');
   const ends = (await bus.call('audit.search', { tenantId, limit: 500 }, who('o'))).value.data.entries.filter(e => e.action === 'audit.erasure_completed');
   ok(ends.length === 3 && ends.some(e => e.target === self.value.data.requestId && e.actorId === 'm'), 'every completion is audited, m’s own too');
+
+  // S1-13: a manager who asked and left before the saga ran: the request still closes, recorded by service:erasure
+  await add('q', 'learner');
+  await add('b', 'admin');
+  const byB = await erase('q', 'b');
+  const qId = byB.value.data.requestId;
+  ok(await store.transact('o', tx => tx.tenancy.endMembership(tenantId, 'b', now)), 'b leaves the tenant before the saga runs');
+  await worker.tick();
+  const qr = (await bus.call('audit.get_erasure', { tenantId, requestId: qId }, who('o'))).value.data;
+  ok(qr.status === 'done', 'the erasure b asked for is done all the same');
+  const qEnd = (await bus.call('audit.search', { tenantId, limit: 500 }, who('o'))).value.data.entries.find(e => e.action === 'audit.erasure_completed' && e.target === qId);
+  ok(qEnd && qEnd.actorId === 'service:erasure' && qEnd.actorKind === 'service', 'its completion is recorded by service:erasure');
+  // a stopped request is run again (audit.resume_erasure); a closed one is not
+  await add('v', 'learner');
+  const byV = await erase('v', 'v');
+  const vId = byV.value.data.requestId;
+  ok(code(await bus.call('audit.resume_erasure', { tenantId, requestId: vId }, who('t'))) === 'state.not_found', 'a teacher cannot resume it');
+  const resumed = await bus.call('audit.resume_erasure', { tenantId, requestId: vId }, who('a'));
+  ok(code(resumed) === 'ok' && resumed.value.receipt.events.length === 1, 'a manager resumes an open request (ErasureRequested again)');
+  await worker.tick();
+  ok((await bus.call('audit.get_erasure', { tenantId, requestId: vId }, who('o'))).value.data.status === 'done', 'it ends once, whichever message runs first');
+  ok(code(await bus.call('audit.resume_erasure', { tenantId, requestId: vId }, who('a'))) === 'input.constraint', 'a closed request is not resumed');
 
   // all of it in the audit log, and the chain holds
   const log = (await bus.call('audit.search', { tenantId, limit: 500 }, who('o'))).value.data.entries.map(e => `${e.action}:${e.outcome}`);

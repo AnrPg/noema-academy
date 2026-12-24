@@ -6,7 +6,6 @@ import { rec, str } from '../util.ts';
 import { rulesPart } from '../services/guide.ts';
 import { pickCurriculum } from '../services/curricula.ts';
 import { findLevel, ladderLine, levelBrief } from '../../features/roadmaps/domain/index.ts';
-import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
 import { FLOW_STEPS, firstOpen, refuseLater, type FlowStep } from '../../features/corpus/domain/index.ts';
 import { flowChecks, loadCorpus, scopeBlock } from '../services/corpus.ts';
 import {
@@ -29,7 +28,7 @@ import {
 async function levelPart(ctx: ToolContext, cid: string, q: string): Promise<{ text: string } | { error: string }> {
   const pk = await pickCurriculum(ctx, cid, { any: true });
   if (pk.error !== undefined) return { error: pk.error };
-  const c = pk.c as unknown as Roadmap,
+  const c = pk.c,
     l = findLevel(c, q);
   if (!l)
     return {

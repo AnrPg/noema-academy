@@ -31,7 +31,7 @@ export class GradesLearner extends GradesScreen {
         const l = b.learners.find(x => x.learnerId === learnerId);
         const names = new Map((b.gradebook?.categories ?? []).map(k => [k.key, k.name]));
         return html`<div class="ia-head">
-            <h1>${this.g('learner.title', { learner: learnerId, class: this.classTitle(titles, classId) })}</h1>
+            <h1>${this.g('learner.title', { learner: this.who(learnerId), class: this.classTitle(titles, classId) })}</h1>
             <span class="ia-actions gr-links">
               ${linkBtn(c.href('grades.outcomes', { classId }, { learnerId }), 'target', this.g('outcomes.short'))}
               ${staff ? linkBtn(c.href('grades.record', { classId }, { learnerId }), 'plus', this.g('record.title')) : nothing}

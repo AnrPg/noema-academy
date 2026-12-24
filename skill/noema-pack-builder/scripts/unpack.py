@@ -145,7 +145,7 @@ if acts:
         if not re.fullmatch(r'[a-z0-9][a-z0-9-]{1,60}', aid): print(f'⚠️ activity {aid!r}: not a valid id, skipped'); continue
         ad = os.path.join(d, 'activities', aid); os.makedirs(ad, exist_ok=True)
         e = {k: v for k, v in x.items() if k not in ('html', 'python', 'sha256', 'bytes', 'strings', 'spec', 'h5p', 'h5pByLocale', 'wasm')}   # (external-embed@1: no file, no entry — its url, provider, credit stay in the registry)
-        if x.get('runtime') == 'h5p@1':   # the .h5p file travels beside the pack: in the .noema.zip, inline (one-file copies), or next to a pack.json
+        if x.get('runtime') == 'h5p@1':   # the .h5p file travels beside the pack: in the .noema.zip, inline (base64 in the pack), or next to a pack.json
             # the file is looked for under the item's own entry (checked: activities/….h5p, no ..); only the unpacked folder's name is item.h5p
             e['entry'] = f'activities/{aid}/item.h5p'; ent = str(x.get('entry') or ''); raw = None
             if not re.fullmatch(r'activities/[^\\:]+\.h5p', ent) or '..' in ent.split('/') or '' in ent.split('/'): ent = e['entry']

@@ -7,14 +7,14 @@
  *   send(record, { subject, chapter })   "Use this chat in a lesson" (the tutor's ⋮, Me › Conversations)
  *   review(id)                           the proposal's window (the 🔔 row's Review)
  *   decline(id) → Promise                the 🔔 row's ✕
- *   bell(acc) → rows                     the 🔔 rows (engine/app/community.js Notes.local, kind 'lessonupdate')
+ *   bell(acc) → rows                     the 🔔 rows (src/features/community/application/notes.ts Notes.local, kind 'lessonupdate')
  */
 import { noemaI18n } from '../adapters/browser/i18n.ts';
 import type { ChatRecord } from '../features/lesson-updates/domain/brief.ts';
 import { PROP_PREFIX, REQ_PREFIX, type LessonRequest, type ProposalCard } from '../features/lesson-updates/domain/model.ts';
 import { call, obj, str, type Any } from './community-host.ts';
 import type { LessonUpdatesPiece } from './lesson-updates.ts';
-import { pieceLoader, type PieceHost } from './pieces.ts';
+import { pieceLoader } from './pieces.ts';
 import { UI_SHARED, UI_SHARED_KEY } from './ui-shared.ts';
 
 /** Where build/lesson-updates.js leaves its module (src/composition/lesson-updates-piece.ts). */
@@ -29,9 +29,9 @@ export interface LessonUpdatesShell {
 
 type Win = Window & Readonly<Record<string, unknown>>;
 
-export function lessonUpdatesDoor(win: Win, page: PieceHost, script: string | undefined): LessonUpdatesShell {
+export function lessonUpdatesDoor(win: Win, script: string | undefined): LessonUpdatesShell {
   (globalThis as Record<string, unknown>)[UI_SHARED_KEY] ??= UI_SHARED;
-  const load = pieceLoader<LessonUpdatesPiece>(page, script, 'lesson-updates', LESSON_UPDATES_PIECE_KEY);
+  const load = pieceLoader<LessonUpdatesPiece>(script, 'lesson-updates', LESSON_UPDATES_PIECE_KEY);
   const i18n = noemaI18n();
   const g = (name: string): Any | null => obj(win[name]);
   const N = (): Any | null => g('Noema');

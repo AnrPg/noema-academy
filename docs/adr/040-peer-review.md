@@ -40,3 +40,11 @@ teacher's decision (ADR 037).
 - The screens come in UI-2 (PR 19).
 - Since UI-2 the teacher asks for reviews on the assignment's page, and learners write theirs on
   #/inst/assign/mine/<assignment>/review/<review> and read those received, without who wrote an anonymous one.
+- Phase 2 review, round 1 (S2-01, S2-11, S2-22): a part's file is kept under `<tenant>/<opaque key>/<part>`, so a signed
+  link names neither its author nor its file; an anonymous reviewer reads each file as `file-1.jpg` and so on, and a
+  file kept under the first layout (which named its author) is not linked to an anonymous reviewer. A photo's own
+  metadata (EXIF) may still name its author: the review screen says so.
+- A review keeps the version it was assigned on, and the reviewer reads that version (from the kept versions once the
+  teacher asked for the work again).
+- The authors read the reviews of their work only through `inst.peer_feedback`, which leaves out who wrote an anonymous
+  one; the table's policy no longer lets them read its rows, so anonymity no longer rests on the API alone.

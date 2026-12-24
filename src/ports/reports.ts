@@ -85,7 +85,6 @@ export interface Locator {
     readonly commit?: string;
     readonly builtAt?: string;
     readonly frame?: boolean;
-    readonly bundle?: boolean;
     readonly url?: string;
   };
   readonly screen?: { readonly title?: string; readonly crumbs?: readonly string[] };

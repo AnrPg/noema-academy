@@ -27,6 +27,8 @@ export interface SubmissionStore {
   handIn(s: Submission): Promise<boolean>;
   addPart(p: SubmissionPart): Promise<void>;
   parts(submissionId: string): Promise<readonly SubmissionPart[]>;
+  /** The parts of several submissions at once (a teacher's list), those the person may see, by submission and time. */
+  partsOf(submissionIds: readonly string[]): Promise<readonly SubmissionPart[]>;
   /** The upload is done (its size checked by the caller). */
   markUploaded(partId: string, at: number): Promise<void>;
   /**

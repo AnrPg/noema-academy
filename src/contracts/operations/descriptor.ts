@@ -63,6 +63,11 @@ export interface OperationDescriptor {
   };
   readonly concurrency?: { readonly expectedRevision: boolean };
   readonly pagination?: 'cursor';
+  /**
+   * A query whose input is a secret (an invitation code): sent as POST with the input in the body, so it never lands in a
+   * URL (access logs, history, Referer), and never cached (phase-2 review S1-21)
+   */
+  readonly sensitiveInput?: boolean;
   readonly risk?: { readonly aiActHighRisk: boolean; readonly humanOversight: Oversight };
   /** the events it may emit (names of src/contracts/events/catalog.json) */
   readonly emits: readonly string[];

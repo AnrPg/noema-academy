@@ -5,8 +5,9 @@
  * page in the learner's character at once, hands NoemaCore.notify the kit's toaster, and, once the page has loaded,
  * starts the app: who is learning, the account's language, the frame and its router, the subject's engine.
  *
- * The other areas' screens still live in engine/app/*.js and the engine modules; they add their parts to window.Noema
- * and register their pages with NoemaShell.registerPage while the page loads (docs/ARCHITECTURE.md §6.3).
+ * The Roadmaps and Claude area is installed here (roadmaps-area.ts). The other areas' screens still live in engine/app/*.js
+ * and the engine modules; they add their parts to window.Noema and register their pages with NoemaShell.registerPage while
+ * the page loads (docs/ARCHITECTURE.md §6.3).
  */
 import { area5Door, type Area5Door } from './area5.ts';
 import { lessonUpdatesDoor } from './lesson-updates-door.ts';
@@ -24,6 +25,7 @@ import { defineUi } from '../ui/index.ts';
 import type { PickerAccount, PickerData } from '../ui/screens/shell/account-picker.ts';
 import { defineShell } from '../ui/screens/shell/index.ts';
 import { defineRoadmapsUi, provideRoadmapsData } from '../features/roadmaps/ui/index.ts';
+import type { RoadmapDialogs } from '../features/roadmaps/ui/dialogs/index.ts';
 import type { BellItem } from '../ui/screens/shell/notices.ts';
 import type { ProgressModel } from '../ui/screens/shell/progress.ts';
 import type { CharacterInfo, SettingsData } from '../ui/screens/shell/settings.ts';
@@ -31,6 +33,7 @@ import type { TodayData, TodayModel } from '../ui/screens/shell/today.ts';
 import type { NoemaCoreBridge } from './bridge.ts';
 import { registerAuthorPage } from './shell/author-page.ts';
 import { registerLanguages } from './shell/languages.ts';
+import { registerWorkshopPage, type WorkshopDoor } from './shell/workshop-page.ts';
 import { createCore, sha256, type NoemaCoreObject } from './shell/core.ts';
 import { guardDom, h, type MenuEntry } from './shell/dom.ts';
 import { createHost, type Host, type HostCore, type Recent } from './shell/host.ts';
@@ -39,16 +42,27 @@ import { phase2, settingsCopy } from './shell/learning.ts';
 import { learningProgressData, nextStepData, type LearnerUiDeps } from './shell/learner-ui.ts';
 import { legacy, type AreaBoot, type NoemaAreas, type SubjectMeta } from './shell/legacy.ts';
 import { createThemes, type Themes } from './shell/themes.ts';
+import { roadmapDialogsDoor } from './roadmap-dialogs-door.ts';
 import { legacyRoadmapsData } from './roadmaps-ui.ts';
+import { installRoadmapsArea, type RoadmapsPublished } from './roadmaps-area.ts';
 import { runtimeLocales, type I18nRuntimeLocales } from './ui-kit-root.ts';
+import { defineLibraryUi, installLibrary, type LibraryNoema } from './library-area.ts';
+import { defineCommunityArea, installCommunity } from './community-area.ts';
+import { defineStudyArea, installStudy } from './study-area.ts';
 
 export interface App {
   readonly Noema: NoemaCoreObject & NoemaAreas & AppExtras;
   readonly themes: Themes;
-  readonly shell: Host & { readonly area5: Area5Door; readonly mt: TranslationUi; readonly bridge: BridgeUi };
+  readonly shell: Host & {
+    readonly area5: Area5Door;
+    readonly mt: TranslationUi;
+    readonly bridge: BridgeUi;
+    readonly roadmaps: RoadmapDialogs;
+    readonly workshop: WorkshopDoor;
+  };
   start(): Promise<void>;
 }
-interface AppExtras {
+interface AppExtras extends Partial<RoadmapsPublished> {
   pickAccount(o?: { closable?: boolean }): Promise<Account>;
   openAccountPicker(): Promise<void>;
   ensureEngine?(): Promise<boolean>;
@@ -67,7 +81,12 @@ export function createApp(win: Window = window): App {
   const mt = pageTranslationUi(win as never),
     bridge = pageBridgeUi(win as never),
     // 💬→📖 a chat with the tutor used to improve a lesson (docs/LESSON_UPDATES.md)
-    lessonUpdates = lessonUpdatesDoor(win as never, { document }, (document.currentScript as HTMLScriptElement | null)?.src);
+    lessonUpdates = lessonUpdatesDoor(win as never, (document.currentScript as HTMLScriptElement | null)?.src);
+  // 🧭 the Roadmap screens' data port (roadmaps-ui.ts) and the Roadmap dialogs (NoemaShell.roadmaps, alias window.NoemaCurMap)
+  const roadmapsData = legacyRoadmapsData(win),
+    roadmaps = roadmapDialogsDoor(roadmapsData, noemaI18n(), { customElements: win.customElements }, uiScript, (e, where) => {
+      core.errors.report(e, { where, severity: 'warning' });
+    });
   const N = createCore(core) as NoemaCoreObject & NoemaAreas & AppExtras;
   const session = {
     get: (): unknown => {
@@ -218,6 +237,21 @@ export function createApp(win: Window = window): App {
     },
   });
   N.framed(() => shell.mounted);
+
+  /* ---------------- 🧭 the Roadmaps and ✨ Claude (roadmaps-area.ts): Knowledge, a map, the Claude guides, the consent ---------------- */
+  Object.assign(
+    N,
+    installRoadmapsArea({
+      win,
+      N,
+      shell,
+      i18n: noemaI18n(),
+      clock: systemClock(),
+      errors: core.errors,
+      kv: core.storage.kv,
+      contracts: core.contracts,
+    }),
+  );
 
   /* ---------------- who is learning (the first-login overlay) ---------------- */
   const pickerData = (): PickerData => ({
@@ -523,7 +557,8 @@ export function createApp(win: Window = window): App {
         reviewGo(kind, per);
       },
       newRoadmap: () => {
-        W().NoemaCurMap?.create(acc());
+        const a = acc();
+        if (a) roadmaps.create(a);
       },
       tip: t => {
         shell.tip(t);
@@ -545,7 +580,14 @@ export function createApp(win: Window = window): App {
         crumbs: [[L('today')]],
         menu: [
           { label: L('pickSubject'), icon: 'book', run: () => void N.openSubjectPicker?.() },
-          { label: L('newRoadmap'), icon: 'map', run: () => W().NoemaCurMap?.create(acc()) },
+          {
+            label: L('newRoadmap'),
+            icon: 'map',
+            run: () => {
+              const a = acc();
+              if (a) roadmaps.create(a);
+            },
+          },
           shell.engine
             ? { label: L('focusSprint'), sub: L('focusSprintSub'), icon: 'clock', run: () => N.app?.study?.toggleSprint() }
             : null,
@@ -649,6 +691,8 @@ export function createApp(win: Window = window): App {
     themes.putSettings(patch);
   };
   const I = () => W().NoemaI18n;
+  /** an engine.* word (i18n/engine) */
+  const tW = (k: string): string => I()?.t(k) ?? k;
   const myAvatar = (): string | null =>
     jsonOf<{ avatar?: string | null } | null>(core.storage.kv, `${P}${acc() ?? ''}:a:mypage`, null)?.avatar ?? null;
   async function logOut(): Promise<void> {
@@ -698,6 +742,23 @@ export function createApp(win: Window = window): App {
       setWorld: (w: World) => {
         themes.putSettings({ world: w });
         shell.drawTabs();
+      },
+      workshop: {
+        value: () => {
+          const v = settings()['workshop'];
+          return v === 'on' || v === 'off' ? v : 'auto';
+        },
+        set: v => {
+          themes.putSettings({ workshop: v === 'auto' ? undefined : v });
+          workshop.redraw();
+        },
+        words: {
+          title: tW('engine.workshop.setting'),
+          sub: tW('engine.workshop.settingSub'),
+          auto: tW('engine.workshop.settingAuto'),
+          on: tW('engine.workshop.settingOn'),
+          off: tW('engine.workshop.settingOff'),
+        },
       },
       game: () => themes.game(),
       setGame: g => {
@@ -832,8 +893,25 @@ export function createApp(win: Window = window): App {
   });
   // #/author: the activity author (its code loads on the first visit: build/author.js)
   registerAuthorPage(shell, N);
+  // #/playground: the code workshop and its tab for the learners it makes sense for (its code loads on the first visit: build/workshop.js)
+  const workshop = registerWorkshopPage(
+    shell,
+    {
+      kv: N.kv,
+      config: N.config,
+      registry: N.registry,
+      get subject() {
+        return N.subject;
+      },
+      get account() {
+        return N.account;
+      },
+      settings,
+    },
+    uiScript,
+  );
   // #/inst: the institutions area when the site switches it on (docs/adr/054; its code loads on the first visit: build/inst.js)
-  instDoor(win, { document }, uiScript, shell);
+  instDoor(win, uiScript, shell);
   // the Languages tab, a language course inside the frame, its part of the start and of Today (was engine/app/languages.js)
   registerLanguages(shell, N);
   // the 5-minute try's bar, above the top bar
@@ -912,6 +990,9 @@ export function createApp(win: Window = window): App {
     defineUi(win.customElements);
     defineShell(win.customElements);
     defineRoadmapsUi(win.customElements);
+    defineLibraryUi(win.customElements);
+    defineCommunityArea(win.customElements);
+    defineStudyArea(win.customElements);
     win.customElements.upgrade(shell.preview); // the 5-minute try's bar was made before its element was defined
     const I18 = I();
     if (I18) await race(I18.ready, 4000).catch((e: unknown) => core.errors.report(e, { where: 'loader.i18n.ready', severity: 'warning' }));
@@ -924,7 +1005,7 @@ export function createApp(win: Window = window): App {
     await N.migrate.idb().catch(core.errors.catcher('loader.migrate.idb', { severity: 'warning' }));
     const services = uiServices();
     provideServices(document.body, services);
-    provideRoadmapsData(document.body, legacyRoadmapsData(win)); // the Roadmap screens' data port (roadmaps-ui.ts)
+    provideRoadmapsData(document.body, roadmapsData); // the Roadmap screens' data port (roadmaps-ui.ts)
     const toaster = document.createElement('noema-toaster');
     document.body.append(toaster);
     await toaster.updateComplete;
@@ -1017,6 +1098,11 @@ export function createApp(win: Window = window): App {
   }
   themes.apply(); // the first screen already wears the learner's character
   // the screens of area 5 (languages and activities): a lazy piece next to this script, on its Lit and kit
-  const area5 = area5Door({ document }, (document.currentScript as HTMLScriptElement | null)?.src);
-  return { Noema: N, themes, shell: Object.assign(shell, { area5, mt, bridge, lessonUpdates }), start };
+  const area5 = area5Door((document.currentScript as HTMLScriptElement | null)?.src);
+  const host = Object.assign(shell, { area5, mt, bridge, lessonUpdates, roadmaps, workshop });
+  // the areas of the app on the frame (docs/ARCHITECTURE.md §6.3): the library, sharing and Explore, the study area
+  const library = installLibrary(win, N as unknown as LibraryNoema, host);
+  installCommunity(win, N as unknown as LibraryNoema, host, library);
+  installStudy(win, N as unknown as LibraryNoema, host);
+  return { Noema: N, themes, shell: host, start };
 }

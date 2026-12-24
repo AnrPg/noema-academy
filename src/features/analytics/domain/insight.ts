@@ -39,7 +39,12 @@ export interface InsightFilter {
   readonly from?: number | null;
   /** the fewest learners a cell is shown for */
   readonly k?: number;
+  /** exercises the content-quality analysis voided (docs/adr/048), by `voidedKey`: their answers count for nothing */
+  readonly voided?: ReadonlySet<string>;
 }
+
+/** An exercise's key in `InsightFilter.voided`. */
+export const voidedKey = (subject: string, item: string): string => `${subject}\u0000${item}`;
 
 interface Answer {
   readonly learner: string;
@@ -88,6 +93,7 @@ function read(events: readonly SharedEvent[], f: InsightFilter): { answers: Answ
       continue;
     }
     if (!e.item || typeof e.data['ok'] !== 'boolean') continue;
+    if (f.voided?.has(voidedKey(e.subject, e.item))) continue;
     answers.push({
       learner: e.personId,
       subject: e.subject,
@@ -300,7 +306,10 @@ export interface MisconceptionCell {
   readonly misconception: string;
   readonly learners: number;
   readonly answers: number;
+  /** the options counted in it whose own cell is shown */
   readonly options: readonly { readonly subject: string; readonly item: string; readonly choice: string }[];
+  /** how many other options it counts, whose own cells are held back (fewer than k learners) */
+  readonly hiddenOptions?: number;
 }
 export interface FailureCell {
   readonly failure: string;
@@ -353,7 +362,10 @@ export function misconceptionMap(
   }
 
   const items: ItemMap[] = [];
-  const mis = new Map<string, { learners: Set<string>; answers: number; options: { subject: string; item: string; choice: string }[] }>();
+  const mis = new Map<
+    string,
+    { learners: Set<string>; answers: number; options: { subject: string; item: string; choice: string }[]; hiddenOptions: number }
+  >();
   const fail = new Map<string, { learners: Set<string>; answers: number }>();
   for (const [key, c] of perItem) {
     const [subject = '', item = ''] = key.split('\u0000');
@@ -361,10 +373,12 @@ export function misconceptionMap(
     for (const [choice, w] of c.wrong) {
       const t = tagOf(subject, item, choice);
       if (t?.misconception) {
-        const m = mis.get(t.misconception) ?? { learners: new Set<string>(), answers: 0, options: [] };
+        const m = mis.get(t.misconception) ?? { learners: new Set<string>(), answers: 0, options: [], hiddenOptions: 0 };
         for (const l of w.learners) m.learners.add(l);
         m.answers += w.n;
-        m.options.push({ subject, item, choice });
+        // the option itself is named only where its own cell is shown (S2-23); the others are counted
+        if (c.learners.size >= k && w.learners.size >= k) m.options.push({ subject, item, choice });
+        else m.hiddenOptions++;
         mis.set(t.misconception, m);
       }
       if (t?.failure) {
@@ -408,7 +422,13 @@ export function misconceptionMap(
       hidden++;
       continue;
     }
-    misconceptions.push({ misconception, learners: m.learners.size, answers: m.answers, options: m.options });
+    misconceptions.push({
+      misconception,
+      learners: m.learners.size,
+      answers: m.answers,
+      options: m.options,
+      ...(m.hiddenOptions ? { hiddenOptions: m.hiddenOptions } : {}),
+    });
   }
   misconceptions.sort((a, b) => b.learners - a.learners || b.answers - a.answers || (a.misconception < b.misconception ? -1 : 1));
   const failures: FailureCell[] = [];

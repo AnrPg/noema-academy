@@ -36,9 +36,9 @@
   "@inst.grades.dash.own": {
     "description": "Heading of the learner's own classes."
   },
-  "inst.grades.dash.ward": "Learner {learner}",
+  "inst.grades.dash.ward": "{learner}",
   "@inst.grades.dash.ward": {
-    "description": "Heading of one ward's part (a guardian's child); {learner} is the learner's id."
+    "description": "Heading of a guardian's ward section; {learner} is the ward's name"
   },
   "inst.grades.dash.wardEmpty": "No grades or work for this learner yet.",
   "@inst.grades.dash.wardEmpty": {
@@ -140,9 +140,9 @@
   "@inst.grades.board.title": {
     "description": "Title of the pending-work board."
   },
-  "inst.grades.board.nav": "Work",
+  "inst.grades.board.nav": "To do",
   "@inst.grades.board.nav": {
-    "description": "Nav entry of the board (short)."
+    "description": "Nav entry of the board of work still to do (to grade, due, late, missing). One or two words."
   },
   "inst.grades.board.navSub": "What waits to be graded, handed in or is late",
   "@inst.grades.board.navSub": {
@@ -691,5 +691,57 @@
   "inst.grades.tile.link": "Open the source of {name}: {value}",
   "@inst.grades.tile.link": {
     "description": "Accessible name of a tile's number link."
+  },
+  "inst.grades.aClass": "A class",
+  "@inst.grades.aClass": {
+    "description": "Stands for a class whose title the person cannot see (never its id)"
+  },
+  "inst.grades.board.mine.toGrade": "Waiting for a grade: {n}",
+  "@inst.grades.board.mine.toGrade": {
+    "description": "Learner's/guardian's count: handed in, waiting for the teacher's grade"
+  },
+  "inst.grades.board.mine.open": "Due: {n}",
+  "@inst.grades.board.mine.open": {
+    "description": "Learner's/guardian's count: work still to hand in, not late"
+  },
+  "inst.grades.board.mine.late": "Late: {n}",
+  "@inst.grades.board.mine.late": {
+    "description": "Learner's/guardian's count: past the due date, still accepted"
+  },
+  "inst.grades.board.mine.missing": "Not handed in: {n}",
+  "@inst.grades.board.mine.missing": {
+    "description": "Learner's/guardian's count: closed and never handed in"
+  },
+  "inst.grades.board.mineKind.to_grade": "Waiting for a grade",
+  "@inst.grades.board.mineKind.to_grade": {
+    "description": "Learner's/guardian's item kind: handed in, waiting for a grade"
+  },
+  "inst.grades.board.mineKind.open": "Due",
+  "@inst.grades.board.mineKind.open": {
+    "description": "Learner's/guardian's item kind: still to hand in"
+  },
+  "inst.grades.board.mineKind.late": "Late",
+  "@inst.grades.board.mineKind.late": {
+    "description": "Learner's/guardian's item kind: late"
+  },
+  "inst.grades.board.mineKind.missing": "Not handed in",
+  "@inst.grades.board.mineKind.missing": {
+    "description": "Learner's/guardian's item kind: never handed in"
+  },
+  "inst.grades.tile.mine.to_grade": "Waiting for a grade",
+  "@inst.grades.tile.mine.to_grade": {
+    "description": "Learner's/guardian's tile: work waiting for a grade"
+  },
+  "inst.grades.tile.mine.open": "Due",
+  "@inst.grades.tile.mine.open": {
+    "description": "Learner's/guardian's tile: work still to hand in"
+  },
+  "inst.grades.tile.mine.late": "Late",
+  "@inst.grades.tile.mine.late": {
+    "description": "Learner's/guardian's tile: late work"
+  },
+  "inst.grades.tile.mine.missing": "Not handed in",
+  "@inst.grades.tile.mine.missing": {
+    "description": "Learner's/guardian's tile: work never handed in"
   }
 }

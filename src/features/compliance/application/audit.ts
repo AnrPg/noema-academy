@@ -11,9 +11,10 @@
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../kernel/result.ts';
-import type { AuditOutcome } from '../../../contracts/audit.ts';
+import type { AuditAnchor, AuditOutcome } from '../../../contracts/audit.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
-import { verifyChain, type AuditEntry } from '../domain/audit.ts';
+import { anchorHolds, signAnchor, verifyChain, type AuditEntry } from '../domain/audit.ts';
+import type { AuditAnchorQueue } from '../../../ports/audit.ts';
 import { inputHash, oversightOf } from '../domain/oversight.ts';
 import { check } from '../../identity/application/access.ts';
 import type { CallContext, CallGuard, OperationBus } from '../../platform/application/operation-bus.ts';
@@ -46,6 +47,8 @@ export const record = (tx: TenancyTx, ctx: CallContext, at: number, a: RecordArg
 export interface AuditDeps {
   readonly transact: TenancyUnitOfWork;
   readonly now: () => number;
+  /** the key the worker signs the chains' anchors with (NOEMA_AUDIT_ANCHOR_KEY; null: anchors compared by hash only) */
+  readonly anchorKey?: string | null;
 }
 
 const iso = (t: number): string => new Date(t).toISOString();
@@ -99,9 +102,21 @@ export function handleAuditOperations(bus: OperationBus, d: AuditDeps): void {
         const rows = await tx.audit.search(input.tenantId, { limit: PAGE, ...(from ? { afterSeq: from.seq } : {}) });
         const r = verifyChain(input.tenantId, rows, from);
         checked += r.checked;
-        if (!r.ok || rows.length < PAGE) return ok({ data: { ...r, checked } });
+        if (!r.ok) return ok({ data: { ...r, checked } });
         const last = rows.at(-1);
-        if (!last) return ok({ data: { ...r, checked } });
+        if (rows.length < PAGE || !last) {
+          // the newest anchor (S1-09): a chain rewritten in the database still links, but its anchored entry changed
+          const anchor = await tx.audit.latestAnchor(input.tenantId);
+          if (!anchor) return ok({ data: { ...r, checked } });
+          const at = (await tx.audit.search(input.tenantId, { limit: 1, afterSeq: anchor.seq - 1 }))[0];
+          const holds = anchorHolds(anchor, at, d.anchorKey ?? null);
+          const seen = { seq: anchor.seq, at: new Date(anchor.at).toISOString(), ok: holds };
+          return ok({
+            data: holds
+              ? { ...r, checked, anchor: seen }
+              : { ...r, ok: false, checked, anchor: seen, broken: { seq: anchor.seq, problem: 'anchor' } },
+          });
+        }
         from = { seq: last.seq, hash: last.hash };
       }
     }),
@@ -124,6 +139,9 @@ const waiting = (operation: string, itemId: string | null, why: string): NoemaEr
   });
 
 const AUTOMATED: ReadonlySet<string> = new Set(['agent', 'service']);
+
+/** how long a manager's rejection stands before the same call may be queued again (phase-2 review S1-25) */
+export const REJECTION_COOL_OFF_MS = 24 * 3_600_000;
 
 /**
  * Human oversight as the server bus's guard (docs/adr/024): it runs after the bus checked the scopes and the input and
@@ -158,7 +176,15 @@ export function oversightGuard(d: OversightDeps): CallGuard {
     decidedAt: null,
     resultRef,
   });
+  // the approval a call spent, given back when its run fails (S1-25)
+  const spent = new WeakMap<object, { readonly id: string; readonly person: string }>();
   return {
+    async failed(_desc, _input, ctx) {
+      const s = spent.get(ctx);
+      if (!s) return;
+      spent.delete(ctx);
+      await d.transact(s.person, tx => tx.oversight.restore(s.id));
+    },
     async before(desc, input, ctx) {
       const kind = oversightOf(desc, ctx.principal.kind);
       if (!kind) return ok(undefined);
@@ -173,12 +199,26 @@ export function oversightGuard(d: OversightDeps): CallGuard {
         const own = await tx.oversight.findOwn(tenantId, desc.name, hash);
         if (own?.status === 'approved' && (await tx.oversight.use(own.id))) return { run: true as const, id: own.id };
         if (own?.status === 'pending') return { run: false as const, id: own.id };
+        // a manager said no: the same call is not queued again until the cooling-off ends
+        const no = await tx.oversight.lastRejected(tenantId, desc.name, hash);
+        if (no?.decidedAt != null && d.now() - no.decidedAt < REJECTION_COOL_OFF_MS)
+          return { run: false as const, id: no.id, rejected: true as const };
         const item = newItem(tenantId, 'approve', desc, hash, person, null);
         await tx.oversight.enqueue(item);
         await record(tx, ctx, d.now(), { tenantId, action: desc.name, target: item.id, outcome: 'queued', reasons: ['approve'] });
         return { run: false as const, id: item.id };
       });
-      return decided.run ? ok(undefined) : err(waiting(desc.name, decided.id, 'approve'));
+      if (decided.run) {
+        spent.set(ctx, { id: decided.id, person });
+        return ok(undefined);
+      }
+      if ('rejected' in decided)
+        return err(
+          new NoemaError('auth.forbidden', `${desc.name}: a manager rejected this call; it is not queued again for a day`, {
+            params: { action: desc.name, reason: 'oversight_rejected', itemId: decided.id },
+          }),
+        );
+      return err(waiting(desc.name, decided.id, 'approve'));
     },
     async after(desc, input, ctx, result) {
       const tenantId = tenantOf(input);
@@ -268,4 +308,27 @@ export function handleOversightOperations(bus: OperationBus, d: OversightDeps): 
     const r = await decide(d, ctx, input.tenantId, input.itemId, input.decision);
     return r.ok ? ok({ data: { itemId: input.itemId, decision: input.decision }, events: [...r.value] }) : r;
   });
+}
+
+/**
+ * The worker's anchoring (hourly; S1-09): every tenant whose head has no anchor yet gets one, signed with the key, and
+ * each anchor kept is told to `told` (the worker logs its MAC outside the database, so anchors deleted there can be
+ * found missing). The number anchored.
+ */
+export async function anchorChains(
+  q: AuditAnchorQueue,
+  key: string,
+  now: number,
+  limit = 500,
+  told: (a: AuditAnchor) => void = () => undefined,
+): Promise<number> {
+  let n = 0;
+  for (const h of await q.unanchored(limit)) {
+    const a = signAnchor(key, { ...h, at: now });
+    if (await q.put(a)) {
+      n++;
+      told(a);
+    }
+  }
+  return n;
 }

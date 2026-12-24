@@ -57,7 +57,19 @@ import {
 } from './grade.ts';
 import type { SandboxTable } from './grade.ts';
 import { joinProgram, toJs, whereIs } from './program.ts';
-import type { CodeError, CodeJob, CodeRunner, CodeRunResult, CodeTestResult } from './types.ts';
+import { planTree } from './sqlplan.ts';
+import type { PlanRow } from './sqlplan.ts';
+import type {
+  CodeError,
+  CodeJob,
+  CodeRunner,
+  CodeRunResult,
+  CodeTestResult,
+  SchemaColumn,
+  SchemaIndex,
+  SchemaTable,
+  SqlInfo,
+} from './types.ts';
 
 type Obj = Readonly<Record<string, unknown>>;
 const isObj = (v: unknown): v is Obj => v != null && typeof v === 'object' && !Array.isArray(v);
@@ -72,7 +84,23 @@ export interface SandboxRunner extends CodeRunner {
       timeMs (clamped as clampTime): a slow pattern is 'timeout', never a frozen page. 'unavailable' when the frame cannot start.
       JavaScript and TypeScript tests use it inside run(); python.ts can call it for its output tests. */
   matchRegex(pattern: string, text: string, timeMs: number): Promise<boolean | 'timeout' | 'unavailable'>;
+  /** the code workshop's SQL view (sqlview.ts): in a fresh database of the same sealed frame, the setup, then the query's statements
+      but its last; then EXPLAIN QUERY PLAN of the last statement, and the tables (sqlite_schema, pragma table_info, index_list,
+      index_info, foreign_key_list, count(*)) after it. Under SQL_INFO_MS; never changes what run() does. It can be ended like a run:
+      opts.signal aborting, or stop(), ends its Worker at once and it answers { fail: 'stopped' } (an aborted signal: before it
+      starts). The caller draws a run's Result first and asks sqlInfo afterwards; it need not ask after a run that timed out,
+      failed or met an error in the setup (the SQL view then says why Plan and Schema are empty). */
+  sqlInfo(setup: string, query: string, opts?: SqlInfoOpts): Promise<SqlInfo>;
 }
+
+/** how a sqlInfo can be ended before it answers */
+export interface SqlInfoOpts {
+  /** aborting it ends the sqlInfo (its Worker in the frame is stopped): it answers { fail: 'stopped' } */
+  readonly signal?: AbortSignal;
+}
+
+/** the time budget of sqlInfo (ms, after the setup: the query's earlier statements, the plan and the tables together) */
+export const SQL_INFO_MS = 2000;
 
 /* ---------- the code that runs inside the Worker ---------- */
 /** the JavaScript harness (see the head of this file). @@H@@ (a random name), @@K@@ (the token), @@MODE@@ (run · code · output),
@@ -171,8 +199,63 @@ self.onmessage = async e => {
 };
 `;
 
+/** the SQL view's harness (after sql.js, sandbox.ts sqlInfo): the setup, the query's statements but its last, EXPLAIN QUERY PLAN of the
+    last, then the last itself when it returns no rows (so a CREATE INDEX shows in the schema), then the tables */
+const SQL_INFO_HARNESS = String.raw`
+self.onmessage = async e => {
+  const d = e.data;
+  const msg = x => String(x && x.message || x).slice(0, 2000);
+  try {
+    const SQL = await initSqlJs({ instantiateWasm: (imports, ok) => { WebAssembly.instantiate(d.module, imports).then(i => ok(i)); return {}; } });
+    const db = new SQL.Database();
+    try { if (d.setup) db.exec(d.setup); } catch (x) { postMessage({ fail: 'setup', message: msg(x) }); return; }
+    postMessage({ k: 'go' });
+    const blank = s => !String(s || '').replace(/--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, '').replace(/[\s;]+/g, '');
+    let plan = [], planError = null, last = '';
+    try {
+      const it = db.iterateStatements(d.sql || '');
+      for (const st of it) {
+        if (blank(it.getRemainingSQL())) { last = st.getSQL(); break; }
+        while (st.step()) { /* an earlier statement */ }
+      }
+    } catch (x) { planError = msg(x); }
+    if (last && planError === null) {
+      try { const r = db.exec('EXPLAIN QUERY PLAN ' + last); plan = r[0] ? r[0].values.slice(0, 500).map(v => ({ id: Number(v[0]), parent: Number(v[1]), detail: String(v[3]).slice(0, 500) })) : []; }
+      catch (x) { planError = msg(x); }
+      try { const st = db.prepare(last); if (!st.getColumnNames().length) while (st.step()) { /* CREATE, INSERT…: the schema after it */ } st.free(); } catch (x) { /* its error is the run's to show */ }
+    }
+    const q = (sql, p) => { const st = db.prepare(sql); try { if (p) st.bind(p); const out = []; while (st.step()) out.push(st.get()); return out; } finally { st.free(); } };
+    const schema = [];
+    for (const [name, type] of q("SELECT name, type FROM sqlite_schema WHERE type IN ('table', 'view') AND substr(name, 1, 7) <> 'sqlite_' ORDER BY type, name LIMIT 60")) {
+      const fk = {};
+      if (type === 'table') for (const r of q('SELECT "from", "table", "to" FROM pragma_foreign_key_list(?)', [name])) fk[r[0]] = r[1] + (r[2] == null ? '' : '.' + r[2]);
+      const columns = q('SELECT name, type, "notnull", pk FROM pragma_table_info(?)', [name]).slice(0, 200).map(r => {
+        const c = { name: String(r[0]), type: String(r[1] || ''), pk: Number(r[3]) || 0, notNull: r[2] === 1 };
+        if (fk[r[0]]) c.ref = fk[r[0]];
+        return c;
+      });
+      const indexes = type !== 'table' ? [] : q('SELECT name, "unique", origin FROM pragma_index_list(?) ORDER BY name', [name]).slice(0, 50).map(r => ({
+        name: String(r[0]), unique: r[1] === 1, auto: r[2] !== 'c',
+        columns: q('SELECT name FROM pragma_index_info(?) ORDER BY seqno', [r[0]]).map(c => (c[0] == null ? '…' : String(c[0]))),
+      }));
+      const t = { name: String(name), kind: type === 'view' ? 'view' : 'table', columns, indexes };
+      if (type === 'table') { try { t.rows = Number(q('SELECT count(*) FROM "' + String(name).replace(/"/g, '""') + '"')[0][0]); } catch (x) { /* no count */ } }
+      schema.push(t);
+    }
+    postMessage({ plan, planError, schema });
+  } catch (x) { postMessage({ fail: 'build', message: msg(x) }); }
+};
+`;
+
 /* ---------- the runner script of the sandboxed frame (its source is this function's text: self-contained) ---------- */
-function frameMain(N: string, JSH: string, SQLH: string, OUT: number, EK: (m: string) => { type: string; message: string }): void {
+function frameMain(
+  N: string,
+  JSH: string,
+  SQLH: string,
+  OUT: number,
+  EK: (m: string) => { type: string; message: string },
+  SQLI: string,
+): void {
   'use strict';
   type M = Record<string, unknown>;
   /** a job in the frame: stop() sets aborted and ends its Worker */
@@ -367,6 +450,31 @@ function frameMain(N: string, JSH: string, SQLH: string, OUT: number, EK: (m: st
       }
       return;
     }
+    if (d.k === 'sqlinfo') {
+      // the SQL view (sqlInfo): its own Worker on a fresh database, under its own short budget
+      const id = d.id;
+      if (!sqlModule) {
+        port?.postMessage({ k: 'done', id, r: { fail: 'build' } });
+        return;
+      }
+      const h: Handle = { aborted: false, kill: null };
+      jobs.set(id, h); // a 'stop' with its id ends its Worker (SandboxRunner.stop, or the caller's signal)
+      once(sqlJs + '\n' + SQLI, { module: sqlModule, setup: tx(d.setup), sql: tx(d.sql) }, Number(d.ms) || 0, null, h).then(
+        ({ r }) => {
+          jobs.delete(id);
+          port?.postMessage({
+            k: 'done',
+            id,
+            r: r.stopped || h.aborted ? { fail: 'stopped' } : r.timeout ? { fail: 'timeout' } : r.crash ? { fail: 'build' } : r,
+          });
+        },
+        (x: unknown) => {
+          jobs.delete(id);
+          port?.postMessage({ k: 'done', id, r: { fail: 'build', message: String(x) } });
+        },
+      );
+      return;
+    }
     if (d.k === 'rx') {
       const id = d.id;
       const h: Handle = { aborted: false, kill: null };
@@ -427,15 +535,12 @@ const b64sha = async (text: string): Promise<string> =>
   btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))));
 async function frameDoc(nonce: string): Promise<string> {
   const js =
-    `(${frameMain.toString()})(${JSON.stringify(nonce)}, ${JSON.stringify(JS_HARNESS)}, ${JSON.stringify(SQL_HARNESS)}, ${String(OUT_MAX)}, ${errorKind.toString()});`.replace(
+    `(${frameMain.toString()})(${JSON.stringify(nonce)}, ${JSON.stringify(JS_HARNESS)}, ${JSON.stringify(SQL_HARNESS)}, ${String(OUT_MAX)}, ${errorKind.toString()}, ${JSON.stringify(SQL_INFO_HARNESS)});`.replace(
       /<\/(script)/gi,
       '<\\/$1',
     );
   const csp = CSP(await b64sha(js)).replace(/"/g, '&quot;');
-  // '<' + 'script': the app's one-file bundle inlines this code in a <script> whose text also holds '<!--' (loop-guard.ts); a literal
-  // '<script' after it would put the HTML parser in its 'double escaped' state (tools/build.py esc)
-  const tag = String.fromCharCode(60) + 'script>';
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}">${tag}${js}</script></head><body></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><script>${js}</script></head><body></body></html>`;
 }
 
 /** the files of a JavaScript or TypeScript job that are not code (.txt, .csv, .json): what readFile(name) reads */
@@ -444,6 +549,45 @@ const dataFiles = (files: Readonly<Record<string, string>>): Record<string, stri
   for (const [n, v] of Object.entries(files)) if (!/\.(js|ts)$/.test(n) && typeof v === 'string') r[n] = v;
   return r;
 };
+
+/** the frame's answer to sqlinfo, read as data (every field checked and capped) */
+function sqlInfoOf(r: Obj): SqlInfo {
+  const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+  const rows: PlanRow[] = arr(r.plan)
+    .filter(isObj)
+    .slice(0, 500)
+    .map(x => ({ id: Number(x.id) || 0, parent: Number(x.parent) || 0, detail: str(x.detail).slice(0, 500) }));
+  const schema: SchemaTable[] = arr(r.schema)
+    .filter(isObj)
+    .slice(0, 60)
+    .map((x): SchemaTable => {
+      const columns = arr(x.columns)
+        .filter(isObj)
+        .slice(0, 200)
+        .map((c): SchemaColumn => {
+          const ref = str(c.ref);
+          return { name: str(c.name), type: str(c.type), pk: Number(c.pk) || 0, notNull: c.notNull === true, ...(ref ? { ref } : {}) };
+        });
+      const indexes = arr(x.indexes)
+        .filter(isObj)
+        .slice(0, 50)
+        .map((i): SchemaIndex => ({
+          name: str(i.name),
+          unique: i.unique === true,
+          auto: i.auto === true,
+          columns: arr(i.columns).map(c => str(c)),
+        }));
+      return {
+        name: str(x.name),
+        kind: x.kind === 'view' ? 'view' : 'table',
+        columns,
+        indexes,
+        ...(typeof x.rows === 'number' && Number.isFinite(x.rows) ? { rows: x.rows } : {}),
+      };
+    });
+  const planError = typeof r.planError === 'string' ? r.planError.slice(0, 2000) : undefined;
+  return { plan: planTree(rows), schema, ...(planError != null ? { planError } : {}) };
+}
 
 const NOT_RUN: CodeTestResult = { ok: false, error: { type: 'NotRun', message: '' } };
 const TIMEOUT: CodeTestResult = { ok: false, error: { type: 'Timeout', message: '' } };
@@ -459,6 +603,8 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
     frame: HTMLIFrameElement | null = null,
     unlisten: (() => void) | null = null,
     cur: { id: string; stopped: boolean; halt: (r: CodeRunResult) => void } | null = null;
+  /** the sqlInfo calls that have not answered yet: each one's way to end it (stop() ends them all) */
+  const infos = new Map<string, () => void>();
   const waits = new Map<string, (r: Obj) => void>();
 
   /** builds the sandboxed frame and resolves with its port (null: it did not start in 15 s, or cannot be built here) */
@@ -739,6 +885,7 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
     }
   }
   function stop(): void {
+    for (const end of [...infos.values()]) end();
     const c = cur;
     if (!c) return;
     cur = null;
@@ -756,10 +903,47 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
     return r.timeout === true ? 'timeout' : r.rx === true;
   }
 
+  async function sqlInfo(setup: string, query: string, opts: SqlInfoOpts = {}): Promise<SqlInfo> {
+    const { signal } = opts;
+    if (closed) return { fail: 'closed' };
+    if (signal?.aborted) return { fail: 'stopped' };
+    const id = 'q' + String(++seq);
+    let ended = false;
+    let halt: (r: Obj) => void = () => undefined;
+    const halted = new Promise<Obj>(res => {
+      halt = res;
+    });
+    const end = (): void => {
+      if (ended) return;
+      ended = true;
+      infos.delete(id);
+      if (waits.delete(id)) live?.postMessage({ k: 'stop', id });
+      halt({ fail: 'stopped' });
+    };
+    infos.set(id, end);
+    signal?.addEventListener('abort', end, { once: true });
+    try {
+      const work = async (): Promise<Obj> => {
+        const s = await sql();
+        if (s !== 'ok') return { fail: s };
+        if (ended) return { fail: 'stopped' };
+        return ask({ k: 'sqlinfo', id, setup, sql: query, ms: SQL_INFO_MS }, id, () => !ended && !closed);
+      };
+      const r = await Promise.race([work(), halted]);
+      if (typeof r.fail === 'string') return { fail: r.fail };
+      return sqlInfoOf(r);
+    } finally {
+      ended = true;
+      infos.delete(id);
+      signal?.removeEventListener('abort', end);
+    }
+  }
+
   return {
     run,
     stop,
     matchRegex,
+    sqlInfo,
     close() {
       stop();
       closed = true;

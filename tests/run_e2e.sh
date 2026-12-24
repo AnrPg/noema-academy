@@ -24,11 +24,15 @@ suites() {
   for e in thermal pid rf twin; do run "$e" node "$ROOT/tests/$e.js"; done   # the P6 engines thermal@1, pid@1, rf@1, twin@1: the golden checks, the worker (docs/INTERACTIVE_ENGINES.md)
   run activities_h5p node "$ROOT/tests/activities_h5p.js"    # the h5p@1 runtime with a stub host: the sandbox, scores, state, languages, hostile libraries, 0 requests (docs/INTERACTIVE_H5P.md)
   run activities node "$ROOT/tests/activities.js"        # the loop guard, the protocol checks, the golden rules (html-app, sim-spec, checks), never allow-same-origin
-  run activities_app node "$ROOT/tests/activities_app.js" "$T" "$T/act-pack.json"   # activities in the app: sandbox, handshake, state, grading, fallbacks, endless loop; sim-spec@1, the checks grader, circuit-mna@1 and the fault bench; py-module@1 over http with the fetched Pyodide; h5p@1 beside the pack and in the one-file bundle; wasm-module@1, the xAPI export, external-embed@1 (card, Settings "Ask again") (BROWSERS=chromium,firefox,webkit)
+  run activities_app node "$ROOT/tests/activities_app.js" "$T" "$T/act-pack.json"   # activities in the app: sandbox, handshake, state, grading, fallbacks, endless loop; sim-spec@1, the checks grader, circuit-mna@1 and the fault bench; py-module@1 over http with the fetched Pyodide; h5p@1 beside the pack; wasm-module@1, the xAPI export, external-embed@1 (card, Settings "Ask again") (BROWSERS=chromium,firefox,webkit)
   run activities_code node "$ROOT/tests/activities_code.js" --python   # code@1: JavaScript, TypeScript and SQL in the sealed sandbox, hidden tests, the score, no request leaves, 320 px; --python adds Python on the pinned Pyodide (section E: tools/fetch_pyodide.py, from $NOEMA_PYODIDE_CACHE or ~/.cache/noema-pyodide, which the CI caches; no network → it says SKIP python) (docs/INTERACTIVE_CODE.md)
   run activities_code_js_review node "$ROOT/tests/activities_code_js_review.js"   # code@1 sandbox regressions (phase 1 review): forged passes, output cap, one time budget, Stop, timers, SQL last statement and row diffs
   run activities_code_py_review node "$ROOT/tests/activities_code_py_review.js"   # code@1 Python regressions (phase 1 review): exit() fails, a test budget each, clean state, output cut, forged replies (needs the cached Pyodide, else SKIP)
+  run code_debug node "$ROOT/tests/code_debug.js"   # code@1 debugger (src/runtimes/code/debug): Python traced step by step on the pinned Pyodide, the memory picture (frames, objects, arrows), the step controls and the editor's marked line, the 1,000-step cap, an exception at the last step, 320 px (needs the cached Pyodide, else SKIP)
+  run code_sqlview node "$ROOT/tests/code_sqlview.js"   # the code workshop's SQL view: Result · Plan · Schema tabs, EXPLAIN QUERY PLAN hints, the schema, keyboard tabs, insert, 320 px (src/runtimes/code/sqlview.ts)
   run activity_author node "$ROOT/tests/activity_author.js" --browser "$T"   # the activity author (P6): #/author in the built site, by its address and by the subject ⋮ › Create an activity (the frame), the form, preview, .zip, 320 px
+  run workshop node "$ROOT/tests/workshop.js" "$T"   # the code workshop (#/playground): who sees its tab, projects and files with Undo, JavaScript and SQL runs, the files kept after a reload, 20 snapshots and History, Open in workshop and Back to exercise, 320 px (docs/INTERACTIVE_CODE.md "The code workshop")
+  run workshop_shared node "$ROOT/tests/workshop_shared.js" "$T"   # build/workshop.js on build/runtimes.js's shared modules: one editor door (build/editor.js asked once), a stale runtimes.js or none refused at once with a clear NoemaError (tools/esbuild.mjs runtimesShared, docs/adr/056)
   run activities_wasm node "$ROOT/tests/activities_wasm.js" --app "$T"   # wasm-module@1 + engine wasm@1: the golden reports, the ABI, no network in the worker, runaway, in the app (docs/INTERACTIVE_WASM.md)
   run activities_embed node "$ROOT/tests/activities_embed.js" --browser   # external-embed@1: the allow-list, the URL and item rules, the consent card, a hostile page (a local fake provider; docs/INTERACTIVE_EMBED.md)
   run parts node "$ROOT/tests/parts.js"   # several engines in one activity: the plan, the steppers, the co-simulation (docs/INTERACTIVE_LIBRARY.md §1.6)
@@ -94,6 +98,7 @@ suites() {
   run audit_chain node --experimental-strip-types --no-warnings "$ROOT/tests/audit_chain.js"   # X1-AUD gate: tampering with the audit log is found
   run consent_withdraw node --experimental-strip-types --no-warnings "$ROOT/tests/consent_withdraw.js"   # I1-CONS gate: a withdrawal stops processing at the next event
   run erasure_saga node --experimental-strip-types --no-warnings "$ROOT/tests/erasure_saga.js"   # M2-RET gate: an erasure reaches every context, only anonymised proof stays
+  run erasure_columns python3 "$ROOT/tests/erasure_columns.py"   # phase-2 review S1-11: every column that can hold a person is erased, anonymised or explained
   run invite_accept node --experimental-strip-types --no-warnings "$ROOT/tests/invite_accept.js"   # E1-INV gate: the same invitation never enrols twice
   run classspace node --experimental-strip-types --no-warnings "$ROOT/tests/classspace.js"   # C4-SPACE gate: a learner sees only their classes; an attached Roadmap reaches them
   run share_contract node --experimental-strip-types --no-warnings "$ROOT/tests/share_contract.js"   # E1-SHARE gate: 20 events, only the allowed ones leave; teacher and learner see the same
@@ -185,12 +190,7 @@ echo "if (typeof localStorage !== 'undefined' && localStorage.getItem('noema-tes
 echo "Object.assign(window.NOEMA_CONFIG, { pwa: false });" >> "$T/config.js"
 # interactive activities: a pack with the reference activity, built and unpacked with the skill (tests/activities_app.js imports it)
 (cd "$T" && NOEMA_REBUILD_SKILL=1 NOEMA_ACT_PACK="$T/act-pack.json" python3 tests/activities_pack.py)
-# h5p@1 in the one-file bundle: that subject (with its H5P item) as the library's demo-physics, its .h5p inline (<= 2 MB) and over a tiny limit (the fallback)
-mv "$T/library/subjects/demo-physics" "$T/demo-physics.lib" && cp -r "$T/act-pack.json.subject" "$T/library/subjects/demo-physics"
-(cd "$T" && python3 tools/build.py bundle --subjects demo-physics >/dev/null && mv dist/noema-lite.html act-bundle-inline.html \
-  && NOEMA_H5P_INLINE_MAX=1000 python3 tools/build.py bundle --subjects demo-physics >/dev/null && mv dist/noema-lite.html act-bundle-big.html)
-rm -rf "$T/library/subjects/demo-physics" && mv "$T/demo-physics.lib" "$T/library/subjects/demo-physics"
-(cd "$T" && python3 tools/build.py site bundle >/dev/null)
+(cd "$T" && python3 tools/build.py site >/dev/null)
 
 # every suite runs, even after one fails; the failed ones are listed at the end (and the script fails)
 set +e; FAILED=(); RAN=0; TIMES="$(mktemp)"; MODE=run

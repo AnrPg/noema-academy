@@ -7,7 +7,6 @@ import { BUSY, REPLAYED } from '../services/packsave.ts';
 import { sagaKey } from '../services/sagas.ts';
 import { sha256Hex, str } from '../util.ts';
 import { describe, ladderLine, planFrom, type RestructureEntry } from '../../features/roadmaps/domain/index.ts';
-import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
 
 const PLAN_DOC =
   'ONE JSON object: { "why": "one or two sentences for the learner: why this arrangement is better", "levels": "semester:6" or [{ "id": "s1", "names": { "<lang>": "…" } }, …] (optional: the new ladder, replacing the Roadmap\'s), "steps": [{ "step": "@<step id>", "level": "s2" | { "from": "s2", "to": "s3" } | null }], "chapters": [{ "step": "@<step id>", "chapter": "<chapter ref>", "level": "s3" | null }] (a planned chapter at another level than its step), "split": [{ "step": "@<step id>", "parts": [{ "title": "…", "level": "s1", "chapters": ["c1", "c2"] }, { "title": "…", "level": "s2", "chapters": ["c3"] }] }] (every chapter ref of the step in exactly one part; the first part keeps the step\'s id and subject), "merge": [{ "into": "@<step id>", "steps": ["@<step id>", …], "title": "…" }], "links": [{ "from": "@…", "to": "@…", "why": "…" }], "unlink": [{ "from": "@…", "to": "@…" }] } — give only what changes.';
@@ -46,7 +45,7 @@ export const tool: Tool = {
       act = argStr(args, 'action') || 'propose',
       name = (c: { title?: string | undefined; goal?: string | undefined }): string => c.title || c.goal || '';
     if (act === 'status') {
-      const c = (await curState(ctx, pk.c, ctx.uid)) as unknown as Roadmap,
+      const c = await curState(ctx, pk.c, ctx.uid),
         ps = c.proposals ?? [],
         pending = ps.find(p => p.status === 'pending'),
         decided = ps.filter(p => p.status !== 'pending').slice(-3);
@@ -68,7 +67,7 @@ export const tool: Tool = {
     const before = await ctx.sagas.finished<string>(key);
     if (before !== undefined) return text(before + REPLAYED);
     const cur = await curState(ctx, pk.c, ctx.uid),
-      c = cur as unknown as Roadmap;
+      c = cur;
     if (cur.shared?.role === 'member' && !cur.shared.ended)
       return fail(
         `“${name(cur)}” is shared with the learner by ${cur.shared.ownerName || 'its owner'}: its arrangement is the owner's. Only the owner can restructure it.`,

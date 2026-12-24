@@ -18,19 +18,19 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | 12 | `noema-pack-builder/SKILL:5befe54f` | `skill/noema-pack-builder/SKILL.md:103` | 1,328 | — | Never invent levels the material lacks. … |
 | 13 | `protocol:e3b543b3` | `src/connector/protocol.ts:9` | 5,228 | — | ONE Roadmap over a large corpus of indexed sources (several books, papers, … |
 | 14 | `INTERACTIVE_LIBRARY:0758ccb1` | `docs/INTERACTIVE_LIBRARY.md:172` | 1,212 | — | Pure, bounded, never throws. … |
-| 15 | `CURRICULUM:00e27b83` | `docs/CURRICULUM.md:222` | 1,402 | — | Inbox rows are never mirrored into the device's KV. … |
+| 15 | `CURRICULUM:00e27b83` | `docs/CURRICULUM.md:232` | 1,402 | — | Inbox rows are never mirrored into the device's KV. … |
 | 16 | `CONTENT_SPEC:a63879fb` | `tools/CONTENT_SPEC.md:364` | 1,442 | — | Kind `acronym` only when its letters stand for words. … |
 | 17 | `prompts:051d9445` | `src/connector/prompts.ts:23` | 4,314 | — | The upload is never a prerequisite: if the network blocks it, go … |
 | 18 | `briefs/field:a7138c40` | `tools/lang_sources/briefs/field.txt:10` | 2,146 | D15 | Check D15 first (an existing lexeme may already carry the concept as … |
-| 19 | `CURRICULUM:e0cde47b` | `docs/CURRICULUM.md:234` | 1,258 | — | Claim rows are never mirrored into the device's KV. … |
+| 19 | `CURRICULUM:e0cde47b` | `docs/CURRICULUM.md:244` | 1,258 | — | Claim rows are never mirrored into the device's KV. … |
 | 20 | `blind_solve:45b895e4` | `skill/noema-pack-builder/references/steps/blind_solve.md:4` | 1,839 | — | A sub-agent that solves blind gets `build/blind/` and `build/visual/` only. … |
 | 21 | `LANGUAGE_RULES:320bcfdd` | `docs/LANGUAGE_RULES.md:143` | 1,640 | — | Never list the reading (`translit`, `pinyin`): it is under the word. … |
 | 22 | `briefs/core:05a9169d` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | WRITE ONLY THESE FILES of your language: A. lang/{CODE}/lexicon/<lesson>.json for each lesson: … |
 | 23 | `noema-pack-builder/SKILL:2cd25338` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | Q0 | **THE FIRST RULE — gradual introduction (Q0, `references/CONTENT_SPEC.md`). … |
-| 24 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:16` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
-| 25 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:824` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
+| 24 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:15` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
+| 25 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:831` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
 | 26 | `briefs/field:006efb34` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | (R2) Every note, pitfall, subtlety, fun fact and feeling is STRUCTURED in … |
 | 27 | `GLOSSARY:6b4bebdc` | `docs/GLOSSARY.md:291` | 1,416 | — | Cards that already have their own words are filled only with `--replace`. … |
 | 28 | `glossary:001cda58` | `skill/noema-pack-builder/references/steps/glossary.md:4` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |
 | 29 | `noema-pack-builder/SKILL:353ca7f1` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | — | It comes before every other rule.** The learner meets every idea for … |
-| 30 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1190` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |
+| 30 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1197` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |

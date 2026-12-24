@@ -6,7 +6,6 @@ import { BUSY, REPLAYED } from '../services/packsave.ts';
 import { languagesLine, roadmapTodo, writeLanguages } from '../services/roadmap.ts';
 import { sagaKey } from '../services/sagas.ts';
 import { checkLanguages, languagesOf } from '../../features/roadmaps/domain/index.ts';
-import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
 import { sha256Hex, str } from '../util.ts';
 
 export const tool: Tool = {
@@ -68,7 +67,7 @@ export const tool: Tool = {
       {
         // a replay only while these are still the Roadmap's languages (set el, then fr, then el again: the third call writes)
         stillDone: async () => {
-          const now = languagesOf((await curState(ctx, pk.c, ctx.uid)) as unknown as Roadmap);
+          const now = languagesOf(await curState(ctx, pk.c, ctx.uid));
           return !!now && JSON.stringify([now.translations, now.bridges ?? null]) === JSON.stringify([v.translations, v.bridges ?? null]);
         },
       },

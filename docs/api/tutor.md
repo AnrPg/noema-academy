@@ -454,6 +454,11 @@ Output:
     "late": {
       "type": "boolean"
     },
+    "chargePercent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
     "reason": {
       "type": "string",
       "maxLength": 500
@@ -484,7 +489,7 @@ Example (learner): Monday at five
 
 ## `tutor.cancel`
 
-Cancel a booking: its tutor, its learner or their guardian. When the learner’s side cancels after the free time of the tutor’s policy, it is late and the policy’s share of the lesson is charged; a tutor’s cancelling is never late.
+Cancel a booking: its tutor, its learner or their guardian. When the learner’s side cancels after the free time of the tutor’s policy, it is late and the policy’s share of the lesson is charged, as the policy says at that moment; a tutor’s cancelling is never late. Once the lesson has started, only its tutor cancels it.
 
 | | |
 |---|---|
@@ -495,7 +500,7 @@ Cancel a booking: its tutor, its learner or their guardian. When the learner’s
 | MCP | — |
 | Scopes | `tutor:write` |
 | Emits | `BookingCancelled` |
-| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
 | Runs | server |
 
 Input:
@@ -588,14 +593,14 @@ Output:
     "late": {
       "type": "boolean"
     },
-    "reason": {
-      "type": "string",
-      "maxLength": 500
-    },
     "chargePercent": {
       "type": "integer",
       "minimum": 0,
       "maximum": 100
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 500
     },
     "already": {
       "type": "boolean"
@@ -732,6 +737,155 @@ Example (learner): Next week
 
 ```json
 {"tenantId":"tn_abc123","tutorId":"u_tutor","from":"2027-01-11T00:00:00Z","to":"2027-01-18T00:00:00Z"}
+```
+
+## `tutor.get_availability`
+
+A tutor’s weekly hours and cancellation policy as saved (yours, without a tutor): any member of the tenant reads them. When none are saved yet (`saved` false), the tenant’s settings give the lesson’s length, the free time to cancel and the time zone, with no window.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C12 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/tutor/get-availability` |
+| MCP | — |
+| Scopes | `tutor:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tutorId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tutorId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "timeZone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_+/-]+$"
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+          }
+        },
+        "required": [
+          "day",
+          "start",
+          "end"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50
+    },
+    "lessonMinutes": {
+      "type": "integer",
+      "minimum": 15,
+      "maximum": 240
+    },
+    "bufferMinutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120
+    },
+    "noticeHours": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 168
+    },
+    "horizonDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365
+    },
+    "freeCancelHours": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 168
+    },
+    "lateCancelPercent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "setAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "saved": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "tutorId",
+    "timeZone",
+    "rules",
+    "lessonMinutes",
+    "bufferMinutes",
+    "noticeHours",
+    "horizonDays",
+    "freeCancelHours",
+    "lateCancelPercent",
+    "saved"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): My hours
+
+```json
+{"tenantId":"tn_abc123"}
 ```
 
 ## `tutor.get_balance`
@@ -1302,6 +1456,11 @@ Output:
           "late": {
             "type": "boolean"
           },
+          "chargePercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
           "reason": {
             "type": "string",
             "maxLength": 500
@@ -1638,6 +1797,359 @@ Example (guardian): The reports on Ana
 
 ```json
 {"tenantId":"tn_abc123","clientId":"ct_abc123"}
+```
+
+## `tutor.list_bookings`
+
+Your lessons as a tutor between two times (at most 62 days), confirmed and cancelled, each with its client’s name: one read for a week of your calendar.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C12 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/tutor/list-bookings` |
+| MCP | — |
+| Scopes | `tutor:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "from",
+    "to"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tutorId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "clientId": {
+            "type": "string",
+            "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+          },
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "startsAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "endsAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "cancelled"
+            ]
+          },
+          "bookedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "bookedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "cancelledBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "cancelledAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "chargePercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "clientName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "tutorId",
+          "clientId",
+          "learnerId",
+          "startsAt",
+          "endsAt",
+          "status",
+          "bookedBy",
+          "bookedAt",
+          "late"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): This week
+
+```json
+{"tenantId":"tn_abc123","from":"2027-01-11T00:00:00Z","to":"2027-01-18T00:00:00Z"}
+```
+
+## `tutor.list_my_clients`
+
+Your own private lessons in the tenant, as a learner or as a guardian: each client record whose learner you are or are the guardian of, with its tutor and its next lesson. Never the tutor’s notes.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C12 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/tutor/list-my-clients` |
+| MCP | — |
+| Scopes | `tutor:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tutorId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "payer": {
+            "enum": [
+              "learner",
+              "guardian"
+            ]
+          },
+          "guardianId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "createdAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "nextBooking": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+              },
+              "tenantId": {
+                "type": "string",
+                "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+              },
+              "tutorId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "clientId": {
+                "type": "string",
+                "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+              },
+              "learnerId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "startsAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "endsAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "status": {
+                "enum": [
+                  "confirmed",
+                  "cancelled"
+                ]
+              },
+              "bookedBy": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "bookedAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "cancelledBy": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "cancelledAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "late": {
+                "type": "boolean"
+              },
+              "chargePercent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "id",
+              "tenantId",
+              "tutorId",
+              "clientId",
+              "learnerId",
+              "startsAt",
+              "endsAt",
+              "status",
+              "bookedBy",
+              "bookedAt",
+              "late"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "tutorId",
+          "learnerId",
+          "name",
+          "payer",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): My lessons
+
+```json
+{"tenantId":"tn_abc123"}
 ```
 
 ## `tutor.note`

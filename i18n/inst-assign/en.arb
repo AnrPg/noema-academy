@@ -192,7 +192,7 @@
   "@inst.assign.rubric.none": {
     "description": "The assignment has no rubric."
   },
-  "inst.assign.rubric.max": "Up to {n} points",
+  "inst.assign.rubric.max": "Up to {n, plural, one {# point} other {# points}}",
   "@inst.assign.rubric.max": {
     "description": "The most points the rubric gives."
   },
@@ -440,9 +440,9 @@
   "@inst.assign.grade.nothing": {
     "description": "The learner has no work yet."
   },
-  "inst.assign.grade.results": "{right} of {all} exercises right",
+  "inst.assign.grade.results": "{right} of {all, plural, one {# exercise} other {# exercises}} right",
   "@inst.assign.grade.results": {
-    "description": "Exercises scored on the device."
+    "description": "Exercises scored on the device: right of all."
   },
   "inst.assign.grade.text": "The learner’s text",
   "@inst.assign.grade.text": {
@@ -456,11 +456,11 @@
   "@inst.assign.grade.heading": {
     "description": "Heading of the grade section."
   },
-  "inst.assign.grade.final": "{n} of {max} points",
+  "inst.assign.grade.final": "{n} of {max, plural, one {# point} other {# points}}",
   "@inst.assign.grade.final": {
-    "description": "The grade that counts."
+    "description": "The grade that counts: n points of max."
   },
-  "inst.assign.grade.penalty": "{n} points off for lateness",
+  "inst.assign.grade.penalty": "{n, plural, one {# point off for lateness} other {# points off for lateness}}",
   "@inst.assign.grade.penalty": {
     "description": "The late penalty in points."
   },
@@ -635,5 +635,33 @@
   "inst.assign.feedback.title": "Feedback",
   "@inst.assign.feedback.title": {
     "description": "Heading of the learner’s grade and comments."
+  },
+  "inst.assign.media.ask": "Photos, recordings and videos of you need your consent.",
+  "@inst.assign.media.ask": {
+    "description": "Before a photo, recording or video is sent with a hand-in: the learner's consent to media is needed."
+  },
+  "inst.assign.media.tip": "Your teachers see them with your work. You can withdraw your consent any time under My data; a guardian decides for a minor.",
+  "@inst.assign.media.tip": {
+    "description": "Tooltip of the media consent prompt."
+  },
+  "inst.assign.media.give": "I agree, send them",
+  "@inst.assign.media.give": {
+    "description": "Button: give the consent to photos, recordings and videos, then send them."
+  },
+  "inst.assign.media.not": "Not now",
+  "@inst.assign.media.not": {
+    "description": "Button: do not send the photos, recordings and videos."
+  },
+  "inst.assign.media.exif": "Photos can show where they were taken.",
+  "@inst.assign.media.exif": {
+    "description": "Short note under the file field: photos can carry where they were taken."
+  },
+  "inst.assign.media.exifTip": "A photo file may hold the place and time it was taken (EXIF data). Switch location off for the camera, or send a screenshot, if you do not want to share it.",
+  "@inst.assign.media.exifTip": {
+    "description": "Tooltip of the note on photos' location data (EXIF)."
+  },
+  "inst.assign.excused": "Excused",
+  "@inst.assign.excused": {
+    "description": "Pill: the teacher excused this learner from the assignment"
   }
 }

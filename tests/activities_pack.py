@@ -246,9 +246,6 @@ check(len(m2) == 1 and '2 kinds of engine' in m2[0] and 'formula@1' in m2[0] and
 if os.environ.get('NOEMA_ACT_PACK'):   # run_e2e.sh: tests/activities_app.js imports this pack into the app (and the .noema.zip, which carries the .h5p)
     shutil.copy(os.path.join(sd, 'build', 'demo-physics.json'), os.environ['NOEMA_ACT_PACK'])
     shutil.copy(os.path.join(T, 'o1', 'demo-physics.noema.zip'), os.environ['NOEMA_ACT_PACK'] + '.noema.zip')
-    sub = os.environ['NOEMA_ACT_PACK'] + '.subject'   # the subject folder itself (run_e2e.sh builds a one-file bundle from it: h5p@1 inline / too big)
-    if os.path.exists(sub): shutil.rmtree(sub)
-    shutil.copytree(sd, sub, ignore=shutil.ignore_patterns('build'))
 if os.environ.get('NOEMA_ACT_SUBJECT'):   # the subject folder with every reference activity and its sim exercise (for activity_test.py / activity_preview.py)
     shutil.rmtree(os.environ['NOEMA_ACT_SUBJECT'], ignore_errors=True); shutil.copytree(sd, os.environ['NOEMA_ACT_SUBJECT'])
 

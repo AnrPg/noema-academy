@@ -12,7 +12,7 @@
  *
  * Tokens are "fake:<person id>": the fake's verifier takes them as that person, with a signed-in person's scopes.
  */
-import { createClient, OPERATION_KINDS, type NoemaOpsClient } from '../contracts/generated/ops-sdk.ts';
+import { BODY_QUERIES, createClient, OPERATION_KINDS, type NoemaOpsClient } from '../contracts/generated/ops-sdk.ts';
 import { ok } from '../kernel/result.ts';
 import type { Role } from '../contracts/tenancy.ts';
 import { DPA_VERSION } from '../contracts/consent.ts';
@@ -21,6 +21,7 @@ import { memoryJobStore, memoryOutbox } from '../adapters/memory/dispatch.ts';
 import { memoryTenancy, type MemoryTenancy } from '../adapters/memory/tenancy.ts';
 import { memoryFiles, type MemoryFiles } from '../adapters/storage/memory-files.ts';
 import type { InstContext, InstTenant } from '../ui/screens/inst/registry.ts';
+import { instPeople } from '../ui/screens/inst/kit.ts';
 import { createApi, forgetOf, type Api } from './api.ts';
 import { instScreens } from './inst-screens.ts';
 
@@ -51,7 +52,8 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
   let now = o.now ?? Date.UTC(2027, 1, 1, 9);
   let n = 0;
   const clock = (): number => now;
-  const newId = (): string => `fk${String(++n).padStart(6, '0')}`;
+  // ids shaped like the cluster's (UUIDs), so a screen that draws an id is caught by the gates (S3-30)
+  const newId = (): string => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
   const outbox = memoryOutbox(clock);
   const jobs = memoryJobStore();
   const store = memoryTenancy(outbox, { forgetJobs: forgetOf(jobs) });
@@ -85,6 +87,7 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
       fetch: req => api.fetch(req),
       token: () => Promise.resolve(service ? 'fake-service:' + person : fakeToken(person)),
       kindOf: op => OPERATION_KINDS[op],
+      inBody: op => BODY_QUERIES.has(op),
       newKey: () => `key-${newId()}`,
       sleep: () => Promise.resolve(),
     });
@@ -102,9 +105,15 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
     client,
     async context(person, tenantId, route = {}) {
       const ops = client(person);
-      const m = (await ops.iamListMyMemberships({})).memberships.find(x => x.tenantId === tenantId);
-      if (!m) throw new Error(`${person} is not a member of ${tenantId}`);
-      const tenant: InstTenant = { id: m.tenantId, name: m.tenantName ?? m.tenantId, kind: m.tenantKind ?? null, roles: m.roles };
+      const all = (await ops.iamListMyMemberships({})).memberships;
+      const tenants: InstTenant[] = all.map(x => ({
+        id: x.tenantId,
+        name: x.tenantName ?? '',
+        kind: x.tenantKind ?? null,
+        roles: x.roles,
+      }));
+      const tenant = tenants.find(x => x.id === tenantId);
+      if (!tenant) throw new Error(`${person} is not a member of ${tenantId}`);
       return {
         ops,
         tenant,
@@ -115,18 +124,41 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
         href: (id, params, query) => registry.href(id, params, query),
         go: () => undefined,
         toast: () => undefined,
+        people: instPeople(ops, tenant.id),
+        tenants,
+        switchTo: () => undefined,
+        refresh: () => Promise.resolve(),
       };
     },
   };
 }
 
-/** The people of the demo (ids are what the fake's tokens name). */
+/** The people of the demo (ids are what the fake's tokens name: UUIDs, as Supabase's user ids are). */
 export const DEMO = Object.freeze({
-  owner: 'p_owner',
-  teacher: 'p_teacher',
-  guardian: 'p_guardian',
-  learners: Object.freeze(['p_ana', 'p_ben', 'p_chloe', 'p_dan', 'p_eva', 'p_fay']),
-  outsider: 'p_outsider',
+  owner: '3f2c9e1a-0b7d-4c55-8e21-6a1f0c9d0001',
+  teacher: '3f2c9e1a-0b7d-4c55-8e21-6a1f0c9d0002',
+  guardian: '3f2c9e1a-0b7d-4c55-8e21-6a1f0c9d0003',
+  learners: Object.freeze([
+    '3f2c9e1a-0b7d-4c55-8e21-6a1f0c9d0011',
+    '3f2c9e1a-0b7d-4c55-8e21-6a1f0c9d0012',
+    '3f2c9e1a-0b7d-4c55-8e21-6a1f0c9d0013',
+    '3f2c9e1a-0b7d-4c55-8e21-6a1f0c9d0014',
+    '3f2c9e1a-0b7d-4c55-8e21-6a1f0c9d0015',
+    '3f2c9e1a-0b7d-4c55-8e21-6a1f0c9d0016',
+  ]),
+  outsider: '3f2c9e1a-0b7d-4c55-8e21-6a1f0c9d0099',
+});
+
+/** the names the demo's people give themselves in each tenant (iam.set_display_name); the sixth learner gives none */
+export const DEMO_NAMES: Readonly<Record<string, string>> = Object.freeze({
+  [DEMO.owner]: 'Eleni Papadaki',
+  [DEMO.teacher]: 'Nikos Georgiou',
+  [DEMO.guardian]: 'Maria Pappa',
+  [DEMO.learners[0] ?? '']: 'Ana Pappa',
+  [DEMO.learners[1] ?? '']: 'Ben Ioannou',
+  [DEMO.learners[2] ?? '']: 'Chloe Dimou',
+  [DEMO.learners[3] ?? '']: 'Dan Kostas',
+  [DEMO.learners[4] ?? '']: 'Eva Lamprou',
 });
 
 export interface DemoSchool {
@@ -165,7 +197,7 @@ export async function seedDemoSchool(fake: FakeInstitutions): Promise<DemoSchool
   const school = await fake.client(DEMO.owner, true).orgCreateTenant({ kind: 'school', name: 'Demo School', country: 'GR' });
   await member(school.id, DEMO.teacher, 'teacher');
   await member(school.id, DEMO.guardian, 'guardian');
-  const first = DEMO.learners[0] ?? 'p_ana';
+  const first = DEMO.learners[0] ?? '';
   await fake.store.transact(DEMO.owner, tx =>
     tx.access.addRelation({
       tenantId: school.id,
@@ -180,6 +212,23 @@ export async function seedDemoSchool(fake: FakeInstitutions): Promise<DemoSchool
   const space = await teacher.classCreateSpace({ tenantId: school.id, title: 'Maths B' });
   const inv = await teacher.enrolCreateInvitation({ tenantId: school.id, role: 'learner', classId: space.id });
   for (const p of DEMO.learners) await as(p).enrolAcceptInvitation({ code: inv.code });
+  // the third demo learner gave the consent purpose `media`, which photos and recordings in a hand-in need (S2-02)
+  for (const p of DEMO.learners.slice(2, 3))
+    await fake.store.transact(p, tx =>
+      tx.consent.record({
+        id: `cs_media_${p}`,
+        tenantId: school.id,
+        subjectId: p,
+        purpose: 'media',
+        textVersion: 'media@2026-12-23',
+        basis: 'self',
+        givenBy: p,
+        status: 'given',
+        givenAt: fake.now(),
+        withdrawnBy: null,
+        withdrawnAt: null,
+      }),
+    );
   const assignment = await teacher.assignCreateFromBank({
     tenantId: school.id,
     classId: space.id,
@@ -213,6 +262,15 @@ export async function seedDemoSchool(fake: FakeInstitutions): Promise<DemoSchool
     rules: [1, 2, 3, 4, 5, 6, 7].map(day => ({ day, start: '08:00', end: '21:00' })),
     lessonMinutes: 60,
   });
+  // every member names themselves in each tenant (the sixth learner does not: "No name yet")
+  for (const [tenantId, people] of [
+    [school.id, [DEMO.owner, DEMO.teacher, DEMO.guardian, ...DEMO.learners]],
+    [practice.id, [DEMO.teacher, first]],
+  ] as const)
+    for (const p of people) {
+      const name = DEMO_NAMES[p];
+      if (name) await as(p).iamSetDisplayName({ tenantId, displayName: name });
+    }
   const booking = await teacher.tutorBook({ tenantId: practice.id, clientId: client.id, startsAt: iso(fake.now() + DAY + 2 * 3_600_000) });
   return {
     people: DEMO,

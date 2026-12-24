@@ -89,7 +89,7 @@ describe('the area assign', { concurrency: 1 }, () => {
     const form = await mountInstScreen('assign.new', c);
     await until(() => form.querySelector('#asg-new-title'));
     await press(form, 'Save draft');
-    await until(() => form.querySelector('.asg-err'));
+    await until(() => form.querySelector('.ia-err'));
     assert.match(text(form), /title and a due time/);
     type(form, '#asg-new-title', 'Decimals');
     type(form, '#asg-new-items', 'q3, q4');

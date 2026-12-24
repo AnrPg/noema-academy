@@ -2,7 +2,7 @@
  * THE BROWSER ROOT, its wiring (src/composition/app.ts is the entry that starts it; built to build/app.js, an IIFE;
  * docs/ARCHITECTURE.md §5). It is the one place that picks the
  * browser adapters, wires them into the container and publishes the phase bridge window.NoemaCore (src/composition/
- * bridge.ts has its exact surface). index.html and the one-file bundle load build/app.js right after the vendor
+ * bridge.ts has its exact surface). index.html loads build/app.js right after the vendor
  * scripts, before engine/i18n.js and every other engine script, so NoemaCore exists when build/ui.js and engine/app/*.js run.
  *
  * Evaluating this module touches no DOM, timer or network: every adapter looks up its platform objects when first used,
@@ -33,7 +33,7 @@ import { createLazyEngines, type EnginesPiece } from '../engines/lazy.ts';
 import { createRuntimeLibrary, lazyRuntimePlugins, type RuntimesPiece } from '../runtimes/library.ts';
 import { NoemaError } from '../kernel/errors.ts';
 import type { AiFactory } from '../ports/ai.ts';
-import { lazySourceId, pieceLoader } from './pieces.ts';
+import { pieceLoader } from './pieces.ts';
 import { buildBridge, type BridgeExtension, type NoemaCoreBridge } from './bridge.ts';
 import { Container, token, type Registration } from './container.ts';
 import { lazyContentChecks, type LazyContentChecks } from '../features/content/application/lazy.ts';
@@ -45,7 +45,7 @@ import { buildJobRegistry } from './jobs.ts';
 import { browserLearning, learningBridge } from './learning.ts';
 import { LEARNER_PIECE, LEARNER_PIECE_KEY, learnerLoopBridge } from './learner-door.ts';
 import type { LearnerPiece } from './learner-loop.ts';
-import { ROADMAP_EVENTS, roadmapsSurface } from './roadmaps.ts';
+import { registerRoadmapServices, ROADMAP_CURRICULUM, ROADMAP_EVENTS, ROADMAP_SERVICES, roadmapsSurface } from './roadmaps.ts';
 import { bridgesBridge } from './bridges.ts';
 import { mtBridge } from './translation.ts';
 import { VIEWER_PIECE, VIEWER_PIECE_KEY, viewerBridge } from './viewer-door.ts';
@@ -105,9 +105,12 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   ...STUDY_BRIDGE,
   // the sync loop, the settings, the lease ("in use on another device"): engine/cloud.js, engine/loader.js, the account page
   syncBridge,
-  // the Roadmaps domain (graph, tasks, claims, inbox, levels, restructuring) and its services: curriculum.js, curjobs.js,
-  // curshare.js, curimport.js, sourceplan.js, curmap.js
-  { name: 'roadmaps', build: r => roadmapsSurface(r.get(ROADMAP_EVENTS)) },
+  // the Roadmaps domain (graph, tasks, claims, inbox, levels, restructuring), the Roadmap builder (NoemaCore.roadmaps.curriculum,
+  // window.NoemaCurriculum) and its services (jobs, sharing, import, From your sources): src/composition/roadmaps-ui.ts
+  {
+    name: 'roadmaps',
+    build: r => roadmapsSurface(r.get(ROADMAP_EVENTS), r.get(ROADMAP_CURRICULUM), r.get(ROADMAP_SERVICES)),
+  },
   // 文A language help (src/features/bridges): the lookup and the service; its screens are NoemaShell.bridge (build/ui.js)
   bridgesBridge,
   // 🌐 the machine translation of shared texts (src/features/translation); its screens are NoemaShell.mt (build/ui.js)
@@ -145,19 +148,12 @@ const CHECKS_PIECE = token<() => Promise<ChecksPiece>>('core.checksPiece', 'the 
 /** the surface NoemaCore.notify draws on (switchable: the page's `.toasts`, then the frame's toaster) */
 export const TOAST_SURFACE = token<SwitchableSurface>('core.toastSurface', 'where the notifier draws (NoemaCore.toasts.use)');
 
-/** The id of the inline copy of build/worker.js in the one-file bundle (tools/build.py writes it). */
-export const WORKER_SOURCE_ID = 'noema-worker:worker';
-
 interface PageLike {
   readonly NOEMA_CONFIG?: CoreConfig;
   readonly document?: {
     readonly currentScript?: { readonly src?: string } | null;
-    getElementById(id: string): { readonly textContent: string | null } | null;
   };
-  readonly location?: { readonly protocol?: string };
   readonly Worker?: new (url: string) => WorkerLike;
-  readonly Blob?: typeof Blob;
-  readonly URL?: { createObjectURL(b: Blob): string };
   readonly fetch?: typeof fetch;
 }
 
@@ -166,33 +162,27 @@ function workerUrlNextTo(script: string | undefined): string | null {
   return script && /app\.js(\?.*)?$/.test(script) ? script.replace(/app\.js(\?.*)?$/, 'worker.js$1') : null;
 }
 
-/** Makes the Worker of the Compute pool: the bundle's inline copy, else the file next to app.js (never on file://). */
+/** Makes the Worker of the Compute pool: build/worker.js, the file next to app.js (the app is served over http(s) only, ADR 003). */
 export function workerFactory(page: PageLike, scriptUrl: string | null): () => WorkerLike {
   return () => {
     const W = page.Worker;
     if (!W) throw new NoemaError('compute.unavailable', 'this browser has no Web Workers');
-    const inline = page.document?.getElementById(WORKER_SOURCE_ID)?.textContent;
-    if (inline && page.Blob && page.URL) return new W(page.URL.createObjectURL(new page.Blob([inline], { type: 'text/javascript' })));
-    if (page.location?.protocol === 'file:') throw new NoemaError('compute.unavailable', 'a page opened from a file cannot start Workers');
     if (!scriptUrl) throw new NoemaError('compute.unavailable', 'build/worker.js cannot be located');
     return new W(scriptUrl);
   };
 }
 
-export { lazySourceId, pieceLoader } from './pieces.ts';
-export const ENGINES_SOURCE_ID = lazySourceId('engines');
-
 /** Runs build/engines.js once and hands over its piece. */
-export const enginesLoader = (page: PageLike, script: string | undefined): (() => Promise<EnginesPiece>) =>
-  pieceLoader<EnginesPiece>(page, script, 'engines', '__noemaEnginesPiece');
+export const enginesLoader = (script: string | undefined): (() => Promise<EnginesPiece>) =>
+  pieceLoader<EnginesPiece>(script, 'engines', '__noemaEnginesPiece');
 
 /** Runs build/runtimes.js once and hands over its piece. */
-export const runtimesLoader = (page: PageLike, script: string | undefined): (() => Promise<RuntimesPiece>) =>
-  pieceLoader<RuntimesPiece>(page, script, 'runtimes', '__noemaRuntimesPiece');
+export const runtimesLoader = (script: string | undefined): (() => Promise<RuntimesPiece>) =>
+  pieceLoader<RuntimesPiece>(script, 'runtimes', '__noemaRuntimesPiece');
 
 /** Runs build/contracts.js once and hands over the compiled contracts and the content checks. */
-export const checksLoader = (page: PageLike, script: string | undefined): (() => Promise<ChecksPiece>) =>
-  pieceLoader<ChecksPiece>(page, script, 'contracts', '__noemaContractsPiece');
+export const checksLoader = (script: string | undefined): (() => Promise<ChecksPiece>) =>
+  pieceLoader<ChecksPiece>(script, 'contracts', '__noemaContractsPiece');
 
 const DIAGNOSTIC_KEYS: ReadonlySet<string> = new Set([JOURNAL_KEY, TELEMETRY_KEY]);
 
@@ -207,28 +197,27 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   c.register(STORAGE, () => browserStorage());
   c.register(CLOCK, () => systemClock());
   c.register(I18N, () => noemaI18n());
+  registerRoadmapServices(c, page);
   // the engine library (src/engines): the expression language, the catalogue and the manifests at once; every engine's code,
   // its Worker bundle and the schema kernel in build/engines.js, loaded the first time one is needed (src/engines/lazy.ts)
-  c.register(ENGINES, () => createLazyEngines(enginesLoader(page, script)));
+  c.register(ENGINES, () => createLazyEngines(enginesLoader(script)));
   // the data contracts and the content checks (src/contracts, src/features/content): their code in build/contracts.js, one
   // piece, loaded the first time either is asked to be ready (NoemaCore.contracts.ready() brings both). The learning log's
   // event contract is in build/app.js (src/contracts/page.ts): the log opens without the piece.
   // the activity runtimes (src/runtimes): manifests at once, the code of all in build/runtimes.js, loaded the first
   // time an activity needs one (ACT.runtime(id)); their checks come with the content checks (build/contracts.js)
   let checksPiece: ChecksPiece | null = null;
-  c.register(RUNTIMES, () =>
-    createRuntimeLibrary(lazyRuntimePlugins(runtimesLoader(page, script)), () => checksPiece?.runtimeChecks ?? null),
-  );
+  c.register(RUNTIMES, () => createRuntimeLibrary(lazyRuntimePlugins(runtimesLoader(script)), () => checksPiece?.runtimeChecks ?? null));
   c.register(CHECKS_PIECE, () => {
-    const load = checksLoader(page, script);
+    const load = checksLoader(script);
     return () => load().then(p => (checksPiece = p));
   });
-  c.register(COMMUNITY_SCREENS, () => pieceLoader<Screens>(page, script, 'community', '__noemaCommunityPiece'));
+  c.register(COMMUNITY_SCREENS, () => pieceLoader<Screens>(script, 'community', '__noemaCommunityPiece'));
   // the study area's pages (src/features/study/ui): build/study.js, loaded before the first subject opens
-  c.register(STUDY_PIECE, () => pieceLoader<StudyPiece>(page, script, 'study', '__noemaStudyPiece'));
+  c.register(STUDY_PIECE, () => pieceLoader<StudyPiece>(script, 'study', '__noemaStudyPiece'));
   // 👁 the file viewer (src/features/viewer): build/viewer.js, on build/ui.js's Lit, loaded the first time a file is opened or read
-  c.register(VIEWER_PIECE, () => pieceLoader<ViewerPiece>(page, script, 'viewer', VIEWER_PIECE_KEY));
-  c.register(LEARNER_PIECE, () => pieceLoader<LearnerPiece>(page, script, 'learner', LEARNER_PIECE_KEY));
+  c.register(VIEWER_PIECE, () => pieceLoader<ViewerPiece>(script, 'viewer', VIEWER_PIECE_KEY));
+  c.register(LEARNER_PIECE, () => pieceLoader<LearnerPiece>(script, 'learner', LEARNER_PIECE_KEY));
   c.register(CONTRACTS, r => {
     const load = r.get(CHECKS_PIECE);
     return lazyContracts(() =>
@@ -261,7 +250,7 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
     });
     // the learner's "storage is full" warning (loader.storage.full, assertive live region), throttled by the reporter.
     // The diagnostics' own writes (the journal, the counters) are left out: reporting them would report again, forever.
-    // The copies that come back by themselves (a cloud account's subjects: engine/app/library.js freeDeviceSpace) make room
+    // The copies that come back by themselves (a cloud account's subjects: src/composition/library-area.ts freeDeviceSpace) make room
     // first, so the next write fits; the learner is still told, since the write that failed is not saved by that.
     let freeing = false;
     r.get(STORAGE).onFull(e => {
@@ -325,6 +314,23 @@ export function createAppContainer(
   return c.freeze();
 }
 
+/** The older globals the engine scripts still call, as names of the bridge (the same objects, the same API): each goes
+    when grep finds no caller left. */
+export const GLOBAL_ALIASES: readonly (readonly [global: string, path: readonly string[]])[] = [
+  ['NoemaCurriculum', ['roadmaps', 'curriculum']], // the Roadmap builder, .Gen and .Edit (src/features/roadmaps/application)
+  ['NoemaCurJobs', ['roadmaps', 'jobs']], // the Roadmaps' services (src/features/roadmaps/application/roadmap-services.ts)
+  ['NoemaCurShare', ['roadmaps', 'share']],
+  ['NoemaCurImport', ['roadmaps', 'import']],
+  ['NoemaSourcePlan', ['roadmaps', 'sourcePlan']],
+];
+function publishAliases(page: object, core: NoemaCoreBridge): void {
+  for (const [name, path] of GLOBAL_ALIASES) {
+    let v: unknown = core;
+    for (const k of path) v = v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : undefined;
+    if (v !== undefined) Object.defineProperty(page, name, { value: v, writable: true, enumerable: false, configurable: true });
+  }
+}
+
 /** Starts the root once per page and publishes window.NoemaCore (read-only; a second app.js leaves the first). */
 export function start(page: PageLike & object = globalThis as PageLike & object): NoemaCoreBridge {
   const existing = (page as { NoemaCore?: NoemaCoreBridge }).NoemaCore;
@@ -333,5 +339,6 @@ export function start(page: PageLike & object = globalThis as PageLike & object)
   const container = createAppContainer(page, workerUrlNextTo(script), [], script);
   const core = buildBridge(container, BRIDGE_EXTENSIONS);
   Object.defineProperty(page, 'NoemaCore', { value: core, writable: false, enumerable: false, configurable: false });
+  publishAliases(page, core);
   return core;
 }

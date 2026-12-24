@@ -1,4 +1,4 @@
-/* 👥 Shared curricula (engine/curshare.js, docs/CURRICULUM.md §8) — three people against the Supabase emulator, plus the
+/* 👥 Shared curricula (src/features/roadmaps/application/share.ts, docs/CURRICULUM.md §8) — three people against the Supabase emulator, plus the
    connector (src/connector) run in-process as one of them:
      A. Anna shares her curriculum with people (the step she prepared goes with it, and her material file) and invites Bob
      B. Bob gets the invitation (🔔 banner), joins, sees Anna's step ⚡👤 and studies it — his own progress

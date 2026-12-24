@@ -7,7 +7,7 @@ function typesetMath(root) {
       ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'option', 'input'],
       ignoredClasses: ['pre', 'diagram', 'codelines', 'katex'], throwOnError: false,
     });
-  } catch (e) { }
+  } catch (e) { NoemaCore.errors.report(e, { where: 'engine.math.render', severity: 'warning' }); }
 }
 function watchMath() {
   if (!SUBJ.features?.math || !window.renderMathInElement) return;

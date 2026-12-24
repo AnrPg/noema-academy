@@ -75,6 +75,9 @@ export const MAX_SHARE_SUBJECTS = 50;
 export const MAX_SHARE_DAYS = 400;
 /** The most events one call to learn.share_events carries. */
 export const MAX_SHARE_BATCH = 500;
+/** Events per page of enrol.export_my_learning (phase-2 review S2-34): by default, and at most. */
+export const EXPORT_PAGE = 500;
+export const MAX_EXPORT_PAGE = 2000;
 
 export interface ShareTerms {
   /** subjects covered: an event's subject is covered when it equals one, or starts with one followed by "-" or ":" */
@@ -122,6 +125,26 @@ export interface SharedEvent {
   readonly detail: ShareDetail;
   readonly data: Readonly<Record<string, unknown>>;
   readonly receivedAt: number;
+}
+
+/**
+ * One row per event id and contract, as a store keeps them (phase-2 review S2-18): of a daily total sent more than once
+ * in one batch the newest stamp stands (the later one on a tie), of a raw event the first. The device's outbox may
+ * deliver out of order, so an older total never replaces a newer one, within a batch or across batches.
+ */
+export function onceEach(events: readonly SharedEvent[]): SharedEvent[] {
+  const at = new Map<string, number>();
+  const out: SharedEvent[] = [];
+  for (const e of events) {
+    const key = `${e.contractId}\u0000${e.eventId}`;
+    const i = at.get(key);
+    const had = i === undefined ? undefined : out[i];
+    if (i === undefined || !had) {
+      at.set(key, out.length);
+      out.push(e);
+    } else if (had.detail === 'aggregate' && e.detail === 'aggregate' && e.hlc >= had.hlc) out[i] = e;
+  }
+  return out;
 }
 
 /** Where a contract stands now: its status, and whether the time, the enrolment and the consent still let it run. */

@@ -44,7 +44,7 @@ the limits and edge cases, the reference values its tests assert).
 | `tools/activities_examples/<example>/` | at least one reference activity per engine (spec.json, strings.en/el/ru/de/fr.json, the registry entry), started with `activity_new.py --from <example>` |
 
 To add an engine: its module, its line in `src/engines/plugins.ts` and in `src/engines/node.ts` (`tools/esbuild.mjs` bundles
-them into `build/app.js`, the app's `NoemaCore.engines` in the site and the one-file bundle, into `build/harness.js`, the skill's
+them into `build/app.js`, the app's `NoemaCore.engines` in the site, into `build/harness.js`, the skill's
 activity host, and into the connector, `src/composition/connector.ts`); the content checks
 (`LIB` in `src/features/content/domain/activities/rules.ts`; the app's activity core reads it as `ACT.LIB`) list the ids; the catalogue lists its search words (en, el, ru, de, fr) and the UI
 catalogue its one-line description (`engine.engines.<slug>.what`, every UI locale).

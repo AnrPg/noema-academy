@@ -62,14 +62,15 @@ const tile = obj(
   },
   ['key', 'unit', 'source'],
 );
-const classTiles = obj({ classId: CLASS_ID, tiles: arr(tile) }, ['classId', 'tiles']);
+/** a class's tiles; a ward's classes carry their titles too, since a guardian reads no class otherwise */
+const classTiles = obj({ classId: CLASS_ID, title: str({ maxLength: 200 }), tiles: arr(tile) }, ['classId', 'tiles']);
 
 export const REPORT_OPERATIONS: readonly OperationDescriptor[] = [
   query({
     name: 'report.get_pending_work',
     context: 'C19',
     summary:
-      'The pending-work board, read when asked: for each class the person teaches (every class, for a manager) what waits for a grade, who is late and whose work is missing; their own open, late and missing work and the peer reviews to write; and where each ward’s work stands, for a guardian (never the work itself). Counts are whole; each list holds at most 200 items.',
+      'The pending-work board, read when asked: for each class the person teaches (every class, for a manager) what waits for a grade, who is late and whose work is missing; their own open, late and missing work and the peer reviews to write; and where each ward’s work stands, for a guardian (never the work itself). Counts are whole; each list holds at most 200 items. Each ward comes with the classes they are enrolled in and their titles. Work due more than 60 days ago and never handed in, and work the teacher excused, is no longer pending; work waiting for a grade stays until it is graded.',
     audiences: ['teacher', 'admin', 'learner', 'guardian'],
     input: obj({ tenantId: TENANT_ID, classId: CLASS_ID }, ['tenantId']),
     output: obj(
@@ -78,7 +79,17 @@ export const REPORT_OPERATIONS: readonly OperationDescriptor[] = [
         at: WHEN,
         teaching: arr(obj({ classId: CLASS_ID, counts, items: arr(item) }, ['classId', 'counts', 'items'])),
         own: obj({ counts, items: arr(item), reviews: arr(review) }, ['counts', 'items', 'reviews']),
-        wards: arr(obj({ learnerId: PERSON, counts, items: arr(item) }, ['learnerId', 'counts', 'items'])),
+        wards: arr(
+          obj(
+            {
+              learnerId: PERSON,
+              classes: arr(obj({ classId: CLASS_ID, title: str({ maxLength: 200 }) }, ['classId', 'title'])),
+              counts,
+              items: arr(item),
+            },
+            ['learnerId', 'classes', 'counts', 'items'],
+          ),
+        ),
       },
       ['tenantId', 'at', 'teaching', 'own', 'wards'],
     ),
@@ -93,7 +104,7 @@ export const REPORT_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'report.get_dashboard',
     context: 'C19',
     summary:
-      'A dashboard per role, worked out when asked from the gradebook and the pending-work board: for each class the person learns in, their final grade, outcomes mastered and work; the same for each ward, for a guardian; for each class they teach (every class, for a manager), its learners, mean final grade, share passing, each outcome’s share mastered and the work waiting; for a manager, the tenant in all. Every tile names the operation and input that show the records behind its number, the formula and how many records it counts; a number about fewer than 5 learners is left out (missing: small_cell). Grades and shares are basis points.',
+      'A dashboard per role, worked out when asked from the gradebook and the pending-work board: for each class the person learns in, their final grade, outcomes mastered and work; the same for each ward, for a guardian; for each class they teach (every class, for a manager), its learners, mean final grade, share passing, each outcome’s share mastered and the work waiting; for a manager, the tenant in all. Every tile names the operation and input that show the records behind its number, the formula and how many records it counts; a number about fewer than 5 learners is left out (missing: small_cell). Grades and shares are basis points. A ward’s classes come with their titles.',
     audiences: ['teacher', 'admin', 'learner', 'guardian'],
     input: obj({ tenantId: TENANT_ID, classId: CLASS_ID }, ['tenantId']),
     output: obj(

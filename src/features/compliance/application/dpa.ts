@@ -7,7 +7,7 @@
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
-import { DPA_VERSION, type DpaSignature } from '../../../contracts/consent.ts';
+import { DPA_TEXT_SHA256, DPA_VERSION, type DpaSignature } from '../../../contracts/consent.ts';
 import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited, check } from '../../identity/application/access.ts';
 import type { OperationBus } from '../../platform/application/operation-bus.ts';
@@ -19,16 +19,17 @@ export interface DpaDeps {
 }
 
 const iso = (t: number): string => new Date(t).toISOString();
-const view = (s: DpaSignature | null): Record<string, unknown> =>
+/** the signature; who signed it by name and id only for the tenant's managers (every member sees role and day: S1-30) */
+const view = (s: DpaSignature | null, manager: boolean): Record<string, unknown> =>
   s
     ? {
         signed: s.textVersion === DPA_VERSION,
         currentVersion: DPA_VERSION,
         textVersion: s.textVersion,
-        signedBy: s.signedBy,
-        signerName: s.signerName,
+        ...(manager ? { signedBy: s.signedBy, signerName: s.signerName } : {}),
         signerRole: s.signerRole,
         signedAt: iso(s.signedAt),
+        ...(s.textSha256 ? { textSha256: s.textSha256 } : {}),
       }
     : { signed: false, currentVersion: DPA_VERSION };
 
@@ -52,6 +53,7 @@ export function handleDpaOperations(bus: OperationBus, d: DpaDeps): void {
         signerName: input.signerName.trim(),
         signerRole: input.signerRole.trim(),
         signedAt: now,
+        textSha256: DPA_TEXT_SHA256,
       };
       // a version is signed once (an earlier one, or a signing that got there first, answers the same)
       if (!(await tx.consent.signDpa(s)))
@@ -72,7 +74,7 @@ export function handleDpaOperations(bus: OperationBus, d: DpaDeps): void {
         data: { tenantId: s.tenantId, textVersion: s.textVersion },
       };
       await tx.outbox.append([e]);
-      return ok({ data: view(s), events: [e.id] });
+      return ok({ data: view(s, true), events: [e.id] });
     });
   });
 
@@ -82,7 +84,9 @@ export function handleDpaOperations(bus: OperationBus, d: DpaDeps): void {
     return d.transact(person, async tx => {
       const allowed = await check(tx, person, 'tenant.read', { tenantId: input.tenantId }, { now }, 'tenant', ctx.correlationId);
       if (!allowed.ok) return allowed;
-      return ok({ data: view(await tx.consent.dpa(input.tenantId)) });
+      const mine = await tx.tenancy.myMembership(input.tenantId);
+      const manager = !!mine && mine.roles.some(r => r === 'owner' || r === 'admin');
+      return ok({ data: view(await tx.consent.dpa(input.tenantId), manager) });
     });
   });
 }

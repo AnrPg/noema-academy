@@ -8,7 +8,7 @@
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { ReportGetClassInsightOutput, ReportGetClassMisconceptionMapOutput } from '../../../contracts/generated/ops-sdk.ts';
-import { InstLoad } from '../../../ui/screens/inst/kit.ts';
+import { InstLoad, personName } from '../../../ui/screens/inst/kit.ts';
 import { btn, ClassScreen, field, muted, part, row } from './inst-base.ts';
 import { pct, pctRange, unranked } from './inst-model.ts';
 import { requestOptionTags } from './inst-tags.ts';
@@ -31,7 +31,13 @@ export class ClassPicture extends ClassScreen {
     const subjects = [...new Set([...insight.knows.subjects, ...insight.stuck].map(s => s.subject))];
     const tags = await requestOptionTags(this, this.#filter.subject ? [this.#filter.subject] : subjects);
     const map = await ctx.ops.reportGetClassMisconceptionMap({ ...q, ...(tags.length ? { tags: [...tags] } : {}) });
-    return { title: space.space.title, insight, map, tagged: tags.length > 0 };
+    await ctx.people.load(insight.needHelp.map(h => h.learnerId));
+    // the course filter offers the class's material and the courses its answers come from (S3-18)
+    const courses = [
+      ...space.roadmaps.map(r => ({ value: r.roadmapId, label: r.title })),
+      ...subjects.filter(x => !space.roadmaps.some(r => r.roadmapId === x)).map(x => ({ value: x, label: x })),
+    ];
+    return { title: space.space.title, insight, map, tagged: tags.length > 0, courses };
   });
   #plan: Plan | null = null;
 
@@ -66,7 +72,7 @@ export class ClassPicture extends ClassScreen {
       ...(p.learners?.length ? { learners: [...p.learners] } : {}),
       ...(day ? { plannedFor: `${day}T09:00:00Z` } : {}),
     };
-    if (await this.run('plan', idempotencyKey => c.ops.planAddReteach(input, { idempotencyKey }))) {
+    if (await this.run('plan', input, idempotencyKey => c.ops.planAddReteach(input, { idempotencyKey }))) {
       this.#plan = null;
       c.toast(this.t('inst.class.pic.planned'));
       void this.#data.reload();
@@ -109,6 +115,21 @@ export class ClassPicture extends ClassScreen {
     return html`<li class="ia-item"><span class="ic-id">${item ? `${subject} · ${item}` : subject}</span>${lines}</li>`;
   }
 
+  /** an option's letter (the learning log keeps its index from 0) */
+  #letter(choice: string): string {
+    const i = /^\d+$/.test(choice) ? Number(choice) : NaN;
+    return i >= 0 && i < 26 ? String.fromCharCode(65 + i) : choice;
+  }
+
+  #option(choice: string): string {
+    return this.t('inst.class.pic.option', { choice: this.#letter(choice) });
+  }
+
+  /** a row of a learner: their name (never an id), then its lines */
+  #name(name: string, ...lines: unknown[]): TemplateResult {
+    return html`<li class="ia-item"><b>${name}</b>${lines}</li>`;
+  }
+
   /** a section of the picture: its rows, or "nothing yet" */
   #part(id: string, rows: readonly TemplateResult[], tip = 'inst.class.pic.' + id + 'Tip'): TemplateResult {
     return part(
@@ -124,6 +145,7 @@ export class ClassPicture extends ClassScreen {
   }
 
   #four(d: ReportGetClassInsightOutput): TemplateResult {
+    const c = this.ctx;
     const share = (bp: number, range: readonly number[]) => html`<span>${pctRange(this.i18n, bp, range)}</span>`;
     const L = (n: number) => muted(this.t('inst.class.pic.learners', { n }));
     return html`${this.#part('knows', [
@@ -146,7 +168,7 @@ export class ClassPicture extends ClassScreen {
           share(s.right, s.range),
           L(s.learners),
           s.commonWrong
-            ? muted(this.t('inst.class.pic.commonWrong', { choice: s.commonWrong.choice, n: s.commonWrong.learners }))
+            ? muted(this.t('inst.class.pic.commonWrong', { choice: this.#letter(s.commonWrong.choice), n: s.commonWrong.learners }))
             : nothing,
           this.#planBtn({ subject: s.subject, item: s.item, ...(s.commonWrong ? { choice: s.commonWrong.choice } : {}) }, s.item),
         ),
@@ -155,7 +177,10 @@ export class ClassPicture extends ClassScreen {
     ${this.#part(
       'help',
       unranked(d.needHelp).map(h =>
-        this.#cell(h.learnerId, null, muted(this.t('inst.class.pic.helpLine.' + h.basis, { share: pct(this.i18n, h.right), n: h.n }))),
+        this.#name(
+          c ? personName(c, this.t.bind(this), h.learnerId) : '',
+          muted(this.t('inst.class.pic.helpLine.' + h.basis, { share: pct(this.i18n, h.right), n: h.n })),
+        ),
       ),
     )}
     ${this.#part(
@@ -164,7 +189,7 @@ export class ClassPicture extends ClassScreen {
         this.#cell(
           r.subject,
           r.item,
-          muted(this.t('inst.class.pic.againLine', { choice: r.choice, n: r.learners.length })),
+          muted(this.t('inst.class.pic.againLine', { choice: this.#letter(r.choice), n: r.learners.length })),
           this.#planBtn({ subject: r.subject, item: r.item, choice: r.choice }, r.item, r.learners),
         ),
       ),
@@ -191,7 +216,7 @@ export class ClassPicture extends ClassScreen {
             ${it.wrong.map(
               w =>
                 html`<li class="ia-pill">
-                  ${this.t('inst.class.pic.option', { choice: w.choice })} ·
+                  ${this.#option(w.choice)} ·
                   ${this.t('inst.class.pic.learners', { n: w.learners })}${
                     w.misconception ? ` · ${w.misconception}` : ''
                   }${w.failure ? ` · ${w.failure}` : ''}
@@ -205,7 +230,13 @@ export class ClassPicture extends ClassScreen {
     ${sub(
       'inst.class.pic.byMisconception',
       m.misconceptions.map(x =>
-        this.#cell(x.misconception, null, A(x.answers, x.learners), this.#planBtn({ misconception: x.misconception }, x.misconception)),
+        this.#cell(
+          x.misconception,
+          null,
+          A(x.answers, x.learners),
+          x.hiddenOptions ? muted(this.t('inst.class.pic.hiddenOptions', { n: x.hiddenOptions })) : nothing,
+          this.#planBtn({ misconception: x.misconception }, x.misconception),
+        ),
       ),
     )}
     ${sub(
@@ -216,7 +247,7 @@ export class ClassPicture extends ClassScreen {
 
   override render(): TemplateResult {
     if (!this.ctx) return html``;
-    const body = this.#data.render(this.i18n, ({ title, insight: d, map, tagged }) => {
+    const body = this.#data.render(this.i18n, ({ title, insight: d, map, tagged, courses }) => {
       const hidden = Math.max(d.hidden, map.hidden);
       return html`<h1>${this.t('inst.class.pic.lead', { title })}</h1>
         <form
@@ -225,7 +256,13 @@ export class ClassPicture extends ClassScreen {
             this.#apply(e);
           }}
         >
-          ${field(this.t('inst.class.pic.filterSubject'), html`<input name="subject" .value=${this.#filter.subject ?? ''} autocomplete="off" />`)}
+          ${field(
+            this.t('inst.class.pic.filterSubject'),
+            html`<select name="subject">
+              <option value="" ?selected=${!this.#filter.subject}>${this.t('inst.class.pic.allCourses')}</option>
+              ${courses.map(o => html`<option value=${o.value} ?selected=${o.value === this.#filter.subject}>${o.label}</option>`)}
+            </select>`,
+          )}
           ${field(this.t('inst.class.pic.filterFrom'), html`<input name="from" type="date" .value=${this.#filter.from?.slice(0, 10) ?? ''} />`)}
           ${row(btn(this.t('inst.class.pic.apply'), 'filter'))}
         </form>
@@ -233,7 +270,14 @@ export class ClassPicture extends ClassScreen {
           ${this.t('inst.class.pic.sharing', { sharing: d.sharing, learners: d.learners })}
           <noema-tip topic=${this.t('inst.class.pic.privacy')}>${this.t('inst.class.pic.privacyTip')}</noema-tip>
         </p>
-        ${hidden ? muted(this.t('inst.class.pic.hidden', { n: hidden })) : nothing}
+        ${
+          hidden
+            ? html`<p class="ia-row ia-muted">
+                ${this.t('inst.class.pic.hidden', { n: hidden })}
+                <noema-tip topic=${this.t('inst.class.pic.privacy')}>${this.t('inst.class.pic.hiddenTip')}</noema-tip>
+              </p>`
+            : nothing
+        }
         ${d.cut || map.cut ? muted(this.t('inst.class.pic.cut')) : nothing} ${this.#plan ? this.#planForm(this.#plan) : nothing}
         ${this.#four(d)} ${this.#map(map, tagged)}
         ${part(

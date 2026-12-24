@@ -30,6 +30,8 @@ export interface HttpOpsSettings {
   readonly token: () => Promise<string | null>;
   /** query | command | job of an operation (OPERATION_KINDS of the generated SDK) */
   readonly kindOf: (operation: string) => OperationKind | undefined;
+  /** a query whose input is a secret, sent as POST with the input in the body and never kept (BODY_QUERIES of the SDK) */
+  readonly inBody?: (operation: string) => boolean;
   /** a new Idempotency-Key (crypto.randomUUID) */
   readonly newKey: () => string;
   /** waits before a retry (setTimeout); a test passes one that does not wait */
@@ -120,24 +122,26 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
     const kind = s.kindOf(operation);
     if (!kind) throw new NoemaError('ops.unknown', `unknown operation ${operation}`, { params: { operation } });
     const query = kind === 'query';
-    const url = base + opPath(operation) + (query ? `?input=${encodeURIComponent(JSON.stringify(input ?? {}))}` : '');
+    // a secret (an invitation code) never goes into the URL: POST with the body, never cached (S1-21)
+    const inUrl = query && !(s.inBody?.(operation) ?? false);
+    const url = base + opPath(operation) + (inUrl ? `?input=${encodeURIComponent(JSON.stringify(input ?? {}))}` : '');
     // one key for every try of this command: the server runs it once, however often it is sent
     const idem = query ? null : (options?.idempotencyKey ?? s.newKey());
     for (let attempt = 0; ; attempt++) {
       const token = await s.token();
       const ck = `${token ?? ''} ${url}`;
-      const kept = query ? cache.get(ck) : undefined;
+      const kept = inUrl ? cache.get(ck) : undefined;
       const headers: Record<string, string> = { accept: 'application/json, application/problem+json' };
       if (token) headers['authorization'] = `Bearer ${token}`;
       if (idem) headers['idempotency-key'] = idem;
       if (kept) headers['if-none-match'] = kept.etag;
       const lang = s.locale?.();
       if (lang) headers['accept-language'] = lang;
-      if (!query) headers['content-type'] = 'application/json';
+      if (!inUrl) headers['content-type'] = 'application/json';
       let r: Response | null = null;
       try {
         r = await s.fetch(
-          new Request(url, { method: query ? 'GET' : 'POST', headers, ...(query ? {} : { body: JSON.stringify(input ?? {}) }) }),
+          new Request(url, { method: inUrl ? 'GET' : 'POST', headers, ...(inUrl ? {} : { body: JSON.stringify(input ?? {}) }) }),
         );
       } catch (e) {
         if (attempt < retries) {
@@ -164,7 +168,7 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
         if (!isObj(parsed)) throw unavailable(operation, new Error('not an envelope'));
         body = parsed;
         const etag = r.headers.get('etag');
-        if (query && etag) keep(ck, etag, body);
+        if (inUrl && etag) keep(ck, etag, body);
       }
       const { data, ...rest } = body;
       last = { operation, ...rest };

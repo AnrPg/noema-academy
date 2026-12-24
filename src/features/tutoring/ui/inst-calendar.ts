@@ -22,13 +22,15 @@ async function load(ctx: InstContext) {
   const tenantId = ctx.tenant.id;
   const from = weekOf(ctx),
     to = from + 7 * DAY + 3_600_000;
-  const clients = (await ctx.ops.tutorGetClient({ tenantId })).clients ?? [];
-  const each = await Promise.all(clients.map(c => ctx.ops.tutorGetClient({ tenantId, clientId: c.id }).then(x => x.bookings ?? [])));
-  const bookings = each.flat().filter(b => Date.parse(b.startsAt) < to && Date.parse(b.endsAt) > from);
-  const slots = await ctx.ops
-    .tutorFindSlots({ tenantId, tutorId: ctx.person, from: iso(Math.max(from, Date.now())), to: iso(to) })
-    .then(s => s.slots)
-    .catch(() => null);
+  // S3-13: the week's lessons in one call (tutor.list_bookings), the clients for the booking form, the free slots: in parallel
+  const [clients, bookings, slots] = await Promise.all([
+    ctx.ops.tutorGetClient({ tenantId }).then(x => x.clients ?? []),
+    ctx.ops.tutorListBookings({ tenantId, from: iso(from), to: iso(to) }).then(x => x.items),
+    ctx.ops
+      .tutorFindSlots({ tenantId, tutorId: ctx.person, from: iso(Math.max(from, Date.now())), to: iso(to) })
+      .then(s => s.slots)
+      .catch(() => null),
+  ]);
   return { from, clients, bookings, slots };
 }
 
@@ -88,7 +90,8 @@ export class TutorCalendar extends BookingScreen {
 
   #week(c: InstContext, d: Awaited<ReturnType<typeof load>>): TemplateResult {
     const names = new Map(d.clients.map(x => [x.id, x.name]));
-    const name = (b: Booking) => html`<a href=${c.href('tutor.client', { clientId: b.clientId })}>${names.get(b.clientId) ?? ''}</a>`;
+    const name = (b: Booking & { readonly clientName?: string }) =>
+      html`<a href=${c.href('tutor.client', { clientId: b.clientId })}>${b.clientName ?? names.get(b.clientId) ?? ''}</a>`;
     const days = Array.from({ length: 7 }, (_, i) => dayStart(d.from + i * DAY + DAY / 2));
     return html`${d.slots === null ? html`<p class="ia-muted">${this.t('inst.tutor.calendar.noHours')}</p>` : nothing}
       <details ?open=${!!this.at}>

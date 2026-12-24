@@ -16,6 +16,7 @@ export class GradesOutcomes extends GradesScreen {
       ctx.ops.reportGetOutcomeProgress(learnerId ? { tenantId: ctx.tenant.id, classId, learnerId } : { tenantId: ctx.tenant.id, classId }),
       classTitles(ctx),
     ]);
+    await ctx.people.load(progress.learners.map(l => l.learnerId));
     return { progress, titles };
   });
 
@@ -35,7 +36,7 @@ export class GradesOutcomes extends GradesScreen {
             ${p.learners.map(
               l =>
                 html`<section class="ia-card gr-sec" data-learner=${l.learnerId}>
-                  <h2>${l.learnerId}</h2>
+                  <h2>${this.who(l.learnerId)}</h2>
                   ${
                     l.outcomes.length
                       ? html`<ul class="ia-list">

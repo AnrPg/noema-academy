@@ -91,6 +91,17 @@ for t in covered:
 for tid in rows:
     if tid not in tasks:
         errors.append(f'RISK_MAP.md: {tid} is not a task of the plan')
+# what ADR 047, 048 and 051 say the compliance file records (phase-2 review S2-23, S2-24, S2-27): the analysis's basis,
+# the small-cell rule as display only, and how far voided exercises reach
+for where, text, needle in (
+    ('DPIA.md §6 LX-QUAL', dpia6.get('LX-QUAL', ''), '**Basis:**'),
+    ('DPIA.md §6 LX-QUAL', dpia6.get('LX-QUAL', ''), 'not the consent purpose `research`'),
+    ('DPIA.md §6 G1-DASH', dpia6.get('G1-DASH', ''), 'display, not access'),
+    ('RISK_MAP.md LX-QUAL', map_sections.get('LX-QUAL', ''), 'not yet fed back'),
+    ('RECORDS_OF_PROCESSING.md P11', records.split('### P11', 1)[-1].split('### P12', 1)[0], 'not on `research`'),
+):
+    if needle not in text:
+        errors.append(f'{where}: does not say "{needle}" (what the code does now: ADR 047, 048, 051)')
 src = lambda rel: (ROOT / rel).read_text(encoding='utf-8')
 retention_ids = re.findall(r"^\s+id: '([a-z_]+)',", src('src/contracts/retention.ts'), re.M)
 purposes = re.findall(r"^\s+'([a-z_]+)',", src('src/contracts/consent.ts').split('CONSENT_PURPOSES', 1)[1].split('] as const', 1)[0], re.M)

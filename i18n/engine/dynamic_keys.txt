@@ -23,3 +23,6 @@ engine.onto.relb.*
 engine.onto.fam.*
 engine.wh.*
 engine.gym.kind_*
+engine.act.code.sql.*   # the code workshop SQL view (src/runtimes/code/sqlview.ts): k(key) adds the prefix; tab.*, kind.*, hint.* built from names
+engine.workshop.ex.*   # the code workshop's examples: ex.<id>.title / .line (src/features/workshop/domain/examples.ts)
+engine.workshop.snap.*   # the code workshop's History: what kept each copy (run · restore · activity)

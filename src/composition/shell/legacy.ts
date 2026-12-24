@@ -7,7 +7,7 @@ import type { Account } from './kv.ts';
 
 export type Fn<A extends unknown[] = unknown[], R = unknown> = (...a: A) => R;
 
-/** a subject as the library lists it (engine/app/library.js subjectsFor) */
+/** a subject as the library lists it (src/features/library/domain/subjects.ts listSubjects) */
 export interface SubjectMeta {
   readonly id: string;
   readonly title?: string;
@@ -19,7 +19,7 @@ export interface SubjectMeta {
   readonly meta?: { readonly chapters?: readonly { id?: string; num?: number; sections?: number | readonly unknown[] }[] };
   readonly counts?: { readonly exercises?: number };
 }
-/** a Roadmap (engine/curriculum.js) */
+/** a Roadmap (src/features/roadmaps, window.NoemaCurriculum) */
 export interface Roadmap {
   readonly id: string;
   readonly title?: string;
@@ -35,9 +35,6 @@ export interface Curriculum {
   nextUp?(acc: string | null, c: Roadmap): string[];
   summary(acc: string | null, c: Roadmap): { mastered: number; pct: number };
   stepsOf?(acc: string | null, subj: string): unknown[];
-}
-export interface CurMap {
-  create(acc: string | null): void;
 }
 /** the open subject's engine (engine/src/40_views.js attachEngine) */
 export interface EngineApi {
@@ -134,10 +131,13 @@ export interface NoemaAreas {
   notes?: Notes;
   shareRow?(sh: unknown, o: { onAccepted: (s: { kind?: string; curriculum?: string; id?: string; title?: string }) => void }): HTMLElement;
   boot?: AreaBoot;
-  /** what the areas lend each other (engine/app/*.js); the study area's focus sprint (engine/app/study.js) */
-  app?: { study?: { toggleSprint(): void } };
+  /** what the areas lend each other (engine/app/*.js, src/composition/roadmaps-area.ts, library-area.ts…); the study
+      area's focus sprint (src/composition/study-area.ts) */
+  app?: { study?: { toggleSprint(): void } } & Record<string, unknown>;
+  /** 📚 the Shelf of the classic screens (src/composition/library-area.ts) */
+  openShelf?(acc: string | null): void;
 }
-/** the library's part of the start (engine/app/library.js, src/composition/shell/languages.ts, engine/app/roadmaps.js) */
+/** the library's part of the start (src/composition/library-area.ts, src/composition/shell/languages.ts, src/composition/roadmaps-area.ts) */
 export interface AreaBoot {
   /** the OAuth consent of the Claude connector (?authorization_id=) */
   connectClaude?(id: string): Promise<unknown>;
@@ -161,7 +161,6 @@ export interface LegacyWindow {
   NoemaI18n?: I18nRuntime;
   NoemaArt?: ArtApi;
   NoemaCurriculum?: Curriculum;
-  NoemaCurMap?: CurMap;
   NoemaCloud?: Cloud;
   NoemaConvos?: Convos;
   NoemaReact?: { big(k: string, text?: string): unknown; dayStart(acc: string): void };

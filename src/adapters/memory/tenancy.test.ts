@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sampleTenant, tenancyContract } from '../../ports/contract/tenancy.contract.ts';
 import { accessContract } from '../../ports/contract/access.contract.ts';
-import { auditContract } from '../../ports/contract/audit.contract.ts';
+import { auditAnchorContract, auditContract } from '../../ports/contract/audit.contract.ts';
 import { consentContract } from '../../ports/contract/consent.contract.ts';
 import { retentionContract } from '../../ports/contract/retention.contract.ts';
 import { enrolmentContract } from '../../ports/contract/enrolment.contract.ts';
@@ -25,7 +25,7 @@ import { qualityContract } from '../../ports/contract/quality.contract.ts';
 import { tutorReportsContract } from '../../ports/contract/tutor-reports.contract.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
 import { memoryOutbox } from './dispatch.ts';
-import { memoryItemStatsWork, memoryTenancy } from './tenancy.ts';
+import { memoryAuditAnchors, memoryItemStatsWork, memoryTenancy } from './tenancy.ts';
 
 const T0 = Date.UTC(2026, 11, 22);
 tenancyContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
@@ -104,4 +104,8 @@ tutorReportsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).trans
 qualityContract('memory', () => {
   const t = memoryTenancy(memoryOutbox(() => T0));
   return Promise.resolve({ transact: t.transact, work: memoryItemStatsWork(t) });
+});
+auditAnchorContract('memory', () => {
+  const t = memoryTenancy(memoryOutbox(() => T0));
+  return Promise.resolve({ transact: t.transact, queue: memoryAuditAnchors(t) });
 });

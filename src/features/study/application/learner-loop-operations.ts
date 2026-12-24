@@ -6,6 +6,7 @@
  * learner changes (quiet mode) go through the settings port, which writes their event.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
+import { compareDays, daysBetween, isLocalDay, localMoment, parseDay, weekStart, type LocalDay } from '../../../kernel/day.ts';
 import { err, ok, type AsyncResult, type Result } from '../../../kernel/result.ts';
 import type { EventDataMap, LearningEvent } from '../domain/events/types.ts';
 import {
@@ -42,6 +43,8 @@ export interface LearnerSettings {
 
 export interface LearnerLoopDeps extends LearnerOperationsDeps {
   readonly settings?: LearnerSettings;
+  /** the learner's local day and minutes since midnight (default: the device's local time, never the UTC date) */
+  readonly local?: (now: number) => { readonly day: string; readonly minutes: number };
 }
 
 type Bus = {
@@ -55,11 +58,8 @@ type Bus = {
 };
 
 const constraint = (message: string, rule: string): NoemaError => new NoemaError('input.constraint', message, { params: { rule } });
-const DAY = 86_400_000;
-const mondayOf = (day: string): string => {
-  const t = Date.parse(`${day}T00:00:00Z`);
-  return new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10);
-};
+/** the Monday of a stored day's week, or null for a malformed one (never counted) */
+const mondayOf = (day: unknown): LocalDay | null => (isLocalDay(day) ? weekStart(day) : null);
 
 /** One hypothesis without its internal posterior (shown to a teacher on request only, D §7). */
 export const publicHypothesis = (h: Hypothesis): Omit<Hypothesis, 'p'> =>
@@ -266,10 +266,11 @@ export function handleLearnerLoopOperations(bus: Bus, d: LearnerLoopDeps): void 
   bus.handle('learn.use_streak_freeze', async (input: { day: string }) => {
     if (!(await setting('motivation.streak_freeze', true))) return err(constraint('the streak freeze is off', 'off'));
     const now = d.clock.now();
-    const today = new Date(now).toISOString().slice(0, 10);
-    const t = Date.parse(`${input.day}T00:00:00Z`);
-    if (Number.isNaN(t) || input.day >= today) return err(constraint('only a past day can be frozen', 'past'));
-    if (Date.parse(`${today}T00:00:00Z`) - t > 7 * DAY) return err(constraint('only a day of the last 7 can be frozen', 'last_7_days'));
+    const today = parseDay(d.local?.(now).day ?? localMoment(now).day);
+    const day = parseDay(input.day);
+    if (!today.ok) return today;
+    if (!day.ok || compareDays(day.value, today.value) >= 0) return err(constraint('only a past day can be frozen', 'past'));
+    if (daysBetween(day.value, today.value) > 7) return err(constraint('only a day of the last 7 can be frozen', 'last_7_days'));
     const events = await d.log.events();
     if (!events.ok) return events;
     // a day the streak already counts: studied (XP or an active day) or frozen before
@@ -281,7 +282,7 @@ export function handleLearnerLoopOperations(bus: Bus, d: LearnerLoopDeps): void 
       )
     )
       return err(constraint('that day already counts', 'studied'));
-    const week = mondayOf(input.day);
+    const week = weekStart(day.value);
     if (events.value.some(e => e.type === 'streak.frozen' && mondayOf(e.data.frozen) === week))
       return err(constraint('one frozen day a week', 'one_a_week'));
     return record('streak.frozen', { frozen: input.day });

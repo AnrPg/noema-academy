@@ -1,6 +1,6 @@
 /* noema-lite — the interface language (docs/i18n.md). One runtime for every screen:
    • catalogs: i18n/<component>/<locale>.arb (ICU MessageFormat) → built by tools/i18n/build.js into engine/i18n/<locale>.js;
-     English is loaded with the page, any other locale lazily (a <script>, so it works on file:// and offline too);
+     English is loaded with the page, any other locale lazily (a <script>, so it works offline too);
    • t(key, params) formats with intl-messageformat (plurals, select, numbers in the locale's digits) along the
      fallback chain of the locale (pt-PT → pt → en …); a missing key shows the English text and is logged once;
    • the locale: the account's choice (a:settings.lang; Arabic digits: a:settings.numerals), else the device's languages (BCP 47 lookup), else English;

@@ -7,7 +7,7 @@
  * (#/inst/… opens Today), the piece is never loaded — no trace of the area. On: the tab "Institutions" before Progress
  * and the page, which signs its calls to noema-api with the Supabase session (NoemaCloud.token()).
  */
-import { pieceLoader, type PieceHost } from './pieces.ts';
+import { pieceLoader } from './pieces.ts';
 import { UI_SHARED, UI_SHARED_KEY } from './ui-shared.ts';
 
 /** Where build/inst.js leaves its module (src/composition/inst-piece.ts). */
@@ -28,6 +28,8 @@ export interface InstPageDeps {
   toast(text: string): void;
   signIn(): void;
   locale(): string;
+  /** runs the lazy piece of an area's screens, build/inst-<area>.js (next to build/inst.js), once; → its elements */
+  loadArea(area: string): Promise<unknown>;
 }
 export interface InstChrome {
   readonly crumbs: readonly { readonly label: string; readonly href?: string }[];
@@ -58,10 +60,10 @@ interface InstWindow {
 /** Is the area on for this site? */
 export const instOn = (cfg: InstWindow['NOEMA_CONFIG']): boolean => cfg?.institutions === true || cfg?.institutions === 'on';
 
-export function instDoor(win: InstWindow & Window, page: PieceHost, script: string | undefined, shell: InstShell): boolean {
+export function instDoor(win: InstWindow & Window, script: string | undefined, shell: InstShell): boolean {
   if (!instOn(win.NOEMA_CONFIG)) return false;
   (globalThis as Record<string, unknown>)[UI_SHARED_KEY] ??= UI_SHARED;
-  const load = pieceLoader<InstPiece>(page, script, 'inst', INST_PIECE_KEY);
+  const load = pieceLoader<InstPiece>(script, 'inst', INST_PIECE_KEY);
   const T = (k: string): string => win.NoemaI18n?.t(k) ?? k;
   const person = (): string | null => win.NoemaCloud?.session?.()?.user?.id ?? null;
   const store = (): Storage | null => {
@@ -72,6 +74,7 @@ export function instDoor(win: InstWindow & Window, page: PieceHost, script: stri
     }
   };
   const api = win.NOEMA_CONFIG?.apiUrl;
+  const areas: Record<string, () => Promise<unknown>> = {};
   const deps: InstPageDeps = {
     apiUrl: typeof api === 'string' && api ? api : null,
     token: () => win.NoemaCloud?.token?.() ?? Promise.resolve(null),
@@ -84,6 +87,7 @@ export function instDoor(win: InstWindow & Window, page: PieceHost, script: stri
     toast: t => win.Noema?.toast?.(t, 4000),
     signIn: () => void win.Noema?.openAccountPicker?.(),
     locale: () => win.NoemaI18n?.locale ?? 'en',
+    loadArea: area => (areas[area] ??= pieceLoader<unknown>(script, 'inst-' + area, '__noemaInstArea:' + area))(),
   };
   shell.registerTab(() => ({ key: 'inst', href: '#/inst', icon: 'school', label: T('inst.tab'), title: T('inst.tabSub') }));
   shell.registerPage('inst', () => {

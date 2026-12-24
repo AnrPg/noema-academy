@@ -13,10 +13,12 @@
 import { sha256Hex, utf8Length, utf8Text } from '../../kernel/bytes.ts';
 import { NoemaError } from '../../kernel/errors.ts';
 import { toProblem } from '../../kernel/failure.ts';
-import { httpMethod, httpPath } from '../../contracts/operations/transport.ts';
+import { httpMethod, httpPath, inputInUrl } from '../../contracts/operations/transport.ts';
 import type { OperationDescriptor } from '../../contracts/operations/descriptor.ts';
+import { decodeToolCredential } from '../../contracts/tool-task.ts';
+import { TOOL_CREDENTIAL_OPERATIONS } from '../../contracts/operations/catalog/tools.ts';
 import type { RateDecision } from '../../ports/rate-limit.ts';
-import { invoke, principalOf, served, type ServerDeps } from '../invoke.ts';
+import { correlationOf, IDEMPOTENCY_KEY_PATTERN, invoke, principalOf, served, type ServerDeps } from '../invoke.ts';
 
 export interface HttpOptions {
   /** origins allowed to call from a browser ('*' = any) */
@@ -35,9 +37,7 @@ export interface HttpApi {
 
 const EXPOSE = 'x-correlation-id, traceparent, etag, location, ratelimit, ratelimit-policy, retry-after, deprecation, sunset, link';
 const ALLOW_HEADERS =
-  'authorization, content-type, idempotency-key, if-match, if-none-match, traceparent, x-correlation-id, mcp-protocol-version, mcp-method, mcp-name';
-const CORRELATION = /^[A-Za-z0-9._:-]{1,128}$/;
-const KEY = /^[\x21-\x7e]{1,255}$/;
+  'authorization, content-type, idempotency-key, if-match, if-none-match, traceparent, x-correlation-id, mcp-protocol-version, mcp-method, mcp-name, noema-tool-credential';
 
 /** CORS headers for a request's Origin (none when the origin is not allowed). */
 export function corsFor(origin: string | null, allowed: readonly string[]): Record<string, string> {
@@ -97,7 +97,7 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
   };
 
   const readInput = async (req: Request, op: OperationDescriptor, url: URL): Promise<unknown> => {
-    if (op.kind === 'query') {
+    if (inputInUrl(op)) {
       const raw = url.searchParams.get('input');
       if (raw === null) return {};
       if (utf8Length(raw) > maxBody)
@@ -127,8 +127,7 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
     async handle(req) {
       const url = new URL(req.url);
       const cors = corsFor(req.headers.get('origin'), o.allowedOrigins);
-      const given = req.headers.get('x-correlation-id');
-      const correlationId = given && CORRELATION.test(given) ? given : d.newId();
+      const correlationId = correlationOf(req.headers.get('x-correlation-id'), d.newId);
       const base = { ...cors, 'x-correlation-id': correlationId };
 
       if (req.method === 'OPTIONS')
@@ -178,17 +177,55 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
             : new NoemaError('input.invalid', 'the input is not JSON', { params: { path: '/', rule: 'json' } });
         return problem(e, base, correlationId, url.pathname);
       }
-      // If-Match carries the revision a command expects (optimistic concurrency), unless the body already says it
+      // If-Match carries the revision a command expects (optimistic concurrency, S1-05): the number the data's `revision`
+      // showed, as "3", W/"3" or 3. It fills the input's `revision` (the field every such command names); a body that
+      // already says another revision is a conflict (412), and an If-Match that is no revision is refused.
       const ifMatch = req.headers.get('if-match');
-      if (ifMatch && op.concurrency?.expectedRevision && input && typeof input === 'object' && !('expectedRevision' in input))
-        input = { ...(input as Record<string, unknown>), expectedRevision: ifMatch.replace(/^W\//, '').replace(/^"|"$/g, '') };
+      if (ifMatch && op.concurrency?.expectedRevision && input && typeof input === 'object' && !Array.isArray(input)) {
+        const tag = ifMatch.trim().replace(/^W\//, '').replace(/^"|"$/g, '');
+        if (!/^\d{1,15}$/.test(tag))
+          return problem(
+            new NoemaError('input.invalid', 'If-Match must be the revision you read, e.g. "3"', {
+              params: { path: '/If-Match', rule: 'pattern' },
+            }),
+            base,
+            correlationId,
+            url.pathname,
+          );
+        const expected = Number(tag);
+        const body = input as Record<string, unknown>;
+        if (body['revision'] !== undefined && body['revision'] !== expected)
+          return problem(
+            new NoemaError('state.stale_revision', 'If-Match and the body name different revisions', { params: { revision: expected } }),
+            base,
+            correlationId,
+            url.pathname,
+          );
+        input = { ...body, revision: expected };
+      }
 
       const key = req.headers.get('idempotency-key');
-      if (key !== null && !KEY.test(key))
+      if (key !== null && !IDEMPOTENCY_KEY_PATTERN.test(key))
         return problem(
           new NoemaError('input.invalid', 'Idempotency-Key must be 1–255 visible ASCII characters', {
             params: { path: '/Idempotency-Key', rule: 'pattern' },
           }),
+          base,
+          correlationId,
+          url.pathname,
+        );
+      // the learner's own key for a tool (docs/adr/057): only for the operations that take one, used for that call and dropped
+      const credHeader = req.headers.get('noema-tool-credential');
+      const toolCredential = credHeader === null ? null : decodeToolCredential(credHeader);
+      if (credHeader !== null && (!TOOL_CREDENTIAL_OPERATIONS.has(op.name) || !toolCredential))
+        return problem(
+          new NoemaError(
+            'input.invalid',
+            TOOL_CREDENTIAL_OPERATIONS.has(op.name)
+              ? 'Noema-Tool-Credential must be base64url of {kind, id?, secret, session?}'
+              : `${op.name} takes no tool credential`,
+            { params: { path: '/Noema-Tool-Credential', rule: 'pattern' } },
+          ),
           base,
           correlationId,
           url.pathname,
@@ -202,6 +239,7 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
         correlationId,
         ...(key ? { idempotencyKey: key } : {}),
         ...(traceparent ? { traceparent } : {}),
+        ...(toolCredential ? { toolCredential } : {}),
       });
       const headers = {
         ...base,
@@ -212,6 +250,14 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
       if (!call.result.ok) return problem(call.result.error, headers, correlationId, url.pathname);
       const result = call.result.value;
 
+      if (op.kind === 'query' && op.sensitiveInput) {
+        // a secret's answer is kept nowhere (S1-21)
+        const body = head ? null : result;
+        return new Response(body === null ? null : JSON.stringify(body), {
+          status: 200,
+          headers: { 'content-type': 'application/json', ...headers, 'cache-control': 'no-store' },
+        });
+      }
       if (op.kind === 'query') {
         // a weak validator over everything a client may cache (the receipt changes on every call and is left out)
         const cached = [result.data, result.reasons, result.nextActions, result.warnings, result.provenance];

@@ -55,7 +55,7 @@ export class ClassInvite extends ClassScreen {
       maxUses: num('uses', 500),
       days: num('days', 90),
     };
-    const made = await this.run('invite', idempotencyKey => c.ops.enrolCreateInvitation(input, { idempotencyKey }));
+    const made = await this.run('invite', input, idempotencyKey => c.ops.enrolCreateInvitation(input, { idempotencyKey }));
     if (made) {
       this.#made = made;
       rememberInvitation(this.#store(), c.tenant.id, classId, made.id);
@@ -65,7 +65,7 @@ export class ClassInvite extends ClassScreen {
 
   async #revoke(c: InstContext, i: Invitation): Promise<void> {
     if (
-      await this.run('revoke', idempotencyKey =>
+      await this.run('revoke', i.id, idempotencyKey =>
         c.ops.enrolRevokeInvitation({ tenantId: c.tenant.id, invitationId: i.id }, { idempotencyKey }),
       )
     ) {

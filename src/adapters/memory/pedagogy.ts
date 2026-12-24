@@ -39,6 +39,17 @@ export function memoryPedagogyCatalog(): PedagogyCatalogStore {
           .slice(0, limit),
       );
     },
+    decide(decisions, at, by) {
+      let n = 0;
+      for (const d of decisions) {
+        const i = corrections.findIndex(c => c.id === d.id && c.status === 'proposed');
+        const c = corrections[i];
+        if (!c) continue;
+        corrections[i] = { ...c, status: d.status, decidedBy: by, decidedAt: at };
+        n++;
+      }
+      return Promise.resolve(n);
+    },
   };
 }
 

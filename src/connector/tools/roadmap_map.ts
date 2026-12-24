@@ -95,9 +95,9 @@ export const tool: Tool = {
     const c = await curState(ctx, pk.c, ctx.uid),
       want = argStr(args, 'known_for').replace(/^@/, '');
     if (!want) return text(roadmapMapText(ctx.engine, c));
-    const nid = findStep(c as unknown as Roadmap, want);
+    const nid = findStep(c, want);
     if (!nid)
       return fail(`No step “${want}” on “${c.title || c.goal}” — the map below lists the "@id"s.\n\n${roadmapMapText(ctx.engine, c)}`);
-    return text(roadmapMapText(ctx.engine, c) + (await knownFor(ctx, c as unknown as Roadmap, nid)));
+    return text(roadmapMapText(ctx.engine, c) + (await knownFor(ctx, c, nid)));
   },
 };

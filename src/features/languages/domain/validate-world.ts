@@ -25,6 +25,7 @@ import {
   type Obj,
 } from './py.ts';
 import { TYPOLOGIES } from './validate-order.ts';
+import { PHEN_AREAS } from './validate-rules.ts';
 
 export const needStr = (v: Issues, where: string, obj: unknown, key: string): void => {
   if (!filled(get(obj, key))) v.E(where, `“${key}” is required (text)`);
@@ -99,18 +100,6 @@ const TOP_FIELDS = new Set([
   'role',
   'forms',
   'formsAlt',
-]);
-const PHEN_AREAS = new Set([
-  'script',
-  'orthography',
-  'phonology',
-  'morphology',
-  'syntax',
-  'lexicon',
-  'semantics',
-  'pragmatics',
-  'culture',
-  'numbers',
 ]);
 const PHEN_STATUS = new Set(['covered', 'partial', 'missing']);
 const NOTE_REL = new Set(['same', 'similar', 'different', 'new', 'trap']);

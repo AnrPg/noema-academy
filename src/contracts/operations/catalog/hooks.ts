@@ -23,7 +23,7 @@ const subscription = obj(
     events: arr(str()),
     description: str({ maxLength: 200 }),
     status: oneOf(['active', 'disabled']),
-    disabledReason: oneOf(['unsubscribed', 'gone']),
+    disabledReason: oneOf(['unsubscribed', 'gone', 'failing']),
     createdBy: str(),
     createdAt: WHEN,
     disabledAt: WHEN,

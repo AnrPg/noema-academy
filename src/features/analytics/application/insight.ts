@@ -17,7 +17,7 @@ import { MAX_INSIGHT_EVENTS, type OptionTag, type Reteach } from '../../../contr
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
-import { classInsight, mayPlanReteach, mayReadInsight, misconceptionMap, type InsightRefusal } from '../domain/insight.ts';
+import { classInsight, mayPlanReteach, mayReadInsight, misconceptionMap, voidedKey, type InsightRefusal } from '../domain/insight.ts';
 
 export interface InsightDeps {
   readonly transact: TenancyUnitOfWork;
@@ -103,7 +103,12 @@ export function handleInsightOperations(bus: OperationBus, d: InsightDeps): void
       const g = await gate(tx, ctx, now, 'report.get_class_insight', input, false);
       if ('error' in g) return err(g.error);
       const s = await sources(tx, input, from);
-      const picture = classInsight(s.events, s.learners, { subject: input.subject ?? null, from });
+      // the exercises the content-quality analysis voided for the class count for nothing here (docs/adr/048, S2-27)
+      const voided = new Set<string>();
+      for (const sc of await tx.quality.scopes(input.tenantId, input.classId))
+        for (const i of await tx.quality.items({ tenantId: input.tenantId, classId: input.classId, subject: sc.subject }))
+          if (i.voided) voided.add(voidedKey(sc.subject, i.item));
+      const picture = classInsight(s.events, s.learners, { subject: input.subject ?? null, from, voided });
       const planned = await tx.insight.reteaches(input.tenantId, input.classId, PLANNED_SHOWN);
       return ok({ data: { ...picture, planned: planned.map(reteachView), ...(s.cut ? { cut: 'oldest' } : {}) } });
     });

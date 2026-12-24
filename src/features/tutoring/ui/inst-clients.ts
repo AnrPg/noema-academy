@@ -1,40 +1,30 @@
 /**
  * #/inst/tutor — a tutor's clients (docs/adr/042): the list (each opens its page), links to the calendar and the weekly
- * hours, and adding a client: a learner of the tenant (suggested from the rosters of the tutor's classes), the name the
- * tutor uses, and who pays.
+ * hours, and adding a client: a learner of the tenant (picked by name from the tenant's learners, read when the form
+ * opens: S3-13), the name the tutor uses, and who pays (a guardian picked the same way).
  */
 import { html, nothing, type TemplateResult } from 'lit';
-import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { InstLoad } from '../../../ui/screens/inst/kit.ts';
+import { InstLoad, peopleSelect, tenantMembers, type Member } from '../../../ui/screens/inst/kit.ts';
 import { field, ico, TutorScreen, values } from './inst-kit.ts';
 
-/** the learners and guardians the tutor's classes list (a suggestion only: the server checks the learner) */
-async function rosters(ctx: InstContext): Promise<{ learners: string[]; guardians: string[] }> {
-  const learners = new Set<string>(),
-    guardians = new Set<string>();
-  // no classes to read: the tutor types the learner's account id
-  const spaces = await ctx.ops.classListSpaces({ tenantId: ctx.tenant.id }).then(
-    r => r.spaces.filter(x => x.teacher).slice(0, 20),
-    () => [],
-  );
-  for (const s of spaces) {
-    const g = await ctx.ops.classGetSpace({ tenantId: ctx.tenant.id, classId: s.id }).catch(() => null);
-    for (const m of g?.members ?? []) (m.role === 'guardian' ? guardians : m.role === 'learner' ? learners : new Set()).add(m.personId);
-  }
-  return { learners: [...learners], guardians: [...guardians] };
-}
-
 export class TutorClients extends TutorScreen {
-  static override properties = { ...TutorScreen.properties, payer: { state: true } };
+  static override properties = { ...TutorScreen.properties, payer: { state: true }, people: { state: true } };
   declare payer: string;
-  #data = new InstLoad(this, async ctx => {
-    const [c, r] = await Promise.all([ctx.ops.tutorGetClient({ tenantId: ctx.tenant.id }), rosters(ctx)]);
-    return { clients: c.clients ?? [], ...r };
-  });
+  /** the tenant's learners and guardians, read when the form opens (null: not yet) */
+  declare people: { readonly learners: readonly Member[]; readonly guardians: readonly Member[] } | null;
+  #data = new InstLoad(this, async ctx => ({ clients: (await ctx.ops.tutorGetClient({ tenantId: ctx.tenant.id })).clients ?? [] }));
+
+  async #open(e: Event): Promise<void> {
+    const c = this.ctx;
+    if (!c || this.people || !(e.target as HTMLDetailsElement).open) return;
+    const [learners, guardians] = await Promise.all([tenantMembers(c, 'learner'), tenantMembers(c, 'guardian')]);
+    this.people = { learners, guardians };
+  }
 
   constructor() {
     super();
     this.payer = 'learner';
+    this.people = null;
   }
 
   async #add(e: Event): Promise<void> {
@@ -60,7 +50,8 @@ export class TutorClients extends TutorScreen {
   override render(): TemplateResult {
     const c = this.ctx;
     if (!c) return html``;
-    const d = this.#data.value;
+    const p = this.people;
+    const t = (k: string): string => this.t(k);
     return html`<section class="ia-page ia-tutor">
       <div class="ia-head">
         <h1>${this.t('inst.tutor.clients.title')}</h1>
@@ -84,13 +75,13 @@ export class TutorClients extends TutorScreen {
           </ul>`,
         { when: v => !v.clients.length, text: this.t('inst.tutor.clients.empty') },
       )}
-      <details>
+      <details @toggle=${(e: Event) => void this.#open(e)}>
         <summary>${ico('plus', this.t('inst.tutor.clients.add'))}</summary>
         <form @submit=${(e: Event) => void this.#add(e)}>
           <div class="tt-fields">
             ${field(
               this.t('inst.tutor.clients.learner'),
-              html`<input name="learner" required maxlength="200" list="tt-learners" autocomplete="off" />`,
+              peopleSelect('tt-learner', 'learner', p?.learners ?? [], t),
               this.t('inst.tutor.clients.learnerTip'),
             )}
             ${field(this.t('inst.tutor.clients.name'), html`<input name="name" required maxlength="100" autocomplete="off" />`)}
@@ -108,15 +99,10 @@ export class TutorClients extends TutorScreen {
             )}
             ${
               this.payer === 'guardian'
-                ? field(
-                    this.t('inst.tutor.clients.guardian'),
-                    html`<input name="guardian" required maxlength="200" list="tt-guardians" autocomplete="off" />`,
-                  )
+                ? field(this.t('inst.tutor.clients.guardian'), peopleSelect('tt-guardian', 'guardian', p?.guardians ?? [], t))
                 : nothing
             }
           </div>
-          <datalist id="tt-learners">${(d?.learners ?? []).map(p => html`<option value=${p}></option>`)}</datalist>
-          <datalist id="tt-guardians">${(d?.guardians ?? []).map(p => html`<option value=${p}></option>`)}</datalist>
           ${this.said('add')} ${this.submit('add', this.t('inst.tutor.clients.addGo'), 'plus')}
         </form>
       </details>

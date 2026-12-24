@@ -17,8 +17,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # merges do not wait for CI, so nothing reaches ghcr.io (and staging, through Flux) unless this commit type-checks, its
+  # unit tests pass and the row-level security of every migration holds on PostgreSQL (phase-2 review S1-16). Node strips
+  # types at run time: without this a type error would ship.
+  verify:
+    name: typecheck · unit tests · row-level security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '22', cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - name: row-level security on PostgreSQL (tests/rls_isolation.py, the runner's own PostgreSQL)
+        run: python3 tests/rls_isolation.py
+
   image:
     name: noema-api
+    needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -52,6 +70,14 @@ jobs:
           docker run -d --name api -p 8787:8787 "${{ steps.tag.outputs.image }}:${{ steps.tag.outputs.tag }}"
           for i in $(seq 1 20); do curl -fsS localhost:8787/healthz | grep -q '"version":"${{ steps.tag.outputs.tag }}+${{ github.sha }}"' && exit 0; sleep 1; done
           curl -sS localhost:8787/healthz; docker logs api; exit 1
+      # the worker entrypoint starts, and without a database it stops at once with one line on stderr (not silence)
+      - name: Smoke test (worker)
+        run: |
+          set +e
+          out=$(timeout 60 docker run --rm -e NOEMA_DATABASE_URL=postgres://noema@127.0.0.1:1/none "${{ steps.tag.outputs.image }}:${{ steps.tag.outputs.tag }}" worker 2>&1)
+          code=$?
+          echo "$out"
+          [ "$code" = 1 ] && echo "$out" | grep -q 'noema-worker: the database does not answer'
       # ghcr.io now and then answers "unknown blob" mid-push (both jobs upload shared layers at once): try again
       - name: Push
         run: |
@@ -63,6 +89,7 @@ jobs:
 
   web:
     name: noema-web
+    needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

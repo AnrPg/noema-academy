@@ -54,6 +54,18 @@ test('a query: GET with ?input, Bearer and the language; its data and its envelo
   assert.deepEqual(t.lastEnvelope()?.nextActions, ['n.a']);
 });
 
+test('S1-21: a query whose input is a secret goes as POST with a body, without a key, and is never kept', async () => {
+  const { t, seen } = setup([() => envelope({ n: 1 }), () => envelope({ n: 2 })], { inBody: op => op === 'report.get_x' });
+  assert.deepEqual(await t.call('report.get_x', { code: 'K7MX3QPA' }), { n: 1 });
+  assert.deepEqual(await t.call('report.get_x', { code: 'K7MX3QPA' }), { n: 2 });
+  const r = seen[0];
+  assert.equal(r?.method, 'POST');
+  assert.equal(r.url, 'https://api.test/v1/report/get-x');
+  assert.equal(await r.text(), '{"code":"K7MX3QPA"}');
+  assert.equal(r.headers.get('idempotency-key'), null);
+  assert.equal(seen[1]?.headers.get('if-none-match'), null, 'nothing kept');
+});
+
 test('a query asked again sends its ETag; a 304 answers from the copy kept; clear() forgets it', async () => {
   const { t, seen } = setup([() => envelope({ n: 1 }), () => new Response(null, { status: 304 }), () => envelope({ n: 2 })]);
   await t.call('report.get_x', {});

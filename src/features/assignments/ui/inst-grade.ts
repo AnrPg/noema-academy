@@ -8,15 +8,17 @@
  */
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import { InstLoad } from '../../../ui/screens/inst/kit.ts';
+import { InstLoad, personName } from '../../../ui/screens/inst/kit.ts';
 import { AsgScreen, localIn, maybe, toIso, type Choice } from './inst-kit.ts';
 
 const DAY = 86_400_000;
 
 export class AssignWork extends AsgScreen {
-  #data = new InstLoad(this, ctx =>
-    ctx.ops.assignListSubmissions({ tenantId: ctx.tenant.id, assignmentId: ctx.params['assignmentId'] ?? '' }),
-  );
+  #data = new InstLoad(this, async ctx => {
+    const d = await ctx.ops.assignListSubmissions({ tenantId: ctx.tenant.id, assignmentId: ctx.params['assignmentId'] ?? '' });
+    await ctx.people.load(d.submissions.map(s => s.learnerId));
+    return d;
+  });
 
   override render(): TemplateResult {
     const c = this.ctx;
@@ -33,7 +35,7 @@ export class AssignWork extends AsgScreen {
                 s =>
                   html`<li>
                     <a class="ia-item" href=${c.href('assign.grade', { ...c.params, learnerId: s.learnerId })}
-                      ><b>${s.learnerId}</b
+                      ><b>${personName(c, this.t.bind(this), s.learnerId)}</b
                       ><span class="ia-row"
                         ><span class="ia-pill asg-${s.status}">${this.t('inst.assign.state.' + s.status)}</span>${
                           s.version && s.version > 1
@@ -67,6 +69,9 @@ export class AssignGrade extends AsgScreen {
   #data = new InstLoad(this, async ctx => {
     const q = { tenantId: ctx.tenant.id, assignmentId: ctx.params['assignmentId'] ?? '' };
     const learnerId = ctx.params['learnerId'] ?? '';
+    void ctx.people.load([learnerId]).then(() => {
+      this.requestUpdate();
+    });
     const [sub, rubric, fb] = await Promise.all([
       maybe(ctx.ops.assignGetSubmission({ ...q, learnerId })),
       maybe(ctx.ops.assignGetRubric(q)),
@@ -123,6 +128,7 @@ export class AssignGrade extends AsgScreen {
           { idempotencyKey: key },
         ),
       'inst.assign.grade.saved',
+      { choices, comment: this.#comment },
     );
     if (r) void this.#data.reload();
   }
@@ -136,6 +142,7 @@ export class AssignGrade extends AsgScreen {
       'comment',
       key => c.ops.assignCommentInline({ ...this.#input(), anchor: { kind: 'text', ...sel }, body, version }, { idempotencyKey: key }),
       'inst.assign.saved',
+      { sel, body, version },
     );
     if (r) {
       this.#note = '';
@@ -151,7 +158,7 @@ export class AssignGrade extends AsgScreen {
     return html`<section class="ia-page ia-asg">
       <div class="ia-head">
         <h1>${this.t('inst.assign.grade.title')}</h1>
-        <span class="ia-pill">${learner}</span>
+        <span class="ia-pill">${personName(c, this.t.bind(this), learner)}</span>
       </div>
       ${this.#data.render(this.i18n, ({ sub, rubric, fb }) => {
         if (!sub) return html`<p class="ia-muted ia-state">${this.t('inst.assign.grade.nothing')}</p>`;
@@ -313,6 +320,7 @@ ${sub.text}</pre>`
                               { idempotencyKey: key },
                             ),
                           'inst.assign.again.done',
+                          [this.#reason, this.#again],
                         );
                         if (r) void this.#data.reload();
                       },
@@ -345,6 +353,7 @@ ${sub.text}</pre>`
                     'ext',
                     key => c.ops.assignGrantExtension({ ...this.#input(), dueAt: toIso(this.#ext) }, { idempotencyKey: key }),
                     'inst.assign.saved',
+                    this.#ext,
                   ),
               )}
             </div>
