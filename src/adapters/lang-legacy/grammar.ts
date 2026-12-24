@@ -111,7 +111,11 @@ export const tutorActs = (
   intents: readonly string[],
 ): ViewAct[] =>
   [...rt.tutorRow(ctx, intents).querySelectorAll('button')].map(b => ({
-    label: b.textContent.replace(/\p{Extended_Pictographic}\uFE0F?\s*/gu, '').trim() || b.title,
+    label:
+      b.textContent
+        .replace(/\p{Extended_Pictographic}\uFE0F?\s*/gu, '')
+        .replace(/^\s*[\u2190-\u21FF]\s*/, '') // ⇄ compare: the frame's words without the arrow (99z_frame.js framePlain)
+        .trim() || b.title,
     icon: 'chat',
     sub: rt.LT('lang.frame.tutor'),
     run: () => {

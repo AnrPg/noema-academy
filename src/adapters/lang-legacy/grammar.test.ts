@@ -78,16 +78,11 @@ function fake() {
     railModel: () => null,
     tutorRow: () => {
       const r = el('div');
-      r.append(el('button', '💡 Explain'), el('button', '🧪 Quiz me'));
+      r.append(el('button', '💡 Explain'), el('button', '⇄ Compare'), el('button', '🧪 Quiz me'));
       r.querySelectorAll('button')[0]?.addEventListener('click', () => ran.push('explain'));
       return r;
     },
     h: (tag: string) => document.createElement(tag),
-    VIEWS: {
-      fn: (v: HTMLElement) => {
-        v.append(el('div', 'refill'));
-      },
-    },
     activeLangs: () => ['de'],
     uniq: <T>(a: readonly T[]) => [...new Set(a)],
     save: () => undefined,
@@ -169,7 +164,7 @@ describe('legacy adapter · grammar', () => {
     assert.equal(page.lang, 'de', 'a language not in the course: the one shown');
     assert.deepEqual(
       page.acts.map(a => a.label),
-      ['Explain', 'Quiz me'],
+      ['Explain', 'Compare', 'Quiz me'],
     );
     page.acts[0]?.run();
     assert.deepEqual(ran, ['explain']);

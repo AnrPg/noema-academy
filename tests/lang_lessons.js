@@ -120,9 +120,9 @@ async function runThrough(page, wrongIn = []) {
     ok(mine.length && mine.every(x => x === 'ja'), '… and only its notes open on the grammar page (' + mine.join(', ') + ')'); }
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/peculiar/de'); await wait(900);
   { const n = await page.locator('.lx-pec').count(), t = await page.locator('.lx-view').textContent();   // the frame's look: the groups after the first one folded
-    await page.click('.lx-view h1 .ns-hint'); await wait(200);   // … and the counts behind the (i) beside the title
-    const tip = await page.locator('.ns-tip').innerText();
-    ok(n > 50 && /new for you/.test(tip) && /familiar from/.test(t), `D18: the library of German peculiarities (${n} entries, new / familiar marked, any order)`); }
+    // … and the counts behind the (i) beside the title (the page's model: what is new, what is familiar)
+    const m = await page.evaluate(() => { const x = NoemaShell.area5.now().langPorts().words.peculiar('de'); return { nNew: x.nNew, nFam: x.nFam }; });
+    ok(n > 50 && await page.locator('.lx-view h1 .ns-hint').count() === 1 && m.nNew > 0 && m.nFam > 0 && /✨/.test(t) && /familiar from/.test(t), `D18: the library of German peculiarities (${n} entries, new / familiar marked, any order)`); }
   await page.evaluate(() => { const U = NoemaLangUI.UI, N = window.NoemaLang; for (const id of Object.keys(U.C.lang.de.lex).slice(0, 6)) N.review(U.C, U.L, 'de', id, 'r', true, 0); });
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/fn/fn.plural.noun/de'); await wait(900);
   if (await page.locator('.lx-gram details[data-k=examples]').count()) await page.click('.lx-gram details[data-k=examples] > summary');   // the frame's look: the sentences in a fold (lang-gram.ts)

@@ -328,6 +328,10 @@ const SKIP =
 const IN_STAGE = '.lx-fb, .lx-ref, .lx-intro, .lx-readtext, .lx-gram, .lx-typology, .lx-overview'; // i18n-ignore (selectors)
 /** A word or a short phrase (up to this many characters) stays on one line with its 🔊; a longer text may wrap before it. */
 const GLUE_MAX = 24;
+/** Wide characters (Chinese, Japanese, Korean, full-width forms) take about two Latin letters' room on a line. */
+const WIDE = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/;
+/** The room a text takes on a line, in Latin letters (a phone's line holds a glued run of 24 of them, not 24 Chinese characters). */
+const lineRoom = (text: string): number => [...text.trim()].reduce((n, ch) => n + (WIDE.test(ch) ? 2 : 1), 0);
 
 /** The 🔊 of the page: decorates what the course draws, speaks on a click (one listener for all, so a re-drawn 🔊 works). */
 export class NoemaLangSpeakers extends NoemaScreen {
@@ -417,7 +421,7 @@ export class NoemaLangSpeakers extends NoemaScreen {
       b.dataset['text'] = text;
       b.title = this.t('lang.speech.listen', { lang: lang.label }); // the icon is the CSS's (::before)
       b.setAttribute('aria-label', b.title);
-      if (text.trim().length > GLUE_MAX) {
+      if (lineRoom(text) > GLUE_MAX) {
         el.after(b);
         continue;
       }
