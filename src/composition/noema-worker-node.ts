@@ -40,7 +40,9 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   // silence (no telemetry is configured then, or it cannot say much); the address is never printed (S1-16)
   void sql.query('select 1').catch((e: unknown) => {
     const n = NoemaError.from(e);
-    process.stderr.write(`noema-worker: the database does not answer (${n.code}${n.params['sqlstate'] ? ` ${String(n.params['sqlstate'])}` : ''})\n`);
+    process.stderr.write(
+      `noema-worker: the database does not answer (${n.code}${n.params['sqlstate'] ? ` ${String(n.params['sqlstate'])}` : ''})\n`,
+    );
     process.exit(1);
   });
   const endpoint = env['OTEL_EXPORTER_OTLP_ENDPOINT'];
