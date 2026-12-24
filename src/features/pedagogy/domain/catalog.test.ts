@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { sampleRelease } from '../../../ports/contract/pedagogy.contract.ts';
 import type { PedagogyRelease } from '../../../contracts/pedagogy.ts';
-import { canonicalJson, compareVersions, firstLine, indexRelease, itemSchema, releaseHash, releaseProblems, searchKey } from './catalog.ts';
+import { canonicalJson, compareVersions, indexRelease, itemSchema, releaseHash, releaseProblems, searchKey } from './catalog.ts';
 import { releaseWarnings } from './release-warnings.ts';
 import { UNRATED } from '../../../contracts/pedagogy.ts';
 
@@ -182,13 +182,6 @@ test('search by filters alone: family, evidence (or none rated), in the axes’ 
   );
   assert.equal(i.search(undefined, { limit: 1 }).hits.length, 1);
   assert.equal(i.search(undefined, { limit: 1 }).total, r.terms.length);
-});
-
-test('a term’s line: its first sentence, cut at a word', () => {
-  assert.equal(firstLine('One thing. Another thing.'), 'One thing.');
-  assert.equal(firstLine('  No   stop at all  '), 'No stop at all');
-  const long = firstLine('word '.repeat(80), 40);
-  assert.ok(long.length <= 40 && long.endsWith('…'), long);
 });
 
 test('the item schema comes from the chosen terms: required if any requires, values both allow, every coverage rule', () => {

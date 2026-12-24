@@ -166,6 +166,16 @@ by axis, Greek-only ideas) are its own and must not become noema-academy's. The 
   filters alone without `q` (in the axes' order); `pedagogy.get_axis` gives each term `line` (the first sentence of its
   summary per language, at most 200 characters) and `needs` (how many item dimensions it asks for). All read the
   release in memory: no new port method, no SQL.
+- Summaries carry light markdown (`**strong**`, `*emphasis*`): the term's Summary draws it (never as HTML), the line
+  strips it (src/features/pedagogy/domain/summary-text.ts). The line is the first sentence: it ends at . ! ? … (and the
+  Greek question mark ; in Greek) only when no quotation or bracket is open and the next word starts with a capital, a
+  digit or a quotation, never after an abbreviation or an initial; a ; is only a soft break of a sentence longer than the
+  line (past 60 characters), and a cut never splits a quotation. A unit test holds every term of the newest release to it.
+- What a person chose on a screen is in its address, replacing the history entry (no new one): the search's words and
+  filters (`?q=&family=&axis=&evidence=&field=`), the term's tab (`?tab=`), the axis's chip (`?sub=`); Back from a term,
+  Forward and a shared link open the same view. A text shown in another language than the person's carries its `lang`,
+  and the page says once, quietly, which languages stand in. A read that fails says what happened — not in the catalogue
+  (an unknown or malformed id), not reachable (5xx, the network), else the general words — with Try again on every one.
 - The terms a person opened lately are offered by the search; they are kept in the tab's session storage (ids and names of
   the public catalogue, per account), gone when the tab closes — nothing personal stays on the device.
 - The fake server of the screens' tests imports library/pedagogy/1.0.0.json as the operator does

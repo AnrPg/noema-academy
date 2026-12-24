@@ -31,7 +31,11 @@ strategy loadouts; nothing produced by AI reaches a learner without a teacher's 
   in no published plan is "mapped, not yet taught" (`items` − `placed`) and covers nothing (review S2-13). The count runs
   over the first 2 000 outcomes and plans and says `cut` beyond.
 - **LessonPlan:** a title, the release it is planned against, its minutes, its outcomes, its phases (title, minutes,
-  text, outcomes, items with their dimension values `dims: [{dimension, values}]`) and its pedagogy (terms per axis, the
+  text, outcomes, items with their dimension values `dims: [{dimension, values}]` and, optionally, the item's name
+  `title` — changed 2026-12-24, phase-3 review S3-03: the packs live on the devices, so the server knows an exercise by
+  `subject` and `item` only, and the screens showed `maths-s01 · q3`; the plan now carries the name its author or Claude
+  gives the exercise (its title or the start of its question, at most 200 characters), which every screen shows with the
+  id small beside it; the checks still go by `subject` and `item`) and its pedagogy (terms per axis, the
   template applied, the variants declared). Records are arrays, not maps, since the schema subset of the registry knows
   only closed objects. A plan is a draft that changes by revision (optimistic, `expectedRevision`) until a **person**
   publishes it: `plan.publish_lesson_plan` refuses an agent or a service (`auth.forbidden`, reason `person_publishes`,

@@ -8,7 +8,13 @@
          fold — each fits (nothing scrolls sideways) and axe finds no serious or critical violation (WCAG 2.2 AA);
      2 · the same screens at 1280 px: drawn, axe;
      3 · the words of the editor, the draft review, the predictions and the policy in en, el, ru, de, fr: no key, nothing
-         left in English.
+         left in English;
+     4 · the fixes of the phase-3 review, round 1, at 320 px: the editor's tabs on one row (S3-17); unsaved phases said,
+         saved with an outcome change, kept across a visit elsewhere (S3-02); minutes checked with their own message
+         (S3-15); exercises by name and picked by name (S3-03); Claude's draft reviewed before it can be published, and
+         every publish asking first and saying it is final (S3-01); the draft review's Take all and its headings (S3-07,
+         S3-18); another template used only by "Use this template" (S3-10); a wrong address saying "not found" with Try
+         again on every planning screen (S3-09); the list's date said to be the last change (S3-19).
    Usage: node tests/inst_phase3_plan.js [prepared-repo-dir]   SHOTS=<dir>: screenshots at 320 and 1280 px (scale 2) */
 const path = require('path'), fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -192,11 +198,148 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
       if (lang === 'en') english[v.what] = words;
       // the demo's own words (plan and phase titles, exercise codes) are the same in every language
       // and words that are the same in a language (de, fr: Phase, Minutes; de: Hybrid; fr: Question)
-      const DEMO_WORDS = /Fractions|Warm-up|Recall|Compare|Add|Check|Exit ticket|maths-s01|Claude/;
+      const DEMO_WORDS = /Fractions|Warm-up|Recall|Compare|Add|Check|Exit ticket|maths-s01|Claude|\(q\d\)/;
       const SAME = /^(Phases?( \d+)?|Minutes|Hybrid|Question)$/;
       const same = lang === 'en' ? [] : words.filter(w => (english[v.what] || []).includes(w) && /[a-z]{4}/i.test(w) && !DEMO_WORDS.test(w) && !SAME.test(w) && !CATALOGUE.has(w));
       ok(words.length > 3 && !keyLike.length && !same.length, `${lang}, ${v.what}: ${words.length} labels translated${keyLike.length || same.length ? ' — not: ' + [...keyLike, ...same].join(', ') : ''}`);
     }
+    await ctx.close();
+  }
+
+  console.log('— 4 · the fixes of review round 1, a teacher at 320 px');
+  {
+    width = 320;
+    fake.setNow(fake.now() + 60_000);
+    const T = fake.client(P.teacher);
+    const make = title => T.planCreateLessonPlan({
+      tenantId: demo.school.id, classId: demo.classId, title, minutes: 45, outcomes: [demo.outcomes['FR.1']],
+      phases: [
+        { title: 'Start', minutes: 20, outcomes: [demo.outcomes['FR.1']], items: [{ subject: 'maths-s01', item: 'q1', title: 'Which is bigger: 1/2 or 1/4?', dims: [] }] },
+        { title: 'Practise', minutes: 25, items: [{ subject: 'maths-s01', item: 'q5', dims: [] }] },
+      ],
+    });
+    const fresh = await make('Round 1 edits');
+    const ctx = await sized(320);
+    const page = await openInst(ctx, url, { fake, person: P.teacher, hash: '#/inst' });
+    const ed = 'noema-inst-teach-plan';
+
+    // S3-17: four tabs, one row
+    ok(await go(page, plan(fresh.id), `${ed} #lp-phases .lp-phase`), 'a fresh plan opens in the editor');
+    ok(await page.$eval(`${ed} noema-tabs`, t => new Set([...t.shadowRoot.querySelectorAll('[role="tab"]')].map(b => Math.round(b.getBoundingClientRect().top))).size === 1), 'S3-17: the four tabs sit on one row at 320 px');
+    ok(await page.$eval(`${ed} noema-tabs`, t => [...t.shadowRoot.querySelectorAll('[role="tab"]')].every(b => (b.textContent || '').trim().length > 0)), 'S3-17: every tab keeps its words as its name');
+
+    // S3-03: exercises by name, the id small beside it; a new one picked by name
+    await page.click(`${ed} #lp-phases .lp-phase >> nth=0 >> summary`);
+    ok(/Which is bigger: 1\/2 or 1\/4\? q1/.test(await text(page, `${ed} #lp-phases .lp-phase`)), 'S3-03: an exercise shows its name, its id small beside it');
+    ok(await until(page, s => !!document.querySelector(s), `${ed} #lp-phases .lp-phase select[name="pick"] option[value="0"]`), 'S3-03: the exercises the plans and the class know are offered');
+    const pickText = await page.$eval(`${ed} #lp-phases .lp-phase select[name="pick"]`, s => [...s.options].map(o => o.textContent.trim()).join(' | '));
+    ok(/What does 3\/4 mean\? \(q3\)/.test(pickText) && /Another exercise/.test(pickText), 'S3-03: … by name, with “Another exercise…” for one given by hand');
+    const q3 = await page.$eval(`${ed} #lp-phases .lp-phase select[name="pick"]`, s => [...s.options].find(o => /\(q3\)/.test(o.textContent)).value);
+    await page.selectOption(`${ed} #lp-phases .lp-phase >> nth=0 >> select[name="pick"]`, q3);
+    await page.click(`${ed} #lp-phases .lp-phase >> nth=0 >> form.lp-additem button[type="submit"]`);
+    ok(await until(page, s => /What does 3\/4 mean\? q3/.test(document.querySelector(s)?.textContent || ''), `${ed} #lp-phases .lp-phase`), 'S3-03: the exercise picked is added by its name');
+
+    // S3-02: the unsaved line; an outcome change saves the phases with it
+    ok(await until(page, s => !!document.querySelector(s), `${ed} .lp-unsaved`), 'S3-02: unsaved changes to the phases are said above the tabs');
+    ok(await page.$eval(`${ed} .lp-unsaved`, e => !!e.querySelector('.lp-saveedits') && !!e.querySelector('.lp-discard')), 'S3-02: … with Save and Discard');
+    await page.fill(`${ed} #lp-phases input[name="title"] >> nth=0`, 'Start EDITED');
+    await shot(page, '320-round1-unsaved');
+    ok(await noSideways(page), 'S3-02: the editor with unsaved changes fits');
+    await axe(page, 'the editor with unsaved changes');
+    await page.click(`${ed} noema-tabs [data-id="outcomes"]`);
+    await page.click(`${ed} #lp-outcomes .ia-card button:has-text("Remove")`);
+    ok(await until(page, s => !document.querySelector(s), `${ed} .lp-unsaved`), 'S3-02: removing an outcome saved, and nothing is left unsaved');
+    let saved = await T.planGetLessonPlan({ tenantId: demo.school.id, planId: fresh.id });
+    ok(saved.phases[0].title === 'Start EDITED' && saved.phases[0].items.some(i => i.item === 'q3' && i.title === 'What does 3/4 mean?') && !saved.outcomes.length, 'S3-02: the phase edits were saved with the outcome change, not dropped');
+
+    // S3-02: going elsewhere and back keeps the unsaved phases
+    await page.click(`${ed} noema-tabs [data-id="phases"]`);
+    await page.fill(`${ed} #lp-phases input[name="title"] >> nth=1`, 'Practise LATER');
+    ok(await go(page, '#/inst/teaching/plans', 'noema-inst-teach-plans [data-kind]'), 'the list opens with changes unsaved');
+    ok(/changed \w+ \d+|changed \d+ \w+/.test(await text(page, 'noema-inst-teach-plans .lp-plans')), 'S3-19: the list says its date is the last change');
+    ok(await go(page, plan(fresh.id), `${ed} .lp-unsaved`), 'S3-02: back in the editor, the unsaved changes are back');
+    ok(/are back/.test(await text(page, `${ed} .lp-unsaved`)) && (await page.$eval(`${ed} #lp-phases input[name="title"] >> nth=1`, e => e.value).catch(() => '')) === 'Practise LATER', 'S3-02: … with what was typed');
+
+    // S3-15: minutes
+    await page.fill(`${ed} #lp-phases input[name="minutes"] >> nth=1`, '');
+    ok(await page.$eval(`${ed} #lp-phases input[name="minutes"] >> nth=1`, e => e.getAttribute('aria-invalid') === 'true' && !!document.getElementById(e.getAttribute('aria-describedby') || '-')).catch(() => false), 'S3-15: an empty minutes field is marked invalid, with its message');
+    ok(/Whole minutes from 1 to 600/.test(await text(page, `${ed} #lp-phases`)), 'S3-15: … “Whole minutes from 1 to 600.”');
+    await page.click(`${ed} .lp-saveedits`);
+    ok(await until(page, s => /Each phase needs a title and whole minutes/.test(document.querySelector(s)?.textContent || ''), ed), 'S3-15: Save says what to fix and sends nothing');
+    await page.fill(`${ed} #lp-phases input[name="minutes"] >> nth=1`, '25');
+    await page.click(`${ed} .lp-saveedits`);
+    ok(await until(page, s => !document.querySelector(s), `${ed} .lp-unsaved`), 'S3-15: whole minutes save');
+
+    // S3-01: every publish asks first, naming the class, and says it is final
+    ok(await until(page, s => !document.querySelector(s)?.disabled, `${ed} .lp-publish`), 'the fresh plan may be published');
+    await page.click(`${ed} .lp-publish`);
+    ok(await until(page, s => !!document.querySelector(s), `${ed} .lp-confirm`), 'S3-01: Publish asks first');
+    const ask = await text(page, `${ed} .lp-confirm`);
+    ok(/learners of Maths B will see this plan/i.test(ask) && /can’t be changed or taken back/.test(ask), 'S3-01: … who will see it, and that it is final');
+    ok(await noSideways(page), 'S3-01: the question fits');
+    await axe(page, 'the publish question');
+    await shot(page, '320-round1-publish-ask');
+    await page.click(`${ed} .lp-confirmpublish`);
+    ok(await until(page, s => !document.querySelector(s), `${ed} .lp-publish`), 'S3-01: confirmed, the plan is published');
+    saved = await T.planGetLessonPlan({ tenantId: demo.school.id, planId: fresh.id });
+    ok(saved.status === 'published', 'S3-01: … on the server');
+
+    // S3-01: Claude's draft — no publish before its review, then it asks too
+    const ai2 = (await T.planDraftWithAi({ tenantId: demo.school.id, classId: demo.classId, title: 'Round 1 (Claude)', minutes: 45, outcomes: [],
+      phases: [{ title: 'Warm-up', minutes: 15, items: [{ subject: 'maths-s01', item: 'q2', title: 'Compare 3/8 and 5/8', dims: [] }] }, { title: 'Practice', minutes: 30 }] })).plan;
+    ok(await go(page, plan(ai2.id), `${ed} .ia-head`), 'Claude’s draft opens in the editor');
+    ok(await until(page, s => !!document.querySelector(s), `${ed} a.lp-reviewfirst`) && !(await page.$(`${ed} .lp-publish`)), 'S3-01: before its review, the main button opens the review, and nothing publishes');
+    await page.click(`${ed} a.lp-reviewfirst`);
+    ok(await page.waitForSelector('noema-inst-teach-draft .lp-part, noema-inst-teach-draft .lp-toplan', { timeout: 15000 }).then(() => true, () => false), 'S3-01: … the review opens');
+    // S3-07, S3-18: the parts are headings under the h1, Take all decides all, no part where Claude proposes nothing
+    ok(await page.$$eval('noema-inst-teach-draft .lp-part', ps => ps.every(p => !!p.querySelector('h2') && !/^\s*—\s*$/.test(p.querySelectorAll('.lp-cols > div')[1]?.querySelector('p')?.textContent || ''))), 'S3-07, S3-18: every part a heading, none where Claude proposes nothing');
+    if (await page.$('noema-inst-teach-draft .lp-takeall')) {
+      await page.click('noema-inst-teach-draft .lp-takeall');
+      ok(await until(page, () => !document.querySelector('noema-inst-teach-draft .lp-savedraft')?.disabled), 'S3-07: Take all decides every part');
+      await axe(page, 'the draft review with Take all');
+      await page.click('noema-inst-teach-draft .lp-savedraft');
+      ok(await until(page, () => document.querySelector('noema-inst-teach-draft .lp-toplan')?.classList.contains('lp-main')), 'the review saved');
+    }
+    await page.click('noema-inst-teach-draft .lp-toplan');
+    ok(await until(page, s => !!document.querySelector(s), `${ed} .lp-publish`), 'S3-01: after its review, Approve and publish appears');
+    if (await page.$eval(`${ed} .lp-publish`, b => !b.disabled)) {
+      await page.click(`${ed} .lp-publish`);
+      ok(/approve Claude’s draft as your own plan/.test(await text(page, `${ed} .lp-confirm`)), 'S3-01: approving says it makes Claude’s draft the teacher’s own');
+      await page.click(`${ed} .lp-confirm button:has-text("Not yet")`);
+      ok(await until(page, s => !document.querySelector(s), `${ed} .lp-confirm`), 'S3-01: “Not yet” publishes nothing');
+    }
+
+    // S3-10: another template is used only by “Use this template”
+    const tpl = await make('Round 1 templates');
+    ok(await go(page, plan(tpl.id) + '/pedagogy', 'noema-inst-teach-pedagogy input[name="template"]'), 'the three steps open');
+    await page.click('noema-inst-teach-pedagogy input[name="template"] >> nth=0');
+    ok(await until(page, () => !!document.querySelector('noema-inst-teach-pedagogy .lp-use') && !!document.querySelector('noema-inst-teach-pedagogy .lp-preview')), 'S3-10: picking a template offers “Use this template” and says what it changes');
+    ok(await noSideways(page), 'S3-10: the preview fits');
+    await axe(page, 'step 1 with a template picked');
+    await shot(page, '320-round1-template-preview');
+    await page.click('noema-inst-teach-pedagogy .lp-next');
+    await wait(500);
+    ok(!(await T.planGetLessonPlan({ tenantId: demo.school.id, planId: tpl.id })).pedagogy?.template, 'S3-10: Next moves on and applies nothing');
+    await page.click('noema-inst-teach-pedagogy .lp-step >> nth=0');
+    await page.click('noema-inst-teach-pedagogy input[name="template"] >> nth=0');
+    await page.click('noema-inst-teach-pedagogy .lp-use');
+    ok(await until(page, () => document.querySelectorAll('noema-inst-teach-pedagogy .lp-step')[1]?.getAttribute('aria-current') === 'step'), 'S3-10: “Use this template” applies it and opens what it fixes');
+    ok(!!(await T.planGetLessonPlan({ tenantId: demo.school.id, planId: tpl.id })).pedagogy?.template, 'S3-10: … on the server');
+
+    // S3-09: a wrong address says "not found", with Try again, on every planning screen
+    for (const [what, hash, tag] of [['the editor', plan('lp_nope000'), ed], ['the draft review', plan('lp_nope000') + '/draft', 'noema-inst-teach-draft'], ['the pedagogy', plan('lp_nope000') + '/pedagogy', 'noema-inst-teach-pedagogy'], ['the predictions', plan('lp_nope000') + '/predict', 'noema-inst-teach-predict'], ['the policy', plan('lp_nope000') + '/policy', 'noema-inst-teach-policy'], ['a wrong id', plan('not an id'), ed]]) {
+      ok(await go(page, hash, `${tag} .ia-error`), `S3-09: ${what} with a wrong address shows an error`);
+      const t = await text(page, `${tag} .ia-error`);
+      ok(/was not found/.test(t) && !!(await page.$(`${tag} .ia-error .lp-retry`)), `S3-09: ${what}: “${t.trim()}”, with Try again`);
+    }
+    // S3-09: an outage is said as one, not as a missing plan; Try again reads it again
+    await page.route(u => u.pathname.endsWith('/v1/plan/get-lesson-plan'), r => r.fulfill({ status: 503, body: '' }));
+    ok(await go(page, plan(fresh.id), `${ed} .ia-error`), 'S3-09: the editor with the server down shows an error');
+    const down = await text(page, `${ed} .ia-error`);
+    ok(/cannot be reached/.test(down) && !/not found/.test(down), `S3-09: … “${down.trim()}”`);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.click(`${ed} .ia-error .lp-retry`);
+    ok(await until(page, s => !!document.querySelector(s), `${ed} #lp-phases`), 'S3-09: Try again opens the plan once the server answers');
     await ctx.close();
   }
 

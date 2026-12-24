@@ -1,7 +1,7 @@
 /**
  * One term of the pedagogy catalogue (UI-3, docs/adr/055). The owner's layouts (phase 3 choices):
  *  · "One term · B · Tabs": the name with its axis (a link), sub-axis and evidence, then Summary · Needs · Used by · Names
- *    as tabs (`?tab=` opens one); Suggest a correction and Copy link under the title's ⋮;
+ *    as tabs (`?tab=` opens one, and a tab chosen writes it there); Suggest a correction and Copy link under the title's ⋮;
  *  · "Propose a correction · A · Form under the term, my proposals": "Suggest a correction" folds open at the end of the
  *    term (the ⋮ entry and `?fix=1` open it), and "My proposals" lists the person's proposals with where each stands.
  * Data: pedagogy.get_term, pedagogy.list_axes (the axis's and the field's names), pedagogy.list_my_corrections (and a
@@ -15,7 +15,7 @@ import type {
   PedagogyProposeCorrectionInput,
 } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
-import { instError, instLoading, InstLoad, instMenu, instTip } from '../../../ui/screens/inst/kit.ts';
+import { instLoading, InstLoad, instMenu, instTip } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { btn, CatalogScreen, type CatTexts } from './inst-base.ts';
 
@@ -82,9 +82,23 @@ export class CatalogTerm extends CatalogScreen {
     return r;
   }
 
+  /** another address (Back, Forward, a link to another term): the tab and the folds start from it again */
+  override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    super.willUpdate(changed);
+    if (changed.has('ctx')) {
+      this.#tab = null;
+      this.#fixOpen = null;
+    }
+  }
+
   override render(): TemplateResult {
     if (!this.ctx) return html``;
-    return html`<section class="ia-page ia-cat pc-term-page">${this.#data.render(this.i18n, d => this.#body(d))}</section>`;
+    return html`<section class="ia-page ia-cat pc-term-page">
+      ${this.loaded(this.#data, d => {
+        const { body, note } = this.withNote(() => this.#body(d));
+        return html`${body}${note}`;
+      })}
+    </section>`;
   }
 
   #body(d: TermData): TemplateResult {
@@ -131,6 +145,7 @@ export class CatalogTerm extends CatalogScreen {
         label=${this.plain(term.name)}
         @noema-change=${(e: CustomEvent<{ id: string }>) => {
           this.#tab = e.detail.id;
+          this.keepInAddress('catalog.term', { tab: e.detail.id === 'summary' ? undefined : e.detail.id });
           this.requestUpdate();
         }}
       >
@@ -195,7 +210,7 @@ export class CatalogTerm extends CatalogScreen {
     const field = d.axes.fields.find(f => f.id === term.field);
     return html`${
         this.plain(term.summary)
-          ? html`<p class="pc-summary">${this.tx(term.summary)}</p>`
+          ? html`<p class="pc-summary">${this.rich(term.summary)}</p>`
           : this.muted(this.t('inst.pedagogy.cat.term.noSummary'))
       }
       <dl class="pc-dl">
@@ -428,7 +443,7 @@ export class CatalogTerm extends CatalogScreen {
 
   #mineList(d: TermData): TemplateResult {
     const s = this.#mine.state;
-    if (s.kind === 'error') return instError(this.i18n, s.error, () => void this.#mine.reload());
+    if (s.kind === 'error') return this.failed(s.error, () => void this.#mine.reload());
     const v = this.#mine.value;
     if (!v) return instLoading((k, p) => this.t(k, p));
     if (!v.items.length) return this.muted(this.t('inst.pedagogy.cat.mine.none'));

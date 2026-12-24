@@ -6,22 +6,25 @@
  * The owner's layout (phase 3 choices, "A · Phase by phase", with the owner's notes): one phase at a time — its minutes,
  * what happens in it, its items and outcomes —, Back and Next phase; a clock counts the time spent in the phase shown
  * while it runs (as in option C, "Timed run"), and at the end each phase shows its minutes planned and spent, over or
- * under. Every phase's number is a button that opens that phase at any time (the clock follows when it runs). The clock
- * is this screen's alone: a timed run is not sent anywhere (practice is not recorded, docs/adr/062).
+ * under. Every phase's number is a button that opens that phase at any time (the clock follows when it runs). The timed
+ * run is not sent anywhere (practice is not recorded, docs/adr/062): it is kept on this device for the tab's session
+ * (sessionStorage, model.ts keepRun), so leaving for another screen and coming back finds the phase and the times where
+ * they were, a running clock still running; the training home offers it under Continue. Run again forgets it.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PlanGetLessonPlanOutput, TdevGetRehearsalOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { instError, InstLoad } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { btn, linkBtn, muted, row, runScreen, TrainScreen } from './inst-base.ts';
-import { clockText, minutesOff, PhaseClock } from './model.ts';
+import { btn, isSwitchedOff, linkBtn, muted, row, runScreen, TrainScreen } from './inst-base.ts';
+import { clockText, forgetRun, keepRun, minutesOff, PhaseClock, readRun, sessionStore } from './model.ts';
 
 type Rehearsal = NonNullable<TdevGetRehearsalOutput['rehearsal']>;
 type Plan = PlanGetLessonPlanOutput;
 type Phase = Plan['phases'][number];
 
-const now = (): number => (globalThis.performance as Performance | undefined)?.now() ?? Date.now();
+/** wall-clock milliseconds: a run kept on the device goes on counting across screens */
+const now = (): number => Date.now();
 
 export class TrainingRehearsal extends TrainScreen {
   #data = new InstLoad(this, async ctx => {
@@ -37,14 +40,45 @@ export class TrainingRehearsal extends TrainScreen {
       } catch (e) {
         planError = e;
       }
-    this.#clock = new PhaseClock(plan?.phases.length ?? 0);
-    this.#at = 0;
+    const phases = plan?.phases.length ?? 0;
+    const kept = plan ? readRun(sessionStore(), ctx.person, tenantId, r.id) : null;
+    const same = kept?.phases === phases ? kept : null;
+    this.#clock = PhaseClock.from(phases, same?.clock ?? null);
+    this.#at = same ? Math.max(0, Math.min(phases, same.step)) : 0;
+    this.#rid = r.id;
+    if (this.#clock.running) this.#startTicking();
     return { r, plan, planError };
   });
   #clock = new PhaseClock(0);
   /** the step shown: a phase's index, or the number of phases for the run's summary */
   #at = 0;
+  /** the rehearsal the run is kept for */
+  #rid = '';
   #tick: ReturnType<typeof setInterval> | null = null;
+
+  protected override get goneText(): string {
+    return this.t('inst.tdev.err.rehearsalGone');
+  }
+  protected override reloadData(): void {
+    void this.#data.reload();
+  }
+
+  /** keeps the run on this device (the step shown and the clock) */
+  #keep(): void {
+    const c = this.ctx;
+    if (!c || !this.#rid) return;
+    keepRun(sessionStore(), c.person, c.tenant.id, this.#rid, {
+      phases: this.#data.value?.plan?.phases.length ?? 0,
+      step: this.#at,
+      clock: this.#clock.snapshot(),
+    });
+  }
+
+  #startTicking(): void {
+    this.#tick ??= setInterval(() => {
+      this.requestUpdate();
+    }, 1000);
+  }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
@@ -62,10 +96,9 @@ export class TrainingRehearsal extends TrainScreen {
       this.#stopTicking();
     } else {
       this.#clock.start(now());
-      this.#tick ??= setInterval(() => {
-        this.requestUpdate();
-      }, 1000);
+      this.#startTicking();
     }
+    this.#keep();
     this.requestUpdate();
   }
 
@@ -77,6 +110,7 @@ export class TrainingRehearsal extends TrainScreen {
       this.#stopTicking();
     } else this.#clock.go(to, now());
     this.#at = to;
+    this.#keep();
     this.requestUpdate();
     if (focus) void this.updateComplete.then(() => this.querySelector<HTMLElement>('#it-step-h')?.focus());
   }
@@ -84,6 +118,8 @@ export class TrainingRehearsal extends TrainScreen {
   #again(): void {
     this.#stopTicking();
     this.#clock.reset();
+    const c = this.ctx;
+    if (c) forgetRun(sessionStore(), c.person, c.tenant.id, this.#rid);
     this.#go(0, Number.MAX_SAFE_INTEGER);
   }
 
@@ -268,20 +304,30 @@ export class TrainingRehearsal extends TrainScreen {
     const c = this.ctx;
     if (!c) return html``;
     return html`<section class="ia-page ia-training it-rehearsal">
-      ${this.#data.render(this.i18n, ({ r, plan, planError }) => {
-        const n = plan?.phases.length ?? 0;
-        const p = plan?.phases[this.#at];
-        return html`${this.head(this.t('inst.tdev.rh.one'), r.title)}
-        ${planError ? instError(this.i18n, planError, () => void this.#data.reload()) : nothing}
-        ${
-          plan && n
-            ? html`${this.#steps(plan.phases)} ${p && this.#at < n ? this.#phase(plan, p) : this.#summary(plan)}`
-            : plan
-              ? muted(this.t('inst.tdev.rh.noPhases'))
+      ${this.show(
+        this.#data,
+        ({ r, plan, planError }) => {
+          const n = plan?.phases.length ?? 0;
+          const p = plan?.phases[this.#at];
+          return html`${this.head(this.t('inst.tdev.rh.one'), r.title)}
+          ${
+            planError
+              ? isSwitchedOff(planError)
+                ? muted(this.t('inst.tdev.rh.planOff'))
+                : instError(this.i18n, planError, () => void this.#data.reload())
               : nothing
-        }
-        ${!plan || this.#at === n ? this.#practice(c, r) : nothing}`;
-      })}
+          }
+          ${
+            plan && n
+              ? html`${this.#steps(plan.phases)} ${p && this.#at < n ? this.#phase(plan, p) : this.#summary(plan)}`
+              : plan
+                ? muted(this.t('inst.tdev.rh.noPhases'))
+                : nothing
+          }
+          ${!plan || this.#at === n ? this.#practice(c, r) : nothing}`;
+        },
+        this.t('inst.tdev.rh.one'),
+      )}
     </section>`;
   }
 }

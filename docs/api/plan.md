@@ -307,6 +307,11 @@ Output:
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                     },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
                     "dims": {
                       "type": "array",
                       "items": {
@@ -808,6 +813,11 @@ Input:
             "type": "string",
             "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
           },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
           "dims": {
             "type": "array",
             "items": {
@@ -1230,6 +1240,11 @@ Input:
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                 },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
                 "dims": {
                   "type": "array",
                   "items": {
@@ -1380,6 +1395,11 @@ Output:
                 "item": {
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
                 },
                 "dims": {
                   "type": "array",
@@ -1922,6 +1942,11 @@ Output:
                 "item": {
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
                 },
                 "dims": {
                   "type": "array",
@@ -2618,6 +2643,11 @@ Output:
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                     },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
                     "dims": {
                       "type": "array",
                       "items": {
@@ -3093,6 +3123,11 @@ Input:
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                 },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
                 "dims": {
                   "type": "array",
                   "items": {
@@ -3439,6 +3474,11 @@ Output:
                     "item": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
                     },
                     "dims": {
                       "type": "array",
@@ -4043,6 +4083,11 @@ Output:
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                     },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
                     "dims": {
                       "type": "array",
                       "items": {
@@ -4642,6 +4687,11 @@ Output:
                 "item": {
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
                 },
                 "dims": {
                   "type": "array",
@@ -5833,6 +5883,11 @@ Output:
                         "type": "string",
                         "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                       },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
                       "dims": {
                         "type": "array",
                         "items": {
@@ -6827,6 +6882,11 @@ Output:
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                     },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
                     "dims": {
                       "type": "array",
                       "items": {
@@ -7535,6 +7595,11 @@ Output:
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                 },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
                 "dims": {
                   "type": "array",
                   "items": {
@@ -8000,6 +8065,11 @@ Input:
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                 },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
                 "dims": {
                   "type": "array",
                   "items": {
@@ -8146,6 +8216,11 @@ Output:
                 "item": {
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
                 },
                 "dims": {
                   "type": "array",
