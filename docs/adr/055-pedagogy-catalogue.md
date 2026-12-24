@@ -50,6 +50,21 @@ by axis, Greek-only ideas) are its own and must not become noema-academy's. The 
   current state, so the source moving on never breaks it (decided 2026-12-24, phase 3 integration: 1.0.0 had no
   recorded commit and the gate failed once Little Kenling made its axes optional; its commit was found by reproducing
   it, release 1.0.0 itself is unchanged).
+- **Translations the source lacks** (decided 2026-12-24, review S2-06): release 1.0.0 had term names in en, el and ru
+  only, 201 term summaries in Greek only and its 18 dimensions and 69 values in English only, so check messages put
+  English names into Greek, Russian, German and French sentences. `tools/pedagogy_import/translations.json` holds, by id,
+  the texts in the languages the source lacks: de and fr names of fields, axes (and their questions), templates and
+  terms; el, ru, de and fr names of dimensions and values (`dimension.value`); en, ru, de and fr summaries of the terms
+  whose only summary is the source's one-line Greek idea. The ACL (`translate`) fills only a language a text lacks, so
+  the source's wording always stays, and notes an id the release does not have; approved corrections still come after.
+  The file names the first release it belongs to (`from`): an older release is made without it, so 1.0.0 stays byte
+  for byte and the gate re-imports every release, not only the newest. Release 1.1.0 is 1.0.0's source commit with
+  these translations: every name in the five languages and an English summary for every term (593 KB as one API body).
+  The 397 long English summaries of the learning units are not translated into ru, de and fr: they would pass the
+  1 MB body; a reader in those languages gets the English one. `releaseWarnings` (catalogue domain) lists what a sound
+  release still lacks (a name without one of the five languages, a term without an English summary); the importer
+  prints it as notes, and the gate requires none for the newest release. A screen that shows a fallback language should
+  mark it (`lang`); that is a screen change, left for the screens' own round.
 - **Operations** (`src/contracts/operations/catalog/pedagogy.ts`, on noema-api): `pedagogy.get_axis`,
   `pedagogy.get_term`, `pedagogy.search_terms` (scope `pedagogy:read`, every signed-in person), `pedagogy.propose_correction`
   (scope `pedagogy:write`, every signed-in person; at most 20 open each; the event carries ids only) and
