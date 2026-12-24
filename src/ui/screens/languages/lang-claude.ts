@@ -552,7 +552,8 @@ type Stage =
   | { readonly k: 'cowork'; readonly text: string }
   | { readonly k: 'waiting'; readonly id: string; readonly title: string; readonly languages: readonly string[]; readonly message: string };
 
-/** ✨ A new language course (through Claude): its own overlay; Escape or a click beside it closes it. */
+/** ✨ A new language course (through Claude): its own overlay; Escape or a click beside it closes it (the opener makes the
+    box a modal dialog of the page: src/composition/shell/languages.ts openNewCourse, shell/modal.ts). */
 export class NoemaLangNewCourse extends NoemaScreen {
   static override properties = {
     port: { attribute: false },
@@ -865,8 +866,6 @@ export class NoemaLangNewCourse extends NoemaScreen {
     if (!P) return html``;
     return html`<div
       class="noema-overlay lj-ov"
-      role="dialog"
-      aria-modal="true"
       @click=${(e: Event) => {
         if (e.target === e.currentTarget) this.close();
       }}
