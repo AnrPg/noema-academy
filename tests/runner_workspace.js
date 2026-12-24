@@ -1,0 +1,145 @@
+/* Terminal workspaces on a real Docker Engine under gVisor (docs/adr/072 "Phase 4b"):
+   • builds the workspace image (cloud/runner/images/workspace, tagged noema-run-workspace:local) unless
+     NOEMA_TEST_WORKSPACE_IMAGE names one already built;
+   • the Workspaces contract against the Docker adapter (src/adapters/sandboxes/workspaces.test.ts with the image);
+   • the runner service (startRunner, docker backend) and the API's pieces in this process: code.open_workspace on the bus
+     over the signed HTTP adapter, the one-time ticket, the API's WebSocket proxy (src/composition/api-terminal.ts). Through
+     the WebSocket the test types the Git task of tools/activities_examples/git-first-commit as a learner would, then checks
+     it with terminal@1 (the runner's probe, the shared assertion engine): every check passes; a reconnect gets the same
+     shell and its scrollback; the box has no network and no curl; Restart (close, open) starts again from the task's files;
+     every container is removed at the end.
+   Skipped, with a message, when no Docker daemon answers. Run: node tests/runner_workspace.js */
+const cp = require('child_process'), fs = require('fs'), path = require('path'), http = require('http');
+const ROOT = path.resolve(__dirname, '..');
+
+if (!process.features.typescript) {
+  const r = cp.spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', __filename], { stdio: 'inherit' });
+  process.exit(r.status ?? 1);
+}
+
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
+const sh = (cmd, args, o = {}) => cp.spawnSync(cmd, args, { encoding: 'utf8', timeout: 600_000, ...o });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const until = async (f, ms = 15_000) => { const end = Date.now() + ms; while (Date.now() < end) { if (f()) return true; await sleep(50); } return f(); };
+
+(async () => {
+  if (sh('docker', ['version', '--format', '{{.Server.Version}}']).status !== 0) {
+    console.log('runner_workspace: skipped — no Docker daemon answers (start one: sudo -n dockerd >/tmp/dockerd.log 2>&1 &)');
+    return;
+  }
+  const runtimes = sh('docker', ['info', '--format', '{{json .Runtimes}}']).stdout || '';
+  const runtime = /"runsc"/.test(runtimes) ? 'runsc' : '';
+  console.log(`runner_workspace: runtime ${runtime || 'runc (no gVisor here)'}`);
+
+  let IMAGE = process.env.NOEMA_TEST_WORKSPACE_IMAGE || '';
+  if (!IMAGE) {
+    IMAGE = 'noema-run-workspace:local';
+    console.log('the workspace image');
+    const args = ['build', '-q', '-t', IMAGE, '-f', 'cloud/runner/images/workspace/Dockerfile'];
+    // behind a TLS-intercepting proxy, its CA for the build only (the image keeps the stock bundle)
+    const ca = process.env.NOEMA_BUILD_CA;
+    if (ca) args.push('--secret', `id=build-ca,src=${ca}`, '--network', 'host');
+    for (const k of ['HTTPS_PROXY', 'HTTP_PROXY']) if (process.env[k]) args.push('--build-arg', `${k}=${process.env[k]}`);
+    const built = sh('docker', [...args, 'cloud/runner/images'], { cwd: ROOT });
+    ok(built.status === 0, `docker build ${IMAGE}` + (built.status === 0 ? '' : ': ' + built.stderr.slice(-600)));
+    if (built.status !== 0) process.exit(1);
+  }
+
+  console.log('the Workspaces contract on Docker');
+  const contract = sh(process.execPath, ['--test', '--experimental-strip-types', '--no-warnings', 'src/adapters/sandboxes/workspaces.test.ts'], {
+    cwd: ROOT,
+    env: { ...process.env, NOEMA_TEST_WORKSPACE_IMAGE: IMAGE, NOEMA_TEST_RUNTIME: runtime },
+  });
+  const fail = /# fail (\d+)/.exec(contract.stdout);
+  ok(contract.status === 0 && fail && fail[1] === '0' && /Workspaces contract: docker/.test(contract.stdout),
+    'workspaces.test.ts with Docker' + (contract.status === 0 ? '' : '\n' + contract.stdout.slice(-2000)));
+
+  console.log('a learner in a terminal, through the API');
+  const imp = p => import(path.join(ROOT, p));
+  const { startRunner } = await imp('src/composition/runner-node.ts');
+  const { workspacesHttp, runnerTerminal } = await imp('src/adapters/runner-http/workspaces-http.ts');
+  const { terminalProxy } = await imp('src/composition/api-terminal.ts');
+  const { createTickets } = await imp('src/features/code-runner/application/ticket.ts');
+  const { handleWorkspaceOperations } = await imp('src/features/code-runner/application/workspace-ops.ts');
+  const { createOperationBus } = await imp('src/features/platform/application/operation-bus.ts');
+  const { defaultRegistry } = await imp('src/contracts/operations/index.ts');
+  const { memoryOutbox } = await imp('src/adapters/memory/dispatch.ts');
+  const { memoryTenancy } = await imp('src/adapters/memory/tenancy.ts');
+  const { terminalTool } = await imp('src/adapters/terminal/tool.ts');
+  const { ownerKey } = await imp('src/contracts/workspaces.ts');
+  const { WsConn, clientHandshake, upgradeVia } = await imp('src/adapters/websocket/websocket.ts');
+
+  const SECRET = 'runner-workspace-test-only-'.padEnd(48, 'q');
+  const running = startRunner(
+    { PORT: '0', NOEMA_RUNNER_SECRET: SECRET, NOEMA_RUNNER_BACKEND: 'docker', NOEMA_RUNNER_DOCKER_RUNTIME: runtime, NOEMA_RUNNER_IMAGES: `ws-workspace=${IMAGE}` },
+    { log: () => undefined },
+  );
+  const url = `http://127.0.0.1:${await running.port}`;
+  const runner = workspacesHttp({ url, secret: SECRET, now: Date.now });
+  const tickets = createTickets({ secret: SECRET, now: Date.now, nonce: () => Math.random().toString(36).slice(2) });
+  let n = 0;
+  const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: Date.now }, newId: () => `op${++n}` });
+  handleWorkspaceOperations(bus, { runner, tickets, transact: memoryTenancy(memoryOutbox(Date.now)).transact, now: Date.now, newId: () => `ev${++n}` });
+  const upgrade = terminalProxy({ tickets, connect: runnerTerminal({ url, secret: SECRET, now: Date.now }), origins: [] });
+  const api = http.createServer((q, s) => s.writeHead(404).end());
+  api.on('upgrade', (req, socket, head) => { if (!upgrade(req, socket, head)) socket.destroy(); });
+  await new Promise(r => api.listen(0, '127.0.0.1', r));
+  const apiPort = api.address().port;
+  const me = { principal: { id: 'learner-one', kind: 'learner', scopes: ['code:write'] } };
+  const owner = ownerKey('learner-one');
+  const task = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/activities_examples/git-first-commit/task.json'), 'utf8'));
+  const files = Object.entries(task.workspace.files || {}).map(([p, text]) => ({ path: p, text }));
+  const terminal = async p => {
+    const r = await clientHandshake(upgradeVia(h => http.request({ host: '127.0.0.1', port: apiPort, path: p + '&cols=100&rows=30', headers: h, agent: false })));
+    if (!('socket' in r)) throw new Error('refused: ' + r.status + ' ' + r.body);
+    const conn = new WsConn(r.socket, { role: 'client', maxBytes: 1 << 20, head: r.head });
+    const seen = { text: '', messages: [] };
+    conn.onMessage(m => { if (m.kind === 'binary') seen.text += m.bytes.toString('utf8'); else seen.messages.push(JSON.parse(m.text)); });
+    return { conn, seen, type: async (line, want) => { conn.sendBinary(Buffer.from(line + '\r')); return until(() => want.test(seen.text)); } };
+  };
+  try {
+    const t0 = Date.now();
+    const opened = await bus.call('code.open_workspace', { activityId: 'git-first-commit', image: task.workspace.image, files, cwd: task.workspace.cwd }, me);
+    ok(opened.ok, `open: ${opened.ok ? `${Date.now() - t0} ms` : opened.error.code + ' ' + opened.error.message}`);
+    if (!opened.ok) throw new Error('no workspace');
+    const ws = opened.value.data.workspace;
+    const t = await terminal(opened.value.data.path);
+    ok(await until(() => /learner@ws:~\/project\$ $/.test(t.seen.text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, ''))), 'the prompt, in the task’s folder: ' + JSON.stringify(t.seen.text.slice(-60)));
+    ok(await t.type('git init', /Initialized empty Git repository/), 'git init');
+    ok(await t.type('git add README.md && git commit -q -m "First commit" && echo done-$((6*7))', /done-42/), 'git add, git commit');
+    ok(await t.type('git status', /nothing to commit, working tree clean/), 'git status: clean');
+    ok(await t.type('curl --version; getent hosts example.com || echo no-net', /no-net/) && /curl: command not found/.test(t.seen.text), 'no curl, no network');
+    const tool = terminalTool({ runner, now: Date.now });
+    const snap = await tool.observe({ environment: 'workspace', scope: ws.id, owner });
+    ok(snap.ok, 'the probe: ' + (snap.ok ? JSON.stringify(snap.value.data.git) : snap.error.message));
+    if (snap.ok) {
+      const report = tool.check(task.checks, snap.value);
+      ok(report.ok && report.value.passed && report.value.results.every(r => r.ok), 'every check of the task passes: ' + JSON.stringify(report.ok ? report.value.results.map(r => [r.id, r.ok]) : report));
+      const hist = snap.value.data.history;
+      ok(Array.isArray(hist) && hist.some(h => h.command === 'git init' && h.exit === 0 && h.cwd === 'project'), 'the history keeps the command, its exit code and its folder: ' + JSON.stringify(hist).slice(0, 400));
+    }
+    t.conn.socket.destroy();
+    const again = await bus.call('code.open_workspace', { activityId: 'git-first-commit', workspaceId: ws.id }, me);
+    ok(again.ok && again.value.data.workspace.id === ws.id, 'Reconnect: the same workspace');
+    const t2 = await terminal(again.value.data.path);
+    ok(await until(() => t2.seen.text.includes('done-42')), 'the scrollback comes back');
+    ok(await t2.type('git log --oneline | wc -l', /\b1\r?\n/), 'the same files');
+    t2.conn.close(1000, '');
+    // Restart workspace: close it, open a new one: the task's files again, nothing the learner made
+    await bus.call('code.close_workspace', { workspaceId: ws.id }, me);
+    const fresh = await bus.call('code.open_workspace', { activityId: 'git-first-commit', image: task.workspace.image, files, cwd: task.workspace.cwd }, me);
+    ok(fresh.ok && fresh.value.data.workspace.id !== ws.id, 'Restart: a new workspace');
+    const snap2 = fresh.ok ? await tool.observe({ environment: 'workspace', scope: fresh.value.data.workspace.id, owner }) : null;
+    ok(snap2 && snap2.ok && snap2.value.data.git.repos.length === 0 && snap2.value.data.files.some(f => f.path === 'project/README.md'), 'Restart: the task’s files, no repository');
+    const theirs = await tool.observe({ environment: 'workspace', scope: fresh.value.data.workspace.id, owner: ownerKey('someone-else') });
+    ok(!theirs.ok && theirs.error.code === 'workspace.closed', 'another person’s probe: workspace.closed');
+  } finally {
+    await running.close();
+    api.close();
+  }
+  await sleep(500);
+  const left = sh('docker', ['ps', '-aq', '--filter', 'label=noema.run/kind=workspace']).stdout.trim();
+  ok(left === '', 'every workspace container removed' + (left ? ': ' + left : ''));
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

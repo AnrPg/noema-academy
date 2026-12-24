@@ -41,7 +41,7 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Check a tool task in the learner’s own account (AWS, Databricks, Fabric, Foundry): observe the tool with the learner’s key and grade the task’s assertions.',
     description:
-      'The key comes in the Noema-Tool-Credential header (base64url of {kind, id, secret, session?, tenant?}; kind aws-keys, token or entra-client), for this call only: it is not part of the input, not kept with the idempotency receipt, not logged and not stored. The server reaches only the tool’s own hosts (TOOL_CATALOG apiHosts) in a checked region; a learner’s own host (Databricks, Foundry) must match them and resolve to a public address. With publisher and subject, or with tenantId (which then needs them), the checks, pass and queries come from the published pack and never from the input: such a check is refused (input.constraint, rule tool.published, params.reason unnamed, no-source, unreadable, no-task or other-tool; not retryable) when the published task cannot be read, and a published grade answers pack {sha256, version?, differs} (differs: the device’s copy, packVersion or its checks, is not the published one: update the course). Only a learner’s own local pack is graded with the assertions sent (assertionsFrom device). Patterns of matches run in linear time, at most 10 per task, sharing one step budget and a time bound per check; the published pack is read with a size cap and cached a few minutes. At most 30 checks a minute and two at a time per person. LocalStack is checked on the device, not here.',
+      'The key comes in the Noema-Tool-Credential header (base64url of {kind, id, secret, session?, tenant?}; kind aws-keys, token or entra-client), for this call only: it is not part of the input, not kept with the idempotency receipt, not logged and not stored. The server reaches only the tool’s own hosts (TOOL_CATALOG apiHosts) in a checked region; a learner’s own host (Databricks, Foundry) must match them and resolve to a public address. With publisher and subject, or with tenantId (which then needs them), the checks, pass and queries come from the published pack and never from the input: such a check is refused (input.constraint, rule tool.published, params.reason unnamed, no-source, unreadable, no-task or other-tool; not retryable) when the published task cannot be read, and a published grade answers pack {sha256, version?, differs} (differs: the device’s copy, packVersion or its checks, is not the published one: update the course). Only a learner’s own local pack is graded with the assertions sent (assertionsFrom device). Patterns of matches run in linear time, at most 10 per task, sharing one step budget and a time bound per check; the published pack is read with a size cap and cached a few minutes. At most 30 checks a minute and two at a time per person. LocalStack is checked on the device, not here. A terminal task (terminal@1, environment workspace) is observed in the learner’s own workspace on the server runner (scope: its id; another person’s is refused as closed) by a fixed read-only probe, and needs no key.',
     audiences: ['learner'],
     runs: 'server',
     mcp: false,
@@ -54,14 +54,17 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
           description: 'the institution the task was given in (its audit log records the check)',
         }),
         tool: str({ pattern: '^[a-z][a-z0-9-]{0,30}@[1-9][0-9]{0,2}$' }),
-        environment: oneOf(['real', 'free-account']),
+        environment: oneOf(['real', 'free-account', 'workspace']),
         region: str({ pattern: '^[a-z]{2}(-[a-z]+)+-\\d{1,2}$' }),
         host: str({
           pattern: '^[a-z0-9][a-z0-9.-]{2,252}$',
           description:
             'the learner’s own host, for a tool whose hosts differ per learner (a Databricks workspace, a Foundry stack): one of the tool’s apiHosts, never an address',
         }),
-        scope: str({ maxLength: 120, description: 'where inside the tool to look (a Foundry folder or project RID)' }),
+        scope: str({
+          maxLength: 120,
+          description: 'where inside the tool to look (a Foundry folder or project RID; the learner’s own workspace id for terminal@1)',
+        }),
         queries: arr(
           obj(
             {

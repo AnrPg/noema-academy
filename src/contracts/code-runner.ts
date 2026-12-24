@@ -190,3 +190,13 @@ export function splitResultLine(stderr: string): { readonly stderr: string; read
     result: Object.freeze({ phase: o.phase, exitCode: o.exitCode, compileMs: o.compileMs, runMs: o.runMs }),
   };
 }
+
+/**
+ * The server languages whose image is built (cloud/runner/images/<image>/, .github/workflows/image.yml): the ones the code
+ * workshop and code@1 offer (docs/INTERACTIVE_CODE.md "The server runner: the screens"). A server language of RUN_LANGUAGES
+ * without an image (C#, Kotlin, python-ml so far) is left out of every list until its image comes; a unit test keeps this list
+ * and the image folders equal.
+ */
+export const SERVER_LANGUAGES_READY: readonly string[] = Object.freeze(['go', 'rust', 'java', 'c', 'cpp', 'ruby', 'php', 'r', 'bash']);
+/** a server language the screens offer (one of SERVER_LANGUAGES_READY), or null */
+export const readyServerLanguage = (id: string): RunLanguage | null => (SERVER_LANGUAGES_READY.includes(id) ? runLanguage(id) : null);

@@ -240,6 +240,9 @@ def load_activities(sdir):
             # solution/* the model answer, checks.json the tests, setup.<ext> code run before each test (setup.sql: the tables of a sql item)
             d = os.path.join(sdir, "activities", aid)
             ext = {"python": ".py", "javascript": ".js", "typescript": ".ts", "sql": ".sql"}.get(a.get("language"), "")
+            # the languages our server runs (src/contracts/code-runner.ts RUN_LANGUAGES): their entry file when the item names none
+            main = {"go": "main.go", "rust": "main.rs", "java": "Main.java", "c": "main.c", "cpp": "main.cpp", "ruby": "main.rb",
+                    "php": "main.php", "r": "main.R", "bash": "main.sh"}.get(a.get("language"), f"main{ext}")
             def folder(name):
                 fs = sorted(f for f in glob.glob(os.path.join(d, name, "*")) if os.path.isfile(f))
                 return {os.path.basename(f): open(f, encoding="utf-8", newline="").read() for f in fs}
@@ -247,7 +250,7 @@ def load_activities(sdir):
                 a["files"] = folder("code")
                 if not a["files"]: probs.append(f"ERROR activity {aid}: activities/{aid}/code/ has no files (the starter files the learner edits)")
             if a.get("solution") is None and os.path.isdir(os.path.join(d, "solution")): a["solution"] = folder("solution")
-            if not _str(entry): entry = a["entry"] = f"activities/{aid}/code/main{ext}"
+            if not _str(entry): entry = a["entry"] = f"activities/{aid}/code/{main}"
             if a.get("tests") is None:
                 f = os.path.join(d, "checks.json")
                 if not os.path.exists(f): probs.append(f"ERROR activity {aid}: activities/{aid}/checks.json not found (the tests that grade the code)")
@@ -272,7 +275,7 @@ def load_activities(sdir):
                         for k, v in t.items(): a.setdefault(k, v)
                     else: probs.append(f"ERROR activity {aid}: {entry} must be an object")
                 except Exception as e: probs.append(f"ERROR activity {aid}: {entry}: {e}")
-            a["sha256"] = sha256(json.dumps([a.get(k) for k in ("tool", "environments", "prepare", "steps", "checks", "pass", "queries")], sort_keys=True, ensure_ascii=False))
+            a["sha256"] = sha256(json.dumps([a.get(k) for k in ("tool", "environments", "prepare", "steps", "checks", "pass", "queries", "workspace")], sort_keys=True, ensure_ascii=False))
         elif a.get("runtime") == "h5p@1":
             if not _str(entry): entry = a["entry"] = f"activities/{aid}/item.h5p"
             f = os.path.join(sdir, entry)

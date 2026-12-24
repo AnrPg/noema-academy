@@ -8,10 +8,37 @@
  * is checked here (parseProject, parseHistory) before use.
  */
 
-export type WorkshopLanguage = 'python' | 'javascript' | 'typescript' | 'sql';
-export const LANGUAGES: readonly WorkshopLanguage[] = ['python', 'javascript', 'typescript', 'sql'];
-/** the extension of a language's code files */
-export const EXT: Readonly<Record<WorkshopLanguage, string>> = { python: 'py', javascript: 'js', typescript: 'ts', sql: 'sql' };
+import { runLanguage } from '../../../contracts/code-runner.ts';
+
+/** the languages of the workshop: the four the browser runs, then the ones our server runs (docs/INTERACTIVE_CODE.md "The server
+    runner: the screens"; the server languages of RUN_LANGUAGES whose image is built, SERVER_LANGUAGES_READY — a unit test keeps
+    SERVER_LANGUAGES equal to it) */
+export type BrowserLanguage = 'python' | 'javascript' | 'typescript' | 'sql';
+export type ServerLanguage = 'go' | 'rust' | 'java' | 'c' | 'cpp' | 'ruby' | 'php' | 'r' | 'bash';
+export type WorkshopLanguage = BrowserLanguage | ServerLanguage;
+export const BROWSER_LANGUAGES: readonly BrowserLanguage[] = ['python', 'javascript', 'typescript', 'sql'];
+export const SERVER_LANGUAGES: readonly ServerLanguage[] = ['go', 'rust', 'java', 'c', 'cpp', 'ruby', 'php', 'r', 'bash'];
+export const LANGUAGES: readonly WorkshopLanguage[] = [...BROWSER_LANGUAGES, ...SERVER_LANGUAGES];
+/** a language our server runs (a Run goes there, through code.run_server) */
+export const isServerLanguage = (l: string): l is ServerLanguage => (SERVER_LANGUAGES as readonly string[]).includes(l);
+/** the extension of a language's code files (the main one: a server language's other code files are in RUN_LANGUAGES' exts) */
+export const EXT: Readonly<Record<WorkshopLanguage, string>> = {
+  python: 'py',
+  javascript: 'js',
+  typescript: 'ts',
+  sql: 'sql',
+  go: 'go',
+  rust: 'rs',
+  java: 'java',
+  c: 'c',
+  cpp: 'cpp',
+  ruby: 'rb',
+  php: 'php',
+  r: 'r',
+  bash: 'sh',
+};
+/** the name of a language's first file: a server language's entry (Main.java, main.R), else main.<ext> */
+export const mainFile = (l: WorkshopLanguage): string => runLanguage(l)?.entry ?? `main.${EXT[l]}`;
 /** the files a project may hold besides code (data the program reads) */
 export const DATA_EXT: readonly string[] = ['txt', 'csv', 'json', 'md'];
 
@@ -111,7 +138,9 @@ export const languageOf = (name: string): WorkshopLanguage | null => {
 /** files a language's runner reads: its code files (TypeScript also JavaScript ones) and the data files */
 export const runsIn = (name: string, lang: WorkshopLanguage): boolean => {
   const l = languageOf(name);
-  return l === lang || (lang === 'typescript' && l === 'javascript') || (l === null && DATA_EXT.includes(extOf(name)));
+  // a server language's other code files: headers of C and C++, go.mod, Cargo.toml …
+  const more = isServerLanguage(lang) && l === null && (runLanguage(lang)?.exts ?? []).some(e => e.slice(1).toLowerCase() === extOf(name));
+  return l === lang || (lang === 'typescript' && l === 'javascript') || more || (l === null && DATA_EXT.includes(extOf(name)));
 };
 
 /** a name a learner typed, made safe as a file name: no folders, no control characters, trimmed, at most NAME_MAX; '' when nothing
@@ -175,6 +204,15 @@ export const STARTER: Readonly<Record<WorkshopLanguage, string>> = {
   javascript: 'console.log("Hello");\n',
   typescript: 'const greeting: string = "Hello";\nconsole.log(greeting);\n',
   sql: 'SELECT 1 AS answer;\n',
+  go: 'package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("Hello")\n}\n',
+  rust: 'fn main() {\n    println!("Hello");\n}\n',
+  java: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello");\n    }\n}\n',
+  c: '#include <stdio.h>\n\nint main(void) {\n    printf("Hello\\n");\n    return 0;\n}\n',
+  cpp: '#include <iostream>\n\nint main() {\n    std::cout << "Hello\\n";\n}\n',
+  ruby: 'puts "Hello"\n',
+  php: '<?php\necho "Hello\\n";\n',
+  r: 'print("Hello")\n',
+  bash: 'echo "Hello"\n',
 };
 /* i18n-ignore-end */
 
@@ -186,8 +224,8 @@ export function newProject(o: {
   now: number;
   files?: Readonly<Record<string, string>>;
 }): Project {
-  const files = o.files && Object.keys(o.files).length ? { ...o.files } : { [`main.${EXT[o.language]}`]: STARTER[o.language] };
-  const entry = Object.keys(files).find(n => languageOf(n) === o.language) ?? Object.keys(files)[0] ?? `main.${EXT[o.language]}`;
+  const files = o.files && Object.keys(o.files).length ? { ...o.files } : { [mainFile(o.language)]: STARTER[o.language] };
+  const entry = Object.keys(files).find(n => languageOf(n) === o.language) ?? Object.keys(files)[0] ?? mainFile(o.language);
   return {
     id: o.id,
     name: cleanProjectName(o.name) || o.id,
@@ -275,7 +313,7 @@ export function setFile(p: Project, name: string, text: string, now: number): Pr
 }
 /** a new file (its name made free) with the starter text of its language; null when the project is full */
 export function addFile(p: Project, rawName: string, now: number): { project: Project; name: string } | null {
-  const base = cleanFileName(rawName) || `main.${EXT[p.language]}`;
+  const base = cleanFileName(rawName) || mainFile(p.language);
   const name = freeName(base, Object.keys(p.files));
   const l = languageOf(name);
   const files = { ...p.files, [name]: l ? STARTER[l] : '' };
@@ -335,7 +373,7 @@ export function setLanguage(p: Project, lang: WorkshopLanguage, now: number): Pr
   const kept = Object.fromEntries(Object.entries(p.files).filter(([n, t]) => !(languageOf(n) === old && t === STARTER[old])));
   const have = Object.keys(kept).find(n => languageOf(n) === lang);
   if (have) return touched(p, now, { language: lang, files: kept, entry: have });
-  const name = freeName(`main.${EXT[lang]}`, Object.keys(kept));
+  const name = freeName(mainFile(lang), Object.keys(kept));
   const files = { ...kept, [name]: STARTER[lang] };
   return filesFit(files) ? touched(p, now, { language: lang, files, entry: name }) : null;
 }

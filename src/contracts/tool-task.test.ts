@@ -119,7 +119,10 @@ test('the catalogue: ids, a default environment, hosts never from the learner', 
     assert.equal(d.id, id);
     assert.ok(d.environments.length >= 1 && d.observes.length >= 1);
     for (const e of d.environments)
-      if (e.where === 'api') assert.ok(e.credential, `${id} ${e.id}: our API reaches only with the learner's own credential`);
+      if (e.where === 'api')
+        assert.ok(e.credential || d.workspace, `${id} ${e.id}: our API reaches only with the learner's own credential`);
+    // a workspace of our runner (terminal@1) needs no credential: the runner checks it is the learner's own, and it reaches no host
+    if (d.workspace) assert.deepEqual(d.apiHosts, [], `${id}: a workspace reaches no host`);
     for (const h of d.apiHosts) assert.match(h, /^(\*\.)?[a-z0-9.{}-]+$/);
   }
   assert.equal(TOOL_CATALOG['aws@1']?.environments[0]?.id, 'localstack');

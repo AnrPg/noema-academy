@@ -344,6 +344,8 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 | **The language** | With a project open, another language asks: New project in that language · Convert this project · Cancel. With no project, it picks the language of New |
 | **Under the editor** | The status line, and "Run <file>" when the open file is code that Run would not start (it runs once; the ▸ entry stays) |
 | **No project yet** | A card: New project (in the chosen language) and the Examples of every language, grouped |
+| **The language: where it runs** (added 2026-12-24) | The list has two groups, In your browser (Python · JavaScript · TypeScript · SQL) and ☁ On our server (Go · Rust · Java · C · C++ · Ruby · PHP · R · Bash); a server language keeps ☁ and an ⓘ with its limits beside the list |
+| **The console's status line** (server languages) | One line over the output: Running on our server… · Done · exit 0 · run 0.4 s (ⓘ: queued, compiled, ran) · Compile error · line N with Go to line N · Stopped at the 10 s limit · Stopped · memory limit · Done · output cut at 64 KB · Too many runs: wait N min · offline: <Language> runs on our server: connect to run it. In code@1 the same line, and "☁ <Language> runs on our server." over the editor (docs/INTERACTIVE_CODE.md "The server runner: the screens") |
 
 `tests/workshop.js` checks it at 320 px and on desktop.
 
@@ -360,6 +362,20 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 `tests/tool_tasks.js` checks it at 320 px and on desktop.
 
 **Settings › Accounts (owner's pick, 2026-12-24):** the learner's own accounts for tool tasks have their own item in Settings, "Accounts" (#/me/tools, crumbs Settings › Accounts › the tool), shown when tool tasks are on. It is no longer a row under Data and sync, since these keys never sync. So the rows above that name "Data and sync › Linked tools" now mean Settings › Accounts: the place of a course's AWS tasks is changed from ⋮ or from Settings › Accounts › AWS (review 2, U12). The page's code is in build/tools.js, loaded the first time a tool task or `#/me/tools` needs it. Whether the item, the page's title and the ⋮ entry should all read "Accounts", "Linked tools" or "Tool accounts" is the owner's question (review 2, U4).
+**The terminal task (`terminal@1`, owner's pick 3 C, added 2026-12-24):**
+
+| Control | Where |
+|---|---|
+| Top bar | The title, the state chip (Starting workspace… · Connected · Closes in n min · Disconnected · Closed), ⋮ (Restart workspace…), ✕ |
+| The step | One line over the terminal: "Step i of n", the step's title, **Show** / **Hide**; shown, it unfolds the step's text, its goal, Hint, its command with **Paste** (types it, no Enter), Back and Next |
+| Terminal | The rest of the screen; Tab goes to the shell, Shift+Tab leaves it for Show |
+| Closing soon | A bar "No typing for n min: this workspace closes in n min." with **Stay** |
+| Overlays | Connection lost with **Reconnect**; Open in another window with **Use it here**; This workspace closed, and why, with **Start a new workspace**; could not start with **Try again** |
+| Restart | A dialog "Restart the workspace?" (everything made in it is deleted; ticked steps and score stay): **Restart** or **Cancel** |
+| Check | **Check my work** in the footer: each condition ✓/✗, **Back to the terminal** |
+
+`tests/terminal_tasks.js` checks it at 320 px and on desktop.
+
 ### Pedagogy catalogue (`#/inst/teaching/catalog…`, every member; docs/adr/055)
 Opened from its tile on the Teaching page (under More); no nav entry of its own.
 | Screen | What it does |

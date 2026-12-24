@@ -1,0 +1,18 @@
+{
+ "t.title": "Votre premier commit",
+ "t.goal": "Faites du dossier project un dépôt Git et enregistrez README.md dans son premier commit.",
+ "s.init": "Faites du dossier project un dépôt Git.",
+ "h.init1": "Vous êtes déjà dans le dossier : une seule commande Git crée un dépôt ici.",
+ "h.init2": "Tapez git init puis Entrée.",
+ "s.commit": "Indexez README.md et enregistrez-le dans un commit avec un court message.",
+ "h.commit1": "D’abord git add pour le fichier, puis git commit avec un message après -m.",
+ "h.commit2": "git add README.md && git commit -m \"First commit\"",
+ "s.status": "Demandez à Git où en est le dossier : il ne doit plus rien rester à valider.",
+ "h.status1": "git status indique ce qui est indexé, modifié ou nouveau.",
+ "c.repo": "project est un dépôt Git",
+ "c.committed": "il a au moins un commit",
+ "c.readme": "README.md est dans le commit",
+ "c.message": "le commit a un message",
+ "c.clean": "il ne reste rien à valider",
+ "c.looked": "vous avez lancé git status"
+}

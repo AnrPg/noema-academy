@@ -3,6 +3,8 @@
    and speaks the activity protocol (docs/INTERACTIVE.md §8) with the core through a port. It never reaches the app's globals: what
    it needs from the app (words, the protocol's envelope, the learner's settings, the deployment's switches) comes in a RuntimeHost
    the core hands it when the runtime is created. */
+import type { TerminalGateway } from '../ports/terminal.ts';
+import type { ServerCall } from './code/types.ts';
 import type { PluginManifest } from '../plugins/index.ts';
 import type { ComputeHost } from './compute.ts';
 import type { ToolGateway, ToolLinks } from '../ports/tool.ts';
@@ -74,6 +76,15 @@ export interface RuntimeHost {
   readonly toolLinks?: ToolLinks;
   /** the open subject's id (the course a choice belongs to), or null */
   subject?(): string | null;
+  /** the terminal workspaces of tool-task@1's terminal@1 (docs/TOOL_TASKS.md §19, ADR 072 "Phase 4b"): code.open_workspace and
+      the terminal's WebSocket through our API, only where the app has an API */
+  readonly terminals?: TerminalGateway | null;
+  /** the terminal on the screen (xterm.js in build/terminal.js, loaded the first time a terminal task opens) */
+  readonly terminalScreen?: (() => Promise<TerminalScreen>) | null;
+  /** code.run_server through our API (src/composition/code-server.ts), for code@1's server languages (docs/INTERACTIVE_CODE.md
+      "The server runner: the screens"); missing or null where this app has no API: those languages then say they need a
+      connection */
+  readonly runServer?: ServerCall | null;
 }
 
 /** what code@1 hands the workshop: the activity, its language and the learner's files as they are now */
@@ -226,4 +237,24 @@ export interface RuntimePlugin {
   /** where it can run at all, when not everywhere (manifests.ts availableHere) */
   readonly available?: RuntimeAvailability;
   readonly entry: () => Promise<RuntimeModule>;
+}
+
+/** a terminal drawn in a box (build/terminal.js: xterm.js with its fit add-on) */
+export interface TerminalView {
+  /** the shell's output */
+  write(bytes: Uint8Array | string): void;
+  /** what the learner types (keys, a paste) */
+  onData(l: (text: string) => void): void;
+  /** the terminal's size in characters changed (the box changed) */
+  onResize(l: (cols: number, rows: number) => void): void;
+  /** fits the terminal to its box → its size */
+  fit(): { readonly cols: number; readonly rows: number };
+  /** puts text at the prompt as a paste would (never with Enter) */
+  paste(text: string): void;
+  focus(): void;
+  clear(): void;
+  dispose(): void;
+}
+export interface TerminalScreen {
+  mount(box: HTMLElement, o: { readonly label: string }): TerminalView;
 }

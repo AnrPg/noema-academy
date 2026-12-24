@@ -3,6 +3,7 @@
    shared by the app, the connector and the tools. No user-visible text: these are messages for the author. */
 import { has, isNum, isObj, isStr, qv, type Obj } from '../util.ts';
 import { KEY_RE, PY_BASE, PY_EXTRAS, PY_IMPORTS, PY_PACKAGES_MAX } from './rules.ts';
+import { readyServerLanguage, SERVER_LANGUAGES_READY } from '../../../../contracts/code-runner.ts';
 
 export const CODE = 'code@1';
 /** the languages of code@1 and the file extensions each takes (the entry's first) */
@@ -12,9 +13,26 @@ export const CODE_LANGS: Readonly<Record<string, readonly string[]>> = Object.fr
   typescript: ['.ts', '.js', '.txt', '.csv', '.json'],
   sql: ['.sql'],
 });
+/** the languages of code@1 that run on our server (docs/INTERACTIVE_CODE.md "The server runner: the screens"): the server
+    languages of RUN_LANGUAGES whose image is built (SERVER_LANGUAGES_READY), each with its code files' extensions (the entry's
+    first) and the data files .txt .csv .json. Such an item needs a connection: "requiresNetwork": true. Its tests are output tests
+    (what the program prints for an input, and its exit code when asked), one run on our server per distinct input. */
+export const CODE_SERVER_LANGS: Readonly<Record<string, readonly string[]>> = Object.freeze(
+  Object.fromEntries(
+    SERVER_LANGUAGES_READY.map(id => {
+      const l = readyServerLanguage(id);
+      const entry = l?.entry ?? '';
+      const first = entry.slice(entry.lastIndexOf('.'));
+      return [id, [...new Set([first, ...(l?.exts ?? []), '.txt', '.csv', '.json'])]];
+    }),
+  ),
+);
+/** the distinct inputs (a test's stdin) a server item's tests may have: each is one run on our server, and a learner has 30 runs
+    in 10 minutes */
+export const SERVER_INPUTS_MAX = 5;
 /** the engines a sql item may name (DuckDB and PGlite come with the code workshop, docs/INTERACTIVE_CODE.md §1) */
 export const SQL_ENGINES: readonly string[] = ['sqlite'];
-export const CODE_FILE_RE = /^[A-Za-z][A-Za-z0-9_-]{0,40}\.[a-z]{1,5}$/;
+export const CODE_FILE_RE = /^[A-Za-z][A-Za-z0-9_-]{0,40}\.[A-Za-z]{1,5}$/;
 export const CODE_LIM = Object.freeze({
   files: 8,
   fileBytes: 32 * 1024,
@@ -38,14 +56,16 @@ export const CODE_LIM = Object.freeze({
 });
 /** how an output test compares what the program printed with "output" */
 export const MATCHES: readonly string[] = ['exact', 'trim', 'lines', 'contains', 'regex'];
-const TEST_KEYS = ['label', 'weight', 'hidden', 'code', 'stdin', 'output', 'match', 'rows', 'columns', 'ordered', 'query'];
+const TEST_KEYS = ['label', 'weight', 'hidden', 'code', 'stdin', 'output', 'match', 'rows', 'columns', 'ordered', 'query', 'exitCode'];
 
 const bytes = (t: string): number => new TextEncoder().encode(t).length;
 const ext = (n: string): string => n.slice(n.lastIndexOf('.'));
 
 /** the language of an item, or null */
 export const codeLanguage = (a: unknown): string | null =>
-  isObj(a) && typeof a.language === 'string' && has(CODE_LANGS, a.language) ? a.language : null;
+  isObj(a) && typeof a.language === 'string' && (has(CODE_LANGS, a.language) || has(CODE_SERVER_LANGS, a.language)) ? a.language : null;
+/** a language of code@1 that runs on our server */
+export const onServer = (lang: string): boolean => has(CODE_SERVER_LANGS, lang);
 
 /** the entry file's name: the last part of entry (activities/<id>/main.py → main.py) */
 export const codeEntry = (a: Obj): string => (typeof a.entry === 'string' ? a.entry.slice(a.entry.lastIndexOf('/') + 1) : '');
@@ -229,6 +249,33 @@ function checkTest(t: unknown, i: number, lang: string, tables: Obj, labels: Set
     return E;
   }
   for (const k of ['rows', 'columns', 'ordered', 'query']) if (t[k] != null) E.push(`${w}.${k}: only for a sql test`);
+  if (onServer(lang)) {
+    // our server runs the program as a whole: a test is what it prints for an input, and its exit code when asked
+    if (t.code != null) E.push(`${w}.code: a ${lang} test is an output test (output, and exitCode when it matters)`);
+    if (t.output == null && t.exitCode == null) E.push(`${w}: a ${lang} test has output (what the program prints) or exitCode`);
+    if (t.exitCode != null && !(Number.isInteger(t.exitCode) && (t.exitCode as number) >= 0 && (t.exitCode as number) <= 255))
+      E.push(`${w}.exitCode must be a whole number 0–255`);
+    small('output', CODE_LIM.output);
+    small('stdin', CODE_LIM.stdin);
+    if (t.output == null && t.match != null) E.push(`${w}: match goes with output`);
+    if (t.match != null && !(typeof t.match === 'string' && MATCHES.includes(t.match)))
+      E.push(`${w}.match is one of ${MATCHES.join(', ')}`);
+    if (t.match === 'regex' && typeof t.output === 'string') {
+      let ok = true;
+      try {
+        new RegExp(t.output);
+      } catch {
+        ok = false;
+        E.push(`${w}.output is not a valid regular expression`);
+      }
+      if (ok) {
+        const why = riskyRegex(t.output);
+        if (why) E.push(`${w}.output: ${why}`);
+      }
+    }
+    return E;
+  }
+  if (t.exitCode != null) E.push(`${w}.exitCode: only for a test of a language our server runs`);
   const kinds = ['code', 'output'].filter(k => t[k] != null);
   if (kinds.length !== 1)
     E.push(
@@ -261,10 +308,10 @@ export function checkCodeItem(a: Obj): string[] {
   const E: string[] = [];
   const lang = codeLanguage(a);
   if (!lang) {
-    E.push(`language must be one of ${Object.keys(CODE_LANGS).join(', ')}`);
+    E.push(`language must be one of ${[...Object.keys(CODE_LANGS), ...Object.keys(CODE_SERVER_LANGS)].join(', ')}`);
     return E;
   }
-  const exts = CODE_LANGS[lang] ?? [];
+  const exts = CODE_LANGS[lang] ?? CODE_SERVER_LANGS[lang] ?? [];
   const entry = codeEntry(a);
   const files = isObj(a.files) ? a.files : null;
   if (!files) E.push('files must be {name: text}: the starter files the learner edits (make_pack.py puts them inline)');
@@ -304,6 +351,18 @@ export function checkCodeItem(a: Obj): string[] {
     a.tests.forEach((t, i) => E.push(...checkTest(t, i, lang, tables, labels)));
     if (a.tests.every(t => isObj(t) && t.hidden === true))
       E.push('tests: at least one test is visible (hidden: false), so the learner sees what is asked');
+  }
+  if (onServer(lang)) {
+    // our server: online only, its own limits, one run per distinct input
+    if (a.requiresNetwork !== true) E.push(`a ${lang} item runs on our server: set "requiresNetwork": true`);
+    if (a.setup != null) E.push(`setup: not for a ${lang} item (our server runs the program as it is)`);
+    if (a.timeMs != null)
+      E.push(`timeMs: not for a ${lang} item (our server's limits apply: docs/INTERACTIVE_CODE.md "The server runner")`);
+    if (Array.isArray(a.tests)) {
+      const inputs = new Set(a.tests.map(t => (isObj(t) && typeof t.stdin === 'string' ? t.stdin : '')));
+      if (inputs.size > SERVER_INPUTS_MAX)
+        E.push(`tests: at most ${SERVER_INPUTS_MAX} different inputs (stdin) for a ${lang} item: each is one run on our server`);
+    }
   }
   if (a.setup != null && !(typeof a.setup === 'string' && bytes(a.setup) <= CODE_LIM.testCode))
     E.push(`setup must be a text of at most ${CODE_LIM.testCode} bytes (code run before every test)`);
