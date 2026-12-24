@@ -23,7 +23,7 @@ export interface AiSettings {
   models: string[];
   chatLang?: string | undefined;
 }
-/** the Claude helper of the page (window.NoemaClaude, engine/claude.js) as the AI page uses it */
+/** the Claude helper of the page (window.NoemaClaude, src/composition/ai.ts) as the AI page uses it */
 export interface ClaudeKeys {
   readonly Key: {
     get(acc: string): string;
@@ -93,7 +93,7 @@ export interface AccountEnv {
   openGuide(id: string): void;
   /** the setup guides in their order: id, icon, title */
   guides(): readonly { readonly id: string; readonly icon: string; readonly title: string }[];
-  /** a line icon of the frame (engine/art.js) as SVG markup */
+  /** a line icon of the frame (src/ui/art) as SVG markup */
   art(key: string): string;
   /** the language of the menus now; a language's name in it */
   uiLang(): string;

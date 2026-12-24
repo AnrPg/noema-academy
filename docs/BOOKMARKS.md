@@ -8,9 +8,9 @@ bookmark has a small popover (a note, a highlight colour, take it away, all book
 | `src/features/bookmarks/domain/bookmarks.ts` (+ tests) | the record, the account's store and its merge, finding a quote again, search and grouping |
 | `src/features/study/ui/bookmarks.ts` | the 🔖 buttons in the study pages, the popover, the selection bar, the highlights |
 | `src/features/bookmarks/ui/page.ts` | the page `#/bookmarks` |
-| `engine/app/study.js` (`accountRecord('bookmarks')`), `engine/cloud.js` (`mergeValue`) | storage and sync |
-| `src/composition/study-area.ts` (`accountRecord('bookmarks')`, since TD-13 A/B: `engine/app/study.js` is deleted) | the study area's storage of them, synced by `engine/cloud.js` (`mergeValue`) |
-| `engine/src/38_media.css` | the highlights and the popover |
+| `engine/app/study.js` (`accountRecord('bookmarks')`), `src/features/sync/domain/kv-merge.ts` (`mergeValue`) | storage and sync |
+| `src/composition/study-area.ts` (`accountRecord('bookmarks')`, since TD-13 A/B: `engine/app/study.js` is deleted) | the study area's storage of them, synced by `src/features/sync/domain/kv-merge.ts` (`mergeValue`) |
+| `src/features/study/ui/css/media.css` | the highlights and the popover |
 
 ## 1. What can be kept
 
@@ -86,7 +86,7 @@ it travels like any change; tombstones older than 120 days are compacted away.
 In the cloud every bookmark is **its own row** of `noema_bookmarks` (cloud/supabase.sql §17c, an entry table like the source
 files and the bridges, docs/CLAUDE_CONNECTOR.md §Tables), owner only (row-level security):
 
-* `engine/cloud.js` compares each write of `a:bookmarks` with the copy before it and queues only the entries that changed
+* `src/features/sync` compares each write of `a:bookmarks` with the copy before it and queues only the entries that changed
   (a tombstone compacted away removes its row); a push sends them, a pull rebuilds the device's object from the rows plus
   what it has not sent yet. A note edited on a phone sends one small row, not the whole list.
 * The server keeps the **later change of each entry**: an update whose `meta.upd` is earlier than the row's is ignored, so

@@ -18,7 +18,7 @@ keep working as they are. The only work is resolving three small merge conflicts
   branch already has: `grid-template-columns:repeat(auto-fit,minmax(130px,1fr))`. Identical on both sides, so it merges cleanly.
 * New: `Noema.shelf(acc)`, `Noema.openShelf(acc)`, `Noema.loadSubject(acc, id)`, `NoemaCurriculum.stepsOf(acc, id)`,
   `NoemaCurriculum.Edit.assign / detach / refreshAssigned`.
-* **🔔 updates** (`Notes` in `engine/app/languages.js`, the banner in `engine/src/40_views.js`): besides shares and curriculum
+* **🔔 updates** (`Notes` in `engine/app/languages.js`, the banner in `src/features/sharing/ui/notes.ts`): besides shares and curriculum
   invitations, the bell now lists updates that wait for the learner (kinds `curupdate`, `stepupdate`, `subjupdate`: a
   shared curriculum's changes, a new version of a prepared step, a new version of a subject from 🌍 Explore). The subject
   picker still lists only subject shares (`!x.kind`). Language courses never produce any of them.

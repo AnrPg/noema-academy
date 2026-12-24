@@ -4,7 +4,7 @@ import { describe, test } from 'node:test';
 import { langClaudeContract } from '../../ports/contract/lang-claude.contract.ts';
 import { browserLangInbox, browserLangLlm, type LangClaudePage } from './lang-claude.ts';
 
-/** engine/llm.js and engine/cloud.js as the page has them, reduced to what the adapters call. */
+/** NoemaLLM and NoemaCloud as the page has them, reduced to what the adapters call. */
 function fakePage(answer: unknown, rows: readonly { key: string; value: string; updatedAt: string }[]) {
   const table = new Map(rows.map(r => [r.key, { key: r.key, value: r.value, updated_at: r.updatedAt }]));
   const seen: Record<string, unknown>[] = [];

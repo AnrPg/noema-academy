@@ -11,7 +11,7 @@ creating the account:
 | The user… | never leaves noema-academy | chats with Claude in Claude's app |
 | Skill | **uploaded automatically** by the app (Skills API, with the user's key) | optional — the connector gives Claude the same toolkit |
 | Result | imported into the picker automatically | saved by the connector → appears in the picker |
-| Code | `engine/claude.js` + `claudeGuide()` in the UI root (src/composition/ui-root.ts) and the areas (engine/app/*.js) | `src/connector` (+ skill zip) — see **The connector's code** below |
+| Code | `src/features/pack-builder` + `claudeGuide()` in the UI root (src/composition/ui-root.ts) and the areas (engine/app/*.js) | `src/connector` (+ skill zip) — see **The connector's code** below |
 
 Why not "log in with your Claude subscription" inside noema-academy? Anthropic allows subscription logins
 only in its own apps; third-party apps must use an API key. Way B keeps the subscription inside
@@ -19,7 +19,7 @@ Claude's own app and brings noema-academy **into** Claude instead (connector). C
 websites install skills into a claude.ai account, so in way B the skill is an optional manual upload —
 and not needed, because the connector's `noema_get_toolkit` hands Claude the same scripts.
 
-## A. Inside the app — the user's API key (`engine/claude.js`)
+## A. Inside the app — the user's API key (`src/features/pack-builder`)
 
 ```
  browser (noema-academy page)                                   Claude API (user's key, CORS)
@@ -45,13 +45,13 @@ and not needed, because the connector's `noema_get_toolkit` hands Claude the sam
 * **Pictures from the web:** the code-execution sandbox has no internet. Claude finds pictures with
   web search and calls `noema_web_image`; the app downloads them and registers them in the pack as
   `"fetch": "app"` web pictures (url + size, no file — docs/VISUAL.md §6), embedding them at import.
-* **Finding pictures** (`engine/imglib.js`, one library for the app, the picture service and the connector): Claude gets
+* **Finding pictures** (`src/features/images`, one library for the app, the picture service and the connector): Claude gets
   `noema_image_search` — Bing + DuckDuckGo Images (the whole web, what a Google image search shows too), Wikimedia
   Commons, Openverse, NASA, iNaturalist, Wellcome, Art Institute of Chicago, keyless, in parallel (`/api/imgsearch`) — and
   `noema_web_image` / the connector's `noema_image_fetch` accept a **page**: Wikimedia / Wikipedia file pages (any
   language, `#/media/File:…`, thumbnails) become the file, other pages their main picture (og:image, logos skipped).
   The skill has `find_images.py` and a `fetch_image.py` that does the same. Personal study: any licence, source recorded.
-* **`/api/img`** (`cloud/img/proxy.mjs` → Netlify function, with `engine/imglib.js` prepended): fetches a picture whose host blocks
+* **`/api/img`** (`cloud/img/proxy.mjs` → Netlify function, bundled with `src/features/images`): fetches a picture whose host blocks
   browsers (no CORS), or the picture of a page. Holds no secrets; http(s) only, no private/local addresses, pictures only, ≤ 15 MB,
   10 s, redirects re-checked, only for this site's pages.
 * Prompt caching (system + newest turn) keeps long jobs cheaper.
@@ -177,8 +177,8 @@ the learner's own (same SHA-256) instead of asking for them again, and tells the
 **Shared curricula** (docs/CURRICULUM.md §8): a step handed out is also reserved among the curriculum's participants (steps
 others prepared or are preparing are skipped, and asked for by name they are refused), and `noema_finish_upload` publishes it
 for everybody at once; members get signed links to the owner's material files and never get map / plan tasks.
-The connector runs the app's own code for this (`engine/llm.js`, `curriculum.js`, `curjobs.js`, `curshare.js`, `curimport.js`, `sourceplan.js`, listed in
-`src/connector/engine/sources.ts`), so tasks, checks and results are identical to the in-app agents.
+The connector runs the app's own code for this (`src/features/ai/domain`, `src/features/roadmaps/application`, composed in
+`src/connector/engine/index.ts`), so tasks, checks and results are identical to the in-app agents.
 The Roadmap builder of that list (once `engine/curriculum.js`) is typed code the connector imports now
 (`src/features/roadmaps/application`), handed to the other files as `NoemaCurriculum`.
 In noema-academy: ❓ Help → Set up Claude → **C** (⭐ recommended for curricula — usually the cheapest), and the
@@ -237,7 +237,7 @@ tutor's exercises too; a failed write never refuses the turn.
 | `router.ts` | the MCP protocol: Streamable HTTP, stateless JSON-RPC (`initialize`, `tools/*`, `prompts/*`, `ping`, notifications → 202), the OAuth protected-resource metadata, the 401 challenge |
 | `validate.ts` | a tool's arguments checked against its input schema before the handler runs (types — `"12"`, `"false"` converted when lossless —, enums, arrays, nested objects); a missing top-level argument is left to the tool, which answers with its own instructions |
 | `services/` | Supabase as the user (`supabase.ts`), the key/value rows with the one compare-and-swap (`kv.ts`: a row is replaced only if it is still the version read, and its new version is always strictly later), storage, the entry tables (`rows.ts`), sagas (`sagas.ts`), curricula, Roadmaps, packs, language courses, admins |
-| `engine/` | the app's engine files (`sources.ts`, in load order) run by `legacy.ts` in a scope of their own — `window` inside them is that scope, nothing leaks into the function's globals; `api.ts` types what the tools use |
+| `engine/` | the app's typed engine (`index.ts`) and `legacy.ts`, which runs a script file (the vendored intl-messageformat) in a scope of its own — `window` inside it is that scope, nothing leaks into the function's globals; `api.ts` types what the tools use |
 | `prompts.ts`, `protocol.ts` | the prompts, the server's version, protocols and instructions |
 
 `src/composition/connector.ts` wires it (the engine, the data, the network) and is the bundle's entry:
@@ -306,11 +306,11 @@ word, compactly; backfill: the packs saved before, with a cursor).
 The 👁 source files of a subject and the 文A bridges are rows of their own — `noema_source_files` (one per source file per
 subject) and `noema_bridges` (one per pack × pair), cloud/supabase.sql §17 — instead of one JSON map in `noema_kv`
 (`a:srcfiles:<subject>`, `a:bridges`) that every writer read, changed and wrote back whole. The connector writes rows; the app
-keeps them in local caches (`engine/cloud.js` "entry tables": changes go through an outbox, a pull rebuilds the caches, the
+keeps them in local caches (`src/features/sync/domain/entry-tables.ts` "entry tables": changes go through an outbox, a pull rebuilds the caches, the
 first pull of an account sends up entries only that device had). §17b moves existing kv maps into the tables (safe to run
 again; a map that does not fit stays where it is). The bookmarks and the media a learner adds are entry tables too —
 `noema_bookmarks` and `noema_user_media`, §17c — where the server also keeps the later change of an entry (`meta.upd`); the
-app writes them as whole caches (`a:bookmarks`, `a:usermedia:<subject>`) and `engine/cloud.js` sends only the entries that
+app writes them as whole caches (`a:bookmarks`, `a:usermedia:<subject>`) and `src/features/sync` sends only the entries that
 changed. The connector does not use them yet.
 
 ## One-time setup (owner)

@@ -110,7 +110,7 @@ function workshopKv(kv: WorkshopApp['kv']): WorkshopKv {
       return d?.get(meta(name)) ?? null;
     },
     paused: key => kv.paused?.(key) ?? false,
-    // what changed elsewhere: a pull of the sync (engine/cloud.js noema:remote, full device keys), another tab (the store's
+    // what changed elsewhere: a pull of the sync (src/composition/sync.ts noema:remote, full device keys), another tab (the store's
     // mirror; localStorage's storage event where the account's keys live there)
     watch(f) {
       const remote = (e: Event): void => {

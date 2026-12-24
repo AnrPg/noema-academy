@@ -1,4 +1,4 @@
-/* The line icons of tool-task@1's screens (24 px grid, stroke 1.6, as engine/art.js draws the frame's): the runtime draws in the
+/* The line icons of tool-task@1's screens (24 px grid, stroke 1.6, as src/ui/art draws the frame's): the runtime draws in the
    app's DOM without reaching its globals, so it brings the few it needs. Each is the inside of an <svg viewBox="0 0 24 24">. */
 /* i18n-ignore-start */ // drawing, not text
 const PATHS: Readonly<Record<string, string>> = {

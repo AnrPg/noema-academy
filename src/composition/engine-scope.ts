@@ -83,12 +83,12 @@ export interface EngineTutor {
   terminology: string;
   examinerRole: string;
 }
-/** a setup guide (engine/src/75_help.js GUIDES[id]) */
+/** a setup guide (src/features/subject/ui/help.ts GUIDES[id]) */
 export interface EngineGuide {
   icon: string;
   title: string;
 }
-/** the activity core (engine/src/32_activities.js ACT) as these modules use it */
+/** the activity core (src/features/activities, ACT) as these modules use it */
 export interface EngineActivities {
   enabled(id: string): boolean;
   runtime(id: string): Promise<unknown>;

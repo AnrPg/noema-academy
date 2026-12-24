@@ -18,7 +18,7 @@
  *   NoemaCore.languages.translit  the line in Latin letters under a word and the vowel marks (application/translit.ts)
  *   NoemaCore.languages.claude    the in-lesson Claude: AI-judged answers, the reader's AI text, the tutor's reply,
  *                                 comparison notes, a queue task with the key on this device, a pasted answer, the
- *                                 connector's inbox (application/claude.ts over engine/llm.js and engine/cloud.js,
+ *                                 connector's inbox (application/claude.ts over NoemaLLM and NoemaCloud,
  *                                 adapters/browser/lang-claude.ts)
  *
  * NoemaCore.languages.progress — called (acc, course), a course's progress as above; its members, the courses' progress on

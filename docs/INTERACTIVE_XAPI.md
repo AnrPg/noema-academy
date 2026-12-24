@@ -5,8 +5,8 @@ learning record (xAPI)** downloads `<subject>.xapi.json` — every attempt of an
 exercise's answers, as xAPI 1.0.3 statements. Nothing is sent anywhere; the app has no LRS connection.
 The decision is the ADR's D12 (P6), as built in its §13.
 
-Code: `engine/src/43_xapi.js` → `window.NoemaXAPI` (and `module.exports` for node): pure functions, no network, no
-`Date.now()`, no randomness. The menu item: `exportXAPI` in `engine/src/40_views.js`. The file's schema:
+Code: `src/adapters/xapi/` → `NoemaCore.xapi` (`src/composition/xapi-door.ts`): pure functions, no network, no
+`Date.now()`, no randomness. The menu item: `exportXAPI` in `src/composition/study-area.ts`. The file's schema:
 `src/contracts/schemas/noema.xapi-export.v1.schema.json`. Tests: `node tests/xapi.js`; the app: `tests/activities_app.js`.
 
 Since P4 (2026-12-24) that code is TypeScript: `src/adapters/xapi/` (the xAPI / cmi5 adapter of ADR 021, behind the
@@ -27,7 +27,7 @@ The tests are `src/adapters/xapi/xapi.test.ts` (with the old engine's outputs as
   same activity base as the record, each AU launching `<site>?subject=<id>#/ch/<chId>`.
 * The shell's **My subjects** ⋮ has the same two items for every subject: the record is made from the learning log
   (`NoemaCore.learning.xapi(subject)`) and the subject's pack, so it needs no open subject; the shell loads
-  `engine/src/43_xapi.js` on its own (once: `engine.js` leaves it out, see `PAGE_SRC` in `tools/build.py`). Both menus call
+  the lazy piece `build/xapi.js` on its own (once: `src/composition/xapi-door.ts`). Both menus call
   `NoemaXAPI.subjectRecord` / `subjectCmi5` / `zip`, so the files are the same.
 * **The actor is the account, never an e-mail:** `{account: {homePage: <site>/, name: <account id>}}`. `mbox`,
   `mbox_sha1sum` and `openid` are never written, a `name` with `@` is dropped, an actor without an account throws.
@@ -50,9 +50,9 @@ The tests are `src/adapters/xapi/xapi.test.ts` (with the old engine's outputs as
 `input = { attempts, answers?, pack?: {id, title, language}, chapters?: [chapter] }`, both from the learning log
 (`NoemaCore.learning.xapi(subject)`, `src/features/study/domain/events/xapi.ts`; only what counts: a reset or a restore leaves
 the rest out) — `attempts = [{exercise, id, seed, t0, t, hints, result: {score, passed, detail, checks?, t}, events: [{t, name,
-data}]}]`: every attempt of an interactive exercise in its last version (`activity.attempted`, engine/src/32_activities.js
+data}]}]`: every attempt of an interactive exercise in its last version (`activity.attempted`, src/features/activities/application/core.ts
 `saveAttempt`: its last 200 events); `answers = [{id, exercise, ok, t, conf?, n?, okCount?}]`: every answer to an ordinary
-exercise (`answer.given`, 10_core.js `record`; `id` is the event's), and one entry per exercise for the answers counted before
+exercise (`answer.given`, src/features/study/ui/app.ts `record`; `id` is the event's), and one entry per exercise for the answers counted before
 the log (`answers.imported`: `n` answers, `okCount` right).
 `chapters` only gives names and the parent chapter (otherwise the chapter is read from the id `chNN-eNNN`).
 

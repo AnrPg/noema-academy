@@ -29,7 +29,7 @@ export function subjectLabel(
   return w ? w.charAt(0).toUpperCase() + w.slice(1) : sid;
 }
 
-/** The app's own cloud snapshots are stored with fixed English names (engine/cloud.js matches them too): their catalog key.
+/** The app's own cloud snapshots are stored with fixed English names (src/features/cloud matches them too): their catalog key.
     Any other name (older snapshots taken in another language, self-tests): null, shown as stored. */
 const SNAP_LABEL: Readonly<Record<string, string>> = {
   'Manual snapshot': 'engine.cl.snapManual', // i18n-ignore (a stored name)

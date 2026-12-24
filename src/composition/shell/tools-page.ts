@@ -5,7 +5,7 @@
  * account's settings (the courses' choices) and the frame's words. The row shows where tool tasks are switched on
  * (NOEMA_CONFIG.activities["tool-task@1"], opt-in, ADR 057) and the page answers its address always.
  *
- * Log out on a shared device (review T12): signing out (engine/cloud.js, the event noema:signout) removes that account's linked
+ * Log out on a shared device (review T12): signing out (NoemaCloud, the event noema:signout) removes that account's linked
  * tools from this device — its keys and its LocalStack address in "noema-device-secrets" — without loading build/tools.js (no key
  * is needed to delete). The account is noted first (localStorage), so a removal the page's reload cut short ends at the next
  * start. Switching to another account keeps them: each account only ever reads its own (src/features/tool-tasks/application/links.ts).

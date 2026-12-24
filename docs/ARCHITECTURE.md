@@ -90,7 +90,7 @@ fake of its service (`src/adapters/testing/`).
 | EventStore | the learning log of each account: append-only, idempotent by event id (a forgotten event's id stays known), read in order or after a stamp, one snapshot of the fold (dropped when an event lands at or before it), meta values, a watch for other tabs, the **storage-full signal** (all or nothing per append); an append of events made here also queues them in the sync's outbox **in the same transaction** (`EventOutbox`; received ones never) | browser (the app's IndexedDB `noema-lite` v3, collections `log.events`, `log.ids`, `log.snapshots`, `log.meta` beside `sync`; BroadcastChannel to the other tabs), memory; both over the document store (`adapters/local/event-store.ts`) |
 | Lifecycle | the page: shown or hidden, on line, left, touched; this device's kind and browser; this tab's id | browser (document, window, sessionStorage), memory (manual) |
 | Speech | the language courses' voices (by name and tag), one utterance attempt, cancel, a recording in memory, one recognition (ADR 058) | browser (speechSynthesis, MediaRecorder, SpeechRecognition), memory |
-| LangLlm · LangInbox | the in-lesson Claude: one JSON answer from the learner's own key, checked and repaired; the connector's answers of the signed-in account (ADR 058) | browser (over engine/llm.js and engine/cloud.js until phase P4), memory |
+| LangLlm · LangInbox | the in-lesson Claude: one JSON answer from the learner's own key, checked and repaired; the connector's answers of the signed-in account (ADR 058) | browser (over window.NoemaLLM and window.NoemaCloud: src/composition/ai.ts and cloud.ts), memory |
 | Web | one GET to a public address (status, headers, text / json / bytes; manual redirects, a timeout) for the picture finder `src/features/images` (ADR 067); the caller checks the address first | web (`src/adapters/web/fetch-web.ts`: the platform's fetch) |
 
 ## 5. Composition roots and the container
@@ -121,7 +121,7 @@ are the learning log (`src/composition/learning.ts`).
 | `app.ts` → `browser.ts` | `build/app.js` (IIFE) | browser storage, clock, i18n and notifier; local reporter and telemetry; Worker Compute with the inline fallback; the Claude/Gemini factory; Supabase when `config.js` names a project; the engine library (`ENGINES`, on the bridge as `NoemaCore.engines`, its code in the lazy `build/engines.js`), the data contracts (`CONTRACTS`, `NoemaCore.contracts`, the validators in `build/contracts.js`; §6.1) and the content checks (`NoemaCore.content`, `src/features/content`). It wires `storage.onFull` to the reporter, which raises the learner's alert. |
 | `harness.ts` | `build/harness.js` (IIFE) | `NoemaCore = { version, contracts, engines, content }` for a page that hosts one activity without the app: the skill's activity harness (its zip carries it as `activity_host/noema-core.js`) and the test pages that do the same. Never loaded beside `build/app.js`. |
 | `noema-tools.ts` | `build/noema-tools.cjs` (Node, CommonJS) | the content checks with the contracts and the engine library, and the runtimes' package checkers (`engine/src/38`, `44`, `45`) run in a scope of their own: the one bridge of the Python tools and the skill's scripts (`tools/noema_core.py`; commands `validate`, `check-pack`, `rules`, `batch`) |
-| `ui.ts` → `ui-root.ts` | `build/ui.js` (IIFE, kind `dev`: not in the site) | the I18n port over `engine/i18n.js`, the system clock, the device storage for the demo's appearance, the Notifier policy over the frame's toaster; defines the feature screens (the Roadmaps') and provides their data port (`roadmaps-ui.ts`); mounts the frame and the kit's demo for `#/ui-kit` (§6.3) |
+| `ui.ts` → `ui-root.ts` | `build/ui.js` (IIFE, kind `dev`: not in the site) | the I18n port over `window.NoemaI18n` (`src/features/i18n`), the system clock, the device storage for the demo's appearance, the Notifier policy over the frame's toaster; defines the feature screens (the Roadmaps') and provides their data port (`roadmaps-ui.ts`); mounts the frame and the kit's demo for `#/ui-kit` (§6.3) |
 | `worker.ts` | `build/worker.js` | the job registry (`jobs.ts`) served over `worker-protocol.ts` |
 | `tools.ts` | (imported by Node scripts) | memory storage, the system clock, the given catalogs, a recording notifier and inline Compute; no network |
 | `connector.ts` | the MCP server (Netlify function) | `register()` wires `src/connector` (one module per tool, sagas, the entry tables) with the app engine files it shares, loaded in a scope of their own (`src/connector/engine/legacy.ts`), and hands those files `NoemaCore = { contracts, engines }`: the ES modules of `src/contracts` and the engine library with every engine in hand (`src/engines/node.ts`, the pack checks are synchronous); bundled by `tools/connector_bundle.mjs` |
@@ -138,7 +138,7 @@ script, Node), the jobs run inline. The Compute port promises the same results e
 
 ## 6. The phase bridge: `window.NoemaCore`
 
-`index.html` and the bundle load `build/app.js` after the vendor scripts and before `engine/i18n.js` and every other
+`index.html` and the bundle load `build/app.js` after the vendor scripts and before `engine/i18n/en.js` and every other
 engine script. The global is defined once, non-writable and frozen. Surface version 1 (the source of truth is the
 header of `src/composition/bridge.ts`):
 
@@ -262,7 +262,7 @@ answers `auth.not_signed_in`.
 
 - **Grading** (`src/features/study/domain/grading`): every exercise type is graded by one pure function from the
   exercise and the learner's answer in the exercise's own indices (the answer shapes are in the header of `grade.ts`).
-  The answer areas (`src/features/study/ui/exercise/*.ts`; the `sim` type's in `engine/src/32_activities.js`) only
+  The answer areas (`src/features/study/ui/exercise/*.ts`; the `sim` type's in `src/features/activities/ui/host.ts`) only
   collect the answer (`answer()`) and show the verdict; `tests/thinking_types.js`, `visual.js`, `e2e.js` and the sweep in
   `grading.test.ts` (every exercise of the library and the fixtures) prove the results are the old ones.
 - **FSRS-6** (`fsrs.ts`, `fsrs-optimizer.ts`): the scheduler of py-fsrs 6 (its reference values in the tests) and an
@@ -369,7 +369,7 @@ on a token colour or a token colour as text without such a pair.
 ### 6.3 The UI foundation and the app's root
 
 `src/ui/` is the new UI's foundation in Lit (`lit` 3.3.3): the parts every phase-3 screen is built from. The app's root is
-`build/ui.js` (`src/composition/ui.ts` → `ui-root.ts`, kind `page`), loaded right after `engine/i18n.js`. It publishes the
+`build/ui.js` (`src/composition/ui.ts` → `ui-root.ts`, kind `page`), loaded right after `engine/i18n/en.js`. It publishes the
 bridge's UI half and starts the app:
 
 | Part | Where | What |
@@ -440,7 +440,7 @@ switch (`on`: unless `config.js` says false; `opt-in`: only when it says true), 
 pure checks (`RUNTIME_CHECKS`, which the roots hand the content checks through `runtimeCheckers`). A runtime module's
 `create(host)` takes a `RuntimeHost` (`types.ts`: the app's words, the protocol's envelope and its check, the account settings, the
 deployment's switches, the compute side) and returns the `ActivityRuntime` the activity core mounts (`mount(box, ctx) → port`, `waits`,
-`failText(code, act)`), or null when it is off. The core (`engine/src/32_activities.js`) knows every runtime by its manifest
+`failText(code, act)`), or null when it is off. The core (`src/features/activities/application/core.ts`) knows every runtime by its manifest
 at once (`ACT.caps()`, `ACT.hasRuntime(id)`), loads its code when an activity starts (`ACT.runtime(id)` → Promise), and
 `ACT.loadedRuntime(id)` is the registered one. A runtime may bring engines of sim-spec@1 (`ActivityRuntime.engines`, named in
 its manifest line so that `ACT.engines()` and `ACT.caps()` know them at start): the core loads the runtime when an activity needs
@@ -501,7 +501,7 @@ adapter.
 | `src/features/languages/application/{speech,translit,claude}.ts` | the services of an open course (ADR 058): speech over the Speech port, the reading help (pure), the in-lesson Claude over LangLlm and LangInbox; `src/composition/languages.ts` adds them to `NoemaCore.languages` with the browser adapters and the page's runtime (`NoemaLang`) |
 | `src/composition/area5.ts` | `NoemaShell.area5`: `has(hash)`, `mount(hash, host, ctx)` → the chrome, `part(name, host, ctx, options)`, `load()`, `now()`; the first call runs the lazy piece `build/lang-activities.js` (`src/composition/pieces.ts`, kind `lazy`: next to `build/ui.js`) |
 | `src/composition/ui-shared.ts` | the modules `build/ui.js` shares with that piece (Lit, its directives, the kit's core, dialog, icons, the router's routes) on `globalThis.__noemaUiShared`; the esbuild plugin `uiShared` (`tools/esbuild.mjs`) reads every such import from there and fails the build on any other module of Lit or `src/ui/{core,kit,frame,router}`, so the page keeps one Lit, one overlay stack and one class per element |
-| `src/composition/lang-activities-root.ts` · `-ports.ts` | the root of that piece: the services (the I18n port over `engine/i18n.js`, the system clock, the interface languages) and the adapters of the ports (`NoemaCore.languages`, the open course's port that `engine/lang/14_screens.js` hands over) |
+| `src/composition/lang-activities-root.ts` · `-ports.ts` | the root of that piece: the services (the I18n port over `window.NoemaI18n`, the system clock, the interface languages) and the adapters of the ports (`NoemaCore.languages`, the open course's port that `engine/lang/14_screens.js` hands over) |
 
 The pages mount these screens through `NoemaShell.area5`: `engine/app/languages.js` (the Languages tab, registered with
 `NoemaShell.registerPage('lang', …)`; Today's card; Choose another course; the course runtime is loaded with the piece) and
@@ -524,7 +524,7 @@ to merge into the app's.
 
 - **One adapter.** Every screen reaches the world through `StudyHost` (`ui/host.ts`): the progress record, the frame,
   the character's reactions, the Roadmap, activities, 文A, the search's rounds, the source files, the tutor and the AI.
-  Today the older page implements it (`engine/src/40_views.js` `studyHost()`) and mounts the area with
+  Today the frame's study area implements it (`src/composition/study-area.ts` `studyHost()`) and mounts the area with
   `NoemaCore.studyUi.mount(host)` (`src/composition/study-ui.ts`); the shell's root will hand in its own.
 - **A round is a statechart.** `domain/session.ts` (`roundMachine`: asking → answered → summary, the boss's lives, a
   sibling exercise after a mistake) on `kernel/statechart.ts`; the run page only sends `ANSWER` and `NEXT`.
@@ -557,13 +557,13 @@ The mascot's help in lessons and exercises is `src/features/tutor` (formerly `en
 - **Adapters**: the Gemini key (`adapters/gemini`, with the model list and the 404 re-detect in the composition), a
   Claude key on this device (`adapters/claude`), else the copy fallback (`adapters/local/copy-prompt.ts`: nothing is
   sent; the drawer offers the whole prompt to copy). The store is `adapters/browser/conversations.ts` over
-  `engine/convos.js` (IndexedDB, the backup folder, cloud sync and the search keep reading it; the record shape did not
+  `NoemaCore.conversations` (IndexedDB, the backup folder, cloud sync and the search keep reading it; the record shape did not
   change, so nothing is migrated).
 - **Screens** (Lit, light DOM, the classes the CSS and suites know): `ui/panel.ts` (the drawer, its thread tracker and
   history), `ui/conversations.ts` (Me › Conversations, the frame's window), `ui/explain.ts` (💡).
 - **Composition**: the drawer is used only with a subject open, so it is part of the lazy study piece
   (`build/study.js`, which carries its own copy of Lit for it; the study pages stay typed DOM):
-  `NoemaCore.studyUi.tutor(host)` (`src/composition/tutor.ts`), mounted by `engine/src/40_views.js` `tutorHost()`
+  `NoemaCore.studyUi.tutor(host)` (`src/composition/tutor.ts`), mounted with `src/composition/subject-engine.ts` `tutorHost()`
   before the study area, which gets its `TutorPort` and `AiPort` from it. Me › Conversations is in `build/ui.js`
   (`src/composition/conversations-window.ts`: `NoemaShell.convos` / `goConvo`). `window.NoemaTutor` gives the mounted
   tutor (`current()`: `session`, `ai`, `port`, …) and its markdown (`md`); the browser suites look in through it.

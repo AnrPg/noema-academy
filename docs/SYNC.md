@@ -12,9 +12,9 @@ can overwrite what another one did.
 | the outbox, the channels, the loop and lease services | `src/features/sync/application/` |
 | the tokens, the registration, the phase bridge `NoemaCore.sync` | `src/composition/sync.ts` |
 | the cloud side: `noema_events`, `noema_settings`, their read functions | `cloud/supabase.sql` §19 |
-| the key/value channel (curricula, language courses, records, the entry tables, conversations) | `engine/cloud.js` |
+| the key/value channel (curricula, language courses, records, the entry tables, conversations) | `src/features/sync/application/kv-channel.ts` |
 | the "in use" card, the start | the UI root (src/composition/ui-root.ts) and the areas (engine/app/*.js) |
-| the open subject takes in what changed under it | `engine/src/10_core.js` (`noema:remote`) |
+| the open subject takes in what changed under it | `src/composition/study-area.ts` (`noema:remote`) |
 
 Since P4 (ADR 068) the key/value channel is typed code: `src/features/sync/application/kv-channel.ts` (the rows, compare-and-swap,
 the merged copies, the entry tables' outbox), `conversations-channel.ts`, the pure rules in `src/features/sync/domain/kv-merge.ts`,
@@ -85,7 +85,7 @@ with the cursor `"<tx>:<seq>"`. A row that commits later with a smaller number i
 
 ## The key/value rows
 
-What is neither progress nor settings stays in `noema_kv` (the channel `kv` of `engine/cloud.js`):
+What is neither progress nor settings stays in `noema_kv` (the channel `kv` of `src/features/sync/application/kv-channel.ts`):
 
 1. **Version-checked saves (compare-and-swap).** Each device remembers which cloud version of every key its copy came from
    (`meta:base`, the row's `updated_at`) and which keys it changed since then (`meta:unsynced`, kept across reloads). A save
@@ -171,7 +171,7 @@ delete from public.noema_kv where key = 'a:stats' or key = 'a:settings' or (key 
 `start(account)` · `stop()` · `ready()` · `changed()` · `now()` · `pull()` · `push({ keepalive })` ·
 `status()` → `{ signedIn, state, syncing, lastSync, error (NoemaError), errorInfo, pending, lease }` · `onStatus(fn)` ·
 `onRemote(fn(account, keys))` · `channel({ name, pending, pull, push, beforeLeave })` (the key/value channel of
-`engine/cloud.js`) · `settings.changed(account)` · `settings.importLegacy(account, text, version)` ·
+`src/features/sync/application/kv-channel.ts`) · `settings.changed(account)` · `settings.importLegacy(account, text, version)` ·
 `legacyProgress(account, key, text)` · `lease.state` · `lease.holder` · `lease.device` · `lease.check({ take })` ·
 `lease.release()` · `lease.onChange(fn(state, holder))`. `NoemaCloud.status()` / `onStatus()` give the same state with
 `error` as words in the UI language (the sync dot, Me › Cloud).

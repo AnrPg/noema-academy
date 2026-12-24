@@ -4,7 +4,7 @@
  * published, and the frame's pages of the community screens (🔎 #/search · 🗄️ #/vault · 👥 #/people #/chat #/group #/join ·
  * 🧭 #/explore · 📚 #/indexed-sources · 🔖 #/bookmarks · ⚑ #/admin/reports · #/profile #/u/<id>: NoemaCore.community draws
  * them) and Discover (#/discover). It publishes on window.Noema (and Noema.app) what the other areas call, with the names and
- * arguments they always had. The one place sharing meets the globals (engine/cloud.js, NoemaCurShare, srcfiles.js).
+ * arguments they always had. The one place sharing meets the globals (NoemaCloud, NoemaCurShare, NoemaSrcFiles).
  */
 import { roadmapBuilder, roadmapDialogs, roadmapShare } from './roadmaps-logic.ts';
 import { asText } from '../kernel/text.ts';

@@ -240,6 +240,6 @@ app's origin must be in the API's `NOEMA_API_ORIGINS`.
 
 Supabase Auth's Google provider (docs/adr/031): the sign-in form shows "Continue with Google" when the server's public
 settings (`/auth/v1/settings`) list it. The app sends the learner to `<supabaseUrl>/auth/v1/authorize?provider=google` with a
-PKCE challenge and comes back to the address it was opened from with `?code=…`, which `engine/cloud.js` exchanges for a
+PKCE challenge and comes back to the address it was opened from with `?code=…`, which `src/features/cloud` exchanges for a
 session. Google's OAuth client has one redirect URI, `https://auth.noema-academy.com/auth/v1/callback`; every address the app is
 served at must be in Supabase Auth's allowed redirect list (`GOTRUE_URI_ALLOW_LIST`).

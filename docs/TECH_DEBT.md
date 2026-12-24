@@ -105,7 +105,7 @@ a backend; pdf.js TextLayer for search.
 zh-Hans, zh-Hant** (the owner's next priorities, in this order after el, ru, fr: ar, de, tr, zh), then hi, ja, it, es-ES,
 sq, pt-PT. Postponed by the owner to save effort; Greek comes first and is completed.
 **Started before the postponement:** partial de drafts (core, email, characters, shell) and zh-Hans / zh-Hant drafts (core, email, errors) are merged; the other components remain.
-**Ready:** the locales exist in `engine/i18n.js` (flag `off`), glossary drafts in `i18n/glossary/drafts/` (tr missing),
+**Ready:** the locales exist in `src/features/i18n/domain/locales.ts` (flag `off`), glossary drafts in `i18n/glossary/drafts/` (tr missing),
 `node tools/i18n/check.js` enforces each locale's CLDR plurals (ar: zero/one/two/few/many/other), `docs/i18n.md` §5 is the
 how-to. Each locale: ≈200 k characters of drafts → review in Weblate → flag `preview` → `on`.
 **Think first:** Turkish suffixes after placeholders (vowel harmony: rephrase so no suffix follows `{name}`); zh-Hant is

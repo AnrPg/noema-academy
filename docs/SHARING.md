@@ -75,7 +75,7 @@ Icons on the subject chips: 🔒 only yours · 🤝 shared with you · 🌍 take
 ## 6. The code
 | Part | Where |
 |---|---|
-| The share dialog | `src/features/sharing/ui/share.ts` (Lit on the kit; `NoemaCore.community.share(subject)`, `Noema.share`); its data and the cloud's calls: `src/composition/sharing-host.ts` over `engine/cloud.js` and `engine/srcfiles.js` |
+| The share dialog | `src/features/sharing/ui/share.ts` (Lit on the kit; `NoemaCore.community.share(subject)`, `Noema.share`); its data and the cloud's calls: `src/composition/sharing-host.ts` over `NoemaCloud` and `NoemaSrcFiles` (`src/composition/cloud.ts`, `source-files.ts`) |
 | 🌍 Explore | `src/features/sharing/ui/explore.ts` (`#/explore`, `#/explore/subjects`; `NoemaCore.community.explore(kind)` in a dialog) |
 | 🔔 the bell's sharing rows (a share, an invitation, an update, news, *Clear all*) | `src/features/sharing/ui/notes.ts` (`Noema.shareRow`, `Noema.noticesClear`); what they do: the Notes of `engine/app/community.js` |
 | What the bell's rows do (since TD-13 A/B: `engine/app/community.js` is deleted) | the Notes of `src/features/community/application/notes.ts` (with its tests), wired as `Noema.notes` by `src/composition/community-area.ts`; 🌍 Explore's list and *Study* in `src/features/community/application/explore.ts` |

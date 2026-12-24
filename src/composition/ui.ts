@@ -16,7 +16,7 @@ page['NoemaThemes'] = app.themes;
 page['NoemaShell'] = app.shell;
 // the Roadmap dialogs by their older name, while engine/app/*.js call them so (NoemaShell.roadmaps)
 page['NoemaCurMap'] = app.shell.roadmaps;
-// the conversation store (NoemaCore.conversations, src/composition/conversations.ts) under its older name, for engine/cloud.js,
+// the conversation store (NoemaCore.conversations, src/composition/conversations.ts) under its older name, for src/composition/cloud.ts,
 // engine/langui.js and engine/lang/85_prod.js
 page['NoemaConvos'] = (page['NoemaCore'] as { conversations?: unknown } | undefined)?.conversations;
 page['NoemaArt'] = app.art; // the characters' pictures for the older screens (src/composition/art-door.ts)

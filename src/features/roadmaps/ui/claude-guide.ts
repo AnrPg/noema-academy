@@ -1,7 +1,7 @@
 /**
  * ✨ Create with Claude and ❓ Set up Claude (docs/CLAUDE_CONNECTOR.md), in Lit (light DOM: src/features/roadmaps/ui/css/claude-guide.css styles
  * the .cg-* classes). Three ways:
- *   A. here in noema-academy with the learner's Claude API key (engine/claude.js) — the learner never leaves the app
+ *   A. here in noema-academy with the learner's Claude API key (src/features/pack-builder) — the learner never leaves the app
  *   B. in the Claude app or website with the learner's Claude plan + the noema-academy connector (+ the optional skill)
  *   C. whole Roadmaps with the Claude plan: the learner's Claude app runs the Roadmap's agents and prepares the steps
  *

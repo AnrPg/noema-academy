@@ -1,6 +1,6 @@
 /**
  * ✨ Making a subject with Claude (docs/CLAUDE_CONNECTOR.md): the rules of the guide's form and of a job of the Claude API,
- * without a screen. Way A runs here with the learner's API key (engine/claude.js: a "job"); ways B and C run in the
+ * without a screen. Way A runs here with the learner's API key (src/features/pack-builder: a "job"); ways B and C run in the
  * learner's Claude app with the connector. Also the OAuth consent's small rules and the words of a message with elements
  * inside it (a link, a button in the middle of a sentence).
  */
@@ -72,7 +72,7 @@ export function startProblem(f: { keyOk: boolean; files: number; links: string; 
   return null;
 }
 
-/** The tokens of a job (engine/claude.js counts them per kind). */
+/** The tokens of a job (src/features/pack-builder counts them per kind). */
 export interface Usage {
   readonly input?: number;
   readonly output?: number;
@@ -82,7 +82,7 @@ export interface Usage {
 }
 export const tokensOf = (u: Usage): number => (u.input ?? 0) + (u.cacheRead ?? 0) + (u.cacheWrite ?? 0) + (u.output ?? 0);
 
-/** A job of the Claude API as engine/claude.js keeps it (IndexedDB, this device), as far as the guide reads it. */
+/** A job of the Claude API as src/features/pack-builder keeps it (IndexedDB, this device), as far as the guide reads it. */
 export interface ClaudeJob {
   readonly id: string;
   readonly title: string;

@@ -58,7 +58,7 @@ export interface SyncChannel {
 /** The cloud's sides of the entry tables and the conversations are ports (src/ports/cloud.ts). */
 export type { ConversationServer, EntryTableServer, SyncConversation } from '../../../ports/cloud.ts';
 
-/** This device's conversations (engine/convos.js today). */
+/** This device's conversations (NoemaCore.conversations). */
 export interface ConversationStore {
   get(account: string, id: string): Promise<SyncConversation | null>;
   /** Keeps another device's copy as it is (no change event, its own updatedAt). */

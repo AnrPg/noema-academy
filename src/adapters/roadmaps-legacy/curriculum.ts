@@ -112,7 +112,7 @@ export interface CurriculumGlobals {
   };
 }
 
-/** A skill job of NoemaClaude (engine/claude.js keeps more fields; the feature reads these). */
+/** A skill job of NoemaClaude (NoemaClaude keeps more fields; the feature reads these). */
 export interface LegacyJob {
   id: string;
   budget: number;

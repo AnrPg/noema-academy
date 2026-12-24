@@ -1,8 +1,8 @@
 /**
  * The library's area of the app (docs/CURRICULUM.md §9, docs/i18n.md §10, docs/SHARING.md): the library's use cases
  * (src/features/library) over the page as it is — the device's store of packs (Noema.idb), the account's records
- * (Noema.kv), the account's cloud storage (engine/cloud.js), the source files (engine/srcfiles.js), the Roadmaps
- * (NoemaCore.roadmaps.curriculum, its dialogs NoemaShell.roadmaps), Claude's picture fetcher (engine/claude.js) — and its screens:
+ * (Noema.kv), the account's cloud storage (NoemaCloud), the source files (NoemaSrcFiles), the Roadmaps
+ * (NoemaCore.roadmaps.curriculum, its dialogs NoemaShell.roadmaps), Claude's picture fetcher (NoemaClaude) — and its screens:
  * Knowledge › Shelf (#/shelf), Me › My subjects (#/subjects), the classic Shelf, the subject picker, a subject's ✏️ and ⋮.
  * It opens a subject (its pack, the translation the learner reads, the engine) and publishes on window.Noema (and
  * Noema.app) every function the other areas and the engine call: their names and arguments are the ones they always were.

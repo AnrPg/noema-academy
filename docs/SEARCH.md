@@ -14,7 +14,7 @@ Files:
 | The sheet, the page, the collections, the round | `src/features/search/ui/` (`quick.ts` the sheet, `page.ts` the page and the collections, `results.ts` the rows, `model.ts` the round and the shared state; mounted by `src/composition/community-ui.ts`) |
 
 Its words are in `engine/i18n_shell.js` as `sr_*` keys, in every interface language, like the rest of the new frame,
-engine hooks in `engine/src/40_views.js` (deep links, the `#/srun` round), the frame (src/composition/shell/host.ts, src/ui/screens/shell) (🔎 in the top bar, `/`
+the study area's hooks in `src/features/study/ui/routes.ts` (deep links, the `#/srun` round), the frame (src/composition/shell/host.ts, src/ui/screens/shell) (🔎 in the top bar, `/`
 and Ctrl K, the `#/search` page). Tests: `src/features/search/domain/search.test.ts` (`npm run test:unit`),
 `tests/search_catalog.js` (Node, after `npm run build`) and `tests/search.js` (Playwright).
 
@@ -108,7 +108,7 @@ Subject addresses open in their subject (the app reloads into it, `NoemaShell.op
 
 ## 5. Conversations: style and origin
 
-Every tutor conversation keeps `context.origin` (engine/convos.js keeps it; docs/CONVERSATIONS.md):
+Every tutor conversation keeps `context.origin` (src/features/tutor/domain/record.ts keeps it; docs/CONVERSATIONS.md):
 
 ```
 origin: { via, ex?, sec?, ch?, bid?, card?, drill?, what?, world?, course?, lang? }   // short keys, strings or numbers
@@ -143,7 +143,7 @@ changed. To fit the same model fully, when convenient:
 
 1. **Origin of language conversations.** In `persistTutor`, add
    `context.origin = { via: 'lang', world: 'lang', course: UI.id, lang: ctx.lang, intent: ctx.intent, fn?: ctx.fn, node?: ctx.node }`
-   (keys ≤20 letters, string values; `engine/convos.js` keeps them). Name new `via` values in `src/features/search/ui/results.ts`
+   (keys ≤20 letters, string values; `src/features/tutor/domain/record.ts` keeps them). Name new `via` values in `src/features/search/ui/results.ts`
    (`via_*` words, four languages) if the tutor is opened from distinct buttons (a word card, a sentence, a lesson).
 2. **Deep links that highlight.** The word, meaning, grammar and lesson addresses already open the right page. If a
    sentence or a peculiarity should open scrolled to and highlighted like a theory block, accept an optional last

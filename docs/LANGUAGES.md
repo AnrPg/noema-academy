@@ -712,7 +712,7 @@ noema1:<acc>:s:lang:<course>:lang:<L>:fn:<F>     { log: [ { day, c, n } ] }
 noema1:<acc>:s:lang:<course>:lang:<L>:script   { items: { <letter / character>: { seen, r:{sm2}, p:{sm2} } } }   the script stage (§5.5)
 noema1:<acc>:s:<course>:log:<day>           session log (for statistics)
 ```
-**Two devices** (docs/SYNC.md; `mergeLang` in `engine/cloud.js`, tested by `tests/lang_sync.js`): saves are version-checked; when both
+**Two devices** (docs/SYNC.md; `mergeLang` in `src/features/sync/domain/kv-merge.ts`, tested by `tests/lang_sync.js`): saves are version-checked; when both
 copies of a key changed they are combined — per word and track the later review wins (same day: the one with more answers),
 the earliest *seen* day is kept (the same for every letter / character of the script stage), a lesson check keeps the best score and the most tries, a function's log keeps every day
 (the fuller entry of a day), settings take every field of both. An open course folds in what another device changed
@@ -1336,7 +1336,7 @@ above (`src/features/languages/domain`): its functions keep their names and resu
 - Done: the script modules as data (§4.9) — `lang/ar/script.json` (37 letters + lām-alif, 9 marks, 8 groups), `lang/he/script.json`
   (26 letters with בּ כּ פּ and shin / sin + 5 finals, 13 marks, 7 groups), `lang/zh/chars.json` (the 567 characters of the words; 565 with strokes — 荙 莙 are not
   in Make Me a Hanzi) — built and checked by `tools/lang_script.py`, checked by `validate_lang.py`; `langcore` P4 section (script module,
-  letter clusters and positional forms, script stage and its storage `lang:<L>:script` merged like words in `engine/cloud.js`, the seven
+  letter clusters and positional forms, script stage and its storage `lang:<L>:script` merged like words in `src/features/sync/domain/kv-merge.ts`, the seven
   generators, `scriptItems` / `scriptSession`, vowel-mark fading, tone sandhi, pinyin parsing and candidates, typed-answer check with a
   letter-level diff, stroke matching); `engine/lang/90_script.js` + `.css` (the 🔤 lane, a widget per type, the letter / character
   card, keyboards and pinyin input used by every typed answer, fading in `word()` and sentences, the session step); tokenizer fixes
@@ -1371,7 +1371,7 @@ above (`src/features/languages/domain`): its functions keep their names and resu
   `applyLangAnswer`, inbox merge, the parallel order in JS, refill requests, night queue), `engine/lang/95_claude.js` +
   `95_claude.css` (✨ new course dialog, `#/claude` queue page, ▶ key runner, 📋 copy / paste, 💬 connector message, inbox
   poll, refill card on the function page, comparison tables, account course storage), hooks in `engine/app/languages.js` (the
-  🌍 overlay lists account courses and offers ✨; account courses open from the device or the cloud), `engine/cloud.js`
+  🌍 overlay lists account courses and offers ✨; account courses open from the device or the cloud), `src/features/sync/domain/kv-keys.ts`
   (`a:langin:` / `a:langclaim:` stay in the cloud), connector tools `noema_lang_courses` · `noema_lang_task` ·
   `noema_lang_submit` (`src/connector`, langcore bundled by `tools/connector_bundle.mjs`), `tools/lang_course.py` (course ↔
   folder, answer from a folder), the skill's `LANGUAGES.md` and its toolkit (validate_lang, lang_refcheck, langlib,

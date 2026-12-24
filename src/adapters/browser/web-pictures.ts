@@ -3,7 +3,7 @@
  * (/api/img, which also finds the main picture of a page), recognised by its first bytes when the host sends no picture
  * type, kept as a data URI (rasters over 700 KB or 2400 px stored at ≤ 2000 px) and previewed as a JPEG of ≤ 1568 px
  * (canvas). The search asks the site's /api/imgsearch (the whole web and open collections), else the collections that
- * allow browsers (engine/imglib.js through `fallbackSearch`).
+ * allow browsers (NoemaImgLib through `fallbackSearch`).
  */
 import { NoemaError, type ErrorCode, type ErrorParams } from '../../kernel/errors.ts';
 import { err, ok, type AsyncResult } from '../../kernel/result.ts';
@@ -20,7 +20,7 @@ export interface BrowserPicturesOptions {
   readonly fetch: HttpFetch;
   /** The site with the picture service ('' when none). */
   readonly site: () => string;
-  /** A page or a Wikimedia file page → the picture file (engine/imglib.js resolvePictureUrl). */
+  /** A page or a Wikimedia file page → the picture file (NoemaImgLib resolvePictureUrl). */
   readonly resolve: (url: string) => string;
   /** A failure's words in the learner's language (NoemaI18n.err). */
   readonly explain: (f: Failure) => string;

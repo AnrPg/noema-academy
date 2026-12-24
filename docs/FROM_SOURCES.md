@@ -43,7 +43,7 @@ and chosen — the name (from the proposal unless the learner typed one), and th
   prepared, with any AI (Claude app, Claude, Gemini). The curriculum remembers `fromSources: { at, via }`.
 * **One subject** → ✨ Create with Claude opens **filled in** (the files, name, language, goal, notes) and the confirmed chapter
   plan is Claude's brief (`courseBrief()`: one chapter per planned chapter, each from the pages it names; `job.brief` in
-  `engine/claude.js`); the subject lands on the Shelf. Without a Claude key: *Copy the message for Claude* (`courseMessage()`)
+  `src/features/pack-builder`); the subject lands on the Shelf. Without a Claude key: *Copy the message for Claude* (`courseMessage()`)
   and attach the files in a Claude chat with the noema-academy connector, which saves the subject (docs/CLAUDE_CONNECTOR.md).
   The skill knows the same rule and follows a confirmed plan as it is (skill/noema-pack-builder/SKILL.md §0b).
 

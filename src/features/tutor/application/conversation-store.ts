@@ -4,7 +4,7 @@
  *
  *   1. the device's document store, collection "convos", key "<account>|<id>" (IndexedDB in the browser, no 5 MB limit);
  *   2. the backup folder, when chosen: conversations/<subject>/<YYYY-MM>/<id>.json + .md and index.json (writeToFolder);
- *   3. the cloud and every backup follow onChange (engine/cloud.js, the backup of src/composition/shell/core.ts).
+ *   3. the cloud and every backup follow onChange (src/composition/cloud.ts, the backup of src/composition/shell/core.ts).
  *
  * Records are never hard-deleted: a removal writes a tombstone (deleted, no messages), so it reaches the folder and the
  * cloud. A save merges the stored copy's turns this one lacks (another device's branch): nothing either side wrote is lost.
