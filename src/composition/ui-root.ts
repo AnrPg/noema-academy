@@ -40,6 +40,7 @@ import { createHost, type Host, type HostCore, type Recent } from './shell/host.
 import { P, jsonOf, putJson, type Account } from './shell/kv.ts';
 import { phase2, settingsCopy } from './shell/learning.ts';
 import { learningProgressData, nextStepData, type LearnerUiDeps } from './shell/learner-ui.ts';
+import { roadmapBuilder } from './roadmaps-logic.ts';
 import { legacy, type AreaBoot, type NoemaAreas, type SubjectMeta } from './shell/legacy.ts';
 import { createThemes, type Themes } from './shell/themes.ts';
 import { roadmapDialogsDoor } from './roadmap-dialogs-door.ts';
@@ -447,7 +448,7 @@ export function createApp(win: Window = window): App {
       async model(): Promise<TodayModel> {
         const subs = await subjects();
         const byId = Object.fromEntries(subs.map(s => [s.id, s]));
-        const CU = W().NoemaCurriculum;
+        const CU = roadmapBuilder(W());
         const a = acc();
         let rec: Recent[] = shell.recent().filter(r => byId[r.subj] && fits(byId[r.subj] as SubjectMeta));
         const open = N.subject;
@@ -469,7 +470,7 @@ export function createApp(win: Window = window): App {
             chapter: r0.chNum ? { n: r0.chNum, of: r0.chOf ?? 0 } : null,
             section: r0.secNum ? { n: r0.secNum, of: r0.secOf ?? 0 } : null,
             start: !r0.sid,
-            step: rm && r0.node ? rm.nodes?.[r0.node]?.title || r0.node : null,
+            step: rm && r0.node ? rm.nodes[r0.node]?.title || r0.node : null,
             open: () => {
               shell.open(r0.subj, r0.sid ? '#/s/' + r0.sid : '#/subject');
             },
@@ -482,7 +483,7 @@ export function createApp(win: Window = window): App {
             curs = all.filter(c => !hid.includes('map:' + c.id));
           const c = curs[0];
           if (c) {
-            const nx = CU.nextUp?.(a, c)[0];
+            const nx = CU.nextUp(a, c)[0];
             firstMap = {
               hideId: 'map:' + c.id,
               icon: 'map',
@@ -626,7 +627,7 @@ export function createApp(win: Window = window): App {
       cw = jsonOf<{ week?: string; base?: number } | null>(core.storage.kv, ck, null);
     const base = cw?.week === wk ? (cw.base ?? done) : done;
     if (cw?.week !== wk) putJson(core.storage.kv, ck, { week: wk, base: done });
-    const CU = W().NoemaCurriculum;
+    const CU = roadmapBuilder(W());
     const mastered = (CU?.list(acc()) ?? []).reduce((n, c) => n + (c.status === 'ready' ? (CU?.summary(acc(), c).mastered ?? 0) : 0), 0);
     const med = medals({ mastered, fcN, sn, boss, xp: st.xp });
     // a new treasure: a celebration

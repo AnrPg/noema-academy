@@ -12,8 +12,7 @@ import type { ServiceDeps } from '../features/roadmaps/application/services.ts';
 import type { shareOwnerOps } from '../features/roadmaps/application/share-owner.ts';
 import { token } from './container.ts';
 
-/** Where build/roadmap-services.js leaves its module (src/composition/roadmap-services-piece.ts). */
-export const ROADMAP_SERVICES_PIECE_KEY = '__noemaRoadmapServicesPiece';
+export { ROADMAP_SERVICES_PIECE_KEY } from './roadmap-services-key.ts';
 
 export interface RoadmapServicesPiece {
   createImport: typeof createImport;

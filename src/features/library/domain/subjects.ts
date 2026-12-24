@@ -137,7 +137,13 @@ export const isLanguage = (s: Pick<SubjectEntry, 'id' | 'kind'>): boolean => s.k
 /** What the Shelf and a subject's step need of a Roadmap. */
 export interface RoadmapView {
   readonly id: string;
-  readonly nodes: Readonly<Record<string, { readonly pack?: { readonly id?: string; readonly assigned?: boolean } | null } | undefined>>;
+  readonly nodes: Readonly<
+    Record<
+      string,
+      | { readonly pack?: { readonly id?: string; readonly assigned?: boolean | { readonly from?: string; readonly at?: string } } | null }
+      | undefined
+    >
+  >;
 }
 export interface RoadmapsView {
   list(): readonly RoadmapView[];

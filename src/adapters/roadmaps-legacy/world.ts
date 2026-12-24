@@ -7,10 +7,10 @@
  * bridges) or fails when it is used (library, learning, page: only the app's screens reach them).
  */
 import { NoemaError } from '../../kernel/errors.ts';
+import { fromThrowable, type AsyncResult, type Result } from '../../kernel/result.ts';
 import type {
   CloudKvRow,
   CloudUser,
-  CurApi,
   FileExtract,
   JsonObject,
   LlmJsonRequest,
@@ -34,7 +34,7 @@ import type {
 /* ---------- what the adapter uses of each global ---------- */
 interface CloudGlobal {
   session?(): { user?: CloudUser } | null;
-  api: CurApi;
+  api(path: string, o?: JsonObject): Promise<unknown>;
   kvRows(prefix: string): Promise<CloudKvRow[]>;
   kvDelete(key: string): Promise<unknown>;
   pull(account: string): Promise<unknown>;
@@ -105,13 +105,31 @@ interface CoreGlobal {
     ): { translations: string[]; bridges: string[]; bridgePairs: { source: string; native: string }[] };
   };
   engines?: { load?(names: unknown): Promise<unknown> };
-  bridges?: Partial<RoadmapBridges>;
-  learning?: RoadmapLearning;
+  bridges?: {
+    available?: RoadmapBridges['available'];
+    load?: (account: string, pack: string, native: string, source: string | null, own: string) => Promise<unknown>;
+    attach?: (account: string, bridge: unknown) => Promise<unknown>;
+  };
+  learning?: {
+    progressOf(account: string, subject: string): JsonObject | null;
+    adoptProgress(account: string, subject: string, state: JsonObject): Promise<unknown>;
+  };
   errors?: { report?(e: unknown, o?: JsonObject): void };
 }
 type Root = Record<string, unknown>;
 
 const missing = (what: string): NoemaError => new NoemaError('dependency.unavailable', `${what} is not in this runtime`);
+
+/** The older scripts throw: here, at the adapter's edge, what they throw becomes the Result's NoemaError (ADR 004). */
+const attempt = async <T>(f: () => T | PromiseLike<T>): AsyncResult<T> => {
+  try {
+    return { ok: true, value: await f() };
+  } catch (e) {
+    return { ok: false, error: NoemaError.from(e) };
+  }
+};
+const now = <T>(f: () => T): Result<T> => fromThrowable(f, e => NoemaError.from(e));
+const done = (): void => undefined;
 
 /** A file with a name (and the path it had in a dropped folder or a zip). */
 function namedFile(blob: Blob, name: string, type: string, hint?: string): Blob & { name: string } {
@@ -129,34 +147,38 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
     if (!CL) return null;
     return {
       user: () => CL.session?.()?.user ?? null,
-      api: (p, o) => CL.api(p, o),
-      kvRows: p => CL.kvRows(p),
-      kvDelete: k => CL.kvDelete(k),
-      pull: a => CL.pull(a),
-      push: a => CL.push(a),
-      putFile: (b, p, blob, type) => CL.putFile(b, p, blob, type),
-      getFile: (b, p, n, o) => CL.getFile(b, p, n, o),
+      api: (p, o) => attempt(() => CL.api(p, o ? { ...o } : undefined)),
+      kvRows: p => attempt(() => CL.kvRows(p)),
+      kvDelete: k => attempt(() => CL.kvDelete(k).then(done)),
+      pull: a => attempt(() => CL.pull(a).then(done)),
+      push: a => attempt(() => CL.push(a).then(done)),
+      putFile: (b, p, blob, type) => attempt(() => CL.putFile(b, p, blob, type)),
+      getFile: (b, p, n, o) => attempt(() => CL.getFile(b, p, n, o)),
       partPaths: (p, n) => CL.partPaths(p, n),
-      deleteObjects: (b, ps) => CL.deleteObjects(b, ps),
-      uploadShareFiles: (b, pathOf, files) => CL.uploadShareFiles(b, pathOf, files),
+      deleteObjects: (b, ps) => attempt(() => CL.deleteObjects(b, ps).then(done)),
+      uploadShareFiles: (b, pathOf, files) => attempt(() => CL.uploadShareFiles(b, pathOf, files)),
     };
   }
   function sourceFiles(): RoadmapSourceFiles | null {
     const SF = g('NoemaSrcFiles') as SrcFilesGlobal | undefined;
     if (!SF) return null;
     return {
-      get: (a, s, src) => SF.get(a, s, src),
-      put: (a, s, src, f, o) => SF.put(a, s, src, f, o),
+      get: (a, s, src) => attempt(() => SF.get(a, s, src)),
+      put: (a, s, src, f, o) => attempt(() => SF.put(a, s, src, f, o).then(done)),
       index: (a, s) => SF.index(a, s) ?? {},
-      link: (a, s, src, ref, meta) => SF.link(a, s, src, ref, meta),
+      link: (a, s, src, ref, meta) =>
+        now(() => {
+          SF.link(a, s, src, ref, meta);
+        }),
       shareable: src => SF.shareable?.(src),
-      activityFilesForSharing: async (a, p) => (SF.activityFilesForSharing ? SF.activityFilesForSharing(a, p) : { files: [] }),
-      attachShared: (a, p, b) => SF.attachShared(a, p, b),
-      isZip: f => SF.isZip(f),
-      async readPackage(f) {
-        const b = await SF.readBundle(f);
-        return { pack: b.pack, files: await SF.bundleFiles(b, b.pack) };
-      },
+      activityFilesForSharing: (a, p) => attempt(() => (SF.activityFilesForSharing ? SF.activityFilesForSharing(a, p) : { files: [] })),
+      attachShared: (a, p, b) => attempt(() => SF.attachShared(a, p, b)),
+      isZip: f => attempt(() => SF.isZip(f)),
+      readPackage: f =>
+        attempt(async () => {
+          const b = await SF.readBundle(f);
+          return { pack: b.pack, files: await SF.bundleFiles(b, b.pack) };
+        }),
     };
   }
   function library(): RoadmapLibrary {
@@ -169,11 +191,11 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
       (g('Noema') as LibraryGlobal | undefined)?.toast?.(m, ms);
     };
     return {
-      getPackById: (a, id) => N().getPackById(a, id),
-      inlineTranslations: (a, p) => N().inlineTranslations(a, p),
-      importPack: (a, p, o) => N().importPack(a, p, o),
-      subjects: a => N().subjectsFor(a),
-      deleteSubject: s => N().deleteSubject(s),
+      getPackById: (a, id) => attempt(() => N().getPackById(a, id)),
+      inlineTranslations: (a, p) => attempt(() => N().inlineTranslations(a, p)),
+      importPack: (a, p, o) => attempt(() => N().importPack(a, p, o)),
+      subjects: a => attempt(() => N().subjectsFor(a)),
+      deleteSubject: s => attempt(() => N().deleteSubject(s).then(done)),
       accountName: a => (g('Noema') as LibraryGlobal | undefined)?.getAccount?.(a)?.name ?? '',
       toast,
       notice(m, ms) {
@@ -190,10 +212,10 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
       return l;
     };
     return {
-      check: (s, d) => L().check(s, d),
-      parseJSON: t => L().parseJSON(t),
-      pick: (a, p) => L().pick(a, p),
-      json: o => L().json(o),
+      check: (s, d) => now(() => L().check(s, d)),
+      parseJSON: t => now(() => L().parseJSON(t)),
+      pick: (a, p) => (g('NoemaLLM') as LlmGlobal | undefined)?.pick(a, p) ?? null,
+      json: o => attempt(() => L().json(o)),
       replyLang: () => (g('NoemaLLM') as LlmGlobal | undefined)?.replyLang?.() ?? null,
     };
   }
@@ -202,35 +224,38 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
     if (!V) return null;
     return {
       kindOf: (n, t) => V.kindOf(n, t),
-      extract: (f, n, o) => V.extract(f, n, o),
-      async readZip(bytes) {
-        const z = await V.loadZip(bytes);
-        return Object.values(z.files).map((e): ZipEntry => ({ name: e.name, dir: e.dir, blob: () => e.async('blob') }));
-      },
-      async newZip() {
-        if (!g('JSZip')) await V.jszip();
-        const Z = g('JSZip') as (new () => JsZip) | undefined;
-        if (!Z) return null;
-        const z = new Z();
-        const w: ZipWriter = {
-          file(name, data) {
-            z.file(name, data);
-          },
-          generate: () => z.generateAsync({ type: 'blob' }),
-        };
-        return w;
-      },
+      extract: (f, n, o) => attempt(() => V.extract(f, n, o)),
+      readZip: bytes =>
+        attempt(async () => {
+          const z = await V.loadZip(bytes);
+          return Object.values(z.files).map((e): ZipEntry => ({ name: e.name, dir: e.dir, blob: () => attempt(() => e.async('blob')) }));
+        }),
+      newZip: () =>
+        attempt(async () => {
+          if (!g('JSZip')) await V.jszip();
+          const Z = g('JSZip') as (new () => JsZip) | undefined;
+          if (!Z) return null;
+          const z = new Z();
+          const w: ZipWriter = {
+            file(name, data) {
+              z.file(name, data);
+            },
+            generate: () => attempt(() => z.generateAsync({ type: 'blob' })),
+          };
+          return w;
+        }),
     };
   }
   function content(): RoadmapContent | null {
     const K = core().content;
     if (!K) return null;
     return {
-      async checkPack(pack) {
-        const E = core().engines;
-        if (E?.load && K.enginesNamed) await E.load(K.enginesNamed(pack)); // the engines its activities name check their models
-        return K.checkPack(pack);
-      },
+      checkPack: pack =>
+        attempt(async () => {
+          const E = core().engines;
+          if (E?.load && K.enginesNamed) await E.load(K.enginesNamed(pack)); // the engines its activities name check their models
+          return K.checkPack(pack);
+        }),
       requiredLocales(language, scope) {
         try {
           return K.requiredLocales(language, scope);
@@ -246,12 +271,19 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
     // the app's 文A service (src/composition/bridges.ts); the connector's NoemaCore.bridges is the lookup alone
     if (!B?.load || !B.available || !B.attach) return null;
     const { available, load, attach } = B;
-    return { available: (...a) => available(...a), load: (...a) => load(...a), attach: (...a) => attach(...a) };
+    return {
+      available: (...a) => available(...a),
+      load: (...a) => attempt(() => load(...a)),
+      attach: (...a) => attempt(() => attach(...a).then(done)),
+    };
   }
   function learning(): RoadmapLearning {
     const L = core().learning;
     if (!L) throw missing('the learning log (NoemaCore.learning)');
-    return L;
+    return {
+      progressOf: (a, s) => L.progressOf(a, s),
+      adoptProgress: (a, s, st) => attempt(() => L.adoptProgress(a, s, st).then(done)),
+    };
   }
   function page(): RoadmapPage {
     const doc = (): Document | undefined => g('document') as Document | undefined;
@@ -267,14 +299,16 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
           siteUrl: cfg?.siteUrl ?? '',
         };
       },
-      async fetchJson(url) {
-        const r = await fetch(url, { cache: 'no-store' });
-        return r.ok ? ((await r.json()) as unknown) : null;
-      },
-      async fetchBlob(url) {
-        const r = await fetch(url);
-        return r.ok ? r.blob() : null;
-      },
+      fetchJson: url =>
+        attempt(async () => {
+          const r = await fetch(url, { cache: 'no-store' });
+          return r.ok ? ((await r.json()) as unknown) : null;
+        }),
+      fetchBlob: url =>
+        attempt(async () => {
+          const r = await fetch(url);
+          return r.ok ? r.blob() : null;
+        }),
       visible: () => doc()?.visibilityState === 'visible',
       onVisible(f) {
         const d = doc(),
@@ -299,19 +333,20 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
       reload() {
         (g('location') as Location | undefined)?.reload();
       },
-      download(blob, name) {
-        const d = doc();
-        if (!d) throw missing('the page');
-        const a = d.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = name;
-        d.body.append(a);
-        a.click();
-        a.remove();
-        setTimeout(() => {
-          URL.revokeObjectURL(a.href);
-        }, 15000);
-      },
+      download: (blob, name) =>
+        now(() => {
+          const d = doc();
+          if (!d) throw missing('the page');
+          const a = d.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = name;
+          d.body.append(a);
+          a.click();
+          a.remove();
+          setTimeout(() => {
+            URL.revokeObjectURL(a.href);
+          }, 15000);
+        }),
       file: namedFile,
     };
   }
