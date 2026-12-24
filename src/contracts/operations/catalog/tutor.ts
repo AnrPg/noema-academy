@@ -86,6 +86,7 @@ const BOOKING_PROPS = {
   cancelledBy: PERSON,
   cancelledAt: WHEN,
   late: bool(),
+  chargePercent: int({ minimum: 0, maximum: 100 }),
   reason: str({ maxLength: MAX_REASON }),
 };
 const BOOKING_REQUIRED = [
@@ -102,6 +103,20 @@ const BOOKING_REQUIRED = [
   'late',
 ];
 const booking = obj(BOOKING_PROPS, BOOKING_REQUIRED);
+const myClient = obj(
+  {
+    id: CLIENT_ID,
+    tenantId: TENANT_ID,
+    tutorId: PERSON,
+    learnerId: PERSON,
+    name: str({ minLength: 1, maxLength: MAX_CLIENT_NAME }),
+    payer: oneOf(PAYERS),
+    guardianId: PERSON,
+    createdAt: WHEN,
+    nextBooking: booking,
+  },
+  ['id', 'tenantId', 'tutorId', 'learnerId', 'name', 'payer', 'createdAt'],
+);
 
 const AMOUNT = int({ minimum: 0, maximum: MAX_AMOUNT });
 const PAID = int({ minimum: 1, maximum: MAX_AMOUNT });
@@ -220,6 +235,19 @@ export const TUTOR_OPERATIONS: readonly OperationDescriptor[] = [
     examples: [{ title: 'My clients', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
     runs: 'server',
   }),
+  query({
+    name: 'tutor.list_my_clients',
+    context: 'C12',
+    summary:
+      'Your own private lessons in the tenant, as a learner or as a guardian: each client record whose learner you are or are the guardian of, with its tutor and its next lesson. Never the tutor’s notes.',
+    audiences: ['learner', 'guardian'],
+    input: obj({ tenantId: TENANT_ID }, ['tenantId']),
+    output: obj({ items: arr(myClient, { maxItems: 200 }) }, ['items']),
+    errors: ['state.not_found'],
+    nextActions: ['tutor.get_client', 'tutor.find_slots', 'tutor.cancel'],
+    examples: [{ title: 'My lessons', audience: 'learner', input: { tenantId: 'tn_abc123' } }],
+    runs: 'server',
+  }),
   command({
     name: 'tutor.note',
     context: 'C12',
@@ -277,6 +305,51 @@ export const TUTOR_OPERATIONS: readonly OperationDescriptor[] = [
     runs: 'server',
   }),
   query({
+    name: 'tutor.get_availability',
+    context: 'C12',
+    summary:
+      'A tutor’s weekly hours and cancellation policy as saved (yours, without a tutor): any member of the tenant reads them. When none are saved yet (`saved` false), the tenant’s settings give the lesson’s length, the free time to cancel and the time zone, with no window.',
+    audiences: ['teacher', 'admin', 'learner', 'guardian'],
+    input: obj({ tenantId: TENANT_ID, tutorId: PERSON }, ['tenantId']),
+    output: obj(
+      {
+        tenantId: TENANT_ID,
+        tutorId: PERSON,
+        timeZone: ZONE,
+        rules: arr(rule, { maxItems: MAX_RULES }),
+        ...POLICY,
+        setAt: WHEN,
+        saved: bool(),
+      },
+      ['tenantId', 'tutorId', 'timeZone', 'rules', ...Object.keys(POLICY), 'saved'],
+    ),
+    errors: ['state.not_found'],
+    nextActions: ['tutor.set_availability'],
+    examples: [{ title: 'My hours', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
+    runs: 'server',
+  }),
+  query({
+    name: 'tutor.list_bookings',
+    context: 'C12',
+    summary: `Your lessons as a tutor between two times (at most ${String(62)} days), confirmed and cancelled, each with its client’s name: one read for a week of your calendar.`,
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, from: WHEN, to: WHEN }, ['tenantId', 'from', 'to']),
+    output: obj(
+      { items: arr(obj({ ...BOOKING_PROPS, clientName: str({ minLength: 1, maxLength: MAX_CLIENT_NAME }) }, BOOKING_REQUIRED)) },
+      ['items'],
+    ),
+    errors: ['state.not_found', 'input.constraint'],
+    nextActions: ['tutor.cancel', 'tutor.record_charge'],
+    examples: [
+      {
+        title: 'This week',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', from: '2027-01-11T00:00:00Z', to: '2027-01-18T00:00:00Z' },
+      },
+    ],
+    runs: 'server',
+  }),
+  query({
     name: 'tutor.find_slots',
     context: 'C12',
     summary: `A tutor’s free slots between two times (at most ${String(62)} days), worked out from their weekly hours in their time zone, the lesson’s length and pause, their notice and horizon, and their bookings. Any member of the tenant.`,
@@ -327,7 +400,7 @@ export const TUTOR_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'tutor.cancel',
     context: 'C12',
     summary:
-      'Cancel a booking: its tutor, its learner or their guardian. When the learner’s side cancels after the free time of the tutor’s policy, it is late and the policy’s share of the lesson is charged; a tutor’s cancelling is never late.',
+      'Cancel a booking: its tutor, its learner or their guardian. When the learner’s side cancels after the free time of the tutor’s policy, it is late and the policy’s share of the lesson is charged, as the policy says at that moment; a tutor’s cancelling is never late. Once the lesson has started, only its tutor cancels it.',
     audiences: ['teacher', 'admin', 'learner', 'guardian'],
     input: obj({ tenantId: TENANT_ID, bookingId: BOOKING_ID, reason: str({ maxLength: MAX_REASON }) }, ['tenantId', 'bookingId']),
     output: obj({ ...BOOKING_PROPS, chargePercent: int({ minimum: 0, maximum: 100 }), already: bool() }, [
@@ -335,7 +408,7 @@ export const TUTOR_OPERATIONS: readonly OperationDescriptor[] = [
       'chargePercent',
       'already',
     ]),
-    errors: ['state.not_found'],
+    errors: ['state.not_found', 'input.constraint'],
     emits: ['BookingCancelled'],
     idempotent: true,
     examples: [{ title: 'Ill today', audience: 'learner', input: { tenantId: 'tn_abc123', bookingId: 'bk_abc123', reason: 'Ill' } }],

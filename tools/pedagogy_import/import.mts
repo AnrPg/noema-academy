@@ -6,6 +6,9 @@
  *
  *   node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --source ../lil_greekling --version 1.0.0
  *     [--out <file>] [--check]   (--check: only compare with the file already written)
+ *   node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --decisions
+ *     prints the decisions pedagogy.import_release carries with the release: the proposals its corrections came from
+ *     (approved) and those listed under "rejected" in corrections.json.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,7 +41,21 @@ const POLICY: readonly Binding[] = [
   ).values(),
 ];
 
+/** The decisions an import carries (S2-26): each correction's proposal approved, each listed rejection rejected. */
+export const decisionsOf = (file: {
+  readonly corrections: readonly ApprovedCorrection[];
+  readonly rejected?: readonly string[];
+}): { id: string; status: 'approved' | 'rejected' }[] => [
+  ...[...new Set(file.corrections.flatMap(c => (c.proposal !== undefined ? [c.proposal] : [])))].map(id => ({ id, status: 'approved' as const })),
+  ...[...new Set(file.rejected ?? [])].map(id => ({ id, status: 'rejected' as const })),
+];
+
 const main = async (): Promise<void> => {
+  if (process.argv.includes('--decisions')) {
+    const file = readJson<{ corrections: ApprovedCorrection[]; rejected?: string[] }>(path.join(HERE, 'corrections.json'));
+    console.log(JSON.stringify({ decisions: decisionsOf(file) }, null, 1));
+    return;
+  }
   const sourceRoot = path.resolve(arg('source') ?? path.join(ROOT, '..', 'lil_greekling'));
   const version = arg('version') ?? '1.0.0';
   const out = path.resolve(arg('out') ?? path.join(ROOT, 'library/pedagogy', `${version}.json`));

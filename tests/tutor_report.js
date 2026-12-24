@@ -102,6 +102,9 @@ const ok = (cond, what) => {
   ok(why(await call('tutor.send_progress_report', { tenantId, reportId: draft.id }, 't')) === 'stale', 'a lesson was cancelled since the preview: preview it again');
   const pv2 = (await call('tutor.preview_progress_report', { tenantId, clientId: cl.id, ...period, message: 'Fractions are much better.' }, 't')).value.data;
   ok(pv2.figures.upcoming === 0 && pv2.figures.cancelled === 2, 'the new preview shows it');
+  const kept = (await call('tutor.get_report', { tenantId, clientId: cl.id }, 't')).value.data.reports;
+  ok(kept.length === 1 && kept[0].id === pv2.id, 'the new preview of the same period replaces the old draft (drafts never pile up, S2-29)');
+  ok(code(await call('tutor.get_report', { tenantId, reportId: draft.id }, 't')) === 'state.not_found', 'the old draft is gone');
   ok(code(await call('tutor.send_progress_report', { tenantId, reportId: pv2.id }, 'u')) === 'state.not_found', 'another teacher sends nothing of t’s');
 
   // 5 · sent once, as previewed, to the learner and the paying guardian
@@ -130,7 +133,7 @@ const ok = (cond, what) => {
   ok(events.length === 3 && events.every(e => !JSON.stringify(e.data).includes('Fractions') && !JSON.stringify(e.data).includes('Lena')), 'events carry ids only');
   await store.transact('t', tx => tx.retention.requestErasure({ id: 'er_lena0001', tenantId, subjectId: 'l', requestedBy: 't', status: 'requested', createdAt: now, finishedAt: null }));
   const erased = await store.transact('t', tx => tx.retention.eraseStep('er_lena0001', 'enrolment', now));
-  ok(erased && erased.erased['tutor_reports'] === 2, `Lena’s reports go (got ${JSON.stringify(erased?.erased)})`);
+  ok(erased && erased.erased['tutor_reports'] === 1, `Lena’s report goes (got ${JSON.stringify(erased?.erased)})`);
 
   console.log(fails ? `${fails} FAILED, ${passes} passed` : `ALL PASSED (${passes} checks)`);
   process.exit(fails ? 1 : 0);

@@ -12,6 +12,8 @@
  *    each item's result.
  */
 
+import { DAY_MS, type Assignment, type AssignmentVariant, type Extension } from './assignments.ts';
+
 export const SUBMISSION_ID_PATTERN = '^sb_[A-Za-z0-9_-]{6,64}$';
 export const PART_ID_PATTERN = '^sp_[A-Za-z0-9_-]{6,64}$';
 /** the device's own key for a hand-in, so a retried one arrives once */
@@ -149,11 +151,56 @@ export interface SubmissionPart {
   readonly version: number;
 }
 
-/** The place of a part in the bucket: tenant / assignment / learner / part / a safe name. */
-export const partPath = (p: Pick<SubmissionPart, 'tenantId' | 'learnerId' | 'id' | 'name'>, assignmentId: string): string =>
-  `${p.tenantId}/${assignmentId}/${p.learnerId}/${p.id}/${
-    p.name
-      .normalize('NFKD')
-      .replace(/[^A-Za-z0-9._-]+/g, '_')
-      .slice(-120) || 'file'
-  }`;
+/**
+ * The place of a part in the bucket: tenant / an opaque key / part (S2-01). It names neither the learner nor the
+ * file: a signed link to it, which a peer reviewer of anonymous work receives, tells nothing of the author. The file's
+ * own name stays in the row only.
+ */
+export const partPath = (p: Pick<SubmissionPart, 'tenantId' | 'id'>, opaque: string): string =>
+  `${p.tenantId}/${opaque.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'x'}/${p.id}`;
+
+/** A path of the first layout (tenant / assignment / learner / part / name), sent before S2-01: it names its author. */
+export const namesAuthor = (path: string): boolean => path.split('/').length > 3;
+
+/** A part's name shown to an anonymous peer reviewer: "file-1.jpg" (its position, and the original's extension). */
+export const neutralName = (p: Pick<SubmissionPart, 'name'>, index: number): string => {
+  const ext = /\.([A-Za-z0-9]{1,8})$/.exec(p.name)?.[1];
+  return `file-${String(index + 1)}${ext ? `.${ext.toLowerCase()}` : ''}`;
+};
+
+/**
+ * What the database holds a hand-in to (014/016's inst.submission_handin_check, S2-22), as a bound on the API's own
+ * work: the counted time is believable, and past the latest due time any of the work's authors has it is late and loses
+ * at least the policy's share; a closed assignment takes nothing late. Null: it holds. Shared by the memory adapter.
+ */
+export function handInProblem(
+  s: Pick<
+    Submission,
+    'status' | 'version' | 'dueAt' | 'learnerId' | 'members' | 'receivedAt' | 'submittedAt' | 'timeSource' | 'late' | 'penalty'
+  >,
+  a: Pick<Assignment, 'dueAt' | 'latePolicy'>,
+  extensions: readonly Pick<Extension, 'learnerId' | 'dueAt'>[],
+  variants: readonly Pick<AssignmentVariant, 'learnerId' | 'extraDays'>[],
+): 'time' | 'closed' | 'lateness' | null {
+  if (s.status !== 'submitted' || s.receivedAt === null || s.submittedAt === null) return null;
+  const at = s.submittedAt;
+  if (
+    at > s.receivedAt ||
+    (s.timeSource === 'server' && at !== s.receivedAt) ||
+    (s.timeSource === 'device' && s.receivedAt - at > DEVICE_TIME_WINDOW_MS)
+  )
+    return 'time';
+  const dueOf = (learner: string): number => {
+    const x = extensions.find(e => e.learnerId === learner)?.dueAt ?? null;
+    if (s.version > 1) return s.dueAt === null ? Infinity : Math.max(s.dueAt, x ?? -Infinity);
+    if (x !== null) return x;
+    return a.dueAt + (variants.find(v => v.learnerId === learner)?.extraDays ?? 0) * DAY_MS;
+  };
+  const due = Math.max(...(s.members ?? [s.learnerId]).map(dueOf));
+  if (at <= due) return null;
+  const p = a.latePolicy;
+  if (p.kind === 'closed') return 'closed';
+  const days = Math.ceil((at - due) / DAY_MS);
+  const least = p.kind === 'penalty' ? Math.min(p.max, p.perDay * days, 100) : 0;
+  return s.late && s.penalty >= least ? null : 'lateness';
+}

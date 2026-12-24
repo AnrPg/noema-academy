@@ -274,7 +274,18 @@ export interface Correction {
   readonly proposedBy: string;
   readonly proposedAt: number;
   readonly status: CorrectionStatus;
+  /** who approved or rejected it, and when (absent while proposed) */
+  readonly decidedBy?: string;
+  readonly decidedAt?: number;
 }
+
+/** A decision on a proposal, as an import carries it (S2-26): approved into the release, or rejected. */
+export interface CorrectionDecision {
+  readonly id: string;
+  readonly status: 'approved' | 'rejected';
+}
+/** the most decisions one import carries */
+export const MAX_DECISIONS = 500;
 
 /** the most open proposals one person may have */
 export const MAX_OPEN_CORRECTIONS = 20;

@@ -373,7 +373,7 @@ drop policy if exists peer_reviews_create on inst.peer_reviews;
 drop policy if exists peer_reviews_change on inst.peer_reviews;
 drop policy if exists peer_reviews_remove on inst.peer_reviews;
 drop policy if exists peer_reviews_own on inst.peer_reviews;
-create policy peer_reviews_read on inst.peer_reviews for select using (reviewer_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.current_person() = any (authors) and status = 'submitted'));
+create policy peer_reviews_read on inst.peer_reviews for select using (reviewer_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy peer_reviews_create on inst.peer_reviews for insert with check (assigned_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
 create policy peer_reviews_change on inst.peer_reviews for update using (reviewer_id = inst.current_person()) with check (reviewer_id = inst.current_person());
 
@@ -460,6 +460,7 @@ drop policy if exists tutor_reports_own on inst.tutor_reports;
 create policy tutor_reports_read on inst.tutor_reports for select using (tutor_id = inst.current_person() or (status = 'sent' and (learner_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id) or inst.person_holds(tenant_id, array['owner', 'admin']))));
 create policy tutor_reports_create on inst.tutor_reports for insert with check (tutor_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
 create policy tutor_reports_change on inst.tutor_reports for update using (tutor_id = inst.current_person()) with check (tutor_id = inst.current_person());
+create policy tutor_reports_remove on inst.tutor_reports for delete using (tutor_id = inst.current_person() and status = 'draft');
 
 -- tutor_packages
 alter table inst.tutor_packages enable row level security;

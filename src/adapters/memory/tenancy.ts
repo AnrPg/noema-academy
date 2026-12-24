@@ -1605,6 +1605,12 @@ function classroomFor(db: { t: Tables }, person: string): ClassroomStore {
     standing(tenantId, classId) {
       return Promise.resolve({ teacher: f.inClass(tenantId, classId, true), member: f.inClass(tenantId, classId, false) });
     },
+    standings(tenantId) {
+      const seen = [...db.t.spaces.values()].filter(c => c.tenantId === tenantId && rowAllowed(ps.select, spaceRow(c), f));
+      return Promise.resolve(
+        new Map(seen.map(c => [c.id, { teacher: f.inClass(tenantId, c.id, true), member: f.inClass(tenantId, c.id, false) }])),
+      );
+    },
     writable(tenantId) {
       return Promise.resolve(
         ![...db.t.erasures.values()].some(

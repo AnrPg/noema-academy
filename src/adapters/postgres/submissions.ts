@@ -223,6 +223,14 @@ export function pgSubmissionStore(tx: SqlClient): SubmissionStore {
       ]);
       return rows.map(partOf);
     },
+    async partsOf(submissionIds) {
+      if (!submissionIds.length) return [];
+      const rows = await tx.query<PartRow>(
+        `select ${PART} from inst.submission_parts where submission_id = any ($1::text[]) order by submission_id, created_at, id`,
+        [[...submissionIds]],
+      );
+      return rows.map(partOf);
+    },
     async markUploaded(partId, at) {
       const rows = await tx.query<{ id: string }>(
         "update inst.submission_parts set status = 'uploaded', uploaded_at = $2 where id = $1 returning id",

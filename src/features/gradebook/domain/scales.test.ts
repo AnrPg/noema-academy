@@ -43,7 +43,7 @@ test('bands: a label stands for the middle of its band; basis points read as the
 
 test('passing', () => {
   assert.equal(passes(def('gr20'), 5000), true);
-  assert.equal(passes(def('gr20'), 4999), false);
+  assert.equal(passes(def('gr20'), 4974), false, '9.9 out of 20');
   assert.equal(passes(def('letter_af'), 6000), true);
   assert.equal(passes(def('letter_af'), 5999), false);
   assert.equal(passes(def('ects'), 5000), true);
@@ -124,4 +124,19 @@ test('a scale of one’s own: bands with different labels and lows, the lowest f
   assert.equal(toScore(six, '6'), 10_000);
   assert.equal(toLabel(six, 5000), '3.5');
   assert.equal(passes(six, 6000), true);
+});
+
+test('the label and its verdict agree at the pass mark: both read the value rounded once (S2-10)', () => {
+  for (const [id, score, label] of [
+    ['gr20', 4999, '10.0'],
+    ['gr20', 4976, '10.0'],
+    ['percent', 4950, '50'],
+    ['gr10', 4950, '5.0'],
+  ] as const) {
+    assert.equal(toLabel(def(id), score), label, `${id} ${score}`);
+    assert.equal(passes(def(id), score), true, `${id} ${score} shows ${label}: it passes`);
+  }
+  assert.equal(toLabel(def('gr20'), 4974), '9.9');
+  assert.equal(passes(def('gr20'), 4974), false, '9.9 does not pass');
+  assert.equal(passes(def('percent'), 4949), false, '49 does not pass');
 });

@@ -1195,6 +1195,9 @@
                   "adjusted": {
                     "type": "boolean"
                   },
+                  "excused": {
+                    "type": "boolean"
+                  },
                   "createdBy": {
                     "type": "string"
                   },
@@ -1654,6 +1657,9 @@
                     ]
                   },
                   "adjusted": {
+                    "type": "boolean"
+                  },
+                  "excused": {
                     "type": "boolean"
                   },
                   "createdBy": {

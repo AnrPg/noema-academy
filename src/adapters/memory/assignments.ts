@@ -107,6 +107,26 @@ export function assignmentsFor(db: { t: AssignmentTables }, f: RowFacts): Assign
           .sort((a, b) => (a.learnerId < b.learnerId ? -1 : 1)),
       );
     },
+    publishedFor(tenantId, learnerId) {
+      return Promise.resolve(
+        [...db.t.assignments.values()]
+          .filter(
+            a => a.tenantId === tenantId && a.status === 'published' && (a.learners === null || a.learners.includes(learnerId)) && seen(a),
+          )
+          .sort(byDue),
+      );
+    },
+    termsOf(tenantId, learnerId) {
+      const byAssignment = (a: { assignmentId: string }, b: { assignmentId: string }) => (a.assignmentId < b.assignmentId ? -1 : 1);
+      return Promise.resolve({
+        variants: db.t.variants
+          .filter(v => v.tenantId === tenantId && v.learnerId === learnerId && rowAllowed(pv.select, vrow(v), f))
+          .sort(byAssignment),
+        extensions: db.t.extensions
+          .filter(x => x.tenantId === tenantId && x.learnerId === learnerId && rowAllowed(px.select, xrow(x), f))
+          .sort(byAssignment),
+      });
+    },
     setGroups(assignmentId, groups) {
       const was = db.t.groups.filter(g => g.assignmentId === assignmentId);
       if (pg.delete === undefined || was.some(g => !rowAllowed(pg.select, grow(g), f) || !rowAllowed(pg.delete as never, grow(g), f)))

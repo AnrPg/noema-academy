@@ -51,6 +51,7 @@ export const booking = (id: string, c: Client, start: number, by: string, hours 
   cancelledBy: null,
   cancelledAt: null,
   late: false,
+  chargePercent: 0,
   reason: '',
 });
 
@@ -164,16 +165,86 @@ export function tutoringContract(name: string, make: TenancyFactory): void {
         'm sees only m’s',
       );
       assert.equal((await run('t', tx => tx.tutoring.bookings(TN, 't', start - 24 * H, start + 24 * H))).length, 3);
-      assert.equal(await run('m', tx => tx.tutoring.cancel('bk_l000001', T0, false, '')), false, 'm cancels no lesson of l');
-      assert.equal(await run('l', tx => tx.tutoring.cancel('bk_l000001', T0 + H, true, 'Ill')), true);
-      assert.equal(await run('l', tx => tx.tutoring.cancel('bk_l000001', T0 + 2 * H, false, '')), false, 'cancelled once');
+      assert.equal(await run('m', tx => tx.tutoring.cancel('bk_l000001', T0, false, 0, '')), false, 'm cancels no lesson of l');
+      await assert.rejects(
+        run('l', tx => tx.tutoring.cancel('bk_l000001', T0 + H, false, 50, '')),
+        'no share is charged for a cancelling in time',
+      );
+      assert.equal(await run('l', tx => tx.tutoring.cancel('bk_l000001', T0 + H, true, 50, 'Ill')), true);
+      assert.equal(await run('l', tx => tx.tutoring.cancel('bk_l000001', T0 + 2 * H, false, 0, '')), false, 'cancelled once');
+      await assert.rejects(
+        run('m', tx => tx.tutoring.cancel('bk_m000003', start + H, true, 100, '')),
+        'once the lesson started, the learner’s side cancels nothing (S2-05)',
+      );
+      assert.equal(await run('t', tx => tx.tutoring.cancel('bk_m000003', start + 2 * H, false, 0, 'not held')), true, 'its tutor may');
       const gone = await run('t', tx => tx.tutoring.booking('bk_l000001'));
       assert.equal(gone?.status, 'cancelled');
       assert.equal(gone.cancelledBy, 'l');
       assert.equal(gone.cancelledAt, T0 + H);
       assert.equal(gone.late, true);
+      assert.equal(gone.chargePercent, 50, 'the share is kept on the booking (S2-17)');
       assert.equal(gone.reason, 'Ill');
       assert.equal(await run('t', tx => tx.tutoring.book(booking('bk_m000005', cm, start, 't'))), true, 'its time is free again');
+    });
+
+    test('a learner’s and a guardian’s own clients, and bookings of several clients at once', async () => {
+      const run = await practice(make);
+      const cl = client('ct_tl00001', 'l', 't', { payer: 'guardian', guardianId: 'g' });
+      const cm = client('ct_tm00001', 'm');
+      const ul = client('ct_ul00001', 'l', 'u', { name: 'Lena' });
+      for (const [who, c] of [
+        ['t', cl],
+        ['t', cm],
+        ['u', ul],
+      ] as const)
+        await run(who, tx => tx.tutoring.addClient(c));
+      assert.deepEqual((await run('l', tx => tx.tutoring.mine(TN))).map(c => c.id).sort(), ['ct_tl00001', 'ct_ul00001'], 'l’s two');
+      assert.deepEqual((await run('g', tx => tx.tutoring.mine(TN))).map(c => c.id).sort(), ['ct_tl00001', 'ct_ul00001'], 'and g’s');
+      assert.deepEqual(
+        (await run('m', tx => tx.tutoring.mine(TN))).map(c => c.id),
+        ['ct_tm00001'],
+      );
+      assert.deepEqual(await run('o', tx => tx.tutoring.mine(TN)), [], 'a manager reads every client, but none is theirs');
+      assert.deepEqual(await run('x', tx => tx.tutoring.mine(TN)), []);
+      const start = T0 + 48 * H;
+      await run('t', tx => tx.tutoring.book(booking('bk_l000001', cl, start, 't')));
+      await run('t', tx => tx.tutoring.book(booking('bk_m000001', cm, start + 2 * H, 't')));
+      await run('u', tx => tx.tutoring.book(booking('bk_u000001', ul, start, 'u')));
+      const of = (who: string) => run(who, tx => tx.tutoring.bookingsOf(['ct_tl00001', 'ct_tm00001', 'ct_ul00001'], T0, T0 + 99 * H));
+      assert.deepEqual(
+        (await of('g')).map(b => b.id),
+        ['bk_l000001', 'bk_u000001'],
+        'g reads l’s, of both tutors',
+      );
+      assert.deepEqual(
+        (await of('m')).map(b => b.id),
+        ['bk_m000001'],
+      );
+      assert.deepEqual(await run('t', tx => tx.tutoring.bookingsOf([], T0, T0 + 99 * H)), []);
+    });
+
+    test('a tutor busy in another tenant is busy here too, as times only (S2-19)', async () => {
+      const run = await practice(make);
+      const cl = client('ct_tl00001', 'l');
+      await run('t', tx => tx.tutoring.addClient(cl));
+      const start = T0 + 48 * H;
+      await run('t', tx => tx.tutoring.book(booking('bk_l000001', cl, start, 't')));
+      // a second tenant where t also teaches, and its learner k
+      const s2 = sampleTenant('tn_tutor02', 'p');
+      await run('p', tx => tx.tenancy.createTenant(s2.tenant, s2.owner));
+      for (const [personId, role] of [
+        ['t', 'teacher'],
+        ['k', 'learner'],
+      ] as const)
+        await run('p', tx =>
+          tx.tenancy.addMembership({ tenantId: 'tn_tutor02', personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }),
+        );
+      assert.deepEqual(
+        await run('k', tx => tx.tutoring.busy('tn_tutor02', 't', start - H, start + 2 * H)),
+        [{ startsAt: start, endsAt: start + H }],
+        'k sees the hour t teaches in the other tenant',
+      );
+      assert.deepEqual(await run('k', tx => tx.tutoring.busy('tn_tutor02', 'u', start - H, start + 2 * H)), [], 'u is no member there');
     });
   });
 }

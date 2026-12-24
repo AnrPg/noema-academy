@@ -79,7 +79,7 @@ export const INSIGHT_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'report.get_class_insight',
     context: 'C19',
     summary:
-      'The class picture from what its learners share with it: what the class knows (items most got right last, subjects), where it gets stuck (and the wrong answer most give), each share with its 95 % range, who needs help (by id, never ranked), and which wrong answers enough learners still give to teach again, with the lessons planned. A cell counted over fewer than 5 learners is held back (hidden). For the class’s teachers and the tenant’s managers.',
+      'The class picture from what its learners share with it: what the class knows (items most got right last, subjects), where it gets stuck (and the wrong answer most give), each share with its 95 % range, who needs help (by id, never ranked), and which wrong answers enough learners still give to teach again, with the lessons planned. A cell counted over fewer than 5 learners is held back (hidden). Exercises the content-quality analysis voided for the class (a wrong key) count for nothing. For the class’s teachers and the tenant’s managers.',
     audiences: ['teacher', 'admin'],
     input: obj(filter, ['tenantId', 'classId']),
     output: obj(
@@ -127,7 +127,7 @@ export const INSIGHT_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'report.get_class_misconception_map',
     context: 'C19',
     summary:
-      'Which wrong answers the class picks, per exercise and option (how many learners, how often), and, with the options’ tags from the pack, per misconception and per failure subtype of the error ontology. A cell counted over fewer than 5 learners is held back (hidden). For the class’s teachers and the tenant’s managers.',
+      'Which wrong answers the class picks, per exercise and option (how many learners, how often), and, with the options’ tags from the pack, per misconception and per failure subtype of the error ontology. A cell counted over fewer than 5 learners is held back (hidden). A misconception names only the options whose own cells are shown and counts the others (hiddenOptions). For the class’s teachers and the tenant’s managers.',
     audiences: ['teacher', 'admin'],
     input: obj({ ...filter, tags: arr(tag, { maxItems: MAX_TAGS }) }, ['tenantId', 'classId']),
     output: obj(
@@ -148,6 +148,7 @@ export const INSIGHT_OPERATIONS: readonly OperationDescriptor[] = [
               learners: COUNT,
               answers: COUNT,
               options: arr(obj({ subject: KEY, item: KEY, choice: CHOICE }, ['subject', 'item', 'choice'])),
+              hiddenOptions: COUNT,
             },
             ['misconception', 'learners', 'answers', 'options'],
           ),

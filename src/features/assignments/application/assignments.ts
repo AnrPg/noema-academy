@@ -92,6 +92,7 @@ const learnerView = (a: Assignment, v: AssignmentVariant | null, x: Extension | 
     phase: phaseOf(a, due, now),
     ...(due !== a.dueAt ? { classDueAt: iso(a.dueAt) } : {}),
     adjusted: v !== null || x !== null,
+    ...(v?.excused === true ? { excused: true } : {}),
   };
 };
 
@@ -208,7 +209,17 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
             })
           : assignmentFrom.bank(draft, input['items'] as string[]);
       const problem = draftProblem(a, now);
-      if (problem) return err(rule(problem, problem === 'due_in_past' ? 'the due time has passed' : 'a section is named with its chapter'));
+      if (problem)
+        return err(
+          rule(
+            problem,
+            problem === 'title'
+              ? 'an assignment needs a title'
+              : problem === 'due_in_past'
+                ? 'the due time has passed'
+                : 'a section is named with its chapter',
+          ),
+        );
       await tx.assign.create(a);
       await audited(tx, ctx, now, a.tenantId, action, a.id, [a.classId]);
       const e = event(
@@ -315,7 +326,17 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
 
   bus.handle(
     'assign.set_variant_for',
-    async (input: { tenantId: string; assignmentId: string; learnerId: string; items?: readonly string[]; extraDays?: number }, ctx) => {
+    async (
+      input: {
+        tenantId: string;
+        assignmentId: string;
+        learnerId: string;
+        items?: readonly string[];
+        extraDays?: number;
+        excused?: boolean;
+      },
+      ctx,
+    ) => {
       const person = ctx.principal.id;
       const now = d.now();
       return d.transact(person, async tx => {
@@ -331,6 +352,7 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
           learnerId: input.learnerId,
           items: input.items?.length ? [...new Set(input.items)] : null,
           extraDays: input.extraDays ?? 0,
+          ...(input.excused === true ? { excused: true } : {}),
           setBy: person,
           setAt: now,
         };
@@ -465,7 +487,8 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
       const manager = !!m && holds(m, MANAGERS);
       // someone else's assignments: a manager, or a teacher (who then sees only the classes they run)
       if (learner !== person && !manager && !(m && holds(m, ['teacher']))) return err(refusal('assign.get_due_for', 'not_allowed'));
-      const all = await tx.assign.forTenant(input.tenantId);
+      // the learner's published assignments, variants and extensions, each read once (S2-16)
+      const [all, terms] = await Promise.all([tx.assign.publishedFor(input.tenantId, learner), tx.assign.termsOf(input.tenantId, learner)]);
       const due: { at: number; view: Record<string, unknown> }[] = [];
       const classes = new Map<string, { teacher: boolean; learners: string[] }>();
       for (const a of all) {
@@ -479,9 +502,8 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
         // someone else's list: only where the asker runs the class; and only while the learner is in it
         if (learner !== person && !c.teacher) continue;
         if (!c.learners.includes(learner)) continue;
-        const [vs, xs] = await Promise.all([tx.assign.variants(a.id), tx.assign.extensions(a.id)]);
-        const v = vs.find(y => y.learnerId === learner) ?? null;
-        const x = xs.find(y => y.learnerId === learner) ?? null;
+        const v = terms.variants.find(y => y.assignmentId === a.id) ?? null;
+        const x = terms.extensions.find(y => y.assignmentId === a.id) ?? null;
         const view = learnerView(a, v, x, now);
         if (view['phase'] === 'closed' && !input.includeClosed) continue;
         due.push({ at: effectiveDue(a, v, x), view });

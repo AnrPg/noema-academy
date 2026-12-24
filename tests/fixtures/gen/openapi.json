@@ -3397,6 +3397,9 @@
                         "adjusted": {
                           "type": "boolean"
                         },
+                        "excused": {
+                          "type": "boolean"
+                        },
                         "createdBy": {
                           "type": "string"
                         },
@@ -3818,6 +3821,9 @@
                           ]
                         },
                         "adjusted": {
+                          "type": "boolean"
+                        },
+                        "excused": {
                           "type": "boolean"
                         },
                         "createdBy": {
@@ -4246,6 +4252,9 @@
                           ]
                         },
                         "adjusted": {
+                          "type": "boolean"
+                        },
+                        "excused": {
                           "type": "boolean"
                         },
                         "createdBy": {
@@ -4847,6 +4856,9 @@
                                 ]
                               },
                               "adjusted": {
+                                "type": "boolean"
+                              },
+                              "excused": {
                                 "type": "boolean"
                               },
                               "createdBy": {
@@ -7402,6 +7414,9 @@
                         "adjusted": {
                           "type": "boolean"
                         },
+                        "excused": {
+                          "type": "boolean"
+                        },
                         "createdBy": {
                           "type": "string"
                         },
@@ -7948,6 +7963,9 @@
                                 ]
                               },
                               "adjusted": {
+                                "type": "boolean"
+                              },
+                              "excused": {
                                 "type": "boolean"
                               },
                               "createdBy": {
@@ -8527,6 +8545,9 @@
                         "adjusted": {
                           "type": "boolean"
                         },
+                        "excused": {
+                          "type": "boolean"
+                        },
                         "createdBy": {
                           "type": "string"
                         },
@@ -8869,6 +8890,9 @@
                           ]
                         },
                         "adjusted": {
+                          "type": "boolean"
+                        },
+                        "excused": {
                           "type": "boolean"
                         },
                         "createdBy": {
@@ -9473,6 +9497,9 @@
                         "adjusted": {
                           "type": "boolean"
                         },
+                        "excused": {
+                          "type": "boolean"
+                        },
                         "createdBy": {
                           "type": "string"
                         },
@@ -9940,7 +9967,7 @@
     "/v1/assign/set-variant-for": {
       "post": {
         "operationId": "assign.set_variant_for",
-        "summary": "A learner’s own version of an assignment: other items, and up to 60 extra days. Only what changes is kept, never why. Setting it again replaces it. A teacher of the class or a manager.",
+        "summary": "A learner’s own version of an assignment: other items, and up to 60 extra days. Only what changes is kept, never why. Setting it again replaces it. A teacher of the class or a manager. Excused: the assignment is not required of this learner, so it leaves their pending work (not late, not missing).",
         "tags": [
           "assign"
         ],
@@ -10000,6 +10027,9 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 60
+                  },
+                  "excused": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -10158,6 +10188,9 @@
                           ]
                         },
                         "adjusted": {
+                          "type": "boolean"
+                        },
+                        "excused": {
                           "type": "boolean"
                         },
                         "createdBy": {
@@ -36900,6 +36933,30 @@
                       "bindings"
                     ],
                     "additionalProperties": false
+                  },
+                  "decisions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^pc_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "status": {
+                          "enum": [
+                            "approved",
+                            "rejected"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 500
                   }
                 },
                 "required": [
@@ -36970,13 +37027,19 @@
                             "dimensions"
                           ],
                           "additionalProperties": false
+                        },
+                        "decided": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 500
                         }
                       },
                       "required": [
                         "version",
                         "hash",
                         "status",
-                        "counts"
+                        "counts",
+                        "decided"
                       ],
                       "additionalProperties": false
                     },
@@ -37059,6 +37122,250 @@
           },
           "422": {
             "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pedagogy/list-my-corrections": {
+      "get": {
+        "operationId": "pedagogy.list_my_corrections",
+        "summary": "The corrections the person proposed, newest first, with where each stands: proposed, approved into a release, or rejected. Nobody reads another person’s proposals here.",
+        "tags": [
+          "pedagogy"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C17",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "pedagogy:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "proposed",
+                        "approved",
+                        "rejected"
+                      ]
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^pc_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "release": {
+                                "type": "string",
+                                "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+                              },
+                              "target": {
+                                "enum": [
+                                  "axis",
+                                  "term",
+                                  "template",
+                                  "dimension"
+                                ]
+                              },
+                              "targetId": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                "maxLength": 80
+                              },
+                              "field": {
+                                "enum": [
+                                  "name",
+                                  "question",
+                                  "summary",
+                                  "aliases",
+                                  "axis",
+                                  "sub_axis",
+                                  "field",
+                                  "evidence",
+                                  "item_dimensions",
+                                  "rules",
+                                  "values",
+                                  "other"
+                                ]
+                              },
+                              "proposed": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                              },
+                              "reason": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                              },
+                              "lang": {
+                                "enum": [
+                                  "en",
+                                  "el",
+                                  "ru",
+                                  "de",
+                                  "fr"
+                                ]
+                              },
+                              "proposedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "status": {
+                                "enum": [
+                                  "proposed",
+                                  "approved",
+                                  "rejected"
+                                ]
+                              },
+                              "decidedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "release",
+                              "target",
+                              "targetId",
+                              "field",
+                              "proposed",
+                              "reason",
+                              "proposedAt",
+                              "status"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 100
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -39119,7 +39426,7 @@
     "/v1/report/get-class-insight": {
       "get": {
         "operationId": "report.get_class_insight",
-        "summary": "The class picture from what its learners share with it: what the class knows (items most got right last, subjects), where it gets stuck (and the wrong answer most give), each share with its 95 % range, who needs help (by id, never ranked), and which wrong answers enough learners still give to teach again, with the lessons planned. A cell counted over fewer than 5 learners is held back (hidden). For the class’s teachers and the tenant’s managers.",
+        "summary": "The class picture from what its learners share with it: what the class knows (items most got right last, subjects), where it gets stuck (and the wrong answer most give), each share with its 95 % range, who needs help (by id, never ranked), and which wrong answers enough learners still give to teach again, with the lessons planned. A cell counted over fewer than 5 learners is held back (hidden). Exercises the content-quality analysis voided for the class (a wrong key) count for nothing. For the class’s teachers and the tenant’s managers.",
         "tags": [
           "report"
         ],
@@ -39619,7 +39926,7 @@
     "/v1/report/get-class-misconception-map": {
       "get": {
         "operationId": "report.get_class_misconception_map",
-        "summary": "Which wrong answers the class picks, per exercise and option (how many learners, how often), and, with the options’ tags from the pack, per misconception and per failure subtype of the error ontology. A cell counted over fewer than 5 learners is held back (hidden). For the class’s teachers and the tenant’s managers.",
+        "summary": "Which wrong answers the class picks, per exercise and option (how many learners, how often), and, with the options’ tags from the pack, per misconception and per failure subtype of the error ontology. A cell counted over fewer than 5 learners is held back (hidden). A misconception names only the options whose own cells are shown and counts the others (hiddenOptions). For the class’s teachers and the tenant’s managers.",
         "tags": [
           "report"
         ],
@@ -39832,6 +40139,10 @@
                                   ],
                                   "additionalProperties": false
                                 }
+                              },
+                              "hiddenOptions": {
+                                "type": "integer",
+                                "minimum": 0
                               }
                             },
                             "required": [
@@ -39991,7 +40302,7 @@
     "/v1/report/get-dashboard": {
       "get": {
         "operationId": "report.get_dashboard",
-        "summary": "A dashboard per role, worked out when asked from the gradebook and the pending-work board: for each class the person learns in, their final grade, outcomes mastered and work; the same for each ward, for a guardian; for each class they teach (every class, for a manager), its learners, mean final grade, share passing, each outcome’s share mastered and the work waiting; for a manager, the tenant in all. Every tile names the operation and input that show the records behind its number, the formula and how many records it counts; a number about fewer than 5 learners is left out (missing: small_cell). Grades and shares are basis points.",
+        "summary": "A dashboard per role, worked out when asked from the gradebook and the pending-work board: for each class the person learns in, their final grade, outcomes mastered and work; the same for each ward, for a guardian; for each class they teach (every class, for a manager), its learners, mean final grade, share passing, each outcome’s share mastered and the work waiting; for a manager, the tenant in all. Every tile names the operation and input that show the records behind its number, the formula and how many records it counts; a number about fewer than 5 learners is left out (missing: small_cell). Grades and shares are basis points. A ward’s classes come with their titles.",
         "tags": [
           "report"
         ],
@@ -40069,6 +40380,10 @@
                               "classId": {
                                 "type": "string",
                                 "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "title": {
+                                "type": "string",
+                                "maxLength": 200
                               },
                               "tiles": {
                                 "type": "array",
@@ -40187,6 +40502,10 @@
                                       "type": "string",
                                       "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
                                     },
+                                    "title": {
+                                      "type": "string",
+                                      "maxLength": 200
+                                    },
                                     "tiles": {
                                       "type": "array",
                                       "items": {
@@ -40301,6 +40620,10 @@
                               "classId": {
                                 "type": "string",
                                 "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "title": {
+                                "type": "string",
+                                "maxLength": 200
                               },
                               "tiles": {
                                 "type": "array",
@@ -40824,7 +41147,7 @@
     "/v1/report/get-pending-work": {
       "get": {
         "operationId": "report.get_pending_work",
-        "summary": "The pending-work board, read when asked: for each class the person teaches (every class, for a manager) what waits for a grade, who is late and whose work is missing; their own open, late and missing work and the peer reviews to write; and where each ward’s work stands, for a guardian (never the work itself). Counts are whole; each list holds at most 200 items.",
+        "summary": "The pending-work board, read when asked: for each class the person teaches (every class, for a manager) what waits for a grade, who is late and whose work is missing; their own open, late and missing work and the peer reviews to write; and where each ward’s work stands, for a guardian (never the work itself). Counts are whole; each list holds at most 200 items. Each ward comes with the classes they are enrolled in and their titles. Work due more than 60 days ago and never handed in, and work the teacher excused, is no longer pending; work waiting for a grade stays until it is graded.",
         "tags": [
           "report"
         ],
@@ -41165,6 +41488,27 @@
                                 "minLength": 1,
                                 "maxLength": 200
                               },
+                              "classes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "classId": {
+                                      "type": "string",
+                                      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                                    },
+                                    "title": {
+                                      "type": "string",
+                                      "maxLength": 200
+                                    }
+                                  },
+                                  "required": [
+                                    "classId",
+                                    "title"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
                               "counts": {
                                 "type": "object",
                                 "properties": {
@@ -41266,6 +41610,7 @@
                             },
                             "required": [
                               "learnerId",
+                              "classes",
                               "counts",
                               "items"
                             ],
@@ -42095,6 +42440,11 @@
                         "late": {
                           "type": "boolean"
                         },
+                        "chargePercent": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
                         "reason": {
                           "type": "string",
                           "maxLength": 500
@@ -42218,7 +42568,7 @@
     "/v1/tutor/cancel": {
       "post": {
         "operationId": "tutor.cancel",
-        "summary": "Cancel a booking: its tutor, its learner or their guardian. When the learner’s side cancels after the free time of the tutor’s policy, it is late and the policy’s share of the lesson is charged; a tutor’s cancelling is never late.",
+        "summary": "Cancel a booking: its tutor, its learner or their guardian. When the learner’s side cancels after the free time of the tutor’s policy, it is late and the policy’s share of the lesson is charged, as the policy says at that moment; a tutor’s cancelling is never late. Once the lesson has started, only its tutor cancels it.",
         "tags": [
           "tutor"
         ],
@@ -42350,14 +42700,14 @@
                         "late": {
                           "type": "boolean"
                         },
-                        "reason": {
-                          "type": "string",
-                          "maxLength": 500
-                        },
                         "chargePercent": {
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 100
+                        },
+                        "reason": {
+                          "type": "string",
+                          "maxLength": 500
                         },
                         "already": {
                           "type": "boolean"
@@ -42459,6 +42809,16 @@
           },
           "404": {
             "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -42680,6 +43040,258 @@
           },
           "422": {
             "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tutor/get-availability": {
+      "get": {
+        "operationId": "tutor.get_availability",
+        "summary": "A tutor’s weekly hours and cancellation policy as saved (yours, without a tutor): any member of the tenant reads them. When none are saved yet (`saved` false), the tenant’s settings give the lesson’s length, the free time to cancel and the time zone, with no window.",
+        "tags": [
+          "tutor"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C12",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "tutor:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "tutorId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tutorId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "timeZone": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "pattern": "^[A-Za-z0-9_+/-]+$"
+                        },
+                        "rules": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "day": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 7
+                              },
+                              "start": {
+                                "type": "string",
+                                "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+                              },
+                              "end": {
+                                "type": "string",
+                                "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+                              }
+                            },
+                            "required": [
+                              "day",
+                              "start",
+                              "end"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 50
+                        },
+                        "lessonMinutes": {
+                          "type": "integer",
+                          "minimum": 15,
+                          "maximum": 240
+                        },
+                        "bufferMinutes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 120
+                        },
+                        "noticeHours": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 168
+                        },
+                        "horizonDays": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 365
+                        },
+                        "freeCancelHours": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 168
+                        },
+                        "lateCancelPercent": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "setAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "saved": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "tenantId",
+                        "tutorId",
+                        "timeZone",
+                        "rules",
+                        "lessonMinutes",
+                        "bufferMinutes",
+                        "noticeHours",
+                        "horizonDays",
+                        "freeCancelHours",
+                        "lateCancelPercent",
+                        "saved"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -43496,6 +44108,11 @@
                               "late": {
                                 "type": "boolean"
                               },
+                              "chargePercent": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
                               "reason": {
                                 "type": "string",
                                 "maxLength": 500
@@ -44018,6 +44635,575 @@
           },
           "422": {
             "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tutor/list-bookings": {
+      "get": {
+        "operationId": "tutor.list_bookings",
+        "summary": "Your lessons as a tutor between two times (at most 62 days), confirmed and cancelled, each with its client’s name: one read for a week of your calendar.",
+        "tags": [
+          "tutor"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C12",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "tutor:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "from": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                    },
+                    "to": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                    }
+                  },
+                  "required": [
+                    "tenantId",
+                    "from",
+                    "to"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "tenantId": {
+                                "type": "string",
+                                "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "tutorId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "clientId": {
+                                "type": "string",
+                                "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "learnerId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "startsAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "endsAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "status": {
+                                "enum": [
+                                  "confirmed",
+                                  "cancelled"
+                                ]
+                              },
+                              "bookedBy": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "bookedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "cancelledBy": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "cancelledAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "late": {
+                                "type": "boolean"
+                              },
+                              "chargePercent": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              "reason": {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "clientName": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "tenantId",
+                              "tutorId",
+                              "clientId",
+                              "learnerId",
+                              "startsAt",
+                              "endsAt",
+                              "status",
+                              "bookedBy",
+                              "bookedAt",
+                              "late"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tutor/list-my-clients": {
+      "get": {
+        "operationId": "tutor.list_my_clients",
+        "summary": "Your own private lessons in the tenant, as a learner or as a guardian: each client record whose learner you are or are the guardian of, with its tutor and its next lesson. Never the tutor’s notes.",
+        "tags": [
+          "tutor"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C12",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "tutor:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "tenantId": {
+                                "type": "string",
+                                "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "tutorId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "learnerId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "payer": {
+                                "enum": [
+                                  "learner",
+                                  "guardian"
+                                ]
+                              },
+                              "guardianId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "nextBooking": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "tenantId": {
+                                    "type": "string",
+                                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "tutorId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "clientId": {
+                                    "type": "string",
+                                    "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "learnerId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                  },
+                                  "endsAt": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                  },
+                                  "status": {
+                                    "enum": [
+                                      "confirmed",
+                                      "cancelled"
+                                    ]
+                                  },
+                                  "bookedBy": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "bookedAt": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                  },
+                                  "cancelledBy": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "cancelledAt": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                  },
+                                  "late": {
+                                    "type": "boolean"
+                                  },
+                                  "chargePercent": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 100
+                                  },
+                                  "reason": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "tenantId",
+                                  "tutorId",
+                                  "clientId",
+                                  "learnerId",
+                                  "startsAt",
+                                  "endsAt",
+                                  "status",
+                                  "bookedBy",
+                                  "bookedAt",
+                                  "late"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "tenantId",
+                              "tutorId",
+                              "learnerId",
+                              "name",
+                              "payer",
+                              "createdAt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 200
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
             "content": {
               "application/problem+json": {
                 "schema": {

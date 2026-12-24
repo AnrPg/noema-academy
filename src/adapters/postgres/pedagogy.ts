@@ -43,6 +43,8 @@ interface CorrectionRow {
   proposed_by: string;
   proposed_at: number | string;
   status: CorrectionStatus;
+  decided_by: string | null;
+  decided_at: number | string | null;
 }
 const correctionOf = (r: CorrectionRow): Correction => ({
   id: r.id,
@@ -56,6 +58,8 @@ const correctionOf = (r: CorrectionRow): Correction => ({
   proposedBy: r.proposed_by,
   proposedAt: Number(r.proposed_at),
   status: r.status,
+  ...(r.decided_by !== null ? { decidedBy: r.decided_by } : {}),
+  ...(r.decided_at !== null ? { decidedAt: Number(r.decided_at) } : {}),
 });
 
 const semverOrder = (a: ReleaseInfo, b: ReleaseInfo): number => {
@@ -100,6 +104,17 @@ export function pgPedagogyCatalog(sql: SqlClient): PedagogyCatalogStore {
         [by ?? null, status ?? null, limit],
       );
       return rows.map(correctionOf);
+    },
+    async decide(decisions, at, by) {
+      if (!decisions.length) return 0;
+      const rows = await sql.query<{ id: string }>(
+        `update inst.pedagogy_corrections c set status = d.status, decided_by = $2, decided_at = $3
+           from jsonb_to_recordset(($1::text)::jsonb) as d(id text, status text)
+          where c.id = d.id and c.status = 'proposed'
+          returning c.id`,
+        [JSON.stringify(decisions.map(d => ({ id: d.id, status: d.status }))), by, at],
+      );
+      return rows.length;
     },
   };
 }
