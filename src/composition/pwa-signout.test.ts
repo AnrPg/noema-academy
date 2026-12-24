@@ -42,7 +42,7 @@ test('only the account signing out loses its hand-ins; its push is unsubscribed 
   try {
     const w = Object.assign(Object.create(window) as Window, {
       NOEMA_CONFIG: { apiUrl: 'https://api.test/' },
-      NoemaCloud: { session: () => ({ access_token: 'tok' }) },
+      NoemaCore: { cloud: { session: () => ({ access_token: 'tok' }) } },
       crypto: globalThis.crypto,
     });
     forgetAccount('ana', store, w);

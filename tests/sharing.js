@@ -33,12 +33,12 @@ async function signUp(browser, email, name) {
   await A.p.evaluate(async ps => { for (const p of ps) await Noema.importPack(ACCOUNT.id, p); }, [mk('heart-test', 'Heart test', true), mk('lungs-test', 'Lungs test')]);
   // Heart test has two source files: a small PDF and a big one (700 KB > the 300 KB object limit → stored in 4 parts)
   await A.p.evaluate(async BIG => { const mk = (n, k) => { const b = new Uint8Array(n); for (let i = 0; i < n; i++) b[i] = (i * k + (i >> 8)) % 251; return b; };
-    await NoemaSrcFiles.put(ACCOUNT.id, 'heart-test', 'notes', new File([mk(5000, 3)], 'Σημειώσεις καρδιάς.pdf', { type: 'application/pdf' }));
-    await NoemaSrcFiles.put(ACCOUNT.id, 'heart-test', 'atlas', new File([mk(BIG, 7)], 'heart-atlas.pdf', { type: 'application/pdf' })); }, BIG);
+    await NoemaCore.sourceFiles.put(ACCOUNT.id, 'heart-test', 'notes', new File([mk(5000, 3)], 'Σημειώσεις καρδιάς.pdf', { type: 'application/pdf' }));
+    await NoemaCore.sourceFiles.put(ACCOUNT.id, 'heart-test', 'atlas', new File([mk(BIG, 7)], 'heart-atlas.pdf', { type: 'application/pdf' })); }, BIG);
   const anna = Object.values(srv.state.users).find(u => u.email === 'anna@example.com').id;
   const parts = Object.keys(srv.state.files).filter(k => k.startsWith(`${anna}/sources/heart-test/atlas/file.pdf.p`)).sort();
   ok(parts.length === 4 && Buffer.concat(parts.map(k => Buffer.from(srv.state.files[k].data))).equals(bytes(BIG, 7)), 'a big source file is stored in parts under the storage limit (no 50 MB limit any more): ' + parts.length + ' parts');
-  ok(await A.p.evaluate(async () => (await NoemaSrcFiles.get(ACCOUNT.id, 'heart-test', 'atlas')).blob.size) === BIG, '…and is whole again on this device');
+  ok(await A.p.evaluate(async () => (await NoemaCore.sourceFiles.get(ACCOUNT.id, 'heart-test', 'atlas')).blob.size) === BIG, '…and is whole again on this device');
   await A.p.evaluate(() => { Noema.openSubjectPicker(); }); await wait(500);
   const sb = A.p.locator('.noema-chipwrap:has-text("Heart test") .noema-sharebtn');
   ok(await sb.count() === 1 && await A.p.locator('.noema-chipwrap:has-text("Databricks") .noema-sharebtn').count() === 0, 'personal subjects carry a subtle 🔗 share button (library ones don’t)');
@@ -134,7 +134,7 @@ async function signUp(browser, email, name) {
   await Cc.p.fill('noema-explore-page .ex-q', 'Heart'); await wait(200); await Cc.p.click('noema-explore-page .ex-results .ex-item:has-text("Heart test")'); await wait(2200);
   await Cc.p.screenshot({ path: SHOTS + '/x6_carl.png' });
   ok(await Cc.p.evaluate(() => typeof SUBJ !== 'undefined' && SUBJ.title === 'Heart test'), 'Choose → downloaded from the public bucket, added to Carl’s subjects and opened');
-  ok(await Cc.p.evaluate(async () => { const r = await NoemaSrcFiles.get(ACCOUNT.id, 'heart-test', 'atlas'); return r?.blob.size; }) === BIG, 'the public subject comes with its source files (the big one joined again)');
+  ok(await Cc.p.evaluate(async () => { const r = await NoemaCore.sourceFiles.get(ACCOUNT.id, 'heart-test', 'atlas'); return r?.blob.size; }) === BIG, 'the public subject comes with its source files (the big one joined again)');
   // 🔔 a new version of the public subject waits for Carl: Keep mine, then Update
   const republish = v => A.p.evaluate(async v => { const p = await Noema.loadSubject(ACCOUNT.id, 'heart-test'); p.version = v; await Noema.importPack(ACCOUNT.id, JSON.parse(JSON.stringify(p))); document.querySelectorAll('.noema-overlay, noema-dialog.nx-share').forEach(o => o.remove()); Noema.share({ id: 'heart-test', title: 'Heart test', origin: 'imported' }); }, v);
   await republish('heart-test-v2'); await wait(700);

@@ -1,5 +1,5 @@
 /* The error-code contract and the account e-mails (docs/i18n.md §6), in Node — no browser, no network, no real account:
-   • NoemaCloud and NoemaSrcFiles (build/app.js: src/composition/cloud.ts, source-files.ts), NoemaLLM / NoemaClaude (src/composition/ai.ts) throw errors with .code/.params whose English catalog
+   • NoemaCloud and NoemaCore.sourceFiles (build/app.js: src/composition/cloud.ts, source-files.ts), NoemaCore.ai.llm / NoemaClaude (src/composition/ai.ts) throw errors with .code/.params whose English catalog
      text is exactly their .message, and NoemaI18n.err() turns them into the UI language;
    • Supabase Auth answers (new error_code, older messages, HTTP status, network) → err.auth.*; the UI language goes to
      user_metadata.locale at sign-up and once per page when it differs;
@@ -112,18 +112,18 @@ function contract(w, e, what, enParams) {
   await w2.NoemaI18n.use('el'); await new Promise(r => setImmediate(r));
   ok(puts().length === 2 && JSON.parse(puts()[1].init.body).data.locale === 'el', 'the UI language changes → sent once more (el)');
 
-  console.log('AI providers → err.ai.* (NoemaLLM, NoemaClaude: src/features/ai, src/adapters/claude, src/adapters/gemini)');
+  console.log('AI providers → err.ai.* (NoemaCore.ai.llm, NoemaClaude: src/features/ai, src/adapters/claude, src/adapters/gemini)');
   let ai = null;
   const w3 = boot({ languages: ['ru'], files: ['build/pack-builder.js'], route: (url, init) => ai(url, init) });
-  const L = w3.NoemaLLM, CL = w3.NoemaClaude;
+  const L = w3.NoemaCore.ai.llm, CL = w3.NoemaClaude;
   e = await catch_(L.json({ acc: 'a1', prompt: 'x', schema: {} })); contract(w3, e, 'no key at all');
   ok(/Claude/.test(w3.NoemaI18n.err(e)) && /[а-я]/.test(w3.NoemaI18n.err(e)), 'in Russian: ' + w3.NoemaI18n.err(e));
   w3.localStorage.setItem('noema-device:anthropicKey:a1', 'sk-ant-' + 'x'.repeat(30)); w3.localStorage.setItem('noema-device:geminiKey:a1', 'g-key');
   const call = () => catch_(L.json({ acc: 'a1', provider: 'claude', model: 'm', system: 's', prompt: 'p', schema: {}, repairs: 0 }));
-  ai = () => J(401, { error: { type: 'authentication_error', message: 'invalid x-api-key' } }); contract(w3, await call(), 'Claude 401 (NoemaLLM.json)');
-  ai = () => J(400, { error: { type: 'invalid_request_error', message: 'Your credit balance is too low' } }); contract(w3, await call(), 'no credit (NoemaLLM.json)');
-  ai = () => J(400, { error: { type: 'invalid_request_error', message: 'max_tokens too large' } }); contract(w3, await call(), 'another Claude error (NoemaLLM.json)');
-  ai = () => new TypeError('Failed to fetch'); contract(w3, await call(), 'Claude unreachable (NoemaLLM.json)');
+  ai = () => J(401, { error: { type: 'authentication_error', message: 'invalid x-api-key' } }); contract(w3, await call(), 'Claude 401 (NoemaCore.ai.llm.json)');
+  ai = () => J(400, { error: { type: 'invalid_request_error', message: 'Your credit balance is too low' } }); contract(w3, await call(), 'no credit (NoemaCore.ai.llm.json)');
+  ai = () => J(400, { error: { type: 'invalid_request_error', message: 'max_tokens too large' } }); contract(w3, await call(), 'another Claude error (NoemaCore.ai.llm.json)');
+  ai = () => new TypeError('Failed to fetch'); contract(w3, await call(), 'Claude unreachable (NoemaCore.ai.llm.json)');
   const gem = () => catch_(L.json({ acc: 'a1', provider: 'gemini', system: 's', prompt: 'p', schema: {}, repairs: 0 }));
   ai = () => J(429, { error: { message: 'quota' } }); contract(w3, await gem(), 'Gemini 429 (quota)');
   ai = () => J(400, { error: { message: 'bad' } }); contract(w3, await gem(), 'another Gemini error');
@@ -139,14 +139,14 @@ function contract(w, e, what, enParams) {
   ai = () => J(415, { error: { code: 'img.no_main_picture', params: {}, message: 'this page has no main picture — give the image file url' } });
   e = await catch_(CL.webImage('https://pics.example.org/page')); ok(/no main picture/.test(e.message) && e.params.detail === w3.NoemaI18n.t('err.img.no_main_picture'), 'a picture through /api/img answering JSON');
 
-  console.log('source files and packages → err.files.* (NoemaSrcFiles: src/features/source-files)');
+  console.log('source files and packages → err.files.* (NoemaCore.sourceFiles: src/features/source-files)');
   w3.JSZip = { loadAsync: async () => { throw new Error('bad zip'); } };
-  contract(w3, await catch_(w3.NoemaSrcFiles.readBundle(new Blob(['x']))), 'not a zip');
+  contract(w3, await catch_(w3.NoemaCore.sourceFiles.readBundle(new Blob(['x']))), 'not a zip');
   w3.JSZip = { loadAsync: async () => ({ file: () => null, files: {} }) };
-  contract(w3, await catch_(w3.NoemaSrcFiles.readBundle(new Blob(['x']))), 'no pack.json');
+  contract(w3, await catch_(w3.NoemaCore.sourceFiles.readBundle(new Blob(['x']))), 'no pack.json');
   w3.JSZip = { loadAsync: async () => ({ file: n => n === 'pack.json' ? { name: 'pack.json', async: async () => '{oops' } : null, files: { 'pack.json': {} } }) };
-  contract(w3, await catch_(w3.NoemaSrcFiles.readBundle(new Blob(['x']))), 'pack.json broken');
-  contract(w3, await catch_(w3.NoemaSrcFiles.put('a1', 's', 'src', { size: 3 * 1024 ** 3, name: 'huge.mp4' })), 'a file too big');
+  contract(w3, await catch_(w3.NoemaCore.sourceFiles.readBundle(new Blob(['x']))), 'pack.json broken');
+  contract(w3, await catch_(w3.NoemaCore.sourceFiles.put('a1', 's', 'src', { size: 3 * 1024 ** 3, name: 'huge.mp4' })), 'a file too big');
 
   console.log('the picture service (cloud/img/proxy.mjs): JSON for new clients, the old text for the others');
   const proxy = await import(require('url').pathToFileURL(path.join(ROOT, 'cloud/img/proxy.mjs')).href);

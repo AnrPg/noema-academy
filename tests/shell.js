@@ -212,7 +212,7 @@ const pick = async (page, btn, label) => { await page.click(btn); await page.wai
 
   console.log('F. reactions');
   const R = await page.evaluate(() => {
-    const X = NoemaReact, out = { cool: X.COOLDOWN };
+    const X = NoemaShell.react, out = { cool: X.COOLDOWN };
     X.state.lastBig = 0; out.first = !!X.big('correct'); out.second = X.big('correct'); out.milestone = !!X.big('chapter');
     X.end(); NoemaThemes.putSettings({ game: 'calm' }); X.state.lastBig = 0; out.calm = X.big('correct'); out.calmMilestone = !!X.big('node');
     X.end(); NoemaThemes.putSettings({ game: 'off' }); X.state.lastBig = 0; X.big('level'); out.offStill = !!document.querySelector('.ns-cele.still') && !document.querySelector('.ns-cele .stage');
@@ -222,7 +222,7 @@ const pick = async (page, btn, label) => { await page.click(btn); await page.wai
   ok(R.milestone, 'milestones (a chapter finished…) always play');
   ok(R.calm === null && R.calmMilestone, 'calm: only the milestones');
   ok(R.offStill, 'off: only the message, nothing moves');
-  const strict = await page.evaluate(() => { Object.assign(NOEMA_CONFIG, { character: 'prism', lockCharacter: true }); NoemaThemes.apply(); const r = { m: document.documentElement.dataset.m, game: NoemaThemes.game(), locked: NoemaThemes.locked() }; NoemaReact.state.lastBig = 0; r.correct = NoemaReact.big('correct'); NoemaReact.big('chapter'); r.still = !!document.querySelector('.ns-cele.still'); NoemaReact.end(); delete NOEMA_CONFIG.lockCharacter; delete NOEMA_CONFIG.character; NoemaThemes.apply(); return r; });
+  const strict = await page.evaluate(() => { Object.assign(NOEMA_CONFIG, { character: 'prism', lockCharacter: true }); NoemaThemes.apply(); const r = { m: document.documentElement.dataset.m, game: NoemaThemes.game(), locked: NoemaThemes.locked() }; NoemaShell.react.state.lastBig = 0; r.correct = NoemaShell.react.big('correct'); NoemaShell.react.big('chapter'); r.still = !!document.querySelector('.ns-cele.still'); NoemaShell.react.end(); delete NOEMA_CONFIG.lockCharacter; delete NOEMA_CONFIG.character; NoemaThemes.apply(); return r; });
   ok(strict.m === 'prism' && strict.locked && strict.game === 'calm' && strict.correct === null && strict.still, 'an organisation fixes a strict character: calm, no props, no random reactions: ' + JSON.stringify(strict));
 
   console.log('H. the older buttons in their new homes (docs/UI_MAP.md)');

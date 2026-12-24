@@ -144,7 +144,7 @@ export function mountTutor(host: TutorPageHost, i18n: I18n): TutorUi {
     }
     return s.model && s.model !== model ? gem().chat({ ...r, model: s.model }) : res;
   }
-  const claudeKey = (): string => W().NoemaClaude?.Key.get(acc) ?? '';
+  const claudeKey = (): string => W().NoemaCore?.ai?.claude?.Key.get(acc) ?? '';
   const claudeModel = (): string => W().Noema?.jget<string | null>(`noema1:${acc}:a:claudeModel`, null) ?? '';
   const copy = copyPromptAI();
   async function ai(): Promise<TutorAi> {
@@ -179,7 +179,7 @@ export function mountTutor(host: TutorPageHost, i18n: I18n): TutorUi {
   }
   /** 🗣 automatic, the course's language, every UI language by its endonym, and an older choice that is none of them */
   function chatLangs(): [string, string][] {
-    const locales = W().NoemaI18n?.LOCALES ?? [{ tag: 'en', name: 'English' }];
+    const locales = W().NoemaCore?.i18nRuntime?.LOCALES ?? [{ tag: 'en', name: 'English' }];
     const endo = (c: string): string => {
       const L = locales.find(l => l.tag === c);
       if (L) return L.name;

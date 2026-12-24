@@ -30,7 +30,8 @@ export interface NoemaI18nRuntime {
 }
 
 export function noemaI18n(
-  runtime: () => NoemaI18nRuntime | undefined = () => (globalThis as { NoemaI18n?: NoemaI18nRuntime }).NoemaI18n,
+  runtime: () => NoemaI18nRuntime | undefined = () =>
+    (globalThis as { NoemaCore?: { i18nRuntime?: NoemaI18nRuntime } }).NoemaCore?.i18nRuntime,
 ): I18n {
   const fallback = catalogI18n({});
   const listeners = new Set<(l: string) => void>();

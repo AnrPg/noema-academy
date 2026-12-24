@@ -1,6 +1,6 @@
 /**
  * The Claude screens' port (src/features/roadmaps/ui/claude-parts.ts ClaudeGuidePort) over the app as it is today: the
- * Claude API's jobs (engine/claude.js, window.NoemaClaude), the source files (engine/srcfiles.js, NoemaSrcFiles) and the
+ * Claude API's jobs (engine/claude.js, window.NoemaCore?.ai?.claude), the source files (engine/srcfiles.js, NoemaCore.sourceFiles) and the
  * cloud's sign-in and OAuth consent (engine/cloud.js, NoemaCloud) — read at every call, so phase P4 swaps this file when
  * those globals become TypeScript — and the pack import of the library (Noema.app.importPack). The one place the Claude
  * screens meet those globals.
@@ -14,9 +14,11 @@ import type { I18n } from '../ports/i18n.ts';
 
 /** What the port uses of the page's globals. */
 interface Globals {
-  NoemaClaude?: ClaudeApi;
-  NoemaCloud?: CloudAuth;
-  NoemaSrcFiles?: SourceFiles;
+  NoemaCore?: {
+    cloud?: CloudAuth;
+    sourceFiles?: SourceFiles;
+    ai?: { claude?: ClaudeApi };
+  };
 }
 /** What the port uses of window.Noema (the shell's core and the library's area). */
 export interface ClaudeHostNoema {
@@ -51,9 +53,9 @@ export function claudeUiPort(d: ClaudeUiDeps): ClaudeGuidePort {
   return {
     i18n: d.i18n,
     clock: d.clock,
-    claude: () => G().NoemaClaude ?? null,
-    files: () => G().NoemaSrcFiles ?? null,
-    cloud: () => G().NoemaCloud ?? null,
+    claude: () => G().NoemaCore?.ai?.claude ?? null,
+    files: () => G().NoemaCore?.sourceFiles ?? null,
+    cloud: () => G().NoemaCore?.cloud ?? null,
     mcpUrl: () => (site() ? site() + '/mcp' : ''),
     skillUrl: () => '/downloads/noema-pack-builder.zip', // the app is served over http(s): the site's own path
     prefs: {

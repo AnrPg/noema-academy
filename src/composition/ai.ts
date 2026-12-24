@@ -6,9 +6,9 @@
  *   NoemaCore.ai.claude   "Create with Claude": Key.{get, set, remembered, forget, looksValid} · models · defaultModel · cost ·
  *                         priceOf · create · run · answer · jobs · getJob · deleteJob · saveJob · webImage · fillWebPictures
  *
- * window.NoemaLLM and window.NoemaClaude are these two objects, with the API engine/llm.js and engine/claude.js had, for
- * the older scripts that still call them (engine/cur*.js, sourceplan.js, packgen.js, engine/app/*.js, engine/lang/*,
- * src/features/account) and the Roadmap screens' data port. They speak the old code's language: exceptions instead of
+ * These are the two objects with the API engine/llm.js and engine/claude.js had, for the typed code that reaches them
+ * through NoemaCore (src/composition/page-core.ts) and the Roadmap screens' data port; window.NoemaClaude is .claude
+ * under its older name for engine/lang/95_claude.js. They speak the old code's language: exceptions instead of
  * Results. The pack builder's code (its prompts, the agent, the pictures) is the lazy piece build/pack-builder.js
  * (src/composition/pack-builder.ts), run the first time a job is made, run or listed.
  */
@@ -49,7 +49,6 @@ interface AiGlobals {
   NOEMA_CONFIG?: { claudePrices?: Prices; siteUrl?: string };
   DEFAULT_GEMINI_KEY?: string;
   Noema?: { account?: { id?: string } | null; local?: { geminiKey?: string } };
-  NoemaI18n?: { locale?: string };
   location?: { protocol?: string; origin?: string };
 }
 const G = (): AiGlobals => globalThis;
@@ -126,7 +125,7 @@ export interface LegacyLlmOptions {
   readonly uiLocale: () => string;
 }
 
-/** window.NoemaLLM (engine/llm.js's API). */
+/** NoemaCore.ai.llm (engine/llm.js's API). */
 export function legacyLlm(o: LegacyLlmOptions) {
   const s = o.service;
   return Object.freeze({
@@ -207,7 +206,7 @@ export interface AiBridge {
   readonly claude: LegacyClaude;
 }
 
-/** NoemaCore.ai: the two old clients over the new code (published as window.NoemaLLM and window.NoemaClaude). */
+/** NoemaCore.ai: the two old clients over the new code (.claude also published as window.NoemaClaude). */
 export const aiBridge: BridgeExtension = {
   name: 'ai',
   build: (r): AiBridge => {
@@ -218,7 +217,7 @@ export const aiBridge: BridgeExtension = {
       service,
       settings,
       openAccount: () => G().Noema?.account?.id || jsonOf<{ acc?: string }>(kv, 'noema1:current', {}).acc || null,
-      uiLocale: () => G().NoemaI18n?.locale || 'en',
+      uiLocale: () => r.get(I18N).locale() || 'en',
     });
     const prices = (): Prices => G().NOEMA_CONFIG?.claudePrices ?? {};
     return Object.freeze({ llm, claude: legacyClaude(service, prices, r.get(PACK_BUILDER_PIECE)) });
@@ -259,11 +258,7 @@ export function packBuilderNeeds(r: Resolver) {
 }
 export type PackBuilderNeeds = ReturnType<typeof packBuilderNeeds>;
 
-/** Publishes window.NoemaLLM and window.NoemaClaude (the old scripts' names) for NoemaCore.ai; writable like the old globals (suites stub them). */
+/** Publishes window.NoemaClaude (the old scripts' name: engine/lang/95_claude.js) for NoemaCore.ai.claude; writable like the old global. */
 export function publishAiGlobals(page: object, ai: AiBridge): void {
-  for (const [name, value] of [
-    ['NoemaLLM', ai.llm],
-    ['NoemaClaude', ai.claude],
-  ] as const)
-    Object.defineProperty(page, name, { value, writable: true, enumerable: false, configurable: true });
+  Object.defineProperty(page, 'NoemaClaude', { value: ai.claude, writable: true, enumerable: false, configurable: true });
 }

@@ -1,7 +1,7 @@
 /* What travels with a pack in the learner's storage (docs/SOURCES.md §3, docs/i18n.md §10, docs/INTERACTIVE_H5P.md):
-     sources       <uid>/sources/<subject>/<source>/file.<ext>  (big files in parts: file.pdf.p000, .p001…)   = NoemaSrcFiles (src/features/source-files)
+     sources       <uid>/sources/<subject>/<source>/file.<ext>  (big files in parts: file.pdf.p000, .p001…)   = NoemaCore.sourceFiles (src/features/source-files)
      translations  <uid>/packs/<subject>.tr.<locale>.json
-     h5p@1 items   <uid>/packs/<subject>/activities/<id>/item.h5p                                          = NoemaSrcFiles (src/features/source-files) actCloudPath
+     h5p@1 items   <uid>/packs/<subject>/activities/<id>/item.h5p                                          = NoemaCore.sourceFiles (src/features/source-files) actCloudPath
    and the checks that every one is there, with the commands that upload the missing ones. */
 import type { Pack, PackActivity, PackSource } from '../engine/api.ts';
 import type { ToolContext } from '../tool.ts';
@@ -16,7 +16,7 @@ export const chunksOf = (ctx: ToolContext, x: { size: number }): number =>
   x.size > chunkBytes(ctx) ? Math.ceil(x.size / chunkBytes(ctx)) : 0;
 export const partNames = (name: string, n: number): string[] =>
   n ? Array.from({ length: n }, (_, i) => `${name}.p${String(i).padStart(3, '0')}`) : [name];
-export const srcDir = (uid: string, sid: string, src: string): string => `${uid}/sources/${sid}/${safeSeg(src)}/`; // = NoemaSrcFiles (src/features/source-files) cloudPath
+export const srcDir = (uid: string, sid: string, src: string): string => `${uid}/sources/${sid}/${safeSeg(src)}/`; // = NoemaCore.sourceFiles (src/features/source-files) cloudPath
 
 /** A file the learner already has in the account (a curriculum's material, same SHA-256) → where it is. */
 export type Known = Map<string, { subj: string; src: string }>;
@@ -248,7 +248,7 @@ export const actItems = (p: Pack): PackActivity[] =>
   (p.activities?.items ?? []).filter(
     a => a.runtime === 'h5p@1' && typeof a.h5p !== 'string' && /^activities\/[a-z0-9][a-z0-9-]{1,60}\/[^/]+\.h5p$/.test(a.entry ?? ''),
   );
-export const actPath = (uid: string, sid: string, a: PackActivity): string => `${uid}/packs/${sid}/${a.entry}`; // = NoemaSrcFiles (src/features/source-files) actCloudPath
+export const actPath = (uid: string, sid: string, a: PackActivity): string => `${uid}/packs/${sid}/${a.entry}`; // = NoemaCore.sourceFiles (src/features/source-files) actCloudPath
 export const actCurl = async (ctx: ToolContext, sid: string, a: PackActivity): Promise<string> =>
   `# activity ${a.id} — ${a.entry} (${Math.ceil((a.bytes || 0) / 1024)} KB)\ncurl -sS -X PUT -H "Content-Type: application/zip" -H "x-upsert: true" -H "apikey: ${ctx.sb.key}" --data-binary @"work/${sid}/${a.entry}" "${await ctx.storage.uploadUrl(actPath(ctx.uid, sid, a))}"`;
 /** Every .h5p file the pack names is in the account with its size, its sha256 and the package rules (the h5p@1 checks of

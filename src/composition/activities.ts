@@ -33,7 +33,9 @@ interface Page {
   };
   NOEMA_CONFIG?: Record<string, unknown>;
   NOEMA_ENGINE_BASE?: string;
-  NoemaI18n?: { fmt?: { number(n: number, o?: Intl.NumberFormatOptions): string } };
+  NoemaCore?: {
+    i18nRuntime?: { fmt?: { number(n: number, o?: Intl.NumberFormatOptions): string } };
+  };
   NoemaCurJobs?: { App?: { stale?(): void } };
   NoemaShell?: { workshop?: { available(): boolean; noteCode(subject: string): void; open(p: Readonly<Record<string, unknown>>): void } };
 }
@@ -102,7 +104,7 @@ export function createActivities(env: ActivitiesEnv): Activities {
       },
       asset: p => (W().NOEMA_ENGINE_BASE ?? 'engine/') + p.replace(/^\/+/, ''),
       num: (n, o) => {
-        const f = W().NoemaI18n?.fmt;
+        const f = W().NoemaCore?.i18nRuntime?.fmt;
         return f ? f.number(n, o) : o?.maximumFractionDigits != null ? n.toFixed(o.maximumFractionDigits) : String(n);
       },
       viewport: () => ({ width: innerWidth, height: innerHeight }),

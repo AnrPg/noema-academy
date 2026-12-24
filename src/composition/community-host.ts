@@ -20,6 +20,7 @@ import type {
 import type { MessageParams } from '../ports/i18n.ts';
 import { publicView } from './roadmaps-ui-views.ts';
 import { roadmapBuilder, roadmapShare, type RoadmapBuilder, type RoadmapShare } from './roadmaps-logic.ts';
+import { fromCore, i18nRuntime } from './page-core.ts';
 
 /* The globals as these calls use them (loosely typed: they are plain scripts). */
 type Fn = (...a: never[]) => unknown;
@@ -182,7 +183,7 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
       return r;
     },
     session: () => {
-      const s = obj(call<unknown>(g('NoemaCloud'), 'session'));
+      const s = obj(call<unknown>(obj(fromCore('cloud', win)), 'session'));
       const user = obj(s?.['user']);
       const id = str(user?.['id']) || str(s?.['userId']);
       if (!id) return null;
@@ -211,7 +212,7 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
       return f instanceof HTMLElement ? f : null;
     },
     word: (key: string, params?: MessageParams) => {
-      const i18n = g('NoemaI18n');
+      const i18n = obj(i18nRuntime<unknown>(win));
       return call<string>(i18n, 't', key, params) ?? key;
     },
 
@@ -257,7 +258,7 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
         return null; // a PDF the reader cannot open: its pages stay unknown
       }
     },
-    publicPage: async userId => obj(await call<Promise<unknown>>(g('NoemaCloud'), 'publicPage', userId)),
+    publicPage: async userId => obj(await call<Promise<unknown>>(obj(fromCore('cloud', win)), 'publicPage', userId)),
 
     /* ---------- the search ---------- */
     searchSources,
@@ -285,7 +286,7 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
     // 🌍 the public Roadmaps (src/features/roadmaps/application/share.ts explore), each with its domain and whether it is on this device (mine or joined)
     publicRoadmaps: async () => {
       const a = acc() ?? '',
-        me = str(obj(obj(call<unknown>(g('NoemaCloud'), 'session'))?.['user'])?.['id']);
+        me = str(obj(obj(call<unknown>(obj(fromCore('cloud', win)), 'session'))?.['user'])?.['id']);
       const C = CU();
       return (await SH().explore()).flatMap((x): PublicItem[] => {
         const v = publicView(x);
@@ -316,7 +317,7 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
         open();
         return;
       }
-      if (!isCloudAccount(a, obj(obj(call<unknown>(g('NoemaCloud'), 'session'))?.['user'])))
+      if (!isCloudAccount(a, obj(obj(call<unknown>(obj(fromCore('cloud', win)), 'session'))?.['user'])))
         throw new Error(host.word('sh.joinNeedsCloud'));
       const c = await SH().join(a, item.id);
       const title = str(c.title) || str(c.goal);
@@ -384,7 +385,7 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
         call(obj(N()?.['notices']), 'clear', str(obj(N()?.['notes'])?.['acc']));
       },
     },
-    ago: at => call<string>(obj(g('NoemaI18n')?.['fmt']), 'ago', at) ?? '',
+    ago: at => call<string>(obj(obj(i18nRuntime<unknown>(win))?.['fmt']), 'ago', at) ?? '',
 
     /* ---------- ⚑ reports ---------- */
     report: parts.report,

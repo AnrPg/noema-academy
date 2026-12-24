@@ -22,6 +22,7 @@ import type { FrameTab } from '../ui/frame/app-frame.ts';
 import { defineUi } from '../ui/index.ts';
 import { browserHash, createRouter, type HashLocation, type Router } from '../ui/router/router.ts';
 import { defineRoutes } from '../ui/router/routes.ts';
+import { i18nRuntime } from './page-core.ts';
 
 /** the demo's routes: #/ui-kit (its first section) and #/ui-kit/<section> */
 export const KIT_ROUTES = defineRoutes({ kit: '/ui-kit', section: '/ui-kit/:section' });
@@ -100,7 +101,7 @@ export async function startUiKit(o: UiKitOptions = {}): Promise<UiKitApp> {
   const win = o.win ?? window,
     doc = win.document;
   const rt = (): (I18nRuntimeLocales & { readonly ready?: Promise<unknown> }) | undefined =>
-    (win as unknown as { NoemaI18n?: I18nRuntimeLocales }).NoemaI18n;
+    i18nRuntime<I18nRuntimeLocales & { readonly ready?: Promise<unknown> }>(win);
   await rt()?.ready;
   defineUi(win.customElements);
   if (!win.customElements.get('noema-ui-kit')) win.customElements.define('noema-ui-kit', NoemaUiKit);

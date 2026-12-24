@@ -1,7 +1,7 @@
 /**
  * The Roadmap builder's ports (src/features/roadmaps/application/curriculum-ports.ts) over the older engine scripts of
  * today: the account's keys (Noema.kv writes, so they sync; NoemaCore.storage reads), the words (NoemaI18n, else the
- * English catalog, else the key), the AI (NoemaLLM), the Claude skill jobs (NoemaClaude), the stored files (NoemaSrcFiles),
+ * English catalog, else the key), the AI (NoemaCore.ai.llm), the Claude skill jobs (NoemaClaude), the stored files (NoemaCore.sourceFiles),
  * the viewer, the learning log's fold and the error journal (NoemaCore), the library (Noema), the cloud (NoemaCloud), the
  * in-browser pack generator (NoemaCore.packgen), a shared Roadmap's claims (NoemaCurShare) and the page's visibility.
  *
@@ -24,7 +24,7 @@ export interface SubjectMeta {
   version?: string | null;
   [k: string]: unknown;
 }
-/** What the AI used (NoemaLLM's counts). */
+/** What the AI used (NoemaCore.ai.llm's counts). */
 interface Usage {
   input?: number;
   output?: number;
@@ -46,6 +46,39 @@ export interface CurriculumGlobals {
     toast?(text: string, ms?: number): unknown;
   };
   NoemaCore?: {
+    i18nRuntime?: { t(k: string, p?: Rec): string; err(e: unknown): string };
+    sourceFiles?: {
+      get(acc: string | null, subj: string, id: string): Promise<{ blob?: Blob; type?: string } | null>;
+      put(acc: string | null, subj: string, id: string, file: Blob, meta: object): Promise<unknown>;
+      remove(acc: string | null, subj: string, id: string): Promise<unknown>;
+      removeAll(acc: string | null, subj: string): Promise<unknown>;
+      sha256(file: Blob): Promise<string | null>;
+      packaged(pack: unknown): readonly ({ file: string; sha256?: string } & Rec)[];
+      attachPackaged(acc: string | null, pack: unknown, get: (path: string) => Blob | null, o: object): Promise<unknown>;
+      attachActivityFiles?(acc: string | null, pack: unknown, get: (path: string) => Blob | null): Promise<unknown>;
+      link(acc: string | null, subj: string, srcId: string, ref: object, meta: object): unknown;
+    };
+    cloud?: { session?(): unknown; push(acc: string | null): Promise<unknown> };
+    ai?: {
+      llm?: {
+        pick(acc: string | null, pref?: string): string | null;
+        json(o: object): Promise<{ data: unknown; usage?: unknown }>;
+        replyLang?(acc: string | null): { code: string; name: string; address?: string } | null;
+        sameLang(a: string, b: string | undefined): boolean;
+      };
+      claude?: {
+        Key: { get(acc: string | null): string };
+        models(key: string): Promise<readonly { id: string }[]>;
+        defaultModel(list: readonly { id: string }[]): string;
+        jobs(acc: string | null): Promise<unknown[]>;
+        create(o: object): Promise<unknown>;
+        run(job: unknown, key: string, o: object): Promise<unknown>;
+        answer(job: unknown, key: string, text: string, o: object): Promise<unknown>;
+        deleteJob(id: string): Promise<unknown>;
+        saveJob(job: unknown): unknown;
+        cost(usage: unknown, model: string | undefined): unknown;
+      };
+    };
     packgen?: { generate(o: object): Promise<unknown> };
     storage?: {
       kv: {
@@ -60,39 +93,8 @@ export interface CurriculumGlobals {
     learning?: { progressOf?(acc: string | null, subject: string): unknown };
     errors?: { report(e: unknown, o: { where: string; severity: Severity }): unknown };
   };
-  NoemaI18n?: { t(k: string, p?: Rec): string; err(e: unknown): string };
   NOEMA_I18N?: { en?: { m?: Readonly<Record<string, string>> } };
   IntlMessageFormat?: unknown;
-  NoemaLLM?: {
-    pick(acc: string | null, pref?: string): string | null;
-    json(o: object): Promise<{ data: unknown; usage?: unknown }>;
-    replyLang?(acc: string | null): { code: string; name: string; address?: string } | null;
-    sameLang(a: string, b: string | undefined): boolean;
-  };
-  NoemaClaude?: {
-    Key: { get(acc: string | null): string };
-    models(key: string): Promise<readonly { id: string }[]>;
-    defaultModel(list: readonly { id: string }[]): string;
-    jobs(acc: string | null): Promise<unknown[]>;
-    create(o: object): Promise<unknown>;
-    run(job: unknown, key: string, o: object): Promise<unknown>;
-    answer(job: unknown, key: string, text: string, o: object): Promise<unknown>;
-    deleteJob(id: string): Promise<unknown>;
-    saveJob(job: unknown): unknown;
-    cost(usage: unknown, model: string | undefined): unknown;
-  };
-  NoemaSrcFiles?: {
-    get(acc: string | null, subj: string, id: string): Promise<{ blob?: Blob; type?: string } | null>;
-    put(acc: string | null, subj: string, id: string, file: Blob, meta: object): Promise<unknown>;
-    remove(acc: string | null, subj: string, id: string): Promise<unknown>;
-    removeAll(acc: string | null, subj: string): Promise<unknown>;
-    sha256(file: Blob): Promise<string | null>;
-    packaged(pack: unknown): readonly ({ file: string; sha256?: string } & Rec)[];
-    attachPackaged(acc: string | null, pack: unknown, get: (path: string) => Blob | null, o: object): Promise<unknown>;
-    attachActivityFiles?(acc: string | null, pack: unknown, get: (path: string) => Blob | null): Promise<unknown>;
-    link(acc: string | null, subj: string, srcId: string, ref: object, meta: object): unknown;
-  };
-  NoemaCloud?: { session?(): unknown; push(acc: string | null): Promise<unknown> };
   NoemaCurShare?: {
     taken(c: unknown, nid: string): unknown;
     isMember(c: unknown): unknown;
@@ -171,19 +173,19 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals, o: { share?
     return s;
   };
   const llm = () =>
-    page().NoemaLLM ??
+    page().NoemaCore?.ai?.llm ??
     (() => {
-      throw missing('NoemaLLM');
+      throw missing('NoemaCore.ai.llm');
     })();
   const claude = () =>
-    page().NoemaClaude ??
+    page().NoemaCore?.ai?.claude ??
     (() => {
-      throw missing('NoemaClaude');
+      throw missing('NoemaCore.ai.claude');
     })();
   const files = () =>
-    page().NoemaSrcFiles ??
+    page().NoemaCore?.sourceFiles ??
     (() => {
-      throw missing('NoemaSrcFiles');
+      throw missing('NoemaCore.sourceFiles');
     })();
   const noema = () =>
     page().Noema ??
@@ -231,7 +233,7 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals, o: { share?
     },
     words: {
       t: (k: string, p?: Readonly<Rec>): string => {
-        const I = page().NoemaI18n;
+        const I = page().NoemaCore?.i18nRuntime;
         return I
           ? I.t(k, p)
           : formatEnglish(page(), k, p, e => {
@@ -239,7 +241,7 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals, o: { share?
             });
       },
       err: (e: unknown): string => {
-        const I = page().NoemaI18n;
+        const I = page().NoemaCore?.i18nRuntime;
         return I ? I.err(e) : e instanceof Error ? e.message : String(e);
       },
     },
@@ -259,16 +261,16 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals, o: { share?
       };
     },
     llm: {
-      pick: (acc: string | null, provider: string | undefined): string | null => page().NoemaLLM?.pick(acc, provider) ?? null,
+      pick: (acc: string | null, provider: string | undefined): string | null => page().NoemaCore?.ai?.llm?.pick(acc, provider) ?? null,
       async json<T>(req: { validate?: (d: T) => string[] }): Promise<{ data: T; usage?: Usage | undefined }> {
         const r = await llm().json(req);
         return { data: r.data as T, usage: r.usage as Usage | undefined };
       },
-      replyLang: (acc: string | null) => page().NoemaLLM?.replyLang?.(acc) ?? null,
+      replyLang: (acc: string | null) => page().NoemaCore?.ai?.llm?.replyLang?.(acc) ?? null,
       sameLang: (a: string, b: string | undefined): boolean => llm().sameLang(a, b),
     },
     claude: {
-      available: (): boolean => !!page().NoemaClaude,
+      available: (): boolean => !!page().NoemaCore?.ai?.claude,
       key: (acc: string | null): string => claude().Key.get(acc),
       models: (key: string) => claude().models(key),
       defaultModel: (ms: readonly { id: string }[]): string => claude().defaultModel(ms),
@@ -283,7 +285,7 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals, o: { share?
       cost: (usage: unknown, model: string | undefined) => claude().cost(usage, model),
     },
     files: {
-      available: (): boolean => !!page().NoemaSrcFiles,
+      available: (): boolean => !!page().NoemaCore?.sourceFiles,
       get: (acc: string | null, s: string, id: string) => files().get(acc, s, id),
       put: (acc: string | null, s: string, id: string, file: Blob, meta: object) => files().put(acc, s, id, file, meta),
       remove: (acc: string | null, s: string, id: string) => files().remove(acc, s, id),
@@ -338,7 +340,7 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals, o: { share?
     },
     cloud: {
       push: (acc: string | null): void => {
-        const C = page().NoemaCloud;
+        const C = page().NoemaCore?.cloud;
         if (C?.session?.())
           C.push(acc).catch((e: unknown) => {
             report('roadmaps.cloud.push', e, 'info');

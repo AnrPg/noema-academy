@@ -1,6 +1,6 @@
 /**
  * The account's data (src/ports/account-data.ts) in the browser: the page's Noema core (window.Noema: backups, restore
- * points, the folder backup, the profiles of this device — src/composition/shell/core.ts) and the cloud (window.NoemaCloud,
+ * points, the folder backup, the profiles of this device — src/composition/shell/core.ts) and the cloud (window.NoemaCore?.cloud,
  * with the API of engine/cloud.js). Each global is read at every call: the cloud may arrive after the page.
  */
 import type {
@@ -48,7 +48,7 @@ export interface NoemaPage {
   wipeAccountData(id: string): unknown;
   switchTo(acc: string, subj: string | null): void;
 }
-/** what the adapter calls of window.NoemaCloud */
+/** what the adapter calls of window.NoemaCore?.cloud */
 export interface CloudGlobal {
   session(): { readonly user: { readonly id: string; readonly email: string } } | null;
   status(): CloudStatusView;
@@ -66,7 +66,9 @@ export interface CloudGlobal {
 }
 interface Page {
   Noema?: NoemaPage;
-  NoemaCloud?: CloudGlobal;
+  NoemaCore?: {
+    cloud?: CloudGlobal;
+  };
 }
 const W = (): Page => globalThis as unknown as Page;
 const P = 'noema1:';
@@ -77,7 +79,7 @@ function noema(): NoemaPage {
   return N;
 }
 function cloudOf(): CloudGlobal {
-  const C = W().NoemaCloud;
+  const C = W().NoemaCore?.cloud;
   if (!C) throw new Error('the cloud is not on this page'); // i18n-ignore (a programming error)
   return C;
 }
@@ -114,8 +116,8 @@ export function browserAutoBackup(): AutoBackupPort {
 
 export function browserCloud(): CloudPort {
   return {
-    configured: () => !!noema().config.supabaseUrl && !!W().NoemaCloud,
-    session: () => W().NoemaCloud?.session() ?? null,
+    configured: () => !!noema().config.supabaseUrl && !!W().NoemaCore?.cloud,
+    session: () => W().NoemaCore?.cloud?.session() ?? null,
     status: () => cloudOf().status(),
     onStatus: f => {
       cloudOf().onStatus(f);

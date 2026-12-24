@@ -36,8 +36,10 @@ interface PageGlobals {
     subject?: { id?: unknown } | null;
     subjectMeta?: { id?: unknown; publicFrom?: unknown; publicId?: unknown } | null;
   };
-  NoemaCloud?: { token?: () => Promise<string | null> };
-  NoemaI18n?: { locale?: string };
+  NoemaCore?: {
+    cloud?: { token?: () => Promise<string | null> };
+    i18nRuntime?: { locale?: string };
+  };
   /** the open lesson's copy of the account's settings (engine/src/10_core.js) */
   S?: { settings?: Record<string, unknown> } | null;
 }
@@ -133,11 +135,11 @@ function api(): HttpOpsTransport | null {
       t: httpOpsTransport({
         baseUrl: url,
         fetch: req => fetch(req),
-        token: () => G().NoemaCloud?.token?.() ?? Promise.resolve(null),
+        token: () => G().NoemaCore?.cloud?.token?.() ?? Promise.resolve(null),
         kindOf: op => OPERATION_KINDS[op],
         inBody: op => BODY_QUERIES.has(op),
         newKey: () => crypto.randomUUID(),
-        locale: () => G().NoemaI18n?.locale ?? 'en',
+        locale: () => G().NoemaCore?.i18nRuntime?.locale ?? 'en',
         retries: 1,
       }),
     };

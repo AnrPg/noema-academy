@@ -28,12 +28,14 @@ interface ToolsPieceLike {
   ): () => void;
 }
 interface PageWindow {
-  NoemaI18n?: {
-    t(key: string, vars?: Readonly<Record<string, unknown>>): string;
-    fmt?: { dateTime?(d: Date, o?: Intl.DateTimeFormatOptions): string };
-    locale?: string;
+  NoemaCore?: {
+    runtimes?: { load(id: string): Promise<unknown> };
+    i18nRuntime?: {
+      t(key: string, vars?: Readonly<Record<string, unknown>>): string;
+      fmt?: { dateTime?(d: Date, o?: Intl.DateTimeFormatOptions): string };
+      locale?: string;
+    };
   };
-  NoemaCore?: { runtimes?: { load(id: string): Promise<unknown> } };
   NOEMA_CONFIG?: { activities?: Readonly<Record<string, unknown>> };
   __noemaToolsPiece?: ToolsPieceLike;
 }
@@ -53,7 +55,7 @@ export interface ToolsPageApp {
   subjectTitle(id: string): string | null;
 }
 
-const tE = (k: string, v?: Readonly<Record<string, string | number>>): string => W().NoemaI18n?.t(k, v) ?? k;
+const tE = (k: string, v?: Readonly<Record<string, string | number>>): string => W().NoemaCore?.i18nRuntime?.t(k, v) ?? k;
 
 /* i18n-ignore-start */ // the products' own names (the same in every language)
 const NAMES: Readonly<Record<string, string>> = {
@@ -82,7 +84,10 @@ export function toolsPage(shell: ToolsPageShell, app: ToolsPageApp, tool: string
   const fmt = (ms: number): string => {
     const d = new Date(ms);
     try {
-      return W().NoemaI18n?.fmt?.dateTime?.(d, { dateStyle: 'medium', timeStyle: 'short' }) ?? d.toLocaleString(W().NoemaI18n?.locale);
+      return (
+        W().NoemaCore?.i18nRuntime?.fmt?.dateTime?.(d, { dateStyle: 'medium', timeStyle: 'short' }) ??
+        d.toLocaleString(W().NoemaCore?.i18nRuntime?.locale)
+      );
     } catch {
       return d.toLocaleString();
     }

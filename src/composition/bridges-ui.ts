@@ -32,7 +32,7 @@ export function pageBridgeUi(g: BridgeGlobals = globalThis as BridgeGlobals): Br
       const N = g.Noema;
       return N?.subject && N.pack ? { subject: N.subject, pack: N.pack, meta: N.subjectMeta ?? null } : null;
     },
-    langName: code => g.NoemaI18n?.fmt?.langName?.(code) ?? endonym(code),
+    langName: code => g.NoemaCore?.i18nRuntime?.fmt?.langName?.(code) ?? endonym(code),
     endonym,
     today: () => (globalThis as { NoemaCore?: { clock?: { today(): string } } }).NoemaCore?.clock?.today() ?? '',
     now: () => (globalThis as { NoemaCore?: { clock?: { now(): number } } }).NoemaCore?.clock?.now() ?? Date.now(),

@@ -69,9 +69,12 @@ export interface WorkshopDoor {
 }
 
 interface PageWindow {
-  NoemaI18n?: { t(key: string, vars?: Record<string, unknown>): string; fmt?: { number(n: number, o?: Intl.NumberFormatOptions): string } };
   /** the device's store (src/adapters/browser/storage.ts): the keys of an account, and this device's own values */
   NoemaCore?: {
+    i18nRuntime?: {
+      t(key: string, vars?: Record<string, unknown>): string;
+      fmt?: { number(n: number, o?: Intl.NumberFormatOptions): string };
+    };
     storage?: {
       kv?: { get(k: string): string | null; set(k: string, v: string): boolean; delete(k: string): void; keys(p?: string): string[] };
       /** the keys another tab changed (the device store's mirror, src/composition/bridge.ts) */
@@ -82,7 +85,7 @@ interface PageWindow {
   Noema?: { subjectsFor?(acc: string): Promise<readonly unknown[]> };
 }
 const W = (): PageWindow => globalThis as unknown as PageWindow;
-const tE = (k: string, v?: Record<string, unknown>): string => W().NoemaI18n?.t(k, v) ?? k.split('.').pop() ?? k;
+const tE = (k: string, v?: Record<string, unknown>): string => W().NoemaCore?.i18nRuntime?.t(k, v) ?? k.split('.').pop() ?? k;
 type Obj = Readonly<Record<string, unknown>>;
 const isObj = (v: unknown): v is Obj => v != null && typeof v === 'object' && !Array.isArray(v);
 const onPlayground = (): boolean => /^#\/playground(?:[/?]|$)/.test(location.hash);
@@ -284,7 +287,7 @@ export function registerWorkshopPage(shell: WorkshopShell, app: WorkshopApp, scr
     screen ??= piece.mount({
       kv: wkv,
       t: tE,
-      num: n => W().NoemaI18n?.fmt?.number(n) ?? String(n),
+      num: n => W().NoemaCore?.i18nRuntime?.fmt?.number(n) ?? String(n),
       now: () => Date.now(),
       menuButton: (items, o) => shell.menuButton(items, o),
       go: hash => {

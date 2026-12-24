@@ -26,7 +26,7 @@ export interface JsonRequest {
   readonly onRepair?: (problems: readonly string[]) => void;
 }
 
-/** The AI (engine/llm.js, NoemaLLM, until it moves): a failure rejects with the AI's own error (kind, code, params). */
+/** The AI (engine/llm.js, NoemaCore.ai.llm, until it moves): a failure rejects with the AI's own error (kind, code, params). */
 export interface PackGenAi {
   research(
     acc: string,

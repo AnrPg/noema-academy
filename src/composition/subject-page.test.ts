@@ -42,13 +42,15 @@ test('openSubjectPage: every name engine.js declares, over the page globals', ()
         pitfalls: [],
       },
     ],
-    NoemaCore: { learning: log },
-    NoemaI18n: {
-      t: (k: string, _v: unknown, pref: unknown) => {
-        asked.push(pref);
-        return '«' + k + '»';
+    NoemaCore: {
+      learning: log,
+      i18nRuntime: {
+        t: (k: string, _v: unknown, pref: unknown) => {
+          asked.push(pref);
+          return '«' + k + '»';
+        },
+        lang: (pref: unknown) => String(pref),
       },
-      lang: (pref: unknown) => String(pref),
     },
     Noema: {
       subject: { id: 'phys', title: 'Physics' },

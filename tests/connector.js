@@ -520,7 +520,7 @@ const PORT = 54331, BASE = `http://localhost:${PORT}`;
   await p.click('.noema-ovbox button:has-text("Close")'); await wait(300);
   await p.click('.noema-chip:has-text("Physics by Claude")'); await wait(1800);
   ok(await p.evaluate(() => typeof SUBJ !== 'undefined' && SUBJ.id === 'physics-by-claude' && ALL_EX.length === 14), 'it opens: downloaded from the user’s private storage');
-  ok(await p.evaluate(async n => (await NoemaSrcFiles.get(Noema.account.id, 'packaged-physics', 'ecb-2'))?.blob.size === n, F['ecb-2'].length), 'the app joins the parts Claude uploaded into the original file');
+  ok(await p.evaluate(async n => (await NoemaCore.sourceFiles.get(Noema.account.id, 'packaged-physics', 'ecb-2'))?.blob.size === n, F['ecb-2'].length), 'the app joins the parts Claude uploaded into the original file');
   ok(!E.length, 'no page errors ' + JSON.stringify(E.slice(0, 3)));
   await browser.close(); srv.close(); removeConnector(handler);
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED'); process.exit(fails ? 1 : 0);

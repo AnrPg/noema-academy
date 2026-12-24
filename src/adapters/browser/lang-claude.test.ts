@@ -10,35 +10,39 @@ function fakePage(answer: unknown, rows: readonly { key: string; value: string; 
   const seen: Record<string, unknown>[] = [];
   const calls: string[] = [];
   const p: LangClaudePage = {
-    NoemaLLM: {
-      pick: acc => (acc === 'a1' ? 'claude' : null),
-      json: o => {
-        seen.push(o);
-        const provider = (o['provider'] as string | undefined) ?? (o['acc'] === 'a1' ? 'claude' : null);
-        if (!provider) return Promise.reject(Object.assign(new Error('Add a key first.'), { code: 'ai.no_key.any' }));
-        return Promise.resolve({ data: answer, provider });
+    NoemaCore: {
+      ai: {
+        llm: {
+          pick: acc => (acc === 'a1' ? 'claude' : null),
+          json: o => {
+            seen.push(o);
+            const provider = (o['provider'] as string | undefined) ?? (o['acc'] === 'a1' ? 'claude' : null);
+            if (!provider) return Promise.reject(Object.assign(new Error('Add a key first.'), { code: 'ai.no_key.any' }));
+            return Promise.resolve({ data: answer, provider });
+          },
+          parseJSON: t =>
+            JSON.parse(
+              t
+                .trim()
+                .replace(/^```(?:json)?\s*/i, '')
+                .replace(/```\s*$/, ''),
+            ) as unknown,
+        },
       },
-      parseJSON: t =>
-        JSON.parse(
-          t
-            .trim()
-            .replace(/^```(?:json)?\s*/i, '')
-            .replace(/```\s*$/, ''),
-        ) as unknown,
-    },
-    NoemaCloud: {
-      session: () => ({ user: { id: '1' } }),
-      kvRows: prefix =>
-        Promise.resolve([...table.values()].filter(r => r.key.startsWith(prefix)).sort((a, b) => a.key.localeCompare(b.key))),
-      kvDelete: key => Promise.resolve(table.delete(key)),
-      pull: acc => Promise.resolve(calls.push('pull ' + acc)),
-      push: acc => Promise.resolve(calls.push('push ' + acc)),
+      cloud: {
+        session: () => ({ user: { id: '1' } }),
+        kvRows: prefix =>
+          Promise.resolve([...table.values()].filter(r => r.key.startsWith(prefix)).sort((a, b) => a.key.localeCompare(b.key))),
+        kvDelete: key => Promise.resolve(table.delete(key)),
+        pull: acc => Promise.resolve(calls.push('pull ' + acc)),
+        push: acc => Promise.resolve(calls.push('push ' + acc)),
+      },
     },
   };
   return { p, seen, calls };
 }
 
-langClaudeContract('browser (over NoemaLLM and NoemaCloud)', (answer, rows) => {
+langClaudeContract('browser (over NoemaCore.ai.llm and NoemaCore.cloud)', (answer, rows) => {
   const f = fakePage(answer, rows);
   return { llm: browserLangLlm(() => f.p), inbox: browserLangInbox(() => f.p) };
 });

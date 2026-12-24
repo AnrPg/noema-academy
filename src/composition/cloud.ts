@@ -5,7 +5,7 @@
  * Supabase adapters (src/adapters/supabase) and the sync loop with its lease (NoemaCore.sync, src/composition/sync.ts).
  *
  * The object is plain and mutable on purpose: the browser suites stand in for some of its methods (tests/notices.js,
- * tests/activities_app.js, tests/curriculum_app.js), and NoemaSrcFiles calls it through the same object.
+ * tests/activities_app.js, tests/curriculum_app.js), and NoemaCore.sourceFiles calls it through the same object.
  * Every method that fails rejects with a NoemaError (code, params, the English catalog text as message; .network on a
  * network failure), as the old code threw.
  *
@@ -37,6 +37,7 @@ import type { BridgeExtension } from './bridge.ts';
 import type { Resolver } from './container.ts';
 import { keepIfAbsent, LEGACY_PROGRESS, SETTINGS_SYNC, SYNC } from './sync.ts';
 import { CLOCK, CLOUD, CONFIG, ERRORS, I18N, STORAGE, type Cloud, type CoreConfig } from './tokens.ts';
+import { fromCore, i18nRuntime } from './page-core.ts';
 
 type Rec = Record<string, unknown>;
 interface CloudConfig extends CoreConfig {
@@ -54,12 +55,6 @@ interface Page {
     geminiKey?: { get(acc: string): string | null; set(acc: string, key: string): void };
   };
   NoemaCurriculum?: { mergePlans?(c: unknown, o: unknown): boolean };
-  NoemaConvos?: {
-    get(acc: string, id: string): Promise<SyncConversation | null | undefined>;
-    put(acc: string, r: SyncConversation, o: { silent: boolean; keepUpdatedAt: boolean }): Promise<unknown>;
-    onChange(f: (acc: string, r: { id: string }) => void): void;
-  };
-  NoemaI18n?: { onChange?(f: () => void): void; ready?: unknown };
   dispatchEvent?: (e: Event) => boolean;
   CustomEvent?: typeof CustomEvent;
   confirm?: (message: string) => boolean;
@@ -67,6 +62,17 @@ interface Page {
   history?: History;
   sessionStorage?: Storage;
   crypto?: Crypto;
+}
+/** the conversations with the AI (NoemaCore.conversations, src/composition/conversations.ts) */
+interface Convos {
+  get(acc: string, id: string): Promise<SyncConversation | null | undefined>;
+  put(acc: string, r: SyncConversation, o: { silent: boolean; keepUpdatedAt: boolean }): Promise<unknown>;
+  onChange(f: (acc: string, r: { id: string }) => void): void;
+}
+/** the interface-language runtime (NoemaCore.i18nRuntime) */
+interface Locale {
+  onChange?(f: () => void): void;
+  ready?: unknown;
 }
 
 const PKCE = 'noema1:cloud:pkce';
@@ -276,9 +282,9 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
       },
     }));
   const convoStore: ConversationStore = {
-    get: async (acc, id) => (await page.NoemaConvos?.get(acc, id)) ?? null,
+    get: async (acc, id) => (await fromCore<Convos>('conversations', page)?.get(acc, id)) ?? null,
     keep: async (acc, rec) => {
-      await page.NoemaConvos?.put(acc, rec, { silent: true, keepUpdatedAt: true });
+      await fromCore<Convos>('conversations', page)?.put(acc, rec, { silent: true, keepUpdatedAt: true });
     },
   };
   const conversations = (): ConversationsChannel =>
@@ -380,7 +386,7 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
         const x = await parts.auth.refresh();
         if (!x.ok) report('cloud.session.refresh', 'info')(x.error); // offline: the stored session goes on, the next call refreshes
       }
-      const I = page.NoemaI18n;
+      const I = i18nRuntime<Locale>(page);
       if (I && !localeHook) {
         localeHook = true;
         I.onChange?.(() => {
@@ -477,7 +483,7 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
       return rows.map(x => ({ key: x.key, value: x.value, updated_at: x.version }));
     },
     kvDelete: (key: string) => value(cloud().remote.rows.delete('kv', key)),
-    /** Entry tables: NoemaSrcFiles and NoemaCore.bridges queue their changes here (the signed-in account only). */
+    /** Entry tables: NoemaCore.sourceFiles and NoemaCore.bridges queue their changes here (the signed-in account only). */
     rows: {
       put(acc: string, table: EntryTable, a: string, b: string | null, m: unknown) {
         kvChannel().queueRow(acc, table, a, b, { op: 'put', meta: m });
@@ -505,7 +511,7 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
         N.kv?.listeners?.push((key, a) => {
           if (a === autoAcc) kvChannel().noteLocal(a, key);
         });
-        page.NoemaConvos?.onChange((a, rec) => {
+        fromCore<Convos>('conversations', page)?.onChange((a, rec) => {
           if (a !== autoAcc) return;
           conversations().note(rec.id);
         });

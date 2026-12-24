@@ -225,7 +225,7 @@ c.save()`, path.join(TF, 'dna-replication.pdf')]);
   ok(names.length && names.every(n => n === 'submit_chapter_plans') && names.length === 3, 'no AI mapping: no DAG creator / auditor / expander — only 3 chapter-planner batches');
   ok(A.forced >= 1 && A.forced <= 3 && A.agent.every(a => a.choice === 'auto') && /Always answer by calling the tool "submit_chapter_plans"/.test(A.agent[0].sys) && await p.evaluate(() => NoemaCore.storage.kv.get('noema-device:claude-json-mode:claude-sonnet-9')) === 'auto', 'a model that refuses a forced tool call: the app switches to tool_choice auto (each parallel batch at most once) and remembers it (no error)');
   { const nA = A.agent.length;
-    await p.evaluate(() => NoemaLLM.json({ acc: Noema.account.id, provider: 'claude', system: 's', prompt: 'node IDs: dna_replication.', schema: NoemaCurriculum.schemas.S_PLAN, name: 'submit_chapter_plans' }));
+    await p.evaluate(() => NoemaCore.ai.llm.json({ acc: Noema.account.id, provider: 'claude', system: 's', prompt: 'node IDs: dna_replication.', schema: NoemaCurriculum.schemas.S_PLAN, name: 'submit_chapter_plans' }));
     ok(A.agent.length === nA + 1 && A.agent.at(-1).model === 'claude-sonnet-9', 'a Claude call without a model (re-plan, placement test, AI reading) gets the newest Sonnet — no “model: Field required”'); }
   const planText = A.agent.map(a => a.text).join('\n');
   ok(/The learner's own material/.test(planText) && /dna-replication\.pdf \(4 pages/.test(planText) && /Helicase and the fork \(p\. 2\)/.test(planText) && /Transcription notes\.md/.test(planText) && /RNA polymerase reads/.test(planText), 'the planner gets each step\'s files: pages, outline (bookmarks) and the first lines');
@@ -328,7 +328,7 @@ c.save()`, path.join(TF, 'textbook.pdf')]);
   ok(/\[textbook\.pdf p\. 3\]/.test(chapPrompts) && /Book page 5/.test(chapPrompts) && !/Book page (2|6|7)\b/.test(chapPrompts), 'Gemini gets exactly pages 3–5 of the textbook (not the pages of the other step)');
   const pidM = await p.evaluate(([cid]) => NoemaCurriculum.packId(NoemaCurriculum.get(Noema.account.id, cid), 'membranes'), [c2.id]);
   const mIdx = await p.evaluate(id => JSON.parse(NoemaCore.storage.kv.get(`noema1:${Noema.account.id}:a:srcfiles:${id}`) || '{}'), pidM);
-  ok(mIdx.m1?.ref?.src === tbId && !Object.keys(srv.state.files).some(k => k.includes(`/sources/${pidM}/`)) && await p.evaluate(async id => (await NoemaSrcFiles.get(Noema.account.id, id, 'm1'))?.blob.size, pidM) === fs.statSync(path.join(TF, 'textbook.pdf')).size, 'the step’s subject points at the curriculum’s copy (👁 works, no second copy)');
+  ok(mIdx.m1?.ref?.src === tbId && !Object.keys(srv.state.files).some(k => k.includes(`/sources/${pidM}/`)) && await p.evaluate(async id => (await NoemaCore.sourceFiles.get(Noema.account.id, id, 'm1'))?.blob.size, pidM) === fs.statSync(path.join(TF, 'textbook.pdf')).size, 'the step’s subject points at the curriculum’s copy (👁 works, no second copy)');
 
   console.log('— ✨ the AI reads a map written in prose (no new topics allowed)');
   const ai = await p.evaluate(() => NoemaCurImport.aiRead(Noema.account.id, 'To study genetics: first Mendelian inheritance, then DNA structure, then gene expression.', { provider: 'claude' }).then(g => ({ n: g.order.map(id => g.nodes[id].title), title: g.title, ai: g.ai }), e => ({ err: e.message })));

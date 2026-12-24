@@ -39,6 +39,8 @@ export interface StudyMounted {
 }
 interface ShellApi {
   readonly mounted?: boolean;
+  /** the pictures of the characters (src/composition/art-door.ts) */
+  art?(): { mascot(m: string): string };
   route(): void;
   chrome(c: unknown): void;
   subjectChrome(c: unknown): unknown;
@@ -54,7 +56,7 @@ interface Community {
   ): Promise<unknown>;
 }
 interface AccountUi {
-  view(tab: string, body: HTMLElement, page: { close(): void; tutor: TutorUi }): Promise<unknown>;
+  view(tab: string, body: HTMLElement, page: { close(): void; tutor: TutorUi; openMenu(tab: string): void }): Promise<unknown>;
 }
 interface Page {
   Noema?: {
@@ -76,7 +78,6 @@ interface Page {
       catcher(where: string, o: { severity: string }): (e: unknown) => undefined;
     };
   };
-  NoemaArt?: { mascot(m: string): string };
   NoemaThemes?: { current(): string; tutor?(): { pl?: boolean } | null };
 }
 const W = (): Page & typeof globalThis => globalThis;
@@ -287,8 +288,9 @@ export function createSubjectEngine(i18n: I18n): SubjectEngine {
       drawer: () => document.querySelector<HTMLElement>('aside.drawer'),
       scrim: () => document.querySelector<HTMLElement>('.scrim'),
       face: () => {
-        const P = W();
-        return shell() && P.NoemaArt && P.NoemaThemes ? P.NoemaArt.mascot(P.NoemaThemes.current()) : '';
+        const P = W(),
+          A = shell()?.art?.();
+        return A && P.NoemaThemes ? A.mascot(P.NoemaThemes.current()) : '';
       },
       tutor: () => ({ name: T.name, avatar: T.avatar, plural: !!W().NoemaThemes?.tutor?.()?.pl }),
       uiLang: () => s.uiLang(),
@@ -374,7 +376,7 @@ export function createSubjectEngine(i18n: I18n): SubjectEngine {
       accView: (tab: string, body: HTMLElement, close: () => void) => {
         const A = W().NoemaCore?.accountUi;
         if (!A || !tutor) return;
-        A.view(tab, body, { close, tutor }).catch((e: unknown) => {
+        A.view(tab, body, { close, tutor, openMenu: openAccountMenu }).catch((e: unknown) => {
           report(e, 'engine.acc.view', 'error');
           body.append(el('p', undefined, i18n.err(e)));
         });
@@ -469,7 +471,7 @@ export function createSubjectEngine(i18n: I18n): SubjectEngine {
 
 /** the names the suites still call (tests/*.js); the subject's start (src/composition/study-ui.ts start()), its page's hooks
     and the study area (src/composition/engine-scope.ts studyAreaScope) use the object itself */
-const NAMES = ['MEDIA', 'MULTIMEDIA', 'route', 'openAccountMenu'] as const;
+const NAMES = ['MEDIA', 'route', 'openAccountMenu'] as const;
 
 /** Puts the subject engine's names on the page (once): the older scripts call them by name. */
 export function installSubjectEngine(i18n: I18n, page: object = globalThis): SubjectEngine {

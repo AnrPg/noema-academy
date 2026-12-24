@@ -53,6 +53,7 @@ import { APP_SHARED, APP_SHARED_KEY } from './app-shared.ts';
 import { registerRoadmapServices, ROADMAP_CURRICULUM, ROADMAP_EVENTS, ROADMAP_SERVICES, roadmapsSurface } from './roadmaps.ts';
 import { bridgesBridge } from './bridges.ts';
 import { mtBridge } from './translation.ts';
+import { fromCore } from './page-core.ts';
 import { aiBridge, packBuilderNeeds, PACK_BUILDER_PIECE, publishAiGlobals, registerAi, type AiBridge } from './ai.ts';
 import type { PackBuilderPage, PackBuilderPiece } from './pack-builder-root.ts';
 import { VIEWER_PIECE, VIEWER_PIECE_KEY, viewerBridge } from './viewer-door.ts';
@@ -130,7 +131,7 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   // the account's cloud (sign-in, the key/value and conversation channels, files, snapshots, sharing): NoemaCore.cloud is
   // window.NoemaCloud (src/composition/cloud.ts)
   cloudBridge,
-  // 👁 the subject's files on this device, in the account and in packages: NoemaCore.sourceFiles is window.NoemaSrcFiles
+  // 👁 the subject's files on this device, in the account and in packages: NoemaCore.sourceFiles
   sourceFilesBridge,
   // the generator of browser-made packs (Gemini) for a Roadmap step: NoemaCore.packgen; its code is
   // build/packgen.js, loaded the first time (src/composition/packgen-door.ts)
@@ -151,8 +152,8 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   authoringBridge,
   // the conversations with the AI (src/features/tutor: noema.conversation/v1 records in IndexedDB, the backup folder); also window.NoemaConvos
   conversationsBridge,
-  // the learner's own AI (src/features/ai, src/features/pack-builder): NoemaCore.ai.llm and .claude, also window.NoemaLLM and
-  // window.NoemaClaude for the older scripts (src/composition/ai.ts)
+  // the learner's own AI (src/features/ai, src/features/pack-builder): NoemaCore.ai.llm and .claude, also
+  // window.NoemaClaude for the older scripts (engine/lang/95_claude.js; src/composition/ai.ts)
   aiBridge,
   // the learning record as xAPI 1.0.3 and the course as a cmi5 package (src/adapters/xapi, ADR 021; its code in build/xapi.js)
   xapiBridge,
@@ -176,6 +177,9 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   },
   // the language courses before any course is loaded (src/features/languages): the Languages tab, Today, the loader
   languagesBridge,
+  // the interface-language runtime (src/features/i18n/application/runtime.ts): NoemaCore.i18nRuntime, also window.NoemaI18n
+  // for the older scripts (engine/lang); the typed code of the other bundles reads it here (src/composition/page-core.ts)
+  { name: 'i18nRuntime', build: r => r.get(I18N_RUNTIME) },
   // NoemaCore.studyUi: the study area's pages (area 2), mounted by the older page for the open subject: src/composition/study-ui.ts
   ...studyUiBridge(r => r.get(CONTENT)),
 ];
@@ -260,7 +264,9 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
     };
     const base =
       script && /build\/app\.js(\?.*)?$/.test(script) ? script.replace(/build\/app\.js(\?.*)?$/, 'engine/i18n/') : 'engine/i18n/';
-    return createI18nRuntime(pageI18nHost(page as I18nPage, base, settings, () => clock.now()));
+    // one the page brought before build/app.js (a test page's) is the page's runtime: window.NoemaI18n and NoemaCore.i18nRuntime
+    const brought = (page as { NoemaI18n?: I18nRuntime }).NoemaI18n;
+    return brought ?? createI18nRuntime(pageI18nHost(page as I18nPage, base, settings, () => clock.now()));
   });
   // the port reads window.NoemaI18n at each call: the runtime start() publishes, or one the page brought (a test page's)
   c.register(I18N, () => noemaI18n(() => (page as { NoemaI18n?: I18nRuntime }).NoemaI18n));
@@ -288,7 +294,6 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   c.register(PACK_BUILDER_PIECE, r => {
     const load = pieceLoader<{ packBuilderPiece(p: PackBuilderPage): PackBuilderPiece }>(script, 'pack-builder', PACK_BUILDER_PIECE_KEY);
     let made: Promise<PackBuilderPiece> | null = null;
-    const g = globalThis as { NoemaSrcFiles?: ReturnType<PackBuilderPage['srcFiles']> };
     // pictures from the web: the link helpers here, the search the lazy piece build/images.js (src/composition/images-door.ts)
     const images = pageImageLibrary(script);
     const imgLib: ReturnType<PackBuilderPage['imgLib']> = {
@@ -302,7 +307,14 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
     };
     return () =>
       (made ??= load()
-        .then(m => m.packBuilderPiece({ ...packBuilderNeeds(r), fetch: fetchOf(), imgLib: () => imgLib, srcFiles: () => g.NoemaSrcFiles }))
+        .then(m =>
+          m.packBuilderPiece({
+            ...packBuilderNeeds(r),
+            fetch: fetchOf(),
+            imgLib: () => imgLib,
+            srcFiles: () => fromCore<ReturnType<PackBuilderPage['srcFiles']>>('sourceFiles'),
+          }),
+        )
         .catch((e: unknown) => {
           made = null; // tried again next time
           throw e;
@@ -433,7 +445,6 @@ export const GLOBAL_ALIASES: readonly (readonly [global: string, path: readonly 
   ['NoemaCurImport', ['roadmaps', 'import']],
   ['NoemaSourcePlan', ['roadmaps', 'sourcePlan']],
   ['NoemaCloud', ['cloud']], // the account's cloud (src/composition/cloud.ts)
-  ['NoemaSrcFiles', ['sourceFiles']], // the subject's files (src/features/source-files)
 ];
 function publishAliases(page: object, core: NoemaCoreBridge): void {
   for (const [name, path] of GLOBAL_ALIASES) {

@@ -4,6 +4,7 @@
  * use asks first. This is the only place the shell names them.
  */
 import type { Account } from './kv.ts';
+import { fromCore, i18nRuntime } from '../page-core.ts';
 
 export type Fn<A extends unknown[] = unknown[], R = unknown> = (...a: A) => R;
 
@@ -133,12 +134,14 @@ export interface LegacyWindow {
   NOEMA_CONFIG_LOCAL?: Record<string, unknown>;
   NOEMA_REGISTRY?: { accounts?: { id: string; name: string; emoji?: string; pin?: string | null }[]; subjects?: { id: string }[] };
   DEFAULT_GEMINI_KEY?: string;
-  NoemaI18n?: I18nRuntime;
-  NoemaCloud?: Cloud;
-  NoemaReact?: { big(k: string, text?: string): unknown; dayStart(acc: string): void };
   NoemaLang?: { SUPPORTED_NATIVES?: readonly string[] };
   NoemaLangUI?: { titleOf?(id: string): string };
   showDirectoryPicker?(o: unknown): Promise<unknown>;
 }
 
 export const legacy = (): LegacyWindow => globalThis as unknown as LegacyWindow;
+
+/** the interface-language runtime (NoemaCore.i18nRuntime, src/composition/page-core.ts) */
+export const i18nRt = (): I18nRuntime | undefined => i18nRuntime<I18nRuntime>();
+/** the account's cloud (NoemaCore.cloud, src/composition/cloud.ts) */
+export const cloudOf = (): Cloud | undefined => fromCore<Cloud>('cloud');

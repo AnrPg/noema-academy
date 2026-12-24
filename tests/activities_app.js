@@ -58,13 +58,13 @@ async function run(name) {
     const at = await p.evaluate(async ([pk, b64]) => { const u = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), acc = Noema.account.id;
       const bad = u.slice(); bad[bad.length - 30] ^= 1;   // the same size, one bit off
       const a = pk.activities.items.find(x => x.id === 'planets-quiz');
-      return { bad: await NoemaSrcFiles.putActivityFile(acc, pk.subject.id, a, new Blob([bad]), { upload: false }),
-        res: await NoemaSrcFiles.attachActivityFiles(acc, pk, async entry => entry === 'activities/planets-quiz/item.h5p' ? new Blob([u]) : null) }; }, [PACK, PQ_FILE.toString('base64')]);
+      return { bad: await NoemaCore.sourceFiles.putActivityFile(acc, pk.subject.id, a, new Blob([bad]), { upload: false }),
+        res: await NoemaCore.sourceFiles.attachActivityFiles(acc, pk, async entry => entry === 'activities/planets-quiz/item.h5p' ? new Blob([u]) : null) }; }, [PACK, PQ_FILE.toString('base64')]);
     ok(at.bad === false && at.res.attached.includes('planets-quiz') && !at.res.missing.length, `h5p@1: the .h5p from the .noema.zip is kept on the device (a changed copy of the same size is refused) ${JSON.stringify(at)}`);
   } else ok(false, 'h5p@1: no .noema.zip beside the pack (tests/activities_pack.py with NOEMA_ACT_PACK) or no activities/planets-quiz/item.h5p in it');
   if (PQ_FILE) {   // h5p@1: the .h5p file in an exported package, a share, and when this device cannot keep it
     const r = await p.evaluate(async ([pk, b64]) => {
-      const u = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), acc = Noema.account.id, SF = NoemaSrcFiles, out = { want: u.length };
+      const u = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), acc = Noema.account.id, SF = NoemaCore.sourceFiles, out = { want: u.length };
       if (!window.JSZip && window.NoemaCore?.viewer) await NoemaCore.viewer.jszip();
       const inZip = async blob => { const f = (await JSZip.loadAsync(blob)).file('activities/planets-quiz/item.h5p'); return f ? (await f.async('uint8array')).length : 0; };
       const fresh = id => { const q = JSON.parse(JSON.stringify(pk)); q.subject = { ...q.subject, id }; return q; }, item = q => q.activities.items.find(x => x.id === 'planets-quiz');

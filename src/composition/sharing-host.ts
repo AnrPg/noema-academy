@@ -1,10 +1,11 @@
 /**
  * The share dialog's data and cloud calls over the older scripts: the pack as it is shared (its translations inline:
  * Noema.app.getPack, inlineTranslations), its info (Noema.packInfo), its source files and activity files
- * (NoemaSrcFiles, src/features/source-files), the cloud's sharing (NoemaCloud, src/composition/cloud.ts: publish, shareWith, the shares sent), the package as a file.
+ * (NoemaCore.sourceFiles, src/features/source-files), the cloud's sharing (NoemaCloud, src/composition/cloud.ts: publish, shareWith, the shares sent), the package as a file.
  */
 import type { HostSubject, ShareHost, SharePrep, ShareProgress } from '../features/community/ui/host.ts';
 import { call, need, obj, str, type Any } from './community-host.ts';
+import { fromCore } from './page-core.ts';
 
 interface Prep extends SharePrep {
   readonly pack: unknown;
@@ -15,8 +16,8 @@ export function oldAppShare(win: Window): ShareHost {
   const g = (name: string): Any | null => obj((win as unknown as Any)[name]);
   const N = (): Any | null => g('Noema');
   const APP = (): Any | null => obj(N()?.['app']);
-  const C = (): Any | null => g('NoemaCloud');
-  const F = (): Any | null => g('NoemaSrcFiles');
+  const C = (): Any | null => obj(fromCore('cloud', win));
+  const F = (): Any | null => obj(fromCore('sourceFiles', win));
   const acc = (): string => str(obj(N()?.['account'])?.['id']);
   const num = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
   /** the shares sent (their files, for withdrawing one) */

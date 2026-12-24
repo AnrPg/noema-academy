@@ -21,6 +21,7 @@ import type { AreaShell, LibraryArea, LibraryNoema } from './library-area.ts';
 import { KEPT } from './shell/host.ts';
 import { phase2 } from './shell/learning.ts';
 import type { NoemaCoreBridge } from './bridge.ts';
+import { fromCore, i18nRuntime } from './page-core.ts';
 
 export const COMMUNITY_AREA_ELEMENTS = { 'noema-discover': NoemaDiscover } as const;
 declare global {
@@ -33,21 +34,22 @@ export function defineCommunityArea(registry: CustomElementRegistry = customElem
 }
 
 type Json = Record<string, unknown>;
+/** What sharing uses of NoemaCore's older surfaces (src/composition/page-core.ts). */
+type ShareCloud = {
+  session(): { user: { id: string } } | null;
+  incomingShares(): Promise<Note[] | null>;
+  downloadShared(id: string): Promise<unknown>;
+  answerShare(id: string, yes: boolean): Promise<unknown>;
+  listPublic(): Promise<PublicListRow[] | null>;
+  publicRows(ids: string[]): Promise<PublicRow[] | null>;
+  publicPackUrl(owner: string, id: string): string;
+};
+type ShareFiles = { attachShared(acc: string, p: unknown, bucket: string): Promise<{ failed: string[] }> };
+type ShareI18n = { t(k: string): string; chain?(t: string): string[]; lang(p?: unknown): string };
 /** What sharing uses of the older globals. */
 interface Globals {
-  NoemaCloud?: {
-    session(): { user: { id: string } } | null;
-    incomingShares(): Promise<Note[] | null>;
-    downloadShared(id: string): Promise<unknown>;
-    answerShare(id: string, yes: boolean): Promise<unknown>;
-    listPublic(): Promise<PublicListRow[] | null>;
-    publicRows(ids: string[]): Promise<PublicRow[] | null>;
-    publicPackUrl(owner: string, id: string): string;
-  };
-  NoemaSrcFiles?: { attachShared(acc: string, p: unknown, bucket: string): Promise<{ failed: string[] }> };
   NoemaShell?: { lessonUpdates?: { bell?(acc: string): Note[]; review(r: unknown): void; decline(r: unknown): Promise<unknown> } };
   NoemaThemes?: { world(): string };
-  NoemaI18n?: { t(k: string): string; chain?(t: string): string[]; lang(p?: unknown): string };
   NoemaCore: NoemaCoreBridge & { community?: CommunityScreens };
 }
 /** the community screens (NoemaCore.community, src/composition/community-app.ts) */
@@ -71,25 +73,26 @@ type ScreenEl = HTMLElement & { screenChrome?: () => ScreenChrome; shownHash?: s
 
 export function installCommunity(win: Window, N: LibraryNoema, shell: AreaShell, lib: LibraryArea): void {
   const G = (): Globals => win as unknown as Globals;
+  const CL = (): ShareCloud | undefined => fromCore<ShareCloud>('cloud', win);
   const core = () => phase2(G().NoemaCore);
   const APP = (N.app ??= {});
   const acc0 = (): string => N.account?.id ?? N.kv.acc ?? '';
   const tr = (k: string, p?: Readonly<Record<string, unknown>>): string => N.tr(k, p ?? null);
   const L = (k: string, v?: Record<string, unknown>): string => shell.L(k, v);
   const isCloudAcc = (acc: string): boolean => {
-    const s = G().NoemaCloud?.session();
+    const s = CL()?.session();
     return isCloudAccount(acc, s?.user);
   };
-  const cloud = (): NonNullable<Globals['NoemaCloud']> => {
-    const c = G().NoemaCloud;
+  const cloud = (): ShareCloud => {
+    const c = CL();
     if (!c) throw new Error('no cloud on this page');
     return c;
   };
   const CS = (): CommunityScreens | null => G().NoemaCore.community ?? null;
   const registry = (): readonly SubjectEntry[] => (N.registry as { subjects?: SubjectEntry[] }).subjects ?? [];
   const locale = () => {
-    const ui = G().NoemaI18n?.lang(N.uiPref()) ?? 'en';
-    return { ui, chain: G().NoemaI18n?.chain?.(ui) ?? [ui] };
+    const ui = i18nRuntime<ShareI18n>(win)?.lang(N.uiPref()) ?? 'en';
+    return { ui, chain: i18nRuntime<ShareI18n>(win)?.chain?.(ui) ?? [ui] };
   };
   const publicPack = async (owner: string, id: string): Promise<unknown> => {
     const r = await fetch(cloud().publicPackUrl(owner, id));
@@ -123,7 +126,7 @@ export function installCommunity(win: Window, N: LibraryNoema, shell: AreaShell,
   const deps: CommunityDeps = {
     cloud: {
       isAccount: isCloudAcc,
-      available: () => !!G().NoemaCloud && !!N.config['supabaseUrl'],
+      available: () => !!CL() && !!N.config['supabaseUrl'],
       incomingShares: () => cloud().incomingShares(),
       downloadShared: id => cloud().downloadShared(id),
       answerShare: (id, yes) => cloud().answerShare(id, yes),
@@ -149,7 +152,7 @@ export function installCommunity(win: Window, N: LibraryNoema, shell: AreaShell,
       importPack: (acc, p, extra) => lib.library.importPack(acc, p, extra),
       attachSharedFiles: async (acc, p, bucket) => {
         const f = (p as { _sharedFiles?: Json })._sharedFiles,
-          SF = G().NoemaSrcFiles;
+          SF = fromCore<ShareFiles>('sourceFiles', win);
         if (!f || !Object.keys(f).length || !SF) return null;
         N.toast('📎 ' + tr('loader.files.getting', { n: Object.keys(f).length }), 2500);
         return (await SF.attachShared(acc, { ...(p as Json), sharedFiles: f }, bucket)).failed;
@@ -264,7 +267,7 @@ export function installCommunity(win: Window, N: LibraryNoema, shell: AreaShell,
       minute: 'numeric',
       second: 'numeric',
     };
-    const I = (win as unknown as { NoemaI18n?: { fmt: { date(d: unknown, o: unknown): string } } }).NoemaI18n;
+    const I = i18nRuntime<{ fmt: { date(d: unknown, o: unknown): string } }>(win);
     return I ? I.fmt.date(d, O) : new Date(d as string).toLocaleString();
   };
 
@@ -324,7 +327,7 @@ export function installCommunity(win: Window, N: LibraryNoema, shell: AreaShell,
       });
     return null;
   }
-  const RL = (k: string): string => G().NoemaI18n?.t('engine.ragLibrary.' + k) ?? k;
+  const RL = (k: string): string => i18nRuntime<ShareI18n>(win)?.t('engine.ragLibrary.' + k) ?? k;
   const pages: Record<string, (args: readonly string[]) => unknown> = {
     search: () => communityPage(null, L('sr_search')),
     vault: () => communityPage('vault', L('vault')),
@@ -339,7 +342,7 @@ export function installCommunity(win: Window, N: LibraryNoema, shell: AreaShell,
         location.replace('#/');
         return null;
       }
-      return communityPage(null, G().NoemaI18n?.t('report.adminTitle') ?? 'Reports');
+      return communityPage(null, i18nRuntime<ShareI18n>(win)?.t('report.adminTitle') ?? 'Reports');
     },
     // the page others see: mine (#/profile) and somebody's (#/u/<id>): src/features/social/ui/profile.ts, docs/PROFILE.md
     profile: () => communityPage('me', L('me')),

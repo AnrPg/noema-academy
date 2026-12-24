@@ -5,7 +5,7 @@
  * source_files). Packages (<id>.noema.zip = pack.json + sources/<file> + the activities' files, docs/SOURCES.md §3) are read
  * and written here, each packaged file checked against the size and SHA-256 make_pack.py recorded.
  *
- * The old screens reach it as NoemaSrcFiles (src/composition/source-files.ts); its methods throw NoemaErrors as before.
+ * The old screens reach it as NoemaCore.sourceFiles (src/composition/source-files.ts); its methods throw NoemaErrors as before.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import type { ErrorReporter } from '../../../ports/error-reporter.ts';

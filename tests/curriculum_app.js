@@ -309,7 +309,7 @@ c.save()`, path.join(TF, 'membranes.pdf')]);
   ok(srv.srcfiles(uid, sid2).m1?.ref?.subj === 'curfiles-' + cid2, 'the step’s source links to the curriculum’s copy');
   await p.evaluate(() => NoemaCurJobs.App.poll());
   ok(await until(() => p.evaluate(id => NoemaCurriculum.get(Noema.account.id, id).nodes.membranes.pack.status === 'ready', cid2), 15000), 'the step is ready in the app');
-  ok(await p.evaluate(async s => !!(await NoemaSrcFiles.get(Noema.account.id, s, 'm1'))?.blob, sid2), '👁 its PDF opens (through the link)');
+  ok(await p.evaluate(async s => !!(await NoemaCore.sourceFiles.get(Noema.account.id, s, 'm1'))?.blob, sid2), '👁 its PDF opens (through the link)');
 
   /* ---------- D. without the connector ---------- */
   console.log('— D. by hand: copy a task, paste the answer; a step bundle and its package; re-plan with a wish; one step of an API curriculum');

@@ -21,7 +21,7 @@ export const rec = (x: unknown): Record<string, unknown> => (isObject(x) ? x : {
 export const lang0 = (x: unknown): string => str(x).split('-')[0]?.toLowerCase() ?? '';
 /** The extension of a file name ('bin' when it has none). */
 export const extOf = (name: unknown): string => /\.([a-z0-9]{1,8})$/.exec(str(name).toLowerCase())?.[1] ?? 'bin';
-/** A storage-safe path segment (= NoemaSrcFiles (src/features/source-files) cloudPath). */
+/** A storage-safe path segment (= NoemaCore.sourceFiles (src/features/source-files) cloudPath). */
 export const safeSeg = (x: unknown): string => str(x).replace(/[^a-zA-Z0-9_-]/g, '_');
 export const sleep = (ms: number): Promise<void> => new Promise(r => setTimeout(r, ms));
 /** A short random pause between retries of a write that raced another one. */

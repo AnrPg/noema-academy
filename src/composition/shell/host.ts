@@ -14,7 +14,7 @@ import { studyFrame, type StudyFramePage } from './study-frame.ts';
 import type { ShellArt, ShellContext, TutorVars } from '../../ui/screens/shell/base.ts';
 import { closePops, fitRow, fitting, h, menuButton, modal, popMenu, tipped, tone, type DomKit, type Kid, type MenuEntry } from './dom.ts';
 import { jsonOf, putJson, type DeviceKv } from './kv.ts';
-import { community, legacy, type EngineApi, type SubjectMeta } from './legacy.ts';
+import { cloudOf, community, i18nRt, legacy, type EngineApi, type SubjectMeta } from './legacy.ts';
 import type { Themes } from './themes.ts';
 import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
 import { roadmapBuilder } from '../roadmaps-logic.ts';
@@ -88,7 +88,7 @@ export function createHost(core: HostCore) {
   const acc = (): string | null => core.account()?.id ?? null;
   const settings = (): Record<string, unknown> => core.themes.settings();
   const uiPref = (): unknown => settings()['lang'];
-  const lang = (): string => W().NoemaI18n?.lang(uiPref()) ?? 'en';
+  const lang = (): string => i18nRt()?.lang(uiPref()) ?? 'en';
   const art = (): ShellArt => core.art();
 
   /* ---------- words: i18n/shell (sh.*), with the tutor's name in the right form ---------- */
@@ -97,8 +97,7 @@ export function createHost(core: HostCore) {
     const nom = t.nom || t.n;
     return { tutor: t.n, tutorAcc: t.acc, tutorTo: t.to, tutorNom: nom, Tutor: nom ? (nom[0] ?? '').toUpperCase() + nom.slice(1) : t.n };
   }
-  const L = (k: string, v?: Record<string, unknown> | null): string =>
-    W().NoemaI18n?.t('sh.' + k, { ...tv(), ...(v ?? {}) }, uiPref()) ?? k;
+  const L = (k: string, v?: Record<string, unknown> | null): string => i18nRt()?.t('sh.' + k, { ...tv(), ...(v ?? {}) }, uiPref()) ?? k;
   /** a sentence with some of its values in bold (names and titles stay text, never markup) */
   function rich(k: string, vals: Record<string, Kid>): Kid[] {
     const names = Object.keys(vals),
@@ -113,7 +112,7 @@ export function createHost(core: HostCore) {
   }
   const fmtDate = (t: unknown, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' }): string => {
     try {
-      return W().NoemaI18n?.fmt.date(t, o) ?? new Date(t as number).toLocaleDateString(lang(), o);
+      return i18nRt()?.fmt.date(t, o) ?? new Date(t as number).toLocaleDateString(lang(), o);
     } catch {
       return new Date(t as number).toDateString();
     }
@@ -228,7 +227,7 @@ export function createHost(core: HostCore) {
 
   /* ---------- the frame ---------- */
   let peopleWaiting = 0;
-  const social = (): boolean => !!community() && core.account()?.kind === 'cloud' && !!W().NoemaCloud?.session();
+  const social = (): boolean => !!community() && core.account()?.kind === 'cloud' && !!cloudOf()?.session();
   function tabsList(): FrameTab[] {
     const w = core.themes.world();
     const t: FrameTab[] = [{ key: 'today', href: '#/', icon: 'sun', label: L('today'), title: L('today') }];
@@ -590,7 +589,7 @@ export function createHost(core: HostCore) {
   }
 
   /* ---------- Me ▾ ---------- */
-  const RL = (k: string, v?: Record<string, unknown>): string => W().NoemaI18n?.t('report.' + k, v ?? null, uiPref()) ?? k;
+  const RL = (k: string, v?: Record<string, unknown>): string => i18nRt()?.t('report.' + k, v ?? null, uiPref()) ?? k;
   const reports = { admin: false, fresh: 0 };
   let meMenuItems: () => readonly MenuEntry[] = () => [];
   function meMenu(anchor: HTMLElement, rail = false): void {
@@ -629,7 +628,7 @@ export function createHost(core: HostCore) {
     });
   }
   function wireSync(): void {
-    const C = W().NoemaCloud;
+    const C = cloudOf();
     if (core.account()?.kind !== 'cloud' || !C?.onStatus) return;
     const paint = (s: { error?: string; syncing?: boolean; pending?: unknown }): void => {
       setModel({
