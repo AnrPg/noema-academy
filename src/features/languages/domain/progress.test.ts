@@ -13,7 +13,17 @@ import * as API from './lang-api.ts';
 import type { Grade } from './lang-learner.ts';
 import type { Learner } from './lang-types.ts';
 import { languageMigration, recordKind, splitKey } from './progress-migration.ts';
-import { difficultyOfEase, easeOfDifficulty, fromSm2, LanguageFold, learnerOf, ratingOf, replayTrack, type Json } from './progress.ts';
+import {
+  difficultyOfEase,
+  easeOfDifficulty,
+  fromSm2,
+  LanguageFold,
+  learnerOf,
+  ratingOf,
+  replayTrack,
+  sm2Track,
+  type Json,
+} from './progress.ts';
 
 /* ---------- the runtime (src/features/languages/domain), on the mini course ---------- */
 type L = Learner;
@@ -341,6 +351,20 @@ test('one more answer replays one track, not the course (P1-R1-04): the same rec
   const kept = (fold.records(COURSE)['lang:de:node:n1'] as { items: Record<string, Json> }).items['w7']?.['r'] as Json;
   assert.notEqual(kept['ivl'], -1);
   assert.equal(fold.setting(COURSE, 'settings'), undefined);
+});
+
+test('a damaged imported track reaches the runtime as numbers; a sound one as it was (P1-R1-09)', () => {
+  const sound = { reps: 2, ivl: 3, ease: 2.5, lapses: 0, streak: 2, due: 13, last: 10, extra: 'kept' };
+  assert.equal(sm2Track(sound), sound);
+  assert.deepEqual(sm2Track({ ...sound, ivl: '3', ease: 'x', streak: null }), { ...sound, ivl: 3, ease: 2.5, streak: 0 });
+  assert.deepEqual(sm2Track({ due: 5 }), { due: 5 }, 'a field it lacks stays out');
+  assert.equal(sm2Track({ ivl: 3 }), undefined, 'no due day: no track');
+  assert.equal(sm2Track('r'), undefined);
+  // through the fold: the runtime reads numbers
+  const ev = migrated({ 'lang:de:node:n1': { items: { w: { seen: 1, r: { ...sound, ivl: '3' } } } } });
+  const fold = LanguageFold.fold(ev);
+  assert.equal((fold.track(COURSE, 'de', 'word', 'w', 'r') as Json)['ivl'], 3);
+  assert.equal(fold.scheduled(COURSE, 'de', 'word', 'w', 'r'), null, 'only imported: not scheduled by FSRS');
 });
 
 test("checks, ladder steps and grammar functions follow langcore's rules; settings: the latest", () => {

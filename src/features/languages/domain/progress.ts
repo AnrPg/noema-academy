@@ -107,7 +107,7 @@ export function fromSm2(track: unknown): CardMemory | null {
 }
 
 /** A track scheduled by FSRS, in the shape the runtime reads (days) plus the memory. */
-export interface ScheduledTrack {
+export type ScheduledTrack = {
   reps: number;
   lapses: number;
   /** Days in a row with a right answer (a wrong one: 0; more right answers the same day count once): the runtime's states
@@ -120,7 +120,7 @@ export interface ScheduledTrack {
   /** FSRS stability (days) and difficulty (1–10). */
   s: number;
   d: number;
-}
+};
 
 interface Review {
   readonly day: number;
@@ -165,6 +165,32 @@ export function replayTrack(seed: unknown, reviews: readonly Review[], fsrs: Fsr
 
 /* ---------------- the merge rules of two stored copies (engine/cloud.js mergeLang) ---------------- */
 
+/**
+ * An imported SM-2 track as the runtime may read it (P1-R1-09): a number field an older or damaged record holds as text
+ * ("3") read as that number, one that is no number its default (reps, lapses, streak, ivl 0; ease 2.5; last: due − ivl);
+ * a field it lacks stays out, the other fields are kept, and a sound track is returned as it is. undefined: no track (not
+ * an object, or no due day to schedule from).
+ */
+export function sm2Track(v: unknown): Json | undefined {
+  if (!isObj(v)) return undefined;
+  const n = (x: unknown): number | null => {
+    const y = typeof x === 'string' && x.trim() !== '' ? Number(x) : x;
+    return typeof y === 'number' && Number.isFinite(y) ? y : null;
+  };
+  const due = n(v['due']);
+  if (due === null) return undefined;
+  const fix: Json = {};
+  if (v['due'] !== due) fix['due'] = due;
+  for (const [k, d] of Object.entries(SM2_DEFAULTS)) {
+    if (v[k] === undefined) continue; // a field the record does not have stays out (the runtime reads it as before)
+    const x = n(v[k]) ?? d;
+    if (x !== v[k]) fix[k] = x;
+  }
+  if (v['last'] !== undefined && n(v['last']) !== v['last']) fix['last'] = n(v['last']) ?? due - (n(v['ivl']) ?? 0);
+  return Object.keys(fix).length ? { ...v, ...fix } : v;
+}
+const SM2_DEFAULTS: Readonly<Record<string, number>> = { reps: 0, lapses: 0, streak: 0, ivl: 0, ease: EASE_MID };
+
 /** Of two copies of a track, the one reviewed later (the same day: the one with more answers). */
 export function laterTrack(x: unknown, y: unknown): unknown {
   if (!isObj(x)) return y;
@@ -198,7 +224,13 @@ interface TrackCell {
   reviews: Review[];
   /** The track as last read, for as long as nothing of it changed (its reviews, its seed, the FSRS settings): one answer
       replays one track, not every track of the course. */
-  memo?: { readonly n: number; readonly seedAt: string; readonly fsrs: FsrsSettings; readonly v: unknown };
+  memo?: {
+    readonly n: number;
+    readonly seedAt: string;
+    readonly fsrs: FsrsSettings;
+    readonly v: unknown;
+    readonly replayed: ScheduledTrack | null;
+  };
 }
 interface ItemCell {
   /** The first-seen day (null: not met yet) — a non-number from an import kept as it was. */
@@ -504,10 +536,11 @@ export class LanguageFold {
     if (node !== null) it.node = node;
     if (seen !== undefined && seen !== null)
       it.seen = typeof seen === 'number' && typeof it.seen === 'number' ? Math.min(seen, it.seen) : it.seen === null ? seen : it.seen;
-    for (const [t, v] of [
+    for (const [t, raw] of [
       ['r', r],
       ['p', p],
     ] as const) {
+      const v = sm2Track(raw);
       if (v === undefined) continue;
       const cell = (it[t] ??= { seed: undefined, seedAt: '', reviews: [] });
       if (cell.seed === undefined || laterTrack(v, cell.seed) === v) {
@@ -522,19 +555,17 @@ export class LanguageFold {
   /** A track as the runtime reads it: the imported state as it was while no answer followed it, else FSRS's schedule
       (memoized per track: replayed only when it changed). */
   #track(cell: TrackCell): unknown {
-    const m = cell.memo;
-    if (m && m.n === cell.reviews.length && m.seedAt === cell.seedAt && m.fsrs === this.#fsrs) return m.v;
-    const v = this.#replay(cell);
-    cell.memo = { n: cell.reviews.length, seedAt: cell.seedAt, fsrs: this.#fsrs, v };
-    return v;
+    return this.#memo(cell).v;
   }
-  #replay(cell: TrackCell): unknown {
+  #memo(cell: TrackCell): NonNullable<TrackCell['memo']> {
+    const m = cell.memo;
+    if (m && m.n === cell.reviews.length && m.seedAt === cell.seedAt && m.fsrs === this.#fsrs) return m;
     const seedLast = isObj(cell.seed) ? num(cell.seed['last']) : null;
     // the answers given after the imported state: a later day, or the same day once it was in the log
     const since =
       cell.seed === undefined ? cell.reviews : cell.reviews.filter(r => seedLast === null || r.day > seedLast || r.hlc > cell.seedAt);
-    if (!since.length) return cell.seed;
-    return replayTrack(cell.seed, since, this.#fsrs);
+    const replayed = since.length ? replayTrack(cell.seed, since, this.#fsrs) : null;
+    return (cell.memo = { n: cell.reviews.length, seedAt: cell.seedAt, fsrs: this.#fsrs, v: replayed ?? cell.seed, replayed });
   }
   #itemOut(it: ItemCell): Json {
     const o: Json = { ...it.extra };
@@ -556,6 +587,14 @@ export class LanguageFold {
       cell = it?.[track];
     const v = cell ? this.#track(cell) : undefined;
     return isObj(v) ? { ...v } : v;
+  }
+
+  /** A track FSRS-6 scheduled (it has an answer after its seed) — a copy; null: none (never answered, or only imported). */
+  scheduled(course: string, lang: string, kind: ItemKind, key: string, track: TrackId): ScheduledTrack | null {
+    const L = this.#courses.get(course)?.langs.get(lang),
+      cell = (kind === 'word' ? L?.words : L?.glyphs)?.get(key)?.[track];
+    const t = cell ? this.#memo(cell).replayed : null;
+    return t ? { ...t } : null;
   }
 
   /** The course's settings or prefs as stored (undefined: none) — without building its records. */

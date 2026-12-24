@@ -31,6 +31,7 @@ import {
   type CourseRecords,
   type ItemKind,
   type LearnerState,
+  type ScheduledTrack,
   type SettingKey,
   type TrackId,
 } from '../domain/progress.ts';
@@ -244,7 +245,7 @@ export class LanguageProgress {
 
   /** One answer on a track (langcore review / reviewGlyph): the grade as the runtime has it (true/false, again…easy, 0–5) →
       the track FSRS-6 scheduled. */
-  review(course: string, ref: ItemRef, track: TrackId, grade: unknown): Result<unknown> {
+  review(course: string, ref: ItemRef, track: TrackId, grade: unknown): Result<ScheduledTrack> {
     const rating = ratingOf(grade);
     if (rating === null) return err(new NoemaError('events.invalid', 'unknown grade ' + String(grade).slice(0, 20)));
     const r = this.#record({
@@ -253,7 +254,10 @@ export class LanguageProgress {
       item: itemOf(ref),
       data: { ...refData(ref), track, rating },
     });
-    return r.ok ? ok(this.#fold.track(course, ref.lang, ref.kind, ref.key, track)) : r;
+    if (!r.ok) return r;
+    // the answer just folded is later than the track's seed: FSRS-6 scheduled it (never the seed handed back unchecked)
+    const t = this.#fold.scheduled(course, ref.lang, ref.kind, ref.key, track);
+    return t ? ok(t) : err(new NoemaError('invariant.failed', 'the answer was not scheduled: ' + itemOf(ref).slice(0, 80)));
   }
 
   /** A lesson check's score 0–1 (langcore recordCheck). */
@@ -438,7 +442,7 @@ export function progressHook(progress: LanguageProgress, live: (L: Learner) => b
         done(r, 'review');
         return null;
       }
-      return r.value as Track;
+      return r.value;
     },
     check(L, code, nid, score, day) {
       if (on(L)) done(progress.check(L.course, code, nid, score, day), 'check');
