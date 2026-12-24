@@ -72,7 +72,13 @@ import {
   type PushSubscription,
 } from '../../contracts/notify.ts';
 import type { DeliveryQueue, DeliveryWork, NotifyStore } from '../../ports/notify.ts';
-import { MAX_REPLAY, WEBHOOK_ID_PATTERN, type WebhookDelivery, type WebhookSubscription } from '../../contracts/webhooks.ts';
+import {
+  MAX_REPLAY,
+  WEBHOOK_FAILING_DAYS,
+  WEBHOOK_ID_PATTERN,
+  type WebhookDelivery,
+  type WebhookSubscription,
+} from '../../contracts/webhooks.ts';
 import type { WebhookQueue, WebhookStore, WebhookWork } from '../../ports/webhooks.ts';
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
@@ -114,7 +120,7 @@ interface Tables {
   notifyPrefs: Map<string, NotifyPrefs>;
   notifications: Notification[];
   deliveries: (Delivery & { claimedAt: number | null; lastError: string | null })[];
-  webhooks: Map<string, WebhookSubscription & { secret: string }>;
+  webhooks: Map<string, WebhookSubscription & { secret: string; failingSince?: number | null }>;
   pushSubs: PushSubscription[];
   assignments: Map<string, Assignment>;
   variants: AssignmentVariant[];
@@ -1955,9 +1961,13 @@ export function memoryWebhookQueue(tenancy: MemoryTenancy): WebhookQueue {
           ? { ...d, status: 'cancelled', claimedAt: null }
           : d,
       );
+      // as inst.claim_webhooks: one try in flight per subscription, so one slow endpoint holds up only its own (S1-26)
+      const live = (d: (typeof db.t.webhookDeliveries)[number]): boolean => d.status === 'sending' && (d.claimedAt ?? 0) >= now - 600_000;
+      const busy = new Set(db.t.webhookDeliveries.filter(live).map(d => d.subscriptionId));
       const due = db.t.webhookDeliveries
         .filter(d => (d.status === 'pending' && d.dueAt <= now) || (d.status === 'sending' && (d.claimedAt ?? 0) < now - 600_000))
         .sort((a, b) => a.dueAt - b.dueAt)
+        .filter(d => (busy.has(d.subscriptionId) ? false : (busy.add(d.subscriptionId), true)))
         .slice(0, Math.max(1, Math.min(limit, 100)));
       const out: WebhookWork[] = [];
       for (const d of due) {
@@ -1993,6 +2003,13 @@ export function memoryWebhookQueue(tenancy: MemoryTenancy): WebhookQueue {
       };
       const w = db.t.webhooks.get(d.subscriptionId);
       if (gone && w?.status === 'active') db.t.webhooks.set(w.id, { ...w, status: 'disabled', disabledAt: at, disabledReason: 'gone' });
+      else if (w?.status === 'active') {
+        // as inst.finish_webhook: nothing got through for WEBHOOK_FAILING_DAYS: stopped
+        const failingSince = status === 'sent' ? null : (w.failingSince ?? at);
+        if (failingSince !== null && at - failingSince >= WEBHOOK_FAILING_DAYS * 86_400_000)
+          db.t.webhooks.set(w.id, { ...w, status: 'disabled', disabledAt: at, disabledReason: 'failing', failingSince: null });
+        else db.t.webhooks.set(w.id, { ...w, failingSince });
+      }
       return Promise.resolve(true);
     },
   };

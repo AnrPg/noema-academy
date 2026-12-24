@@ -357,6 +357,18 @@ try:
     ok(psql(f"insert into inst.webhook_deliveries (id, subscription_id, tenant_id, event_id, event_type, body, replay, status, due_at, created_at) values ('wd_replay03', 'wh_rlstest1', 'tn_a', 'x', 'x', '{{}}', true, 'pending', 1, 1)", 'a', expect_error=True), 'nor for another tenant’s subscription')
     ok(psql("select inst.finish_webhook(id, 1, 'failed', 40, null, 410, 'http_410', true) from inst.claim_webhooks(40, 10)") == ['t'] and psql("select status || ' ' || disabled_reason from inst.webhook_subscriptions", 'b') == ['disabled gone'], 'an endpoint that answers 410 stops the subscription')
     ok(psql("update inst.webhook_subscriptions set status = 'active' returning 1", 'b', expect_error=True), 'and a stopped one does not start again')
+    # S1-26: one try in flight per subscription; nothing getting through for 5 days stops it
+    psql(wh.format(id='wh_rlstest4', tn='tn_b', by='b'), 'b')
+    psql(f"select inst.webhook_fanout({ev('ev_w5', 'InvitationAccepted', 'tn_b')}, '{{}}', 50)")
+    psql(f"select inst.webhook_fanout({ev('ev_w6', 'InvitationAccepted', 'tn_b')}, '{{}}', 50)")
+    first = psql("select id from inst.claim_webhooks(51, 10)")
+    ok(len(first) == 1 and psql("select count(*) from inst.claim_webhooks(52, 10)") == ['0'], 'S1-26: one try in flight per subscription')
+    ok(psql(f"select inst.finish_webhook('{first[0]}', 1, 'pending', 53, 54, 500, 'http_500', false)") == ['t'], 'a failed try is tried again later')
+    nxt = psql("select id || ' ' || attempts from inst.claim_webhooks(55, 10)")
+    ok(len(nxt) == 1, 'and the subscription gets one try again')
+    nid, natt = nxt[0].split(' ')
+    late = 53 + 5 * 86400000
+    ok(psql(f"select inst.finish_webhook('{nid}', {natt}, 'pending', {late}, {late + 1}, 500, 'http_500', false)") == ['t'] and psql("select status || ' ' || disabled_reason from inst.webhook_subscriptions where id = 'wh_rlstest4'", 'b') == ['disabled failing'], 'S1-26: nothing through for 5 days: stopped (failing)')
 
     # Web Push devices: each person's own; adding an endpoint takes it from whoever had it; only the worker reads them
     ps = "select inst.add_push_subscription('https://fcm.googleapis.com/fcm/send/{e}', '" + 'B' * 87 + "', '" + 'a' * 22 + "', {at}, 2)"

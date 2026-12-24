@@ -99,6 +99,7 @@
   "inst.notify.hooks.status.disabled": "Gestoppt",
   "inst.notify.hooks.reason.gone": "Der Endpunkt meldete, dass es ihn nicht mehr gibt",
   "inst.notify.hooks.reason.unsubscribed": "Von einer verwaltenden Person gestoppt",
+  "inst.notify.hooks.reason.failing": "Tagelang kam nichts an; angehalten",
   "inst.notify.hooks.created": "Angelegt am {date}",
   "inst.notify.hooks.eventsCount": "{n, plural, one {# Ereignis} other {# Ereignisse}}",
   "inst.notify.hooks.details": "Ereignisse und Zustellungen",

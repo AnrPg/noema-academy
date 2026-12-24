@@ -90,7 +90,8 @@ Output:
               "disabledReason": {
                 "enum": [
                   "unsubscribed",
-                  "gone"
+                  "gone",
+                  "failing"
                 ]
               },
               "createdBy": {
@@ -595,7 +596,8 @@ Output:
         "disabledReason": {
           "enum": [
             "unsubscribed",
-            "gone"
+            "gone",
+            "failing"
           ]
         },
         "createdBy": {
@@ -721,7 +723,8 @@ Output:
     "disabledReason": {
       "enum": [
         "unsubscribed",
-        "gone"
+        "gone",
+        "failing"
       ]
     },
     "createdBy": {

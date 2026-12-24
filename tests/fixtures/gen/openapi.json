@@ -20730,7 +20730,8 @@
                                   "disabledReason": {
                                     "enum": [
                                       "unsubscribed",
-                                      "gone"
+                                      "gone",
+                                      "failing"
                                     ]
                                   },
                                   "createdBy": {
@@ -21457,7 +21458,8 @@
                             "disabledReason": {
                               "enum": [
                                 "unsubscribed",
-                                "gone"
+                                "gone",
+                                "failing"
                               ]
                             },
                             "createdBy": {
@@ -21694,7 +21696,8 @@
                         "disabledReason": {
                           "enum": [
                             "unsubscribed",
-                            "gone"
+                            "gone",
+                            "failing"
                           ]
                         },
                         "createdBy": {

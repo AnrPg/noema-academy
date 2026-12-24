@@ -358,3 +358,76 @@ do $$ begin
     execute 'grant execute on function inst.oversight_restore(text) to noema_app';
   end if;
 end $$;
+
+-- ── webhooks: one try in flight per subscription; a subscription that fails for days stops (phase-2 review S1-26) ──
+alter table inst.webhook_subscriptions add column if not exists failing_since bigint;
+alter table inst.webhook_subscriptions drop constraint if exists webhook_subscriptions_disabled_reason_check;
+alter table inst.webhook_subscriptions add constraint webhook_subscriptions_disabled_reason_check
+  check (disabled_reason in ('unsubscribed', 'gone', 'failing'));
+create index if not exists webhook_deliveries_due on inst.webhook_deliveries (status, due_at);
+
+-- one slow endpoint holds up only its own deliveries: a subscription with a try in flight (claimed less than 10 minutes
+-- ago) gets no other, and a claim takes at most one per subscription
+create or replace function inst.claim_webhooks(p_now bigint, p_limit integer)
+returns table (id text, subscription_id text, url text, secret text, event_id text, body text, attempts integer)
+language plpgsql security definer set search_path = pg_catalog, inst as $$
+begin
+  perform inst.webhook_worker_only();
+  update inst.webhook_deliveries d set status = 'cancelled', claimed_at = null
+    from inst.webhook_subscriptions s
+   where s.id = d.subscription_id and s.status = 'disabled' and d.status in ('pending', 'sending');
+  return query
+  with cand as (
+    select distinct on (d.subscription_id) d.id, d.due_at from inst.webhook_deliveries d
+     where ((d.status = 'pending' and d.due_at <= p_now) or (d.status = 'sending' and d.claimed_at < p_now - 600000))
+       and not exists (select 1 from inst.webhook_deliveries x
+                        where x.subscription_id = d.subscription_id and x.status = 'sending' and x.claimed_at >= p_now - 600000)
+     order by d.subscription_id, d.due_at
+  ), due as (
+    select d.id from inst.webhook_deliveries d join cand c on c.id = d.id
+     order by c.due_at
+     limit greatest(1, least(p_limit, 100))
+     for update of d skip locked
+  ), claimed as (
+    update inst.webhook_deliveries d set status = 'sending', claimed_at = p_now, attempts = d.attempts + 1
+      from due where d.id = due.id
+    returning d.id, d.subscription_id, d.event_id, d.body, d.attempts
+  )
+  select c.id, c.subscription_id, s.url, s.secret, c.event_id, c.body, c.attempts
+    from claimed c join inst.webhook_subscriptions s on s.id = c.subscription_id;
+end $$;
+
+-- as before, and: a try that got through clears failing_since; one that did not starts it; after WEBHOOK_FAILING_DAYS
+-- (src/contracts/webhooks.ts) of nothing getting through, the subscription stops (disabled_reason 'failing')
+create or replace function inst.finish_webhook(p_id text, p_attempt integer, p_status text, p_at bigint, p_retry bigint,
+                                               p_http integer, p_error text, p_gone boolean) returns boolean
+language plpgsql security definer set search_path = pg_catalog, inst as $$
+declare
+  n integer;
+  sub text;
+begin
+  perform inst.webhook_worker_only();
+  if p_status not in ('sent', 'failed', 'pending') then raise exception 'unknown status %', p_status; end if;
+  update inst.webhook_deliveries
+     set status = p_status,
+         sent_at = case when p_status = 'sent' then p_at end,
+         due_at = case when p_status = 'pending' then coalesce(p_retry, p_at) else due_at end,
+         claimed_at = null,
+         last_status = p_http,
+         last_error = left(p_error, 200)
+   where id = p_id and status = 'sending' and attempts = p_attempt
+  returning subscription_id into sub;
+  get diagnostics n = row_count;
+  if n = 1 and p_gone then
+    update inst.webhook_subscriptions set status = 'disabled', disabled_at = p_at, disabled_reason = 'gone'
+     where id = sub and status = 'active';
+  elsif n = 1 then
+    update inst.webhook_subscriptions s
+       set failing_since = case when p_status = 'sent' then null else coalesce(s.failing_since, p_at) end
+     where s.id = sub and s.status = 'active';
+    update inst.webhook_subscriptions s
+       set status = 'disabled', disabled_at = p_at, disabled_reason = 'failing', failing_since = null
+     where s.id = sub and s.status = 'active' and s.failing_since <= p_at - 5::bigint * 86400000;
+  end if;
+  return n = 1;
+end $$;
