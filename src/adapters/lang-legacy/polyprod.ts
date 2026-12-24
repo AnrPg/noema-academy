@@ -15,110 +15,24 @@ import type {
   CmpStrip,
   ConceptBridges,
   LangChip,
-  Mixed,
   PolyDrill,
   PolyItem,
   PolyProdPort,
   ProdRunModel,
   ReadLane,
   ReadText,
-  Sentence,
-  SentTok,
   TutorCtx,
   TutorModel,
   TutorMsg,
-  WordsNote,
+  WordBridges,
   WriteLane,
 } from '../../ports/lang-screens/polyprod.ts';
-import { pageLessonAi, type LessonAi } from './lesson-ai.ts';
-import type { LangCore, LegacyCourse, LegacyLangData, LegacyLangRuntime, LegacyLearner, LegacySentence } from './runtime.ts';
+import { polyText, type CompareFn, type Known, type Opts, type ParallelGroup } from './polyprod-text.ts';
+import type { LegacyCourse, LegacyLangRuntime, LegacyLearner } from './runtime.ts';
 
-/** A bridge between two words (N.bridges). */
-export interface LegacyBridge {
-  readonly kind: string;
-  readonly a: { readonly lang: string; readonly lex: string };
-  readonly b: { readonly lang: string; readonly lex: string };
-  readonly other: { readonly lang: string; readonly lex: string };
-  readonly via: readonly string[];
-}
-/** A text checked against the form index (N.checkText). */
-export interface LegacyCheck {
-  readonly tokens: readonly { readonly t: string; readonly p?: boolean }[];
-  readonly words: readonly ({ readonly inCourse: boolean; readonly known: boolean; readonly l?: string } | undefined)[];
-  readonly unlearned: readonly string[];
-  readonly unknown: readonly string[];
-}
-interface Known {
-  readonly R: ReadonlySet<string>;
-  readonly state: Readonly<Record<string, string>>;
-}
-interface CompareFn {
-  readonly title: string;
-  readonly langs: readonly string[];
-  readonly rows: readonly { readonly lang: string; readonly status: string; readonly first: string }[];
-  readonly features: readonly {
-    readonly title: string;
-    readonly values: Readonly<Record<string, { readonly value?: string; readonly title: string; readonly from?: string } | undefined>>;
-  }[];
-  readonly seeAlso: readonly { readonly from: string; readonly lang: string; readonly fn: string; readonly note: string }[];
-}
-interface ParallelGroup {
-  readonly frame: string;
-  readonly gloss: string;
-  readonly by: Readonly<Record<string, readonly { readonly id: string }[] | undefined>>;
-}
-interface Convos {
-  newId(): string;
-  put(acc: string | null, rec: Record<string, unknown>): Promise<unknown>;
-}
-
-type Opts = Record<string, unknown>;
-/* What this group reads of the runtime besides the shared names (runtime.ts), typed here and not by augmenting the shared
-   interfaces: the other groups' fakes of the runtime stay as they are. */
-export interface PolyCore extends LangCore {
-  readonly POLY_TYPES: readonly string[];
-  readonly SUPPORTED_NATIVES: readonly string[];
-  parallelGroups(C: LegacyCourse): readonly ParallelGroup[];
-  bridges(C: LegacyCourse): { readonly list: readonly LegacyBridge[] };
-  bridgesOf(C: LegacyCourse, code: string, lex: string): readonly LegacyBridge[];
-  compareFn(C: LegacyCourse, fid: string, langs: readonly string[]): CompareFn;
-  polyItems(C: LegacyCourse, L: LegacyLearner, type: string, o: Opts): readonly PolyItem[];
-  checkText(C: LegacyCourse, code: string, text: string, known: ReadonlySet<string>): LegacyCheck;
-  readerTexts(
-    C: LegacyCourse,
-    L: LegacyLearner,
-    code: string,
-    o: Opts,
-  ): readonly {
-    readonly id: string;
-    readonly title: string;
-    readonly sentences: readonly string[];
-    readonly unknown: readonly string[];
-  }[];
-  readerQuestions(C: LegacyCourse, L: LegacyLearner, code: string, t: unknown, o: Opts): readonly Record<string, unknown>[];
-  romanize(code: string, text: string): string | null;
-  translateItems(C: LegacyCourse, L: LegacyLearner, code: string, o: Opts): readonly PolyItem[];
-  rewriteItems(C: LegacyCourse, L: LegacyLearner, code: string, o: Opts): readonly PolyItem[];
-  composeTask(C: LegacyCourse, L: LegacyLearner, code: string, o: Opts): PolyItem | null;
-  registerItems(C: LegacyCourse, L: LegacyLearner, code: string, o: Opts): readonly PolyItem[];
-  dialogueItems(C: LegacyCourse, L: LegacyLearner, code: string, o: Opts): readonly PolyItem[];
-  numberItems(C: LegacyCourse, L: LegacyLearner, code: string, o: Opts): readonly PolyItem[];
-  clockItems(C: LegacyCourse, L: LegacyLearner, code: string, o: Opts): readonly PolyItem[];
-  dateItems(C: LegacyCourse, L: LegacyLearner, code: string, o: Opts): readonly PolyItem[];
-}
-export interface PolyRuntime extends LegacyLangRuntime {
-  readonly N: PolyCore;
-  wantRoman(code: string): boolean;
-  romanTok(code: string, text: string, lex: string | null): string | null;
-  /** (90_script.js, until its port) */
-  shownMarks(code: string, text: string, lex: unknown, force?: string | null): string;
-  /** (45_grammar.js, until its port) */
-  readonly STATUS_LABEL: Readonly<Record<string, string | undefined>>;
-}
+export type { LegacyBridge, LegacyCheck, PolyCore, PolyRuntime } from './polyprod-text.ts';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
-const RTL = /^(ar|he|fa|ur|yi|ps|sd|ug|dv)$/;
-const NO_SPACE = /^[.,!?;:،؟。，！？、)」]/;
 const BRIDGE_SIGN: Readonly<Record<string, string>> = { cognate: '🌉', loan: '🔁', falseFriend: '⚠️' };
 const VIA = ['root', 'etymology', 'source', 'pitfall'];
 const POLY_SIGN: Readonly<Record<string, string>> = {
@@ -131,29 +45,12 @@ const POLY_SIGN: Readonly<Record<string, string>> = {
 const STATUS_MARK: Readonly<Record<string, string>> = { realized: '✓', periphrastic: '≈', absent: '—' };
 const TUTOR_INTENTS = ['explain', 'compare', 'quiz', 'chat'];
 const INTENT_SIGN: Readonly<Record<string, string>> = { explain: '📘', compare: '⇄', quiz: '❓', chat: '💬' };
-/* runs of Hebrew, Arabic or Chinese script inside a text of the explanation language (engine/lang/45_grammar.js wordsIn) */
-const HE = '\u0590-\u05FF\uFB1D-\uFB4F',
-  AR = '\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF',
-  ZH = '\u3400-\u9FFF\uF900-\uFAFF\u3000-\u303F\uFF00-\uFFEF';
-const RUNS = new RegExp(`([${HE}]+(?:[\\s${HE}]*[${HE}])?|[${AR}]+(?:[\\s${AR}]*[${AR}])?|[${ZH}]+)`, 'g');
 
 /** Writing sets (✍️): their id, sign and how to make their items. */
 interface WriteSet {
   readonly id: string;
   readonly icon: string;
   make(C: LegacyCourse, L: LegacyLearner, c: string, k: Known): readonly PolyItem[];
-}
-
-interface WinAi {
-  readonly NoemaConvos?: Convos;
-  readonly Noema?: { readonly idb?: unknown; readonly geminiKey?: { set(acc: string | null, v: string): void } };
-  readonly NoemaCore?: {
-    readonly storage: { readonly kv: { set(k: string, v: string): void } };
-    readonly errors?: { report(e: unknown, o: Record<string, unknown>): void };
-  };
-  readonly NoemaThemes?: { tutor(): { readonly n: string }; current(): unknown };
-  readonly NoemaArt?: { mascot(theme: unknown): string };
-  readonly NoemaI18n?: { readonly locale?: string; err(e: unknown): string };
 }
 
 interface Shell {
@@ -167,110 +64,11 @@ interface TutorState {
 }
 
 export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: ExercisePort): PolyProdPort {
-  const rt = base as PolyRuntime;
-  const W = win as Window & WinAi;
-  const course = (): LegacyCourse => {
-    if (!rt.UI.C) throw new Error('no course is open');
-    return rt.UI.C;
-  };
-  const learner = (): LegacyLearner => {
-    if (!rt.UI.L) throw new Error('no course is open');
-    return rt.UI.L;
-  };
-  const known = (c: string): Known => rt.N.known(course(), learner(), c) as unknown as Known;
-  const X = (c: string): LegacyLangData & { readonly sentenceById: Readonly<Record<string, LegacySentence | undefined>> } =>
-    rt.LX(c) as LegacyLangData & { readonly sentenceById: Readonly<Record<string, LegacySentence | undefined>> };
-  const dirOf = (c: string): 'ltr' | 'rtl' =>
-    course().lang[c] ? (rt.LX(c).language['dir'] === 'rtl' ? 'rtl' : 'ltr') : RTL.test(c) ? 'rtl' : 'ltr';
-  const flag = (c: string): string => rt.info(c).flag;
-  const lemma = (c: string, lex: string): string => rt.LX(c).lex[lex]?.lemma ?? lex;
+  const T = polyText(base, win),
+    { rt, W, course, learner, known, X, flag, lemma, err, report, chatLang, aiReady, ai, sentence, checked, note, mixed } = T;
   const word = (c: string, lex: string): BridgeWord => ({ code: c, flag: flag(c), lex, lemma: lemma(c, lex), gloss: rt.gloss(c, lex) });
   const bridgeLabel = (k: string): string => (BRIDGE_SIGN[k] ? BRIDGE_SIGN[k] + ' ' + rt.LT('lang.poly.bridge.' + k) : k);
   const viaLabel = (v: string): string => (VIA.includes(v) ? rt.LT('lang.poly.via.' + v) : v);
-  const spaced = (c: string): boolean => rt.LX(c).language['tokenJoin'] !== 'none';
-  const err = (e: unknown): string => (W.NoemaI18n ? W.NoemaI18n.err(e) : e instanceof Error ? e.message : String(e));
-  const report = (e: unknown, where: string): void => {
-    W.NoemaCore?.errors?.report(e, { where, severity: 'warning' });
-  };
-  const chatLang = (): string => (rt.UI.prefs['chatLang'] as string | undefined) || course().explainLang;
-  const aiReady = (): boolean => !!pageLessonAi(win)?.provider(rt.UI.acc ?? '');
-  const ai = (): LessonAi<LegacyCheck> => {
-    const a = pageLessonAi<LegacyCheck>(win);
-    if (!a) throw new Error('this build has no NoemaCore.languages.claude');
-    return a;
-  };
-
-  /** A bank sentence, word by word (engine/lang/00_base.js sentenceView). */
-  const sentence = (c: string, s: LegacySentence | undefined, unknown: readonly string[] = []): Sentence => {
-    const XL = X(c),
-      un = new Set(unknown),
-      roman = rt.wantRoman(c),
-      out: SentTok[] = [];
-    const toks = s?.tokens ?? [{ t: s?.text ?? '' }];
-    let i = 0;
-    for (const k of toks) {
-      const space = i++ > 0 && spaced(c) && !NO_SPACE.test(k.t);
-      const l =
-        k.l ??
-        (k.parts ?? [])
-          .map(p => p.l)
-          .filter((x): x is string => !!x && !!XL.lex[x])
-          .slice(-1)[0];
-      if (k.p || !l || !XL.lex[l]) {
-        const r = !k.p && roman && /\p{M}/u.test(k.t) ? rt.N.romanize(c, rt.N.nfc(k.t)) : null;
-        out.push({ text: k.t, kind: 'plain', space, ...(r ? { reading: r } : {}) });
-        continue;
-      }
-      const isNew = un.has(l),
-        r = roman ? rt.romanTok(c, k.t, l) : null;
-      out.push({
-        text: rt.shownMarks(c, k.t, XL.lex[l]),
-        kind: 'word',
-        lex: l,
-        fresh: isNew,
-        title: (isNew ? '🆕 ' : '') + rt.gloss(c, l),
-        space,
-        ...(r ? { reading: r } : {}),
-      });
-    }
-    return { lang: c, dir: dirOf(c), tokens: out, checked: false, ...(s?.text ? { say: s.text } : {}) };
-  };
-
-  /** A text checked against the form index (85_prod.js checkedText): course words link, the others are marked. */
-  const checked = (c: string, r: LegacyCheck): Sentence => {
-    const out: SentTok[] = [];
-    let wi = 0,
-      prev = '';
-    for (const k of r.tokens) {
-      const space = out.length > 0 && spaced(c) && !NO_SPACE.test(k.t) && !/^[(«„“]$/.test(prev);
-      prev = k.t;
-      if (k.p) {
-        out.push({ text: k.t, kind: 'plain', space });
-        continue;
-      }
-      const w = r.words[wi++];
-      if (!w?.inCourse) {
-        out.push({ text: k.t, kind: 'notin', space, title: rt.LT('lang.prod.notInCourseTitle') });
-        continue;
-      }
-      out.push({
-        text: k.t,
-        kind: 'word',
-        space,
-        fresh: !w.known,
-        title: (w.known ? '' : '🆕 ') + (w.l ? rt.gloss(c, w.l) : ''),
-        ...(w.l ? { lex: w.l } : {}),
-      });
-    }
-    return { lang: c, dir: dirOf(c), tokens: out, checked: true };
-  };
-  const note = (c: string, r: Pick<LegacyCheck, 'unlearned' | 'unknown'>): WordsNote => {
-    rt.noteNew(c, r.unlearned);
-    return {
-      unlearned: r.unlearned.map(l => ({ lex: l, lemma: lemma(c, l), gloss: rt.gloss(c, l) })),
-      unknown: rt.uniq(r.unknown),
-    };
-  };
 
   const chips = (cur: readonly string[]): LangChip[] =>
     rt.activeLangs().map(c => ({ code: c, flag: flag(c), label: rt.info(c).label, on: cur.includes(c) }));
@@ -309,21 +107,6 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: 
       };
     }),
   });
-  const mixed = (_c: string, text: string): Mixed => {
-    const s = text,
-      out: (string | { code: string; text: string; course: boolean })[] = [];
-    let last = 0;
-    for (const m of s.matchAll(RUNS)) {
-      const run = m[0],
-        at = m.index;
-      if (at > last) out.push(s.slice(last, at));
-      const code = new RegExp(`[${HE}]`).test(run) ? 'he' : new RegExp(`[${AR}]`).test(run) ? 'ar' : 'zh';
-      out.push({ code, text: run, course: !!course().lang[code] });
-      last = at + run.length;
-    }
-    if (last < s.length) out.push(s.slice(last));
-    return out;
-  };
 
   const writeSets: readonly WriteSet[] = [
     { id: 'translate', icon: '🔤', make: (C, L, c, k) => rt.N.translateItems(C, L, c, { k, max: 8 }) },
@@ -629,6 +412,42 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: 
       rt.UI.prefs['cmpLangs'] = act.filter(x => s.has(x));
       rt.save();
       rt.render();
+    },
+    comparedLangs: () => cmpLangs(),
+    fnStrip(fid) {
+      const cf = rt.N.compareFn(course(), fid, course().languages);
+      return cf.langs.length < 2 ? null : { strip: cf.features.length ? strip(cf) : null, n: cf.features.length };
+    },
+    wordBridges(c, lid) {
+      const C = course(),
+        bs = rt.N.bridgesOf(C, c, lid),
+        kl = rt.N.knownLinks(C, c, lid, rt.knowsL());
+      if (!bs.length && !kl.length) return null;
+      const out: WordBridges = {
+        n: rt.LNUM(bs.length + kl.length),
+        bridges: bs.map(b => ({
+          kind: b.kind,
+          label: bridgeLabel(b.kind),
+          word: word(b.other.lang, b.other.lex),
+          via: b.via.map(viaLabel),
+          note: b.note ? mixed(c, b.note) : null,
+        })),
+        known: kl.map(x => ({
+          code: x.code,
+          kind: x.kind,
+          badge:
+            x.kind === 'falseFriend'
+              ? bridgeLabel('falseFriend')
+              : x.kind === 'compare'
+                ? '≈ ' + rt.LT('lang.poly.compareBadge')
+                : '🔗 ' + rt.LT('lang.poly.linked'),
+          name: rt.capFirst(rt.langName(x.code)),
+          word: x.word,
+          dir: T.dirOf(x.code),
+          note: mixed(c, x.note),
+        })),
+      };
+      return out;
     },
 
     polyTypes: () => rt.N.POLY_TYPES,

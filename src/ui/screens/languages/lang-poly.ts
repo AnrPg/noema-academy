@@ -16,7 +16,7 @@
 import { html, nothing, render, type TemplateResult } from 'lit';
 import { NoemaScreen } from '../screen.ts';
 import type { MessageParams } from '../../../ports/i18n.ts';
-import type { CoursePort } from './course-port.ts';
+import type { CoursePort, WordPort } from './course-port.ts';
 import type { ExDone } from '../../../ports/lang-screens/exercises.ts';
 import type { WordsPort } from '../../../ports/lang-screens/words.ts';
 import { NoemaLangEx } from './lang-ex.ts';
@@ -37,7 +37,7 @@ import type {
 /* ---------- pieces ---------- */
 
 /** A sentence of a course language, word by word: each word opens its card; a word not learned yet is marked 🆕. */
-export function sentenceTpl(C: CoursePort, s: Sentence): TemplateResult {
+export function sentenceTpl(C: Pick<WordPort, 'openWord'>, s: Sentence): TemplateResult {
   const open = (e: Event, lex: string | undefined): void => {
     e.stopPropagation();
     if (lex) C.openWord(s.lang, lex);
@@ -86,7 +86,7 @@ export function sentenceTpl(C: CoursePort, s: Sentence): TemplateResult {
 }
 
 /** A text of the explanation language with its runs of a course script in their language (a course word links). */
-export function mixedTpl(C: CoursePort, m: Mixed): (TemplateResult | string)[] {
+export function mixedTpl(C: WordPort, m: Mixed): (TemplateResult | string)[] {
   return m.map(x =>
     typeof x === 'string'
       ? x
@@ -97,11 +97,11 @@ export function mixedTpl(C: CoursePort, m: Mixed): (TemplateResult | string)[] {
 }
 
 /** A word of the course as a whole (a lemma: in a button it stays plain). */
-export const lemmaTpl = (C: CoursePort, code: string, text: string): TemplateResult =>
+export const lemmaTpl = (C: WordPort, code: string, text: string): TemplateResult =>
   html`<noema-lang-word .port=${C} code=${code} text=${text} .sub=${false}></noema-lang-word>`;
 
 /** Under an AI text: the course words it uses not learned yet (glossed), the words not in the course. */
-export function wordsNoteTpl(C: CoursePort, code: string, n: WordsNote, t: (k: string) => string): TemplateResult {
+export function wordsNoteTpl(C: Pick<WordPort, 'openWord'>, code: string, n: WordsNote, t: (k: string) => string): TemplateResult {
   if (!n.unlearned.length && !n.unknown.length) return html`<div class="tiny lx-wordsok">✓ ${t('lang.prod.onlyKnown')}</div>`;
   return html`<div class="tiny lx-wordsnote">
     ${
@@ -592,6 +592,91 @@ export class NoemaLangPolystrip extends PolyScreen {
         ⇄ ${this.t('lang.poly.inLane')}
       </button>
     </div>`;
+  }
+}
+
+/** 🌐 across your languages, on a word's card: its bridges, and the words of the learner's languages linked to it. */
+export class NoemaLangPolyWords extends PolyScreen {
+  static override properties = { ...PolyScreen.properties, code: { type: String }, lex: { type: String } };
+  declare code: string;
+  declare lex: string;
+
+  constructor() {
+    super();
+    this.code = '';
+    this.lex = '';
+  }
+
+  override render(): TemplateResult {
+    const P = this.port,
+      C = this.course,
+      m = P?.wordBridges(this.code, this.lex);
+    if (!P || !C || !m) return html``;
+    return html`<details class="lx-sec lx-bridges" open>
+      <summary>🌐 ${this.t('lang.frame.across')}<span class="tiny"> ${m.n}</span></summary>
+      <ul class="lx-list">
+        ${m.bridges.map(
+          b =>
+            html`<li class=${b.kind === 'falseFriend' ? 'lx-ff' : nothing} data-kind=${b.kind} data-lang=${b.word.code}>
+              <span class="lx-badge ctx">${b.label}</span> ${b.word.flag} ${this.bridgeWord(C, b.word)} — ${b.word.gloss}
+              ${b.via.map(v => html`<span class="lx-badge reg">${v}</span>`)}
+              ${b.note ? html`<div class="tiny">${mixedTpl(C, b.note)}</div>` : nothing}
+            </li>`,
+        )}
+        ${m.known.map(
+          x =>
+            html`<li data-kind="known" data-for=${x.code} class=${x.kind === 'falseFriend' ? 'lx-ff' : nothing}>
+              <span class="lx-badge ctx">${x.badge}</span> <b>${x.name}</b>
+              <span class="lx-w lx-ow" lang=${x.code} dir=${x.dir}>${x.word}</span>
+              <div class="tiny">${mixedTpl(C, x.note)}</div>
+            </li>`,
+        )}
+      </ul>
+    </details>`;
+  }
+}
+
+/** Under a grammar point's page: its typological values in every language of the course (the strip), folded, and the
+    ways to the compare lane and the drill. */
+export class NoemaLangFnStrip extends PolyScreen {
+  static override properties = { ...PolyScreen.properties, fn: { type: String } };
+  declare fn: string;
+
+  constructor() {
+    super();
+    this.fn = '';
+  }
+
+  override render(): TemplateResult {
+    const P = this.port,
+      C = this.course,
+      m = P?.fnStrip(this.fn);
+    if (!P || !C || !m) return html``;
+    const fid = encodeURIComponent(this.fn);
+    return html`<details class="lx-sec lx-fnstrip">
+      <summary>⇄ ${this.t('lang.poly.sideBySide')} <span class="tiny">${this.t('lang.poly.features', { n: m.n })}</span></summary>
+      ${m.strip ? stripTpl(m.strip, k => this.t(k)) : nothing}
+      <div class="row">
+        <button
+          class="btn ghost small"
+          type="button"
+          @click=${() => {
+            C.go('#/cmp/fn/' + fid);
+          }}
+        >
+          ⇄ ${this.t('lang.poly.inLane')}
+        </button>
+        <button
+          class="btn ghost small"
+          type="button"
+          @click=${() => {
+            C.go('#/poly/compare_rule/' + fid);
+          }}
+        >
+          ⚖️ ${this.t('lang.poly.drill.compare_rule')}
+        </button>
+      </div>
+    </details>`;
   }
 }
 

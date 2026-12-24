@@ -68,7 +68,8 @@ import { NoemaLangLesson, NoemaLangResult } from './languages/lang-lesson.ts';
 import { NoemaLangCompare, NoemaLangOthers } from './languages/lang-others.ts';
 import { NoemaLangAdded, NoemaLangClaude, NoemaLangNewCourse, NoemaLangRefill } from './languages/lang-claude.ts';
 import type { NewCoursePort } from '../../ports/lang-screens/claude.ts';
-import { NoemaLangCmp, NoemaLangPolyRun, NoemaLangPolystrip } from './languages/lang-poly.ts';
+import { NoemaLangCmp, NoemaLangFnStrip, NoemaLangPolyRun, NoemaLangPolystrip, NoemaLangPolyWords } from './languages/lang-poly.ts';
+import { NoemaLangPolyEx } from './languages/lang-polyex.ts';
 import { NoemaLangProdRun, NoemaLangRead, NoemaLangTutor, NoemaLangWrite } from './languages/lang-prod.ts';
 import { NoemaLangGlyphIntro, NoemaLangMarkLevels, NoemaLangScript, NoemaLangScriptRun } from './languages/lang-script.ts';
 import { NoemaLangScriptEx } from './languages/lang-script-ex.ts';
@@ -164,6 +165,9 @@ export const AREA5_ELEMENTS = {
   'noema-lang-cmp': NoemaLangCmp,
   'noema-lang-polystrip': NoemaLangPolystrip,
   'noema-lang-polyrun': NoemaLangPolyRun,
+  'noema-lang-polywords': NoemaLangPolyWords,
+  'noema-lang-fnstrip': NoemaLangFnStrip,
+  'noema-lang-polyex': NoemaLangPolyEx,
   'noema-lang-write': NoemaLangWrite,
   'noema-lang-read': NoemaLangRead,
   'noema-lang-prodrun': NoemaLangProdRun,
@@ -228,6 +232,9 @@ declare global {
     'noema-lang-cmp': NoemaLangCmp;
     'noema-lang-polystrip': NoemaLangPolystrip;
     'noema-lang-polyrun': NoemaLangPolyRun;
+    'noema-lang-polywords': NoemaLangPolyWords;
+    'noema-lang-fnstrip': NoemaLangFnStrip;
+    'noema-lang-polyex': NoemaLangPolyEx;
     'noema-lang-write': NoemaLangWrite;
     'noema-lang-read': NoemaLangRead;
     'noema-lang-prodrun': NoemaLangProdRun;

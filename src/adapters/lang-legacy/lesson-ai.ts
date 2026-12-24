@@ -1,6 +1,6 @@
 /**
  * What the course's screens use of the in-lesson Claude (NoemaCore.languages.claude: src/features/languages/application/
- * claude.ts over the learner's own key on this device, ADR 058): whether an AI can answer now, the reader's AI text (only
+ * claude.ts over the learner's own key on this device, ADR 058): whether an AI can answer now, an open answer judged, the reader's AI text (only
  * the sentences the tokenizer accepts), the tutor's next message (its lines in the language learned checked against the
  * form index), comparison notes on request (D18). The prompts and the checks live there; the screens only draw.
  */
@@ -25,6 +25,15 @@ export interface LessonAiContext {
 export interface LessonAi<Check = unknown> {
   /** the provider the learner can use now, or null */
   provider(acc: string): string | null;
+  /** an open answer judged (a translation, a rewrite, a composition): the AI's answer as the task's schema asks */
+  judge(
+    acc: string,
+    C: LegacyCourse,
+    L: LegacyLearner,
+    code: string,
+    task: Readonly<Record<string, unknown>>,
+    o?: LessonAiContext,
+  ): Promise<{ readonly data: Readonly<Record<string, unknown>>; readonly provider: string }>;
   readerText(
     acc: string,
     C: LegacyCourse,
