@@ -75,6 +75,7 @@ interface DpaRow {
   signer_name: string;
   signer_role: string;
   signed_at: number | string;
+  text_sha256: string | null;
 }
 const dpaOf = (r: DpaRow): DpaSignature => ({
   tenantId: r.tenant_id,
@@ -83,6 +84,7 @@ const dpaOf = (r: DpaRow): DpaSignature => ({
   signerName: r.signer_name,
   signerRole: r.signer_role,
   signedAt: Number(r.signed_at),
+  ...(r.text_sha256 ? { textSha256: r.text_sha256 } : {}),
 });
 
 export function pgConsentStore(tx: SqlClient): ConsentStore {
@@ -154,15 +156,15 @@ export function pgConsentStore(tx: SqlClient): ConsentStore {
     },
     async signDpa(s) {
       const rows = await tx.query(
-        `insert into inst.dpa_signatures (tenant_id, text_version, signed_by, signer_name, signer_role, signed_at)
-           values ($1, $2, $3, $4, $5, $6) on conflict (tenant_id, text_version) do nothing returning 1`,
-        [s.tenantId, s.textVersion, s.signedBy, s.signerName, s.signerRole, s.signedAt],
+        `insert into inst.dpa_signatures (tenant_id, text_version, signed_by, signer_name, signer_role, signed_at, text_sha256)
+           values ($1, $2, $3, $4, $5, $6, $7) on conflict (tenant_id, text_version) do nothing returning 1`,
+        [s.tenantId, s.textVersion, s.signedBy, s.signerName, s.signerRole, s.signedAt, s.textSha256 ?? null],
       );
       return rows.length === 1;
     },
     async dpa(tenantId) {
       const rows = await tx.query<DpaRow>(
-        `select tenant_id, text_version, signed_by, signer_name, signer_role, signed_at from inst.dpa_signatures
+        `select tenant_id, text_version, signed_by, signer_name, signer_role, signed_at, text_sha256 from inst.dpa_signatures
           where tenant_id = $1 order by signed_at desc, text_version desc limit 1`,
         [tenantId],
       );

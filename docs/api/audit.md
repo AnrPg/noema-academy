@@ -81,7 +81,7 @@ Example (admin): Let it run
 
 ## `audit.get_dpa`
 
-Whether the tenant signed the data processing agreement in force (`signed`, `currentVersion`), and the newest version it signed, by whom and when. Any member of the tenant.
+Whether the tenant signed the data processing agreement in force (`signed`, `currentVersion`), and the newest version it signed, by whom and when. Any member of the tenant; the signer’s name and id only for its managers.
 
 | | |
 |---|---|
@@ -144,6 +144,10 @@ Output:
     "signedAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "textSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     }
   },
   "required": [
@@ -1083,6 +1087,10 @@ Output:
     "signedAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "textSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     }
   },
   "required": [

@@ -11852,7 +11852,7 @@
     "/v1/audit/get-dpa": {
       "get": {
         "operationId": "audit.get_dpa",
-        "summary": "Whether the tenant signed the data processing agreement in force (`signed`, `currentVersion`), and the newest version it signed, by whom and when. Any member of the tenant.",
+        "summary": "Whether the tenant signed the data processing agreement in force (`signed`, `currentVersion`), and the newest version it signed, by whom and when. Any member of the tenant; the signer’s name and id only for its managers.",
         "tags": [
           "audit"
         ],
@@ -11935,6 +11935,10 @@
                         "signedAt": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "textSha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
                         }
                       },
                       "required": [
@@ -13865,6 +13869,10 @@
                         "signedAt": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "textSha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
                         }
                       },
                       "required": [

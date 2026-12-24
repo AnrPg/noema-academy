@@ -454,3 +454,6 @@ begin
   get diagnostics n = row_count;
   return n = 1;
 end $$;
+
+-- ── the DPA: each signature keeps the SHA-256 of the text signed (DPA_TEXT_SHA256; phase-2 review S1-30) ────────────
+alter table inst.dpa_signatures add column if not exists text_sha256 text check (text_sha256 ~ '^[0-9a-f]{64}$');

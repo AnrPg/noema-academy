@@ -141,3 +141,15 @@ test('a Roadmap with levels, its inbox entries and claims', () => {
   assert.ok(check('noema.curriculum.v1#inboxEntry', { v: 1, kind: 'step', nid: 'a', packId: 'p', at: '2026-11-07T10:00:00Z' }).ok);
   assert.ok(check('noema.curriculum.v1#claim', { v: 1, nid: 'a', at: '2026-11-07T10:00:00Z', run: 'x1' }).ok);
 });
+
+test('S1-30: the DPA text of the version in force is the one whose SHA-256 every signature keeps', async () => {
+  const { DPA_TEXT_SHA256, DPA_VERSION } = await import('./consent.ts');
+  const { createHash } = await import('node:crypto');
+  const text = fs.readFileSync(path.join(ROOT, 'docs', 'compliance', 'DPA.md'));
+  assert.ok(text.toString('utf8').includes(`**Version:** \`${DPA_VERSION}\``), 'DPA.md names the version in force');
+  assert.equal(
+    createHash('sha256').update(text).digest('hex'),
+    DPA_TEXT_SHA256,
+    'a changed DPA text is a new version (DPA_VERSION and DPA_TEXT_SHA256)',
+  );
+});

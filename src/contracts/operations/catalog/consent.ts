@@ -30,7 +30,16 @@ const consent = obj(
   ['id', 'purpose', 'textVersion', 'basis', 'givenBy', 'status', 'givenAt'],
 );
 const dpa = obj(
-  { signed: bool(), currentVersion: VERSION, textVersion: VERSION, signedBy: PERSON, signerName: str(), signerRole: str(), signedAt: WHEN },
+  {
+    signed: bool(),
+    currentVersion: VERSION,
+    textVersion: VERSION,
+    signedBy: PERSON,
+    signerName: str(),
+    signerRole: str(),
+    signedAt: WHEN,
+    textSha256: str({ pattern: '^[0-9a-f]{64}$' }),
+  },
   ['signed', 'currentVersion'],
 );
 
@@ -179,7 +188,7 @@ export const CONSENT_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'audit.get_dpa',
     context: 'C21',
     summary:
-      'Whether the tenant signed the data processing agreement in force (`signed`, `currentVersion`), and the newest version it signed, by whom and when. Any member of the tenant.',
+      'Whether the tenant signed the data processing agreement in force (`signed`, `currentVersion`), and the newest version it signed, by whom and when. Any member of the tenant; the signer’s name and id only for its managers.',
     audiences: ['admin', 'teacher', 'learner', 'guardian', 'agent'],
     input: obj({ tenantId: TENANT_ID }, ['tenantId']),
     output: dpa,
