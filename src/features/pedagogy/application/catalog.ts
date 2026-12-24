@@ -67,7 +67,7 @@ export const axisTerm = (t: Term): Record<string, unknown> => {
   const line = Object.fromEntries(
     Object.entries(t.summary ?? {})
       .filter((e): e is [string, string] => typeof e[1] === 'string' && !!e[1].trim())
-      .map(([l, text]) => [l, firstLine(text)]),
+      .map(([l, text]) => [l, firstLine(text, undefined, l)]),
   );
   return { ...termBrief(t), ...(Object.keys(line).length ? { line } : {}), needs: t.itemDimensions.length };
 };

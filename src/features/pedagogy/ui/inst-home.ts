@@ -24,7 +24,10 @@ export class CatalogHome extends CatalogScreen {
           >${icon('search')}<span>${t('inst.pedagogy.cat.search.open')}</span></a
         >
       </div>
-      ${this.#data.render(this.i18n, d => this.#body(d))}
+      ${this.loaded(this.#data, d => {
+        const { body, note } = this.withNote(() => this.#body(d));
+        return html`${body}${note}`;
+      })}
     </section>`;
   }
 

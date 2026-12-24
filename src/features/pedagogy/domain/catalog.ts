@@ -4,6 +4,7 @@
  * produce. Pure: no clock, no storage. The catalogue is a registry of releases; a release never changes once imported.
  */
 import { sha256Hex } from '../../../kernel/bytes.ts';
+export { firstLine } from './summary-text.ts';
 import {
   ACTIVITY_KINDS,
   AXIS_FAMILIES,
@@ -254,17 +255,6 @@ export interface SearchFilter {
 export interface SearchResult {
   readonly hits: readonly SearchHit[];
   readonly total: number;
-}
-
-/** The first sentence of a text (at most `max` characters, cut at a word with …): a term's line in a list. */
-export function firstLine(text: string, max = 200): string {
-  const flat = text.replace(/\s+/g, ' ').trim();
-  const m = /^(.+?[.!?;])(\s|$)/u.exec(flat);
-  const line = m?.[1] ?? flat;
-  if (line.length <= max) return line;
-  const cut = line.slice(0, max - 1);
-  const sp = cut.lastIndexOf(' ');
-  return (sp > max / 2 ? cut.slice(0, sp) : cut).replace(/[\s,;:–-]+$/u, '') + '…';
 }
 
 /** A release, indexed for reading. Built once per release (its content never changes). */

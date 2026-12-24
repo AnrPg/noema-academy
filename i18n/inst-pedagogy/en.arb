@@ -64,7 +64,7 @@
   "@inst.pedagogy.reason.outside_restricted": {
     "description": "Reason code: the term is not among the teacher’s allowed ones."
   },
-  "inst.pedagogy.reason.lower_priority": "A stronger move excludes it",
+  "inst.pedagogy.reason.lower_priority": "A move with a higher priority rules it out",
   "@inst.pedagogy.reason.lower_priority": {
     "description": "Reason code: two moves exclude each other; the one with higher priority stays."
   },
@@ -88,7 +88,7 @@
   "@inst.pedagogy.standing.pending": {
     "description": "Coverage of a term: planned, with a reason shown next to it."
   },
-  "inst.pedagogy.standing.label": "A design label only",
+  "inst.pedagogy.standing.label": "Describes the plan only: the app does nothing with it",
   "@inst.pedagogy.standing.label": {
     "description": "A term with no binding: it names the design, the app does nothing with it."
   },
@@ -124,7 +124,7 @@
   "@inst.pedagogy.rule.recheck_1_7_21_35": {
     "description": "A rule the app follows: recheck_1_7_21_35."
   },
-  "inst.pedagogy.rule.confusables_blocked_until_first_distinction": "Keep look-alikes apart until they are told apart once",
+  "inst.pedagogy.rule.confusables_blocked_until_first_distinction": "Keep look-alikes apart until the learner tells them apart once",
   "@inst.pedagogy.rule.confusables_blocked_until_first_distinction": {
     "description": "A rule the app follows: confusables_blocked_until_first_distinction."
   },
@@ -256,7 +256,7 @@
   "@inst.pedagogy.cat.axis.all": {
     "description": "Chip: every term of the axis."
   },
-  "inst.pedagogy.cat.axis.needs": "Needs item data",
+  "inst.pedagogy.cat.axis.needs": "Needs data on items",
   "@inst.pedagogy.cat.axis.needs": {
     "description": "Chip: the terms that need data from every item."
   },
@@ -348,7 +348,7 @@
   "@inst.pedagogy.cat.need.any_item": {
     "description": "Coverage rule any_item."
   },
-  "inst.pedagogy.cat.need.lead": "The terms a plan picks make the items’ fields.",
+  "inst.pedagogy.cat.need.lead": "A plan that uses this term asks its items for these values.",
   "@inst.pedagogy.cat.need.lead": {
     "description": "Under the dimensions."
   },
@@ -364,7 +364,7 @@
   "@inst.pedagogy.cat.used.locked": {
     "description": "Pill: the template locks the term."
   },
-  "inst.pedagogy.cat.used.restricted": "One of a few",
+  "inst.pedagogy.cat.used.restricted": "One of the allowed choices",
   "@inst.pedagogy.cat.used.restricted": {
     "description": "Pill: the template offers it among a few."
   },
@@ -392,7 +392,7 @@
   "@inst.pedagogy.cat.fix.whyHint": {
     "description": "Placeholder of the reason."
   },
-  "inst.pedagogy.cat.fix.whyTip": "At most 20 open proposals each. Nothing changes until a person approves it into a new release.",
+  "inst.pedagogy.cat.fix.whyTip": "You can have up to 20 open proposals. Nothing changes until a person approves yours into a new release.",
   "@inst.pedagogy.cat.fix.whyTip": {
     "description": "ⓘ of the reason."
   },
@@ -587,5 +587,45 @@
   "inst.pedagogy.cat.tile": "{n, plural, one {Catalogue term} other {Catalogue terms}}",
   "@inst.pedagogy.cat.tile": {
     "description": "The catalogue’s tile on the Teaching page, under its number of terms."
+  },
+  "inst.pedagogy.rejectedLine": "Left out — {what}: {why}",
+  "@inst.pedagogy.rejectedLine": {
+    "description": "“Why this?” on the policy screen: something the selector left out (what: a rule or a term; why: inst.pedagogy.reason.<code>)."
+  },
+  "inst.pedagogy.rule.infer_emotion": "Guess the learner’s feelings",
+  "@inst.pedagogy.rule.infer_emotion": {
+    "description": "A rule no plan may run (law): infer_emotion."
+  },
+  "inst.pedagogy.rule.biometric_signals": "Read biometric signals",
+  "@inst.pedagogy.rule.biometric_signals": {
+    "description": "A rule no plan may run (law): biometric_signals."
+  },
+  "inst.pedagogy.rule.camera_or_voice_mood": "Judge the mood from camera or voice",
+  "@inst.pedagogy.rule.camera_or_voice_mood": {
+    "description": "A rule no plan may run (law): camera_or_voice_mood."
+  },
+  "inst.pedagogy.rule.proctoring": "Watch the learner during a test",
+  "@inst.pedagogy.rule.proctoring": {
+    "description": "A rule no plan may run (law): proctoring."
+  },
+  "inst.pedagogy.rule.public_ranking": "Rank learners in public",
+  "@inst.pedagogy.rule.public_ranking": {
+    "description": "A rule no plan may run (law): public_ranking."
+  },
+  "inst.pedagogy.cat.fallback": "Some words are not translated into your language yet. Shown in: {langs}.",
+  "@inst.pedagogy.cat.fallback": {
+    "description": "A quiet note on a catalogue screen when some of its texts are in another language than the reader’s (langs: the languages’ names, a list)."
+  },
+  "inst.pedagogy.cat.err.missing": "This is not in the catalogue. Check the link, or open the catalogue.",
+  "@inst.pedagogy.cat.err.missing": {
+    "description": "A catalogue screen whose axis or term in the address is unknown or malformed."
+  },
+  "inst.pedagogy.cat.err.offline": "The catalogue could not be reached. Check your connection and try again.",
+  "@inst.pedagogy.cat.err.offline": {
+    "description": "A catalogue screen whose read failed for the connection or the server (5xx)."
+  },
+  "inst.pedagogy.cat.err.home": "Open the catalogue",
+  "@inst.pedagogy.cat.err.home": {
+    "description": "The button under a not-found catalogue screen."
   }
 }
