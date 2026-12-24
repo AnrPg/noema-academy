@@ -119,7 +119,8 @@ strategy loadouts; nothing produced by AI reaches a learner without a teacher's 
   - **`plan.archive_lesson_plan` and `plan.unarchive_lesson_plan`** (events `LessonPlanArchived`, `LessonPlanUnarchived`;
     whoever may change the plan; not on MCP): a draft or a published plan is put aside (`archivedAt`, the column
     `archived_at` of `041_plan_archive.sql`) and brought back. Nothing else about it changes, its revision neither (the
-    guard of `033_lesson_plans.sql` lets an update of `archived_at` alone through, for a published plan too); an archived
+    plan's guard lets an update of `archived_at` alone through, for a published plan too; `041_plan_archive.sql` redefines
+    033's guard rather than changing 033, which production and staging have already applied); an archived
     draft is neither changed nor published until it is unarchived (rule `archived`). Archived plans leave the default
     list (`plan.list_lesson_plans` 1.2.0 lists them only with `archived: true`), the counts and the coverage
     (`LessonPlanStore.coverage` and `placed` leave them out). A published plan stays published: its learners still read

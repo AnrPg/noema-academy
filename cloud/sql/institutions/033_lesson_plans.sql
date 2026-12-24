@@ -103,25 +103,14 @@ begin
     new.published_by := null;
     new.published_at := null;
     new.ai_rejected := false;
-    new.archived_at := null;
     return new;
   end if;
   -- the owner (erasure, 006_retention.sql; the oversight queue's rejection below) may anonymise or mark it
   if current_user = (select pg_get_userbyid(c.relowner) from pg_class c where c.oid = 'inst.lesson_plans'::regclass) then
     return new;
   end if;
-  -- archiving or unarchiving a draft or a published plan (041_plan_archive.sql, phase-3 review S3-05) changes nothing else
-  if new.archived_at is distinct from old.archived_at then
-    if old.status not in ('draft', 'published') or (to_jsonb(new) - 'archived_at') <> (to_jsonb(old) - 'archived_at') then
-      raise exception 'archiving a lesson plan changes nothing else, and a discarded plan is not archived' using errcode = '23514';
-    end if;
-    return new;
-  end if;
   if old.status <> 'draft' then
     raise exception 'a published or discarded lesson plan does not change' using errcode = '23514';
-  end if;
-  if old.archived_at is not null then
-    raise exception 'an archived lesson plan does not change: unarchive it first' using errcode = '23514';
   end if;
   if new.id <> old.id or new.tenant_id <> old.tenant_id or new.made_by <> old.made_by or new.made_at <> old.made_at
      or new.class_id is distinct from old.class_id or new.reteach_id is distinct from old.reteach_id
@@ -164,11 +153,11 @@ create trigger lesson_plan_reteach before insert on inst.lesson_plans
   for each row execute function inst.lesson_plan_reteach();
 
 -- the operations whose review item names a lesson plan by its own ref: an agent's drafting, making or changing a plan
--- (docs/adr/061, phase-3 review S1R2-08), an agent's copy of a plan too (phase-3 review S3-05)
+-- (docs/adr/061, phase-3 review S1R2-08)
 create or replace function inst.plan_review_operations() returns text[]
   language sql immutable set search_path = inst, pg_temp as $$
   select array['plan.draft_with_ai', 'plan.create_lesson_plan', 'plan.update_lesson_plan', 'plan.set_pedagogy',
-               'plan.apply_template', 'plan.declare_variant', 'plan.duplicate_lesson_plan'];
+               'plan.apply_template', 'plan.declare_variant'];
 $$;
 
 -- publishing an AI draft is the person's approval, discarding it their rejection: either settles the review items the
