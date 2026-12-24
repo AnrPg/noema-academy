@@ -663,5 +663,9 @@
   "inst.assign.excused": "Excused",
   "@inst.assign.excused": {
     "description": "Pill: the teacher excused this learner from the assignment"
+  },
+  "inst.assign.media.text": "Photos, recordings and videos of you in submissions and lessons are kept and shown to your teachers.",
+  "@inst.assign.media.text": {
+    "description": "The media consent card when work is handed in: the consent text itself, shown inline (the same words as inst.admin.purpose.media.text; the consent records that text's version)."
   }
 }

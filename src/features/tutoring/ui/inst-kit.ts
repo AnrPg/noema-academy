@@ -7,7 +7,7 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import type { I18n } from '../../../ports/i18n.ts';
 import { icon, type IconName } from '../../../ui/kit/icons.ts';
-import { adoptInstCss, errorText, InstScreen } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, errorText, InstCommand, InstScreen } from '../../../ui/screens/inst/kit.ts';
 
 const DAY = 86_400_000;
 
@@ -46,8 +46,11 @@ const numberParts = (locale: string): Intl.NumberFormatPart[] => {
 
 /**
  * a typed amount → minor units; NaN when it is no amount. Written the locale's way ("1.234,50" in German, "1,234.50" in
- * English: its group separators are dropped), or with one "." or "," as the decimal mark ("25,5"); never more decimals
- * than the currency has (a JPY amount with cents, or a KWD one with four, is refused rather than rounded: S3-25).
+ * English), or with one "." or "," as the decimal mark ("25,5"); never more decimals than the currency has (a JPY amount
+ * with cents, or a KWD one with four, is refused rather than rounded: S3-25). With both marks, the last one is the
+ * decimal mark. A lone mark is the locale's decimal mark when it is one; the locale's group sign followed by exactly
+ * three digits groups ("1,234" in English is one thousand two hundred thirty-four, even in KWD: R2-S3-09); any other
+ * lone mark is a decimal mark when the currency has that many decimals, else a group of three.
  */
 export const toMinor = (v: string, currency: string, locale = 'en'): number => {
   let group = ',',
@@ -56,12 +59,30 @@ export const toMinor = (v: string, currency: string, locale = 'en'): number => {
     if (p.type === 'group') group = p.value;
     if (p.type === 'decimal') decimal = p.value;
   }
-  let x = v.trim().replace(/[\s\u00a0\u202f']/g, '');
-  if (x.includes(decimal) && decimal !== group) x = x.split(group).join('').replace(decimal, '.');
-  else if ((x.match(/[.,]/g) ?? []).length === 1) x = x.replace(',', '.');
-  else x = x.split(group).join('');
-  if (!/^\d+(\.\d+)?$/.test(x)) return NaN;
   const n = digits(currency);
+  let x = v.trim().replace(/[\s\u00a0\u202f']/g, '');
+  const marks = x.match(/[.,]/g) ?? [];
+  const kinds = new Set(marks);
+  const asDecimal = (mark: string): string => {
+    const at = x.lastIndexOf(mark);
+    return x.slice(0, at).replace(/[.,]/g, '') + '.' + x.slice(at + 1);
+  };
+  if (kinds.size === 2) {
+    const last = x.at(Math.max(x.lastIndexOf('.'), x.lastIndexOf(','))) ?? '.';
+    if (x.split(last).length > 2) return NaN; // two decimal marks
+    x = asDecimal(last);
+  } else if (marks.length > 1) {
+    if (!/^\d{1,3}([.,]\d{3})+$/.test(x)) return NaN;
+    x = x.replace(/[.,]/g, ''); // one mark many times: groups of three ("1,234,567")
+  } else if (marks.length === 1) {
+    const [mark] = marks as [string];
+    const after = x.length - x.indexOf(mark) - 1;
+    // the locale's decimal mark; the locale's group sign before three digits; another mark: three digits group unless
+    // the currency has three decimals
+    const grouping = mark === decimal && mark !== group ? false : mark === group ? after === 3 : after === 3 && n < 3;
+    x = grouping ? x.replace(mark, '') : asDecimal(mark);
+  }
+  if (!/^\d+(\.\d+)?$/.test(x)) return NaN;
   if ((x.split('.')[1] ?? '').length > n) return NaN;
   return Math.round(Number(x) * 10 ** n);
 };
@@ -114,18 +135,24 @@ export const values = (e: Event): Record<string, string> => {
   return Object.fromEntries([...new FormData(f).entries()].map(([k, v]) => [k, typeof v === 'string' ? v.trim() : '']));
 };
 
-/** The base of the tutor's screens: commands with a kept idempotency key, their error shown where they were asked. */
+/** The base of the tutor's screens: commands through the kit's InstCommand (R2-S3-05), their error shown where they were asked. */
 export class TutorScreen extends InstScreen {
-  static override properties = { ...InstScreen.properties, busy: { state: true }, problem: { state: true } };
-  declare busy: string;
-  /** the action that failed and its words */
-  declare problem: { readonly at: string; readonly text: string } | null;
-  #keys = new Map<string, string>();
+  /** one key per action and input, one command at a time, the error in the area's words (kit.ts InstCommand) */
+  #cmd = new InstCommand(this);
 
-  constructor() {
-    super();
-    this.busy = '';
-    this.problem = null;
+  /** the action now running ('' none) */
+  get busy(): string {
+    return this.#cmd.busy;
+  }
+
+  /** the action that failed and its words */
+  get problem(): { readonly at: string; readonly text: string } | null {
+    const f = this.#cmd.failed;
+    return f ? { at: f.what, text: f.text } : null;
+  }
+  set problem(p: { readonly at: string; readonly text: string } | null) {
+    if (p) this.#cmd.fail(p.at, p.text);
+    else this.#cmd.clear();
   }
 
   override connectedCallback(): void {
@@ -138,28 +165,17 @@ export class TutorScreen extends InstScreen {
    * same thing and forgotten on success; → its answer, or undefined when it was refused (the words show at `at`).
    */
   async command<T>(at: string, input: unknown, call: (key: string) => Promise<T>, done?: string): Promise<T | undefined> {
-    if (this.busy) return undefined; // one command at a time: a second press while one runs does nothing (S3-15)
-    const id = at + JSON.stringify(input);
-    const key = this.#keys.get(id) ?? globalThis.crypto.randomUUID();
-    this.#keys.set(id, key);
-    this.busy = at;
-    this.problem = null;
-    try {
-      const out = await call(key);
-      this.#keys.delete(id);
-      if (done) this.ctx?.toast(done);
-      return out;
-    } catch (e) {
-      this.problem = { at, text: tutorError(this.i18n, e) };
-      return undefined;
-    } finally {
-      this.busy = '';
-    }
+    // one command at a time: a second press while one runs does nothing (S3-15)
+    const r = await this.#cmd.attempt(at, input, call, e => tutorError(this.i18n, e));
+    if (!r.ok) return undefined;
+    if (done) this.ctx?.toast(done);
+    return r.value;
   }
 
   /** the refusal of the action `at`, where it was asked */
   said(at: string): TemplateResult | typeof nothing {
-    return this.problem?.at === at ? html`<p class="ia-err tt-problem" role="alert">${this.problem.text}</p>` : nothing;
+    const f = this.#cmd.failed;
+    return f?.what === at ? html`<p class="ia-err tt-problem" role="alert">${f.text}</p>` : nothing;
   }
 
   /** a figure: its label above, the value large */

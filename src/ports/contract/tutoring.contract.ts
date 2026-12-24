@@ -221,6 +221,19 @@ export function tutoringContract(name: string, make: TenancyFactory): void {
         ['bk_m000001'],
       );
       assert.deepEqual(await run('t', tx => tx.tutoring.bookingsOf([], T0, T0 + 99 * H)), []);
+      // the next booking of each client, one each (R2-S2-16)
+      await run('t', tx => tx.tutoring.book(booking('bk_l000002', cl, start + 24 * H, 't')));
+      const next = (who: string, after: number) =>
+        run(who, tx => tx.tutoring.nextBookings(['ct_tl00001', 'ct_tm00001', 'ct_ul00001'], after)).then(bs => bs.map(b => b.id));
+      assert.deepEqual(await next('t', T0), ['bk_l000001', 'bk_m000001'], 'one per client, the next; the tutor’s own clients');
+      assert.deepEqual(await next('g', start + 3 * H), ['bk_l000002'], 'after the first lesson: the next one');
+      assert.deepEqual(await run('t', tx => tx.tutoring.nextBookings([], T0)), []);
+      assert.deepEqual(
+        (await run('t', tx => tx.tutoring.clientsByIds(['ct_tl00001', 'ct_ul00001']))).map(c => c.id),
+        ['ct_tl00001'],
+        'clients by id, as the person may see them',
+      );
+      assert.deepEqual(await run('t', tx => tx.tutoring.clientsByIds([])), []);
     });
 
     test('a tutor busy in another tenant is busy here too, as times only (S2-19)', async () => {

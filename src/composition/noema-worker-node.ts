@@ -174,6 +174,8 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const lease = pgTaskLease(sql);
   const anchorKey = env['NOEMA_AUDIT_ANCHOR_KEY'] ?? '';
   const anchors = pgAuditAnchors(sql);
+  // without the key nothing is anchored, and audit.verify_chain later reports the entries as unanchored (R2-S1-04): say so
+  if (!anchorKey) tracer.log('warn', 'worker.anchors', { 'error.type': 'anchor_key_missing' });
   const tasks: readonly { readonly id: string; readonly every: number; readonly run: () => Promise<unknown> }[] = [
     // A1-ASG: the files of parts that are gone leave the file store (NOEMA_STORAGE_URL and NOEMA_STORAGE_SERVICE_KEY)
     { id: 'noema.worker.files', every: 60_000, run: () => (files ? collectFiles({ garbage, files }) : Promise.resolve()) },
@@ -191,7 +193,13 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
       run: () =>
         anchorKey
           ? anchorChains(anchors, anchorKey, Date.now(), 500, a => {
-              tracer.log('info', 'noema.audit.anchored', { 'noema.audit.seq': a.seq, 'noema.audit.mac': a.mac });
+              tracer.log('info', 'noema.audit.anchored', {
+                'noema.audit.tenant': a.tenantId,
+                'noema.audit.seq': a.seq,
+                'noema.audit.hash': a.hash,
+                'noema.audit.at': a.at,
+                'noema.audit.mac': a.mac,
+              });
             })
           : Promise.resolve(),
     },

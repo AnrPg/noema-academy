@@ -4,7 +4,8 @@
  *
  *   ES256 / RS256 — the project's signing keys, read from its JWKS (/auth/v1/.well-known/jwks.json), kept `cacheMs`
  *                   (default 10 min) and read again at once when a token names a key id it does not know;
- *   HS256         — the project's legacy shared secret, when one is configured.
+ *   HS256         — the project's legacy shared secret, when one is configured;
+ *   sb_secret_…   — an opaque secret key of the project (not a JWT), when its SHA-256 digest is configured: the service.
  * Then exp (with `leewaySec`, default 30 s), nbf, iss and aud. Every refusal is auth.not_signed_in, except an expired
  * token: auth.session_expired (the client refreshes it and tries again).
  */
@@ -23,6 +24,12 @@ export interface JwtVerifierOptions {
   readonly subtle: SubtleCrypto;
   readonly cacheMs?: number;
   readonly leewaySec?: number;
+  /**
+   * The SHA-256 digests (hex) of the project's opaque secret keys (`sb_secret_…`, Supabase's newer API keys, which are not
+   * JWTs; phase-2 review S1-03, round 2): a bearer whose digest is one of them is the platform's service, `service:key`.
+   * Only digests are configured, so the API never holds the key itself (NOEMA_SERVICE_KEY_SHA256).
+   */
+  readonly serviceKeyDigests?: readonly string[];
 }
 
 interface Jwk {
@@ -64,6 +71,7 @@ export function jwtVerifier(o: JwtVerifierOptions): TokenVerifier {
   let keys: { readonly at: number; readonly list: readonly Jwk[] } | null = null;
   const imported = new Map<string, Promise<CryptoKey | null>>();
   let hmac: Promise<CryptoKey> | null = null;
+  const digests = new Set((o.serviceKeyDigests ?? []).map(x => x.trim().toLowerCase()).filter(x => /^[0-9a-f]{64}$/.test(x)));
 
   // one fetch at a time (concurrent callers share it), and a new attempt — successful or not — at most every 30 s:
   // a cold start under load, a forged kid or a failing auth service cannot make every request fetch the JWKS
@@ -122,7 +130,15 @@ export function jwtVerifier(o: JwtVerifierOptions): TokenVerifier {
   return {
     async verify(token): AsyncResult<VerifiedToken> {
       const parts = token.split('.');
-      if (parts.length !== 3) return err(refuse('not a JWT'));
+      if (parts.length !== 3) {
+        if (digests.size > 0 && /^sb_secret_[\x21-\x7e]{8,200}$/.test(token)) {
+          const d = await o.subtle.digest('SHA-256', buf(utf8Bytes(token)));
+          const hex = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+          // a digest is compared, never the key: a timing difference tells nothing about the key itself
+          if (digests.has(hex)) return ok({ subject: 'service:key', role: 'service_role', scopes: [], expiresAt: o.now() + 60_000 });
+        }
+        return err(refuse('not a JWT'));
+      }
       const [h = '', p = '', s = ''] = parts;
       const header = json(h);
       const claims = json(p);

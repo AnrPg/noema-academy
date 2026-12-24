@@ -161,6 +161,10 @@ const ok = (cond, what) => {
   ok(code(await call('comm.subscribe_push', { endpoint: dev[0] + '#alias', keys }, 'b')) === 'input.invalid', 'an endpoint with a fragment (an alias of a device) is refused');
   for (const e of dev) await call('comm.subscribe_push', { endpoint: e, keys }, 'b');
   const again = await call('comm.subscribe_push', { endpoint: dev[0], keys }, 'b');
+  const state = async (e, p) => (await call('comm.get_push_state', { endpoint: e }, p)).value.data;
+  ok(JSON.stringify(await state(dev[0], 'b')) === '{"subscribed":true,"accountMatches":true}', 'get_push_state: this device is on, for this account');
+  ok(JSON.stringify(await state(dev[0], 'a')) === '{"subscribed":true,"accountMatches":false}', '… for another account on the same browser it says so, and nothing more');
+  ok(JSON.stringify(await state('https://fcm.googleapis.com/fcm/send/zz', 'b')) === '{"subscribed":false,"accountMatches":false}', '… an unknown device is off');
   ok(again.value.data.devices === 2 && again.value.receipt.events.length === 1, 'b has 2 devices; the same one again stays one (PushSubscribed)');
   const pushes = [];
   let answer = () => 201;
@@ -172,7 +176,7 @@ const ok = (cond, what) => {
   const pb = (await inbox('b')).notifications.find(x => x.kind === 'class.posted');
   ok(pushes.length === 2 && pb?.deliveries.find(d => d.channel === 'push').status === 'sent', 'the push goes to both devices; one took it: sent');
   const shown = JSON.parse(pushes[0].payload);
-  ok(shown.title === 'New post in your class' && shown.url === 'https://noema.example.org/#/notifications' && !pushes[0].payload.includes('Sixth') && pushes[0].ttl === 86400, 'it shows the e-mail’s words and the link, never the post');
+  ok(shown.title === 'New post in your class' && shown.url === `https://noema.example.org/#/inst/class/${cls.id}` && !pushes[0].payload.includes('Sixth') && pushes[0].ttl === 86400, 'it shows the e-mail’s words and a link to the class itself (R2-S3-06), never the post');
   ok((await store.transact('b', tx => tx.notify.pushSubscriptions())).map(x => x.endpoint).join() === dev[0], 'the device its service says is gone (410) is dropped');
   await call('class.post', { tenantId, classId: cls.id, body: 'Seventh' }, 't');
   answer = () => 503;
@@ -227,12 +231,12 @@ const ok = (cond, what) => {
 
   // 8 · retention and erasure
   const before = (await inbox('t')).notifications.length;
-  await store.transact('o', tx => tx.retention.sweep(now + 100 * 86_400_000));
+  await store.transact('service:retention', tx => tx.retention.sweep(now + 100 * 86_400_000));
   ok((await inbox('t')).notifications.length === before, 'kept for 180 days');
   await store.transact('o', tx => tx.retention.requestErasure({ id: 'er_a00001', tenantId, subjectId: 'a', requestedBy: 'o', status: 'requested', createdAt: now, finishedAt: null }));
   const step = await store.transact('o', tx => tx.retention.eraseStep('er_a00001', 'enrolment', now));
   ok(step.erased.notifications === all.notifications.length && (await inbox('a')).notifications.length === 0, `the erasure takes a’s notifications (${String(step.erased.notifications)})`);
-  await store.transact('o', tx => tx.retention.sweep(now + 181 * 86_400_000));
+  await store.transact('service:retention', tx => tx.retention.sweep(now + 181 * 86_400_000));
   ok((await inbox('t')).notifications.length === 0 && (await inbox('y')).notifications.length === 0, 'after 180 days the sweep takes the rest');
 
   // 7b · S1-29: a try the pass deferred (out of time) never started: it does not use up an attempt

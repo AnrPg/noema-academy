@@ -93,6 +93,10 @@ export function pgAuditStore(tx: SqlClient): AuditStore {
       const rows = await tx.query<AnchorRow>('select * from inst.audit_anchor_latest($1)', [tenantId]);
       return rows[0] ? anchorOf(rows[0]) : null;
     },
+    async anchors(tenantId) {
+      const rows = await tx.query<AnchorRow>('select * from inst.audit_anchor_list($1)', [tenantId]);
+      return rows.map(anchorOf);
+    },
   };
 }
 

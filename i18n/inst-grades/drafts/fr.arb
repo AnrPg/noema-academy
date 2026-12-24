@@ -185,5 +185,8 @@
   "inst.grades.tile.mine.to_grade": "En attente de note",
   "inst.grades.tile.mine.open": "À rendre",
   "inst.grades.tile.mine.late": "En retard",
-  "inst.grades.tile.mine.missing": "Non rendus"
+  "inst.grades.tile.mine.missing": "Non rendus",
+  "inst.grades.record.outcomesKnown": "Objectifs d’apprentissage de cette classe",
+  "inst.grades.record.outcomesNew": "Autres objectifs d’apprentissage",
+  "inst.grades.board.excused": "Dispense"
 }

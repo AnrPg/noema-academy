@@ -5,7 +5,8 @@
  * only the tenants they belong to and their own memberships. A unit of work that throws leaves nothing behind (its changes and its events are dropped).
  */
 import { holds, MANAGERS, type Membership, type Role, type Tenant } from '../../contracts/tenancy.ts';
-import { policyOf, rowAllowed, type Relation, type RowFacts } from '../../contracts/authz.ts';
+import { policyOf, rowAllowed, SERVICE_PREFIX, type Relation, type RowFacts } from '../../contracts/authz.ts';
+import { NoemaError } from '../../kernel/errors.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
 import type { AccessStore, Grant, RelationTuple, ServicePrincipal } from '../../ports/access.ts';
 import type { AuditAnchorQueue, AuditStore, OversightStore } from '../../ports/audit.ts';
@@ -82,6 +83,7 @@ import type { DeliveryQueue, DeliveryWork, NotifyStore } from '../../ports/notif
 import {
   MAX_REPLAY,
   WEBHOOK_FAILING_DAYS,
+  WEBHOOK_FAILING_TRIES,
   WEBHOOK_ID_PATTERN,
   type WebhookDelivery,
   type WebhookSubscription,
@@ -129,7 +131,7 @@ interface Tables {
   notifyPrefs: Map<string, NotifyPrefs>;
   notifications: Notification[];
   deliveries: (Delivery & { claimedAt: number | null; lastError: string | null })[];
-  webhooks: Map<string, WebhookSubscription & { secret: string; failingSince?: number | null }>;
+  webhooks: Map<string, WebhookSubscription & { secret: string; failingSince?: number | null; failures?: number }>;
   pushSubs: PushSubscription[];
   assignments: Map<string, Assignment>;
   variants: AssignmentVariant[];
@@ -270,7 +272,9 @@ const relationRow = (r: RelationTuple) => ({
 });
 const principalRow = (p: ServicePrincipal) => ({ tenant_id: p.tenantId, sponsor_id: p.sponsorId });
 const grantRow = (g: Grant) => ({ tenant_id: g.tenantId, issued_by: g.issuedBy });
-const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
+// as the Postgres adapter answers a refusal of row-level security or of a trigger (42501, fromPg): auth.forbidden (R2-S1-07)
+const refused = (what: string): Promise<never> =>
+  Promise.reject(new NoemaError('auth.forbidden', `row-level security refuses ${what}`, { params: { action: 'db', reason: 'refused' } }));
 
 function accessFor(db: { t: Tables }, person: string): AccessStore {
   const f = factsFor(db, person);
@@ -287,9 +291,22 @@ function accessFor(db: { t: Tables }, person: string): AccessStore {
       if (r.subjectId === r.objectId) return Promise.reject(new Error('a relation links two people'));
       const same = (x: RelationTuple): boolean =>
         x.tenantId === r.tenantId && x.subjectId === r.subjectId && x.relation === r.relation && x.objectId === r.objectId;
-      if (db.t.relations.some(same)) return Promise.reject(new Error('the relation exists'));
+      // as the keyed insert (on conflict do nothing): an existing relation stays as it is (R2-S1-14)
+      const kept = db.t.relations.find(same);
+      if (kept) return Promise.resolve({ added: false, relation: kept });
       db.t.relations.push(r);
-      return Promise.resolve();
+      return Promise.resolve({ added: true, relation: r });
+    },
+    relationPage(tenantId, o) {
+      const k = (r: { subjectId: string; relation: string; objectId: string }): string =>
+        `${r.subjectId}\u0000${r.relation}\u0000${r.objectId}`;
+      const after = o.after ? k(o.after) : null;
+      const list = db.t.relations
+        .filter(r => r.tenantId === tenantId && rowAllowed(rel.select, relationRow(r), f))
+        .filter(r => o.personId === undefined || r.subjectId === o.personId || r.objectId === o.personId)
+        .filter(r => after === null || k(r) > after)
+        .sort((a, b) => (k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0));
+      return Promise.resolve(list.slice(0, o.limit));
     },
     removeRelation(tenantId, subjectId, relation, objectId) {
       const i = db.t.relations.findIndex(
@@ -329,6 +346,14 @@ function accessFor(db: { t: Tables }, person: string): AccessStore {
     grantsOf(principalId) {
       return Promise.resolve(db.t.grants.filter(g => g.principalId === principalId && rowAllowed(gr.select, grantRow(g), f)));
     },
+    revokeGrant(id, at) {
+      const i = db.t.grants.findIndex(g => g.id === id);
+      const g = db.t.grants[i];
+      if (!g || g.revokedAt !== null || !gr.update || !rowAllowed(gr.update, grantRow(g), f)) return Promise.resolve(null);
+      const next: Grant = { ...g, revokedAt: at };
+      db.t.grants[i] = next;
+      return Promise.resolve(next);
+    },
   };
 }
 
@@ -363,6 +388,24 @@ export function visiblePeople(db: { t: Tables }, person: string, tenant: string)
     for (const e of db.t.enrolments)
       if (e.tenantId === tenant && e.personId === who && e.until === null && e.classId)
         for (const p of classPeople(db, e.classId, true)) out.add(p);
+  // R2-S2-09: a private tutor and the people of their client records, either way
+  for (const c of db.t.tutorClients.values()) {
+    if (c.tenantId !== tenant) continue;
+    if (c.learnerId === person || c.guardianId === person) out.add(c.tutorId);
+    if (c.tutorId === person) {
+      out.add(c.learnerId);
+      if (c.guardianId) out.add(c.guardianId);
+    }
+  }
+  // the co-members of the person's groups, and who reviewed their submitted work without hiding
+  for (const g of db.t.groups) if (g.tenantId === tenant && g.members.includes(person)) for (const p of g.members) out.add(p);
+  for (const r of db.t.peerReviews)
+    if (r.tenantId === tenant && r.status === 'submitted' && !r.anonymous && r.authors.includes(person)) out.add(r.reviewerId);
+  // only active members, beyond a manager's or staff member's view (R2-S1-03: a removed member's name goes too)
+  for (const p of out) {
+    const m = db.t.members.get(key(tenant, p));
+    if (!m || m.status !== 'active') out.delete(p);
+  }
   return out;
 }
 
@@ -371,12 +414,27 @@ function storeFor(db: { t: Tables }, person: string): TenancyStore {
     const m = db.t.members.get(key(tenant, person));
     return m && m.status === 'active' ? m : null;
   };
+  // as the trigger inst.membership_guard (031_platform_r2.sql): no change leaves a tenant without an active owner
+  const lastOwner = (tenant: string, who: string): boolean =>
+    ![...db.t.members.values()].some(
+      x => x.tenantId === tenant && x.personId !== who && x.status === 'active' && x.roles.includes('owner'),
+    );
+  const keepsOwner = (): Promise<never> =>
+    Promise.reject(
+      new NoemaError('input.constraint', 'the last owner keeps the role: hand the tenant over first', { params: { rule: 'last_owner' } }),
+    );
   return {
     createTenant(tenant, owner) {
       if (db.t.tenants.has(tenant.id)) return Promise.reject(new Error(`tenant ${tenant.id} exists`));
-      if (owner.personId !== person || tenant.createdBy !== person) return Promise.reject(new Error('a tenant is created by its owner'));
+      // a person founds their own tenant; the platform's service founds one for the person it names, and is never a
+      // member itself (R2-S1-01; inst.found_tenant_owner)
+      const forOther = person.startsWith(SERVICE_PREFIX) && !owner.personId.startsWith(SERVICE_PREFIX);
+      if (tenant.createdBy !== person || (owner.personId !== person && !forOther) || (person.startsWith(SERVICE_PREFIX) && !forOther))
+        return Promise.reject(
+          new NoemaError('auth.forbidden', 'a tenant is created by its owner', { params: { action: 'db', reason: 'refused' } }),
+        );
       db.t.tenants.set(tenant.id, tenant);
-      db.t.members.set(key(tenant.id, person), owner);
+      db.t.members.set(key(tenant.id, owner.personId), owner);
       return Promise.resolve();
     },
     getTenant(id) {
@@ -427,8 +485,10 @@ function storeFor(db: { t: Tables }, person: string): TenancyStore {
       const taught = new Set(taughtClasses(db, person, tenantId).flatMap(c => classPeople(db, c)));
       const may = (who: string): boolean => wide || who === person || taught.has(who);
       const after = o.after;
+      const q = o.q?.trim().toLowerCase();
+      const named = (who: string): boolean => !q || (db.t.names.get(key(tenantId, who)) ?? '').toLowerCase().includes(q);
       const list = [...db.t.members.values()]
-        .filter(m => m.tenantId === tenantId && may(m.personId) && (!o.role || m.roles.includes(o.role)))
+        .filter(m => m.tenantId === tenantId && may(m.personId) && (!o.role || m.roles.includes(o.role)) && named(m.personId))
         .filter(m => !after || m.createdAt > after.at || (m.createdAt === after.at && m.personId > after.personId))
         .sort((a, b) => a.createdAt - b.createdAt || (a.personId < b.personId ? -1 : a.personId > b.personId ? 1 : 0))
         .slice(0, o.limit)
@@ -452,6 +512,18 @@ function storeFor(db: { t: Tables }, person: string): TenancyStore {
       db.t.members.set(key(tenantId, person), { ...m, updatedAt: now });
       return Promise.resolve(true);
     },
+    member(tenantId, who) {
+      // as the memberships policy: a manager reads any, anyone else only their own
+      const m = db.t.members.get(key(tenantId, who));
+      if (!m || (who !== person && !holds(mine(tenantId), MANAGERS))) return Promise.resolve(null);
+      return Promise.resolve({ ...m, displayName: db.t.names.get(key(tenantId, who)) ?? null });
+    },
+    ownerCount(tenantId) {
+      if (!holds(mine(tenantId), MANAGERS)) return Promise.resolve(0);
+      return Promise.resolve(
+        [...db.t.members.values()].filter(m => m.tenantId === tenantId && m.status === 'active' && m.roles.includes('owner')).length,
+      );
+    },
     setRoles(tenantId, who, roles, now) {
       const me = mine(tenantId);
       const m = db.t.members.get(key(tenantId, who));
@@ -459,6 +531,7 @@ function storeFor(db: { t: Tables }, person: string): TenancyStore {
       // as the trigger inst.membership_guard: the role owner moves only by an owner's hand
       if ((m.roles.includes('owner') || roles.includes('owner')) && !me?.roles.includes('owner'))
         return refused('a change of the role owner by someone who is not an owner');
+      if (m.status === 'active' && m.roles.includes('owner') && !roles.includes('owner') && lastOwner(tenantId, who)) return keepsOwner();
       db.t.members.set(key(tenantId, who), { ...m, roles: [...roles], updatedAt: now });
       return Promise.resolve(true);
     },
@@ -468,8 +541,16 @@ function storeFor(db: { t: Tables }, person: string): TenancyStore {
       if (!m || !holds(me, MANAGERS)) return Promise.resolve(false);
       if (m.roles.includes('owner') && !me?.roles.includes('owner'))
         return refused('the end of an owner’s membership by someone who is not an owner');
+      if (m.status === 'active' && m.roles.includes('owner') && lastOwner(tenantId, who)) return keepsOwner();
       db.t.members.set(key(tenantId, who), { ...m, status: 'ended', updatedAt: now });
       db.t.relations = db.t.relations.filter(r => !(r.tenantId === tenantId && (r.subjectId === who || r.objectId === who)));
+      // as inst.end_membership (R2-S1-03): their enrolments end now, and the share contracts that still run with them
+      db.t.enrolments = db.t.enrolments.map(e =>
+        e.tenantId === tenantId && e.personId === who && e.until === null ? { ...e, until: now } : e,
+      );
+      for (const [k, c] of db.t.shareContracts)
+        if (c.tenantId === tenantId && c.personId === who && (c.status === 'proposed' || c.status === 'accepted'))
+          db.t.shareContracts.set(k, { ...c, status: 'ended', endedBy: person, endedAt: now });
       return Promise.resolve(true);
     },
   };
@@ -497,13 +578,15 @@ function chainWrite(db: { t: Tables }, actorId: string, actorKind: AuditEntry['a
   return entry;
 }
 
-function auditFor(db: { t: Tables }, person: string, via: 'person' | 'agent' = 'person'): AuditStore {
+function auditFor(db: { t: Tables }, person: string, via: 'person' | 'agent' | 'service' = 'person'): AuditStore {
   const f = factsFor(db, person);
   const p = policyOf('audit_log');
   return {
     // as inst.audit_append: only for a tenant that exists, and for an outsider only a refusal
     append(e, at) {
       if (!db.t.tenants.has(e.tenantId)) return Promise.resolve(null);
+      // the platform's service is never a member, yet what it does is the tenant's record, as a service (R2-S1-01, 12)
+      if (person.startsWith(SERVICE_PREFIX)) return Promise.resolve(chainWrite(db, person, 'service', e, at));
       // as inst.audit_append: someone outside the tenant leaves no entry in its chain; a refusal is only counted
       if (!f.holds(e.tenantId)) {
         if (e.outcome === 'denied') {
@@ -530,6 +613,10 @@ function auditFor(db: { t: Tables }, person: string, via: 'person' | 'agent' = '
       if (!rowAllowed(p.select, { tenant_id: tenantId }, f)) return Promise.resolve(null);
       return Promise.resolve(db.t.anchors.filter(a => a.tenantId === tenantId).at(-1) ?? null);
     },
+    anchors(tenantId) {
+      if (!rowAllowed(p.select, { tenant_id: tenantId }, f)) return Promise.resolve([]);
+      return Promise.resolve(db.t.anchors.filter(a => a.tenantId === tenantId).sort((a, b) => a.seq - b.seq));
+    },
   };
 }
 
@@ -538,15 +625,21 @@ export function memoryAuditAnchors(tenancy: MemoryTenancy): AuditAnchorQueue {
   const { db } = tenancy;
   return {
     unanchored(limit) {
-      const out: { tenantId: string; seq: number; hash: string }[] = [];
+      // as inst.audit_unanchored (031): the longest-waiting heads first (R2-S1-14), so no tenant waits behind busy ones
+      const out: { tenantId: string; seq: number; hash: string; waiting: number }[] = [];
       for (const [tenantId, chain] of db.t.audit) {
         const head = chain.at(-1);
         if (!head) continue;
         const last = db.t.anchors.filter(a => a.tenantId === tenantId).at(-1);
         if (last && last.seq >= head.seq) continue;
-        out.push({ tenantId, seq: head.seq, hash: head.hash });
+        out.push({ tenantId, seq: head.seq, hash: head.hash, waiting: last?.at ?? 0 });
       }
-      return Promise.resolve(out.sort((a, b) => (a.tenantId < b.tenantId ? -1 : a.tenantId > b.tenantId ? 1 : 0)).slice(0, limit));
+      return Promise.resolve(
+        out
+          .sort((a, b) => a.waiting - b.waiting || (a.tenantId < b.tenantId ? -1 : a.tenantId > b.tenantId ? 1 : 0))
+          .slice(0, limit)
+          .map(({ tenantId, seq, hash }) => ({ tenantId, seq, hash })),
+      );
     },
     put(a) {
       const entry = (db.t.audit.get(a.tenantId) ?? []).find(e => e.seq === a.seq);
@@ -1063,7 +1156,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
               db.t.tutorBookings.delete(k);
               gone++;
             } else {
-              db.t.tutorBookings.set(k, { ...b, learnerId: swap(b.learnerId), tutorId: swap(b.tutorId) });
+              // the reason typed when it was cancelled goes too (R2-S2-07; 032_features_r2.sql)
+              db.t.tutorBookings.set(k, { ...b, learnerId: swap(b.learnerId), tutorId: swap(b.tutorId), reason: '' });
               keptBookings++;
             }
           }
@@ -1080,7 +1174,11 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
                   recordedBy: swap(e.recordedBy),
                   // the free text goes; a provider's reference stays only as the vendor's opaque id (S2-12)
                   description: '',
-                  providerRef: e.providerRef !== null && /^[A-Za-z0-9_.:-]{1,200}$/.test(e.providerRef) ? e.providerRef : null,
+                  // a `manual` entry's reference is the tutor's own note, never a vendor's id (R2-S2-07)
+                  providerRef:
+                    e.provider !== 'manual' && e.providerRef !== null && /^[A-Za-z0-9_.:-]{1,200}$/.test(e.providerRef)
+                      ? e.providerRef
+                      : null,
                 })
               : e,
           );
@@ -1325,7 +1423,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
             return x.anonymous ? { ...rest } : { ...rest, reviewerId };
           }),
         tutor_clients: clients.map(c => ({ ...c })),
-        tutor_client_notes: rows(t.tutorNotes, n => inT(n) && clients.some(c => c.id === n.clientId)),
+        // the notes the person wrote as a tutor, never those written about them (ADR 042, R2-S2-12)
+        tutor_client_notes: rows(t.tutorNotes, n => inT(n) && n.tutorId === s),
         tutor_bookings: rows(t.tutorBookings.values(), x => inT(x) && x.learnerId === s),
         tutor_packages: rows(t.tutorPackages, x => inT(x) && x.learnerId === s),
         tutor_ledger: rows(t.tutorLedger, x => inT(x) && x.learnerId === s),
@@ -1346,6 +1445,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       });
     },
     sweep(now) {
+      // as inst.retention_sweep_batch (031): the worker's, never a person's
+      if (!person.startsWith(SERVICE_PREFIX)) return refused('the retention sweep by a person');
       const old = (tenant: string, category: string, at: number | null): boolean =>
         at !== null && at < now - DAY_MS * days(tenant, category);
       let items = 0;
@@ -1421,6 +1522,14 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       );
       dropClients(db.t, lapsed);
       out['tutor_ledger'] = lapsed.size;
+      // the outsiders' refusals after 90 days (R2-S1-06, as inst.retention_sweep_batch)
+      let refusals = 0;
+      for (const k of [...db.t.securityEvents.keys()])
+        if (Number(k.split('|').at(-1)) < now - 90 * DAY_MS) {
+          db.t.securityEvents.delete(k);
+          refusals++;
+        }
+      out['security_events'] = refusals;
       return Promise.resolve(out);
     },
   };
@@ -1767,6 +1876,10 @@ function notifyFor(db: { t: Tables }, person: string): NotifyStore {
       db.t.pushSubs = db.t.pushSubs.filter(p => !(p.endpoint === endpoint && p.personId === person));
       return Promise.resolve(db.t.pushSubs.length < before);
     },
+    pushState(endpoint) {
+      const s = db.t.pushSubs.find(p => p.endpoint === endpoint);
+      return Promise.resolve({ subscribed: !!s, mine: s?.personId === person });
+    },
     deliveries(notificationIds) {
       const ids = new Set(notificationIds);
       return Promise.resolve(
@@ -2052,11 +2165,13 @@ export function memoryWebhookQueue(tenancy: MemoryTenancy): WebhookQueue {
       const w = db.t.webhooks.get(d.subscriptionId);
       if (gone && w?.status === 'active') db.t.webhooks.set(w.id, { ...w, status: 'disabled', disabledAt: at, disabledReason: 'gone' });
       else if (w?.status === 'active') {
-        // as inst.finish_webhook: nothing got through for WEBHOOK_FAILING_DAYS: stopped
+        // as inst.finish_webhook (031): nothing got through for WEBHOOK_FAILING_DAYS, over at least WEBHOOK_FAILING_TRIES
+        // tries in a row (R2-S1-15): stopped
         const failingSince = status === 'sent' ? null : (w.failingSince ?? at);
-        if (failingSince !== null && at - failingSince >= WEBHOOK_FAILING_DAYS * 86_400_000)
-          db.t.webhooks.set(w.id, { ...w, status: 'disabled', disabledAt: at, disabledReason: 'failing', failingSince: null });
-        else db.t.webhooks.set(w.id, { ...w, failingSince });
+        const failures = status === 'sent' ? 0 : (w.failures ?? 0) + 1;
+        if (failingSince !== null && at - failingSince >= WEBHOOK_FAILING_DAYS * 86_400_000 && failures >= WEBHOOK_FAILING_TRIES)
+          db.t.webhooks.set(w.id, { ...w, status: 'disabled', disabledAt: at, disabledReason: 'failing', failingSince: null, failures });
+        else db.t.webhooks.set(w.id, { ...w, failingSince, failures });
       }
       return Promise.resolve(true);
     },
@@ -2206,7 +2321,7 @@ export interface MemoryTenancy {
 
 export interface MemoryTenancyOptions {
   /** who acts in a unit of work: the person themselves or an agent for them (the audit log's actorKind) */
-  readonly via?: () => 'person' | 'agent';
+  readonly via?: () => 'person' | 'agent' | 'service';
   /** the erasure's platform step: drop a person's jobs in a tenant (memoryJobStore().forget) */
   readonly forgetJobs?: ((tenant: string, subject: string, apply: boolean) => number) | undefined;
 }

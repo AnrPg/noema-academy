@@ -1309,7 +1309,7 @@ Example (teacher): The class’s outcomes
 
 ## `report.get_pending_work`
 
-The pending-work board, read when asked: for each class the person teaches (every class, for a manager) what waits for a grade, who is late and whose work is missing; their own open, late and missing work and the peer reviews to write; and where each ward’s work stands, for a guardian (never the work itself). Counts are whole; each list holds at most 200 items. Each ward comes with the classes they are enrolled in and their titles. Work due more than 60 days ago and never handed in, and work the teacher excused, is no longer pending; work waiting for a grade stays until it is graded.
+The pending-work board, read when asked: for each class the person teaches (every class, for a manager) what waits for a grade, who is late and whose work is missing; their own open, late and missing work and the peer reviews to write; and where each ward’s work stands, for a guardian (never the work itself). Counts are whole; each list holds at most 200 items. Each ward comes with the classes they are enrolled in and their titles. Work due more than 60 days ago and never handed in, and work the teacher excused, is no longer pending; work waiting for a grade stays until it is graded. Excused work is listed with excused: true (its kind says where it would stand) and counted only under excused.
 
 | | |
 |---|---|
@@ -1386,13 +1386,18 @@ Output:
               "missing": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "excused": {
+                "type": "integer",
+                "minimum": 0
               }
             },
             "required": [
               "toGrade",
               "open",
               "late",
-              "missing"
+              "missing",
+              "excused"
             ],
             "additionalProperties": false
           },
@@ -1408,6 +1413,9 @@ Output:
                     "late",
                     "missing"
                   ]
+                },
+                "excused": {
+                  "type": "boolean"
                 },
                 "classId": {
                   "type": "string",
@@ -1458,6 +1466,7 @@ Output:
               },
               "required": [
                 "kind",
+                "excused",
                 "classId",
                 "assignmentId",
                 "title",
@@ -1496,13 +1505,18 @@ Output:
             "missing": {
               "type": "integer",
               "minimum": 0
+            },
+            "excused": {
+              "type": "integer",
+              "minimum": 0
             }
           },
           "required": [
             "toGrade",
             "open",
             "late",
-            "missing"
+            "missing",
+            "excused"
           ],
           "additionalProperties": false
         },
@@ -1518,6 +1532,9 @@ Output:
                   "late",
                   "missing"
                 ]
+              },
+              "excused": {
+                "type": "boolean"
               },
               "classId": {
                 "type": "string",
@@ -1568,6 +1585,7 @@ Output:
             },
             "required": [
               "kind",
+              "excused",
               "classId",
               "assignmentId",
               "title",
@@ -1669,13 +1687,18 @@ Output:
               "missing": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "excused": {
+                "type": "integer",
+                "minimum": 0
               }
             },
             "required": [
               "toGrade",
               "open",
               "late",
-              "missing"
+              "missing",
+              "excused"
             ],
             "additionalProperties": false
           },
@@ -1691,6 +1714,9 @@ Output:
                     "late",
                     "missing"
                   ]
+                },
+                "excused": {
+                  "type": "boolean"
                 },
                 "classId": {
                   "type": "string",
@@ -1741,6 +1767,7 @@ Output:
               },
               "required": [
                 "kind",
+                "excused",
                 "classId",
                 "assignmentId",
                 "title",

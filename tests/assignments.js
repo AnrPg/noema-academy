@@ -90,6 +90,7 @@ const ok = (cond, what) => {
   const told = async p => (await call('comm.get_notifications', {}, p)).value.data.notifications.filter(x => x.kind === 'assign.published');
   ok((await told('a')).length === 1 && (await told('c')).length === 1 && (await told('t')).length === 0, 'each learner is told once; the teacher is not');
   ok((await told('a'))[0].params.assignmentId === whole.id && (await told('a'))[0].deliveries[0]?.channel === 'email', '… with its id only, by e-mail by default');
+  ok((await told('a'))[0].subject === 'Newton’s laws' && (await told('a'))[0].link === `#/inst/assign/mine/${whole.id}`, '… the inbox names the assignment by its title and opens it (R2-S3-06)');
   await call('assign.publish', { tenantId, assignmentId: two.id }, 't');
   ok((await told('c')).length === 1 && (await told('b')).length === 2, 'the catch-up set tells a and b only');
 

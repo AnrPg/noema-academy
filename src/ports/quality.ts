@@ -25,6 +25,13 @@ export interface ItemStatsStore {
   items(ref: StatsScopeRef): Promise<readonly ItemStat[]>;
   /** The scopes of a class (or of the whole tenant) the person may read, by subject. */
   scopes(tenantId: string, classId: string | null): Promise<readonly ItemStatsScope[]>;
+  /** The exercises voided in a class's (or the whole tenant's) analyses the person may read, in one read; only the
+   *  subject's when one is given (R2-S2-08). By subject, then exercise. */
+  voided(
+    tenantId: string,
+    classId: string | null,
+    subject: string | null,
+  ): Promise<readonly { readonly subject: string; readonly item: string }[]>;
 }
 
 export interface ItemStatsWork {

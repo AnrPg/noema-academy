@@ -185,5 +185,8 @@
   "inst.grades.tile.mine.to_grade": "Warten auf Note",
   "inst.grades.tile.mine.open": "Abzugeben",
   "inst.grades.tile.mine.late": "Verspätet",
-  "inst.grades.tile.mine.missing": "Nicht abgegeben"
+  "inst.grades.tile.mine.missing": "Nicht abgegeben",
+  "inst.grades.record.outcomesKnown": "Lernziele dieser Klasse",
+  "inst.grades.record.outcomesNew": "Weitere Lernziele",
+  "inst.grades.board.excused": "Befreit"
 }

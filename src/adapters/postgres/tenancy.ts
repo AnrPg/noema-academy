@@ -21,6 +21,7 @@ import { pgItemStatsStore } from './quality.ts';
 import { pgShareStore } from './share.ts';
 import { pgNotifyStore } from './notify.ts';
 import { pgWebhookStore } from './webhooks.ts';
+import { NoemaError } from '../../kernel/errors.ts';
 import type { Membership, Role, Tenant } from '../../contracts/tenancy.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
@@ -95,6 +96,17 @@ export function pgTenancyStore(tx: SqlClient): TenancyStore {
         iso(t.updatedAt),
         t.revision,
       ]);
+      if (owner.personId !== t.createdBy) {
+        // the platform's service founds the tenant for the person it names (R2-S1-01, 031_platform_r2.sql)
+        const r = await tx.query<{ ok: boolean }>('select inst.found_tenant_owner($1, $2, $3) as ok', [
+          t.id,
+          owner.personId,
+          owner.createdAt,
+        ]);
+        if (r[0]?.ok !== true)
+          throw new NoemaError('auth.forbidden', 'a tenant is created by its owner', { params: { action: 'db', reason: 'refused' } });
+        return;
+      }
       await tx.query(
         'insert into inst.memberships (tenant_id, person_id, roles, status, created_at, updated_at) values ($1, $2, $3, $4, $5, $6)',
         [owner.tenantId, owner.personId, [...owner.roles], owner.status, iso(owner.createdAt), iso(owner.updatedAt)],
@@ -168,12 +180,13 @@ export function pgTenancyStore(tx: SqlClient): TenancyStore {
         created_ms: string | number;
         updated_ms: string | number;
         display_name: string | null;
-      }>('select * from inst.member_directory($1, $2, $3, $4, $5)', [
+      }>('select * from inst.member_directory($1, $2, $3, $4, $5, $6)', [
         tenantId,
         o.role ?? null,
         o.after?.at ?? null,
         o.after?.personId ?? null,
         o.limit,
+        o.q?.trim() || null,
       ]);
       return rows.map(r => ({
         tenantId,
@@ -184,6 +197,24 @@ export function pgTenancyStore(tx: SqlClient): TenancyStore {
         updatedAt: Number(r.updated_ms),
         displayName: r.display_name,
       }));
+    },
+    async member(tenantId, personId) {
+      // the memberships policy: a manager reads any, anyone else only their own (R2-S1-14: one keyed read)
+      const rows = await tx.query<MemberRow & { display_name: string | null }>(
+        `select tenant_id, person_id, roles, status, created_at, updated_at, display_name from inst.memberships
+          where tenant_id = $1 and person_id = $2`,
+        [tenantId, personId],
+      );
+      const r = rows[0];
+      return r ? { ...memberOf(r), displayName: r.display_name } : null;
+    },
+    async ownerCount(tenantId) {
+      const rows = await tx.query<{ n: string | number }>(
+        `select case when inst.person_holds($1, array['owner', 'admin']) then
+           (select count(*) from inst.memberships where tenant_id = $1 and status = 'active' and 'owner' = any (roles)) else 0 end as n`,
+        [tenantId],
+      );
+      return Number(rows[0]?.n ?? 0);
     },
     async people(tenantId, ids) {
       if (!ids.length) return [];
@@ -205,20 +236,16 @@ export function pgTenancyStore(tx: SqlClient): TenancyStore {
       return rows.length === 1;
     },
     async endMembership(tenantId, personId, now) {
-      const rows = await tx.query(
-        `update inst.memberships set status = 'ended', updated_at = $3 where tenant_id = $1 and person_id = $2 returning 1`,
-        [tenantId, personId, iso(now)],
-      );
-      if (rows.length !== 1) return false;
-      await tx.query('delete from inst.relations where tenant_id = $1 and (subject_id = $2 or object_id = $2)', [tenantId, personId]);
-      return true;
+      // one step (031_platform_r2.sql): the membership, its relations, its enrolments and their share contracts (R2-S1-03)
+      const rows = await tx.query<{ ok: boolean }>('select inst.end_membership($1, $2, $3) as ok', [tenantId, personId, now]);
+      return rows[0]?.ok === true;
     },
   };
 }
 
 /** One transaction per unit of work, run as `person`: the tenancy change and its events commit together. */
 export const pgTenancyTx =
-  (sql: SqlClient, options: { readonly via?: () => 'person' | 'agent' } = {}): TenancyUnitOfWork =>
+  (sql: SqlClient, options: { readonly via?: () => 'person' | 'agent' | 'service' } = {}): TenancyUnitOfWork =>
   (person, work) =>
     sql.transaction(async tx => {
       // who acts: the person themselves or an agent for them (the audit log's actor_kind, 028_iam.sql)

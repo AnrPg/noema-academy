@@ -2,7 +2,9 @@
  * #/inst/admin/audit — the audit log (plan X1-AUD, docs/adr/023): who did what (a person by name, an agent, the
  * service), to which id, with what outcome (the log itself keeps ids and reason codes, never names: the names are read
  * for the screen), filtered by person (picked by name), operation and outcome, a page at a time; and a check that its
- * hash chain holds, with the last anchor verified or not.
+ * hash chain holds, with the last anchor verified or not. An entry says its action in words (inst.admin.audit.op.<op>, the
+ * codes in an ⓘ) and what it was about by name — a person, the institution, a class — never an id: one with no name to
+ * show reads "a record", with a button that copies its reference (R2-S3-07). The check runs once at a time (R2-S3-13).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
@@ -11,6 +13,75 @@ import type { AuditSearchInput, AuditSearchOutput, AuditVerifyChainOutput } from
 import { AdminScreen, field, formValues, when } from './inst-admin-kit.ts';
 
 const OUTCOMES = ['ok', 'failed', 'denied', 'queued'] as const;
+/** the operations the log names in words (inst.admin.audit.op.<op>), offered by the filter */
+export const AUDIT_OPS: readonly string[] = [
+  'assign.assign_peer_reviews',
+  'assign.comment_inline',
+  'assign.create_from_bank',
+  'assign.create_from_pack',
+  'assign.draft_from_lesson',
+  'assign.form_groups',
+  'assign.grade_with_rubric',
+  'assign.grant_extension',
+  'assign.publish',
+  'assign.request_resubmission',
+  'assign.set_late_policy',
+  'assign.set_rubric',
+  'assign.set_variant_for',
+  'assign.start_submission',
+  'assign.submit',
+  'assign.submit_peer_review',
+  'assign.upload_part',
+  'audit.decide_oversight',
+  'audit.request_erasure',
+  'audit.request_export',
+  'audit.resume_erasure',
+  'audit.set_retention',
+  'audit.sign_dpa',
+  'class.attach_roadmap',
+  'class.create_space',
+  'class.post',
+  'comm.set_preferences',
+  'enrol.accept_invitation',
+  'enrol.create_invitation',
+  'enrol.export_my_learning',
+  'enrol.revoke_invitation',
+  'grade.define_categories',
+  'grade.define_scale',
+  'grade.lock_period',
+  'grade.record',
+  'hooks.replay',
+  'hooks.subscribe',
+  'hooks.unsubscribe',
+  'iam.add_relation',
+  'iam.create_service_principal',
+  'iam.disable_service_principal',
+  'iam.issue_grant',
+  'iam.record_consent',
+  'iam.remove_member',
+  'iam.remove_relation',
+  'iam.request_guardian_consent',
+  'iam.set_display_name',
+  'iam.set_member_role',
+  'iam.switch_membership',
+  'iam.withdraw_consent',
+  'org.create_tenant',
+  'org.update_settings',
+  'org.update_tenant',
+  'oversight.decide',
+  'tutor.add_client',
+  'tutor.add_package',
+  'tutor.book',
+  'tutor.cancel',
+  'tutor.note',
+  'tutor.preview_progress_report',
+  'tutor.record_charge',
+  'tutor.record_payment',
+  'tutor.refund',
+  'tutor.send_progress_report',
+  'tutor.set_availability',
+];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const AUDIT_PAGE = 50;
 
 /** the search a filter form asks for */
@@ -34,6 +105,7 @@ export class AdminAudit extends AdminScreen {
   declare chain: AuditVerifyChainOutput | null;
   #filter: Record<string, string> = {};
   #rows: AuditSearchOutput['entries'] = [];
+  #classes: ReadonlyMap<string, string> | null = null;
   #for: unknown = null;
 
   constructor() {
@@ -47,11 +119,15 @@ export class AdminAudit extends AdminScreen {
     if (this.ctx && this.ctx !== this.#for) {
       this.#for = this.ctx;
       this.chain = null;
+      this.#classes = null;
       void this.#search({});
       const c = this.ctx;
-      void tenantMembers(c).then(m => {
-        if (this.ctx === c) this.members = m;
-      });
+      void tenantMembers(c).then(
+        m => {
+          if (this.ctx === c) this.members = m;
+        },
+        () => undefined, // the filter by person stays empty: the log itself still loads
+      );
     }
   }
 
@@ -63,7 +139,15 @@ export class AdminAudit extends AdminScreen {
     this.page = { kind: 'loading' };
     try {
       const r = await c.ops.auditSearch(auditQuery(c.tenant.id, filter, more));
-      await c.people.load(r.entries.filter(e => e.actorKind === 'person').map(e => e.actorId));
+      const targets = r.entries.map(e => e.target).filter((t): t is string => !!t && UUID.test(t));
+      await c.people.load([...r.entries.filter(e => e.actorKind === 'person').map(e => e.actorId), ...targets]);
+      if (!this.#classes && r.entries.some(e => e.target && !c.people.name(e.target))) {
+        // the classes' titles, for an entry about a class (a person who may not list them sees "a record")
+        this.#classes = await c.ops.classListSpaces({ tenantId: c.tenant.id }).then(
+          x => new Map(x.spaces.map(sp => [sp.id, sp.title])),
+          () => new Map<string, string>(),
+        );
+      }
       this.#rows = [...this.#rows, ...r.entries];
       this.page = { kind: 'ready', value: r };
     } catch (error) {
@@ -74,12 +158,46 @@ export class AdminAudit extends AdminScreen {
   async #verify(): Promise<void> {
     const c = this.ctx;
     if (!c) return;
-    try {
-      this.failure = null;
-      this.chain = await c.ops.auditVerifyChain({ tenantId: c.tenant.id });
-    } catch (e) {
-      this.failure = e;
-    }
+    // a query, run as the area's commands are: once at a time, the button busy meanwhile (R2-S3-13)
+    const r = await this.act('verify', null, () => c.ops.auditVerifyChain({ tenantId: c.tenant.id }));
+    if (r) this.chain = r;
+  }
+
+  /** what an entry was about, in words: a person's name, this institution, a class's title, else "a record" */
+  #target(target: string): TemplateResult {
+    const c = this.ctx;
+    const name = !c
+      ? null
+      : target === c.tenant.id
+        ? this.t('inst.admin.audit.target.tenant')
+        : (c.people.name(target) ?? this.#classes?.get(target) ?? c.tenants.find(x => x.id === target)?.name ?? null);
+    if (name) return html` → <b>${name}</b>`;
+    return html` → ${this.t('inst.admin.audit.target.record')}
+      <button
+        class="ia-btn aa-copy"
+        type="button"
+        aria-label=${this.t('inst.admin.audit.copy')}
+        title=${this.t('inst.admin.audit.copy')}
+        data-ref=${target}
+        @click=${() => {
+          void (navigator as unknown as { clipboard?: Clipboard }).clipboard?.writeText(target).then(
+            () => {
+              this.toast('inst.admin.audit.copied');
+            },
+            () => undefined,
+          );
+        }}
+      >
+        ${icon('copy')}
+      </button>`;
+  }
+
+  /** the action in words (the code itself in the ⓘ) */
+  #action(e: AuditSearchOutput['entries'][number]): TemplateResult {
+    const own = 'inst.admin.audit.op.' + e.action;
+    const words = this.i18n.has(own) ? this.t(own) : this.t('inst.admin.audit.op.other');
+    const codes = [e.action, ...e.reasons].join(' · ');
+    return html`<b>${words}</b><noema-tip topic=${this.t('inst.admin.audit.code')}>${codes}</noema-tip>`;
   }
 
   #list(): TemplateResult | typeof nothing {
@@ -94,15 +212,13 @@ export class AdminAudit extends AdminScreen {
               e =>
                 html`<li class="ia-item">
                   <span class="ia-row"
-                    ><code>${e.action}</code><span class="ia-pill">${this.t('inst.admin.audit.outcome.' + e.outcome)}</span
+                    >${this.#action(e)}<span class="ia-pill">${this.t('inst.admin.audit.outcome.' + e.outcome)}</span
                     ><span class="ia-muted">#${e.seq} · ${when(this.i18n, e.at)}</span></span
                   >
                   <span class="ia-muted"
                     >${this.t('inst.admin.audit.by.' + e.actorKind)}${
                       e.actorKind === 'person' && this.ctx ? html` <b>${personName(this.ctx, this.t.bind(this), e.actorId)}</b>` : nothing
-                    }${
-                      e.target ? html` → <code>${e.target}</code>` : nothing
-                    }${e.reasons.length ? html` · <code>${e.reasons.join(', ')}</code>` : nothing}</span
+                    }${e.target ? this.#target(e.target) : nothing}</span
                   >
                 </li>`,
             )}
@@ -130,8 +246,18 @@ export class AdminAudit extends AdminScreen {
     return html`<section class="ia-page ia-admin">
       <div class="ia-head">
         <h1>${this.t('inst.admin.audit.title')}</h1>
-        <button class="ia-btn" type="button" @click=${() => void this.#verify()}>
-          ${icon('lock')}<span>${this.t('inst.admin.audit.verify')}</span>
+        <button
+          class="ia-btn"
+          type="button"
+          ?disabled=${this.busy === 'verify'}
+          aria-busy=${this.busy === 'verify' ? 'true' : 'false'}
+          @click=${() => void this.#verify()}
+        >
+          ${
+            this.busy === 'verify'
+              ? html`<span class="ia-spin" aria-hidden="true"></span><span>${this.t('inst.admin.audit.checking')}</span>`
+              : html`${icon('lock')}<span>${this.t('inst.admin.audit.verify')}</span>`
+          }
         </button>
       </div>
       ${
@@ -167,7 +293,15 @@ export class AdminAudit extends AdminScreen {
             this.t('inst.admin.audit.actor'),
             peopleSelect('aa-actor', 'actor', this.members, k => this.t(k), { required: false }),
           )}
-          ${field('aa-action', this.t('inst.admin.audit.action'), html`<input id="aa-action" name="action" autocomplete="off" />`, this.t('inst.admin.audit.actionTip'))}
+          ${field(
+            'aa-action',
+            this.t('inst.admin.audit.action'),
+            html`<select id="aa-action" name="action">
+              <option value="">${this.t('inst.admin.audit.any')}</option>
+              ${AUDIT_OPS.map(o => html`<option value=${o}>${this.t('inst.admin.audit.op.' + o)}</option>`)}
+            </select>`,
+            this.t('inst.admin.audit.actionTip'),
+          )}
           ${field(
             'aa-outcome',
             this.t('inst.admin.audit.outcome'),

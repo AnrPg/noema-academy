@@ -4,7 +4,7 @@
  * An agent's draft (018_ai_draft.sql) is approved by the person who publishes it. Groups (016_groups.sql): replaced only before work started, a learner in one group. Its tables live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
-import type { Assignment, AssignmentVariant, Extension } from '../../contracts/assignments.ts';
+import { DAY_MS, type Assignment, type AssignmentVariant, type Extension } from '../../contracts/assignments.ts';
 import type { Group } from '../../contracts/groups.ts';
 import type { OversightItem } from '../../contracts/audit.ts';
 import type { AssignmentStore } from '../../ports/assignments.ts';
@@ -15,7 +15,7 @@ export interface AssignmentTables {
   extensions: Extension[];
   groups: Group[];
   /** the submissions' assignments, to tell whether work started */
-  submissions: Map<string, { assignmentId: string }>;
+  submissions: Map<string, { assignmentId: string; learnerId: string; members: readonly string[] | null; status: string; version: number }>;
   /** the oversight queue: publishing an agent's draft settles its review item (018_ai_draft.sql) */
   oversight: Map<string, OversightItem>;
 }
@@ -107,14 +107,32 @@ export function assignmentsFor(db: { t: AssignmentTables }, f: RowFacts): Assign
           .sort((a, b) => (a.learnerId < b.learnerId ? -1 : 1)),
       );
     },
-    publishedFor(tenantId, learnerId) {
-      return Promise.resolve(
-        [...db.t.assignments.values()]
-          .filter(
-            a => a.tenantId === tenantId && a.status === 'published' && (a.learners === null || a.learners.includes(learnerId)) && seen(a),
-          )
-          .sort(byDue),
-      );
+    publishedFor(tenantId, learnerId, bound = {}) {
+      const since = bound.since ?? null;
+      // as the SQL (S2-16): the learner's own due time may still be at or after `since`, or a version asked for again
+      const inBound = (a: Assignment) =>
+        since === null ||
+        a.dueAt >= since ||
+        db.t.variants.some(v => v.assignmentId === a.id && v.learnerId === learnerId && a.dueAt + v.extraDays * DAY_MS >= since) ||
+        db.t.extensions.some(x => x.assignmentId === a.id && x.learnerId === learnerId && x.dueAt >= since) ||
+        [...db.t.submissions.values()].some(
+          s =>
+            s.assignmentId === a.id &&
+            (s.learnerId === learnerId || (s.members ?? []).includes(learnerId)) &&
+            s.status !== 'submitted' &&
+            s.version > 1,
+        );
+      const out = [...db.t.assignments.values()]
+        .filter(
+          a =>
+            a.tenantId === tenantId &&
+            a.status === 'published' &&
+            (a.learners === null || a.learners.includes(learnerId)) &&
+            seen(a) &&
+            inBound(a),
+        )
+        .sort(byDue);
+      return Promise.resolve(bound.limit === undefined ? out : out.slice(0, bound.limit));
     },
     termsOf(tenantId, learnerId) {
       const byAssignment = (a: { assignmentId: string }, b: { assignmentId: string }) => (a.assignmentId < b.assignmentId ? -1 : 1);

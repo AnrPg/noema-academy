@@ -59,3 +59,8 @@ able to tell our messages from forgeries, and to ask for what it missed.
   none for a subscription with a try in flight.
 - A subscription that gets nothing through for five days (`WEBHOOK_FAILING_DAYS`) stops, with the reason `failing`; its
   managers see the reason on the hooks screen.
+
+## Phase-2 review, round 2 (2026-12-24)
+
+- A subscription stops as `failing` only after five days and at least `WEBHOOK_FAILING_TRIES` (10) tries in a row that
+  failed; a success resets both (review R2-S1-15).

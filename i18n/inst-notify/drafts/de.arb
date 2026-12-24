@@ -124,5 +124,6 @@
   "inst.notify.hooks.yes": "Ja",
   "inst.notify.hooks.failing": "{n, plural, one {# Webhook wurde gestoppt: 5 Tage lang kam nichts an.} other {# Webhooks wurden gestoppt: 5 Tage lang kam nichts an.}}",
   "inst.notify.hooks.failingTip": "Wenn 5 Tage lang jede Zustellung fehlschlägt, stoppt der Webhook. Repariere den Endpunkt und erstelle dann ein neues Geheimnis: Das startet einen gleichen neuen Webhook.",
-  "inst.notify.inbox.switchTo": "Von {name} – öffnen"
+  "inst.notify.inbox.switchTo": "Von {name} – öffnen",
+  "inst.notify.push.renewFailed": "Die neue Push-Adresse dieses Geräts konnte noch nicht gespeichert werden; beim nächsten Mal wird es erneut versucht."
 }

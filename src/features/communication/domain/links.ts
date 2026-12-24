@@ -1,0 +1,69 @@
+/**
+ * Where a notification leads, and what it is about (phase-2 review R2-S3-06, docs/adr/033): one map from a kind and its
+ * ids to an address of the institution screens (`#/inst/…`), used by the inbox (comm.get_notifications `link`) and by
+ * the push and e-mail deliveries, so a press opens the item itself. The subject is the title of the assignment or class
+ * the notification is about, read by the person themselves (never a person's name or their free text).
+ */
+import type { NotifyKind } from '../../../contracts/notify.ts';
+
+/** an id as the screens' routes take it (anything else leaves the link out) */
+const ID = /^[A-Za-z0-9_-]{1,80}$/;
+
+/**
+ * The screen a notification opens, or null when it names nothing a screen shows (the inbox then is the place).
+ * `tutor`: whether the reader is the private tutor of a tutor.reminder (their client's page, not the learner's lessons);
+ * unknown (a delivery), the tutoring area's start.
+ */
+export function notificationLink(kind: NotifyKind, params: Readonly<Record<string, unknown>>, tutor?: boolean): string | null {
+  const id = (k: string): string | null => {
+    const v = params[k];
+    return typeof v === 'string' && ID.test(v) ? v : null;
+  };
+  switch (kind) {
+    case 'assign.published':
+    case 'assign.graded':
+    case 'assign.resubmit':
+    case 'assign.peer_review': {
+      const a = id('assignmentId');
+      return a ? `#/inst/assign/mine/${a}` : null;
+    }
+    case 'class.posted': {
+      const c = id('classId');
+      return c ? `#/inst/class/${c}` : null;
+    }
+    case 'share.proposed':
+    case 'share.ended': {
+      const c = id('contractId');
+      return c ? `#/inst/class/sharing/${c}` : null;
+    }
+    case 'enrol.joined':
+      return '#/inst/class';
+    case 'tutor.report': {
+      const c = id('clientId');
+      const r = id('reportId');
+      return c && r ? `#/inst/tutor/lessons/${c}/report/${r}` : c ? `#/inst/tutor/lessons/${c}` : null;
+    }
+    case 'tutor.reminder': {
+      const c = id('clientId');
+      if (!c || tutor === undefined) return '#/inst/tutor';
+      return tutor ? `#/inst/tutor/client/${c}` : `#/inst/tutor/lessons/${c}`;
+    }
+  }
+}
+
+/** Which record's title a notification is about: an assignment or a class (null: none to name). */
+export function notificationSubjectOf(
+  kind: NotifyKind,
+  params: Readonly<Record<string, unknown>>,
+): { readonly assignmentId: string } | { readonly classId: string } | null {
+  const v = (k: string): string | null => (typeof params[k] === 'string' && ID.test(params[k]) ? params[k] : null);
+  if (kind.startsWith('assign.')) {
+    const a = v('assignmentId');
+    return a ? { assignmentId: a } : null;
+  }
+  if (kind === 'class.posted') {
+    const c = v('classId');
+    return c ? { classId: c } : null;
+  }
+  return null;
+}

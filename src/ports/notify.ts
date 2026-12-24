@@ -42,6 +42,11 @@ export interface NotifyStore {
   subscribePush(s: Omit<PushSubscription, 'personId'>, max: number): Promise<void>;
   /** One of the person's devices stops; false when it was not theirs. */
   unsubscribePush(endpoint: string): Promise<boolean>;
+  /**
+   * Whether a device's endpoint gets pushes at all (`subscribed`, whoever's) and whether it gets them for the person
+   * (`mine`): a browser another account subscribed last is not the person's (comm.get_push_state, R2-S3-06).
+   */
+  pushState(endpoint: string): Promise<{ readonly subscribed: boolean; readonly mine: boolean }>;
 }
 
 /** A device to push to (the worker's). */

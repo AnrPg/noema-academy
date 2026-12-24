@@ -12,7 +12,9 @@
  *
  * Tokens are "fake:<person id>": the fake's verifier takes them as that person, with a signed-in person's scopes.
  */
-import { BODY_QUERIES, createClient, OPERATION_KINDS, type NoemaOpsClient } from '../contracts/generated/ops-sdk.ts';
+import { BODY_QUERIES, createClient, type NoemaOpsClient } from '../contracts/generated/ops-sdk.ts';
+import { kindOfOp, withAgreedOps } from './inst-agreed.ts';
+import { agreedContracts } from './inst-fake-contracts.ts';
 import { ok } from '../kernel/result.ts';
 import type { Role } from '../contracts/tenancy.ts';
 import { DPA_VERSION } from '../contracts/consent.ts';
@@ -58,7 +60,7 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
   const jobs = memoryJobStore();
   const store = memoryTenancy(outbox, { forgetJobs: forgetOf(jobs) });
   const files = memoryFiles();
-  const api = createApi(
+  const made = createApi(
     { NOEMA_API_VERSION: 'fake', NOEMA_ENVIRONMENT: 'development', NOEMA_API_ORIGINS: '*' },
     {
       now: clock,
@@ -81,17 +83,23 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
       },
     },
   );
+  // the contracts agreed in the second review that this tree's server does not answer yet (inst-fake-contracts.ts)
+  const served = agreedContracts(req => made.fetch(req), store);
+  const api: Api = { ...made, fetch: served };
   const transport = (person: string, service = false): HttpOpsTransport =>
     httpOpsTransport({
       baseUrl: FAKE_API_URL,
       fetch: req => api.fetch(req),
       token: () => Promise.resolve(service ? 'fake-service:' + person : fakeToken(person)),
-      kindOf: op => OPERATION_KINDS[op],
+      kindOf: kindOfOp,
       inBody: op => BODY_QUERIES.has(op),
       newKey: () => `key-${newId()}`,
       sleep: () => Promise.resolve(),
     });
-  const client = (person: string, service = false): NoemaOpsClient => createClient(transport(person, service));
+  const client = (person: string, service = false): NoemaOpsClient => {
+    const t = transport(person, service);
+    return withAgreedOps(createClient(t), t);
+  };
   const registry = instScreens();
   return {
     api,
@@ -194,7 +202,9 @@ export async function seedDemoSchool(fake: FakeInstitutions): Promise<DemoSchool
   const owner = as(DEMO.owner),
     teacher = as(DEMO.teacher);
   // a school is created by the platform's service, for its owner
-  const school = await fake.client(DEMO.owner, true).orgCreateTenant({ kind: 'school', name: 'Demo School', country: 'GR' });
+  const school = await fake
+    .client(DEMO.owner, true)
+    .orgCreateTenant({ kind: 'school', name: 'Demo School', country: 'GR', ownerId: DEMO.owner });
   await member(school.id, DEMO.teacher, 'teacher');
   await member(school.id, DEMO.guardian, 'guardian');
   const first = DEMO.learners[0] ?? '';

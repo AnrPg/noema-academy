@@ -7,9 +7,9 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { CommGetPreferencesOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { NOTIFY_CHANNELS, NOTIFY_KINDS } from '../../../contracts/notify.ts';
 import { icon } from '../../../ui/kit/icons.ts';
-import { adoptInstCss, errorText, instLoading, InstLoad, InstScreen } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, instLoading, InstCommand, InstLoad, InstScreen } from '../../../ui/screens/inst/kit.ts';
 import { deviceTimeZone, MAIL_LOCALES, prefsDraft, prefsInput, timeZones, toggleChannel, usesPush, type PrefsDraft } from './inst-model.ts';
-import { browserPush, pushOff, pushOn, pushState, type PushEnv, type PushState } from './inst-push.ts';
+import { browserPush, pushOff, pushOn, pushRenew, pushState, type PushEnv, type PushState, type PushSub } from './inst-push.ts';
 import { NOTIFY_CSS } from './inst-styles.ts';
 
 export class NotifySettings extends InstScreen {
@@ -17,19 +17,36 @@ export class NotifySettings extends InstScreen {
   /** the browser's push (a test sets a stand-in before ctx) */
   pushEnv: PushEnv | null = browserPush();
   #draft: PrefsDraft | null = null;
-  #saveKey: string | null = null;
-  #pushKey: string | null = null;
-  #busy = false;
+  /** the screen's commands (kit.ts InstCommand: a key per action and input, one at a time, the error under the form) */
+  #cmd = new InstCommand(this);
   #push: PushState | null = null;
   #prefs = new InstLoad(this, async ctx => {
     const p = await ctx.ops.commGetPreferences({});
     this.#draft = this.#withZone(prefsDraft(p), p);
     return p;
   });
+  /** a renewed endpoint the server could not be told of (a small note; the state itself is known) */
+  #renewFailed = false;
   #pushLoad = new InstLoad(this, async ctx => {
-    this.#push = await pushState(this.pushEnv, ctx.ops, ctx.person);
+    const r = await pushState(this.pushEnv, ctx.ops, ctx.person, ctx.tenant.id);
+    this.#push = r.state;
+    if (r.moved && this.pushEnv) void this.#renew(r.moved);
     return this.#push;
   });
+
+  /** tells the server of an endpoint the browser renewed: a command of its own, with its kept key (R2-S3-18) */
+  async #renew(sub: PushSub): Promise<void> {
+    const c = this.ctx,
+      env = this.pushEnv;
+    if (!c || !env) return;
+    const ok = await this.#cmd.run('renew', sub.endpoint, async key => {
+      await pushRenew(env, c.ops, sub, key, c.person);
+      return true;
+    });
+    this.#renewFailed = !ok;
+    if (!ok) this.#cmd.clear(); // only the note says it
+    this.requestUpdate();
+  }
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -44,46 +61,36 @@ export class NotifySettings extends InstScreen {
   /** a change of the form, made on the draft as it is now (not as it was drawn) */
   #set(f: (d: PrefsDraft) => PrefsDraft): void {
     if (!this.#draft) return;
-    this.#draft = f(this.#draft);
-    this.#saveKey = null; // another choice is another command
+    this.#draft = f(this.#draft); // another choice is another input, so another key
+    this.#cmd.clear();
     this.requestUpdate();
+  }
+
+  get #busy(): boolean {
+    return !!this.#cmd.busy;
   }
 
   async #save(e: Event): Promise<void> {
     e.preventDefault();
     const c = this.ctx,
       d = this.#draft;
-    if (!c || !d || this.#busy) return;
-    this.#busy = true;
-    this.requestUpdate();
-    try {
-      const out = await c.ops.commSetPreferences(prefsInput(d), { idempotencyKey: (this.#saveKey ??= crypto.randomUUID()) });
-      this.#saveKey = null;
-      this.#draft = prefsDraft(out);
-      c.toast(this.t('inst.notify.settings.saved'));
-    } catch (x) {
-      c.toast(errorText(this.i18n, x));
-    } finally {
-      this.#busy = false;
-      this.requestUpdate();
-    }
+    if (!c || !d) return;
+    const input = prefsInput(d);
+    const out = await this.#cmd.run('save', input, key => c.ops.commSetPreferences(input, { idempotencyKey: key }));
+    if (!out) return;
+    this.#draft = prefsDraft(out);
+    c.toast(this.t('inst.notify.settings.saved'));
   }
 
   async #togglePush(): Promise<void> {
     const c = this.ctx;
-    if (!c || this.#busy) return;
-    this.#busy = true;
-    this.requestUpdate();
-    try {
-      const key = (this.#pushKey ??= crypto.randomUUID());
-      this.#push = this.#push === 'on' ? await pushOff(this.pushEnv, c.ops, key) : await pushOn(this.pushEnv, c.ops, key, c.person);
-      this.#pushKey = null;
-    } catch (x) {
-      c.toast(errorText(this.i18n, x));
-    } finally {
-      this.#busy = false;
-      this.requestUpdate();
-    }
+    if (!c) return;
+    const on = this.#push === 'on';
+    const next = await this.#cmd.run('push', on ? 'off' : 'on', key =>
+      on ? pushOff(this.pushEnv, c.ops, key) : pushOn(this.pushEnv, c.ops, key, c.person),
+    );
+    if (next) this.#push = next;
+    this.#renewFailed = false;
   }
 
   #kinds(d: PrefsDraft): TemplateResult {
@@ -203,6 +210,8 @@ export class NotifySettings extends InstScreen {
           ? this.#pushLoad.render(this.i18n, () => html``)
           : html`<p class="ia-muted nt-push-state" aria-live="polite">${this.t(`inst.notify.push.state.${s}`)}</p>
               ${s === 'on' && d && !usesPush(d) ? html`<p class="ia-muted">${this.t('inst.notify.push.unused')}</p>` : nothing}
+              ${this.#renewFailed ? html`<p class="ia-muted nt-renew">${this.t('inst.notify.push.renewFailed')}</p>` : nothing}
+              ${this.#cmd.failure('push')}
               ${
                 can
                   ? html`<div class="ia-actions">
@@ -247,7 +256,7 @@ export class NotifySettings extends InstScreen {
                   ${this.t('inst.notify.settings.kinds')}
                   <noema-tip topic=${this.t('inst.notify.settings.kinds')}>${this.t('inst.notify.settings.kindsTip')}</noema-tip>
                 </h2>
-                ${this.#kinds(d)} ${this.#quiet(d)} ${this.#language(d)}
+                ${this.#kinds(d)} ${this.#quiet(d)} ${this.#language(d)} ${this.#cmd.failure('save')}
                 <div class="ia-actions">
                   <button type="submit" class="ia-btn nt-save" ?disabled=${this.#busy}>
                     ${icon('check')}<span>${this.t('inst.notify.settings.save')}</span>

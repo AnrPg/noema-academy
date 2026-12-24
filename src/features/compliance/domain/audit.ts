@@ -10,7 +10,7 @@ export type { AuditEntry, AuditOutcome, NewAuditEntry } from '../../../contracts
 
 export const entryHash = (e: Omit<AuditEntry, 'hash'>): string => sha256Hex(canonicalEntry(e));
 
-export type ChainProblem = 'hash' | 'link' | 'gap' | 'tenant' | 'anchor';
+export type ChainProblem = 'hash' | 'link' | 'gap' | 'tenant' | 'anchor' | 'unanchored';
 export interface ChainCheck {
   readonly ok: boolean;
   /** how many entries were checked */

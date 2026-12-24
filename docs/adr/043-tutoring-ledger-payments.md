@@ -58,3 +58,12 @@ real vendors come later (TD-15). Money must never be a float, and a record of mo
   `tutor.record_charge` and a replay of `tutor.cancel` use it, never the policy of the day.
 - A vendor's intent rows, settled from its notification, come with the first vendor adapter (TD-15); until then a
   pending answer writes nothing, as before.
+- Phase 2 review, round 2 (R2-S2-06): the provider is always given the entry's own id as its reference, never the
+  caller's `reference`, which stays on the entry as the tutor's note (a bank-transfer note). Refunds of one payment run
+  one after another in the API, so a second refund checks what is left only once the first is written and two refunds
+  never both reach a vendor for the same money; this holds while the API runs one replica, and the intent rows of TD-15
+  replace it before a second.
+- Phase 2 review, round 2 (R2-S2-07): what an erasure keeps of an erased client's books keeps no free text: a kept
+  booking's cancellation reason is blanked, and a `manual` entry's reference (the tutor's own note) is removed; a
+  vendor's opaque reference stays. Bookings cancelled late before `charge_percent` existed were given, once, their
+  tutor's current share (`032_features_r2.sql`, recorded in `inst.schema_backfills`).

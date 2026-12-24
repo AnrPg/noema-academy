@@ -165,5 +165,6 @@
   "inst.assign.media.not": "Pas maintenant",
   "inst.assign.media.exif": "Les photos peuvent indiquer où elles ont été prises.",
   "inst.assign.media.exifTip": "Un fichier photo peut contenir le lieu et l’heure de la prise de vue (données EXIF). Désactive la localisation de l’appareil photo ou envoie une capture d’écran si tu ne veux pas les partager.",
-  "inst.assign.excused": "Dispense"
+  "inst.assign.excused": "Dispense",
+  "inst.assign.media.text": "Les photos, enregistrements et vidéos de toi dans les devoirs et les cours sont gardés et montrés à tes enseignants."
 }

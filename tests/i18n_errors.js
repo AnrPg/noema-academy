@@ -82,6 +82,16 @@ function contract(w, e, what, enParams) {
     const tokens = await Promise.all([C.token(), C.token(), C.token()]);
     const refreshes = w.sent.filter(x => /grant_type=refresh_token/.test(x.url)).length - before;
     ok(refreshes === 1 && tokens.every(t => t === 'at3'), `three calls at once, the token near its end: one refresh (${refreshes}), the same new token`);
+    // a refresh that fails for a passing reason (offline) throws: the person stays signed in and no call goes unsigned
+    const cur = JSON.parse(w.NoemaCore.storage.kv.get(sk));
+    w.NoemaCore.storage.kv.set(sk, JSON.stringify({ ...cur, expires_at: Math.floor(Date.now() / 1000) - 5 }));
+    reply = () => new TypeError('Failed to fetch');
+    const off = await C.token().then(t => ({ t }), err => ({ err }));
+    ok(!!off.err && !!C.session(), 'the refresh fails offline: token() throws (not null) and the session is kept');
+    reply = () => J(400, { code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' });
+    ok((await C.token()) === null && !C.session(), 'the refresh token is dead: signed out, token() is null');
+    reply = (url) => /token/.test(url) ? J(200, { access_token: 'at4', refresh_token: 'rt4', expires_in: 3600, user: { id: 'u1', email: 'ana@example.com', user_metadata: { name: 'Ana', locale: 'el' } } }) : J(200, []);
+    await C.signIn('ana@example.com', 'pw');
   }
   e = await catch_(C.shareWith('not-an-address', { subject: { id: 's' } }, {})); contract(w, e, 'share: invalid address');
   e = await catch_(C.shareWith('Ana@Example.com', { subject: { id: 's' } }, {})); contract(w, e, 'share: own address');
