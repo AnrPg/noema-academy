@@ -34,28 +34,17 @@ function block1(c, b, t) {
 function notesView(c, notes, fid, seeAlso = []) {
   const all = [...(notes || []), ...((UI.prefs.aiNotes || {})[c + '|' + fid] || [])];
   const nat = nativeL();
-  const wantAI = UI.L.settings.aiNotes && window.NoemaLLM?.pick?.(UI.acc);
+  const wantAI = UI.L.settings.aiNotes && NoemaCore.languages.claude.provider(UI.acc);
   const missing = nat && !all.some(n => (n.ai || nat.supported) && (n.for === nat.code || n.for === nat.name)) ? [nat] : [];   // D18: Claude / Gemini may write one for the learner's own language
   const btn = wantAI && fid && missing.length ? h('button', { class: 'btn small', onclick: e => aiNotes(c, fid, missing, e.target) }, '✨ ' + LT('lang.gram.notesFor', { langs: LLIST(missing.map(k => k.name || langName(k.code))) })) : null;
   return contrastView(contrastL(all, c, seeAlso), { fid, tail: btn });
 }
 /** D18: Claude / Gemini write notes for the learner's languages that the course has none for — only on request, with their key. */
 async function aiNotes(c, fid, langsWanted, btn) {
-  const g = LX(c).grammar[fid]; btn.disabled = true; btn.textContent = '✨ ' + LT('lang.gram.writing');
+  btn.disabled = true; btn.textContent = '✨ ' + LT('lang.gram.writing');
   try {
-    const r = await NoemaLLM.json({ acc: UI.acc, name: 'notes', schema: { type: 'object', required: ['notes'], properties: { notes: { type: 'array', items: { type: 'object', required: ['for', 'rel', 'text'],
-      properties: { for: { type: 'string' }, rel: { type: 'string', enum: ['same', 'similar', 'different', 'new', 'trap'] }, text: { type: 'string' } } } } } },
-      /* i18n-ignore-start (a prompt for the AI: stays English) */
-      prompt: `You write short comparison notes for a language course. The point: "${UI.C.functions[fid]?.title}" in ${langDisplay(c)}.
-What the course says:
-${g.summary}
-
-For each of these languages the learner speaks, write ONE note (1–2 sentences, concrete, correct; give a word or form of that language when it helps) saying how the same point looks there and what transfers, what is new or what misleads: ${langsWanted.map(k => (k.name || profileOf(k.code)?.name || langDisplay(k.code)) + (k.code ? ` (code ${k.code})` : '')).join('; ')}.
-Use "for" = the code given (or the name when there is none). rel = same | similar | different | new | trap. If you are not sure about a language, leave it out.
-Format of a text: one short sentence stays a sentence; two or more points are a list ("- " at the start of each line); an example goes on its own line starting with "→ "; **bold** for the one key word or sentence, *italic* for words cited; no headings, links or HTML.
-Write the notes in the language with code "${UI.C.explainLang}". ${N.nativeRule(nativeL(), N.ruleLangs(UI.C, UI.L, nativeL()))}` });
-    /* i18n-ignore-end */
-    const notes = (r.data.notes || []).map(n => ({ ...n, ai: true }));
+    const notes = await NoemaCore.languages.claude.notes(UI.acc, UI.C, UI.L, c, fid,
+      langsWanted.map(k => ({ ...(k.code ? { code: k.code } : {}), name: k.name || profileOf(k.code)?.name || langDisplay(k.code) })), { langName: langDisplay(c), native: nativeL() });
     UI.prefs.aiNotes = { ...(UI.prefs.aiNotes || {}), [c + '|' + fid]: [...((UI.prefs.aiNotes || {})[c + '|' + fid] || []), ...notes] }; save();
     btn.replaceWith(...contrastView(N.contrastFor(notes, nativeL()), { compact: true }));
   } catch (e) { btn.disabled = false; btn.textContent = '✨ ' + ((window.NoemaI18n ? NoemaI18n.err(e) : e.message) || LT('lang.gram.failed')); }

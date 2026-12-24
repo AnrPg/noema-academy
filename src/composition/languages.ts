@@ -10,13 +10,29 @@
  *   NoemaCore.languages.runtime() → Promise<NoemaLang>: the course runtime (src/features/languages/domain), the lazy piece
  *   build/langcore.js (src/composition/langcore.ts: window.NoemaLang, its words through NoemaI18n), run the first time a
  *   course opens (engine/app/languages.js loadLangUI)
+ *
+ * The services of an open course over the device and the older clients (phase P1, wave 3; they read the course runtime
+ * window.NoemaLang at each call):
+ *   NoemaCore.languages.speech    the voices, say / sayAll, hear, record, the exercises' caps (application/speech.ts over
+ *                                 the browser's speech services, adapters/browser/speech.ts)
+ *   NoemaCore.languages.translit  the line in Latin letters under a word and the vowel marks (application/translit.ts)
+ *   NoemaCore.languages.claude    the in-lesson Claude: AI-judged answers, the reader's AI text, the tutor's reply,
+ *                                 comparison notes, a queue task with the key on this device, a pasted answer, the
+ *                                 connector's inbox (application/claude.ts over engine/llm.js and engine/cloud.js,
+ *                                 adapters/browser/lang-claude.ts)
  */
+import { browserLangInbox, browserLangLlm } from '../adapters/browser/lang-claude.ts';
+import { browserSpeech } from '../adapters/browser/speech.ts';
+import { claudeService, type ClaudeService } from '../features/languages/application/claude.ts';
 import { coursesService, type CoursesService } from '../features/languages/application/courses.ts';
+import { speechService, type SpeechService } from '../features/languages/application/speech.ts';
+import { translitService, type TranslitService } from '../features/languages/application/translit.ts';
+import type * as LangApi from '../features/languages/domain/lang-api.ts';
 import type { LibraryCourse } from '../features/languages/domain/courses.ts';
 import type { BridgeExtension } from './bridge.ts';
 import { token, type Resolver } from './container.ts';
 import type { NoemaLang } from './langcore-api.ts';
-import { CLOCK, STORAGE } from './tokens.ts';
+import { CLOCK, ERRORS, STORAGE } from './tokens.ts';
 
 interface LangGlobals {
   readonly NOEMA_REGISTRY?: { readonly languages?: readonly LibraryCourse[] };
@@ -53,7 +69,35 @@ export const LANG_RUNTIME_KEY = 'NoemaLang';
 /** the load of build/langcore.js (registered by the browser root, next to build/app.js) */
 export const LANG_RUNTIME = token<() => Promise<NoemaLang>>('languages.runtime', 'the load of build/langcore.js');
 
+/** The course runtime of the page (build/langcore.js sets it: NoemaCore.languages.runtime() loads it before a course opens). */
+export function pageLangCore(
+  g: { readonly NoemaLang?: typeof LangApi } = globalThis as { NoemaLang?: typeof LangApi },
+): () => typeof LangApi {
+  return () => {
+    const N = g.NoemaLang;
+    if (!N) throw new Error('the language runtime is not loaded (NoemaLang)');
+    return N;
+  };
+}
+
+/** The services of an open course: speech, reading help, the in-lesson Claude. */
+export function pageLangServices(r: Resolver): { speech: SpeechService; translit: TranslitService; claude: ClaudeService } {
+  const clock = r.get(CLOCK),
+    core = pageLangCore();
+  return {
+    speech: speechService({ port: browserSpeech(), clock, core }),
+    translit: translitService({ core }),
+    claude: claudeService({
+      llm: browserLangLlm(),
+      inbox: browserLangInbox(),
+      clock,
+      core,
+      report: (where, problem) => r.get(ERRORS).report(problem, { where, severity: 'warning' }),
+    }),
+  };
+}
+
 export const languagesBridge: BridgeExtension = {
   name: 'languages',
-  build: r => Object.freeze({ ...pageCourses(r), runtime: (): Promise<NoemaLang> => r.get(LANG_RUNTIME)() }),
+  build: r => Object.freeze({ ...pageCourses(r), ...pageLangServices(r), runtime: (): Promise<NoemaLang> => r.get(LANG_RUNTIME)() }),
 };

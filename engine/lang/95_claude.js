@@ -142,15 +142,16 @@
   }
 
   /* ---------- the three ways ---------- */
+  /* The AI and the connector are NoemaCore.languages.claude (src/features/languages/application/claude.ts): it asks, checks and
+     polls; here: where the records and the content live, and what the learner is told. */
+  const AI = () => NoemaCore.languages.claude;
   /** ▶ With the Claude key on this device: one task (Claude repairs its answer when the check finds problems). */
   async function runTask(acc, cid, taskId, { onLog = () => { }, signal } = {}) {
     const rec = getRec(acc, cid), task = rec && N.langTaskById(rec, taskId); if (!task) throw new Error(LT('lang.claude.taskClosed'));
     const ctx = await contentFor(acc, rec), peers = task.kind === K.core ? await libraryData() : [];
-    const sp = N.langTaskSpec(rec, ctx.data, task, { peers });
-    onLog(`✨ ${sp.title}…`);
-    const r = await NoemaLLM.json({ acc, provider: 'claude', name: 'answer', system: sp.system, prompt: sp.prompt, schema: sp.schema, maxTokens: 32000, signal, repairs: 2,
-      validate: d => N.checkLangAnswer(rec, ctx.data, task, d, { peers }), onRepair: (errs) => onLog('↻ ' + LT('lang.claude.fixes', { n: errs.length })) });
-    const line = await applyAndSave(acc, rec, ctx, task, r.data);
+    onLog(`✨ ${N.langTaskSpec(rec, ctx.data, task, { peers }).title}…`);
+    const ans = await AI().runTask(acc, rec, ctx.data, task, { peers, signal, onRepair: n => onLog('↻ ' + LT('lang.claude.fixes', { n })) });
+    const line = await applyAndSave(acc, rec, ctx, task, ans);
     onLog('✓ ' + line); return line;
   }
   /** ▶ The whole queue (🌙 a night with the device left open): one task after another until it is empty or stopped. */
@@ -167,43 +168,19 @@
   /** 📋 Without the connector: the task to copy, and the pasted answer. */
   async function copyTask(acc, cid, taskId) {
     const rec = getRec(acc, cid), task = N.langTaskById(rec, taskId); const ctx = await contentFor(acc, rec);
-    return N.langTaskText(rec, ctx.data, task, { mode: 'paste', peers: task.kind === K.core ? await libraryData() : [] });
+    return AI().taskText(rec, ctx.data, task, task.kind === K.core ? await libraryData() : []);
   }
   async function paste(acc, cid, taskId, text) {
     const rec = getRec(acc, cid), task = rec && N.langTaskById(rec, taskId); if (!task) return { errors: [LT('lang.claude.taskClosedCopy')] };
-    let ans; try { ans = NoemaLLM.parseJSON(text); } catch (e) { return { errors: [LT('lang.claude.notJSON')] }; }
-    const ctx = await contentFor(acc, rec), errs = N.checkLangAnswer(rec, ctx.data, task, ans, { peers: task.kind === K.core ? await libraryData() : [] });
-    if (errs.length) return { errors: errs };
-    return { ok: true, line: await applyAndSave(acc, rec, ctx, task, ans) };
+    const ctx = await contentFor(acc, rec), r = AI().checkPasted(rec, ctx.data, taskId, text, task.kind === K.core ? await libraryData() : []);
+    if (!r.ok) return { errors: r.reason === 'refused' ? r.errors : [LT(r.reason === 'not-json' ? 'lang.claude.notJSON' : 'lang.claude.taskClosedCopy')] };
+    return { ok: true, line: await applyAndSave(acc, rec, ctx, task, r.answer) };
   }
-  /** 💬 The connector's answers: fetch the inbox, check each answer again, merge it, then empty the inbox. → how many were merged */
-  let chain = Promise.resolve();
-  /** One poll at a time: a second call waits for the running one, then looks again. */
-  const poll = (acc, opts) => (chain = chain.catch(() => 0).then(() => poll1(acc, opts)));
-  async function poll1(acc, { only = null } = {}) {
-    const CL = window.NoemaCloud; if (!cloudAcc(acc) || !CL?.kvRows) return 0;
-    let n = 0;
-    try {
-      const rows = (await CL.kvRows(LJ.IN)).filter(r => !only || r.key.startsWith(LJ.IN + only + ':')).sort((a, b) => a.key.localeCompare(b.key)); if (!rows.length) return 0;
-      if (CL.pull) await CL.pull(acc).catch(() => { });   // the newest record (another device may have merged some of them)
-      const ctxs = {}, done = [];
-      for (const r of rows) {
-        const cid = r.key.slice(LJ.IN.length).split(':')[0], e = jparse(r.value);
-        const rec = getRec(acc, cid); if (!rec || !e) { if (!e || Date.now() - (Date.parse(r.updated_at) || 0) > 7 * 864e5) done.push(r.key); continue; }
-        const task = N.langTaskById(rec, e.task);
-        if (!task) { done.push(r.key); continue; }   // merged already (here or on another device)
-        try {
-          const ctx = ctxs[cid] = ctxs[cid] || await contentFor(acc, rec);
-          const errs = N.checkLangAnswer(rec, ctx.data, task, e.data, { peers: task.kind === K.core ? await libraryData() : [] });
-          if (errs.length) { console.warn('[langjobs] answer refused', errs); task.status = 'refused'; task.error = errs.slice(0, 5).join('; '); task.errorInfo = null; putRec(acc, rec); }
-          else { await applyAndSave(acc, rec, ctx, task, e.data); n++; }
-          done.push(r.key);
-        } catch (x) { console.warn('[langjobs]', x); }
-      }
-      if (n) await CL.push(acc).catch(() => { });   // the records reach the cloud before their answers leave the inbox
-      for (const k of done) await CL.kvDelete(k).catch(() => { });
-      if (n) toast('✨ ' + LT('lang.claude.merged', { n }), 3500);
-    } catch (x) { console.warn('[langjobs] poll', x); }
+  /** 💬 The connector's answers: each checked again and merged here, then the inbox emptied (one poll at a time). → how many were merged */
+  async function poll(acc, { only = null } = {}) {
+    const n = await AI().pollInbox(acc, { record: cid => getRec(acc, cid), putRecord: rec => putRec(acc, rec), content: rec => contentFor(acc, rec), peers: libraryData,
+      apply: (rec, ctx, task, data) => applyAndSave(acc, rec, ctx, task, data) }, { only });
+    if (n) toast('✨ ' + LT('lang.claude.merged', { n }), 3500);
     return n;
   }
   let timer = null;
