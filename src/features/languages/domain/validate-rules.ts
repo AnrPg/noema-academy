@@ -21,7 +21,7 @@ export const EXERCISE_TYPES: ReadonlySet<string> = new Set([
 /** The exercise types the runtime really makes: the core's own (lang-exercises.ts exercises()), the generators the sections
     register (GEN) and the vocabulary lane's (learn_batch, recognize). The others of EXERCISE_TYPES are drawn by screens of
     their own or by the AI (picture_name, exhaustive_recall, field_map, guided_compose, graded_reader). tools/lang_phenomena.py
-    checks the catalogues of phenomena against this list; tools/lang_parity.mjs proves it equals the runtime's. */
+    checks the catalogues of phenomena against this list; tools/lang_golden.mjs proves it equals the runtime's. */
 export const IMPLEMENTED_TYPES: ReadonlySet<string> = new Set([
   ...[
     'inflect',

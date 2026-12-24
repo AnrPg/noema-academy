@@ -1,12 +1,13 @@
 /* The core of the language runtime (the port of engine/langcore.js, lines 1–1420) on the mini course of the tests
    (tests/fixtures/lang-mini): reading and indexing, the learner and its stored records, reading text, the word card, exercises,
-   the session, the words through the catalogs. tools/lang_parity.mjs compares every function with the old file on every course. */
+   the session, the words through the catalogs. tools/lang_golden.mjs compares every function with the golden fixtures of the old file. */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 import * as N from './lang-api.ts';
 import { registerGenerators } from './lang-exercises.ts';
+import { setProgressHook } from './lang-learner.ts';
 import { registerSessionStep } from './lang-session.ts';
 import { lcU, lcUP, lcX, setLangTexts } from './lang-text.ts';
 import type { Course } from './lang-types.ts';
@@ -142,5 +143,55 @@ describe('extension points', () => {
     });
     const plan = N.planSession(C, L, { day: 1, minutes: 30 });
     assert.equal(plan.steps.at(-1)?.kind, 'test');
+  });
+});
+
+describe('the progress hook (ADR 053)', () => {
+  test('each change of the learner is handed on once, an answer scheduled by the hook (null: SM-2 here)', () => {
+    const C = mini(),
+      L = N.newLearner(C),
+      calls: string[] = [];
+    const de = Object.keys(lexOf(C, 'de')),
+      nid = Object.keys(C.nodes).find(n => C.nodes[n]?.kind === 'lesson') ?? '';
+    const glyph = Object.keys(N.scriptState(C, L, 'ar')?.items ?? {})[0] ?? '';
+    let own: { reps: number; ivl: number; ease: number; lapses: number; streak: number; due: number } | null = null;
+    setProgressHook({
+      introduce: (_L, r) => calls.push(`introduce ${r.kind} ${r.key} ${r.node ?? '-'} ${r.day}`),
+      review: (_L, r, t, g) => (calls.push(`review ${r.kind} ${r.key} ${t} ${String(g)} ${r.day}`), own),
+      check: (_L, c, n, s, d) => calls.push(`check ${c} ${n} ${s} ${d}`),
+      step: (_L, c, n, s, d) => calls.push(`step ${c} ${n} ${s} ${d}`),
+      practise: (_L, c, f, k, n, d) => calls.push(`practise ${c} ${f} ${k}/${n} ${d}`),
+    });
+    try {
+      const a = de[0] ?? '',
+        b = de[1] ?? '',
+        node = lexOf(C, 'de')[a]?.node;
+      N.introduce(C, L, 'de', a, 3);
+      N.introduce(C, L, 'de', a, 4);
+      N.review(C, L, 'de', b, 'r', 'good', 5);
+      assert.equal(L.langs['de']?.items[b]?.r?.ivl, 1, 'null from the hook: SM-2');
+      own = { reps: 9, ivl: 40, ease: 2.5, lapses: 0, streak: 9, due: 45 };
+      N.review(C, L, 'de', b, 'p', 4, 5);
+      assert.equal(L.langs['de'].items[b].p?.ivl, 40, "the hook's track is kept");
+      assert.throws(() => N.review(C, L, 'de', b, 'p', 'maybe', 5), /unknown grade/);
+      N.introduceGlyph(C, L, 'ar', glyph, 6);
+      N.reviewGlyph(C, L, 'ar', glyph, 'r', true, 6);
+      N.recordCheck(C, L, 'de', nid, 0.5, 7);
+      N.recordStep(C, L, 'de', nid, 'tr', 7);
+      N.recordStep(C, L, 'de', nid, 'tr', 8);
+      N.practiceFunction(C, L, 'de', 'fn.case', 1, 2, 7);
+      assert.deepEqual(calls, [
+        `introduce word ${a} ${node ?? '-'} 3`,
+        `review word ${b} r good 5`,
+        `review word ${b} p 4 5`,
+        `introduce glyph ${glyph} - 6`,
+        `review glyph ${glyph} r true 6`,
+        `check de ${nid} 0.5 7`,
+        `step de ${nid} tr 7`,
+        `practise de fn.case 1/2 7`,
+      ]);
+    } finally {
+      setProgressHook(null);
+    }
   });
 });

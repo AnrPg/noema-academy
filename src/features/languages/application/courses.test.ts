@@ -146,4 +146,40 @@ describe('the service over the device keys', () => {
     assert.ok(r.ok);
     assert.deepEqual(JSON.parse(r.value ?? ''), { lang: 'el' });
   });
+  test('with the progress on the learning log open on the account: read from it, preferences written to it (ADR 053)', () => {
+    const day = Math.floor(NOW / 864e5),
+      kv = mapKv(),
+      saved: unknown[] = [];
+    const records: Record<string, unknown> = {
+      settings: { languages: ['de'] },
+      prefs: { translit: true },
+      'lang:de:node:x': { items: { a: { r: { due: day } }, b: {}, c: {} } },
+    };
+    let open = true;
+    const svc = coursesService({
+      kv,
+      clock,
+      library: () => LIB,
+      putSettings: () => {},
+      progress: () => ({
+        isOpen: acc => open && acc === 'anr',
+        records: () => records,
+        saveSettings: (course, settings, prefs) => {
+          saved.push([course, settings, prefs]);
+          return { ok: true };
+        },
+      }),
+    });
+    kv.set('noema1:anr:s:lang:poly:lang:de:node:x', JSON.stringify({ items: { old: {} } })); // the backup: not read
+    const poly = svc.course('anr', 'poly');
+    assert.ok(poly);
+    assert.equal(svc.progress('anr', poly).words, 3);
+    assert.deepEqual(svc.chosen('anr', poly), ['de']);
+    svc.setCourseLang('anr', 'poly', 'el');
+    assert.deepEqual(saved, [['poly', undefined, { translit: true, lang: 'el' }]]);
+    const pr = kv.get('noema1:anr:s:lang:poly:prefs');
+    assert.ok(pr.ok && pr.value === null, 'nothing written to the KV');
+    open = false; // closed (or another account): the KV records, as before the log
+    assert.equal(svc.progress('anr', poly).words, 1);
+  });
 });

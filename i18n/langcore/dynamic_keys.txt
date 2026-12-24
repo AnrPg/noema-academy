@@ -1,4 +1,4 @@
-# keys engine/langcore.js builds at run time (docs/i18n.md §5.1)
+# keys the language runtime builds at run time (src/features/languages/domain, formerly engine/langcore.js; docs/i18n.md §5.1)
 lc.expl.tag.*
 lc.expl.owner.*
 lc.expl.pos.*

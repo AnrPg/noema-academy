@@ -10,6 +10,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as contracts from '../../contracts/index.ts';
 import * as bridges from '../../features/bridges/domain/lookup.ts';
+import * as langApi from '../../features/languages/domain/lang-api.ts';
 import * as roadmaps from '../../features/roadmaps/domain/index.ts';
 import { engineFrom } from '../engine/index.ts';
 import type { Curriculum, EngineApi } from '../engine/api.ts';
@@ -25,7 +26,7 @@ import type { Tool, ToolContext } from '../tool.ts';
 import { TOOLS } from './index.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const ENGINE_FILES = ['llm', 'imglib', 'langcore'];
+const ENGINE_FILES = ['llm', 'imglib'];
 let engine: EngineApi | null = null;
 const theEngine = (): EngineApi =>
   (engine ??= engineFrom(
@@ -39,6 +40,7 @@ const theEngine = (): EngineApi =>
         bridges: Object.freeze({ ...bridges }),
       }),
     },
+    { ...langApi } /* the language courses' runtime (not used here) */,
   ));
 const PIPES = path.join(ROOT, 'tools', 'pipelines');
 const STEPS = (JSON.parse(fs.readFileSync(path.join(PIPES, 'steps.json'), 'utf8')) as { steps: Record<string, PipelineStep> }).steps;

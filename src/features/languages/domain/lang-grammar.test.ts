@@ -1,5 +1,5 @@
 /* The grammar lane (P5) and vocabulary depth (P5v) of the language runtime on the mini course of the tests
-   (tests/fixtures/lang-mini). tools/lang_parity.mjs compares every function with engine/langcore.js on every course. */
+   (tests/fixtures/lang-mini). tools/lang_golden.mjs compares every function with the golden fixtures of engine/langcore.js. */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';

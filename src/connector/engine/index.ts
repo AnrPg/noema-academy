@@ -1,4 +1,5 @@
-/* The engine the connector runs: the app's script files, loaded once per instance in a scope of their own. */
+/* The engine the connector runs: the app's script files, loaded once per instance in a scope of their own, and the language
+   courses' runtime (TypeScript, src/features/languages/domain) the composition root hands over. */
 import type { EngineApi, NoemaEngineCatalog, NoemaImgLib, NoemaLang, NoemaLLM } from './api.ts';
 import { runLegacy, type LegacyScope, type LegacySource } from './legacy.ts';
 import { createCurriculum } from '../../features/roadmaps/application/curriculum.ts';
@@ -34,10 +35,13 @@ function need(scope: LegacyScope, name: string): unknown {
 
 /** The modules of the files, by the names the app knows them by. provide.NoemaCore (the contracts and the engine library of the
     composition root) gets the content checks (NoemaCore.content, as in the app), with the typed runtimes' checkers. The
-    Roadmap builder and its services (src/features/roadmaps/application) are typed code imported here. */
+    Roadmap builder and its services (src/features/roadmaps/application) are typed code imported here. `lang`: the language
+    courses' runtime (NoemaLang of src/composition/langcore-api.ts), used through the connector's own view of it (api.ts NoemaLang:
+    the course data as the JSON the connector reads from storage; the runtime checks its shapes itself). */
 export function engineFrom(
   sources: readonly LegacySource[],
-  provide: LegacyScope = {},
+  provide: LegacyScope,
+  lang: object,
   o: { words?: ServiceTexts | undefined } = {},
 ): EngineApi {
   let s: LegacyScope = {};
@@ -71,7 +75,7 @@ export function engineFrom(
     sourcePlan,
     llm: need(s, 'NoemaLLM') as NoemaLLM,
     imgLib: need(s, 'NoemaImgLib') as NoemaImgLib,
-    lang: need(s, 'NoemaLang') as NoemaLang,
+    lang: lang as NoemaLang,
     // the catalogue of the engine library (src/engines/catalog.ts), on the NoemaCore the composition root provides
     engineCatalog: (s.NoemaCore as { engines?: { catalog?: NoemaEngineCatalog } } | undefined)?.engines?.catalog ?? null,
   };
