@@ -28,6 +28,9 @@ create table if not exists inst.pedagogy_corrections (
   proposed_at  bigint not null,
   status       text not null default 'proposed' check (status in ('proposed', 'approved', 'rejected'))
 );
+-- who approved or rejected a proposal, and when (S2-26: an import carries the decisions of its corrections)
+alter table inst.pedagogy_corrections add column if not exists decided_by text check (decided_by is null or char_length(decided_by) between 1 and 200);
+alter table inst.pedagogy_corrections add column if not exists decided_at bigint;
 create index if not exists pedagogy_corrections_by on inst.pedagogy_corrections (proposed_by, proposed_at desc);
 create index if not exists pedagogy_corrections_status on inst.pedagogy_corrections (status, proposed_at desc);
 
@@ -45,8 +48,9 @@ do $$ begin
   if exists (select 1 from pg_roles where rolname = 'noema_app') then
     execute 'grant usage on schema inst to noema_app';
     execute 'grant select, insert on inst.pedagogy_releases, inst.pedagogy_corrections to noema_app';
-    -- a proposal's status moves only when a person approves or rejects it (a later operation); nothing is deleted here
-    execute 'grant update (status) on inst.pedagogy_corrections to noema_app';
+    -- a proposal's status moves only when a person approves or rejects it (pedagogy.import_release carries the
+    -- decisions); nothing is deleted here
+    execute 'grant update (status, decided_by, decided_at) on inst.pedagogy_corrections to noema_app';
     execute 'revoke delete on inst.pedagogy_releases, inst.pedagogy_corrections from noema_app';
   end if;
 end $$;

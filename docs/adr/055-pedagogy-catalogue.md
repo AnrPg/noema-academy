@@ -84,3 +84,13 @@ by axis, Greek-only ideas) are its own and must not become noema-lite's. The own
 - **Import the relations between terms.** Rejected: no knowledge graph.
 - The operation registry that build/learner.js carries grew with the five pedagogy operations; its budget moved from
   336 to 344 KB (tools/esbuild.mjs).
+- Phase 2 review, round 1: a proposal's author reads their own proposals back with `pedagogy.list_my_corrections`
+  (`pedagogy:read`; nobody reads another person's there). A proposal is decided by the import that carries it:
+  `pedagogy.import_release` takes `decisions` (approved: the release's corrections name their proposals; rejected: the
+  operator lists them in `tools/pedagogy_import/corrections.json`), sets each proposal still proposed once, with who
+  and when (`decided_by`, `decided_at`), and counts them in `decided`. No separate decide operation: deciding stays
+  with the platform operator's scope `pedagogy:import`, and the same release imported again with its decisions is the
+  way to reject a proposal without a new version.
+- The operations and fields the phase 2 review added (tutoring's reads of the learner's side and the tutor's own
+  lessons, the proposals read back, an import's decisions, an excused learner, a ward's class titles) grew the
+  registry build/learner.js carries again; its budget moved from 344 to 352 KB (tools/esbuild.mjs).
