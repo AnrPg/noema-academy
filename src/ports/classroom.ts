@@ -21,6 +21,8 @@ export interface ClassroomStore {
   /** The tenant's classes the person may see, newest first. */
   spaces(tenantId: string): Promise<readonly ClassSpace[]>;
   standing(tenantId: string, classId: string): Promise<ClassStanding>;
+  /** The person's standing in every class of the tenant they may see, by class id, in one read. */
+  standings(tenantId: string): Promise<ReadonlyMap<string, ClassStanding>>;
   /** May the person write in the tenant's classes now: not while their erasure is open. Call it first in a writing unit
    *  of work: it holds off the erasure's steps until the unit of work ends. */
   writable(tenantId: string): Promise<boolean>;

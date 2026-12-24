@@ -1907,6 +1907,30 @@ Input:
         "bindings"
       ],
       "additionalProperties": false
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^pc_[A-Za-z0-9_-]{6,64}$"
+          },
+          "status": {
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 500
     }
   },
   "required": [
@@ -1963,13 +1987,19 @@ Output:
         "dimensions"
       ],
       "additionalProperties": false
+    },
+    "decided": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 500
     }
   },
   "required": [
     "version",
     "hash",
     "status",
-    "counts"
+    "counts",
+    "decided"
   ],
   "additionalProperties": false
 }
@@ -1979,6 +2009,157 @@ Example (service): A release with one term
 
 ```json
 {"release":{"format":"noema.pedagogy-catalog/1","version":"1.0.0","source":"example","fields":[{"id":"general","name":{"en":"General"}}],"axes":[{"id":"planning-model","number":7,"family":"design","selection":"required","name":{"en":"Planning model"},"question":{"en":"How do I plan goals, activities and assessment?"},"subAxes":[{"id":"objective-taxonomy","name":{"en":"Objective taxonomy"}}]}],"dimensions":[],"terms":[],"templates":[],"bindings":[]}}
+```
+
+## `pedagogy.list_my_corrections`
+
+The corrections the person proposed, newest first, with where each stands: proposed, approved into a release, or rejected. Nobody reads another person’s proposals here.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C17 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/pedagogy/list-my-corrections` |
+| MCP | — |
+| Scopes | `pedagogy:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "status": {
+      "enum": [
+        "proposed",
+        "approved",
+        "rejected"
+      ]
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^pc_[A-Za-z0-9_-]{6,64}$"
+          },
+          "release": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+          },
+          "target": {
+            "enum": [
+              "axis",
+              "term",
+              "template",
+              "dimension"
+            ]
+          },
+          "targetId": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "field": {
+            "enum": [
+              "name",
+              "question",
+              "summary",
+              "aliases",
+              "axis",
+              "sub_axis",
+              "field",
+              "evidence",
+              "item_dimensions",
+              "rules",
+              "values",
+              "other"
+            ]
+          },
+          "proposed": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "lang": {
+            "enum": [
+              "en",
+              "el",
+              "ru",
+              "de",
+              "fr"
+            ]
+          },
+          "proposedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "approved",
+              "rejected"
+            ]
+          },
+          "decidedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "release",
+          "target",
+          "targetId",
+          "field",
+          "proposed",
+          "reason",
+          "proposedAt",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): My open proposals
+
+```json
+{"status":"proposed"}
 ```
 
 ## `pedagogy.propose_correction`

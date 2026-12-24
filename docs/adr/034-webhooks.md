@@ -52,3 +52,10 @@ able to tell our messages from forgeries, and to ask for what it missed.
 - UI-2 (PR 19) brings them as `#/inst/notify/hooks`, for owners and administrators. A new secret is a new subscription
   with the same endpoint, events and note (its secret shown once), after which the old one is stopped; there is no
   operation of its own for it. Send failed again replays the failed events since the subscription was made.
+
+## Phase-2 review, round 1 (2026-12-24)
+
+- One slow endpoint does not hold the others up (review S1-26): a claim takes at most one delivery per subscription, and
+  none for a subscription with a try in flight.
+- A subscription that gets nothing through for five days (`WEBHOOK_FAILING_DAYS`) stops, with the reason `failing`; its
+  managers see the reason on the hooks screen.

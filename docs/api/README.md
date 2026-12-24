@@ -6,20 +6,20 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 |---|---|
 | [Agents](agents.md) | 13 |
 | [assign](assign.md) | 26 |
-| [audit](audit.md) | 11 |
+| [audit](audit.md) | 12 |
 | [class](class.md) | 6 |
 | [comm](comm.md) | 7 |
 | [enrol](enrol.md) | 6 |
 | [grade](grade.md) | 6 |
 | [hooks](hooks.md) | 4 |
-| [Identity and access](iam.md) | 10 |
+| [Identity and access](iam.md) | 19 |
 | [Jobs](jobs.md) | 3 |
 | [Learning](learn.md) | 27 |
 | [Content library](library.md) | 2 |
 | [Operation registry](ops.md) | 2 |
 | [Organisations](org.md) | 6 |
-| [pedagogy](pedagogy.md) | 5 |
+| [pedagogy](pedagogy.md) | 6 |
 | [plan](plan.md) | 1 |
 | [Platform](platform.md) | 5 |
 | [report](report.md) | 5 |
-| [tutor](tutor.md) | 16 |
+| [tutor](tutor.md) | 19 |

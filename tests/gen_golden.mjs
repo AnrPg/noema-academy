@@ -44,7 +44,7 @@ for (const [p, item] of Object.entries(spec.paths)) {
   for (const [method, op] of Object.entries(item)) {
     ids.push(op.operationId);
     const d = reg.describe(op.operationId);
-    ok(d.ok && (method === 'get') === (d.value.kind === 'query'), `${p}: ${method} fits ${op.operationId}`);
+    ok(d.ok && (method === 'get') === (d.value.kind === 'query' && !d.value.sensitiveInput), `${p}: ${method} fits ${op.operationId}`);
     if (d.ok) for (const code of d.value.errors) ok(Object.values(op.responses).some(r => r.description.split(', ').includes(code)), `${op.operationId}: a response for ${code}`);
   }
 }

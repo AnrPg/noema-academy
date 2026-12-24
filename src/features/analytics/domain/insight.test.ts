@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SharedEvent } from '../../../contracts/share.ts';
-import { classInsight, misconceptionMap } from './insight.ts';
+import { classInsight, misconceptionMap, voidedKey } from './insight.ts';
 
 const T0 = Date.UTC(2027, 1, 1, 9);
 let seq = 0;
@@ -113,4 +113,32 @@ test('the misconception map: wrong options per item, then per misconception and 
   assert.deepEqual(few.failures, []);
   assert.ok(few.items.every(i => i.wrong.length === 0));
   assert.ok(few.hidden >= 3);
+});
+
+test('a misconception names only the options whose own cells are shown; the others are counted (S2-23)', () => {
+  const ev = [
+    ...['a', 'b', 'c', 'd', 'e'].map((l, i) => answer(l, 'q1', false, 1, T0 + i)),
+    // q3: two learners only, its option held back, but counted towards the misconception
+    ...['f', 'g'].map((l, i) => answer(l, 'q3', false, 4, T0 + 10 + i)),
+  ];
+  const m = misconceptionMap(ev, L, [
+    { item: 'q1', choice: '1', misconception: 'heat-is-a-substance' },
+    { item: 'q3', choice: '4', misconception: 'heat-is-a-substance' },
+  ]);
+  assert.deepEqual(
+    m.misconceptions.map(x => [x.learners, x.options.map(o => o.item), x.hiddenOptions]),
+    [[7, ['q1'], 1]],
+  );
+  assert.ok(!JSON.stringify(m).includes('q3'), 'q3 is never named');
+});
+
+test('an exercise voided by the content-quality analysis counts for nothing in the picture (S2-27)', () => {
+  const ev = [
+    ...['a', 'b', 'c', 'd', 'e'].map((l, i) => answer(l, 'q1', false, 1, T0 + i)),
+    ...['a', 'b', 'c', 'd', 'e'].map((l, i) => answer(l, `q${i + 2}`, false, 1, T0 + 10 + i)),
+  ];
+  const voided = new Set([voidedKey('phys-s01', 'q1')]);
+  const p = classInsight(ev, L, { voided });
+  assert.ok(!JSON.stringify(p).includes('"q1"'), 'q1 is not in the picture');
+  assert.equal(classInsight(ev, L).stuck.length, 1, 'without the analysis, q1 is where the class gets stuck');
 });

@@ -25,6 +25,9 @@ curl localhost:8787/healthz
 | `OTEL_EXPORTER_OTLP_HEADERS` | `Authorization=Basic%20<base64 of instance-id:token>` for Grafana Cloud (a secret) |
 | `NOEMA_RATE_LIMIT` | calls per minute per principal (default 600) |
 | `NOEMA_DATABASE_URL` | `postgres://…` the database with schema `inst` (cloud/sql/institutions); unset: jobs and the outbox live in memory |
+| `NOEMA_AGENT_CLIENTS` | comma-separated OAuth client ids of agents: their tokens are agents' over HTTP too (docs/adr/024) |
+| `NOEMA_AUDIT_ANCHOR_KEY` | the secret the worker signs the audit chains' anchors with and the API checks them with (docs/adr/023); the database never sees it |
+| `NOEMA_DRAIN_MS` | how long `/readyz` answers 503 after SIGTERM before the server closes |
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.
 
@@ -167,6 +170,10 @@ Every minute it removes from Storage the files of parts that are gone (an erasur
 `NOEMA_STORAGE_URL` and `NOEMA_STORAGE_SERVICE_KEY` (docs/adr/036).
 It also sends the webhooks that are due (docs/adr/034), signed by Standard Webhooks; it needs no setting, and calls no
 endpoint whose name resolves to a private or cluster address.
+Every hour it anchors each tenant's audit chain with `NOEMA_AUDIT_ANCHOR_KEY` (the same secret as the API's; without it
+no anchor is made). Once the cluster has the login role `noema_worker`, the worker connects as it: `028_iam.sql` gives
+that role the worker-only functions and takes them from `noema_app`. `028_iam.sql` is applied after 027 and before
+`090_policies.sql`.
 
 ## Image and deploy
 
@@ -179,6 +186,8 @@ GitHub Actions, checks `/healthz`, and pushes (up to five tries, since ghcr.io n
 `/healthz` names the build that runs (`main-<UTC timestamp>+<commit>`, the image's `NOEMA_API_VERSION`).
 `.github/workflows/staging-smoke.yml` waits after every main image until staging runs it, then checks the API (`/healthz`,
 `/readyz`, a 401 Problem Details, CORS for the app), file storage and the app from outside; it also runs every 30 minutes.
+Its hosts come from the repository variables `STAGING_API` and `STAGING_WEB`. An image is built only after the `verify`
+job (type check, unit tests, row-level security) passes.
 Rollback in one step: `sh tools/noema-rollback.sh api main-<timestamp>` in the gitops repo pins staging's image policy to
 that build (`--latest` follows main again); merge it and Flux moves the api and worker within about two minutes. The SQL is
 additive, so an older build runs on the newer schema.

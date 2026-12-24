@@ -237,7 +237,7 @@ export function handleInvitationOperations(bus: OperationBus, d: InvitationDeps)
     });
   });
 
-  bus.handle('enrol.accept_invitation', async (input: { code: string; underAge?: boolean }, ctx) => {
+  bus.handle('enrol.accept_invitation', async (input: { code: string; underAge?: boolean; displayName?: string }, ctx) => {
     const person = ctx.principal.id;
     const now = d.now();
     const code = normaliseCode(input.code);
@@ -251,6 +251,9 @@ export function handleInvitationOperations(bus: OperationBus, d: InvitationDeps)
         if (p) await denied(tx, ctx, now, p.tenantId, 'enrol.accept_invitation', null, a.status);
         return a;
       }
+      // the name they are shown by in the tenant, their own (S3-02); a name already set stays unless they give a new one
+      const name = input.displayName?.trim().replace(/\s+/g, ' ');
+      if (name) await tx.tenancy.setDisplayName(a.tenantId, name, now);
       let guardianNeeded = false;
       if (input.underAge && a.role === 'learner') {
         // the learner marks themselves (it only restricts them); a guardian of theirs consents next (iam, I1-CONS)

@@ -5,8 +5,14 @@
  * live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
-import { SUBMISSIONS_BUCKET, type Submission, type SubmissionPart, type SubmissionVersion } from '../../contracts/submissions.ts';
-import type { Assignment } from '../../contracts/assignments.ts';
+import {
+  handInProblem,
+  SUBMISSIONS_BUCKET,
+  type Submission,
+  type SubmissionPart,
+  type SubmissionVersion,
+} from '../../contracts/submissions.ts';
+import type { Assignment, AssignmentVariant, Extension } from '../../contracts/assignments.ts';
 import type { Group } from '../../contracts/groups.ts';
 import type { FileGarbage, SubmissionStore } from '../../ports/submissions.ts';
 
@@ -16,6 +22,8 @@ export interface SubmissionTables {
   parts: SubmissionPart[];
   groups: Group[];
   versions: SubmissionVersion[];
+  variants: AssignmentVariant[];
+  extensions: Extension[];
   garbage: { id: number; bucket: string; path: string; at: number }[];
   garbageSeq: number;
 }
@@ -114,7 +122,7 @@ export function submissionsFor(db: { t: SubmissionTables }, f: RowFacts): Submis
       if (was.status === 'submitted') return Promise.resolve(false);
       // only the version that is open (the trigger: version and due time change only when a teacher asks again)
       if (s.version !== was.version) return Promise.resolve(false);
-      db.t.submissions.set(s.id, {
+      const next: Submission = {
         ...was,
         ...s,
         id: was.id,
@@ -123,7 +131,21 @@ export function submissionsFor(db: { t: SubmissionTables }, f: RowFacts): Submis
         learnerId: was.learnerId,
         version: was.version,
         dueAt: was.dueAt,
-      });
+        startedAt: was.startedAt,
+        members: was.members,
+      };
+      // the trigger inst.submission_handin_check: believable times, lateness at least the policy's
+      const a = db.t.assignments.get(was.assignmentId);
+      const problem =
+        a &&
+        handInProblem(
+          next,
+          a,
+          db.t.extensions.filter(x => x.assignmentId === a.id),
+          db.t.variants.filter(v => v.assignmentId === a.id),
+        );
+      if (problem) return Promise.reject(new Error(`a hand-in's ${problem} does not hold`));
+      db.t.submissions.set(s.id, next);
       return Promise.resolve(true);
     },
     addPart(p) {
@@ -147,6 +169,20 @@ export function submissionsFor(db: { t: SubmissionTables }, f: RowFacts): Submis
         db.t.parts
           .filter(p => p.submissionId === submissionId && rowAllowed(pp.select, prow(p), f))
           .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1)),
+      );
+    },
+    partsOf(submissionIds) {
+      const ids = new Set(submissionIds);
+      return Promise.resolve(
+        db.t.parts
+          .filter(p => ids.has(p.submissionId) && rowAllowed(pp.select, prow(p), f))
+          .sort((a, b) =>
+            a.submissionId < b.submissionId
+              ? -1
+              : a.submissionId > b.submissionId
+                ? 1
+                : a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1),
+          ),
       );
     },
     markUploaded(partId, at) {

@@ -441,9 +441,17 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
     // notifications: the person reads theirs and marks them read; a member of the tenant tells another member (the
     // database checks the recipient is one), in their own name
+    // (phase-2 review S1-20: only staff tell; a learner or a guardian only tells the one who invited them that they
+    // joined, which inst.notification_origin checks against the enrolment and its invitation)
     table: 'notifications',
     select: { self: 'person_id' },
-    insert: { all: [{ self: 'created_by' }, { member: { tenant: 'tenant_id' } }] },
+    insert: {
+      all: [
+        { self: 'created_by' },
+        { member: { tenant: 'tenant_id' } },
+        { any: [{ member: { tenant: 'tenant_id', roles: TUTORS } }, { is: { column: 'kind', value: 'enrol.joined' } }] },
+      ],
+    },
     update: { self: 'person_id' },
   },
   {
@@ -567,16 +575,12 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     delete: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
   },
   // peer review (docs/adr/040): a class's teachers and the tenant's managers assign it, in their own name; the reviewer
-  // reads and submits their own; the authors read those submitted on their work
+  // reads and submits their own; the authors read those submitted on their work only through inst.peer_feedback
+  // (017_peer.sql), which leaves out who wrote an anonymous one
   {
     table: 'peer_reviews',
     select: {
-      any: [
-        { self: 'reviewer_id' },
-        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
-        manager('tenant_id'),
-        { all: [{ listsSelf: 'authors' }, { is: { column: 'status', value: 'submitted' } }] },
-      ],
+      any: [{ self: 'reviewer_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')],
     },
     insert: {
       all: [
@@ -709,6 +713,8 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     },
     insert: { all: [{ self: 'tutor_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
     update: { self: 'tutor_id' },
+    // a newer preview of the same period replaces the tutor's own draft; a sent report is never removed
+    delete: { all: [{ self: 'tutor_id' }, { is: { column: 'status', value: 'draft' } }] },
   },
   // a tutor's ledger and lesson packages (docs/adr/043): the client's tutor records, in their own name (the triggers keep
   // it to their own client); the tutor, the client's learner, the paying guardian and the tenant's managers read; never
@@ -832,7 +838,7 @@ const ident = (c: string): string => {
   return c;
 };
 const literal = (s: string): string => {
-  if (!/^[a-z_]+$/.test(s)) throw new Error(`not a plain value: ${s}`);
+  if (!/^[a-z_]+(\.[a-z_]+)?$/.test(s)) throw new Error(`not a plain value: ${s}`);
   return `'${s}'`;
 };
 

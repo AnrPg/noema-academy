@@ -1,0 +1,41 @@
+/**
+ * PostgreSQL errors as NoemaErrors, in one place (phase-2 review S2-06): a race or a refused constraint answers a code a
+ * client can act on, never a 500. The message names no table or constraint (it may reach the caller); the SQLSTATE goes
+ * in params.sqlstate (five characters, no personal data) for the server's log.
+ *
+ *   23505 unique · 40001 serialization · 40P01 deadlock → state.stale_revision (retryable: someone changed it meanwhile)
+ *   23514 check · 23502 not null · 23503 foreign key · 22xxx data → input.constraint (params.rule)
+ *   42501 insufficient privilege (RLS, the triggers' refusals) → auth.forbidden (params.action 'db', reason)
+ *   anything else → internal.unexpected (the message stays only in the log)
+ */
+import { NoemaError } from '../../kernel/errors.ts';
+
+const SQLSTATE = /^[0-9A-Z]{5}$/;
+
+/** The SQLSTATE of a driver error, or null. */
+export const sqlstateOf = (thrown: unknown): string | null => {
+  const c = thrown && typeof thrown === 'object' ? (thrown as { code?: unknown }).code : undefined;
+  return typeof c === 'string' && SQLSTATE.test(c) ? c : null;
+};
+
+/** A thrown driver error as a NoemaError (a NoemaError and anything without a SQLSTATE are left to NoemaError.from). */
+export function fromPg(thrown: unknown): NoemaError {
+  if (thrown instanceof NoemaError) return thrown;
+  const state = sqlstateOf(thrown);
+  if (!state) return NoemaError.from(thrown);
+  const opts = (params: Record<string, string>, retryable = false) => ({
+    params: { ...params, sqlstate: state },
+    cause: thrown,
+    retryable,
+  });
+  if (state === '23505' || state === '40001' || state === '40P01')
+    return new NoemaError('state.stale_revision', 'someone changed this meanwhile; read it again and retry', opts({}, true));
+  if (state === '23514') return new NoemaError('input.constraint', 'a rule of the data refuses this change', opts({ rule: 'check' }));
+  if (state === '23502') return new NoemaError('input.constraint', 'a required value is missing', opts({ rule: 'required' }));
+  if (state === '23503') return new NoemaError('input.constraint', 'it names something that does not exist', opts({ rule: 'reference' }));
+  if (state.startsWith('22')) return new NoemaError('input.constraint', 'a value the data cannot hold', opts({ rule: 'data' }));
+  if (state === '42501')
+    return new NoemaError('auth.forbidden', 'the data refuses this change for you', opts({ action: 'db', reason: 'refused' }));
+  const message = thrown instanceof Error ? thrown.message : String(thrown);
+  return new NoemaError('internal.unexpected', message, opts({}));
+}

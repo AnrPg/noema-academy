@@ -97,6 +97,7 @@ suites() {
   run audit_chain node --experimental-strip-types --no-warnings "$ROOT/tests/audit_chain.js"   # X1-AUD gate: tampering with the audit log is found
   run consent_withdraw node --experimental-strip-types --no-warnings "$ROOT/tests/consent_withdraw.js"   # I1-CONS gate: a withdrawal stops processing at the next event
   run erasure_saga node --experimental-strip-types --no-warnings "$ROOT/tests/erasure_saga.js"   # M2-RET gate: an erasure reaches every context, only anonymised proof stays
+  run erasure_columns python3 "$ROOT/tests/erasure_columns.py"   # phase-2 review S1-11: every column that can hold a person is erased, anonymised or explained
   run invite_accept node --experimental-strip-types --no-warnings "$ROOT/tests/invite_accept.js"   # E1-INV gate: the same invitation never enrols twice
   run classspace node --experimental-strip-types --no-warnings "$ROOT/tests/classspace.js"   # C4-SPACE gate: a learner sees only their classes; an attached Roadmap reaches them
   run share_contract node --experimental-strip-types --no-warnings "$ROOT/tests/share_contract.js"   # E1-SHARE gate: 20 events, only the allowed ones leave; teacher and learner see the same

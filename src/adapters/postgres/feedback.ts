@@ -39,6 +39,7 @@ interface GradeRow {
   graded_by: string;
   graded_at: number | string;
   version: number;
+  members?: string[] | null;
 }
 const gradeOf = (r: GradeRow): Grade => ({
   id: r.id,
@@ -56,9 +57,12 @@ const gradeOf = (r: GradeRow): Grade => ({
   gradedBy: r.graded_by,
   gradedAt: Number(r.graded_at),
   version: r.version,
+  members: r.members ?? null,
 });
 const GRADE =
   'id, tenant_id, class_id, assignment_id, submission_id, learner_id, choices, comment, points, max_points, penalty, final, graded_by, graded_at, version';
+/** what a read returns: the columns written, and the group's members the trigger copied from the submission */
+const GRADE_READ = `${GRADE}, members`;
 
 interface CommentRow {
   id: string;
@@ -127,14 +131,14 @@ export function pgFeedbackStore(tx: SqlClient): FeedbackStore {
     },
     async grades(submissionId) {
       const rows = await tx.query<GradeRow>(
-        `select ${GRADE} from inst.submission_grades where submission_id = $1 order by graded_at desc, id desc`,
+        `select ${GRADE_READ} from inst.submission_grades where submission_id = $1 order by graded_at desc, id desc`,
         [submissionId],
       );
       return rows.map(gradeOf);
     },
     async latestGrades(assignmentId) {
       const rows = await tx.query<GradeRow>(
-        `select distinct on (submission_id) ${GRADE} from inst.submission_grades where assignment_id = $1
+        `select distinct on (submission_id) ${GRADE_READ} from inst.submission_grades where assignment_id = $1
           order by submission_id, graded_at desc, id desc`,
         [assignmentId],
       );

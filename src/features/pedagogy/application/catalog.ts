@@ -1,6 +1,6 @@
 /**
  * The pedagogy catalogue on the operation bus (plan PD1-CAT, docs/adr/055): pedagogy.get_axis, pedagogy.get_term,
- * pedagogy.search_terms, pedagogy.import_release and pedagogy.propose_correction.
+ * pedagogy.search_terms, pedagogy.import_release, pedagogy.propose_correction and pedagogy.list_my_corrections.
  *
  *  · A registry of immutable releases: importing checks a release (src/features/pedagogy/domain/catalog.ts), keeps it
  *    under its version and announces it once (PedagogyCatalogReleased, in the same transaction). The same release again
@@ -8,7 +8,8 @@
  *  · Reading uses the newest version unless one is named; a release is indexed once per process (its content never
  *    changes, its hash names it).
  *  · A correction is a proposal: kept and announced (CorrectionProposed, ids only), never applied. A person approves it
- *    into the next release (tools/pedagogy_import), which is imported like any other.
+ *    into the next release (tools/pedagogy_import), which is imported like any other; the import carries the decisions
+ *    (approved, rejected), and the author reads back where each of their proposals stands.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
@@ -17,7 +18,9 @@ import {
   CORRECTION_FIELDS_OF,
   MAX_OPEN_CORRECTIONS,
   type Correction,
+  type CorrectionDecision,
   type CorrectionField,
+  type CorrectionStatus,
   type CorrectionTarget,
   type PedagogyLang,
   type PedagogyRelease,
@@ -46,6 +49,24 @@ export const termBrief = (t: Term): Record<string, unknown> => ({
   field: t.field,
   ...(t.evidence !== undefined ? { evidence: t.evidence } : {}),
   ...(t.activityKind !== undefined ? { activityKind: t.activityKind } : {}),
+});
+
+/** the most proposals one list returns */
+const MAX_LISTED_CORRECTIONS = 100;
+
+/** a proposal as its author reads it back */
+export const correctionView = (c: Correction): Record<string, unknown> => ({
+  id: c.id,
+  release: c.release,
+  target: c.target,
+  targetId: c.targetId,
+  field: c.field,
+  proposed: c.proposed,
+  reason: c.reason,
+  ...(c.lang !== undefined ? { lang: c.lang } : {}),
+  proposedAt: iso(c.proposedAt),
+  status: c.status,
+  ...(c.decidedAt !== undefined ? { decidedAt: iso(c.decidedAt) } : {}),
 });
 
 export function handlePedagogyOperations(bus: OperationBus, d: PedagogyDeps): void {
@@ -114,12 +135,14 @@ export function handlePedagogyOperations(bus: OperationBus, d: PedagogyDeps): vo
     }),
   );
 
-  bus.handle('pedagogy.import_release', async (input: { release: PedagogyRelease }, ctx) => {
+  bus.handle('pedagogy.import_release', async (input: { release: PedagogyRelease; decisions?: readonly CorrectionDecision[] }, ctx) => {
     const release = input.release;
     const problems = releaseProblems(release);
     if (problems.length) return err(rule('release', `the release is not sound: ${problems.slice(0, 10).join('; ')}`));
     const hash = releaseHash(release);
     const counts = releaseCounts(release);
+    const decisions = input.decisions ?? [];
+    if (new Set(decisions.map(x => x.id)).size !== decisions.length) return err(rule('decisions', 'each proposal is decided once'));
     const now = d.now();
     return d.transact(async tx => {
       const kept = await tx.catalog.releases();
@@ -133,10 +156,14 @@ export function handlePedagogyOperations(bus: OperationBus, d: PedagogyDeps): vo
       });
       if (outcome === 'conflict')
         return err(rule('version_taken', `release ${release.version} is kept with other content; a change is a new version`));
+      // the proposals this release approves (its corrections) and those the operator rejects: decided once, in the
+      // same transaction (S2-26); a proposal decided before keeps its decision
+      const decided = await tx.catalog.decide(decisions, now, ctx.principal.id);
       // the event of a release is named by its version and hash: the same release again answers the event it had, and the
       // outbox keeps an event id once, so nothing is announced twice
       const eventId = `ev_pedagogy_release_${release.version}_${hash.slice(0, 16)}`;
-      if (outcome === 'unchanged') return ok({ data: { version: release.version, hash, status: 'unchanged', counts }, events: [eventId] });
+      if (outcome === 'unchanged')
+        return ok({ data: { version: release.version, hash, status: 'unchanged', counts, decided }, events: [eventId] });
       const e: CloudEvent = {
         specversion: '1.0',
         id: eventId,
@@ -155,9 +182,21 @@ export function handlePedagogyOperations(bus: OperationBus, d: PedagogyDeps): vo
         },
       };
       await tx.outbox.append([e]);
-      return ok({ data: { version: release.version, hash, status: 'released', counts }, events: [e.id] });
+      return ok({ data: { version: release.version, hash, status: 'released', counts, decided }, events: [e.id] });
     });
   });
+
+  bus.handle('pedagogy.list_my_corrections', async (input: { status?: CorrectionStatus; limit?: number }, ctx) =>
+    d.transact(async tx => {
+      // a person reads back their own proposals only, with where each stands (S2-26)
+      const items = await tx.catalog.corrections({
+        by: ctx.principal.id,
+        ...(input.status !== undefined ? { status: input.status } : {}),
+        limit: Math.min(input.limit ?? MAX_LISTED_CORRECTIONS, MAX_LISTED_CORRECTIONS),
+      });
+      return ok({ data: { items: items.map(correctionView) } });
+    }),
+  );
 
   bus.handle(
     'pedagogy.propose_correction',

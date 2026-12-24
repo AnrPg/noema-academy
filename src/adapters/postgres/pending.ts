@@ -4,7 +4,7 @@
  * guardian about their ward. Statements are parameterised; lists travel as text[].
  */
 import type { LatePolicy } from '../../contracts/assignments.ts';
-import type { WorkFact, WorkStatus } from '../../contracts/pending.ts';
+import type { WardClass, WorkFact, WorkStatus } from '../../contracts/pending.ts';
 import type { PendingWorkStore } from '../../ports/pending.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
@@ -23,6 +23,7 @@ interface WorkRow {
   submitted_at: number | string | null;
   late: boolean;
   graded_version: number | string | null;
+  excused: boolean;
 }
 const workOf = (r: WorkRow): WorkFact => ({
   tenantId: r.tenant_id,
@@ -39,6 +40,7 @@ const workOf = (r: WorkRow): WorkFact => ({
   submittedAt: r.submitted_at === null ? null : Number(r.submitted_at),
   late: r.late,
   gradedVersion: r.graded_version === null ? null : Number(r.graded_version),
+  excused: r.excused,
 });
 
 interface ReviewRow {
@@ -53,16 +55,24 @@ interface ReviewRow {
 export function pgPendingStore(tx: SqlClient): PendingWorkStore {
   return {
     async work(scope) {
-      const rows = await tx.query<WorkRow>('select * from inst.pending_work($1, $2::text[], $3)', [
+      const rows = await tx.query<WorkRow>('select * from inst.pending_work($1, $2::text[], $3, $4::bigint)', [
         scope.tenantId,
         scope.classIds === null ? null : [...scope.classIds],
         scope.learnerId,
+        scope.since ?? null,
       ]);
       return rows.map(workOf);
     },
-    async wardWork(tenantId, learnerId) {
-      const rows = await tx.query<WorkRow>('select * from inst.pending_ward_work($1, $2)', [tenantId, learnerId]);
+    async wardWork(tenantId, learnerId, since = null) {
+      const rows = await tx.query<WorkRow>('select * from inst.pending_ward_work($1, $2, $3::bigint)', [tenantId, learnerId, since]);
       return rows.map(workOf);
+    },
+    async wardClasses(tenantId, learnerId) {
+      const rows = await tx.query<{ class_id: string; title: string }>('select class_id, title from inst.ward_classes($1, $2)', [
+        tenantId,
+        learnerId,
+      ]);
+      return rows.map((r): WardClass => ({ classId: r.class_id, title: r.title }));
     },
     async reviewsToWrite(tenantId) {
       const rows = await tx.query<ReviewRow>(

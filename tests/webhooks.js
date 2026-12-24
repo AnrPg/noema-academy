@@ -188,6 +188,19 @@ function verify(secret, h, body, nowSec) {
   await call('hooks.unsubscribe', { tenantId, subscriptionId: again.id }, 'o');
   ok(!WEBHOOK_EVENTS.includes('ErasureRequested') && !WEBHOOK_EVENTS.includes('ConsentRecorded'), 'requests about a person’s rights are never sent');
 
+  // 6b · S1-26: one try in flight per subscription; nothing through for 5 days stops it (reason failing)
+  const slow = (await call('hooks.subscribe', { tenantId, url, events: ['InvitationAccepted'] }, 'o')).value.data.subscription;
+  await queue.fanout(ev('ev_s1', 'l'), webhookBody(ev('ev_s1', 'l')), now);
+  await queue.fanout(ev('ev_s2', 'l'), webhookBody(ev('ev_s2', 'l')), now);
+  const c1 = await queue.claim(now, 10);
+  ok(c1.length === 1 && (await queue.claim(now + 1, 10)).length === 0, 'S1-26: one try in flight per subscription');
+  await queue.finish(c1[0].id, c1[0].attempts, 'pending', now + 2, now + 3, 500, 'http_500', false);
+  const c2 = await queue.claim(now + 4, 10);
+  ok(c2.length === 1, 'then the next one');
+  await queue.finish(c2[0].id, c2[0].attempts, 'pending', now + 2 + 5 * 86_400_000, now + 5 * 86_400_000 + 9, 500, 'http_500', false);
+  const slowListed = (await call('hooks.list', { tenantId }, 'o')).value.data.subscriptions.find(x => x.subscription.id === slow.id);
+  ok(slowListed.subscription.status === 'disabled' && slowListed.subscription.disabledReason === 'failing', 'S1-26: nothing through for 5 days: stopped (failing)');
+
   // 7 · retention: 30 days by default
   const count = () => store.db.t.webhookDeliveries.length;
   const had = count();

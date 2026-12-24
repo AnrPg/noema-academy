@@ -99,6 +99,7 @@
   "inst.notify.hooks.status.disabled": "Arrêté",
   "inst.notify.hooks.reason.gone": "L’adresse a répondu qu’elle n’existe plus",
   "inst.notify.hooks.reason.unsubscribed": "Arrêté par un gestionnaire",
+  "inst.notify.hooks.reason.failing": "Rien n’est passé pendant des jours ; arrêté",
   "inst.notify.hooks.created": "Créé le {date}",
   "inst.notify.hooks.eventsCount": "{n, plural, one {# événement} many {# événements} other {# événements}}",
   "inst.notify.hooks.details": "Événements et envois",

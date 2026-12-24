@@ -84,6 +84,8 @@ const ASSIGNMENT_PROPS = {
   status: oneOf(['draft', 'published']),
   phase: PHASE,
   adjusted: bool(),
+  /** the learner is excused from it: not required of them */
+  excused: bool(),
   createdBy: str(),
   createdAt: WHEN,
   publishedAt: WHEN,
@@ -434,7 +436,7 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
   command({
     name: 'assign.set_variant_for',
     context: 'C7',
-    summary: `A learner’s own version of an assignment: other items, and up to ${String(MAX_EXTRA_DAYS)} extra days. Only what changes is kept, never why. Setting it again replaces it. A teacher of the class or a manager.`,
+    summary: `A learner’s own version of an assignment: other items, and up to ${String(MAX_EXTRA_DAYS)} extra days. Only what changes is kept, never why. Setting it again replaces it. A teacher of the class or a manager. Excused: the assignment is not required of this learner, so it leaves their pending work (not late, not missing).`,
     audiences: ['admin', 'teacher'],
     input: obj(
       {
@@ -443,6 +445,7 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
         learnerId: PERSON,
         items: ITEMS,
         extraDays: int({ minimum: 0, maximum: MAX_EXTRA_DAYS }),
+        excused: bool(),
       },
       ['tenantId', 'assignmentId', 'learnerId'],
     ),

@@ -142,6 +142,18 @@ const ok = (cond, what) => {
   ok(ward.length === 1 && ward[0].learnerId === 'a' && JSON.stringify(ward[0].counts) === JSON.stringify(own.counts), 'the guardian reads where a’s work stands, as a does');
   ok(ward[0].items.every(i => !('submissionId' in i) && !('groupId' in i)), 'never the work’s ids');
   ok((await board('g')).value.data.teaching.length === 0 && (await board('g')).value.data.own.items.length === 0, 'and nothing else');
+  ok(ward[0].classes.length === 1 && ward[0].classes[0].classId === classId && ward[0].classes[0].title === 'Maths B', 'with the titles of a’s classes (a guardian reads no class otherwise)');
+
+  // 5b · the teacher excuses c from the quiz; old work is forgotten (S2-13)
+  const missingOf = async who => cls(await board('t')).items.filter(i => i.kind === 'missing' && i.learners.includes(who)).length;
+  ok((await missingOf('c')) === 1, 'c’s quiz is missing');
+  ok(code(await call('assign.set_variant_for', { ...quiz, learnerId: 'c', excused: true }, 't')) === 'ok', 'the teacher excuses c from it');
+  ok((await missingOf('c')) === 0 && (await call('assign.get_due_for', { tenantId, includeClosed: true }, 'c')).value.data.assignments.find(x => x.id === quiz.assignmentId)?.excused === true, 'no longer missing; c’s own list says excused');
+  const later = now;
+  now += 64 * DAY;
+  const old = await board('t');
+  ok(cls(old) === undefined || cls(old).items.every(i => i.kind === 'to_grade'), 'two months on, work never handed in is no longer late or missing; what waits for a grade stays');
+  now = later;
 
   // 6 · peer reviews to write
   await call('assign.submit', { ...essay, clientKey: 'key-a-0000002', text: 'essay a' }, 'a');

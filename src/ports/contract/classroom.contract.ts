@@ -82,6 +82,15 @@ export function classroomContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(await run('l', tx => tx.classroom.standing(TN, 'cl_tclass1')), { teacher: false, member: true });
       assert.deepEqual((await run('o', tx => tx.classroom.spaces(TN))).map(c => c.id).sort(), ['cl_tclass1', 'cl_uclass1']);
       assert.deepEqual(await run('x', tx => tx.classroom.spaces(TN)), []);
+      // every class's standing in one read (S2-16): the classes the person sees, the same as one by one
+      assert.deepEqual([...(await run('l', tx => tx.classroom.standings(TN)))], [['cl_tclass1', { teacher: false, member: true }]]);
+      assert.deepEqual(
+        [...(await run('t', tx => tx.classroom.standings(TN)))].sort(),
+        [['cl_tclass1', { teacher: true, member: true }]].concat(
+          (await run('t', tx => tx.classroom.space('cl_uclass1'))) ? [['cl_uclass1', { teacher: false, member: false }]] : [],
+        ),
+      );
+      assert.equal((await run('x', tx => tx.classroom.standings(TN))).size, 0);
     });
 
     test('a learner and someone outside make no class', async () => {
