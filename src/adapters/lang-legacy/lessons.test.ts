@@ -40,7 +40,13 @@ function fake(done: readonly boolean[], lang = 'he') {
     conceptTile: (_c: string, o: object) => o,
     courseLang: (c: string) => ({ code: c }),
     railModel: () => null,
-    tutorRow: () => ({ tutor: true }),
+    // the tutor's row: its buttons become items of the frame's ⋮ (tutorActs)
+    tutorRow: () => ({
+      querySelectorAll: () => [
+        { textContent: '🎓 Quiz this node', title: '', click: () => went.push('quiz') },
+        { textContent: '💬 A conversation at my level', title: '', click: () => went.push('chat') },
+      ],
+    }),
     save: () => undefined,
     render: () => undefined,
     go: (h: string) => went.push(h),
@@ -72,7 +78,7 @@ describe('legacy adapter · lessons', () => {
     assert.equal(lessons.lessonHead('f1'), null, 'a field is not a lesson');
   });
 
-  test('the page: the theory waits for the words; the other languages’ own points; Deepen and Aa· in the frame’s ⋮', () => {
+  test('the page: the theory waits for the words; the other languages’ own points; the tutor’s questions, Deepen and Aa· in the frame’s ⋮', () => {
     const { lessons, went } = fake([true, false, false, false]);
     const p = lessons.lessonPage('n1');
     assert.ok(p);
@@ -80,10 +86,12 @@ describe('legacy adapter · lessons', () => {
     assert.deepEqual(p.extra, [{ code: 'de', flag: '🇩🇪', fns: [{ id: 'fn.case', title: 'Cases' }] }]);
     assert.deepEqual(
       p.acts.map(a => a.label),
-      ['lang.deep.deepenN{"n":2}', 'lang.translit.hide'],
+      ['Quiz this node', 'A conversation at my level', 'lang.deep.deepenN{"n":2}', 'lang.translit.hide'],
     );
+    assert.equal(p.tutor, null, 'in the frame the tutor’s questions are items of its ⋮, not a row on the page');
     p.acts[0]?.run();
-    assert.deepEqual(went, ['#/deepen/n1/he']);
+    p.acts[2]?.run();
+    assert.deepEqual(went, ['quiz', '#/deepen/n1/he']);
     assert.equal(p.words?.tiles.length, 1, 'the concept (the word with a sense is not listed again)');
   });
 

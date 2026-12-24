@@ -6,6 +6,7 @@
  */
 import type { CoursePort, LessonHead, LessonPage } from '../../ports/lang-screens/course.ts';
 import type { ViewAct } from '../../ports/lang-screens/views.ts';
+import { tutorActs } from './grammar.ts';
 import { lessonBasics, stepLabel, type RunsOf } from './runs.ts';
 import type { LegacyLangRuntime } from './runtime.ts';
 
@@ -107,8 +108,8 @@ export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port']): Less
               tiles: [...n.concepts.map(cid => rt.conceptTile(c, { cid }, k)), ...own.map(id => rt.conceptTile(c, { lex: id }, k))],
             }
           : null;
-      // the frame: one primary action on the page, Deepen and Aa· wait in its ⋮
-      const acts: ViewAct[] = [];
+      // the frame: one primary action on the page; the tutor's questions, Deepen and Aa· wait in its ⋮ (99z_frame.js frameTidy)
+      const acts: ViewAct[] = rt.FR.on ? tutorActs(rt, { lang: c, node: nid }, ['quiz', 'chat']) : [];
       const dn = rt.deepenCount(nid, c);
       if (dn)
         acts.push({
@@ -133,7 +134,7 @@ export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port']): Less
         theory,
         extra,
         words,
-        tutor: rt.tutorRow({ lang: c, node: nid }, ['quiz', 'chat']), // the tutor under the lesson's head (85_prod.js)
+        tutor: rt.FR.on ? null : rt.tutorRow({ lang: c, node: nid }, ['quiz', 'chat']), // outside the frame: the tutor under the lesson's head (85_prod.js)
         acts,
       };
     },
