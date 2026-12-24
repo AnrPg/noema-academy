@@ -351,7 +351,7 @@ def build_site(metas):
         for f in m.get('media') or []:
             dst = os.path.join(out, f); os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy(os.path.join(ROOT, f), dst)
     os.makedirs(os.path.join(out, 'engine', 'app'), exist_ok=True)
-    for f in ('engine.js', 'engine.css', 'tokens.css', *APP_AREAS, 'cloud.js', 'packgen.js', 'srcfiles.js', 'activity_author_schemas.js'): shutil.copy(os.path.join(ENGINE, f), os.path.join(out, 'engine', f))   # (the activity author's schemas and references load on #/author, with build/author.js)
+    for f in ('engine.js', 'engine.css', 'tokens.css', *APP_AREAS, 'activity_author_schemas.js'): shutil.copy(os.path.join(ENGINE, f), os.path.join(out, 'engine', f))   # (the activity author's schemas and references load on #/author, with build/author.js)
     os.makedirs(os.path.join(out, 'engine', 'src'), exist_ok=True)
     for f in PAGE_SRC: shutil.copy(os.path.join(ENGINE, 'src', f), os.path.join(out, 'engine', 'src', f))   # NoemaXAPI for the shell's ⋮
     # the TypeScript bundles of the page (build/: npm run build) with their source maps — build/app.js holds the engine library

@@ -1,6 +1,6 @@
 /**
  * The ConversationStore port over the page's conversation store (NoemaCore.conversations: src/features/tutor/application/conversation-store.ts): IndexedDB store
- * "convos" (key "<account>|<id>"), then the backup folder and the cloud in the background (engine/cloud.js follows its
+ * "convos" (key "<account>|<id>"), then the backup folder and the cloud in the background (NoemaCloud, src/composition/cloud.ts follows its
  * onChange). Its records are the canonical noema.conversation/v1 objects, normalised on every put, so a record written by
  * an older version or another app is read and saved again without loss. The store is looked up at each call: it loads
  * after the UI root.

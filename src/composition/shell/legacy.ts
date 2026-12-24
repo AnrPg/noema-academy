@@ -41,7 +41,7 @@ export interface Cloud {
   recover(email: string): Promise<unknown>;
   /** the outside accounts the server takes (Supabase Auth settings), e.g. ['google'] */
   providers(): Promise<string[]>;
-  /** leaves the page for the provider's sign-in (OAuth with PKCE, engine/cloud.js) */
+  /** leaves the page for the provider's sign-in (OAuth with PKCE, NoemaCloud (src/composition/cloud.ts)) */
   signInWith(provider: string): Promise<void>;
   /** the error of the outside sign-in that just came back, once */
   takeOAuthError(): unknown;

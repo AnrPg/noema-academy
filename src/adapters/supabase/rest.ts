@@ -76,5 +76,5 @@ export function rest(client: SupabaseClient): Rest {
   };
 }
 
-/** The calls over a client of their own (it shares the sign-in kept in the device's store with engine/cloud.js). */
+/** The calls over a client of their own (it shares the sign-in kept in the device's store with NoemaCloud (src/composition/cloud.ts)). */
 export const supabaseRest = (config: SupabaseConfig): Rest => rest(new SupabaseClient(config));

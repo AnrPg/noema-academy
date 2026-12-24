@@ -71,3 +71,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [060](060-text-runtimes-in-the-core.md) | The interface language, the conversations, word linking and the content contract in typed `src` | accepted |
 | [061](061-learners-ai-and-pack-builder.md) | The learner's own AI and the pack builder behind ports (engine/llm.js, claude.js, react.js) | accepted |
 | [062](062-art-and-images-ported.md) | The characters' pictures and the picture finder in TypeScript (engine/art.js, engine/imglib.js retired) | accepted |
+| [063](063-cloud-files-and-packgen-in-src.md) | The account's cloud, the subject's files and the browser's pack generator in typed code | accepted |

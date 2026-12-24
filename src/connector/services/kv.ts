@@ -1,4 +1,4 @@
-/* The learner's key/value rows (noema_kv, = engine/cloud.js): records the app syncs (a:curriculum:…, a:packmeta:…), the inboxes
+/* The learner's key/value rows (noema_kv, = NoemaCloud (src/composition/cloud.ts)): records the app syncs (a:curriculum:…, a:packmeta:…), the inboxes
    other writers append for the app to read and delete (a:curin:…, a:langin:…) and the claims of runs (a:curclaim:…).
    Every conditional write goes through swap(): it replaces a row only if it is still the version that was read, and stamps it
    with a version strictly later than that one (isoAfter), so a row's version always moves forward. */

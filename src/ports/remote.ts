@@ -51,9 +51,19 @@ export interface DeleteOptions {
   readonly expected?: string;
 }
 
+/** A row without its value: what a pull compares with the version it holds, before it fetches only the rows that changed. */
+export interface RowHead {
+  readonly key: string;
+  readonly version: string;
+}
+
 export interface RemoteRows {
   get(collection: string, key: string): AsyncResult<RemoteRow | null>;
   list(collection: string, options?: RowListOptions): AsyncResult<RemoteRow[]>;
+  /** Every row's key and version, without the values (a few KB where the values are megabytes), in key order. */
+  heads(collection: string): AsyncResult<RowHead[]>;
+  /** The rows of these keys that are there (a missing key is left out), in no particular order. */
+  getMany(collection: string, keys: readonly string[]): AsyncResult<RemoteRow[]>;
   /** Compare-and-swap; a refused write is remote.conflict (retryable) and leaves the row as it was. */
   put(collection: string, key: string, value: string, options: PutOptions): AsyncResult<RemoteRow>;
   /** A missing row is fine; with `expected`, a changed row is remote.conflict. */

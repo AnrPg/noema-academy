@@ -60,6 +60,9 @@ import { conversationsBridge } from './conversations.ts';
 import { AUTHORING_PIECE, AUTHORING_PIECE_KEY, authoringBridge, type AuthoringSpec } from './authoring-door.ts';
 import type { ViewerPiece } from './viewer-root.ts';
 import { randomId, registerSync, syncBridge } from './sync.ts';
+import { cloudBridge } from './cloud.ts';
+import { sourceFilesBridge } from './source-files.ts';
+import { PACKGEN_PIECE, PACKGEN_PIECE_KEY, packgenBridge, type PackGenFactory } from './packgen-door.ts';
 import {
   AI,
   CLOCK,
@@ -116,8 +119,16 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   // NoemaCore.study (grading, FSRS-6, the queues, progress, XP and the read models) and NoemaCore.catalog (the search
   // index's records, built in the Worker): src/composition/study.ts
   ...STUDY_BRIDGE,
-  // the sync loop, the settings, the lease ("in use on another device"): engine/cloud.js, engine/loader.js, the account page
+  // the sync loop, the settings, the lease ("in use on another device"): NoemaCloud, engine/loader.js, the account page
   syncBridge,
+  // the account's cloud (sign-in, the key/value and conversation channels, files, snapshots, sharing): NoemaCore.cloud is
+  // window.NoemaCloud (src/composition/cloud.ts)
+  cloudBridge,
+  // 👁 the subject's files on this device, in the account and in packages: NoemaCore.sourceFiles is window.NoemaSrcFiles
+  sourceFilesBridge,
+  // the generator of browser-made packs (Gemini) for a Roadmap step: NoemaCore.packgen is window.NoemaPackGen; its code is
+  // build/packgen.js, loaded the first time (src/composition/packgen-door.ts)
+  packgenBridge,
   // the Roadmaps domain (graph, tasks, claims, inbox, levels, restructuring), the Roadmap builder (NoemaCore.roadmaps.curriculum,
   // window.NoemaCurriculum) and its services (jobs, sharing, import, From your sources): src/composition/roadmaps-ui.ts
   {
@@ -138,7 +149,7 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   // window.NoemaClaude for the older scripts (src/composition/ai.ts)
   aiBridge,
   // the content checks (src/features/content): the pack, chapter, quality, translation, bridge and activity rules — the
-  // generator (engine/packgen.js), the library, the activity runtimes and the author. Their code comes with the contracts'
+  // generator (NoemaCore.packgen), the library, the activity runtimes and the author. Their code comes with the contracts'
   // validators (build/contracts.js, src/features/content/application/lazy.ts): every caller runs after
   // NoemaCore.contracts.ready() (the root waits for it before it opens a subject or a course, the Roadmaps before their jobs)
   { name: 'content', build: r => r.get(CONTENT) },
@@ -282,6 +293,7 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   });
   // the content contract's texts: build/authoring.js, loaded the first time a pack is generated in the browser
   c.register(AUTHORING_PIECE, () => pieceLoader<AuthoringSpec>(script, 'authoring', AUTHORING_PIECE_KEY));
+  c.register(PACKGEN_PIECE, () => pieceLoader<PackGenFactory>(script, 'packgen', PACKGEN_PIECE_KEY));
   c.register(LEARNER_PIECE, () => pieceLoader<LearnerPiece>(script, 'learner', LEARNER_PIECE_KEY));
   // 📥 importing a map and 📚 From your sources: build/roadmap-services.js, loaded the first time one is used (NoemaCore.roadmaps)
   // (built on build/app.js's kernel and Roadmaps domain, src/composition/app-shared.ts: one NoemaError class, review L2-8)
@@ -399,6 +411,9 @@ export const GLOBAL_ALIASES: readonly (readonly [global: string, path: readonly 
   ['NoemaCurShare', ['roadmaps', 'share']],
   ['NoemaCurImport', ['roadmaps', 'import']],
   ['NoemaSourcePlan', ['roadmaps', 'sourcePlan']],
+  ['NoemaCloud', ['cloud']], // the account's cloud (src/composition/cloud.ts)
+  ['NoemaSrcFiles', ['sourceFiles']], // the subject's files (src/features/source-files)
+  ['NoemaPackGen', ['packgen']], // the generator of browser-made packs (build/packgen.js)
 ];
 function publishAliases(page: object, core: NoemaCoreBridge): void {
   for (const [name, path] of GLOBAL_ALIASES) {

@@ -1,5 +1,5 @@
 /* The error-code contract and the account e-mails (docs/i18n.md §6), in Node — no browser, no network, no real account:
-   • engine/cloud.js, NoemaLLM / NoemaClaude (src/composition/ai.ts), engine/srcfiles.js throw errors with .code/.params whose English catalog
+   • NoemaCloud and NoemaSrcFiles (build/app.js: src/composition/cloud.ts, source-files.ts), NoemaLLM / NoemaClaude (src/composition/ai.ts) throw errors with .code/.params whose English catalog
      text is exactly their .message, and NoemaI18n.err() turns them into the UI language;
    • Supabase Auth answers (new error_code, older messages, HTTP status, network) → err.auth.*; the UI language goes to
      user_metadata.locale at sign-up and once per page when it differs;
@@ -42,9 +42,9 @@ function contract(w, e, what, enParams) {
 }
 
 (async () => {
-  console.log('Supabase Auth → err.auth.* (engine/cloud.js)');
+  console.log('Supabase Auth → err.auth.* (NoemaCloud: src/adapters/supabase)');
   let reply = null;
-  const w = boot({ languages: ['el'], files: ['engine/cloud.js'], route: (url, init) => reply(url, init) });
+  const w = boot({ languages: ['el'], route: (url, init) => reply(url, init) });
   const C = w.NoemaCloud; await C.init({ supabaseUrl: 'https://x.supabase.co', supabaseKey: 'sb_publishable_test' });
   const signIn = async r => { reply = () => r; return catch_(C.signIn('ana@example.com', 'pw')); };
   let e = await signIn(J(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }));
@@ -97,7 +97,7 @@ function contract(w, e, what, enParams) {
   e = await catch_(C.shareWith('Ana@Example.com', { subject: { id: 's' } }, {})); contract(w, e, 'share: own address');
 
   console.log('the UI language in user_metadata.locale');
-  const w2 = boot({ languages: ['fr'], files: ['engine/cloud.js'], route: (url, init) => reply(url, init) });
+  const w2 = boot({ languages: ['fr'], route: (url, init) => reply(url, init) });
   await w2.NoemaCloud.init({ supabaseUrl: 'https://x.supabase.co', supabaseKey: 'sb_publishable_test' });
   reply = () => J(200, { id: 'u2', email: 'b@example.com', user_metadata: {} });
   await w2.NoemaCloud.signUp('b@example.com', 'pw', 'Bea');
@@ -114,7 +114,7 @@ function contract(w, e, what, enParams) {
 
   console.log('AI providers → err.ai.* (NoemaLLM, NoemaClaude: src/features/ai, src/adapters/claude, src/adapters/gemini)');
   let ai = null;
-  const w3 = boot({ languages: ['ru'], files: ['build/pack-builder.js', 'engine/srcfiles.js'], route: (url, init) => ai(url, init) });
+  const w3 = boot({ languages: ['ru'], files: ['build/pack-builder.js'], route: (url, init) => ai(url, init) });
   const L = w3.NoemaLLM, CL = w3.NoemaClaude;
   e = await catch_(L.json({ acc: 'a1', prompt: 'x', schema: {} })); contract(w3, e, 'no key at all');
   ok(/Claude/.test(w3.NoemaI18n.err(e)) && /[а-я]/.test(w3.NoemaI18n.err(e)), 'in Russian: ' + w3.NoemaI18n.err(e));
@@ -139,12 +139,12 @@ function contract(w, e, what, enParams) {
   ai = () => J(415, { error: { code: 'img.no_main_picture', params: {}, message: 'this page has no main picture — give the image file url' } });
   e = await catch_(CL.webImage('https://pics.example.org/page')); ok(/no main picture/.test(e.message) && e.params.detail === w3.NoemaI18n.t('err.img.no_main_picture'), 'a picture through /api/img answering JSON');
 
-  console.log('source files and packages → err.files.* (engine/srcfiles.js)');
+  console.log('source files and packages → err.files.* (NoemaSrcFiles: src/features/source-files)');
   w3.JSZip = { loadAsync: async () => { throw new Error('bad zip'); } };
   contract(w3, await catch_(w3.NoemaSrcFiles.readBundle(new Blob(['x']))), 'not a zip');
   w3.JSZip = { loadAsync: async () => ({ file: () => null, files: {} }) };
   contract(w3, await catch_(w3.NoemaSrcFiles.readBundle(new Blob(['x']))), 'no pack.json');
-  w3.JSZip = { loadAsync: async () => ({ file: n => n === 'pack.json' ? { name: 'pack.json', async: async () => '{oops' } : null, files: {} }) };
+  w3.JSZip = { loadAsync: async () => ({ file: n => n === 'pack.json' ? { name: 'pack.json', async: async () => '{oops' } : null, files: { 'pack.json': {} } }) };
   contract(w3, await catch_(w3.NoemaSrcFiles.readBundle(new Blob(['x']))), 'pack.json broken');
   contract(w3, await catch_(w3.NoemaSrcFiles.put('a1', 's', 'src', { size: 3 * 1024 ** 3, name: 'huge.mp4' })), 'a file too big');
 

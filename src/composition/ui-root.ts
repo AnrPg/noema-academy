@@ -706,7 +706,7 @@ export function createApp(win: Window = window): App {
     if (a?.kind === 'cloud') {
       if (!confirm(L('logOutQ', { name: a.name || a.email || '' }))) return;
       await C?.push(a.id).catch(core.errors.catcher('shell.logout.push', { severity: 'warning' }));
-      // false: the person chose to stay signed in (hand-ins still waiting on this device: engine/cloud.js signOut)
+      // false: the person chose to stay signed in (hand-ins still waiting on this device: NoemaCore.cloud signOut, src/composition/cloud.ts)
       if ((await C?.signOut().catch(core.errors.catcher('shell.logout.signout', { severity: 'info' }))) === false) return;
     }
     N.jset(P + 'current', { loggedOut: true });

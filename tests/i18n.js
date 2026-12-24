@@ -181,7 +181,7 @@ ok(
   const EN = boot().NOEMA_I18N.en.m,
     bad = [],
     AREAS = ['src/composition/roadmaps-area.ts', 'src/composition/claude-ui.ts'];
-  const files = ['app/languages', 'packgen', 'cloud', 'srcfiles']
+  const files = ['app/languages']
     .map(f => `engine/${f}.js`)
     .concat(
       ...['src', 'lang'].map(d =>
@@ -194,9 +194,9 @@ ok(
     // the machine translation, the 文A bridge and the viewer are typed src code now (TD-13 C); so is the Roadmap builder (TD-13)
     // the library, sharing and Explore, and the study area's frame are typed src code now (TD-13 A/B)
     // … and the language courses' runtime (lcX / lcU …: src/features/languages/domain, formerly engine/langcore.js)
-    // … and the tutor (with the conversation store), the i18n runtime, the learner's AI, the pack builder, the reactions and the picture library (P4)
+    // … and the tutor (with the conversation store), the i18n runtime, the learner's AI, the pack builder, the reactions, the picture library, the cloud, the subject's files and the pack generator (P4)
     .concat(
-      ...['translation', 'bridges', 'viewer', 'lesson-updates', 'roadmaps', 'library', 'community', 'languages', 'tutor', 'i18n', 'ai', 'pack-builder', 'shell', 'images'].map(d =>
+      ...['translation', 'bridges', 'viewer', 'lesson-updates', 'roadmaps', 'library', 'community', 'languages', 'tutor', 'i18n', 'ai', 'pack-builder', 'shell', 'images', 'cloud', 'source-files', 'packgen', 'sync'].map(d =>
         fs
           .readdirSync(path.join(ROOT, 'src', 'features', d), { recursive: true })
           .filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'))

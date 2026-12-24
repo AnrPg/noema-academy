@@ -13,8 +13,8 @@ const ctx = { console, fetch, Blob, URL, setTimeout, clearTimeout, Date, JSON, P
 ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8'), ctx);
 const CFG = Object.assign({}, ctx.NOEMA_CONFIG, arg('--url') ? { supabaseUrl: arg('--url') } : {}, arg('--key') ? { supabaseKey: arg('--key') } : {});
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'engine', 'core.js'), 'utf8'), ctx);   // NoemaCore: cloud.js keeps its keys through it
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'engine', 'cloud.js'), 'utf8'), ctx);
+Object.assign(ctx, { Response, Request, Headers, TextEncoder, TextDecoder, URLSearchParams, Intl, Math, Map, Set, Error, TypeError, Array, Object, String, Number, setInterval, clearInterval, crypto: globalThis.crypto });
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'build', 'app.js'), 'utf8'), ctx);   // NoemaCore and NoemaCloud (src/composition/cloud.ts; npm run build first)
 const C = ctx.NoemaCloud;
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
 (async () => {

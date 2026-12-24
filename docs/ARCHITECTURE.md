@@ -220,6 +220,15 @@ NoemaCore.ai                            the learner's own AI keys (src/features/
                                         .claude ("Create with Claude", src/features/pack-builder: Key · models · cost · create ·
                                         run · answer · jobs …, the job code in the lazy piece build/pack-builder.js); the
                                         older scripts reach them as window.NoemaLLM and window.NoemaClaude
+NoemaCore.cloud                         the account's cloud, the same object as window.NoemaCloud (src/composition/cloud.ts,
+                                        ADR 063): sign-in, the key/value and conversation channels of the sync
+                                        (src/features/sync), files, snapshots, sharing, self-test (src/features/cloud); it
+                                        sends the page events noema:remote and noema:pulled; plain and writable (suites
+                                        stand in for its methods)
+NoemaCore.sourceFiles                   👁 the subject's files (src/features/source-files), the same object as
+                                        window.NoemaSrcFiles: this device, the account's folder, packages
+NoemaCore.packgen                       the generator of browser-made packs (src/features/packgen), the same object as
+                                        window.NoemaPackGen: generate · forget run the lazy piece build/packgen.js
 ```
 
 **The learning log.** What the learner does is an event (`noema.events/v1`,
@@ -305,6 +314,7 @@ screens: about 240 KB). Pieces of kind `lazy` stay out of it:
 | `build/learner.js` | `src/composition/learner-piece.ts` | the learning loop and the learning helpers' operations (`src/composition/learner-loop.ts`: `learn.*`, `agents.*` over the log, the decision records and the packs; about 205 KB) | the first time Today or Progress asks (`NoemaCore.learner.call`, `src/composition/learner-door.ts`) |
 | `build/roadmap-services.js` | `src/composition/roadmap-services-piece.ts` | 📥 importing a map, 📚 From your sources and 👥 the owner's and the invitations' side of sharing (`src/features/roadmaps/application` `import.ts`, `source-plan.ts`, `share-owner.ts` and their domain; about 70 KB) | the first time one of them is used: an operation of `NoemaCore.roadmaps.import`, `.sourcePlan` or `.share` that returns a promise loads it, the others answer after `NoemaCore.roadmaps.ready()` (`src/composition/roadmap-services-door.ts`; the Roadmap dialogs' door awaits it) |
 | `build/pack-builder.js` | `src/composition/pack-builder.ts` | "Create with Claude" (`src/features/pack-builder`: the prompts, the job loop; the Claude code agent `src/adapters/claude/agent.ts`, the web pictures `src/adapters/browser/web-pictures.ts`, the jobs' IndexedDB store `src/adapters/browser/job-store.ts`; about 38 KB) | the first time a job is made, run or listed (`NoemaCore.ai.claude`, `src/composition/ai.ts`) |
+| `build/packgen.js` | `src/composition/packgen-piece.ts` | the generator of browser-made packs with Gemini (`src/features/packgen`: the diagram kit, the prompts, the quantity rules, the run kept in IndexedDB `noema-packgen`; about 36 KB) | the first time a Roadmap step is built without a Claude key (`NoemaCore.packgen`, `src/composition/packgen-door.ts`) |
 | `build/viewer.js` | `src/composition/viewer.ts` | 👁 the file viewer (`src/features/viewer`: the readers, the vendor libraries' loader `src/adapters/browser/viewer-libs.ts`, the screen) on `build/ui.js`'s Lit (about 38 KB) | the first time a file is opened or read (`NoemaCore.viewer.open` / `extract`) |
 | `build/art.js` | `src/composition/art.ts` | the characters' pictures (`src/ui/art`: mascots, landscapes, glyphs, collections, line icons; about 175 KB), ADR 062 | while the page loads: `build/ui.js` starts it and `start()` awaits it before the first face (`src/composition/art-door.ts`; `window.NoemaArt` for the older screens) |
 | `build/images.js` | `src/composition/images-piece.ts` | the picture finder (`src/features/images` on the Web port, `src/composition/images.ts`; about 19 KB), ADR 062 | the first picture search in the browser (`window.NoemaImgLib.searchImages`, `src/composition/images-door.ts`) |

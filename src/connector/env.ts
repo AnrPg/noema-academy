@@ -22,7 +22,7 @@ export interface ConnectorConfig {
   siteUrl: string;
   supabaseUrl: string;
   supabaseKey: string;
-  /** = engine/cloud.js chunkBytes: big files are stored in parts (tests use a small one) */
+  /** = NoemaCloud (src/composition/cloud.ts) chunkBytes: big files are stored in parts (tests use a small one) */
   storageChunkBytes?: number;
   library?: LibrarySubject[];
   languages?: LibraryLanguage[];
