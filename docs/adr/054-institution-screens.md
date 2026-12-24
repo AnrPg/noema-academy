@@ -212,3 +212,11 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
   lesson where the class gets stuck or a group still gives one wrong option; on a phone each row is a card. Who may need
   help, the courses, the misconceptions, the kinds of mistake and the planned lessons fold below, and the filter unfolds
   from the title's row.
+
+- The teacher's assignments are one table of every class (filter by class, `?class=`), each row with its phase, due time
+  and hand-in progress (a bar and "handed in / of those it is for", excused learners not counted), read per published
+  assignment from `assign.list_submissions` six at a time until `assign.list_for_class` gives the counts; on a phone each
+  row becomes a card with its labels. New goes to the class filtered, else asks which class.
+- One assignment shows Publish on top and its parts as tabs (Details · Rubric · Rules · Hand-ins, `noema-tabs`): Rules
+  holds the late policy, groups and peer review (on a draft, peer review says it comes after publishing), and Hand-ins
+  counts them and opens the list and grading.

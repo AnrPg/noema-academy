@@ -166,5 +166,22 @@
   "inst.assign.media.exif": "Fotos können zeigen, wo sie aufgenommen wurden.",
   "inst.assign.media.exifTip": "Eine Fotodatei kann Ort und Zeit der Aufnahme enthalten (EXIF-Daten). Schalte den Standort für die Kamera aus oder sende einen Screenshot, wenn du sie nicht teilen willst.",
   "inst.assign.excused": "Befreit",
-  "inst.assign.media.text": "Fotos, Aufnahmen und Videos von dir in Abgaben und Stunden werden gespeichert und deinen Lehrkräften gezeigt."
+  "inst.assign.media.text": "Fotos, Aufnahmen und Videos von dir in Abgaben und Stunden werden gespeichert und deinen Lehrkräften gezeigt.",
+  "inst.assign.classes.newShort": "Neu",
+  "inst.assign.classes.pickClass": "Welche Klasse?",
+  "inst.assign.classes.all": "Alle Klassen",
+  "inst.assign.classes.colTitle": "Aufgabe",
+  "inst.assign.classes.colPhase": "Phase",
+  "inst.assign.classes.colDue": "Fällig",
+  "inst.assign.classes.colHanded": "Abgegeben",
+  "inst.assign.classes.handedTip": "Wie viele Lernende abgegeben haben, von denen, für die sie gilt. Wer befreit ist, zählt nicht.",
+  "inst.assign.classes.handed": "{n} / {all}",
+  "inst.assign.classes.noHanded": "Keine Abgaben zu zählen",
+  "inst.assign.classes.emptyAll": "Noch keine Aufgaben.",
+  "inst.assign.item.tabs": "Teile der Aufgabe",
+  "inst.assign.item.tabDetails": "Details",
+  "inst.assign.item.tabRules": "Regeln",
+  "inst.assign.item.workLater": "Abgaben sind nach dem Veröffentlichen möglich.",
+  "inst.assign.item.openWork": "Abgaben öffnen",
+  "inst.assign.peer.later": "Peer-Reviews kannst du anfordern, sobald sie veröffentlicht ist."
 }
