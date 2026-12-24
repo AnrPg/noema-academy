@@ -6,7 +6,7 @@
 'use strict';
 const path = require('path'), fs = require('fs'), vm = require('vm');
 const want = require('./golden.cjs')('lib_prob');   // the golden outputs of the former Python twin (tests/golden.cjs)
-const ROOT = path.join(__dirname, '..'), SRC = path.join(ROOT, 'engine', 'src');
+const ROOT = path.join(__dirname, '..');
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (c) console.log('✓ ' + m); else { fails++; console.log('✗ ' + m); } };
 const rel = (a, b, tol) => Number.isFinite(a) && (a === b || Math.abs(a - b) <= tol * Math.max(Math.abs(b), 1e-300));

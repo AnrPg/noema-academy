@@ -13,6 +13,7 @@ import type { EventFeed } from '../features/study/application/read-models.ts';
 import { buildBridge } from './bridge.ts';
 import { buildJobRegistry } from './jobs.ts';
 import { CATALOG_STORE, STUDY_BRIDGE, STUDY_EVENTS, STUDY_REGISTRATIONS } from './study.ts';
+import { gradeAnswer } from './study-grade.ts';
 import { createToolsContainer } from './tools.ts';
 
 const T0 = new Date(2026, 2, 29, 10).getTime();
@@ -35,7 +36,6 @@ const ev = (type: string, at: number, fields: Record<string, unknown>): LoggedEv
 };
 
 interface Study {
-  grade(ex: unknown, answer: unknown, ctx?: unknown): { ok: boolean | null; score: number };
   fsrs: {
     review(state: unknown, rating: unknown, o?: { at?: number }): { phase: string; dueAt: number; reps: number };
     memory(state: unknown): { phase: string; s: number } | null;
@@ -103,18 +103,19 @@ test('jobs: the read models, FSRS fitting and the index records are registered f
   for (const name of ['study.project', 'study.fsrs.optimize', 'catalog.records']) assert.ok(jobs.get(name), name);
 });
 
-test('NoemaCore.study: grading, FSRS on an old Leitner entry, the card queue, XP and the streak on the learner day', () => {
+test('NoemaCore.study: grading (the study piece), FSRS on an old Leitner entry, the card queue, XP and the streak on the learner day', () => {
   const { core } = setup();
   const s = core.study;
+  // grading (the activities' sim exercises, in the study piece: src/composition/study-grade.ts)
   assert.deepEqual(
     [
-      s.grade({ type: 'mcq', options: ['a', 'b'], answer: 1 }, { picked: [1] }).ok,
-      s.grade({ type: 'mcq', options: ['a', 'b'], answer: 1 }, { picked: [0] }).ok,
+      gradeAnswer({ type: 'mcq', options: ['a', 'b'], answer: 1 }, { picked: [1] }).ok,
+      gradeAnswer({ type: 'mcq', options: ['a', 'b'], answer: 1 }, { picked: [0] }).ok,
     ],
     [true, false],
   );
-  assert.equal(s.grade({ type: 'cloze', text: 'a [[b]]' }, { blanks: [''] }).ok, null);
-  assert.throws(() => s.grade({ type: 'nope' }, {}), { code: 'study.invalid' });
+  assert.equal(gradeAnswer({ type: 'cloze', text: 'a [[b]]' }, { blanks: [''] }).ok, null);
+  assert.throws(() => gradeAnswer({ type: 'nope' }, {}), { code: 'study.invalid' });
 
   // an old Leitner entry (box 3, due yesterday) is read as an FSRS memory: due, and reviewed from where it was
   const old = { box: 3, due: '2026-03-28' };

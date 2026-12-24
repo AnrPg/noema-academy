@@ -1,10 +1,10 @@
 # The interface-language checks on every pull request that changes catalogs — above all Weblate's pull requests
 # (branch weblate-translations, docs/i18n.md §9): ICU syntax, placeholders as in English, every CLDR plural category of
-# the locale, apostrophes, sensitive keys; then the runtime test over the built app. A minute or two.
+# the locale, apostrophes, sensitive keys; then the runtime test. Node only, a few seconds.
 name: i18n
 on:
   pull_request:
-    paths: ['i18n/**', 'tools/i18n/**', 'engine/i18n.js', 'tests/i18n.js', 'tests/weblate_tools.py', 'weblate/**', '.github/workflows/i18n.yml']
+    paths: ['i18n/**', 'tools/i18n/**', 'src/features/i18n/**', 'tests/i18n.js', 'tests/weblate_tools.py', 'weblate/**', '.github/workflows/i18n.yml']
   workflow_dispatch: {}
 jobs:
   catalogs:
@@ -17,11 +17,9 @@ jobs:
         with: { python-version: '3.12' }
       - name: catalog checks (tools/i18n/check.js)
         run: node tools/i18n/check.js
-      # the runtime test boots the built app (build/app.js, engine/i18n/*.js), which is never committed: build it first, as
-      # tests/run_e2e.sh does (it failed on 1511f61 with ENOENT build/app.js since the i18n runtime moved into app.js, ADR 065)
       - run: npm ci --no-audit --no-fund
-      - name: the built app (tools/build.py --no-validate)
-        run: python tools/build.py --no-validate
+      - name: the bundles and the UI catalogs (the i18n runtime is build/app.js's, src/features/i18n)
+        run: python tools/build.py engine
       - name: runtime (tests/i18n.js)
         run: node tests/i18n.js
       - name: drafts already approved (warning only)

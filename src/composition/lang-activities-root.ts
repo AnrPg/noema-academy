@@ -18,9 +18,11 @@ import {
   type PartOptions,
 } from '../ui/screens/languages-activities.ts';
 import { languagesPort, type CoreForScreens } from './lang-activities-ports.ts';
-import { legacyLangPortsOf } from '../adapters/lang-legacy/index.ts';
+import { legacyLangPortsOf, legacyRuntime } from '../adapters/lang-legacy/index.ts';
+import { claudePageOf, legacyNewCourse } from '../adapters/lang-legacy/claude.ts';
 import type { CourseRoute, LangScreenPorts } from '../ports/lang-screens/views.ts';
 import { mountCourseView } from '../ui/screens/languages/course-views.ts';
+import { i18nRuntime } from './page-core.ts';
 
 /** What the older page knows and the screens need: the profile, the open course, the frame's navigation. */
 export interface ScreenContext {
@@ -66,7 +68,7 @@ export interface LangActivitiesOptions {
 /** The screens' mount function over a page (window, its NoemaCore and NoemaI18n). */
 export function langActivities(o: LangActivitiesOptions = {}): ScreensApi {
   const win = o.win ?? window;
-  const rt = (): I18nRuntimeLocales | undefined => (win as unknown as { NoemaI18n?: I18nRuntimeLocales }).NoemaI18n;
+  const rt = (): I18nRuntimeLocales | undefined => i18nRuntime<I18nRuntimeLocales>(win);
   const core = (): CoreForScreens => o.core ?? (win as unknown as { NoemaCore: CoreForScreens }).NoemaCore;
   defineArea5(win.customElements);
   const services: UiServices = o.services ?? {
@@ -95,6 +97,7 @@ export function langActivities(o: LangActivitiesOptions = {}): ScreensApi {
       if (!svc) throw new Error('this build has no NoemaCore.languages');
       return languagesPort(svc, ctx, win);
     },
+    newCourse: () => legacyNewCourse(legacyRuntime(win), ctx.account?.id ?? '', claudePageOf(win)), // the course runtime's languages and the course jobs
   });
   return {
     has: hash => AREA5_ROUTES.match(hash) !== null,

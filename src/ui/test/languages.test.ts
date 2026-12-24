@@ -318,23 +318,10 @@ describe('⫴ parallel lanes', () => {
       partsDrill: () => null,
       partsRecord: () => undefined,
       setLang: () => undefined,
-      peculiar: () => null,
-      setPeculiarFilter: () => undefined,
       back: () => undefined,
       inFrame: () => false,
       hint: (t: string) => document.createTextNode(t),
       lessonPage: () => null,
-      compare: () => [
-        {
-          code: 'de',
-          flag: 'DE',
-          label: 'German',
-          absent: null,
-          words: [{ lemma: 'Lehrer', lex: 'de.lehrer' }],
-          params: 'der',
-          example: null,
-        },
-      ],
       others: () => ({ open: false, bridges: null, fullHref: '#/cmp/c/x' }),
       setOthersOpen: (open: boolean) => {
         log.push('others ' + String(open));

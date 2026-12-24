@@ -25,8 +25,9 @@ import {
 } from './kv.ts';
 import { h, type Kid } from './dom.ts';
 import { makeModal, type Modal } from './modal.ts';
+import { forgetAccountTools } from './tools-page.ts';
 import { LogStats, phase2 } from './learning.ts';
-import { legacy, type AreaBoot, type Convos, type NoemaAreas, type SubjectMeta } from './legacy.ts';
+import { cloudOf, i18nRt, legacy, type AreaBoot, type Convos, type NoemaAreas, type SubjectMeta } from './legacy.ts';
 import { OLD_FORMATS, oldData } from './migrate.ts';
 import type { NoemaCoreBridge } from '../bridge.ts';
 
@@ -252,7 +253,7 @@ export function createCore(core0: NoemaCoreBridge) {
   const uiPref = (acc: string | null = KV.acc ?? jget<{ acc?: string }>(P + 'current', {}).acc ?? null): unknown =>
     acc ? jget<Json>(`${P}${acc}:a:settings`, {})['lang'] : null;
   const tr = (key: string, vars?: Record<string, unknown> | null, acc?: string | null): string =>
-    W().NoemaI18n?.t(key, vars ?? null, uiPref(acc)) ?? key;
+    i18nRt()?.t(key, vars ?? null, uiPref(acc)) ?? key;
   /** <b> <i> <code> <kbd> in a message (literal text for ICU) → those elements, with plain text inside (never HTML) */
   const tagged = (t: string): Kid[] => {
     const out: Kid[] = [];
@@ -273,7 +274,7 @@ export function createCore(core0: NoemaCoreBridge) {
       .flatMap((x, i) => (i % 2 ? [nodes[names[+x] ?? ''] ?? null] : tagged(x)))
       .filter(x => x !== '');
   }
-  const errMsg = (e: unknown): string => W().NoemaI18n?.err(e) ?? String((e as Error | null)?.message ?? e);
+  const errMsg = (e: unknown): string => i18nRt()?.err(e) ?? String((e as Error | null)?.message ?? e);
 
   /* ---------------- plain text in the frame ---------------- */
   let plainOn = (): boolean => false;
@@ -352,7 +353,7 @@ export function createCore(core0: NoemaCoreBridge) {
 
   /* ---------------- profiles ---------------- */
   function cloudAccount(): Account | null {
-    const s = W().NoemaCloud?.session();
+    const s = cloudOf()?.session();
     if (!s) return null;
     const id = cloudAccountId(s.user),
       prof = jget<{ name?: string; emoji?: string }>(P + id + ':a:profile', {});
@@ -371,8 +372,7 @@ export function createCore(core0: NoemaCoreBridge) {
   const getAccount = (id: string | null | undefined): Account | null => allAccounts().find(a => a.id === id) ?? null;
 
   /* ---------------- backups & restore ---------------- */
-  const fmtWhen = (t: number): string =>
-    W().NoemaI18n?.fmt.date(t, { dateStyle: 'medium', timeStyle: 'short' }) ?? new Date(t).toLocaleString();
+  const fmtWhen = (t: number): string => i18nRt()?.fmt.date(t, { dateStyle: 'medium', timeStyle: 'short' }) ?? new Date(t).toLocaleString();
   const areas = (): NoemaAreas => Noema;
   const backup = {
     async collect(acc: string, { includeSecrets = false }: { includeSecrets?: boolean } = {}): Promise<Backup> {
@@ -716,7 +716,8 @@ export function createCore(core0: NoemaCoreBridge) {
     wipeAccountData(id: string): Promise<unknown> {
       for (const k of kv.keys(`${P}${id}:`)) kv.delete(k);
       kv.delete(notices.key(id));
-      return core.learning.clear(id);
+      // and its linked tools' keys on this device (docs/adr/057 "The token rule"; review 2 U1)
+      return Promise.all([core.learning.clear(id), forgetAccountTools(id)]);
     },
     /** while a switch reloads the page, the subject still open must not take its place back */
     setCurrent(acc: string, subj: string | null): void {

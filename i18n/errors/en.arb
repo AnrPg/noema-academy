@@ -225,6 +225,15 @@
     "description": "Roadmaps: shown when the learner approved Claude's new arrangement of a Roadmap's levels (steps moved, split or joined) and it could not be applied; nothing was changed. {detail} is a technical reason in English.",
     "placeholders": { "detail": { "type": "String" } }
   },
+  "err.packgen.no_file_read": "None of the files of this step could be read on this device.",
+  "@err.packgen.no_file_read": {
+    "description": "Roadmaps: preparing a step in the browser (with Gemini) from the learner\u2019s own files failed: none of the files could be read, so the step cannot be prepared from them."
+  },
+  "err.packgen.invalid": "The generated pack is not valid: {list}",
+  "@err.packgen.invalid": {
+    "description": "Roadmaps: the subject that the AI made in the browser for a step fails the checks. list = the first technical errors (English, separated by \u201c; \u201d).",
+    "placeholders": { "list": { "type": "String", "example": "ch01: no sections" } }
+  },
   "err.ai.unauthorized": "The key was not accepted — check that you copied all of it (it starts with sk-ant-), or create a new one.",
   "@err.ai.unauthorized": {
     "description": "Error of the AI provider (the learner’s own Claude API key or Gemini key), shown in “Create with Claude”, Roadmaps, the language tutor. HTTP 401. sk-ant- is the start of every Claude API key: keep it."

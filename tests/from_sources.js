@@ -473,7 +473,7 @@ c.save()`,
     await p.fill('input[type=password]', 'secret123');
     await p.click('button:has-text("Create account")');
     await wait(1300);
-    await p.evaluate(k => NoemaClaude.Key.set(Noema.account.id, k, true), KEY);
+    await p.evaluate(k => NoemaCore.ai.claude.Key.set(Noema.account.id, k, true), KEY);
 
     console.log('— the wizard: the AI reads the material and proposes');
     await p.click('.cm-mode:has-text("Roadmaps")');
@@ -601,7 +601,7 @@ c.save()`,
         '   jobs:',
         JSON.stringify(
           await p.evaluate(() =>
-            NoemaClaude.jobs(Noema.account.id).then(j => j.map(x => [x.status, x.error, (x.log || []).slice(-3).map(l => l.m)])),
+            NoemaCore.ai.claude.jobs(Noema.account.id).then(j => j.map(x => [x.status, x.error, (x.log || []).slice(-3).map(l => l.m)])),
           ),
         ),
         '\n   shelf:',

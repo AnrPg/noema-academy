@@ -37,8 +37,8 @@ const logged = (page, type) => page.evaluate(async t => (await NoemaCore.learnin
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('noema-test:newUI', '1'); localStorage.setItem('noema1:current', JSON.stringify({ acc: 'anr' })); localStorage.setItem('noema1:anr:a:settings', JSON.stringify({ onboarded: Date.now(), world: 'both', character: 'owl', lang: 'el' })); });
   await page.goto(url + '?account=anr'); await until(() => page.$('.ns-hello'));
   await page.goto(url + '?account=anr#/shelf'); await until(() => page.$('[data-subject]')); await page.click('[data-subject]'); await until(() => page.$('.subjhead'));
-  ok(await until(() => page.evaluate(() => !!window.NoemaCore?.studyUi?.current?.()?.app && typeof ALL_EX !== 'undefined')), 'a subject is open');
-  await page.evaluate(() => { const l = ALL_EX.filter(e => e.type === 'mcq' && Array.isArray(e.options) && typeof e.answer === 'number').slice(0, 2); NoemaCore.studyUi.current().app.startRound(l, { title: 'Test round' }); });
+  ok(await until(() => page.evaluate(() => !!window.NoemaCore?.studyUi?.current?.()?.app && !!NoemaCore.studyUi.subject())), 'a subject is open');
+  await page.evaluate(() => { const { ALL_EX } = NoemaCore.studyUi.subject(); const l = ALL_EX.filter(e => e.type === 'mcq' && Array.isArray(e.options) && typeof e.answer === 'number').slice(0, 2); NoemaCore.studyUi.current().app.startRound(l, { title: 'Test round' }); });
   await wait(600);
   /** the exercise in play (the round may shuffle) */
   const playing = () => page.evaluate(() => [...document.querySelectorAll('main .runner .ex')].find(x => !x.closest('[hidden]')).dataset.ex);
@@ -73,7 +73,7 @@ const logged = (page, type) => page.evaluate(async t => (await NoemaCore.learnin
   console.log('C. a wrong answer: what happened?');
   await page.evaluate(() => document.querySelector('main [data-next]').click()); await wait(500);
   const second = await playing();
-  await page.evaluate(id => { const c = [...document.querySelectorAll('main .runner .ex')].find(x => !x.closest('[hidden]')); const ex = ALL_EX.find(e => e.id === id); const right = String(ex.options[ex.answer]).replace(/[*`_]/g, '').trim().slice(0, 30); const wrong = [...c.querySelectorAll('.opt')].find(b => !b.textContent.includes(right)); wrong.click(); if (!c._locked()) c._check(); }, second);
+  await page.evaluate(id => { const { ALL_EX } = NoemaCore.studyUi.subject(); const c = [...document.querySelectorAll('main .runner .ex')].find(x => !x.closest('[hidden]')); const ex = ALL_EX.find(e => e.id === id); const right = String(ex.options[ex.answer]).replace(/[*`_]/g, '').trim().slice(0, 30); const wrong = [...c.querySelectorAll('.opt')].find(b => !b.textContent.includes(right)); wrong.click(); if (!c._locked()) c._check(); }, second);
   await until(async () => (await look(page)).explain);
   s = await look(page);
   ok(s.wh.length === 6 && !s.wide, 'six one-tap reasons, nothing wider than 320 px: ' + s.wh.join(' | '));

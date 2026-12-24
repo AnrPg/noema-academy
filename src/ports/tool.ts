@@ -62,11 +62,12 @@ export interface Tool {
   prepare(spec: Readonly<Record<string, unknown>>, session: ToolSession): AsyncResult<PrepareReceipt>;
   /** a snapshot of the tool's state, as plain JSON (the keys of describe().observes) */
   observe(session: ToolSession): AsyncResult<ToolSnapshot>;
-  /** the task's assertions over a snapshot: pure, the same engine everywhere (evaluate of src/contracts/tool-task.ts) */
+  /** the task's assertions over a snapshot: pure, the same engine everywhere (evaluate of src/contracts/tool-task.ts); `now`:
+      the caller's clock, which bounds the time all the patterns of the check share (PATTERN_LIM.checkMs, review U2) */
   check(
     assertions: readonly Assertion[],
     snapshot: ToolSnapshot,
-    opts?: { readonly hintsUsed?: number; readonly pass?: number },
+    opts?: { readonly hintsUsed?: number; readonly pass?: number; readonly now?: () => number },
   ): Result<ToolCheckReport>;
   /** show the learner where to look, inside the tool (only tools that can: channel A plugins, the browser extension) */
   highlight?(target: HighlightTarget, session: ToolSession): AsyncResult<boolean>;
@@ -92,6 +93,8 @@ export interface ToolCheckRequest {
   /** the published pack the task comes from (its publisher and subject): the server reads the checks from it where it can */
   readonly publisher?: string;
   readonly subject?: string;
+  /** the version of the device's copy of that pack (its "version"), so the server can say when the published one differs */
+  readonly packVersion?: string;
   readonly assertions: readonly Assertion[];
   readonly hintsUsed: number;
   /** a link's test: one assertion, only its part read, no event and no audit (learn.check_tool_task probe, review T19) */
@@ -109,6 +112,8 @@ export interface PublishedToolTask {
   readonly hints?: number;
   /** the sha256 of the pack file it was read from (the provenance of the check) */
   readonly packSha256: string;
+  /** the pack's own version (its "version"), when it has one: the device compares it with its copy's (review U6) */
+  readonly packVersion?: string;
 }
 
 /** where the server finds a published tool task (docs/adr/057 "Assertions from the published pack"): the public pack of a
@@ -161,9 +166,10 @@ export interface ToolLinkInput {
 /** where a learner does one tool's tasks in a course: the free emulator, or their own account (asked once per subject) */
 export type ToolPlace = 'emulator' | 'account';
 
-/** the learner's linked tools on this device and their choices (RuntimeHost.toolLinks; Settings › Data and sync › Linked tools).
+/** the learner's linked tools on this device and their choices (RuntimeHost.toolLinks; Settings › Accounts, docs/UI_MAP.md).
     The secrets stay in DeviceSecrets (src/ports/device-secrets.ts), encrypted; they leave the device only in the header of a
-    check through our API. */
+    check through our API. Opening Settings › Accounts is navigation, not a verb of this port: the runtime's own option
+    (createToolTaskRuntime's `manage`, src/composition/tools-piece.ts; review 2 U15). */
 export interface ToolLinks {
   list(): Promise<readonly ToolLinkInfo[]>;
   /** is there a link for this tool now (from what was read last; list() reads again) */
@@ -183,8 +189,6 @@ export interface ToolLinks {
   setPlace(subject: string, tool: string, place: ToolPlace | null): void;
   /** every course's choices: subject → tool → place */
   places(): Readonly<Record<string, Readonly<Record<string, ToolPlace>>>>;
-  /** opens Settings › Linked tools (one tool's page), where the app has it */
-  manage?(tool?: string): void;
   /** can a check through our API run here at all (the deployment's API address)? */
   remote(): boolean;
 }

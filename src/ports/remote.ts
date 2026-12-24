@@ -49,6 +49,8 @@ export interface PutOptions {
 export interface DeleteOptions {
   /** Delete only if the row is still at this version (omit: delete whatever is there). */
   readonly expected?: string;
+  /** The page is going away: the request must outlive it. */
+  readonly keepalive?: boolean;
 }
 
 /** A row without its value: what a pull compares with the version it holds, before it fetches only the rows that changed. */

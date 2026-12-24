@@ -276,6 +276,7 @@ let BROWSER = null;
   // grammar page and reader
   const fid = await page.evaluate(() => { const U = NoemaLangUI.UI, k = NoemaLang.known(U.C, U.L, 'de'); return Object.keys(U.C.lang.de.grammar).find(f => NoemaLang.selectSentences(U.C, 'de', { known: k.R, functions: [f], maxUnknown: 'auto' }).length >= 3); });
   await open('#/fn/' + encodeURIComponent(fid) + '/de');
+  if (await page.locator('.lx-gram details[data-k=examples]:not([open])').count()) await page.click('.lx-gram details[data-k=examples] > summary');   // the frame's look: the sentences in a fold (lang-gram.ts)
   const gsay = await page.locator('.lx-gram .lx-extext .lx-sent').first().getAttribute('data-say');
   await page.locator('.lx-gram .lx-extext .lx-spk').first().click(); await wait(100);
   ok(!!gsay && (await spoken()).pop().text === gsay && await page.locator('.lx-gram .lx-summary .lx-spk').count() === 0, 'the grammar page: 🔊 after each bank sentence (not on words inside the explanation)');

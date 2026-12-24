@@ -2,7 +2,7 @@
  * The parts of the ✨ Claude guides (claude-guide.ts) and the screens of connecting Claude (claude-connect.ts): their port,
  * a message with elements inside it, a numbered step with its ⓘ and its numbered small actions, and way A's key form (the
  * Console account, credit, the API key, paste + check), which ✨ Create with Claude and ❓ Help › Set up Claude share.
- * Light DOM: the page's sheet (engine/src/30_shell.css, .cg-*) styles the classes the browser suites read.
+ * Light DOM: the page's sheet (src/features/roadmaps/ui/css/claude-guide.css, .cg-*) styles the classes the browser suites read.
  */
 import { html, nothing, type ReactiveController, type ReactiveControllerHost, type TemplateResult } from 'lit';
 import type { Clock } from '../../../ports/clock.ts';

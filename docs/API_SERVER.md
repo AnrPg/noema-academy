@@ -36,6 +36,15 @@ curl localhost:8787/healthz
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.
 
+**`NOEMA_PACKS_URL` unset (corrected after review 2, U5).** Without it, a check of a tool task that names its published pack
+(`publisher` and `subject`), or an institution's (`tenantId`), is refused: `input.constraint`, rule `tool.published`, reason
+`no-source`, not retryable (docs/TOOL_TASKS.md §18). Only a learner's own local pack is graded with the device's list, marked
+`assertionsFrom: "device"`. The server logs a warning at start (`noema.api.tool_tasks`) when it checks tool tasks without it.
+
+**Request headers.** The Node server takes 32 KB of request headers in all (`maxHeaderSize`, Node's default is 16 KB): a tool
+check carries the learner's key in `Noema-Tool-Credential`, up to 14 503 characters with every field at its largest, beside the
+JWT in `Authorization` (docs/adr/057). A proxy or ingress in front of it must allow as much.
+
 ## HTTP
 
 | | |
@@ -248,6 +257,6 @@ app's origin must be in the API's `NOEMA_API_ORIGINS`.
 
 Supabase Auth's Google provider (docs/adr/031): the sign-in form shows "Continue with Google" when the server's public
 settings (`/auth/v1/settings`) list it. The app sends the learner to `<supabaseUrl>/auth/v1/authorize?provider=google` with a
-PKCE challenge and comes back to the address it was opened from with `?code=…`, which `engine/cloud.js` exchanges for a
+PKCE challenge and comes back to the address it was opened from with `?code=…`, which `src/features/cloud` exchanges for a
 session. Google's OAuth client has one redirect URI, `https://auth.noema-academy.com/auth/v1/callback`; every address the app is
 served at must be in Supabase Auth's allowed redirect list (`GOTRUE_URI_ALLOW_LIST`).

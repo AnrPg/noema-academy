@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { compilePattern, PATTERN_LIM } from './tool-pattern.ts';
-import { evaluate, patternProblem } from './tool-task.ts';
+import { assertionListProblem, evaluate, evaluateOne, matchBudget, patternProblem, TOOL_LIM } from './tool-task.ts';
 
 const yes = (p: string, v: string): boolean | null => {
   const c = compilePattern(p);
@@ -138,7 +138,54 @@ test('the review’s probes (T1) run in linear time: a few milliseconds on the l
   });
   const ms = performance.now() - t0;
   assert.equal(r.passed, false);
-  assert.ok(ms < 2000, `200 values: ${ms.toFixed(1)} ms`);
+  assert.ok(ms < 100, `200 values: ${ms.toFixed(1)} ms`);
+});
+
+test('review U2: the matches of one check share ONE budget, so 40 worst-case patterns take milliseconds, not seconds', () => {
+  // the review's probe (/tmp/probe2/redos2.ts): 40 legal patterns of 118 characters over 200 values of 1024 characters took
+  // 2242 ms with a budget per assertion
+  const p = '[\\s\\S]{0,100}'.repeat(9) + '!';
+  assert.equal(patternProblem(p), null);
+  const data = { s3: { buckets: Array.from({ length: 200 }, (_, i) => ({ name: 'a'.repeat(1024) + String(i) })) } };
+  const as = Array.from({ length: 40 }, (_, i) => ({
+    id: `a${String(i)}`,
+    path: 's3.buckets[*].name',
+    op: 'matches' as const,
+    pattern: p,
+  }));
+  for (const opts of [{}, { now: () => performance.now() }]) {
+    const t0 = performance.now();
+    const r = evaluate(as, { data }, opts);
+    const ms = performance.now() - t0;
+    assert.equal(r.passed, false);
+    assert.ok(ms < 100, `40 patterns × 200 values: ${ms.toFixed(1)} ms`);
+  }
+  // deterministic: what one match spends is gone for the next one
+  const b = matchBudget();
+  const full = b.left;
+  assert.ok(full === PATTERN_LIM.checkSteps);
+  const a0 = { id: 'x', path: 's3.buckets[*].name', op: 'matches' as const, pattern: p };
+  evaluateOne(a0, data, b);
+  assert.ok(b.left <= 0, 'the first worst-case match spends the whole check budget');
+  const ok = { id: 'y', path: 's3.buckets[*].name', op: 'matches' as const, pattern: '^a', quantifier: 'any' as const };
+  assert.equal(evaluateOne(ok, data, b).ok, false, 'a match after the budget is spent fails');
+  assert.equal(evaluateOne(ok, data).ok, true, 'the same match with a budget of its own holds');
+  // the time bound: a clock past the bound fails every match that would start, without running it
+  let t = 0;
+  const late = matchBudget(() => t);
+  t = PATTERN_LIM.checkMs + 1;
+  assert.equal(evaluateOne(ok, data, late).ok, false);
+  assert.ok(late.left === full, 'nothing ran');
+});
+
+test('review U2: a task has at most TOOL_LIM.patterns checks with op matches', () => {
+  const m = (i: number) => ({ id: `m${String(i)}`, path: 's3.buckets[*].name', op: 'matches', pattern: '^a' });
+  assert.equal(assertionListProblem(Array.from({ length: TOOL_LIM.patterns }, (_, i) => m(i))), null);
+  assert.match(
+    assertionListProblem(Array.from({ length: TOOL_LIM.patterns + 1 }, (_, i) => m(i))) ?? 'accepted',
+    /at most 10 checks with op matches/,
+  );
+  assert.match(assertionListProblem(Array.from({ length: TOOL_LIM.assertions + 1 }, () => ({ op: 'exists' }))) ?? 'accepted', /at most 40/);
 });
 
 test('a match that runs out of its step budget fails, it does not run on', () => {

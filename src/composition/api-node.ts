@@ -7,6 +7,10 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { createApi, type ApiEnv } from './api.ts';
 
 const MAX_BODY = 1 << 20;
+/** what all the headers of one request may take (Node's default is 16 KB): a tool check carries the learner's key in
+    Noema-Tool-Credential, up to TOOL_CREDENTIAL_LIM.header (14.5 KB with every field at its largest: a delegated Entra
+    token and an AWS SSO session token, review U18), beside a Supabase JWT in Authorization and the browser's own headers */
+export const MAX_HEADER_BYTES = 32 * 1024;
 
 /** The web Request of a Node request, or null when its body passes MAX_BODY (answered 413, never dispatched). */
 async function toRequest(req: IncomingMessage, origin: string): Promise<Request | null> {
@@ -56,7 +60,7 @@ export function startApi(env: ApiEnv & { readonly PORT?: string; readonly NOEMA_
   const api = createApi(env);
   const port = Number(env.PORT ?? '8787');
   const origin = `http://localhost:${String(port)}`;
-  const server = createServer((req, res) => {
+  const server = createServer({ maxHeaderSize: MAX_HEADER_BYTES }, (req, res) => {
     toRequest(req, origin)
       .then(r => (r ? api.fetch(r) : tooLarge()))
       .then(r => send(res, r))

@@ -8,6 +8,7 @@
  * and the page, which signs its calls to noema-api with the Supabase session (NoemaCloud.token()).
  */
 import { pieceLoader } from './pieces.ts';
+import { shareTable } from './shared-stamps.ts';
 import { UI_SHARED, UI_SHARED_KEY } from './ui-shared.ts';
 
 /** Where build/inst.js leaves its module (src/composition/inst-piece.ts). */
@@ -51,8 +52,10 @@ export interface InstShell {
 
 interface InstWindow {
   NOEMA_CONFIG?: { institutions?: unknown; apiUrl?: unknown };
-  NoemaCloud?: { token?: () => Promise<string | null>; session?: () => { user?: { id?: string } } | null };
-  NoemaI18n?: { t(key: string): string; locale?: string };
+  NoemaCore?: {
+    cloud?: { token?: () => Promise<string | null>; session?: () => { user?: { id?: string } } | null };
+    i18nRuntime?: { t(key: string): string; locale?: string };
+  };
   Noema?: { toast?: (t: string, ms?: number) => void; openAccountPicker?: () => unknown };
   localStorage?: Storage;
 }
@@ -62,10 +65,10 @@ export const instOn = (cfg: InstWindow['NOEMA_CONFIG']): boolean => cfg?.institu
 
 export function instDoor(win: InstWindow & Window, script: string | undefined, shell: InstShell): boolean {
   if (!instOn(win.NOEMA_CONFIG)) return false;
-  (globalThis as Record<string, unknown>)[UI_SHARED_KEY] ??= UI_SHARED;
+  shareTable(UI_SHARED_KEY, UI_SHARED);
   const load = pieceLoader<InstPiece>(script, 'inst', INST_PIECE_KEY);
-  const T = (k: string): string => win.NoemaI18n?.t(k) ?? k;
-  const person = (): string | null => win.NoemaCloud?.session?.()?.user?.id ?? null;
+  const T = (k: string): string => win.NoemaCore?.i18nRuntime?.t(k) ?? k;
+  const person = (): string | null => win.NoemaCore?.cloud?.session?.()?.user?.id ?? null;
   const store = (): Storage | null => {
     try {
       return win.localStorage;
@@ -77,7 +80,7 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
   const areas: Record<string, () => Promise<unknown>> = {};
   const deps: InstPageDeps = {
     apiUrl: typeof api === 'string' && api ? api : null,
-    token: () => win.NoemaCloud?.token?.() ?? Promise.resolve(null),
+    token: () => win.NoemaCore?.cloud?.token?.() ?? Promise.resolve(null),
     person,
     recall: () => store()?.getItem(INST_TENANT_KEY + (person() ?? '')) ?? null,
     remember: id => store()?.setItem(INST_TENANT_KEY + (person() ?? ''), id),
@@ -86,7 +89,7 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
     },
     toast: t => win.Noema?.toast?.(t, 4000),
     signIn: () => void win.Noema?.openAccountPicker?.(),
-    locale: () => win.NoemaI18n?.locale ?? 'en',
+    locale: () => win.NoemaCore?.i18nRuntime?.locale ?? 'en',
     loadArea: area => (areas[area] ??= pieceLoader<unknown>(script, 'inst-' + area, '__noemaInstArea:' + area))(),
   };
   shell.registerTab(() => ({ key: 'inst', href: '#/inst', icon: 'school', label: T('inst.tab'), title: T('inst.tabSub') }));

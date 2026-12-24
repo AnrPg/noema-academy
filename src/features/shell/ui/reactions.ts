@@ -2,7 +2,7 @@
  * The character's reactions on the page (docs/UI_MAP.md §Reactions): the small one on the tutor button and the big ones
  * on their stage in #ns-fx (Lit, in light DOM), by the rules of ../domain/reactions.ts. A big one never takes clicks,
  * leaves by itself (3″, the treasure 5″), Esc closes it; while one shows, body.celeon hides the tutor button on phones.
- * window.NoemaReact is this module's object (src/composition/ui.ts), the API engine/react.js had.
+ * NoemaShell.react is this module's object (src/composition/ui.ts), the API engine/react.js had.
  */
 import { html, nothing, render } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';

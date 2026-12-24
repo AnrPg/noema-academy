@@ -117,8 +117,7 @@ Errors are English diagnostics for Claude; the learner sees one sentence and can
 
 Kit dialogs (`noema-dialog`) over the page, drawn in their light DOM with one adopted stylesheet (`ui/styles.ts`, every
 rule under `.lu`, logical properties, nothing wider than 320 px). The 🔔 row is kind `lessonupdate` of the bell
-(`engine/app/community.js` Notes, `src/features/sharing/ui/notes.ts`): *Review* opens the review window, ✕ declines.
-The Notes are typed code since TD-13 A/B: `src/features/community/application/notes.ts` (`engine/app/community.js` is deleted).
+(`src/features/community/application/notes.ts` Notes, `src/features/sharing/ui/notes.ts`): *Review* opens the review window, ✕ declines.
 
 ## 6. Limits
 

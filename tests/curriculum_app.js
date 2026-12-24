@@ -183,8 +183,9 @@ c.save()`, path.join(TF, 'membranes.pdf')]);
   await p.click(`.cm-node[data-id="${first}"]`); await wait(300);
   await p.click('.cm-panel noema-button:has-text("Review & prepare this step")'); await wait(300);
   ok(await p.locator('button:has-text("send it to my Claude app")').count() === 1, 'the review ends with “✅ Looks good — send it to my Claude app”');
-  await p.click('button:has-text("send it to my Claude app")'); await wait(500);
-  ok(await p.evaluate(([id, n]) => NoemaCurriculum.get(Noema.account.id, id).nodes[n].pack?.status, [cid, first]) === 'app' && /Waiting for your Claude app/.test(await deepText(p, '.cm-panel')), 'the step waits for the Claude app (💬), with the message to copy, “by hand” and 📥 import');
+  await p.click('button:has-text("send it to my Claude app")');
+  // the queueing is async (the step is saved, then the panel drawn again): waited for, not a fixed pause, on a busy runner
+  ok(await until(async () => await p.evaluate(([id, n]) => NoemaCurriculum.get(Noema.account.id, id).nodes[n].pack?.status, [cid, first]) === 'app' && /Waiting for your Claude app/.test(await deepText(p, '.cm-panel')), 15000), 'the step waits for the Claude app (💬), with the message to copy, “by hand” and 📥 import');
   await until(() => /"status":"app"/.test(kvOf(uid)['a:curriculum:' + cid]?.value || ''), 8000);
   await p.screenshot({ path: SHOTS + '/ca3_step.png' });
   r = await tool('noema_curriculum_task', { curriculum_id: cid });
@@ -308,7 +309,7 @@ c.save()`, path.join(TF, 'membranes.pdf')]);
   ok(srv.srcfiles(uid, sid2).m1?.ref?.subj === 'curfiles-' + cid2, 'the step’s source links to the curriculum’s copy');
   await p.evaluate(() => NoemaCurJobs.App.poll());
   ok(await until(() => p.evaluate(id => NoemaCurriculum.get(Noema.account.id, id).nodes.membranes.pack.status === 'ready', cid2), 15000), 'the step is ready in the app');
-  ok(await p.evaluate(async s => !!(await NoemaSrcFiles.get(Noema.account.id, s, 'm1'))?.blob, sid2), '👁 its PDF opens (through the link)');
+  ok(await p.evaluate(async s => !!(await NoemaCore.sourceFiles.get(Noema.account.id, s, 'm1'))?.blob, sid2), '👁 its PDF opens (through the link)');
 
   /* ---------- D. without the connector ---------- */
   console.log('— D. by hand: copy a task, paste the answer; a step bundle and its package; re-plan with a wish; one step of an API curriculum');
@@ -342,9 +343,9 @@ c.save()`, path.join(TF, 'membranes.pdf')]);
   // re-plan with a wish (no key): the Claude app gets a plan task carrying the wish
   const other = await p.evaluate(id => Object.keys(NoemaCurriculum.get(Noema.account.id, id).nodes).find(n => n.startsWith('g_')), cid3);
   await p.evaluate(id => { const c = NoemaCurriculum.get(Noema.account.id, id); for (const n of Object.values(c.nodes)) if (!n.chapters.length) { n.chapters = [{ ref: 'a', title: 'A', goals: ['g'], coverage: ['c'] }]; n.learningGoals = ['x', 'y']; } c.stage = 'done'; NoemaCurriculum.save(Noema.account.id, c); }, cid3);
-  await p.evaluate(() => NoemaClaude.Key.set(Noema.account.id, 'sk-ant-api03-' + 'k'.repeat(40), true));   // even with an API key here: the curriculum chose the Claude app
+  await p.evaluate(() => NoemaCore.ai.claude.Key.set(Noema.account.id, 'sk-ant-api03-' + 'k'.repeat(40), true));   // even with an API key here: the curriculum chose the Claude app
   const rp = await p.evaluate(([id, n]) => NoemaCurriculum.Edit.plan(Noema.account.id, id, [n], { instruction: 'more clinical examples' }), [cid3, other]);
-  await p.evaluate(() => NoemaClaude.Key.forget(Noema.account.id));
+  await p.evaluate(() => NoemaCore.ai.claude.Key.forget(Noema.account.id));
   await until(() => /more clinical examples/.test(kvOf(uid)['a:curriculum:' + cid3]?.value || ''), 8000);
   r = await tool('noema_curriculum_task', { curriculum_id: cid3, want: 'plan' });
   ok(rp.queued && new RegExp(`task plan:${other}@[0-9a-z]+\\n`).test(r.text) && /more clinical examples/.test(r.text), '✨ re-plan in a Claude-app curriculum (even with an API key on the device) → a plan task for the Claude app, with the learner’s wish — no API cost');

@@ -7,7 +7,7 @@
 'use strict';
 const path = require('path'), vm = require('vm'), fs = require('fs');
 const want = require('./golden.cjs')('lib_rhetoric');   // the golden outputs of the former Python twin (tests/golden.cjs)
-const ROOT = path.join(__dirname, '..'), SRC = path.join(ROOT, 'engine', 'src');
+const ROOT = path.join(__dirname, '..');
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (c) console.log('✓ ' + m); else { fails++; console.log('✗ ' + m); } };
 const near = (a, b, tol, m) => ok(Number.isFinite(a) && Math.abs(a - b) <= tol, `${m}: ${a} ≈ ${b} (± ${tol})`);

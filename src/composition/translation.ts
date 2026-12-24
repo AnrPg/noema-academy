@@ -24,12 +24,16 @@ export interface MtGlobals {
   DEFAULT_GEMINI_KEY?: string;
   Noema?: { account?: { id?: string } | null; kv?: { acc?: string | null }; local?: { geminiKey?: string } };
   NoemaThemes?: { putSettings?(patch: Readonly<Record<string, unknown>>, acc: string): void };
-  NoemaI18n?: { locale?: string };
-  NoemaClaude?: { Key?: { get?(acc: string): string | null | undefined }; priceOf?(model: string): Price };
-  NoemaLLM?: {
-    json(o: Readonly<Record<string, unknown>>): Promise<{ data: { t: unknown[] } }>;
+  NoemaCore?: {
+    mt?: Translator;
+    i18nRuntime?: { locale?: string };
+    ai?: {
+      claude?: { Key?: { get?(acc: string): string | null | undefined }; priceOf?(model: string): Price };
+      llm?: {
+        json(o: Readonly<Record<string, unknown>>): Promise<{ data: { t: unknown[] } }>;
+      };
+    };
   };
-  NoemaCore?: { mt?: Translator };
 }
 
 const settingsKey = (acc: string): string => `noema1:${acc}:a:settings`;
@@ -49,7 +53,7 @@ export function pageTranslator(r: Resolver, g: MtGlobals = globalThis as MtGloba
     const dev = kv.get('noema-device:geminiKey:' + acc);
     let gem = (dev.ok && dev.value) || (json(settingsKey(acc))['apiKey'] as string | undefined) || g.Noema?.local?.geminiKey || '';
     if (gem && gem === g.DEFAULT_GEMINI_KEY) gem = ''; // a key the app ships with is not the learner's own
-    return { claude: g.NoemaClaude?.Key?.get?.(acc) ?? '', gemini: gem };
+    return { claude: g.NoemaCore?.ai?.claude?.Key?.get?.(acc) ?? '', gemini: gem };
   };
   const enName = (tag: string): string => {
     try {
@@ -61,7 +65,7 @@ export function pageTranslator(r: Resolver, g: MtGlobals = globalThis as MtGloba
   const viaLlm =
     (provider: 'claude' | 'gemini'): MtProvider['translate'] =>
     async (acc, texts, { to, from }) => {
-      const L = g.NoemaLLM;
+      const L = g.NoemaCore?.ai?.llm;
       if (!L) throw Object.assign(new Error('No AI client loaded.'), { code: 'mt.no_provider' }); // a log: the hint says it
       const q = mtPrompt(texts, to, from, enName),
         n = texts.length;
@@ -92,7 +96,8 @@ export function pageTranslator(r: Resolver, g: MtGlobals = globalThis as MtGloba
         } catch {
           model = 'sonnet'; // not JSON: the default model's price
         }
-        return g.NoemaClaude?.priceOf ? g.NoemaClaude.priceOf(model) : { in: 3, out: 15 };
+        const C = g.NoemaCore?.ai?.claude;
+        return C?.priceOf ? C.priceOf(model) : { in: 3, out: 15 };
       },
     },
     {
@@ -105,7 +110,7 @@ export function pageTranslator(r: Resolver, g: MtGlobals = globalThis as MtGloba
   ];
   return createTranslator({
     account,
-    uiLocale: () => g.NoemaI18n?.locale || 'en',
+    uiLocale: () => g.NoemaCore?.i18nRuntime?.locale || 'en',
     readSettings: acc => json(settingsKey(acc))['mt'],
     writeSettings: (acc: string, mt: MtSettings) => {
       if (g.NoemaThemes?.putSettings) {

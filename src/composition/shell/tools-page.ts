@@ -1,16 +1,21 @@
 /**
- * #/me/tools, Settings › Data and sync › Linked tools (docs/UI_MAP.md, docs/TOOL_TASKS.md §16; the owner's pick 2 C): the page of
- * the frame, and its row on Data and sync. The page's code is tool-task@1's (src/runtimes/tool-task/settings.ts), in
- * build/runtimes.js: the page loads that piece the first time (NoemaCore.runtimes, as the activities do) and mounts it with the
- * account's settings (the courses' choices) and the frame's words. The row shows where tool tasks are switched on
- * (NOEMA_CONFIG.activities["tool-task@1"], opt-in, ADR 057) and the page answers its address always.
+ * #/me/tools, Settings › Accounts (docs/UI_MAP.md, docs/TOOL_TASKS.md §16; the owner's picks 2 C and "its own Accounts item"):
+ * the page of the frame, titled Accounts, whose section "Linked tools" lists the learner's own tool accounts; a tool's page is
+ * Settings › Accounts › <tool>. The page's code is tool-task@1's (src/runtimes/tool-task/settings.ts), in build/tools.js: the
+ * page loads that piece the first time (NoemaCore.runtimes, as the activities do; src/composition/tools-door.ts) and mounts it
+ * with the account's settings (the courses' choices) and the frame's words. The Settings item shows where tool tasks are
+ * switched on (NOEMA_CONFIG.activities["tool-task@1"], opt-in, ADR 057) and the page answers its address always.
  *
- * Log out on a shared device (review T12): signing out (engine/cloud.js, the event noema:signout) removes that account's linked
- * tools from this device — its keys and its LocalStack address in "noema-device-secrets" — without loading build/tools.js (no key
- * is needed to delete). The account is noted first (localStorage), so a removal the page's reload cut short ends at the next
- * start. Switching to another account keeps them: each account only ever reads its own (src/features/tool-tasks/application/links.ts).
+ * Log out on a shared device (review T12, review 2 U1): signing out (src/composition/cloud.ts, the event noema:signout, detail
+ * { person: <uid>, account: "u_<uid>" }), logging out of a local profile (ui-root.ts logOut) and deleting a profile (core.ts
+ * wipeAccountData) remove that account's linked tools from this device — its keys and its LocalStack address in
+ * "noema-device-secrets", named "<account id>|…" — without loading build/tools.js (DeviceSecrets.removeAll needs no key). The
+ * account is noted first (localStorage), so a removal the page's reload cut short ends at the next start. Switching to another
+ * account keeps them: each account only ever reads its own (src/features/tool-tasks/application/links.ts).
  */
-import { forgetDeviceSecrets } from '../../adapters/browser/device-secrets.ts';
+import { browserDeviceSecrets } from '../../adapters/browser/device-secrets.ts';
+import { cloudAccountId } from '../../ports/auth.ts';
+import type { DeviceSecrets } from '../../ports/device-secrets.ts';
 import { h } from './dom.ts';
 import type { Chrome } from './host.ts';
 
@@ -64,13 +69,13 @@ const NAMES: Readonly<Record<string, string>> = {
 };
 /* i18n-ignore-end */
 
-/** are tool tasks switched on here (the row on Data and sync shows then) */
+/** are tool tasks switched on here (the Accounts item of Settings shows then) */
 export const toolTasksOn = (): boolean => W().NOEMA_CONFIG?.activities?.['tool-task@1'] === true;
 
 /** draws #/me/tools[/<tool>] */
 export function toolsPage(shell: ToolsPageShell, app: ToolsPageApp, tool: string | null): void {
   const known = tool && Object.prototype.hasOwnProperty.call(NAMES, tool) ? tool : null;
-  const title = tE('engine.act.tool.set.title');
+  const title = tE('engine.act.tool.set.accounts');
   const crumbs: (readonly [string, (string | null)?])[] = [
     [app.L('settings'), '#/me'],
     known ? [tE('engine.act.tool.set.accounts'), '#/me/tools'] : [tE('engine.act.tool.set.accounts')],
@@ -141,15 +146,21 @@ const note = (list: readonly string[]): void => {
   }
 };
 
-/** removes the linked tools of these accounts from this device (and of any still noted) → the accounts done */
-export async function forgetLinkedTools(accounts: readonly string[], forget = forgetDeviceSecrets): Promise<readonly string[]> {
+/** the device's secrets, only to remove an account's records: no key is needed or made (DeviceSecrets.removeAll) */
+type Forget = Pick<DeviceSecrets, 'removeAll'>;
+let device: Forget | null = null;
+const deviceSecrets = (): Forget => (device ??= browserDeviceSecrets());
+
+/** removes the linked tools of these accounts (their ids as Noema.account.id names them: `u_<uid>` for a cloud account, the
+    profile's id for a local one) from this device, and of any still noted → the accounts done */
+export async function forgetLinkedTools(accounts: readonly string[], secrets: Forget = deviceSecrets()): Promise<readonly string[]> {
   const all = [...new Set([...pending(), ...accounts.filter(Boolean)])];
   if (!all.length) return [];
   note(all);
   const done: string[] = [];
   for (const a of all) {
     try {
-      await forget(`${a}|`);
+      await secrets.removeAll(`${a}|`);
       done.push(a);
     } catch (e) {
       console.warn('[tools] the linked tools of an account could not be removed yet', e);
@@ -159,16 +170,37 @@ export async function forgetLinkedTools(accounts: readonly string[], forget = fo
   return done;
 }
 
+/** the accounts a sign-out names (src/composition/cloud.ts noema:signout, detail { person: <uid>, account: 'u_<uid>' }): the records are
+    named by the account's id (src/ports/auth.ts cloudAccountId), never by the raw uid (review 2 U1) */
+export function signedOutAccounts(detail: unknown): string[] {
+  const d = detail !== null && typeof detail === 'object' ? (detail as { person?: unknown; account?: unknown }) : {};
+  const out: string[] = [];
+  if (typeof d.account === 'string' && d.account) out.push(d.account);
+  if (typeof d.person === 'string' && d.person) out.push(cloudAccountId({ id: d.person }));
+  return [...new Set(out)];
+}
+
 /** listens for sign-outs (once per page) and ends a removal a reload cut short */
 export function watchSignOut(): void {
   const g = globalThis as { addEventListener?: typeof addEventListener; indexedDB?: IDBFactory; __noemaToolsWipe?: boolean };
   if (!g.addEventListener || !g.indexedDB || g.__noemaToolsWipe) return;
   g.__noemaToolsWipe = true;
   g.addEventListener('noema:signout', (e: Event) => {
-    const person = (e as CustomEvent<{ person?: unknown } | null>).detail?.person;
-    if (typeof person === 'string' && person) void forgetLinkedTools([person]);
+    const gone = signedOutAccounts((e as CustomEvent<unknown>).detail);
+    if (gone.length) void forgetLinkedTools(gone);
   });
   if (pending().length) void forgetLinkedTools([]);
+}
+
+/** the linked tools of an account that leaves this device (Log out of a local profile, a deleted profile: core.ts
+    wipeAccountData): nothing on a page without IndexedDB (no secrets were kept there either: they lived in the page's memory) */
+export function forgetAccountTools(account: string): Promise<readonly string[]> {
+  const g = globalThis as { indexedDB?: IDBFactory };
+  if (!g.indexedDB || !account) return Promise.resolve([]);
+  return forgetLinkedTools([account]).catch((e: unknown) => {
+    console.warn('[tools] linked tools not removed', e);
+    return [];
+  });
 }
 
 // from the start of the page (build/ui.js): a sign-out on any screen removes the account's linked tools

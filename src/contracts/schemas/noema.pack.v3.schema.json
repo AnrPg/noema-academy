@@ -36,7 +36,7 @@
     "requires": { "type": "array", "items": { "type": "string" } },
     "generatedBy": { "type": "string" },
     "curriculum": {
-      "description": "the Roadmap step the pack was made for (engine/packgen.js): the Roadmap's id and the step's",
+      "description": "the Roadmap step the pack was made for (src/features/packgen): the Roadmap's id and the step's",
       "type": "object",
       "properties": { "id": { "type": "string" }, "node": { "type": "string" } }
     }

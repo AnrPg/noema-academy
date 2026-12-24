@@ -3,7 +3,7 @@
    adapter, the Worker source (with med@1 inside) in a fresh global, speed.  Run: node tests/lib_clinic.js */
 'use strict';
 const path = require('path'), vm = require('vm');
-const ROOT = path.join(__dirname, '..'), SRC = path.join(ROOT, 'engine', 'src');
+const ROOT = path.join(__dirname, '..');
 globalThis.window = globalThis;
 const ENGINES = require('./engines.cjs'); ENGINES.core();   // the engine library (src/engines), every engine loaded (globalThis.NoemaCore.engines)
 const NoemaLibClinic = ENGINES.mod('clinic@1');

@@ -59,7 +59,6 @@ function fake(): { rt: LegacyLangRuntime; reviews: string[]; saved: () => number
       onPick('he');
       return { label: 'Languages', langs: [{ code: current, flag: '', title: '', on: true, state: null }] };
     },
-    qaPartsDistractors: () => ['die Apfel', 'die Apfeln'],
     today: () => 100,
     save: () => {
       saves++;
@@ -74,7 +73,7 @@ function fake(): { rt: LegacyLangRuntime; reviews: string[]; saved: () => number
     gloss: (_c: string, id: string) => (id === 'w2' ? 'apple' : id),
     shuffle: <T>(a: readonly T[]) => [...a],
     LT: (k: string, p?: Record<string, unknown>) => k + (p ? JSON.stringify(p) : ''),
-  } satisfies LegacyLangRuntime;
+  } as unknown as LegacyLangRuntime; // a fake of the members drills.ts reads (each group augments the runtime with its own)
   return { rt, reviews, saved: () => saves, went };
 }
 
@@ -125,8 +124,10 @@ describe('legacy adapter · drills', () => {
       [
         ['die Äpfel', true],
         ['die Apfel', false],
-        ['die Apfeln', false],
+        ['die Apfele', false],
+        ['die Apfelen', false],
       ],
+      'German plurals made from the same word (parts-distractors.ts), never another word’s form',
     );
     assert.deepEqual(went, ['#/parts/he'], 'the rail opens the drill of the language picked');
   });

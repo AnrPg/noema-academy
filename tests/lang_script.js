@@ -226,12 +226,11 @@ console.log('— 3 · the app');
   const over = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   const cur = () => page.evaluate(() => { const c = NoemaLangUI.UI.current; return c && { ...c, it: c.it && { ...c.it, medians: undefined } }; });
   const next = async () => { const b = await page.$('.lx-stage .lx-next'); if (b) await b.click(); await wait(60); };
-  // a drill is ready once the stage holds an item of that type (not after a fixed sleep: on a slow runner the item of
-  // the previous drill was still current — CI 1511f61, e2e 1/12)
-  const drill = async (c, type) => {
-    await hashTo('#/script/' + c); await page.click(`.lx-scriptdrills button[data-type="${type}"]`);
-    await page.waitForFunction(t => { const x = NoemaLangUI.UI.current; return !!(x && x.it && x.it.type === t && document.querySelector('.lx-stage')); }, type, { timeout: 5000 }).catch(() => { });
-    await wait(60);
+  const drill = async (c, type) => {   // the lane's own button (▶ Mixed, a language with one drill), else Practice ▾ → the drill (the frame's look)
+    await hashTo('#/script/' + c);
+    if (await page.$(`.lx-scriptdrills button[data-type="${type}"]`)) await page.click(`.lx-scriptdrills button[data-type="${type}"]`);
+    else { await page.click('.lx-scriptdrills .ns-dropbtn'); await page.click(`.ns-pop .lx-drill-${type}`); }
+    await wait(250);
   };
   await open('#/'); await page.waitForSelector('.lx-scriptbtn', { timeout: 8000 }).catch(() => { });
   const nsb = await page.locator('.lx-scriptbtn').count();
@@ -322,8 +321,8 @@ console.log('— 3 · the app');
   ok(comp && rad, 'char_compose: a character built from its parts, a radical found');
   // tracing: Chinese strokes against the medians; Arabic self-check
   await drill('zh', 'trace'); it = (await cur()).it;
-  const tr1 = await page.evaluate(() => { const box = document.querySelector('.lx-extrace'), T = box._strokeTest; T.draw(T.med[0].slice().reverse()); return document.querySelector('.lx-tracestatus').textContent; });
-  const tr2 = await page.evaluate(() => { const box = document.querySelector('.lx-extrace'), T = box._strokeTest; for (const m of T.med) T.draw(m); return !!document.querySelector('.lx-fb.ok'); });
+  const tr1 = await page.evaluate(async () => { const box = document.querySelector('.lx-extrace'), T = box._strokeTest; T.draw(T.med[0].slice().reverse()); await T.settled(); return document.querySelector('.lx-tracestatus').textContent; });
+  const tr2 = await page.evaluate(async () => { const box = document.querySelector('.lx-extrace'), T = box._strokeTest; for (const m of T.med) T.draw(m); await T.settled(); return !!document.querySelector('.lx-fb.ok'); });
   ok(/other way round/.test(tr1) && tr2, `trace ${it.glyph}: a reversed stroke is refused, the strokes in order are accepted (1 miss allowed)`);
   // a character of four strokes or more: the session's order is random and a session can end, so start new sessions until one comes
   const many = () => page.evaluate(() => (document.querySelector('.lx-extrace')?._strokeTest?.med?.length ?? 0) >= 4);
@@ -335,13 +334,13 @@ console.log('— 3 · the app');
       found = await many();
       if (found) break;
       // a shorter character: trace it in order so the exercise ends and "next" appears; no exercise left → a new session
-      const more = await page.evaluate(() => { const T = document.querySelector('.lx-extrace')?._strokeTest; if (!T) return false; for (const m of T.med) T.draw(m); return true; });
+      const more = await page.evaluate(async () => { const T = document.querySelector('.lx-extrace')?._strokeTest; if (!T) return false; for (const m of T.med) T.draw(m); await T.settled(); return true; });
       if (!more) break;
     }
   }
   ok(found, 'trace: a character of four strokes or more comes up');
-  const tr3 = await page.evaluate(() => { const T = document.querySelector('.lx-extrace')._strokeTest;   // the stroke farthest from the first one, drawn twice
-    const far = T.med.slice(1).sort((a, b) => NoemaLang.strokeMatch(b, T.med[0]).dist - NoemaLang.strokeMatch(a, T.med[0]).dist)[0]; T.draw(far); T.draw(far); return document.querySelector('.lx-tracestatus').textContent; });
+  const tr3 = await page.evaluate(async () => { const T = document.querySelector('.lx-extrace')._strokeTest;   // the stroke farthest from the first one, drawn twice
+    const far = T.med.slice(1).sort((a, b) => NoemaLang.strokeMatch(b, T.med[0]).dist - NoemaLang.strokeMatch(a, T.med[0]).dist)[0]; T.draw(far); T.draw(far); await T.settled(); return document.querySelector('.lx-tracestatus').textContent; });
   ok(/not stroke 1/.test(tr3) && /orange/.test(tr3), `trace: strokes out of order are refused, then the next stroke is shown (“${tr3}”)`);
   const cv = await page.locator('.lx-canvas').boundingBox();
   await page.mouse.move(cv.x + 40, cv.y + 40); await page.mouse.down(); await page.mouse.move(cv.x + 120, cv.y + 60, { steps: 5 }); await page.mouse.up(); await wait(60);
@@ -380,17 +379,18 @@ console.log('— 3 · the app');
   for (const ch of it.answer) { if ('äöüßÄÖÜ'.includes(ch)) await page.click(`.lx-stage .lx-kbd-de .lx-key[data-key="${ch}"]`); else await page.keyboard.type(ch); }
   await page.keyboard.press('Enter'); await wait(80);
   ok(await page.locator('.lx-fb.ok').count() === 1, `spell (de): ${it.answer} typed${/[äöüß]/i.test(it.answer) ? ' with the umlaut buttons' : ''}`);
-  const umlaut = await page.evaluate(() => { const box = NoemaLangUI.script.scriptInput('de', {}); document.body.append(box.el); box.input.focus(); box.el.querySelector('[data-key="ö"]').click(); const v = box.input.value; box.el.remove(); return v; });
+  const umlaut = await page.evaluate(async () => { const box = NoemaLangUI.script.scriptInput('de', {}); document.body.append(box.el); await box.el.updateComplete; box.input.focus(); box.el.querySelector('[data-key="ö"]').click(); const v = box.input.value; box.el.remove(); return v; });
   ok(umlaut === 'ö', 'the ö button types ö at the caret');
   for (const c of ['ar', 'he', 'zh', 'de']) { await drill(c, 'spell'); if (await over() > 1) { ok(false, `spell ${c} fits the phone`); } }
   ok(true, 'spelling fits the phone in all four languages');
 
   // the production exercise: typing in every script, ar/he only once the letters are known
-  const prod = async c => page.evaluate(c2 => { const U = NoemaLangUI.UI, id = Object.keys(U.C.lang[c2].lex).find(x => (U.C.lang[c2].lex[x].senses || []).length);
-    const box = NoemaLangUI.ex.exProduce(c2, id, () => { }); document.body.append(box); const r2 = { input: !!box.querySelector('.lx-input'), kbd: !!box.querySelector('.lx-kbd'), py: !!box.querySelector('.lx-pyin'), de: !!box.querySelector('.lx-kbd-de') }; box.remove(); return r2; }, c);
+  const prod = async c => page.evaluate(async c2 => { const U = NoemaLangUI.UI, id = Object.keys(U.C.lang[c2].lex).find(x => (U.C.lang[c2].lex[x].senses || []).length);
+    const box = NoemaLangUI.ex.exProduce(c2, id, () => { }); document.body.append(box); await box.querySelector('noema-lang-typein')?.updateComplete; const r2 = { input: !!box.querySelector('.lx-input'), kbd: !!box.querySelector('.lx-kbd'), py: !!box.querySelector('.lx-pyin'), de: !!box.querySelector('.lx-kbd-de') }; box.remove(); return r2; }, c);
   const pAr = await prod('ar'), pZh = await prod('zh'), pDe = await prod('de');
   ok(!pAr.input && pZh.py && pDe.de, 'produce: Arabic with tiles while the letters are learned; Chinese with pinyin input; German with the umlaut buttons');
-  await page.evaluate(() => { const { C, L } = NoemaLangUI.UI, M = NoemaLang.scriptModule(C, 'ar'); for (const k of M.order) for (const t of ['r', 'p']) { NoemaLang.reviewGlyph(C, L, 'ar', k, t, 'good', 1); NoemaLang.reviewGlyph(C, L, 'ar', k, t, 'good', 2); } NoemaLangUI.save(true); return NoemaCore.learning.flush(); });
+  await page.evaluate(() => { const { C, L } = NoemaLangUI.UI, M = NoemaLang.scriptModule(C, 'ar'), d = NoemaLang.dayNumber(); for (const k of M.order) for (const t of ['r', 'p']) { NoemaLang.reviewGlyph(C, L, 'ar', k, t, 'good', d); NoemaLang.reviewGlyph(C, L, 'ar', k, t, 'good', d + 1); } NoemaLangUI.save(true); return NoemaCore.learning.flush(); });
+  // ↑ the latest reviews of every letter: the drills above already answered some of them today
   const pAr2 = await prod('ar');
   ok(pAr2.input && pAr2.kbd, 'produce: once every Arabic letter is known, the word may be typed (with the keyboard)');
 
@@ -409,8 +409,7 @@ console.log('— 3 · the app');
   ok(shownLemma === N.fadeMarks('ar', fade, 'light') && shownLemma !== fade, `fading: a word known for reading shows only its šadda (${shownLemma})`);
   await open('#/c/person.student'); await page.click('.lx-railbtn >> nth=0'); await wait(150);
   ok(/[ًٌٍَُِّْ]/.test(await page.locator('.lx-card .lx-lemma .lx-w').first().innerText()), 'fading: a new word keeps every mark');
-  await drill('ar', 'vowelize'); it = (await cur()).it; await page.click('.lx-stage button:has-text("Show me")');
-  await page.waitForSelector('.lx-stage .lx-fb .lx-extext', { timeout: 5000 }).catch(() => { });
+  await drill('ar', 'vowelize'); it = (await cur()).it; await page.click('.lx-stage button:has-text("Show me")'); await wait(60);
   ok((await page.locator('.lx-stage .lx-fb .lx-extext').innerText()).normalize('NFC') === it.text, 'drills about the marks keep them whatever the fading says');
 
   // the daily session: a few script items from the second day on
@@ -422,7 +421,7 @@ console.log('— 3 · the app');
   let sawScript = 0;
   for (let i = 0; i < 200; i++) {
     const ex = await page.$('.lx-stage .lx-ex'); if (!ex) break;
-    if (await ex.evaluate(e => e.dataset.kind) === 'script') sawScript++;
+    if (await ex.evaluate(e => !!e.closest('[data-kind="script"]'))) sawScript++;   // the step's element carries the kind (a Lit screen around its .lx-ex)
     const nb = await page.$('.lx-stage .lx-next'); if (nb) { await nb.click(); await wait(40); continue; }
     const o = await page.$('.lx-stage .lx-opts:not([data-done]) .lx-opt'), show = await page.$('.lx-stage button:has-text("Show me")');
     if (o) await o.click(); else if (show) await show.click(); else break;

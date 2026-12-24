@@ -155,7 +155,7 @@ runner itself is `runner.ts` (the runtime's Python service `py`: `py.mountRunner
 
 ### Messages and API (for the integrator)
 
-* The service is `(await ACT.runtime('py-module@1')).py` (Settings › Data and sync uses it, `engine/src/70_account.js`).
+* The service is `(await ACT.runtime('py-module@1')).py` (Settings › Data and sync uses it, `src/features/account/ui/device.ts`).
 * `py.mountRunner(box, {act, init, title, onMessage, onFail})` → `{send(type, payload, extra), close(), step(inputs) →
   Promise<{outputs} | {error: {code, message}}>, restart(), on(type, f) → off, ready}`. `act`: `{id, python, packages?,
   requiresNetwork?, stepMs?, sha256?}`.
@@ -221,7 +221,7 @@ shows meanwhile).
 |---|---|
 | `src/runtimes/py-module/runner.ts` | the runner (the runtime's Python service `py`): the sandboxed frame, the worker, the Python `noema` module |
 | `src/runtimes/py-module/runtime.ts` | the runtime the app mounts: the sim-spec view with Python's `step()`, the quiet line |
-| `engine/src/70_account.js` | the Settings section "Prepare Python for offline" (on the runtime's service) |
+| `src/features/account/ui/device.ts` | the Settings section "Prepare Python for offline" (on the runtime's service) |
 | `src/composition/sw.ts` | the app's service worker (the Python files among the rest) |
 | `tools/fetch_pyodide.py` | fetches and checks the files into the site (`--pin` rewrites the pin) |
 | `tools/pyodide_manifest.json` | the pin: the files with sha256 and bytes, the packages with their dependencies |

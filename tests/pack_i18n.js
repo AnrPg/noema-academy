@@ -38,7 +38,7 @@ const EL = 'Φυσική (δοκιμή)', FR = 'Physique (démo)';
   ok(!!g && g.tag === 'EN' && /Αγγλικ/.test(g.tip), `el: the Greek title with an “EN” tag (${g && g.tip})`);
   ok(cs.some(c => c.t === 'Databricks' && c.tag === 'EN'), 'el: a pack without translations keeps its title and shows its language');
   await page.click(`.noema-chip:has-text("${EL}")`); await wait(1500);
-  let st = await page.evaluate(() => ({ title: SUBJ.title, lang: SUBJ.language, ch: COURSE[0].title, head: document.querySelector('.herohead')?.textContent, tag: document.querySelector('.herohead .noema-langtag')?.textContent, doc: document.title }));
+  let st = await page.evaluate(() => { const { SUBJ } = NoemaCore.studyUi.subject(); return ({ title: SUBJ.title, lang: SUBJ.language, ch: COURSE[0].title, head: document.querySelector('.herohead')?.textContent, tag: document.querySelector('.herohead .noema-langtag')?.textContent, doc: document.title }); });
   ok(st.title === EL && st.lang === 'en' && st.ch === 'Energy', 'el: the subject opens with the Greek name, the content stays English (no el content): ' + JSON.stringify(st));
   ok(st.head.startsWith(EL) && st.tag === 'EN' && st.doc.startsWith(EL), 'el: the home screen and the page title show the Greek name, the tag says the content is English');
 
@@ -46,16 +46,16 @@ const EL = 'Φυσική (δοκιμή)', FR = 'Physique (démo)';
   cs = await chip();
   ok(cs.some(c => c.t === FR && !c.tag), "fr: the French title, no tag (the content exists in French): " + JSON.stringify(cs));
   await page.click(`.noema-chip:has-text("${FR}")`); await wait(1500);
-  st = await page.evaluate(() => ({ title: SUBJ.title, lang: SUBJ.language, src: SUBJ.sourceLanguage, ch: COURSE[0].title, sec: COURSE[0].sections[0].title, opt: EX['ch01-e108'].options[0], ans: EX['ch01-e108'].answer, ids: ALL_EX.map(e => e.id).join(), dom: SUBJ.tutor.domain, name: SUBJ.tutor.name, chSrc: COURSE[0].src, tag: !!document.querySelector('.herohead .noema-langtag') }));
+  st = await page.evaluate(() => { const { SUBJ, EX, ALL_EX } = NoemaCore.studyUi.subject(); return ({ title: SUBJ.title, lang: SUBJ.language, src: SUBJ.sourceLanguage, ch: COURSE[0].title, sec: COURSE[0].sections[0].title, opt: EX['ch01-e108'].options[0], ans: EX['ch01-e108'].answer, ids: ALL_EX.map(e => e.id).join(), dom: SUBJ.tutor.domain, name: SUBJ.tutor.name, chSrc: COURSE[0].src, tag: !!document.querySelector('.herohead .noema-langtag') }); });
   ok(st.title === FR && st.lang === 'fr' && st.src === 'en' && st.ch === 'Énergie' && st.sec === 'Énergie cinétique' && !st.tag, 'fr: the chapter is the French translation, the content language is fr: ' + JSON.stringify({ ch: st.ch, lang: st.lang }));
   ok(st.opt === 'Une centrale électrique' && st.ans === 0 && st.ids.includes('ch01-e111') && st.chSrc === 's1', 'fr: same exercise ids and answers (progress is shared), the source mapping is kept');
   ok(st.dom === 'physique' && st.name === 'Ada', 'fr: the tutor fields of subject.i18n.fr apply, the others stay');
-  const md = await page.evaluate(() => ({ alt: MEDIA['ek-graph']?.alt, cap: MEDIA['ek-graph']?.caption, svg: atob((MEDIA['ek-graph']?.data || '').split(',')[1] || ''), other: MEDIA['power-station']?.alt, map: COURSE[0].map?.points?.[0]?.text }));
+  const md = await page.evaluate(() => { const { MEDIA } = NoemaCore.studyUi.engine(); return ({ alt: MEDIA['ek-graph']?.alt, cap: MEDIA['ek-graph']?.caption, svg: atob((MEDIA['ek-graph']?.data || '').split(',')[1] || ''), other: MEDIA['power-station']?.alt, map: COURSE[0].map?.points?.[0]?.text }); });
   ok(/^Graphique de l'énergie/.test(md.alt || '') && /^Vitesse doublée/.test(md.cap || '') && /Une balle de 2 kg/.test(md.svg) && /^Block diagram/.test(md.other || ''), 'fr: a picture takes media i18n.fr alt, caption and its French drawing (media/ek-graph.fr.svg); a picture without i18n.fr keeps its own words');
   ok(/^L'énergie cinétique/.test(md.map || ''), 'fr: the chapter carries its French knowledge map (translations/fr/map/ch01.json, the Info window): ' + JSON.stringify(md.map));
   await as('en');
   await page.click('.noema-chip:has-text("Demo Physics")'); await wait(1500);
-  ok(await page.evaluate(() => COURSE[0].title === 'Energy' && SUBJ.language === 'en'), 'back in en: the English chapter (the UI language picks the version; the pack is unchanged)');
+  ok(await page.evaluate(() => { const { SUBJ } = NoemaCore.studyUi.subject(); return COURSE[0].title === 'Energy' && SUBJ.language === 'en'; }), 'back in en: the English chapter (the UI language picks the version; the pack is unchanged)');
 
   await as('ru');
   cs = await chip();

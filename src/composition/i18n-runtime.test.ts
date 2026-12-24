@@ -134,6 +134,14 @@ test('err and the Intl helpers', () => {
   assert.equal(rt.err('plain'), 'plain');
   assert.equal(rt.err(null), '');
   assert.equal(rt.fmt.date('not a date'), '');
+  // an internal code the learner may be told about: its catalog key (NOTICE_KEYS), never its English details
+  const rt2 = createI18nRuntime(host({ catalogs: { en: { m: { 'loader.piece.unavailable': 'Could not load: try again.' } } } }).h);
+  assert.equal(rt2.err({ code: 'piece.unavailable', message: 'build/ai.js did not load' }), 'Could not load: try again.');
+  assert.equal(
+    rt2.err({ code: 'piece.stale', message: 'build/ai.js: another build' }),
+    'build/ai.js: another build',
+    'no text yet: its message',
+  );
   assert.equal(rt.fmt.ago(Date.UTC(2026, 11, 20, 12)), '3 days ago');
   assert.equal(rt.fmt.ago('nope'), '');
   assert.equal(rt.fmt.list(['a', 'b', 'c']), 'a, b, and c');

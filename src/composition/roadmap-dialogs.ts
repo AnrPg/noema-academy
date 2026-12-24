@@ -1,8 +1,8 @@
 /**
  * The Roadmap dialogs' port (src/features/roadmaps/ui/dialogs/port.ts) over the app as it is today: the overlays and pages
  * of window.Noema, the Roadmaps and their editing (NoemaCore.roadmaps.curriculum: .Edit, .Gen), importing a map
- * (NoemaCore.roadmaps.import), leaving a shared one (NoemaCore.roadmaps.share), the AI keys (NoemaLLM, NoemaClaude), the cloud (NoemaCloud), the
- * files of the sources (NoemaSrcFiles) and the viewer (NoemaCore.viewer). Each global is read when it is used (the older
+ * (NoemaCore.roadmaps.import), leaving a shared one (NoemaCore.roadmaps.share), the AI keys (NoemaCore.ai.llm, NoemaClaude), the cloud (NoemaCloud), the
+ * files of the sources (NoemaCore.sourceFiles) and the viewer (NoemaCore.viewer). Each global is read when it is used (the older
  * scripts load after build/ui.js); the lead swaps this file for the TypeScript services, never the dialogs.
  */
 import type { PackSource, PackWithSources, SubjectChoice } from '../features/roadmaps/domain/dialogs.ts';
@@ -25,32 +25,33 @@ interface Globals {
     subjectsFor?: (acc: string) => Promise<SubjectChoice[]>;
     loadSubject?: (acc: string, id: string) => Promise<PackWithSources | null>;
   };
-  NoemaLLM?: { pick(acc: string, provider: string): string | null };
-  NoemaClaude?: {
-    Key: { looksValid(k: string): boolean; set(acc: string, k: string, remember: boolean): void };
-    models(k: string): Promise<unknown>;
-  };
-  NoemaCloud?: { session?: () => { user: { id: string } } | null; push?: (acc: string) => Promise<unknown> };
-  NoemaSrcFiles?: {
-    available(acc: string, sid: string, s: PackSource): SourceAvailability | null;
-    get(acc: string, sid: string, srcId: string): Promise<{ blob?: Blob; name?: string; type?: string } | null>;
-    MAX?: number;
-  };
   NoemaCore?: {
+    cloud?: { session?: () => { user: { id: string } } | null; push?: (acc: string) => Promise<unknown> };
+    sourceFiles?: {
+      available(acc: string, sid: string, s: PackSource): SourceAvailability | null;
+      get(acc: string, sid: string, srcId: string): Promise<{ blob?: Blob; name?: string; type?: string } | null>;
+      MAX?: number;
+    };
+    ai?: {
+      llm?: { pick(acc: string, provider: string): string | null };
+      claude?: {
+        Key: { looksValid(k: string): boolean; set(acc: string, k: string, remember: boolean): void };
+        models(k: string): Promise<unknown>;
+      };
+    };
     viewer?: { open(o: Record<string, unknown>): unknown };
     storage: { kv: { get(key: string): string | null } };
     errors?: { report(e: unknown, o: { where: string; severity: string }): void };
   };
 }
 
-/** 2 GB: the largest file the device stores when engine/srcfiles.js says nothing */
+/** 2 GB: the largest file the device stores when NoemaCore.sourceFiles says nothing */
 const MAX_FILE = 2147483648;
 
 export function legacyDialogsPort(win: Window): DialogsPort {
   const g = (): Globals => win as unknown as Globals;
-  const need = <K extends keyof Globals>(k: K, file: string): NonNullable<Globals[K]> => {
-    const v = g()[k];
-    if (!v) throw new Error(`${file} is not loaded`);
+  const need = <T>(v: T | undefined, name: string): T => {
+    if (!v) throw new Error(`${name} is not loaded`);
     return v;
   };
   const there = <T>(v: T | undefined, name: string): T => {
@@ -59,7 +60,7 @@ export function legacyDialogsPort(win: Window): DialogsPort {
   };
   const C = (): RoadmapBuilder => there(roadmapBuilder(win), 'NoemaCore.roadmaps.curriculum');
   const I = (): RoadmapImport => there(roadmapImport(win), 'NoemaCore.roadmaps.import');
-  const N = (): NonNullable<Globals['Noema']> => need('Noema', 'build/ui.js');
+  const N = (): NonNullable<Globals['Noema']> => need(g().Noema, 'build/ui.js');
   const call = <F extends Fn | undefined>(f: F, what: string): NonNullable<F> => {
     if (!f) throw new Error(`${what} is not loaded`);
     return f;
@@ -122,7 +123,7 @@ export function legacyDialogsPort(win: Window): DialogsPort {
       }, 15000);
     },
     view: o => {
-      need('NoemaCore', 'build/app.js').viewer?.open(o);
+      need(g().NoemaCore, 'build/app.js').viewer?.open(o);
     },
 
     blank: o => C().blank(o),
@@ -166,7 +167,7 @@ export function legacyDialogsPort(win: Window): DialogsPort {
       await there(roadmapShare(win), 'NoemaCore.roadmaps.share').leave(acc, cid);
     },
 
-    pick: (acc, provider) => g().NoemaLLM?.pick(acc, provider) ?? null,
+    pick: (acc, provider) => g().NoemaCore?.ai?.llm?.pick(acc, provider) ?? null,
     prefs(acc) {
       try {
         const v = JSON.parse(g().NoemaCore?.storage.kv.get(accountRecordKey(acc, 'settings')) ?? '{}') as unknown;
@@ -176,22 +177,22 @@ export function legacyDialogsPort(win: Window): DialogsPort {
       }
     },
     claudeKey: {
-      looksValid: k => !!g().NoemaClaude?.Key.looksValid(k),
+      looksValid: k => !!g().NoemaCore?.ai?.claude?.Key.looksValid(k),
       check: async k => {
-        await need('NoemaClaude', 'engine/claude.js').models(k);
+        await need(g().NoemaCore?.ai?.claude, 'NoemaCore.ai.claude').models(k);
       },
       set: (acc, k) => {
-        need('NoemaClaude', 'engine/claude.js').Key.set(acc, k, true);
+        need(g().NoemaCore?.ai?.claude, 'NoemaCore.ai.claude').Key.set(acc, k, true);
       },
     },
     push(acc) {
-      if (g().NoemaCloud?.session?.()) void g().NoemaCloud?.push?.(acc).catch(report('roadmaps.push'));
+      if (g().NoemaCore?.cloud?.session?.()) void g().NoemaCore?.cloud?.push?.(acc).catch(report('roadmaps.push'));
     },
 
     subjects: async acc => await call(N().subjectsFor, 'Noema.subjectsFor')(acc),
     loadSubject: async (acc, id) => (await g().Noema?.loadSubject?.(acc, id)) ?? null,
-    sourceAvailable: (acc, sid, s) => g().NoemaSrcFiles?.available(acc, sid, s) ?? null,
-    sourceFile: (acc, sid, srcId) => need('NoemaSrcFiles', 'engine/srcfiles.js').get(acc, sid, srcId),
-    maxFileSize: () => g().NoemaSrcFiles?.MAX ?? MAX_FILE,
+    sourceAvailable: (acc, sid, s) => g().NoemaCore?.sourceFiles?.available(acc, sid, s) ?? null,
+    sourceFile: (acc, sid, srcId) => need(g().NoemaCore?.sourceFiles, 'NoemaCore.sourceFiles').get(acc, sid, srcId),
+    maxFileSize: () => g().NoemaCore?.sourceFiles?.MAX ?? MAX_FILE,
   };
 }

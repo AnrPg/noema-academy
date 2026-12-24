@@ -73,7 +73,7 @@ export interface SourceFileMeta {
   type?: string;
   ref?: { subj?: string; src?: string };
 }
-/** The learner's source files on this device and in their account (engine/srcfiles.js NoemaSrcFiles). */
+/** The learner's source files on this device and in their account (engine/srcfiles.js NoemaCore.sourceFiles). */
 export interface RoadmapSourceFiles {
   get(account: string, store: string, src: string): AsyncResult<StoredFile | null>;
   put(account: string, store: string, src: string, file: Blob, o: { name?: string }): AsyncResult<void>;
@@ -112,7 +112,7 @@ export interface RoadmapLibrary {
   notice(text: string, ms?: number): void;
 }
 
-/** The AI helpers of engine/llm.js (NoemaLLM). */
+/** The AI helpers of engine/llm.js (NoemaCore.ai.llm). */
 export interface LlmJsonRequest<T> {
   acc: string;
   provider: unknown;

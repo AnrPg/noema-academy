@@ -27,7 +27,7 @@ let fails = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? '  ✅ ' : ' 
   ok(man.name && man.short_name && man.start_url && man.display === 'standalone' && man.theme_color && man.background_color && sizes.includes('192x192') && sizes.includes('512x512')
     && man.icons.some(i => i.purpose === 'maskable') && man.icons.every(i => fs.existsSync(path.join(SITE, i.src))), 'installable: name, start, standalone, colours, 192 and 512 px icons, a maskable one, every icon file there');
   const sw = fs.readFileSync(path.join(SITE, 'sw.js'), 'utf8'), cfg = JSON.parse(sw.match(/^self\.NOEMA_SW = (.*);$/m)[1]);
-  ok(/^[0-9a-f]{16}$/.test(cfg.version) && cfg.shell.includes('index.html') && cfg.shell.includes('engine/engine.js') && !cfg.shell.some(f => f.startsWith('library/')), `the precache list: ${cfg.shell.length} files of the app shell, versioned (${cfg.version}), no packs`);
+  ok(/^[0-9a-f]{16}$/.test(cfg.version) && cfg.shell.includes('index.html') && cfg.shell.includes('engine/engine.css') && !cfg.shell.some(f => f.startsWith('library/')), `the precache list: ${cfg.shell.length} files of the app shell, versioned (${cfg.version}), no packs`);
   ok(!fs.existsSync(path.join(SITE, 'engine', 'pyodide-sw.js')), 'one service worker: the Python files go through /sw.js too');
 
   const browser = await chromium.launch();
@@ -44,7 +44,7 @@ let fails = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? '  ✅ ' : ' 
   ok(await page.evaluate(() => !!navigator.serviceWorker.controller), 'it controls the page after a reload');
   const caches1 = await page.evaluate(async () => { const out = {}; for (const k of await caches.keys()) out[k] = (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname); return out; });
   const shellKey = 'noema-shell-' + cfg.version;
-  ok(caches1[shellKey] && caches1[shellKey].includes('/index.html') && caches1[shellKey].includes('/engine/engine.js') && caches1[shellKey].length === cfg.shell.length, `the app shell is precached (${(caches1[shellKey] || []).length} files)`);
+  ok(caches1[shellKey] && caches1[shellKey].includes('/index.html') && caches1[shellKey].includes('/engine/engine.css') && caches1[shellKey].length === cfg.shell.length, `the app shell is precached (${(caches1[shellKey] || []).length} files)`);
   await page.evaluate(() => fetch('/rest/v1/kv?select=*').catch(() => null)); await page.evaluate(() => fetch('/build.json').catch(() => null));
   const all1 = Object.values(await page.evaluate(async () => { const out = {}; for (const k of await caches.keys()) out[k] = (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname); return out; })).flat();
   ok(!all1.some(p => p.startsWith('/rest/') || p === '/build.json'), 'never cached: Supabase calls and build.json');

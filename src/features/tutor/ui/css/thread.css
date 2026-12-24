@@ -1,0 +1,90 @@
+/* the Socratic thread tracker.
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* ---------- Socratic thread tracker ---------- */
+.threadbar {
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--violet-bg) 60%, var(--card));
+  padding: var(--space-2) 14px;
+  font-size: 13.5px;
+}
+.tb-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.tb-ic {
+  font-size: 16px;
+}
+.tb-txt {
+  min-width: 0;
+  line-height: 1.35;
+}
+.tb-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+.tb-actions .btn {
+  padding: 5px 10px;
+  font-size: 12.5px;
+  border-radius: 10px;
+}
+.tb-more {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+}
+.tb-lessons {
+  cursor: pointer;
+  border: none;
+}
+.tb-tree {
+  display: none;
+  margin-top: var(--space-2);
+  max-height: 220px;
+  overflow: auto;
+  border-top: 1px dashed var(--line);
+  padding-top: 6px;
+}
+.threadbar.open .tb-tree {
+  display: grid;
+  gap: var(--space-1);
+  animation: slideIn 0.25s;
+}
+.tb-node {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-1) 6px;
+  border-radius: 8px;
+}
+.tb-node.open {
+  background: var(--card);
+}
+.tb-lesson {
+  color: var(--ink2);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+.lessonchips {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.lessonchip {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fff3bf, #ffe3ec);
+  color: #5c3c00;
+  font-size: 13px;
+  font-weight: 600;
+}
+:root[data-theme='dark'] .lessonchip {
+  background: #3d2f10;
+  color: #ffe08a;
+}

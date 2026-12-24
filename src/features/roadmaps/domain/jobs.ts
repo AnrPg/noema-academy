@@ -212,7 +212,7 @@ export function byId(c: Roadmap, id: unknown): AnswerTask | null {
   return ids ? spec(c, 'plan', ids) : null;
 }
 /** Problems of an answer (JSON Schema + the same semantic checks as the in-app agents) → [] when it is good.
-    schemaCheck: the JSON Schema checker (engine/llm.js check). */
+    schemaCheck: the JSON Schema checker (src/features/ai/domain/json-check.ts). */
 export function checkAnswer(c: Roadmap, t: AnswerTask, data: unknown, schemaCheck: (schema: unknown, data: unknown) => string[]): string[] {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return ['the answer must be ONE JSON object (not a list, not text)'];
   const e = schemaCheck(t.schema, data);
@@ -373,7 +373,7 @@ export function stepText(
     `Do not ask questions unless something essential is missing — choose sensible defaults.`,
   ].join('\n');
 }
-/** The language the learner reads Claude's messages in (engine/llm.js replyLang), when it is not English: the curriculum keeps its own. */
+/** The language the learner reads Claude's messages in (src/features/ai/domain/reply-language.ts), when it is not English: the curriculum keeps its own. */
 export type ReplyLang = { code: string; name: string; address?: string } | null | undefined;
 const talkIn = (c: Roadmap, r: ReplyLang): string =>
   !r || /^en\b/.test(r.code)

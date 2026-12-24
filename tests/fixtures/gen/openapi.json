@@ -139,6 +139,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -335,6 +338,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -504,6 +510,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -708,6 +717,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -892,6 +904,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -1042,6 +1057,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -1312,6 +1330,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -1520,6 +1541,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -1682,6 +1706,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -1929,6 +1956,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -2097,6 +2127,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -2310,6 +2343,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -2499,6 +2535,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -2707,6 +2746,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -3066,6 +3108,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -3479,6 +3524,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -3905,6 +3953,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -4337,6 +4388,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -4588,6 +4642,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -4948,6 +5005,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -5594,6 +5654,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -6095,6 +6158,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -6334,6 +6400,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -6823,6 +6892,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -7133,6 +7205,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -7498,6 +7573,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -7713,6 +7791,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -8055,6 +8136,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -8292,6 +8376,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -8631,6 +8718,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -8987,6 +9077,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -9209,6 +9302,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -9584,6 +9680,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -9901,6 +10000,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -10278,6 +10380,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -10640,6 +10745,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -11047,6 +11155,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -11329,6 +11440,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -11632,6 +11746,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -11830,6 +11947,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -12017,6 +12137,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -12281,6 +12404,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -12499,6 +12625,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -12694,6 +12823,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -12877,6 +13009,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -13071,6 +13206,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -13253,6 +13391,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -13518,6 +13659,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -13726,6 +13870,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -13951,6 +14098,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -14185,6 +14335,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -14403,6 +14556,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -14613,6 +14769,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -14882,6 +15041,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -15204,6 +15366,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -15408,6 +15573,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -15682,6 +15850,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -15947,6 +16118,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -16222,6 +16396,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -16367,6 +16544,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -16522,6 +16702,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -16691,6 +16874,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -17111,6 +17297,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -17291,6 +17480,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -17454,6 +17646,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -17654,6 +17849,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -17925,6 +18123,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -18376,6 +18577,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -18649,6 +18853,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -18834,6 +19041,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -19016,6 +19226,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -19201,6 +19414,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -19487,6 +19703,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -19802,6 +20021,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -20293,6 +20515,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -20533,6 +20758,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -20821,6 +21049,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -21141,6 +21372,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -21323,6 +21557,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -21472,6 +21709,7 @@
                         "ChildCredentialReset",
                         "ChildCredentialsIssued",
                         "ClassPostCreated",
+                        "ClassPredictionRecorded",
                         "ClassRoadmapAttached",
                         "ClassSpaceCreated",
                         "ClientAdded",
@@ -21488,6 +21726,7 @@
                         "CriterionMarked",
                         "CsvExportRequested",
                         "DeliveryConfigured",
+                        "DiagnosisSubmitted",
                         "DistractorFlagged",
                         "DistractorTagged",
                         "DomainVerified",
@@ -21533,7 +21772,6 @@
                         "LatePolicySet",
                         "LearningExportRequested",
                         "LessonPlanCreated",
-                        "LessonPlanDiscarded",
                         "LessonPlanPublished",
                         "LessonPlanUpdated",
                         "LibraryItemApproved",
@@ -21554,6 +21792,8 @@
                         "MicroCredentialDefined",
                         "NormalisationApplied",
                         "NormalisationReverted",
+                        "ObservationRequested",
+                        "ObservationSubmitted",
                         "OfficeHoursPublished",
                         "OneRosterSynced",
                         "OralCheckRequested",
@@ -21579,6 +21819,7 @@
                         "PlanRoadmapAttached",
                         "PluginEnabled",
                         "PortfolioExportRequested",
+                        "PracticeGroupJoined",
                         "ProbeOffered",
                         "ProfilePublished",
                         "ProgressReportCreated",
@@ -21586,7 +21827,10 @@
                         "ProposalDecided",
                         "ProposalRaised",
                         "QaPackExportRequested",
+                        "ReflectionRecorded",
                         "RefundRecorded",
+                        "RehearsalCompleted",
+                        "RehearsalStarted",
                         "RelationAdded",
                         "RelationRemoved",
                         "RemediationStarted",
@@ -21611,6 +21855,10 @@
                         "ServicePrincipalDisabled",
                         "SessionPlanned",
                         "SettingChanged",
+                        "SimulationActionTaken",
+                        "SimulationCompleted",
+                        "SimulationReplayed",
+                        "SimulationStarted",
                         "SlotBooked",
                         "SlotCancelled",
                         "SsoConfigured",
@@ -21643,7 +21891,7 @@
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 199
+                    "maxItems": 210
                   },
                   "description": {
                     "type": "string",
@@ -21788,6 +22036,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -22016,6 +22267,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -22228,6 +22482,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -22455,6 +22712,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -22664,6 +22924,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -22973,6 +23236,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -23312,6 +23578,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -23503,6 +23772,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -23743,6 +24015,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -23979,6 +24254,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -24186,6 +24464,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -24386,6 +24667,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -24605,6 +24889,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -24830,6 +25117,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -25020,6 +25310,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -25247,6 +25540,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -25477,6 +25773,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -25695,6 +25994,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -25877,6 +26179,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -26092,6 +26397,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -26311,6 +26619,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -26509,6 +26820,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -26684,6 +26998,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -26871,6 +27188,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -27065,6 +27385,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -27253,6 +27576,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -27450,6 +27776,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -27603,6 +27932,11 @@
                     "type": "string",
                     "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
                     "description": "the publisher of the public pack the task comes from: with subject, the server grades with the published task’s checks"
+                  },
+                  "packVersion": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "description": "the version of the device’s copy of the pack (its \"version\"): the answer’s pack.differs says when the published one is another"
                   },
                   "assertions": {
                     "type": "array",
@@ -27796,6 +28130,29 @@
                         "probe": {
                           "type": "boolean",
                           "description": "the answer of a link test: nothing was recorded"
+                        },
+                        "pack": {
+                          "type": "object",
+                          "properties": {
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{64}$"
+                            },
+                            "version": {
+                              "type": "string",
+                              "maxLength": 64
+                            },
+                            "differs": {
+                              "type": "boolean",
+                              "description": "the device’s copy of the course (packVersion, or its checks without their labels) is not the published pack: ask the learner to update the course"
+                            }
+                          },
+                          "required": [
+                            "sha256",
+                            "differs"
+                          ],
+                          "additionalProperties": false,
+                          "description": "a published grade: the pack its checks were read from"
                         }
                       },
                       "required": [
@@ -27840,6 +28197,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -28072,6 +28432,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -28367,6 +28730,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -28615,6 +28981,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -28792,6 +29161,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -28962,6 +29334,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -29139,6 +29514,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -29329,6 +29707,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -29578,6 +29959,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -29899,6 +30283,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -30160,6 +30547,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -30358,6 +30748,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -30609,6 +31002,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -30776,6 +31172,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -30996,6 +31395,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -31159,6 +31561,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -31335,6 +31740,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -31520,6 +31928,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -31698,6 +32109,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -31914,6 +32328,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -32095,6 +32512,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -32255,6 +32675,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -32659,6 +33082,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -32919,6 +33345,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -33112,6 +33541,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -33269,6 +33701,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -33632,6 +34067,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -33837,6 +34275,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -34007,6 +34448,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -34216,6 +34660,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -34452,6 +34899,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -34507,202 +34957,6 @@
           },
           "422": {
             "description": "input.constraint",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/org/get-features": {
-      "get": {
-        "operationId": "org.get_features",
-        "summary": "Which of the tenant’s features are on — teacher development (tdev), lesson planning (plan) and the pedagogy policy at run time (pedagogy) — each the setting <feature>.enabled: the tenant’s switch when a manager set one (level tenant), else the platform’s default (level platform). Any member reads them.",
-        "tags": [
-          "org"
-        ],
-        "x-noema-kind": "query",
-        "x-noema-context": "C2",
-        "x-noema-version": "1.0.0",
-        "x-noema-emits": [],
-        "security": [
-          {
-            "oauth2": [
-              "org:read"
-            ]
-          }
-        ],
-        "parameters": [
-          {
-            "name": "input",
-            "in": "query",
-            "required": true,
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "tenantId": {
-                      "type": "string",
-                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
-                    }
-                  },
-                  "required": [
-                    "tenantId"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The operation result",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "receipt",
-                    "reasons",
-                    "nextActions",
-                    "warnings",
-                    "provenance"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "tenantId": {
-                          "type": "string",
-                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
-                        },
-                        "features": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "feature": {
-                                "enum": [
-                                  "tdev",
-                                  "plan",
-                                  "pedagogy"
-                                ]
-                              },
-                              "enabled": {
-                                "type": "boolean"
-                              },
-                              "level": {
-                                "enum": [
-                                  "platform",
-                                  "tenant"
-                                ]
-                              },
-                              "setAt": {
-                                "type": "string",
-                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
-                              }
-                            },
-                            "required": [
-                              "feature",
-                              "enabled",
-                              "level"
-                            ],
-                            "additionalProperties": false
-                          }
-                        }
-                      },
-                      "required": [
-                        "tenantId",
-                        "features"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "receipt": {
-                      "type": "object",
-                      "required": [
-                        "operation",
-                        "version",
-                        "correlationId",
-                        "at",
-                        "events",
-                        "replayed"
-                      ],
-                      "properties": {
-                        "operation": {
-                          "type": "string"
-                        },
-                        "version": {
-                          "type": "string"
-                        },
-                        "idempotencyKey": {
-                          "type": "string"
-                        },
-                        "correlationId": {
-                          "type": "string"
-                        },
-                        "at": {
-                          "type": "string"
-                        },
-                        "events": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "replayed": {
-                          "type": "boolean"
-                        }
-                      }
-                    },
-                    "reasons": {
-                      "type": "array"
-                    },
-                    "nextActions": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "warnings": {
-                      "type": "array"
-                    },
-                    "provenance": {
-                      "type": "object"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "input.invalid",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "auth.forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "state.not_found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -34879,6 +35133,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -35087,6 +35344,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -35304,203 +35564,8 @@
                         },
                         "replayed": {
                           "type": "boolean"
-                        }
-                      }
-                    },
-                    "reasons": {
-                      "type": "array"
-                    },
-                    "nextActions": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "warnings": {
-                      "type": "array"
-                    },
-                    "provenance": {
-                      "type": "object"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "input.invalid",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "auth.forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "state.not_found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/org/set-feature": {
-      "post": {
-        "operationId": "org.set_feature",
-        "summary": "Switch one of the tenant’s features on or off (the setting <feature>.enabled at the tenant’s level): tdev, plan or pedagogy. Off hides the feature from everyone — its operations are refused with the reason switched_off — and keeps every row of it; on again, it is all there. For the tenant’s owner and admins.",
-        "tags": [
-          "org"
-        ],
-        "x-noema-kind": "command",
-        "x-noema-context": "C2",
-        "x-noema-version": "1.0.0",
-        "x-noema-emits": [
-          "SettingChanged"
-        ],
-        "security": [
-          {
-            "oauth2": [
-              "org:write"
-            ]
-          }
-        ],
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "tenantId": {
-                    "type": "string",
-                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
-                  },
-                  "feature": {
-                    "enum": [
-                      "tdev",
-                      "plan",
-                      "pedagogy"
-                    ]
-                  },
-                  "enabled": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "tenantId",
-                  "feature",
-                  "enabled"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The operation result",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "receipt",
-                    "reasons",
-                    "nextActions",
-                    "warnings",
-                    "provenance"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "tenantId": {
-                          "type": "string",
-                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
                         },
-                        "feature": {
-                          "enum": [
-                            "tdev",
-                            "plan",
-                            "pedagogy"
-                          ]
-                        },
-                        "enabled": {
-                          "type": "boolean"
-                        },
-                        "setAt": {
-                          "type": "string",
-                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
-                        }
-                      },
-                      "required": [
-                        "tenantId",
-                        "feature",
-                        "enabled",
-                        "setAt"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "receipt": {
-                      "type": "object",
-                      "required": [
-                        "operation",
-                        "version",
-                        "correlationId",
-                        "at",
-                        "events",
-                        "replayed"
-                      ],
-                      "properties": {
-                        "operation": {
-                          "type": "string"
-                        },
-                        "version": {
-                          "type": "string"
-                        },
-                        "idempotencyKey": {
-                          "type": "string"
-                        },
-                        "correlationId": {
-                          "type": "string"
-                        },
-                        "at": {
-                          "type": "string"
-                        },
-                        "events": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "replayed": {
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -35547,16 +35612,6 @@
           },
           "404": {
             "description": "state.not_found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "input.constraint",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -35788,6 +35843,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -36051,6 +36109,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -36151,7 +36212,7 @@
                     },
                     "policy": {
                       "type": "string",
-                      "pattern": "^(catalogue-defaults|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$",
                       "maxLength": 120
                     },
                     "release": {
@@ -36341,7 +36402,7 @@
                       "properties": {
                         "policy": {
                           "type": "string",
-                          "pattern": "^(draft|catalogue-defaults|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
+                          "pattern": "^(draft|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
                           "maxLength": 120
                         },
                         "release": {
@@ -36366,7 +36427,6 @@
                         "decision": {
                           "enum": [
                             "applied",
-                            "partly",
                             "rejected",
                             "absent"
                           ]
@@ -36633,6 +36693,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -37144,50 +37207,13 @@
                                   "task",
                                   "exercise"
                                 ]
-                              },
-                              "line": {
-                                "type": "object",
-                                "properties": {
-                                  "en": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
-                                  },
-                                  "el": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
-                                  },
-                                  "ru": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
-                                  },
-                                  "de": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
-                                  },
-                                  "fr": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
-                                  }
-                                },
-                                "additionalProperties": false
-                              },
-                              "needs": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 20
                               }
                             },
                             "required": [
                               "id",
                               "axis",
                               "name",
-                              "field",
-                              "needs"
+                              "field"
                             ],
                             "additionalProperties": false
                           }
@@ -37233,6 +37259,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -37324,7 +37353,7 @@
                     },
                     "policy": {
                       "type": "string",
-                      "pattern": "^(catalogue-defaults|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$",
                       "maxLength": 120
                     },
                     "release": {
@@ -37386,7 +37415,7 @@
                       "properties": {
                         "policy": {
                           "type": "string",
-                          "pattern": "^(draft|catalogue-defaults|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
+                          "pattern": "^(draft|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
                           "maxLength": 120
                         },
                         "release": {
@@ -37553,6 +37582,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -38185,6 +38217,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -39327,6 +39362,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -39383,491 +39421,6 @@
         }
       }
     },
-    "/v1/pedagogy/list-axes": {
-      "get": {
-        "operationId": "pedagogy.list_axes",
-        "summary": "The pedagogy catalogue at a glance: the release, its counts, the 20 axes in their order (family, question, sub-axes, how many terms each) and the fields of teaching (in the latest release, or the one named).",
-        "tags": [
-          "pedagogy"
-        ],
-        "x-noema-kind": "query",
-        "x-noema-context": "C17",
-        "x-noema-version": "1.0.0",
-        "x-noema-emits": [],
-        "security": [
-          {
-            "oauth2": [
-              "pedagogy:read"
-            ]
-          }
-        ],
-        "parameters": [
-          {
-            "name": "input",
-            "in": "query",
-            "required": true,
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "release": {
-                      "type": "string",
-                      "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
-                    }
-                  },
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The operation result",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "receipt",
-                    "reasons",
-                    "nextActions",
-                    "warnings",
-                    "provenance"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "release": {
-                          "type": "object",
-                          "properties": {
-                            "version": {
-                              "type": "string",
-                              "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
-                            },
-                            "hash": {
-                              "type": "string",
-                              "pattern": "^[0-9a-f]{64}$"
-                            }
-                          },
-                          "required": [
-                            "version",
-                            "hash"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "counts": {
-                          "type": "object",
-                          "properties": {
-                            "axes": {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            "terms": {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            "templates": {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            "dimensions": {
-                              "type": "integer",
-                              "minimum": 0
-                            }
-                          },
-                          "required": [
-                            "axes",
-                            "terms",
-                            "templates",
-                            "dimensions"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "axes": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "enum": [
-                                  "learning-theory",
-                                  "subject-theory",
-                                  "principle",
-                                  "learner-factor",
-                                  "myth",
-                                  "approach",
-                                  "planning-model",
-                                  "reference-framework",
-                                  "syllabus-type",
-                                  "lesson-framework",
-                                  "delivery-mode",
-                                  "teacher-role",
-                                  "instructional-strategy",
-                                  "technique",
-                                  "assessment-type",
-                                  "activity-type",
-                                  "interaction-pattern",
-                                  "learner-strategy",
-                                  "engagement-element",
-                                  "material-type"
-                                ]
-                              },
-                              "number": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 20
-                              },
-                              "family": {
-                                "enum": [
-                                  "foundations",
-                                  "design",
-                                  "teacher",
-                                  "learner"
-                                ]
-                              },
-                              "selection": {
-                                "enum": [
-                                  "required",
-                                  "derived",
-                                  "never"
-                                ]
-                              },
-                              "name": {
-                                "type": "object",
-                                "properties": {
-                                  "en": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
-                                  },
-                                  "el": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
-                                  },
-                                  "ru": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
-                                  },
-                                  "de": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
-                                  },
-                                  "fr": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
-                                  }
-                                },
-                                "required": [
-                                  "en"
-                                ],
-                                "additionalProperties": false
-                              },
-                              "question": {
-                                "type": "object",
-                                "properties": {
-                                  "en": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 300
-                                  },
-                                  "el": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 300
-                                  },
-                                  "ru": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 300
-                                  },
-                                  "de": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 300
-                                  },
-                                  "fr": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 300
-                                  }
-                                },
-                                "required": [
-                                  "en"
-                                ],
-                                "additionalProperties": false
-                              },
-                              "subAxes": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "id": {
-                                      "type": "string",
-                                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                      "maxLength": 80
-                                    },
-                                    "name": {
-                                      "type": "object",
-                                      "properties": {
-                                        "en": {
-                                          "type": "string",
-                                          "minLength": 1,
-                                          "maxLength": 200
-                                        },
-                                        "el": {
-                                          "type": "string",
-                                          "minLength": 1,
-                                          "maxLength": 200
-                                        },
-                                        "ru": {
-                                          "type": "string",
-                                          "minLength": 1,
-                                          "maxLength": 200
-                                        },
-                                        "de": {
-                                          "type": "string",
-                                          "minLength": 1,
-                                          "maxLength": 200
-                                        },
-                                        "fr": {
-                                          "type": "string",
-                                          "minLength": 1,
-                                          "maxLength": 200
-                                        }
-                                      },
-                                      "required": [
-                                        "en"
-                                      ],
-                                      "additionalProperties": false
-                                    },
-                                    "question": {
-                                      "type": "object",
-                                      "properties": {
-                                        "en": {
-                                          "type": "string",
-                                          "minLength": 1,
-                                          "maxLength": 300
-                                        },
-                                        "el": {
-                                          "type": "string",
-                                          "minLength": 1,
-                                          "maxLength": 300
-                                        },
-                                        "ru": {
-                                          "type": "string",
-                                          "minLength": 1,
-                                          "maxLength": 300
-                                        },
-                                        "de": {
-                                          "type": "string",
-                                          "minLength": 1,
-                                          "maxLength": 300
-                                        },
-                                        "fr": {
-                                          "type": "string",
-                                          "minLength": 1,
-                                          "maxLength": 300
-                                        }
-                                      },
-                                      "required": [
-                                        "en"
-                                      ],
-                                      "additionalProperties": false
-                                    }
-                                  },
-                                  "required": [
-                                    "id",
-                                    "name"
-                                  ],
-                                  "additionalProperties": false
-                                },
-                                "maxItems": 20
-                              },
-                              "terms": {
-                                "type": "integer",
-                                "minimum": 0
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "number",
-                              "family",
-                              "selection",
-                              "name",
-                              "question",
-                              "subAxes",
-                              "terms"
-                            ],
-                            "additionalProperties": false
-                          },
-                          "minItems": 20,
-                          "maxItems": 20
-                        },
-                        "fields": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$",
-                                "maxLength": 120
-                              },
-                              "parent": {
-                                "type": "string",
-                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$",
-                                "maxLength": 120
-                              },
-                              "name": {
-                                "type": "object",
-                                "properties": {
-                                  "en": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
-                                  },
-                                  "el": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
-                                  },
-                                  "ru": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
-                                  },
-                                  "de": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
-                                  },
-                                  "fr": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 200
-                                  }
-                                },
-                                "required": [
-                                  "en"
-                                ],
-                                "additionalProperties": false
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "name"
-                            ],
-                            "additionalProperties": false
-                          },
-                          "maxItems": 200
-                        }
-                      },
-                      "required": [
-                        "release",
-                        "counts",
-                        "axes",
-                        "fields"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "receipt": {
-                      "type": "object",
-                      "required": [
-                        "operation",
-                        "version",
-                        "correlationId",
-                        "at",
-                        "events",
-                        "replayed"
-                      ],
-                      "properties": {
-                        "operation": {
-                          "type": "string"
-                        },
-                        "version": {
-                          "type": "string"
-                        },
-                        "idempotencyKey": {
-                          "type": "string"
-                        },
-                        "correlationId": {
-                          "type": "string"
-                        },
-                        "at": {
-                          "type": "string"
-                        },
-                        "events": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "replayed": {
-                          "type": "boolean"
-                        }
-                      }
-                    },
-                    "reasons": {
-                      "type": "array"
-                    },
-                    "nextActions": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "warnings": {
-                      "type": "array"
-                    },
-                    "provenance": {
-                      "type": "object"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "input.invalid",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "auth.forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "state.not_found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/pedagogy/list-bindings": {
       "get": {
         "operationId": "pedagogy.list_bindings",
@@ -39902,7 +39455,7 @@
                     },
                     "policy": {
                       "type": "string",
-                      "pattern": "^(catalogue-defaults|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$",
                       "maxLength": 120
                     },
                     "release": {
@@ -39940,7 +39493,7 @@
                       "properties": {
                         "policy": {
                           "type": "string",
-                          "pattern": "^(draft|catalogue-defaults|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
+                          "pattern": "^(draft|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
                           "maxLength": 120
                         },
                         "base": {
@@ -40122,6 +39675,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -40377,6 +39933,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -40457,7 +40016,7 @@
                     },
                     "policy": {
                       "type": "string",
-                      "pattern": "^(catalogue-defaults|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$",
                       "maxLength": 120
                     },
                     "release": {
@@ -40638,7 +40197,7 @@
                       "properties": {
                         "policy": {
                           "type": "string",
-                          "pattern": "^(draft|catalogue-defaults|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
+                          "pattern": "^(draft|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
                           "maxLength": 120
                         },
                         "release": {
@@ -40951,6 +40510,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -41215,6 +40777,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -41284,13 +40849,13 @@
     "/v1/pedagogy/publish-policy": {
       "post": {
         "operationId": "pedagogy.publish_policy",
-        "summary": "Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). Once published, it is read where its id is named; nothing applies it to the tenant’s learners by itself yet.",
+        "summary": "Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). The setting pedagogy.policy_version then names it.",
         "tags": [
           "pedagogy"
         ],
         "x-noema-kind": "command",
         "x-noema-context": "C17",
-        "x-noema-version": "1.1.0",
+        "x-noema-version": "1.0.0",
         "x-noema-emits": [
           "PedagogyPolicyPublished"
         ],
@@ -41417,9 +40982,6 @@
                         "publishedAt": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
-                        },
-                        "already": {
-                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -41464,6 +41026,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -41738,6 +41303,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -41817,7 +41385,7 @@
     "/v1/pedagogy/search-terms": {
       "get": {
         "operationId": "pedagogy.search_terms",
-        "summary": "Search the pedagogy catalogue’s terms by name or alias in any language (accents and case ignored), optionally on one axis, in one family of axes, of one evidence (or none rated) or for one field of teaching; best first, with how many matched in all. Without q, every term the filters let through, in the axes’ order.",
+        "summary": "Search the pedagogy catalogue’s terms by name or alias in any language (accents and case ignored), optionally on one axis or for one field of teaching; best first.",
         "tags": [
           "pedagogy"
         ],
@@ -41871,23 +41439,6 @@
                         "material-type"
                       ]
                     },
-                    "family": {
-                      "enum": [
-                        "foundations",
-                        "design",
-                        "teacher",
-                        "learner"
-                      ]
-                    },
-                    "evidence": {
-                      "enum": [
-                        "strong",
-                        "moderate",
-                        "weak",
-                        "refuted",
-                        "unrated"
-                      ]
-                    },
                     "field": {
                       "type": "string",
                       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$",
@@ -41903,6 +41454,9 @@
                       "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
                     }
                   },
+                  "required": [
+                    "q"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -42062,16 +41616,11 @@
                             ],
                             "additionalProperties": false
                           }
-                        },
-                        "total": {
-                          "type": "integer",
-                          "minimum": 0
                         }
                       },
                       "required": [
                         "release",
-                        "hits",
-                        "total"
+                        "hits"
                       ],
                       "additionalProperties": false
                     },
@@ -42108,6 +41657,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -42174,7 +41726,7 @@
         ],
         "x-noema-kind": "query",
         "x-noema-context": "C17",
-        "x-noema-version": "1.1.0",
+        "x-noema-version": "1.0.0",
         "x-noema-emits": [],
         "security": [
           {
@@ -42388,6 +41940,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -42433,16 +41988,6 @@
           },
           "404": {
             "description": "state.not_found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "input.constraint",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -42671,6 +42216,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -43219,14 +42767,10 @@
                             "status": {
                               "enum": [
                                 "draft",
-                                "published",
-                                "discarded"
+                                "published"
                               ]
                             },
                             "aiDrafted": {
-                              "type": "boolean"
-                            },
-                            "aiRejected": {
                               "type": "boolean"
                             },
                             "madeBy": {
@@ -43379,6 +42923,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -43628,16 +43175,12 @@
                                     "min": {
                                       "type": "integer",
                                       "minimum": 1
-                                    },
-                                    "required": {
-                                      "type": "boolean"
                                     }
                                   },
                                   "required": [
                                     "term",
                                     "rule",
-                                    "min",
-                                    "required"
+                                    "min"
                                   ],
                                   "additionalProperties": false
                                 }
@@ -43756,6 +43299,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -43996,6 +43542,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -44640,14 +44189,10 @@
                         "status": {
                           "enum": [
                             "draft",
-                            "published",
-                            "discarded"
+                            "published"
                           ]
                         },
                         "aiDrafted": {
-                          "type": "boolean"
-                        },
-                        "aiRejected": {
                           "type": "boolean"
                         },
                         "madeBy": {
@@ -44723,6 +44268,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -45303,14 +44851,10 @@
                         "status": {
                           "enum": [
                             "draft",
-                            "published",
-                            "discarded"
+                            "published"
                           ]
                         },
                         "aiDrafted": {
-                          "type": "boolean"
-                        },
-                        "aiRejected": {
                           "type": "boolean"
                         },
                         "madeBy": {
@@ -45386,6 +44930,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -45709,627 +45256,8 @@
                         },
                         "replayed": {
                           "type": "boolean"
-                        }
-                      }
-                    },
-                    "reasons": {
-                      "type": "array"
-                    },
-                    "nextActions": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "warnings": {
-                      "type": "array"
-                    },
-                    "provenance": {
-                      "type": "object"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "input.invalid",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "auth.forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "state.not_found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "input.constraint",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/plan/discard-draft": {
-      "post": {
-        "operationId": "plan.discard_draft",
-        "summary": "Discard a draft lesson plan from the revision read: it is never published and leaves the lists of plans (it stays as a record). An AI draft’s pending review item is settled as rejected by the person who discards it. Its author or a manager; a person’s decision: an agent’s or a service’s call is refused.",
-        "tags": [
-          "plan"
-        ],
-        "x-noema-kind": "command",
-        "x-noema-context": "C5",
-        "x-noema-version": "1.0.0",
-        "x-noema-emits": [
-          "LessonPlanDiscarded"
-        ],
-        "security": [
-          {
-            "oauth2": [
-              "plan:write"
-            ]
-          }
-        ],
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "tenantId": {
-                    "type": "string",
-                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
-                  },
-                  "planId": {
-                    "type": "string",
-                    "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
-                  },
-                  "revision": {
-                    "type": "integer",
-                    "minimum": 1
-                  }
-                },
-                "required": [
-                  "tenantId",
-                  "planId",
-                  "revision"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The operation result",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "receipt",
-                    "reasons",
-                    "nextActions",
-                    "warnings",
-                    "provenance"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
                         },
-                        "tenantId": {
-                          "type": "string",
-                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
-                        },
-                        "classId": {
-                          "type": "string",
-                          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
-                        },
-                        "reteachId": {
-                          "type": "string",
-                          "pattern": "^rt_[A-Za-z0-9_-]{6,64}$"
-                        },
-                        "title": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 120
-                        },
-                        "subject": {
-                          "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
-                        },
-                        "release": {
-                          "type": "string",
-                          "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
-                        },
-                        "minutes": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 600
-                        },
-                        "outcomes": {
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
-                          },
-                          "maxItems": 50
-                        },
-                        "phases": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "title": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 120
-                              },
-                              "minutes": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 600
-                              },
-                              "text": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 4000
-                              },
-                              "outcomes": {
-                                "type": "array",
-                                "items": {
-                                  "type": "string",
-                                  "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
-                                },
-                                "maxItems": 50
-                              },
-                              "items": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "subject": {
-                                      "type": "string",
-                                      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
-                                    },
-                                    "item": {
-                                      "type": "string",
-                                      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
-                                    },
-                                    "dims": {
-                                      "type": "array",
-                                      "items": {
-                                        "type": "object",
-                                        "properties": {
-                                          "dimension": {
-                                            "type": "string",
-                                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                            "maxLength": 80
-                                          },
-                                          "values": {
-                                            "type": "array",
-                                            "items": {
-                                              "type": "string",
-                                              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                              "maxLength": 80
-                                            },
-                                            "minItems": 1,
-                                            "maxItems": 8
-                                          }
-                                        },
-                                        "required": [
-                                          "dimension",
-                                          "values"
-                                        ],
-                                        "additionalProperties": false
-                                      },
-                                      "maxItems": 30
-                                    }
-                                  },
-                                  "required": [
-                                    "subject",
-                                    "item",
-                                    "dims"
-                                  ],
-                                  "additionalProperties": false
-                                },
-                                "maxItems": 60
-                              }
-                            },
-                            "required": [
-                              "title",
-                              "minutes"
-                            ],
-                            "additionalProperties": false
-                          },
-                          "maxItems": 20
-                        },
-                        "pedagogy": {
-                          "type": "object",
-                          "properties": {
-                            "terms": {
-                              "type": "object",
-                              "properties": {
-                                "learning-theory": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "subject-theory": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "principle": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "learner-factor": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "myth": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "approach": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "planning-model": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "reference-framework": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "syllabus-type": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "lesson-framework": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "delivery-mode": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "teacher-role": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "instructional-strategy": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "technique": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "assessment-type": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "activity-type": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "interaction-pattern": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "learner-strategy": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "engagement-element": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                },
-                                "material-type": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                    "maxLength": 80
-                                  },
-                                  "maxItems": 12
-                                }
-                              },
-                              "additionalProperties": false
-                            },
-                            "template": {
-                              "type": "string",
-                              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                              "maxLength": 80
-                            },
-                            "variants": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "axis": {
-                                    "enum": [
-                                      "learning-theory",
-                                      "subject-theory",
-                                      "principle",
-                                      "learner-factor",
-                                      "myth",
-                                      "approach",
-                                      "planning-model",
-                                      "reference-framework",
-                                      "syllabus-type",
-                                      "lesson-framework",
-                                      "delivery-mode",
-                                      "teacher-role",
-                                      "instructional-strategy",
-                                      "technique",
-                                      "assessment-type",
-                                      "activity-type",
-                                      "interaction-pattern",
-                                      "learner-strategy",
-                                      "engagement-element",
-                                      "material-type"
-                                    ]
-                                  },
-                                  "terms": {
-                                    "type": "array",
-                                    "items": {
-                                      "type": "string",
-                                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                      "maxLength": 80
-                                    },
-                                    "maxItems": 12
-                                  },
-                                  "reason": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 1000
-                                  },
-                                  "declaredAt": {
-                                    "type": "string",
-                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
-                                  }
-                                },
-                                "required": [
-                                  "axis",
-                                  "terms",
-                                  "reason",
-                                  "declaredAt"
-                                ],
-                                "additionalProperties": false
-                              },
-                              "maxItems": 20
-                            }
-                          },
-                          "required": [
-                            "terms",
-                            "variants"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "status": {
-                          "enum": [
-                            "draft",
-                            "published",
-                            "discarded"
-                          ]
-                        },
-                        "aiDrafted": {
-                          "type": "boolean"
-                        },
-                        "aiRejected": {
-                          "type": "boolean"
-                        },
-                        "madeBy": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 200
-                        },
-                        "madeAt": {
-                          "type": "string",
-                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
-                        },
-                        "updatedAt": {
-                          "type": "string",
-                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
-                        },
-                        "revision": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "publishedBy": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 200
-                        },
-                        "publishedAt": {
-                          "type": "string",
-                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "tenantId",
-                        "title",
-                        "release",
-                        "minutes",
-                        "outcomes",
-                        "phases",
-                        "status",
-                        "revision"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "receipt": {
-                      "type": "object",
-                      "required": [
-                        "operation",
-                        "version",
-                        "correlationId",
-                        "at",
-                        "events",
-                        "replayed"
-                      ],
-                      "properties": {
-                        "operation": {
-                          "type": "string"
-                        },
-                        "version": {
-                          "type": "string"
-                        },
-                        "idempotencyKey": {
-                          "type": "string"
-                        },
-                        "correlationId": {
-                          "type": "string"
-                        },
-                        "at": {
-                          "type": "string"
-                        },
-                        "events": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "replayed": {
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -46376,16 +45304,6 @@
           },
           "404": {
             "description": "state.not_found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "412": {
-            "description": "state.stale_revision",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -47194,14 +46112,10 @@
                             "status": {
                               "enum": [
                                 "draft",
-                                "published",
-                                "discarded"
+                                "published"
                               ]
                             },
                             "aiDrafted": {
-                              "type": "boolean"
-                            },
-                            "aiRejected": {
                               "type": "boolean"
                             },
                             "madeBy": {
@@ -47314,9 +46228,7 @@
                             "status": {
                               "enum": [
                                 "awaiting_approval",
-                                "approved",
-                                "rejected",
-                                "discarded"
+                                "approved"
                               ]
                             },
                             "queueItem": {
@@ -47381,6 +46293,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -47457,7 +46372,7 @@
         ],
         "x-noema-kind": "query",
         "x-noema-context": "C5",
-        "x-noema-version": "1.1.0",
+        "x-noema-version": "1.0.0",
         "x-noema-emits": [],
         "security": [
           {
@@ -47910,14 +46825,10 @@
                             "status": {
                               "enum": [
                                 "draft",
-                                "published",
-                                "discarded"
+                                "published"
                               ]
                             },
                             "aiDrafted": {
-                              "type": "boolean"
-                            },
-                            "aiRejected": {
                               "type": "boolean"
                             },
                             "madeBy": {
@@ -48030,9 +46941,7 @@
                             "status": {
                               "enum": [
                                 "awaiting_approval",
-                                "approved",
-                                "rejected",
-                                "discarded"
+                                "approved"
                               ]
                             },
                             "queueItem": {
@@ -48097,6 +47006,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -48163,7 +47075,7 @@
         ],
         "x-noema-kind": "query",
         "x-noema-context": "C5",
-        "x-noema-version": "1.1.0",
+        "x-noema-version": "1.0.0",
         "x-noema-emits": [],
         "security": [
           {
@@ -48613,14 +47525,10 @@
                         "status": {
                           "enum": [
                             "draft",
-                            "published",
-                            "discarded"
+                            "published"
                           ]
                         },
                         "aiDrafted": {
-                          "type": "boolean"
-                        },
-                        "aiRejected": {
                           "type": "boolean"
                         },
                         "madeBy": {
@@ -48696,6 +47604,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -48856,10 +47767,6 @@
                                 "type": "integer",
                                 "minimum": 0
                               },
-                              "placed": {
-                                "type": "integer",
-                                "minimum": 0
-                              },
                               "aligned": {
                                 "type": "array",
                                 "items": {
@@ -48877,7 +47784,6 @@
                               "published",
                               "drafts",
                               "items",
-                              "placed",
                               "aligned",
                               "covered"
                             ],
@@ -48936,6 +47842,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -49256,6 +48165,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -49325,7 +48237,7 @@
     "/v1/plan/list-class-predictions": {
       "get": {
         "operationId": "plan.list_class_predictions",
-        "summary": "A teacher’s own predictions, newest first, each compared with what the class’s shared answers since its lesson show (waiting while fewer than 5 learners answered), and their calibration: mean gap and bias. Only the teacher who predicted reads them; optionally one class’s, one lesson’s.",
+        "summary": "A teacher’s own predictions, newest first, each compared with what the class’s shared answers since its lesson show (waiting while fewer than 5 learners answered), and their calibration: mean gap and bias. Only the teacher who predicted reads them.",
         "tags": [
           "plan"
         ],
@@ -49357,10 +48269,6 @@
                     "classId": {
                       "type": "string",
                       "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
-                    },
-                    "lessonRef": {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                     },
                     "limit": {
                       "type": "integer",
@@ -49488,9 +48396,6 @@
                                   },
                                   "close": {
                                     "type": "boolean"
-                                  },
-                                  "cut": {
-                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -49577,220 +48482,8 @@
                         },
                         "replayed": {
                           "type": "boolean"
-                        }
-                      }
-                    },
-                    "reasons": {
-                      "type": "array"
-                    },
-                    "nextActions": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "warnings": {
-                      "type": "array"
-                    },
-                    "provenance": {
-                      "type": "object"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "input.invalid",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "auth.forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "state.not_found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/plan/list-frameworks": {
-      "get": {
-        "operationId": "plan.list_frameworks",
-        "summary": "The frameworks of learning outcomes the tenant imported (name, version, how many outcomes), the newest import first. Any member reads them.",
-        "tags": [
-          "plan"
-        ],
-        "x-noema-kind": "query",
-        "x-noema-context": "C5",
-        "x-noema-version": "1.0.0",
-        "x-noema-emits": [],
-        "security": [
-          {
-            "oauth2": [
-              "plan:read"
-            ]
-          }
-        ],
-        "parameters": [
-          {
-            "name": "input",
-            "in": "query",
-            "required": true,
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "tenantId": {
-                      "type": "string",
-                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
-                    }
-                  },
-                  "required": [
-                    "tenantId"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The operation result",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "receipt",
-                    "reasons",
-                    "nextActions",
-                    "warnings",
-                    "provenance"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "frameworks": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "pattern": "^fw_[A-Za-z0-9_-]{6,64}$"
-                              },
-                              "tenantId": {
-                                "type": "string",
-                                "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
-                              },
-                              "name": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 120
-                              },
-                              "version": {
-                                "type": "string",
-                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$"
-                              },
-                              "source": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 500
-                              },
-                              "hash": {
-                                "type": "string",
-                                "pattern": "^[0-9a-f]{64}$"
-                              },
-                              "outcomes": {
-                                "type": "integer",
-                                "minimum": 0
-                              },
-                              "importedBy": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 200
-                              },
-                              "importedAt": {
-                                "type": "string",
-                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "tenantId",
-                              "name",
-                              "version",
-                              "hash",
-                              "outcomes",
-                              "importedBy",
-                              "importedAt"
-                            ],
-                            "additionalProperties": false
-                          }
-                        }
-                      },
-                      "required": [
-                        "frameworks"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "receipt": {
-                      "type": "object",
-                      "required": [
-                        "operation",
-                        "version",
-                        "correlationId",
-                        "at",
-                        "events",
-                        "replayed"
-                      ],
-                      "properties": {
-                        "operation": {
-                          "type": "string"
                         },
-                        "version": {
-                          "type": "string"
-                        },
-                        "idempotencyKey": {
-                          "type": "string"
-                        },
-                        "correlationId": {
-                          "type": "string"
-                        },
-                        "at": {
-                          "type": "string"
-                        },
-                        "events": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "replayed": {
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -49857,7 +48550,7 @@
         ],
         "x-noema-kind": "query",
         "x-noema-context": "C5",
-        "x-noema-version": "1.1.0",
+        "x-noema-version": "1.0.0",
         "x-noema-emits": [],
         "security": [
           {
@@ -49887,14 +48580,8 @@
                     "status": {
                       "enum": [
                         "draft",
-                        "published",
-                        "discarded"
+                        "published"
                       ]
-                    },
-                    "cursor": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 300
                     },
                     "limit": {
                       "type": "integer",
@@ -50328,14 +49015,10 @@
                               "status": {
                                 "enum": [
                                   "draft",
-                                  "published",
-                                  "discarded"
+                                  "published"
                                 ]
                               },
                               "aiDrafted": {
-                                "type": "boolean"
-                              },
-                              "aiRejected": {
                                 "type": "boolean"
                               },
                               "madeBy": {
@@ -50378,11 +49061,6 @@
                             ],
                             "additionalProperties": false
                           }
-                        },
-                        "next": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 300
                         }
                       },
                       "required": [
@@ -50423,6 +49101,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -50489,7 +49170,7 @@
         ],
         "x-noema-kind": "query",
         "x-noema-context": "C5",
-        "x-noema-version": "1.1.0",
+        "x-noema-version": "1.0.0",
         "x-noema-emits": [],
         "security": [
           {
@@ -50519,11 +49200,6 @@
                     "subject": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
-                    },
-                    "cursor": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 300
                     },
                     "limit": {
                       "type": "integer",
@@ -50651,11 +49327,6 @@
                             ],
                             "additionalProperties": false
                           }
-                        },
-                        "next": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 300
                         }
                       },
                       "required": [
@@ -50696,6 +49367,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -50993,6 +49667,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -51219,6 +49896,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -51294,7 +49974,7 @@
         ],
         "x-noema-kind": "command",
         "x-noema-context": "C5",
-        "x-noema-version": "1.1.0",
+        "x-noema-version": "1.0.0",
         "x-noema-emits": [
           "LessonPlanPublished"
         ],
@@ -51760,14 +50440,10 @@
                             "status": {
                               "enum": [
                                 "draft",
-                                "published",
-                                "discarded"
+                                "published"
                               ]
                             },
                             "aiDrafted": {
-                              "type": "boolean"
-                            },
-                            "aiRejected": {
                               "type": "boolean"
                             },
                             "madeBy": {
@@ -51854,6 +50530,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -51933,13 +50612,13 @@
     "/v1/plan/record-class-prediction": {
       "post": {
         "operationId": "plan.record_class_prediction",
-        "summary": "Before a lesson, a teacher of the class predicts how many of the class will get a subject or an exercise (basis points): a set of one to five questions of the lesson at once, each once (a question of the lesson already predicted is refused, rule predicted). After it, plan.list_class_predictions compares each prediction with the class’s shared answers. Private: only that teacher reads it, never a manager; never a grade.",
+        "summary": "Before a lesson, a teacher of the class predicts how many of the class will get a subject or an exercise (basis points). After it, plan.list_class_predictions compares the prediction with the class’s shared answers. Private: only that teacher reads it, never a manager; never a grade.",
         "tags": [
           "plan"
         ],
         "x-noema-kind": "command",
         "x-noema-context": "C5",
-        "x-noema-version": "2.0.0",
+        "x-noema-version": "1.0.0",
         "x-noema-emits": [
           "ClassPredictionRecorded"
         ],
@@ -51979,43 +50658,29 @@
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                   },
+                  "subject": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                  },
+                  "item": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                  },
+                  "predictedBp": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
                   "from": {
                     "type": "string",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
-                  },
-                  "predictions": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "subject": {
-                          "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
-                        },
-                        "item": {
-                          "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
-                        },
-                        "predictedBp": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 10000
-                        }
-                      },
-                      "required": [
-                        "subject",
-                        "predictedBp"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "minItems": 1,
-                    "maxItems": 5
                   }
                 },
                 "required": [
                   "tenantId",
                   "classId",
-                  "predictions"
+                  "subject",
+                  "predictedBp"
                 ],
                 "additionalProperties": false
               }
@@ -52041,66 +50706,52 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "predictions": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "pattern": "^pr_[A-Za-z0-9_-]{6,64}$"
-                              },
-                              "tenantId": {
-                                "type": "string",
-                                "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
-                              },
-                              "classId": {
-                                "type": "string",
-                                "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
-                              },
-                              "lessonRef": {
-                                "type": "string",
-                                "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
-                              },
-                              "subject": {
-                                "type": "string",
-                                "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
-                              },
-                              "item": {
-                                "type": "string",
-                                "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
-                              },
-                              "predictedBp": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 10000
-                              },
-                              "from": {
-                                "type": "string",
-                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
-                              },
-                              "recordedAt": {
-                                "type": "string",
-                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "tenantId",
-                              "classId",
-                              "subject",
-                              "predictedBp",
-                              "from",
-                              "recordedAt"
-                            ],
-                            "additionalProperties": false
-                          },
-                          "minItems": 1,
-                          "maxItems": 5
+                        "id": {
+                          "type": "string",
+                          "pattern": "^pr_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "classId": {
+                          "type": "string",
+                          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "lessonRef": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                        },
+                        "subject": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                        },
+                        "item": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                        },
+                        "predictedBp": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000
+                        },
+                        "from": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "recordedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                         }
                       },
                       "required": [
-                        "predictions"
+                        "id",
+                        "tenantId",
+                        "classId",
+                        "subject",
+                        "predictedBp",
+                        "from",
+                        "recordedAt"
                       ],
                       "additionalProperties": false
                     },
@@ -52137,6 +50788,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -52711,14 +51365,10 @@
                         "status": {
                           "enum": [
                             "draft",
-                            "published",
-                            "discarded"
+                            "published"
                           ]
                         },
                         "aiDrafted": {
-                          "type": "boolean"
-                        },
-                        "aiRejected": {
                           "type": "boolean"
                         },
                         "madeBy": {
@@ -52794,6 +51444,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -53454,14 +52107,10 @@
                         "status": {
                           "enum": [
                             "draft",
-                            "published",
-                            "discarded"
+                            "published"
                           ]
                         },
                         "aiDrafted": {
-                          "type": "boolean"
-                        },
-                        "aiRejected": {
                           "type": "boolean"
                         },
                         "madeBy": {
@@ -53537,6 +52186,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -53744,6 +52396,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -54004,6 +52659,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -54197,6 +52855,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -54441,6 +53102,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -54703,6 +53367,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -55214,6 +53881,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -55579,6 +54249,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -56213,6 +54886,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -56434,6 +55110,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -57035,6 +55714,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -57319,6 +56001,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -57617,6 +56302,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -57875,6 +56563,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -57934,7 +56625,7 @@
     "/v1/tdev/get-rehearsal": {
       "get": {
         "operationId": "tdev.get_rehearsal",
-        "summary": "One of your rehearsals with the state of each of its simulations, or (without an id) your latest rehearsals; with your progress in training (runs completed, rehearsals, minutes, terms practised, best and last score per scenario), your runs not yet over (the latest first) and the scenarios there are. Only you read it.",
+        "summary": "One of your rehearsals with the state of each of its simulations, or (without an id) your latest rehearsals; with your progress in training (runs completed, minutes, terms practised, best and last score per scenario) and the scenarios there are. Only you read it.",
         "tags": [
           "tdev"
         ],
@@ -58021,10 +56712,6 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 120
-                            },
-                            "planId": {
-                              "type": "string",
-                              "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
                             },
                             "terms": {
                               "type": "array",
@@ -58130,10 +56817,6 @@
                                 "minLength": 1,
                                 "maxLength": 120
                               },
-                              "planId": {
-                                "type": "string",
-                                "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
-                              },
                               "terms": {
                                 "type": "array",
                                 "items": {
@@ -58228,10 +56911,6 @@
                               "type": "integer",
                               "minimum": 0
                             },
-                            "rehearsals": {
-                              "type": "integer",
-                              "minimum": 0
-                            },
                             "minutes": {
                               "type": "integer",
                               "minimum": 0
@@ -58287,60 +56966,11 @@
                           },
                           "required": [
                             "completed",
-                            "rehearsals",
                             "minutes",
                             "terms",
                             "scenarios"
                           ],
                           "additionalProperties": false
-                        },
-                        "unfinished": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "simulationId": {
-                                "type": "string",
-                                "pattern": "^sim_[A-Za-z0-9_-]{6,64}$"
-                              },
-                              "scenarioId": {
-                                "type": "string",
-                                "pattern": "^[a-z][a-z0-9-]{2,60}$"
-                              },
-                              "title": {
-                                "type": "string"
-                              },
-                              "engine": {
-                                "type": "string",
-                                "enum": [
-                                  "dialogue@1",
-                                  "diagnosis@1"
-                                ]
-                              },
-                              "step": {
-                                "type": "integer",
-                                "minimum": 0
-                              },
-                              "rehearsalId": {
-                                "type": "string",
-                                "pattern": "^rh_[A-Za-z0-9_-]{6,64}$"
-                              },
-                              "updatedAt": {
-                                "type": "string",
-                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
-                              }
-                            },
-                            "required": [
-                              "simulationId",
-                              "scenarioId",
-                              "title",
-                              "engine",
-                              "step",
-                              "updatedAt"
-                            ],
-                            "additionalProperties": false,
-                            "description": "A run not yet over, to continue."
-                          }
                         },
                         "scenarios": {
                           "type": "array",
@@ -58395,7 +57025,6 @@
                       },
                       "required": [
                         "progress",
-                        "unfinished",
                         "scenarios"
                       ],
                       "additionalProperties": false
@@ -58433,6 +57062,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -58702,6 +57334,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -58939,6 +57574,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -59162,6 +57800,194 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tdev/set-enabled": {
+      "post": {
+        "operationId": "tdev.set_enabled",
+        "summary": "Switch teacher development on or off for the tenant (setting tdev.enabled; on unless switched off). Off hides it from everyone; every rehearsal and run is kept. For the tenant’s managers.",
+        "tags": [
+          "tdev"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C18",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "SettingChanged"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tdev:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "enabled"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "setAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        }
+                      },
+                      "required": [
+                        "tenantId",
+                        "enabled",
+                        "setAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -59221,7 +58047,7 @@
     "/v1/tdev/start-rehearsal": {
       "post": {
         "operationId": "tdev.start_rehearsal",
-        "summary": "Rehearse a lesson before teaching it: one of the lesson plans you may read (its title and its pedagogy’s terms are taken from it, and you walk through its phases), or a lesson named by its title and the pedagogy catalogue’s terms it uses; get up to four short simulations that practise them (with no term shared, one of each kind). For the teacher alone.",
+        "summary": "Rehearse a lesson before teaching it: name it and the pedagogy catalogue’s terms it uses, and get up to four short simulations that practise them (with no term shared, one of each kind). For the teacher alone.",
         "tags": [
           "tdev"
         ],
@@ -59259,10 +58085,6 @@
                     "type": "string",
                     "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
                   },
-                  "planId": {
-                    "type": "string",
-                    "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
-                  },
                   "title": {
                     "type": "string",
                     "minLength": 1,
@@ -59294,10 +58116,10 @@
                   }
                 },
                 "required": [
-                  "tenantId"
+                  "tenantId",
+                  "title"
                 ],
-                "additionalProperties": false,
-                "description": "A planId, or a title (with the terms); with both, the title and terms given replace the plan’s."
+                "additionalProperties": false
               }
             }
           }
@@ -59333,10 +58155,6 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 120
-                        },
-                        "planId": {
-                          "type": "string",
-                          "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
                         },
                         "terms": {
                           "type": "array",
@@ -59457,6 +58275,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -59752,6 +58573,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -60067,6 +58891,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -60308,6 +59135,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -60649,6 +59479,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -60915,6 +59748,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -61180,6 +60016,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -61400,6 +60239,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -61714,6 +60556,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -62060,6 +60905,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -62241,6 +61089,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -62638,6 +61489,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -63048,6 +61902,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -63317,6 +62174,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -63627,6 +62487,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -63822,6 +62685,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -64120,6 +62986,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -64413,6 +63282,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -64727,6 +63599,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -65020,6 +63895,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -65312,6 +64190,9 @@
                           }
                         },
                         "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
                           "type": "boolean"
                         }
                       }
@@ -65642,6 +64523,9 @@
                         },
                         "replayed": {
                           "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -65808,6 +64692,9 @@
                 }
               },
               "replayed": {
+                "type": "boolean"
+              },
+              "reduced": {
                 "type": "boolean"
               }
             }

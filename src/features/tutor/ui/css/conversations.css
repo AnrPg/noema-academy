@@ -1,0 +1,206 @@
+/* the conversations window (src/features/tutor/ui/conversations.ts).
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* a window in the middle of the screen: the conversations with the tutor, every subject grouped by Roadmap and step (shell.js convos) */
+.ns-modal.ns-mdwin {
+  width: min(760px, calc(100% - 32px));
+  height: min(84vh, 820px);
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.ns-mdhead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: 14px var(--space-3);
+  padding-inline: var(--space-5) 14px;
+  border-bottom: 1px solid var(--line);
+}
+.ns-mdhead h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ns-mdbody {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-4) var(--space-5) 22px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ns-emobtn {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ns-emobtn:hover,
+.ns-emobtn:focus-visible {
+  background: var(--acc-soft);
+  border-color: var(--line);
+}
+.ns-cvgroups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ns-cvgrp {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+.ns-cvgrp > summary,
+.ns-cvstep > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  list-style: none;
+  padding: var(--space-3) 14px;
+  font-weight: 700;
+}
+.ns-cvgrp > summary::-webkit-details-marker,
+.ns-cvstep > summary::-webkit-details-marker {
+  display: none;
+}
+.ns-cvgrp > summary::before,
+.ns-cvstep > summary::before {
+  content: '›';
+  display: inline-block;
+  width: 10px;
+  color: var(--ink3);
+  transition: transform var(--motion-fast);
+}
+.ns-cvgrp[open] > summary::before,
+.ns-cvstep[open] > summary::before {
+  transform: rotate(90deg);
+}
+.ns-cvstep {
+  margin: 0 10px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--line) 30%, transparent);
+}
+.ns-cvstep > summary {
+  font-weight: 600;
+  padding: 10px var(--space-3);
+  font-size: 0.95rem;
+}
+.ns-cvrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 var(--space-2) var(--space-2);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3) 6px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.ns-cvmain {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  text-align: start;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.ns-cvmain b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ns-cvmain small {
+  color: var(--ink3);
+  font-size: 0.8rem;
+}
+.ns-cvfrom {
+  display: inline-block;
+  margin-inline-end: 6px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--ink2);
+}
+.ns-cvacts {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+.ns-cvacts .ns-emobtn {
+  width: 32px;
+  height: 32px;
+  font-size: 15px;
+  opacity: 0.75;
+}
+.ns-cvacts .ns-emobtn:hover {
+  opacity: 1;
+}
+.ns-cvmsgs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ns-cvmsg {
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--acc-soft);
+  overflow-wrap: anywhere;
+}
+.ns-cvmsg.me {
+  align-self: flex-end;
+  background: color-mix(in srgb, var(--line) 55%, var(--paper));
+}
+.ns-cvmsg small {
+  display: block;
+  color: var(--ink3);
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.ns-cvmsg pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.ns-cvsearch {
+  width: 100%;
+}
+@media (max-width: 759px) {
+  .ns-modal.ns-mdwin {
+    height: calc(100% - 24px);
+  }
+  .ns-cvstep {
+    margin: 0 6px var(--space-2);
+  }
+  .ns-cvrow {
+    margin: 0 6px 6px;
+    padding-inline-start: 10px;
+  }
+  .ns-cvmain b {
+    font-size: 0.95rem;
+  }
+  .ns-cvacts .ns-emobtn {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+}

@@ -5,6 +5,8 @@
 import { defaultRegistry } from '../../contracts/operations/index.ts';
 import { err, ok, type AsyncResult } from '../../kernel/result.ts';
 import { NoemaError } from '../../kernel/errors.ts';
+import { parseDay } from '../../kernel/day.ts';
+import { decodeHlc } from '../../kernel/hlc.ts';
 import type { DecisionRecordStore } from '../../ports/records.ts';
 import { createOperationBus, type OperationBus } from '../../features/platform/application/operation-bus.ts';
 import { handleLearnerOperations, type DistractorTagProposal } from '../../features/study/application/learner-operations.ts';
@@ -85,8 +87,48 @@ export function settingsOf(events: readonly LearningEvent[]): ReadonlyMap<string
   return out;
 }
 
+const MINUTE = 60_000,
+  HOUR = 60 * MINUTE,
+  DAY = 24 * HOUR;
+/** How many of the newest events pin the learner's offset at most. */
+const OFFSET_EVENTS = 500;
+
+/** The learner's local day and minutes since local midnight, as the connector can know them (docs/adr/005, "On the
+    connector"): it has no time zone of the learner (no setting, profile or request names one, and a Worker's own zone is
+    UTC), so it reads the offset from UTC off the learner's own log. Every event the app wrote (origin app) carries the
+    local day it happened on and its wall time (its HLC stamp): each one bounds the offset to the 24 hours that put that
+    wall time on that day. The newest events are intersected, newest first, until one disagrees (a journey, a DST change:
+    the older zone is not today's); the offset is the middle of what is left, to the quarter hour, inside UTC−12…UTC+14.
+    A log with no such event: UTC. */
+export function learnerLocal(events: readonly LearningEvent[]): (now: number) => { readonly day: string; readonly minutes: number } {
+  let lo = -12 * HOUR,
+    hi = 14 * HOUR,
+    seen = 0;
+  for (let i = events.length - 1; i >= 0 && seen < OFFSET_EVENTS; i--) {
+    const e = events[i];
+    if (!e || (e.origin !== undefined && e.origin !== 'app')) continue; // imports, restores, the inbox: not stamped as they happened
+    const t = decodeHlc(e.hlc),
+      d = parseDay(e.day);
+    if (!t.ok || !d.ok) continue;
+    const [y, m, dd] = d.value.split('-').map(Number) as [number, number, number];
+    const start = Date.UTC(y, m - 1, dd);
+    const a = Math.max(lo, start - t.value.wall),
+      b = Math.min(hi, start + DAY - 1 - t.value.wall);
+    if (a > b) break;
+    lo = a;
+    hi = b;
+    seen++;
+  }
+  const offset = seen ? Math.round((lo + hi) / 2 / (15 * MINUTE)) * 15 * MINUTE : 0;
+  return now => {
+    const t = new Date(now + offset);
+    return { day: t.toISOString().slice(0, 10), minutes: t.getUTCHours() * 60 + t.getUTCMinutes() };
+  };
+}
+
 /** The learner operations over the learner's synced log, read-only (a write answers dependency.unavailable); the
-    learner's own settings (the metacognition stage's minimum, the mastery threshold…) come from the same log. */
+    learner's own settings (the metacognition stage's minimum, the mastery threshold…) come from the same log, and so does
+    the learner's local day (learnerLocal). */
 export function learnerBus(
   events: readonly LearningEvent[],
   content: (subject: string) => Promise<ContentIndex>,
@@ -111,6 +153,7 @@ export function learnerBus(
         Promise.resolve(err(new NoemaError('dependency.unavailable', 'read-only', { params: { dependency: 'settings' } }))),
     },
     clock,
+    local: learnerLocal(events),
     newId,
   };
   handleLearnerOperations(bus, deps, id => id);

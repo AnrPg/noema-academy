@@ -41,7 +41,7 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Check a tool task in the learner’s own account (AWS, Databricks, Fabric, Foundry): observe the tool with the learner’s key and grade the task’s assertions.',
     description:
-      'The key comes in the Noema-Tool-Credential header (base64url of {kind, id, secret, session?, tenant?}; kind aws-keys, token or entra-client), for this call only: it is not part of the input, not kept with the idempotency receipt, not logged and not stored. The server reaches only the tool’s own hosts (TOOL_CATALOG apiHosts) in a checked region; a learner’s own host (Databricks, Foundry) must match them and resolve to a public address. With publisher and subject, or with tenantId (which then needs them), the checks, pass and queries come from the published pack and never from the input: such a check is refused (input.constraint, rule tool.published) when the published task cannot be read. Only a learner’s own local pack is graded with the assertions sent (assertionsFrom device). Patterns of matches run in linear time; the published pack is read with a size cap and cached a few minutes. At most 30 checks a minute and two at a time per person. LocalStack is checked on the device, not here.',
+      'The key comes in the Noema-Tool-Credential header (base64url of {kind, id, secret, session?, tenant?}; kind aws-keys, token or entra-client), for this call only: it is not part of the input, not kept with the idempotency receipt, not logged and not stored. The server reaches only the tool’s own hosts (TOOL_CATALOG apiHosts) in a checked region; a learner’s own host (Databricks, Foundry) must match them and resolve to a public address. With publisher and subject, or with tenantId (which then needs them), the checks, pass and queries come from the published pack and never from the input: such a check is refused (input.constraint, rule tool.published, params.reason unnamed, no-source, unreadable, no-task or other-tool; not retryable) when the published task cannot be read, and a published grade answers pack {sha256, version?, differs} (differs: the device’s copy, packVersion or its checks, is not the published one: update the course). Only a learner’s own local pack is graded with the assertions sent (assertionsFrom device). Patterns of matches run in linear time, at most 10 per task, sharing one step budget and a time bound per check; the published pack is read with a size cap and cached a few minutes. At most 30 checks a minute and two at a time per person. LocalStack is checked on the device, not here.',
     audiences: ['learner'],
     runs: 'server',
     mcp: false,
@@ -82,6 +82,11 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
           description:
             'the publisher of the public pack the task comes from: with subject, the server grades with the published task’s checks',
         }),
+        packVersion: str({
+          maxLength: 64,
+          description:
+            'the version of the device’s copy of the pack (its "version"): the answer’s pack.differs says when the published one is another',
+        }),
         assertions: arr(assertion, { minItems: 1, maxItems: TOOL_LIM.assertions }),
         hintsUsed: int({ minimum: 0, maximum: 100 }),
         pass: num({ minimum: 0, maximum: 1 }),
@@ -105,6 +110,18 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
             'where the checks graded came from: the published pack, or (a learner’s own unpublished or local pack) the device — a device grade proves nothing to anyone else and never reaches an audit log',
         }),
         probe: bool({ description: 'the answer of a link test: nothing was recorded' }),
+        pack: obj(
+          {
+            sha256: str({ pattern: '^[0-9a-f]{64}$' }),
+            version: str({ maxLength: 64 }),
+            differs: bool({
+              description:
+                'the device’s copy of the course (packVersion, or its checks without their labels) is not the published pack: ask the learner to update the course',
+            }),
+          },
+          ['sha256', 'differs'],
+          { description: 'a published grade: the pack its checks were read from' },
+        ),
       },
       ['score', 'passed', 'detail', 'results', 'observedAt'],
     ),

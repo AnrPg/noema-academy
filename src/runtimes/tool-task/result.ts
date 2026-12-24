@@ -2,7 +2,9 @@
    does not hold, what the task wants; the API call that read it in a tooltip; the score as a bar with its maths in a tooltip; a dot
    for each attempt. When the tool could not read a part (a stopped SQL warehouse, no Foundry folder, a part the key may not
    read: the snapshot's `partial`, review T9), a short note above the list says so and what to do, and each condition on that
-   part says "not read" with the reason, its detail in the tooltip. The runtime announces the verdict in its one live region. */
+   part says "not read" with the reason, its detail in the tooltip. A grade from a published pack that is not this copy of the
+   course (review 2 U6) gets a calm note above the list: update the course to check the task. The runtime announces the verdict
+   in its one live region. */
 import type { Assertion, ToolCheckReport } from '../../contracts/tool-task.ts';
 import type { PartialPart } from './session.ts';
 import { h } from '../dom.ts';
@@ -99,10 +101,15 @@ export interface ResultView {
   readonly attempts: readonly boolean[];
   /** the parts the tool could not read */
   readonly partial?: readonly PartialPart[];
-  /** opens Linked tools (a Foundry folder to set), where the app has it */
+  /** opens Settings › Accounts at the tool's page (a Foundry folder to set), where the app has it */
   readonly manage?: () => void;
+  /** graded with a published pack that is not this copy of the course (review 2 U6): a note asks the learner to update it */
+  readonly outdated?: boolean;
   /** the id of the verdict's heading (the runtime moves the focus there after a check) */
   readonly headingId?: string;
+  /** whether a failed condition may show what the task wants: only once a hint of a step that closes it was taken (the owner's
+      pick, 2026-12-24: the hint's ×0.85 keeps its meaning); without it, every condition shows it */
+  readonly wantShown?: (checkId: string) => boolean;
 }
 
 /** the result of one check */
@@ -132,13 +139,15 @@ export function resultList(
       const a = byId.get(r.id);
       const gap = !r.ok && a ? unread.get(partOf(a.path)) : undefined;
       // exists and absent ask whether something is there, not what it is: "present", not the whole object
+      // a result read back from the state has no values (they never leave the page: review 2 U7): no "found …" then, unless
+      // nothing was there or the question is only whether something is
       const found = gap
         ? t(partialWords(gap.code)[0])
-        : r.found === 0 || r.got === undefined
+        : r.found === 0
           ? t('engine.act.tool.foundNothing')
           : a?.op === 'exists' || a?.op === 'absent'
             ? t('engine.act.tool.want.exists')
-            : r.got;
+            : (r.got ?? null);
       const api = gap
         ? `${t(partialWords(gap.code)[1], { part: gap.key })} ${t('engine.act.tool.readWith', { api: apiOf(a?.path ?? '') })}`
         : t('engine.act.tool.readWith', { api: apiOf(a?.path ?? '') });
@@ -158,9 +167,11 @@ export function resultList(
           h(
             'span',
             { class: 'o' },
-            gap ? null : [t('engine.act.tool.foundLabel'), ' '],
-            h('span', { class: gap ? 'why' : 'mono' }, found),
-            r.ok || gap ? null : [' · ', t('engine.act.tool.wantLabel'), ' ', h('span', { class: 'mono want' }, wantOf(t, a))],
+            gap || found === null ? null : [t('engine.act.tool.foundLabel'), ' '],
+            found === null ? null : h('span', { class: gap ? 'why' : 'mono' }, found),
+            r.ok || gap || (v.wantShown && !v.wantShown(r.id))
+              ? null
+              : [found === null ? '' : ' · ', t('engine.act.tool.wantLabel'), ' ', h('span', { class: 'mono want' }, wantOf(t, a))],
             ' ',
             h('button', { type: 'button', class: 'tt-infob', 'aria-label': api, 'data-tip': api }, icon(document, 'info')),
           ),
@@ -184,6 +195,14 @@ export function resultList(
           if (go && v.manage) go.addEventListener('click', v.manage);
           return h('p', {}, icon(document, 'alert'), h('span', {}, t(todo, { part: parts.join(', ') }), go ? ' ' : null, go));
         }),
+      )
+    : null;
+  // the course has a newer version (review 2 U6): its conditions and what they want may be the copy's, not the published ones
+  const outdated = v.outdated
+    ? h(
+        'div',
+        { class: 'tt-partial tt-outdated', role: 'note' },
+        h('p', {}, icon(document, 'info'), h('span', {}, t('engine.act.tool.packOutdated'))),
       )
     : null;
   const verdict = h(
@@ -212,7 +231,12 @@ export function resultList(
         h('span', { 'aria-hidden': 'true' }, t('engine.act.tool.attempt', { n: v.attempts.length })),
       )
     : null;
-  return h('div', { class: 'tt-res' }, verdict, notes, conds, score, attempts);
+  return h('div', { class: 'tt-res' }, verdict, outdated, notes, conds, score, attempts);
+}
+
+/** the score, as the live region says it after a check whose verdict heading took the focus (review 2 U17) */
+export function scoreWords(t: T, num: (n: number) => string, report: ToolCheckReport): string {
+  return t('engine.act.tool.score', { score: num(Math.round(report.score * 100)) });
 }
 
 /** the words a screen reader hears after a check (the runtime's one live region): the verdict and the score */

@@ -106,6 +106,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -231,6 +234,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -332,6 +338,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -543,6 +552,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -656,6 +668,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -854,6 +869,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -994,6 +1012,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -1286,6 +1307,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -1466,6 +1490,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -1749,6 +1776,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -1928,6 +1958,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -2056,6 +2089,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -2261,6 +2297,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -2419,6 +2458,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -2615,6 +2657,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -2778,6 +2823,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -2988,6 +3036,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -3251,6 +3302,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -3396,6 +3450,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -3615,6 +3672,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -3756,6 +3816,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -3906,6 +3969,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -4048,6 +4114,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -4288,6 +4357,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -4568,6 +4640,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -4700,6 +4775,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -4872,6 +4950,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -5050,6 +5131,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -5197,6 +5281,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -5349,6 +5436,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -5510,6 +5600,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -5629,6 +5722,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -5775,6 +5871,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -5927,6 +6026,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -6042,6 +6144,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -6187,6 +6292,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -6327,6 +6435,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -6573,6 +6684,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -6701,6 +6815,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -6812,6 +6929,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -6940,6 +7060,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -7140,6 +7263,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -7342,6 +7468,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -7443,6 +7572,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -7593,6 +7725,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -7771,6 +7906,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -8072,6 +8210,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -8220,6 +8361,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -8377,6 +8521,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -8588,6 +8735,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -8762,6 +8912,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -8982,6 +9135,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -9614,6 +9770,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -9912,6 +10071,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -10082,6 +10244,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -10743,6 +10908,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -11329,6 +11497,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -11563,6 +11734,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -13069,6 +13243,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -13716,6 +13893,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -14256,6 +14436,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -14436,6 +14619,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -15166,6 +15352,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -15379,6 +15568,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -15617,6 +15809,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -15775,6 +15970,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -16355,6 +16553,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }
@@ -17012,6 +17213,9 @@
             },
             "replayed": {
               "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
             }
           }
         },
@@ -17201,6 +17405,9 @@
               }
             },
             "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
               "type": "boolean"
             }
           }

@@ -1,0 +1,102 @@
+/* the learning loop (learning.ts).
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* the learning loop (src/ui/screens/shell/learning.ts): Today's next step, its reasons, the helpers folded away; Progress's tabs */
+.ns-next h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.ns-why {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--ink2);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.ns-alts {
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.ns-alts .btn {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  font-weight: 600;
+  border: 1px solid var(--line);
+}
+.ns-helpers summary {
+  cursor: pointer;
+  color: var(--ink3);
+  width: max-content;
+  max-width: 100%;
+}
+.ns-helpers[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ns-learnprog .ns-seg button {
+  flex: 1 1 auto;
+}
+.ns-seg.small {
+  padding: 3px;
+  flex: none;
+}
+.ns-seg.small button {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 0.84rem;
+  flex: none;
+}
+.ns-search {
+  margin: 0;
+}
+
+.ns-doms {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ns-doms[hidden] {
+  display: none;
+}
+.ns-dom {
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--paper);
+}
+.ns-dom > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px var(--space-4);
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--r);
+}
+.ns-dom > summary::-webkit-details-marker {
+  display: none;
+}
+.ns-dom > summary:hover {
+  background: color-mix(in srgb, var(--acc-soft) 45%, transparent);
+}
+.ns-domt {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--display);
+  font-weight: var(--dw);
+  font-style: var(--dsty, normal);
+  font-size: 1.05rem;
+}
+.ns-domchev {
+  color: var(--ink3);
+  font-size: 1.25rem;
+  line-height: 1;
+  transition: transform var(--motion-base);
+}
+.ns-dom[open] > summary .ns-domchev {
+  transform: rotate(90deg);
+}

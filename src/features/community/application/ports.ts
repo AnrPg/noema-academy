@@ -1,5 +1,5 @@
 /**
- * What sharing, the 🔔 and 🌍 Explore need of the world: the cloud's shares and public subjects (engine/cloud.js), shared
+ * What sharing, the 🔔 and 🌍 Explore need of the world: the cloud's shares and public subjects (NoemaCloud, src/composition/cloud.ts), shared
  * Roadmaps (src/features/roadmaps/application/share.ts), the lesson updates' rows (NoemaShell.lessonUpdates), the 🔔 news kept on this device, the
  * library (importing a pack), the source files that came with a subject, and the page's timers. The app's root
  * (src/composition/community-area.ts) implements them over the page's globals.
@@ -14,7 +14,7 @@ export interface Note {
   readonly [key: string]: unknown;
 }
 
-/** The cloud's sharing (engine/cloud.js). */
+/** The cloud's sharing (NoemaCloud, src/composition/cloud.ts). */
 export interface ShareCloud {
   /** the account is the signed-in cloud account */
   isAccount(acc: string): boolean;

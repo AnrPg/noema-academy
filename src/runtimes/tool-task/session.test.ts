@@ -231,3 +231,56 @@ test('the last check is kept with the state (T17): its results, the parts not re
   const p = await plain.check();
   assert.ok(p.ok && p.value.at === 7);
 });
+
+test('the kept result holds no value read from the learner’s account (review 2 U7): ok, found and the score only', async () => {
+  const task = readTask(ITEM);
+  assert.ok(task);
+  const { g, state } = gateway();
+  const s = createTaskSession(task, g);
+  state.buckets.push({ name: 'logs', versioning: 'Enabled' });
+  const r = await s.check();
+  assert.ok(r.ok && r.value.results.some(x => x.got === 'Enabled'), 'this page still shows what it found');
+  assert.ok(
+    s.state().last?.results.some(x => x.got === 'Enabled'),
+    'in memory',
+  );
+  const saved = JSON.parse(JSON.stringify(s.save())) as { last: { results: Record<string, unknown>[]; score: number } };
+  assert.ok(!JSON.stringify(saved).includes('Enabled') && saved.last.results.every(x => !('got' in x)), 'never in the state');
+  assert.deepEqual(
+    saved.last.results.map(x => [x.id, x.ok, x.found]),
+    [
+      ['bucket', true, 1],
+      ['versioned', true, 1],
+    ],
+  );
+  // a state an older version wrote with `got`: read back without it, so the next save drops it
+  const old = { ...saved, last: { ...saved.last, results: saved.last.results.map(x => ({ ...x, got: 'secret-name' })) } };
+  const again = createTaskSession(task, g, old);
+  assert.ok(again.state().last?.results.every(x => x.got === undefined));
+  assert.ok(!JSON.stringify(again.save()).includes('secret-name'));
+});
+
+test('a grade from a published pack that is not this copy closes no step and is kept marked (review 2 U6)', async () => {
+  const task = readTask(ITEM);
+  assert.ok(task);
+  const { g, state } = gateway();
+  let differs = true;
+  const published: ToolGateway = {
+    ...g,
+    check: async req => {
+      const r = await g.check(req);
+      return r.ok && differs ? ok({ ...r.value, packDiffers: true } as never) : r;
+    },
+  };
+  const s = createTaskSession(task, published);
+  state.buckets.push({ name: 'logs', versioning: 'Enabled' });
+  const r = await s.check();
+  assert.ok(r.ok && r.value.passed && r.value.packDiffers === true);
+  assert.deepEqual(s.state().closed, [], 'the steps are the copy’s: none closes from the other pack’s results');
+  const saved = JSON.parse(JSON.stringify(s.save())) as Record<string, unknown>;
+  assert.equal(createTaskSession(task, g, saved).state().last?.packDiffers, true, 'the note comes back with the kept result');
+  differs = false;
+  const same = await s.check();
+  assert.ok(same.ok && same.value.packDiffers === undefined);
+  assert.deepEqual(s.state().closed, ['make', 'version'], 'the same pack closes the steps again');
+});

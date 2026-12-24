@@ -39,20 +39,23 @@ export interface BridgeGlobals {
     subjectMeta?: SubjectRow | null;
   };
   NoemaThemes?: { putSettings?(patch: Readonly<Record<string, unknown>>, acc: string | null): void };
-  NoemaCloud?: {
-    session?(): { user: { id: string } } | null;
-    downloadObject?(path: string): Promise<{ json(): Promise<unknown> } | null>;
-    uploadObject?(path: string, blob: Blob, type: string): Promise<unknown>;
-    rows?: {
-      put(acc: string, kind: string, pack: string, pair: string, entry: unknown): void;
-      del(acc: string, kind: string, pack: string, pair: string): void;
-    };
-  };
   NOEMA_REGISTRY?: { subjects?: readonly (RegistryRow & { id: string })[] };
   NOEMA_LIBRARY_BASE?: string;
   NOEMA_BRIDGES?: Readonly<Record<string, Bridge>>;
-  NoemaI18n?: { locale?: string; fmt?: { langName?(code: string): string } };
-  NoemaCore?: { bridges?: BridgeService; content?: { checkBridge?(b: unknown, pack: unknown): { errors: readonly string[] } } };
+  NoemaCore?: {
+    bridges?: BridgeService;
+    content?: { checkBridge?(b: unknown, pack: unknown): { errors: readonly string[] } };
+    cloud?: {
+      session?(): { user: { id: string } } | null;
+      downloadObject?(path: string): Promise<{ json(): Promise<unknown> } | null>;
+      uploadObject?(path: string, blob: Blob, type: string): Promise<unknown>;
+      rows?: {
+        put(acc: string, kind: string, pack: string, pair: string, entry: unknown): void;
+        del(acc: string, kind: string, pack: string, pair: string): void;
+      };
+    };
+    i18nRuntime?: { locale?: string; fmt?: { langName?(code: string): string } };
+  };
 }
 
 const P = 'noema1:';
@@ -78,7 +81,7 @@ export function pageBridges(r: Resolver, g: BridgeGlobals = globalThis as Bridge
     acc || g.Noema?.account?.id || g.Noema?.kv?.acc || ((json(P + 'current') as { acc?: string } | null)?.acc ?? null);
   const key = (acc: string | null, name: string): string => `${P}${String(acc)}:a:${name}`;
   const signedAs = (acc: string | null): boolean => {
-    const s = g.NoemaCloud?.session?.();
+    const s = g.NoemaCore?.cloud?.session?.();
     return isCloudAccount(acc, s?.user);
   };
   const libraryScript = (src: string): Promise<void> =>
@@ -95,7 +98,7 @@ export function pageBridges(r: Resolver, g: BridgeGlobals = globalThis as Bridge
     });
   return createBridgeService({
     account,
-    uiLocale: () => g.NoemaI18n?.locale ?? '',
+    uiLocale: () => g.NoemaCore?.i18nRuntime?.locale ?? '',
     read: (acc, name) => json(key(acc, name)),
     write: (acc, name, value) => {
       const s = JSON.stringify(value);
@@ -119,17 +122,17 @@ export function pageBridges(r: Resolver, g: BridgeGlobals = globalThis as Bridge
     cloud: {
       isAccount: signedAs,
       download: async path => {
-        const res = await g.NoemaCloud?.downloadObject?.(path);
+        const res = await g.NoemaCore?.cloud?.downloadObject?.(path);
         return res ? res.json() : null;
       },
       // a failed upload rejects: attach lists nothing then (the payload is not in the cloud)
       upload: async (path, b) => {
-        const C = g.NoemaCloud;
+        const C = g.NoemaCore?.cloud;
         if (!C?.uploadObject) throw new Error('NoemaCloud.uploadObject is missing'); // a log: isAccount said signed in
         await C.uploadObject(path, new Blob([JSON.stringify(b)], { type: 'application/json' }), 'application/json');
       },
-      putRow: (acc, pack, pair, entry) => g.NoemaCloud?.rows?.put(acc, 'bridges', pack, pair, entry),
-      deleteRow: (acc, pack, pair) => g.NoemaCloud?.rows?.del(acc, 'bridges', pack, pair),
+      putRow: (acc, pack, pair, entry) => g.NoemaCore?.cloud?.rows?.put(acc, 'bridges', pack, pair, entry),
+      deleteRow: (acc, pack, pair) => g.NoemaCore?.cloud?.rows?.del(acc, 'bridges', pack, pair),
     },
     library: async (packId, nat, path) => {
       const id = `${packId}|${nat}`;

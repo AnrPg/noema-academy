@@ -1,8 +1,8 @@
 /**
  * The library's area of the app (docs/CURRICULUM.md §9, docs/i18n.md §10, docs/SHARING.md): the library's use cases
  * (src/features/library) over the page as it is — the device's store of packs (Noema.idb), the account's records
- * (Noema.kv), the account's cloud storage (engine/cloud.js), the source files (engine/srcfiles.js), the Roadmaps
- * (NoemaCore.roadmaps.curriculum, its dialogs NoemaShell.roadmaps), Claude's picture fetcher (engine/claude.js) — and its screens:
+ * (Noema.kv), the account's cloud storage (NoemaCloud), the source files (NoemaSrcFiles), the Roadmaps
+ * (NoemaCore.roadmaps.curriculum, its dialogs NoemaShell.roadmaps), Claude's picture fetcher (NoemaClaude) — and its screens:
  * Knowledge › Shelf (#/shelf), Me › My subjects (#/subjects), the classic Shelf, the subject picker, a subject's ✏️ and ⋮.
  * It opens a subject (its pack, the translation the learner reads, the engine) and publishes on window.Noema (and
  * Noema.app) every function the other areas and the engine call: their names and arguments are the ones they always were.
@@ -34,6 +34,9 @@ import type { NoemaCoreObject } from './shell/core.ts';
 import type { Host } from './shell/host.ts';
 import type { Account } from './shell/kv.ts';
 import type { NoemaAreas, SubjectMeta } from './shell/legacy.ts';
+import { aiOf, fromCore, i18nRuntime } from './page-core.ts';
+import type { Reactions } from '../features/shell/ui/reactions.ts';
+import type { ShellArt } from '../ui/screens/shell/base.ts';
 
 export const LIBRARY_ELEMENTS = {
   'noema-shelf-chips': NoemaShelfChips,
@@ -60,33 +63,33 @@ export function defineLibraryUi(registry: CustomElementRegistry = customElements
 type Json = Record<string, unknown>;
 type Fn = (...a: never[]) => unknown;
 
+/** What the library uses of NoemaCore's older surfaces (src/composition/page-core.ts; each may be missing: a test page). */
+type LibraryCloud = {
+  session(): { user: { id: string } } | null;
+  downloadPack(id: string): Promise<unknown>;
+  uploadPack(p: unknown): Promise<unknown>;
+  downloadObject(path: string): Promise<{ json(): Promise<unknown> }>;
+  uploadObject(path: string, b: Blob, type: string): Promise<unknown>;
+  listObjects(prefix: string): Promise<{ name: string; metadata?: { size?: number } }[] | null>;
+  deleteObjects(bucket: string, paths: string[]): Promise<unknown>;
+  pullConvos(acc: string): Promise<unknown>;
+};
+type LibrarySourceFiles = SourceFiles & { put?: Fn };
+type LibraryClaude = { fillWebPictures(p: Pack): Promise<{ embedded?: boolean }> };
+type LibraryI18n = {
+  t(k: string, p?: unknown, pref?: unknown): string;
+  has(k: string): boolean;
+  err(e: unknown): string;
+  lang(p?: unknown): string;
+  chain?(t: string): string[];
+  fmt: { langName(c: string): string };
+};
+
 /** What the library uses of the older globals (each may be missing: a page without the cloud, a test page). */
 export interface LibraryGlobals {
-  NoemaCloud?: {
-    session(): { user: { id: string } } | null;
-    downloadPack(id: string): Promise<unknown>;
-    uploadPack(p: unknown): Promise<unknown>;
-    downloadObject(path: string): Promise<{ json(): Promise<unknown> }>;
-    uploadObject(path: string, b: Blob, type: string): Promise<unknown>;
-    listObjects(prefix: string): Promise<{ name: string; metadata?: { size?: number } }[] | null>;
-    deleteObjects(bucket: string, paths: string[]): Promise<unknown>;
-    pullConvos(acc: string): Promise<unknown>;
-  };
-  NoemaSrcFiles?: SourceFiles & { put?: Fn };
-  NoemaClaude?: { fillWebPictures(p: Pack): Promise<{ embedded?: boolean }> };
-  NoemaReact?: { dayStart(acc: string): void };
   NoemaThemes?: { putSettings(o: Json): void; world?(): string };
-  NoemaI18n?: {
-    t(k: string, p?: unknown, pref?: unknown): string;
-    has(k: string): boolean;
-    err(e: unknown): string;
-    lang(p?: unknown): string;
-    chain?(t: string): string[];
-    fmt: { langName(c: string): string };
-  };
   NOEMA_PACKS?: Record<string, Pack | undefined>;
   NOEMA_TRANSLATIONS?: Record<string, unknown>;
-  NOEMA_ENGINE_BASE?: string;
   NOEMA_VENDOR_BASE?: string;
   SUBJ?: { id?: string };
   COURSE?: unknown;
@@ -124,7 +127,7 @@ export interface LibraryArea {
   kit: FrameKit;
 }
 
-export type AreaShell = Host & { readonly bridge: BridgeUi };
+export type AreaShell = Host & { readonly bridge: BridgeUi; readonly react: Reactions; art(): ShellArt };
 
 export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): LibraryArea {
   const G = (): LibraryGlobals => win as unknown as LibraryGlobals;
@@ -132,7 +135,9 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
   const APP = (N.app ??= {});
   const KV = N.kv;
   const acc0 = (): string => N.account?.id ?? KV.acc ?? '';
-  const I = (): LibraryGlobals['NoemaI18n'] => G().NoemaI18n;
+  const CL = (): LibraryCloud | undefined => fromCore<LibraryCloud>('cloud', win),
+    SF = (): LibrarySourceFiles | undefined => fromCore<LibrarySourceFiles>('sourceFiles', win);
+  const I = (): LibraryI18n | undefined => i18nRuntime<LibraryI18n>(win);
   const uiLoc = (): string => I()?.lang(N.uiPref()) ?? 'en';
   const tr = (key: string, params?: Readonly<Record<string, unknown>> | null): string => N.tr(key, params ?? null);
   const L = (k: string, v?: Record<string, unknown>): string => shell.L(k, v);
@@ -140,11 +145,11 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
     core().errors.report(e, { where, severity });
   };
   const isCloudAcc = (acc: string): boolean => {
-    const s = G().NoemaCloud?.session();
+    const s = CL()?.session();
     return isCloudAccount(acc, s?.user);
   };
-  const cloud = (): NonNullable<LibraryGlobals['NoemaCloud']> => {
-    const c = G().NoemaCloud;
+  const cloud = (): LibraryCloud => {
+    const c = CL();
     if (!c) throw new Error('no cloud on this page');
     return c;
   };
@@ -230,9 +235,9 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
       keys: p => core().storage.kv.keys(p),
     },
     cloud: {
-      signedIn: () => !!G().NoemaCloud?.session(),
+      signedIn: () => !!CL()?.session(),
       isAccount: isCloudAcc,
-      userId: () => G().NoemaCloud?.session()?.user.id ?? null,
+      userId: () => CL()?.session()?.user.id ?? null,
       downloadPack: id => cloud().downloadPack(id),
       uploadPack: p => cloud().uploadPack(p),
       downloadJson: path =>
@@ -243,7 +248,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
       list: async prefix => ((await cloud().listObjects(prefix)) ?? []).map(o => ({ name: o.name, size: o.metadata?.size ?? -1 })),
       deleteObjects: (b, paths) => cloud().deleteObjects(b, [...paths]),
     },
-    sourceFiles: () => G().NoemaSrcFiles ?? null,
+    sourceFiles: () => SF() ?? null,
     roadmaps: roadmapsOf,
     words: {
       t: (k, p) => tr(k, p ?? null),
@@ -273,7 +278,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
     loadScript,
     fetchJson: path => fetch(path).then(r => (r.ok ? (r.json() as Promise<unknown>) : null)),
     fillWebPictures: p => {
-      const C = G().NoemaClaude;
+      const C = aiOf<LibraryClaude>('claude', win);
       return C ? C.fillWebPictures(p).then(r => ({ embedded: !!r.embedded })) : null;
     },
     checkTranslation: async (f: TranslationFile, pack: Pack) => {
@@ -595,7 +600,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
     }
   }
   let engineBoot: Promise<boolean> | null = null,
-    engineScript: Promise<void> | null = null; // engine.js being loaded or loaded (once per page)
+    engineStart: Promise<void> | null = null; // the subject's page opened and started (once per page)
   const offSplash = (): void => {
     document.body.classList.remove('noema-booting');
     document.getElementById('noema-splash')?.remove();
@@ -612,7 +617,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
     const meta = meta0 as SubjectEntry;
     const C = core() as unknown as {
       contracts: { ready(): Promise<unknown> };
-      studyUi: { ready(): Promise<unknown> };
+      studyUi: { ready(): Promise<unknown>; openSubject(): unknown; start(): void };
       learning: { migrate(): Promise<unknown> };
     };
     await Promise.all([C.contracts.ready(), C.studyUi.ready()]); // the engine checks content: its checks come with the contracts' validators; the study pages are build/study.js
@@ -625,7 +630,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
       await Cv.migrateLegacy(acc.id, subs).catch((e: unknown) => {
         report(e, 'loader.convos.migrate');
       });
-      const Cl = G().NoemaCloud;
+      const Cl = CL();
       if (acc.kind === 'cloud' && Cl)
         await Promise.race([Cl.pullConvos(acc.id), new Promise(r => setTimeout(r, 5000))]).catch((e: unknown) => {
           report(e, 'loader.convos.pull');
@@ -668,7 +673,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
     if (contentLoc) Object.assign(N.subject as Json, { language: contentLoc, sourceLanguage: own }); // the content (and the tutor's replies) in the learner's language
     N.subjectMeta = meta; // where it comes from (origin: library, private, shared, public…), for the subject's ⋮
     try {
-      G().NoemaSrcFiles?.wireActivities(acc.id, meta, pack); // h5p@1: each item reads its .h5p file from beside the pack (fetched early)
+      SF()?.wireActivities(acc.id, meta, pack); // h5p@1: each item reads its .h5p file from beside the pack (fetched early)
     } catch (e) {
       report(e, 'loader.activity-files');
     }
@@ -682,15 +687,15 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
     if (!shell.mounted) document.documentElement.lang = (subject['language'] as string | undefined) ?? 'en'; // correct capitals, hyphenation and fonts for the subject's language; in the frame each route sets it
     if (background) N.backgroundEngine = true;
     if ((subject['features'] as Json | undefined)?.['math']) await ensureMath();
-    // once per page: engine.js declares top-level constants, so a second copy would throw (a route that asks for the engine
-    // while the subject's own engine is still loading waits for that one: Noema.ensureEngine)
-    await (engineScript ??= loadScript((G().NOEMA_ENGINE_BASE ?? 'engine/') + 'engine.js').catch((e: unknown) => {
-      engineScript = null; // a failed load may be tried again
-      throw e;
+    // once per page: the subject's page opens and starts (src/composition/study-ui.ts; a route that asks for the engine
+    // while the subject's own engine is still starting waits for that one: Noema.ensureEngine)
+    await (engineStart ??= Promise.resolve().then(() => {
+      C.studyUi.openSubject();
+      C.studyUi.start();
     }));
     offSplash();
     if (background) return;
-    G().NoemaReact?.dayStart(acc.id);
+    shell.react.dayStart(acc.id);
     N.autoBackup.start(acc.id).catch((e: unknown) => {
       report(e, 'loader.autobackup');
     });
@@ -698,8 +703,8 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
   /** The frame asks for an engine when none is open (see openEngine). Resolves true once it is there. */
   function ensureEngine(): Promise<boolean> {
     if (shell.engine) return Promise.resolve(true);
-    if (engineScript)
-      return engineScript.then(
+    if (engineStart)
+      return engineStart.then(
         () => !!shell.engine,
         () => false,
       ); // the subject's engine is already on its way

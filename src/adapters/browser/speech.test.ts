@@ -24,7 +24,9 @@ function fakePage(voices: readonly VoiceInfo[]) {
   const st = {
     spoken: [] as { text: string; lang: string; voice: string | null; rate: number }[],
     cancels: 0,
+    resumes: 0,
     speaking: false,
+    paused: false,
     /** 'end': ends at once (async); 'silent': never starts; 'start': starts, never ends; an error code: fails */
     mode: [] as string[],
     heard: [] as (readonly string[] | { readonly error: string })[],
@@ -36,7 +38,9 @@ function fakePage(voices: readonly VoiceInfo[]) {
       return st.speaking;
     },
     pending: false,
-    paused: false,
+    get paused() {
+      return st.paused;
+    },
     getVoices: () => list.slice(),
     speak(u: FakeU) {
       st.spoken.push({ text: u.text, lang: u.lang, voice: u.voice?.name ?? null, rate: u.rate });
@@ -53,7 +57,8 @@ function fakePage(voices: readonly VoiceInfo[]) {
       st.speaking = false;
     },
     resume() {
-      /* a stuck queue would move on */
+      st.resumes++; // a stuck queue would move on
+      st.paused = false;
     },
     addEventListener(_t: string, f: () => void) {
       listeners.push(f);
@@ -204,6 +209,56 @@ describe('browser speech: the engines’ traps', () => {
     await f.pass(30);
     assert.equal(f.st.spoken.length, 1);
     assert.deepEqual(await p, { ok: true });
+  });
+
+  test('a paused queue: cancelled, then resumed and spoken after the gap', async () => {
+    const f = fakePage([]);
+    f.st.paused = true;
+    const p = browserSpeech(f.page).utter({ text: 'a', tag: 'de-DE', voice: null, rate: 1 });
+    assert.equal(f.st.cancels, 1, 'cancel() first');
+    assert.equal(f.st.spoken.length, 0, 'never speak() in the same tick as cancel() (Chrome drops it)');
+    await f.pass(CANCEL_GAP_MS + 10);
+    assert.equal(f.st.resumes, 1, 'the queue is resumed before speaking');
+    assert.equal(f.st.spoken.length, 1);
+    assert.deepEqual(await p, { ok: true });
+  });
+
+  test('an engine that throws on resume still speaks', async () => {
+    const f = fakePage([]);
+    (f.page.speechSynthesis as unknown as { resume(): void }).resume = () => {
+      throw new Error('no resume here');
+    };
+    const p = browserSpeech(f.page).utter({ text: 'a', tag: 'de-DE', voice: null, rate: 1 });
+    assert.equal(f.st.spoken.length, 1);
+    await f.pass(10);
+    assert.deepEqual(await p, { ok: true });
+  });
+
+  test('a retry (cancelFirst) while nothing speaks: still cancelled first, spoken after the gap', async () => {
+    const f = fakePage([]);
+    const p = browserSpeech(f.page).utter({ text: 'a', tag: 'de-DE', voice: null, rate: 1, cancelFirst: true });
+    assert.equal(f.st.cancels, 1);
+    assert.equal(f.st.spoken.length, 0);
+    await f.pass(CANCEL_GAP_MS + 10);
+    assert.equal(f.st.spoken.length, 1);
+    assert.deepEqual(await p, { ok: true });
+  });
+
+  test('canceled counts as said; an engine that never ends is done after the time the text may take', async () => {
+    const f = fakePage([]),
+      port = browserSpeech(f.page);
+    f.st.mode.push('canceled', 'start');
+    const a = port.utter({ text: 'a', tag: 'x', voice: null, rate: 1 });
+    await f.pass(10);
+    assert.deepEqual(await a, { ok: true });
+    const text = 'x'.repeat(20),
+      b = port.utter({ text, tag: 'x', voice: null, rate: 1 });
+    let settled = false;
+    void b.then(() => (settled = true));
+    await f.pass(4000 + 20 * 180 - 100);
+    assert.equal(settled, false, 'not before 4 s + 180 ms a letter');
+    await f.pass(200);
+    assert.deepEqual(await b, { ok: true });
   });
 
   test('nothing speaking: spoken in the same turn (Safari)', () => {

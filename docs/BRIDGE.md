@@ -5,12 +5,14 @@ medicine student in Greece: the lectures, the exams and the pack are in Greek, a
 gives that learner the words of *this* pack, in the meaning they have *in it*, in their own language, without changing
 the pack and without a dictionary of the whole language.
 
-Code: `engine/wordlink.js` (finding words in a page), `src/features/bridges` (the service and everything the learner sees; `NoemaCore.bridges`, `NoemaShell.bridge`),
-`engine/src/36_bridge.css`, `checkBridge` in `src/features/content/domain/bridge.ts` (`NoemaCore.content`, shared with the connector and `tools/bridge.py`), the tool
+Code: `src/features/bridges/domain/words.ts` (finding words in a page), `src/features/bridges` (the service and everything the learner sees; `NoemaCore.bridges`, `NoemaShell.bridge`),
+`src/features/bridges/ui/bridge.css`, `checkBridge` in `src/features/content/domain/bridge.ts` (`NoemaCore.content`, shared with the connector and `tools/bridge.py`), the tool
 `tools/bridge.py`, words `i18n/bridge/` (en; drafts el, ru, fr, ar-EG). Test: `tests/bridge.js`. Pilot: Databricks (English) →
 Greek, Russian, Arabic, chapter 1 complete; test packs in Greek, Russian, Arabic, German and French (`tests/fixtures/bridges/`), each with
 bridges into the other five, so **every direction among English, Greek, Russian, Arabic, German and French** that a pack
 needs (25 per English pack, §2.4) is tested end to end.
+
+The language help's sheet is now `src/features/bridges/ui/bridge.css` (P4, 2026-12-24), at the same place in `engine/engine.css`.
 
 ## 1. What the learner gets
 * **The 文A badge** on the subject (picker, Shelf, subject home): `文A RU +2`, the learner's native language first; the
@@ -51,7 +53,7 @@ and an **anchor** picks the sense at a given place.
 
 Where the word linking lives now (2026-12, P4): `src/features/bridges/domain/words.ts` finds the words (pure; `NoemaCore.bridges.wordlink` in Node and tests) and `src/features/bridges/ui/words.ts` wraps them in the page; `engine/wordlink.js` was deleted.
 
-Matching (runtime, `engine/wordlink.js`): the text is cut into words (letters, marks, digits; `'` and `-` inside a word),
+Matching (runtime, `src/features/bridges/domain/words.ts`): the text is cut into words (letters, marks, digits; `'` and `-` inside a word),
 compared folded (accents, case, final sigma do not matter), and **the longest entry that starts at a word wins**; the words
 of a multi-word entry may be separated by spaces only. Where an anchor of the block matches (its quote with its
 prefix/suffix), its sense is used; else a sense whose own forms hold the matched form; else the first sense.

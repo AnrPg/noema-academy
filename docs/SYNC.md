@@ -12,9 +12,9 @@ can overwrite what another one did.
 | the outbox, the channels, the loop and lease services | `src/features/sync/application/` |
 | the tokens, the registration, the phase bridge `NoemaCore.sync` | `src/composition/sync.ts` |
 | the cloud side: `noema_events`, `noema_settings`, their read functions | `cloud/supabase.sql` §19 |
-| the key/value channel (curricula, language courses, records, the entry tables, conversations) | `engine/cloud.js` |
-| the "in use" card, the start | the UI root (src/composition/ui-root.ts) and the areas (engine/app/*.js) |
-| the open subject takes in what changed under it | `engine/src/10_core.js` (`noema:remote`) |
+| the key/value channel (curricula, language courses, records, the entry tables, conversations) | `src/features/sync/application/kv-channel.ts` |
+| the "in use" card, the start | the UI root (src/composition/ui-root.ts) and the areas (src/composition/*-area.ts, engine/app/languages.js) |
+| the open subject takes in what changed under it | `src/composition/study-area.ts` (`noema:remote`) |
 
 Since P4 (ADR 068) the key/value channel is typed code: `src/features/sync/application/kv-channel.ts` (the rows, compare-and-swap,
 the merged copies, the entry tables' outbox), `conversations-channel.ts`, the pure rules in `src/features/sync/domain/kv-merge.ts`,
@@ -40,6 +40,13 @@ ADR 053); rows an older app on another device still writes come through the pull
 (`NoemaCore.languages.progress.migrate`, idempotent by content id).
 
 A device's secrets (the Gemini key: `apiKey`) are never sent; they stay in `noema-device:geminiKey:<account>`.
+
+Conversations changed on a device wait in `meta:convoUnsent` (their ids, kept across reloads and closed tabs); an id
+leaves it only once the cloud took its batch and the record was not changed again meanwhile, and a failed read or send
+keeps the whole queue. Each id carries the mark of its last change, and a push clears it only if the mark is still the
+one it read, so a change during a send, or two pushes at once (the page hidden while the loop sends), keeps it queued;
+each write of the queue reads the stored one again and joins it, so two tabs of the device keep each other's ids. Two saves of one conversation on a device (a pulled copy and a new turn) run one after the other,
+so the second keeps the first one's turns (`src/features/tutor/application/conversation-store.ts`).
 
 ## The clock
 
@@ -85,7 +92,7 @@ with the cursor `"<tx>:<seq>"`. A row that commits later with a smaller number i
 
 ## The key/value rows
 
-What is neither progress nor settings stays in `noema_kv` (the channel `kv` of `engine/cloud.js`):
+What is neither progress nor settings stays in `noema_kv` (the channel `kv` of `src/features/sync/application/kv-channel.ts`):
 
 1. **Version-checked saves (compare-and-swap).** Each device remembers which cloud version of every key its copy came from
    (`meta:base`, the row's `updated_at`) and which keys it changed since then (`meta:unsynced`, kept across reloads). A save
@@ -143,7 +150,7 @@ every 30 s while the tab is used and released when the tab is hidden or closed.
   pulls; the open page reads again what changed under it (`noema:remote`, every key of the account after a takeover,
   because another tab of the same browser may have written it).
 * Is it in use right now? This one shows **"Noema is open on iPhone · Safari"** with one **Use here** button
-  (the UI root (src/composition/ui-root.ts) and the areas (engine/app/*.js)). Nothing is saved on the waiting device (`Noema.kv.frozen`) and its loop is paused; it looks again
+  (the UI root (src/composition/ui-root.ts) and the areas (src/composition/*-area.ts, engine/app/languages.js)). Nothing is saved on the waiting device (`Noema.kv.frozen`) and its loop is paused; it looks again
   every 10 s while it is shown. "Use here" takes the lease anyway, which pauses the other device (same card) and brings its
   work here. The paused device carries on by itself once the other one is put away.
 * Two tabs writing the row at once: one wins, the other reads again (at most twice, then it waits).
@@ -171,7 +178,7 @@ delete from public.noema_kv where key = 'a:stats' or key = 'a:settings' or (key 
 `start(account)` · `stop()` · `ready()` · `changed()` · `now()` · `pull()` · `push({ keepalive })` ·
 `status()` → `{ signedIn, state, syncing, lastSync, error (NoemaError), errorInfo, pending, lease }` · `onStatus(fn)` ·
 `onRemote(fn(account, keys))` · `channel({ name, pending, pull, push, beforeLeave })` (the key/value channel of
-`engine/cloud.js`) · `settings.changed(account)` · `settings.importLegacy(account, text, version)` ·
+`src/features/sync/application/kv-channel.ts`) · `settings.changed(account)` · `settings.importLegacy(account, text, version)` ·
 `legacyProgress(account, key, text)` · `lease.state` · `lease.holder` · `lease.device` · `lease.check({ take })` ·
 `lease.release()` · `lease.onChange(fn(state, holder))`. `NoemaCloud.status()` / `onStatus()` give the same state with
 `error` as words in the UI language (the sync dot, Me › Cloud).

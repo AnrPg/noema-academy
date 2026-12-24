@@ -19,15 +19,15 @@ export interface AuthorPageHost {
 interface PageWindow {
   NOEMA_ENGINE_BASE?: string;
   NoemaActivitySchemas?: unknown;
-  NoemaI18n?: { t(key: string): string };
   NoemaCore?: {
+    i18nRuntime?: { t(key: string): string };
     engines: { ids(): readonly string[]; load(ids: readonly string[]): Promise<unknown>; loadSchema(): Promise<unknown> };
     contracts: { ready(): Promise<unknown> };
   };
   __noemaAuthorPiece?: AuthorPiece;
 }
 const W = (): PageWindow => globalThis as unknown as PageWindow;
-const tE = (k: string): string => W().NoemaI18n?.t(k) ?? k.split('.').pop() ?? k;
+const tE = (k: string): string => W().NoemaCore?.i18nRuntime?.t(k) ?? k.split('.').pop() ?? k;
 
 /** runs a classic script once, from its file */
 function runScript(src: string): Promise<void> {

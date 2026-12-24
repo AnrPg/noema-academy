@@ -59,8 +59,14 @@ const itemsOf = (pack: unknown): unknown[] => {
   return isO(reg) && Array.isArray(reg.items) ? (reg.items as unknown[]) : [];
 };
 
+/** a pack's own version ("version": a text or a number), or undefined */
+const versionOf = (pack: unknown): string | undefined => {
+  const v = isO(pack) ? pack.version : undefined;
+  return typeof v === 'string' && v && v.length <= 64 ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : undefined;
+};
+
 /** one built tool-task item as the server grades it */
-function published(a: O, packSha256: string): PublishedToolTask | null {
+function published(a: O, packSha256: string, packVersion?: string): PublishedToolTask | null {
   if (typeof a.tool !== 'string' || !Array.isArray(a.checks)) return null;
   const queries = readQueries(a.queries);
   const hints = Array.isArray(a.steps)
@@ -73,21 +79,23 @@ function published(a: O, packSha256: string): PublishedToolTask | null {
     ...(queries.length ? { queries } : {}),
     hints,
     packSha256,
+    ...(packVersion !== undefined ? { packVersion } : {}),
   };
 }
 
 /** the tool task with this id in a pack's JSON, or null */
 export function taskInPack(pack: unknown, activityId: string, packSha256: string): PublishedToolTask | null {
   const a = itemsOf(pack).find((x): x is O => isO(x) && x.id === activityId && x.runtime === 'tool-task@1');
-  return a ? published(a, packSha256) : null;
+  return a ? published(a, packSha256, versionOf(pack)) : null;
 }
 
 /** every tool task of a pack, by activity id (what the cache keeps: never the whole pack) */
 function tasksInPack(pack: unknown, packSha256: string): Map<string, PublishedToolTask> {
   const out = new Map<string, PublishedToolTask>();
+  const version = versionOf(pack);
   for (const x of itemsOf(pack))
     if (isO(x) && typeof x.id === 'string' && x.runtime === 'tool-task@1') {
-      const t = published(x, packSha256);
+      const t = published(x, packSha256, version);
       if (t) out.set(x.id, t);
     }
   return out;
@@ -191,18 +199,6 @@ export function publicToolTasks(o: PublicToolTaskOptions): ToolTaskSource {
       const c = await load(ref.publisher, ref.subject);
       if (!c.ok) return c;
       return ok(c.value.tasks?.get(ref.activityId) ?? null);
-    },
-  };
-}
-
-/** the published packs in memory (tests, a deployment without storage): publisher/subject → the pack's JSON */
-export function memoryToolTasks(packs: Readonly<Record<string, unknown>> = {}): ToolTaskSource {
-  return {
-    find(ref) {
-      const key = `${ref.publisher}/${ref.subject}`;
-      if (!Object.prototype.hasOwnProperty.call(packs, key)) return Promise.resolve(ok(null));
-      const text = JSON.stringify(packs[key]);
-      return Promise.resolve(ok(taskInPack(packs[key], ref.activityId, sha256Hex(text))));
     },
   };
 }

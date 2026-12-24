@@ -13,7 +13,8 @@ import type { CloudRecord, CloudServer, CloudSnapshotInfo, CloudUser } from '../
 import { createCloudAccount } from '../features/cloud/application/account.ts';
 import { SNAPSHOT_DAILY } from '../features/cloud/domain/cloud.ts';
 import { createSourceFiles, type SourceCloud } from '../features/source-files/application/source-files.ts';
-import type { DeviceFile } from '../ports/source-files.ts';
+import type { DeviceFile, FileHost } from '../ports/source-files.ts';
+import { memoryFileHost } from '../adapters/memory/file-host.ts';
 
 const USER: CloudUser = { id: 'u1', email: 'ana@example.com', metadata: { name: 'Ana' } };
 
@@ -143,7 +144,8 @@ test('the daily snapshot: at most one every 20 hours; the daily ones beyond the 
   assert.ok([...storage.kvMap.keys()].some(k => k.endsWith(':meta:lastSnapshot')));
 });
 
-function files() {
+function files(host: FileHost = memoryFileHost()) {
+  const errors = createErrorReporter({ console: { debug() {}, info() {}, warn() {}, error() {} } });
   const storage = memoryStorage();
   const device = new Map<string, DeviceFile>();
   const rows: string[] = [];
@@ -183,21 +185,14 @@ function files() {
     },
     cloud,
     packages: { read: () => Promise.reject(new Error('no zip')), write: () => Promise.reject(new Error('no zip')) },
-    host: {
-      sha256: () => Promise.resolve(null),
-      fetchSite: () => Promise.resolve(null),
-      save: () => undefined,
-      later: f => {
-        f();
-      },
-    },
+    host,
     now: () => Date.UTC(2026, 11, 23),
-    errors: createErrorReporter(),
+    errors,
     t: k => k,
     errText: e => String(e),
     atob: s => atob(s),
   });
-  return { sf, device, rows, uploaded };
+  return { sf, device, rows, uploaded, errors };
 }
 
 test("a source's file: kept on the device and in the account, its index row queued; removed everywhere", async () => {
@@ -220,4 +215,34 @@ test('a file too big for a browser and a package that is not a zip are refused w
   const huge = { size: 3 * 1024 ** 3, name: 'huge.mp4', type: '' } as unknown as Blob;
   await assert.rejects(sf.put('u_u1', 's', 'x', huge), (e: NoemaError) => e.code === 'files.too_big');
   await assert.rejects(sf.readBundle(new Blob(['x'])), (e: NoemaError) => e.code === 'files.not_zip');
+});
+
+test("a shared subject's file is kept under its own name, named through the FileHost port (no platform File in the use case)", async () => {
+  const named: string[] = [];
+  const host = memoryFileHost();
+  const { sf, uploaded } = files({
+    ...host,
+    named: (b, name, type) => {
+      named.push(`${name}|${type}`);
+      return host.named(b, name, type);
+    },
+  });
+  uploaded.set('shared/notes', new Blob(['hello'], { type: 'text/plain' }));
+  const res = await sf.attachShared(
+    'u_u1',
+    { subject: { id: 'subj' }, sharedFiles: { src2: { path: 'shared/notes', name: 'Notes.txt', type: 'text/plain', size: 5 } } },
+    'noema-private',
+  );
+  assert.deepEqual(res, { attached: 1, failed: [] });
+  assert.equal(sf.index('u_u1', 'subj')['src2']?.name, 'Notes.txt');
+  assert.deepEqual(named, ['Notes.txt|text/plain']);
+});
+
+test('an activity file whose hash fails is not kept unchecked, and the failure is in the journal', async () => {
+  const host = memoryFileHost();
+  const { sf, device, errors } = files({ ...host, sha256: () => Promise.reject(new Error('no digest')) });
+  const kept = await sf.putActivityFile('u_u1', 'subj', { id: 'a1', sha256: 'ab', bytes: 1 } as never, new Blob(['x']));
+  assert.equal(kept, false);
+  assert.equal(device.size, 0);
+  assert.ok(errors.journal().some(j => j.where === 'files.sha256'));
 });

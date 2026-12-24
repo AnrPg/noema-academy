@@ -1,38 +1,9 @@
-/* ---------- P5 — the grammar lane (docs/LANGUAGES.md §6.3, §6.4, §7.3, §7.5, §8) ----------
-   Widgets for the grammar exercises made by langcore (paradigm tables, choices per word or per dimension, proofreading,
-   contrasts, morphemes and joined sentences), the feasibility light of a function, the 📐 grammar lane (home and
-   #/grammar/<lang>), practice blocks that record practiceFunction, and the grammar step of the daily session. */
-const FEAS_LIGHT = { ready: '🟢', thin: '🟡', locked: '🔒', absent: '—' };
-const FN_SIGN = { new: '○', practicing: '◑', solid: '●', mastered: '★' };
-const FN_STATE = new Proxy({}, { get: (o, s) => typeof s === 'string' && FN_SIGN[s] ? FN_SIGN[s] + ' ' + LT('lang.fn.' + s) : undefined });   // lang.fn.<state>
+/* ---------- P5 — the grammar lane (docs/LANGUAGES.md §6.3, §6.4, §7.3, §7.5, §8) — P2: the feasibility light, the 📐 lane (home and
+   #/grammar/<lang>), practice blocks and the session's grammar step are src/adapters/lang-legacy/grammar.ts and runs.ts
+   (lang-gram.ts, lang-run.ts); the exercises themselves are noema-lang-ex (exercises.ts, lang-ex.ts). What stays here, the old
+   files still call it: the widgets of the grammar exercises, for the runners of 75_vocab2, 80_poly, 85_prod and 90_script
+   (exItem), and toast (95_claude, 98_speech). ---------- */
 const explainAttrs = () => ({ lang: UI.C.explainLang, dir: 'ltr' });
-
-/** The light of one function in one language (§7.3): 🟢 ready · 🟡 thin (n sentences) · 🔒 needs node X. */
-function feasText(c, f) {
-  if (f.state === 'ready') return '🟢 ' + (f.usesBank ? LT('lang.feas.readyN', { n: f.sentences }) : LT('lang.feas.ready'));
-  if (f.state === 'thin') return '🟡 ' + LT('lang.feas.thin', { n: f.sentences });
-  if (f.state === 'absent') return '— ' + LT('lang.gram.absent');
-  const miss = Object.entries(f.needs || {}).filter(([, [have, need]]) => have < need).map(([pos, [have, need]]) => LT('lang.feas.missPosN', { have, need, pos, posWord: (N.POS_LABEL[pos] || pos).split(' ')[0] }));
-  const node = f.unlockBy?.[0] && UI.C.nodes[f.unlockBy[0]];
-  return '🔒 ' + (node ? LT('lang.feas.needsNode', { node: (node.step != null ? stepLabel(node) + ' ' : '') + node.title }) : LT('lang.feas.needsWords')) + (miss.length ? ` (${LLIST(miss)})` : '');
-}
-/** On a grammar card: the light, the state and ▶ practise (not inside a running lesson). */
-function feasibilityBar(c, fid, compact) {
-  const g = LX(c).grammar[fid]; if (!g || g.status === 'absent' || UI.C.functions[fid]?.category === 'overview') return null;
-  const f = N.feasibility(UI.C, UI.L, c, fid), st = N.functionState(UI.C, UI.L, c, fid);
-  const can = (f.state === 'ready' || f.state === 'thin') && !document.querySelector('.lx-session');
-  return h('div', { class: 'lx-feas s-' + f.state, 'data-feas': f.state, 'data-fn': fid, 'data-lang': c },
-    h('span', { class: 'lx-light', title: LT('lang.feas.title') }, feasText(c, f)),
-    h('span', { class: 'lx-badge lx-fnstate' }, FN_STATE[st] || st),
-    can ? h('button', { class: 'btn small primary lx-practise', onclick: () => practiseFn(c, fid) }, '▶ ' + LT('lang.glane.practise')) : null,
-    !compact && can ? h('span', { class: 'tiny lx-kinds' }, kindsOf(c, fid)) : null);
-}
-const KIND_KEYS = ['inflect', 'gender', 'measure', 'meaning', 'build', 'transform', 'quiz', 'paradigm', 'analyze', 'morph', 'root', 'agree', 'contrast', 'parse', 'gloss', 'proofread', 'combine', 'word'];
-const KIND_NAME = new Proxy({}, { get: (o, k) => KIND_KEYS.includes(k) ? LT('lang.kind.' + k) : undefined });   // lang.kind.<kind>
-function kindsOf(c, fid) {
-  const kinds = uniq(N.exercises(UI.C, UI.L, c, fid, { auto: true, max: 60 }).map(it => it.kind));
-  return kinds.length ? LT('lang.glane.exercises', { kinds: kinds.map(k => KIND_NAME[k] || k).join(' · ') }) : '';
-}
 
 /* ---------- widgets (exItem → WIDGETS[it.type]) ---------- */
 function fbBox(ok, it) { return h('div', { class: 'lx-fb ' + (ok ? 'ok' : 'bad') }, ok ? '✅ ' : '❌ ', wordsIn(it.lang, it.why || '')); }
@@ -184,106 +155,14 @@ WIDGETS.combine = (it, done) => {
 };
 
 function toast(msg) { document.querySelector('.lx-toast')?.remove(); const t = h('div', { class: 'lx-toast', role: 'status' }, msg); document.body.append(t); setTimeout(() => t.remove(), 3500); }
-/* ---------- practice blocks: items of one or more functions, every answer recorded (practiceFunction) ---------- */
-function practiseFn(c, fid) {
-  const items = N.exercises(UI.C, UI.L, c, fid, { auto: true, max: 10 });
-  if (!items.length) return toast(LT('lang.glane.nothing'));
-  runPractice(items, { title: `${info(c).flag} ${UI.C.functions[fid]?.title || fid}`, back: innerHash() || '#/', again: () => practiseFn(c, fid) });
-}
-function practiseMixed(c) {
-  const fids = N.grammarLane(UI.C, UI.L, c).filter(x => x.state !== 'mastered' && ['ready', 'thin'].includes(x.feasibility.state)).map(x => x.fn);
-  const items = N.practiceBlock(UI.C, UI.L, c, shuffle(fids).slice(0, 6), { max: 12 });
-  if (!items.length) return toast(LT('lang.glane.nothing'));
-  runPractice(items, { title: `${info(c).flag} 📐 ` + LT('lang.glane.mixedTitle'), back: innerHash() || '#/', again: () => practiseMixed(c) });
-}
-function runPractice(items, { title, back = '#/', again = null }) {
-  metNew.clear();
-  const m = $('.lx-main'), bar = h('div', { class: 'lx-progress' }, h('i')), stage = h('div', { class: 'lx-stage' });
-  m.innerHTML = ''; m.append(h('div', { class: 'view lx-view lx-session lx-practice' }, h('div', { class: 'row' }, h('button', { class: 'btn ghost small', onclick: () => { save(true); go(back); } }, '✕ ' + LT('lang.sess.stop')), h('b', { class: 'tiny' }, title), bar), stage));
-  const queue = items.map(it => ({ it })), byFn = {}, retried = new Set(); let total = queue.length, i = 0;
-  const day = today();
-  const nextBtn = () => { const b = h('button', { class: 'btn primary lx-next' }, LT('lang.drill.next') + ' ' + arrowOn()); b.onclick = next; stage.append(h('div', { class: 'row lx-nextrow' }, b)); setTimeout(() => b.focus(), 30); };
-  function next() {
-    bar.firstChild.style.width = Math.round(i / Math.max(total, 1) * 100) + '%';
-    const a = queue.shift(); if (!a) return finish();
-    i++; stage.innerHTML = '';
-    UI.current = { kind: 'item', it: a.it };
-    const done = ok => {
-      const it = a.it;
-      if (it.fn) { N.practiceFunction(UI.C, UI.L, it.lang, it.fn, ok ? 1 : 0, 1, day); const R = byFn[it.lang + '|' + it.fn] = byFn[it.lang + '|' + it.fn] || { c: 0, n: 0, lang: it.lang, fn: it.fn }; R.n++; if (ok) R.c++; }
-      save();
-      const key = JSON.stringify([it.kind, it.lex, it.sentence, it.prompt]);
-      if (!ok && !a.retry && !retried.has(key)) { retried.add(key); queue.splice(Math.min(3, queue.length), 0, { it, retry: true }); total++; }
-      nextBtn();
-    };
-    const ex = exItem(a.it, done);
-    Object.assign(ex.dataset, { kind: a.it.kind, lang: a.it.lang });
-    stage.append(h('div', { class: 'tiny lx-which' }, info(a.it.lang).flag, ' ', info(a.it.lang).name, ' · ', UI.C.functions[a.it.fn]?.title || '', a.retry ? ' · ' + LT('lang.sess.onceMore') : ''), ex);
-  }
-  function finish() {
-    save(true); bar.firstChild.style.width = '100%'; stage.innerHTML = ''; UI.current = null;
-    const rows = Object.values(byFn);
-    stage.append(h('div', { class: 'lx-result lx-practicedone' }, h('h2', {}, '📐 ' + LT('lang.glane.done')),
-      h('ul', { class: 'lx-list' }, ...rows.map(R => h('li', { 'data-fn': R.fn, 'data-lang': R.lang }, info(R.lang).flag, ' ', UI.C.functions[R.fn]?.title || R.fn, `: ${LNUM(R.c)}/${LNUM(R.n)} — `, FN_STATE[N.functionState(UI.C, UI.L, R.lang, R.fn)]))),
-      newWordsList(),
-      h('div', { class: 'row' }, again ? h('button', { class: 'btn primary', onclick: again }, '↻ ' + LT('lang.drill.again')) : null, h('button', { class: 'btn', onclick: () => go(back) }, LT('lang.card.back')))));
-  }
-  document.onkeydown = e => {
-    if (!$('.lx-practice')) { document.onkeydown = null; return; }
-    if (/^[1-9]$/.test(e.key) && !/input|select/i.test(document.activeElement?.tagName)) { const b = [...stage.querySelectorAll('.lx-opts:not([data-done]) .lx-opt')][+e.key - 1]; b?.click(); }
-  };
-  next();
-}
 
-/* ---------- the 📐 grammar lane ---------- */
-function laneRow(c, x) {
-  const can = ['ready', 'thin'].includes(x.feasibility.state);
-  return h('div', { class: 'lx-lanerow s-' + x.feasibility.state, 'data-fn': x.fn, 'data-lang': c, 'data-state': x.state },
-    h('div', { class: 'lx-lanetitle' }, h('button', { class: 'btn ghost small', onclick: () => go(`#/fn/${encodeURIComponent(x.fn)}/${c}`) }, x.title),
-      x.lesson && UI.C.nodes[x.lesson]?.step != null ? h('span', { class: 'lx-step' }, stepLabel(UI.C.nodes[x.lesson])) : null),
-    h('div', { class: 'lx-lanemeta' }, h('span', { class: 'lx-badge lx-fnstate' }, FN_STATE[x.state]), h('span', { class: 'lx-light' }, feasText(c, x.feasibility)),
-      can ? h('button', { class: 'btn small primary lx-practise', onclick: () => practiseFn(c, x.fn) }, '▶ ' + LT('lang.glane.practise')) : null));
-}
-const toPractise = lane => lane.filter(x => x.state !== 'mastered' && ['ready', 'thin'].includes(x.feasibility.state)).sort((a, b) => ['practicing', 'new', 'solid'].indexOf(a.state) - ['practicing', 'new', 'solid'].indexOf(b.state));
-/** On the home: per language, what the open lessons teach, how far each point is and what can be practised now. */
-function grammarLaneHome() {
-  const box = h('section', { class: 'lx-glane' }, h('h2', { class: 'lx-h2' }, '📐 ' + LT('lang.glane.title')));
-  let any = false;
-  for (const c of activeLangs()) {
-    const lane = N.grammarLane(UI.C, UI.L, c); if (!lane.length) continue;
-    any = true;
-    const n = s => lane.filter(x => x.state === s).length, ready = toPractise(lane);
-    box.append(h('div', { class: 'lx-card lx-laneh', 'data-lang': c },
-      h('div', { class: 'row' }, h('b', {}, info(c).flag, ' ', info(c).label), h('span', { class: 'tiny' }, [LT('lang.glane.points', { n: lane.length }), ...['new', 'practicing', 'solid', 'mastered'].map(s => `${FN_STATE[s]} ${LNUM(n(s))}`)].join(' · ')),
-        h('span', { class: 'spacer' }), ready.length ? h('button', { class: 'btn small primary lx-mixed', onclick: () => practiseMixed(c) }, '▶ ' + LT('lang.glane.mixed')) : null,
-        h('button', { class: 'btn small ghost', onclick: () => go('#/grammar/' + c) }, LT('lang.glane.all') + ' ' + arrowOn())),
-      ...ready.slice(0, 3).map(x => laneRow(c, x))));
-  }
-  if (!any) box.append(h('p', { class: 'tiny' }, LT('lang.glane.empty')));
-  return box;
-}
-VIEWS.grammar = (v, r) => {
-  const c = r.arg && UI.C.lang[r.arg] ? r.arg : UI.lang, lane = N.grammarLane(UI.C, UI.L, c);
-  v.append(h('div', { class: 'lx-back' }, h('button', { class: 'btn ghost small', onclick: () => go('#/') }, arrowBack() + ' ' + LT('lang.card.map'))),
-    h('h1', {}, '📐 ' + LT('lang.view.grammar'), h('span', { class: 'tiny' }, ` · ${info(c).flag} ${info(c).label}`)),
-    h('div', { class: 'row' }, flagRail(null, c, x => { UI.lang = x; UI.prefs.lang = x; save(); go('#/grammar/' + x); }),
-      toPractise(lane).length ? h('button', { class: 'btn primary lx-mixed', onclick: () => practiseMixed(c) }, '▶ ' + LT('lang.glane.mixed')) : null),
-    h('p', { class: 'tiny' }, LT('lang.glane.help')));
-  if (!lane.length) return v.append(h('p', { class: 'lx-note' }, LT('lang.glane.noLesson', { lang: info(c).name })));
-  v.append(h('div', { class: 'lx-lane' }, ...lane.map(x => laneRow(c, x))));
-};
-
-/* ---------- the daily session, step 3 (§7.5): one function with the words just learned ---------- */
-function sessionGrammarItems(plan) {
-  const learn = plan.steps.find(s => s.kind === 'learn'), gram = plan.steps.find(s => s.kind === 'grammar');
-  try {
-    if (learn) {
-      const words = {}; for (const cn of learn.concepts) for (const e of cn.langs) (words[e.lang] = words[e.lang] || []).push(e.lex);
-      const r = N.sessionGrammar(UI.C, UI.L, { langs: Object.keys(words), words, max: 5, limit: 12 });
-      if (r) return r.items.map(it => ({ kind: 'item', it, lang: it.lang }));
-    }
-    if (gram) return N.exercises(UI.C, UI.L, gram.lang, gram.fn, { auto: true, max: 5 }).map(it => ({ kind: 'item', it, lang: it.lang }));
-  } catch (e) { console.warn('session grammar', e); }
-  return [];
-}
-Object.assign(window.NoemaLangUI, { grammar: { runPractice, practiseFn, practiseMixed, grammarLaneHome, sessionGrammarItems, feasibilityBar, runSession } });
+/* ---------- the doors into the ported lane and runs (10_shell.js home: grammarLaneHome; the browser suites: NoemaLangUI.grammar) ---------- */
+/** On the home: per language, what the open lessons teach and what can be practised now (lang-gram.ts noema-lang-glane). */
+function grammarLaneHome() { const e = screenEl('noema-lang-glane', { port: langPorts().grammar }); e.classList.add('lx-glane'); return e; }
+Object.assign(window.NoemaLangUI, { grammar: {
+  runPractice: (items, o) => langPorts().runs.practice(items, o),
+  practiseFn: (c, fid) => langPorts().runs.practiseFn(c, fid),
+  practiseMixed: c => langPorts().runs.practiseMixed(c),
+  grammarLaneHome,
+  sessionGrammarItems: plan => [...langPorts().runs.grammarItems(plan)],
+  runSession } });

@@ -1,0 +1,193 @@
+/* ➕ New Roadmap (src/features/roadmaps/ui/dialogs/new-roadmap.ts).
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* ➕ New Roadmap as one short card (src/features/roadmaps/ui/dialogs/new-roadmap.ts): goal, language + start, "Built by [AI ▾] ⓘ", More options, Build */
+.cm-nr {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: 10px;
+}
+.cm-nr .cg-field,
+.cm-nr-by,
+.cm-nr-check {
+  position: relative;
+}
+.cm-nr-lab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cm-nr-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.cm-nr-two .noema-input {
+  min-height: 48px;
+}
+.cm-nr-by {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.cm-aichip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--bg2);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 100%;
+}
+.cm-aichip:hover,
+.cm-aichip[aria-expanded='true'] {
+  border-color: var(--violet);
+}
+.cm-nr-ai {
+  padding: 10px var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.cm-nr-ai .cm-appinfo {
+  margin-bottom: 0;
+}
+.cm-nr-more {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.cm-nr-more > summary {
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink2);
+  list-style: none;
+}
+.cm-nr-more > summary::-webkit-details-marker {
+  display: none;
+}
+.cm-nr-more > summary::before {
+  content: '▸';
+  transition: transform var(--motion-fast);
+}
+.cm-nr-more[open] > summary::before {
+  transform: rotate(90deg);
+}
+.cm-nr-opts {
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+}
+.cm-nr-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.cm-nr .cg-go {
+  justify-self: start;
+  max-width: 100%;
+}
+.cm-nr .cg-kstat:empty {
+  display: none;
+}
+.cm-hintwrap {
+  display: inline-flex;
+  position: static;
+}
+.cm-hint {
+  position: static;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--info-bg);
+  color: var(--info);
+  font:
+    italic 800 12px Georgia,
+    serif;
+  cursor: help;
+}
+.cm-hintbody {
+  display: none;
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  z-index: 5;
+  margin-top: var(--space-1);
+  padding: 10px var(--space-3);
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 13.5px;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.5;
+  text-align: start;
+  cursor: auto;
+}
+.cm-hintbody p {
+  margin: 0 0 6px;
+}
+.cm-hintbody p:last-child {
+  margin: 0;
+}
+.cm-hintwrap > .cm-hintbody:not([hidden]) {
+  display: block;
+}
+.cm-hint:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+.cg-badge {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  padding: 2px var(--space-2);
+  border-radius: var(--r-pill);
+  background: var(--warn-bg);
+  color: var(--ink, inherit);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  max-width: 100%;
+}
+@media (max-width: 480px) {
+  .cg-badge {
+    white-space: normal;
+    margin-inline-start: 0;
+  }
+}
+.cg-recommend {
+  margin: 6px 0 10px;
+  padding: 10px var(--space-3);
+  border-radius: 12px;
+  background: var(--warn-bg);
+  font-size: 14px;
+}
+.cg-way-c > summary {
+  border-inline-start: 4px solid var(--warn);
+  padding-inline-start: var(--space-2);
+}
+.cg-choice-c {
+  outline: 2px solid var(--warn);
+}

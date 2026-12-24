@@ -1,7 +1,7 @@
 /**
  * NoemaCore.conversations — the conversation store (src/features/tutor/application/conversation-store.ts) over this device's
  * document store (IndexedDB "convos"), its keys and the backup folder; the root (src/composition/shell/core.ts) also
- * publishes it as window.NoemaConvos for the older scripts (engine/cloud.js, engine/langui.js, engine/lang/85_prod.js).
+ * publishes it as window.NoemaConvos for the older scripts (src/composition/cloud.ts, engine/langui.js, engine/lang/85_prod.js).
  * The older pages' way: promises that reject with the NoemaError of a failed storage, never a Result.
  *
  *   SCHEMA · KINDS · KIND_NAME · MODE_NAME · newId(at?) · msgId(at?) · normalize(r, defaults?) · mergeNodes(older, newer) ·

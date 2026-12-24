@@ -78,19 +78,22 @@ export interface PartialPart {
   readonly code: string;
 }
 
-/** the last check as the state keeps it (review T17): the report, what the tool could not read, and when (epoch ms) */
+/** the last check as the state keeps it (review T17): the report, what the tool could not read, and when (epoch ms). The state is
+    the account's (synced, backed up, exported), so it keeps per condition only whether it held, how many values were there and
+    the score — never the values read from the learner's own account (`got`, review 2 U7): those live in the page's memory only,
+    and a result read back from the state shows what the task wants without "found …" */
 export interface LastCheck extends ToolCheckReport {
   readonly partial?: readonly PartialPart[];
   /** when the tool was read (epoch ms) */
   readonly at: number;
+  /** graded with a published pack that is not this device's copy of the course (review 2 U6): the course has a newer version,
+      and the learner is asked to update it; its results close no step (the steps and their checks are the copy's) */
+  readonly packDiffers?: true;
 }
-
-/** a value kept in the state is cut to this many characters (found values are shown, not graded again) */
-const GOT_KEPT = 120;
 
 /** the report a gateway answered, with its partial parts and the time it was read (the gateway's or the host's now) */
 export function lastOf(r: ToolCheckReport, now: number): LastCheck {
-  const x = r as ToolCheckReport & { readonly partial?: unknown; readonly observedAt?: unknown };
+  const x = r as ToolCheckReport & { readonly partial?: unknown; readonly observedAt?: unknown; readonly packDiffers?: unknown };
   const partial = Array.isArray(x.partial)
     ? x.partial.filter((p): p is PartialPart => isObj(p) && typeof p.key === 'string' && typeof p.code === 'string')
     : [];
@@ -102,6 +105,7 @@ export function lastOf(r: ToolCheckReport, now: number): LastCheck {
     results: r.results,
     ...(partial.length ? { partial: partial.map(p => ({ key: p.key, code: p.code })) } : {}),
     at: Number.isFinite(seen) ? seen : now,
+    ...(x.packDiffers === true ? { packDiffers: true as const } : {}),
   };
 }
 
@@ -117,7 +121,7 @@ function readLast(v: unknown): LastCheck | null {
             label: typeof r.label === 'string' ? r.label : null,
             weight: typeof r.weight === 'number' && r.weight > 0 ? r.weight : 1,
             found: typeof r.found === 'number' ? r.found : 0,
-            ...(typeof r.got === 'string' ? { got: r.got } : {}),
+            // a `got` an older version kept is dropped: the next save leaves it out (review 2 U7)
           },
         ]
       : [],
@@ -132,6 +136,7 @@ function readLast(v: unknown): LastCheck | null {
     results,
     ...(partial.length ? { partial } : {}),
     at: typeof v.at === 'number' ? v.at : 0,
+    ...(v.packDiffers === true ? { packDiffers: true as const } : {}),
   };
 }
 
@@ -298,9 +303,13 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
         const seen = lastOf(r.value, now());
         last = seen;
         attempts = [...attempts, r.value.passed].slice(-ATTEMPTS_KEPT);
-        const held = new Set(r.value.results.filter(x => x.ok).map(x => x.id));
-        const w = watchedSteps(task, environment);
-        closed = task.steps.filter(st => !w.includes(st.id) && st.checks.every(c => held.has(c))).map(st => st.id);
+        // a published pack that is not this copy graded other checks than the steps name (review 2 U6): the steps stay as they
+        // are until the learner updates the course
+        if (!seen.packDiffers) {
+          const held = new Set(r.value.results.filter(x => x.ok).map(x => x.id));
+          const w = watchedSteps(task, environment);
+          closed = task.steps.filter(st => !w.includes(st.id) && st.checks.every(c => held.has(c))).map(st => st.id);
+        }
         return ok(seen);
       }),
     reset: () =>
@@ -331,10 +340,11 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
                 label: r.label,
                 weight: r.weight,
                 found: r.found,
-                ...(r.got !== undefined ? { got: r.got.length > GOT_KEPT ? r.got.slice(0, GOT_KEPT - 1) + '…' : r.got } : {}),
+                // never `got`: a value read from the learner's own account stays in this page (review 2 U7)
               })),
               ...(last.partial ? { partial: last.partial } : {}),
               at: last.at,
+              ...(last.packDiffers ? { packDiffers: true } : {}),
             },
           }
         : {}),

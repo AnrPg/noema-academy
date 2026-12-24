@@ -160,7 +160,7 @@ export interface SearchRoundPort {
   readonly page: string;
 }
 
-/** The files of the subject's sources on this device or in the cloud (NoemaSrcFiles, src/features/source-files). */
+/** The files of the subject's sources on this device or in the cloud (NoemaCore.sourceFiles, src/features/source-files). */
 export interface SourceFilesPort {
   /** can the source be opened: a stored file, or a web address (url) */
   available(s: SourceInfo): { readonly url?: string; readonly stored: boolean } | null;

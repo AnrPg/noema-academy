@@ -2,23 +2,17 @@
  * The ErrorReporter: a bounded local journal (kept across reloads in the device's key-value store, never synced or sent),
  * the console, local telemetry, and — when asked — a notice to the learner in their language.
  *
- * The notice's words: NOTICE_KEYS maps an internal code to its catalog key (storage.quota → loader.storage.full, the
+ * The notice's words: NOTICE_KEYS (src/kernel/errors.ts) maps an internal code to its catalog key (storage.quota → loader.storage.full, the
  * storage-full warning); a contract code shows its own "err." text (i18n.err). An error or a fatal error is an alert
  * (a long toast + the assertive live region), a warning a toast. The same code tells the learner at most once a minute.
  */
-import { NoemaError, SEVERITIES, type ErrorCode, type Severity } from '../../kernel/errors.ts';
+import { NOTICE_KEYS, NoemaError, SEVERITIES, type ErrorCode, type Severity } from '../../kernel/errors.ts';
 import type { Unsubscribe } from '../../ports/common.ts';
 import type { ErrorReporter, JournalEntry, ReportOptions } from '../../ports/error-reporter.ts';
 import type { I18n } from '../../ports/i18n.ts';
 import type { Notifier } from '../../ports/notifier.ts';
 import type { KeyValueStore } from '../../ports/storage.ts';
 import type { Telemetry } from '../../ports/telemetry.ts';
-
-/** Internal codes the learner may be told about, and the catalog key of the words. */
-export const NOTICE_KEYS: Partial<Record<ErrorCode, string>> = Object.freeze({
-  'storage.quota': 'loader.storage.full',
-  'languages.unavailable': 'loader.languages.unavailable',
-});
 
 export const JOURNAL_KEY = 'noema-device:errors';
 

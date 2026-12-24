@@ -1,6 +1,6 @@
 # Where everything went: the new frame, control by control
 
-The redesign (the frame (src/composition/shell/host.ts, src/ui/screens/shell), engine/src/95_shell.css, the study area's pages in src/features/study/ui) keeps every function of the
+The redesign (the frame (src/composition/shell/host.ts, src/ui/screens/shell), src/ui/screens/shell/css, the study area's pages in src/features/study/ui) keeps every function of the
 older screens. The ones you use every day stay on the page. The rest move into a **⋮** menu (top right), a **▾** menu next
 to the button they belong to, or appear only where they are needed. This file maps each of the 528 controls of the older
 screens (the survey ids in the left column: T = top bar, H = subject home, C = chapter, S = section, …) to its new home.
@@ -39,7 +39,7 @@ test suites run that way. `tests/shell.js` checks the new homes.
 | B9–B10 source filter banner | Unchanged, on every page while a filter is on |
 | B11 step banner (🗺️ Map) | The subject page's one header: a small "Station of …" line above the title (opens the map), the bar counts the station's mastery |
 | N1–N7 🔔 contents | Unchanged rows, in a sheet |
-| N8 🔔 news | What arrives (a step ready, a subject attached, a new part, links added, inbox results: `Noema.notice`) is a short toast while at most 2 are on screen; a 3rd moves them all, and the rest of that burst, into 🔔 as rows with ✕ and **Clear all** (kept on this device, the UI root (src/composition/ui-root.ts) and the areas (engine/app/*.js) Notices; tests/notices.js) |
+| N8 🔔 news | What arrives (a step ready, a subject attached, a new part, links added, inbox results: `Noema.notice`) is a short toast while at most 2 are on screen; a 3rd moves them all, and the rest of that burst, into 🔔 as rows with ✕ and **Clear all** (kept on this device, the UI root (src/composition/ui-root.ts) and the areas (src/composition/*-area.ts, engine/app/languages.js) Notices; tests/notices.js) |
 
 ## 2. A subject (`#/subject`, was `#/`)
 | Old | New home |
@@ -199,7 +199,7 @@ Unchanged, plus: Esc closes a ⋮ menu or a sheet; ↑ / ↓ move inside a ⋮ m
 The interface says **Roadmap** (el Οδικός χάρτης, ru дорожная карта, fr parcours) wherever it meant a curriculum or its map; "Map" stays only for the picture of a Roadmap (the Map / List switch). The new frame shows line icons, not emoji: dialogs of the older screens, the Roadmap page and the toasts drop their pictographs when shown inside it (`Noema.plain`). Subjects and chapters keep the icon their pack gives them. Progress counts one item per completed chapter (every section read), drawn so that no two overlap.
 
 ## Small screens
-Every screen fits its width down to 320px phones, and nothing scrolls sideways (engine/src/98_fit.css): strips of chips and tabs wrap
+Every screen fits its width down to 320px phones, and nothing scrolls sideways (src/ui/styles/fit.css): strips of chips and tabs wrap
 onto a second line, code, diagrams and tables wrap inside the width, long formulas break at their operators. Below 400px with six
 tabs only the open tab shows its name (the others keep it as their tip); below 420px the tutor is its face only. The Roadmap map and
 the PDF viewer are the only things that pan, as pictures do.
@@ -342,7 +342,7 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 
 `tests/tool_tasks.js` checks it at 320 px and on desktop.
 
-**Settings › Accounts (owner's pick, 2026-12-24):** the learner's own accounts for tool tasks have their own item in Settings, "Accounts" (#/me/tools, crumbs Settings › Accounts › the tool), shown when tool tasks are on. It is no longer a row under Data and sync, since these keys never sync.
+**Settings › Accounts (owner's pick, 2026-12-24):** the learner's own accounts for tool tasks have their own item in Settings, "Accounts" (#/me/tools, crumbs Settings › Accounts › the tool), shown when tool tasks are on. It is no longer a row under Data and sync, since these keys never sync. So the rows above that name "Data and sync › Linked tools" now mean Settings › Accounts: the place of a course's AWS tasks is changed from ⋮ or from Settings › Accounts › AWS (review 2, U12). The page's code is in build/tools.js, loaded the first time a tool task or `#/me/tools` needs it. Whether the item, the page's title and the ⋮ entry should all read "Accounts", "Linked tools" or "Tool accounts" is the owner's question (review 2, U4).
 ### Pedagogy catalogue (`#/inst/teaching/catalog…`, every member; docs/adr/055)
 Opened from its tile on the Teaching page (under More); no nav entry of its own.
 | Screen | What it does |

@@ -11,6 +11,7 @@
  */
 import type { ScreenChrome, ScreenContext, ScreensApi } from './lang-activities-root.ts';
 import { AREA5_PIECE_KEY, pieceLoader } from './pieces.ts';
+import { shareTable } from './shared-stamps.ts';
 import { UI_SHARED, UI_SHARED_KEY } from './ui-shared.ts';
 
 export interface Area5Door {
@@ -23,7 +24,7 @@ export interface Area5Door {
 
 /** The door over a page; `script` is build/ui.js's own address (the piece is next to it). */
 export function area5Door(script: string | undefined): Area5Door {
-  (globalThis as Record<string, unknown>)[UI_SHARED_KEY] ??= UI_SHARED;
+  shareTable(UI_SHARED_KEY, UI_SHARED);
   const load = pieceLoader<ScreensApi>(script, 'lang-activities', AREA5_PIECE_KEY);
   let api: ScreensApi | null = null;
   const ready = async (): Promise<ScreensApi> => (api ??= await load());

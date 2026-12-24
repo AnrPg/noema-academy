@@ -4,6 +4,7 @@
  * about something broken says what failed). The share dialog's cloud calls are sharing-host.ts.
  */
 import type { ReportContext } from '../features/community/ui/host.ts';
+import { i18nRuntime } from './page-core.ts';
 
 type Any = Record<string, unknown>;
 const obj = (o: unknown): Any | null => (o && typeof o === 'object' ? (o as Any) : null);
@@ -112,7 +113,7 @@ export function oldAppReportContext(win: Window, errors: () => readonly PageErro
       return { character: str(call(th, 'current')) || null, world: str(call(th, 'world')) || null };
     },
     catalogs: () => {
-      const cats = obj(g('NoemaI18n')?.['catalogs']) ?? {},
+      const cats = obj(obj(i18nRuntime<unknown>(win))?.['catalogs']) ?? {},
         out: Record<string, Readonly<Record<string, unknown>>> = {};
       for (const [loc, c] of Object.entries(cats)) out[loc] = obj(obj(c)?.['m']) ?? obj(c) ?? {};
       return out;

@@ -43,6 +43,8 @@
   "err.files.bad_pack_json": "Le pack.json du paquet n’est pas valide : {detail}",
   "err.files.no_writer": "L’outil de création de paquets n’est pas disponible.",
   "err.roadmap.restructure": "La nouvelle organisation n'a pas pu être appliquée : {detail}",
+  "err.packgen.no_file_read": "Aucun des fichiers de cette étape n’a pu être lu sur cet appareil.",
+  "err.packgen.invalid": "Le pack généré n’est pas valide : {list}",
   "err.ai.unauthorized": "La clé n’a pas été acceptée — vérifie que tu l’as copiée en entier (elle commence par sk-ant-) ou crée-en une nouvelle.",
   "err.ai.unauthorized_short": "La clé API Claude n’a pas été acceptée.",
   "err.ai.forbidden": "Cette clé n’a pas le droit de faire ça ({detail}). Utilise une clé de ton propre espace de travail.",

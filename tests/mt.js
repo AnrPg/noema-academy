@@ -19,14 +19,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m)
   const browser = await chromium.launch();
   const page = await browser.newPage();
   page.on('pageerror', e => { console.log('  page error: ' + e.message); fails++; });
-  await page.goto(APP_URL);
+  await page.goto(APP_URL + '?subject=demo-physics');
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('noema1:anr:a:settings', JSON.stringify({ lang: 'en' })); localStorage.setItem('noema1:current', JSON.stringify({ acc: 'anr' })); });
   const ready = async () => {
     await page.waitForFunction(() => window.NoemaCore?.mt && window.NoemaShell?.mt && window.NoemaI18n);
     // the requests per minute out of the way (section E sets them); the test's nodes on a layer of their own over the app
     await page.evaluate(() => { window.NOEMA_CONFIG = Object.assign(window.NOEMA_CONFIG || {}, { mtPerMinute: 100 }); const d = document.createElement('div'); d.id = 'mtt'; d.style.cssText = 'position:fixed;inset:0;z-index:9000;overflow:auto;background:#fff;padding:8px'; document.body.append(d); window.MT = NoemaCore.mt; window.MTUI = NoemaShell.mt; });
   };
-  await page.goto('about:blank'); await page.goto(APP_URL); await ready();
+  await page.goto('about:blank'); await page.goto(APP_URL + '?subject=demo-physics'); await ready();
   // the mock provider: records every text it receives, answers "[en] <text>"
   const mock = () => page.evaluate(() => { window.SENT = []; window.CALLS = 0; MT.useProvider({ label: 'Mock', translate: async (acc, texts, o) => { CALLS++; SENT.push(...texts); return { texts: texts.map(t => `[${o.to}] ${t}`) }; } }); });
 
@@ -34,7 +34,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m)
   let r = await page.evaluate(() => ({ s: MT.settings(), p: MT.provider() }));
   ok(r.s.on === false && r.s.provider === 'auto' && r.s.dailyChars > 0 && r.s.sessionRequests > 0, 'off by default, with caps');
   ok(r.p === null, 'no own key → no provider');
-  r = await page.evaluate(() => { window.DEFAULT_GEMINI_KEY = 'AIza-default-key'; NoemaCore.storage.kv.set('noema-device:geminiKey:anr', 'AIza-default-key'); const a = MT.provider(); NoemaCore.storage.kv.set('noema-device:geminiKey:anr', 'AIza-mine'); const b = MT.provider(); const C0 = window.NoemaClaude; window.NoemaClaude = { ...C0, Key: { get: () => 'sk-ant-api03-mine' } }; const c = MT.provider(); MT.setSettings(null, { provider: 'gemini' }); const d = MT.provider(); MT.setSettings(null, { provider: 'auto' }); window.NoemaClaude = C0; NoemaCore.storage.kv.delete('noema-device:geminiKey:anr'); return [a, b?.id, c?.id, d?.id]; });
+  r = await page.evaluate(() => { window.DEFAULT_GEMINI_KEY = 'AIza-default-key'; NoemaCore.storage.kv.set('noema-device:geminiKey:anr', 'AIza-default-key'); const a = MT.provider(); NoemaCore.storage.kv.set('noema-device:geminiKey:anr', 'AIza-mine'); const b = MT.provider(); const K = NoemaCore.ai.claude.Key; K.set('anr', 'sk-ant-api03-' + 'm'.repeat(40), false); const c = MT.provider(); MT.setSettings(null, { provider: 'gemini' }); const d = MT.provider(); MT.setSettings(null, { provider: 'auto' }); K.forget('anr'); NoemaCore.storage.kv.delete('noema-device:geminiKey:anr'); return [a, b?.id, c?.id, d?.id]; });
   ok(r[0] === null, 'the app’s default Gemini key is not the learner’s own');
   ok(r[1] === 'gemini' && r[2] === 'claude' && r[3] === 'gemini', 'own Gemini key → Gemini; with a Claude key → Claude (auto); a chosen provider is respected');
 

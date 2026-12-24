@@ -36,6 +36,19 @@ export function deviceSecretsContract(
       assert.deepEqual(await secrets.names('a|'), ['a|tool:aws@1', 'a|tool:foundry@1']);
       assert.deepEqual(await secrets.names('c|'), []);
     });
+    test('removeAll: one account’s names go, a longer name that shares the start stays; an empty prefix removes nothing', async () => {
+      const { secrets } = make();
+      await secrets.put('acc-1|tool:aws@1', 'a');
+      await secrets.put('acc-1|pref:localstack', 'http://localhost:4566');
+      await secrets.put('acc-10|tool:aws@1', 'b');
+      await secrets.put('acc-2|tool:aws@1', 'c');
+      assert.equal(await secrets.removeAll(''), 0);
+      assert.equal((await secrets.names('')).length, 4);
+      assert.equal(await secrets.removeAll('acc-1|'), 2);
+      assert.deepEqual(await secrets.names(''), ['acc-10|tool:aws@1', 'acc-2|tool:aws@1']);
+      assert.equal(await secrets.get('acc-10|tool:aws@1'), 'b', 'what is left still opens');
+      assert.equal(await secrets.removeAll('acc-1|'), 0);
+    });
     test('any text, unicode and long values, come back exactly', async () => {
       const { secrets } = make();
       const v = 'κλειδί · ключ · 🔑 ' + 'x'.repeat(5000);

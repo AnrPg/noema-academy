@@ -1,0 +1,73 @@
+/* D21: which languages do you want to study?.
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* D21 — “Which languages do you want to study?” (engine/loader.js studyChooser; the Languages tab, a course's home, its settings) */
+.noema-study {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.noema-study-q {
+  font-size: 1.1rem;
+}
+.noema-study-why {
+  margin: 0;
+  color: var(--muted, var(--ink2));
+  font-size: 0.9rem;
+}
+.noema-study-langs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-2);
+}
+.noema-study-lang {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px var(--space-3);
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--card, var(--paper, #fff));
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  min-width: 0;
+}
+.noema-study-lang .f {
+  font-size: 1.3rem;
+  flex: none;
+}
+.noema-study-lang .t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.noema-study-lang .t b,
+.noema-study-lang .t small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.noema-study-lang .t small {
+  color: var(--muted, var(--ink2));
+  font-size: 0.78rem;
+}
+.noema-study-lang .t small.here {
+  color: var(--violet-ink);
+}
+.noema-study-lang.on {
+  border-color: var(--acc, var(--violet));
+  background: var(--acc-soft, var(--violet-bg));
+  box-shadow: inset 0 0 0 1px var(--acc, var(--violet));
+}
+.noema-study-lang.on .f::after {
+  content: ' ✓';
+  font-size: 0.9rem;
+}
+.noema-study-foot {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}

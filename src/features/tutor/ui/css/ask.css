@@ -1,0 +1,84 @@
+/* “Ask <character>” on every exercise.
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* "Ask <character>" on every exercise, flashcard and lightning question: the face alone in a top corner, faint while you are on the
+   exercise (always faint on touch screens), its name only on hover or focus; it never covers the question nor draws the eye */
+.exask {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  height: 32px;
+  padding: 2px;
+  border-radius: var(--r-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0;
+  filter: grayscale(0.6);
+  transition:
+    opacity var(--motion-fast),
+    filter var(--motion-fast),
+    background var(--motion-fast),
+    border-color var(--motion-fast);
+}
+.exask .exface {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  line-height: 0;
+}
+.exask .exface svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.exask .lbl {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width var(--motion-base);
+}
+.has-ask:hover .exask,
+.has-ask:focus-within .exask {
+  opacity: 0.5;
+}
+.exask:hover,
+.exask:focus-visible {
+  opacity: 1 !important;
+  filter: none;
+  background: var(--paper);
+  border-color: var(--line);
+  gap: 6px;
+  padding-inline-end: var(--space-3);
+}
+.exask:hover .lbl,
+.exask:focus-visible .lbl {
+  max-width: 16em;
+}
+.flash.has-ask {
+  position: relative;
+}
+.flash > .exask {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  z-index: 2;
+}
+.runner.has-ask {
+  position: relative;
+}
+.runner > .exask {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  z-index: 2;
+}
+@media (hover: none) {
+  .exask {
+    opacity: 0.4;
+  }
+}

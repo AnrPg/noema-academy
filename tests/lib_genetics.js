@@ -7,7 +7,6 @@
    Usage: node tests/lib_genetics.js */
 'use strict';
 const path = require('path'), vm = require('vm');
-const SRC = path.join(__dirname, '..', 'engine', 'src');
 globalThis.window = globalThis;
 const ENGINES = require('./engines.cjs'); ENGINES.core();   // the engine library (src/engines), every engine loaded (globalThis.NoemaCore.engines)
 const NoemaLibCore = ENGINES.kernel('core'), NoemaLibGenetics = ENGINES.mod('genetics@1');

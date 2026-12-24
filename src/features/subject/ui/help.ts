@@ -59,7 +59,7 @@ export function createHelp(d: HelpDeps): Help {
   });
   /** Inside another control (a section's summary: { within: true }) the tip is no control of its own (no control within a
       control): a tap still shows it, and the control it sits in is described by it and shows it while focused
-      (30_shell.css) — the caller sets that control's aria-describedby to t.dataset.box. */
+      (src/ui/styles/help.css) — the caller sets that control's aria-describedby to t.dataset.box. */
   function tip(text: string, { within = false } = {}): HTMLElement {
     const box = h('span', { class: 'htipbox', html: fmt(text), id: 'htip-' + String(++tipN) });
     const toggle = (e: Event): void => {

@@ -8,7 +8,7 @@ import { appTitle, indexCourse, positionalCardMoves, tutorOf } from './course.ts
 import { GUIDE_DEF, guideOf, linkify, setupItems, setupStatus } from './guides.ts';
 import { capsWithInbox, readInbox, type InboxContext } from './inbox.ts';
 import { locateItem } from './locate.ts';
-import { mergeForSave, pageSettings, readSettings, seen, splitForSave, srcOnChanged } from './settings.ts';
+import { followRemovals, mergeForSave, pageSettings, readSettings, seen, splitForSave, srcOnChanged } from './settings.ts';
 
 const chapter = (id: string, num: number): Chapter => ({
   id,
@@ -89,6 +89,38 @@ test('the settings: read without the API key, the page copy, and a save that wri
   assert.equal(srcOnChanged(['a'], ['a']), false);
   assert.equal(srcOnChanged(undefined, null), false);
   assert.equal(srcOnChanged(['b'], null), true);
+});
+
+test('the diff-save deletes a key deleted here, and never puts back a key removed elsewhere', () => {
+  const stored = { theme: 'dark', course: 'greek', voice: 'x' };
+  const page = pageSettings({ stored, defaultKey: '', srcOn: null, deviceKey: '' });
+  const before = seen(page);
+  let known: ReadonlySet<string> = new Set(Object.keys(stored));
+  // deleted on this page: deleted from the store; the other keys as stored
+  Reflect.deleteProperty(page, 'voice');
+  const { account } = splitForSave(page);
+  const out = mergeForSave(account, before, stored, known);
+  assert.equal('voice' in out, false);
+  assert.equal(out.course, 'greek');
+  assert.equal(out.goal, 120, 'a default the store never had is still written');
+  // meanwhile another writer removed course (and theme): unchanged here, both stay removed
+  const now = { voice: 'x' };
+  const out2 = mergeForSave(splitForSave(page).account, before, now, known);
+  assert.equal('course' in out2, false);
+  assert.equal('theme' in out2, false);
+  // …unless this page changed it: a change made here wins
+  const changed = { ...splitForSave(page).account, course: 'latin' };
+  assert.equal(mergeForSave(changed, before, now, known).course, 'latin');
+  // the page's copy follows the removals: back to the default where there is one, else gone; known only grows
+  known = followRemovals(page, known, now);
+  assert.equal('course' in page, false);
+  assert.equal(page.theme, 'auto');
+  assert.deepEqual([...known].sort(), ['course', 'theme', 'voice']);
+  // the page's own keys (srcOn, apiKey, mt) are never removed by either
+  const own = { ...page, mt: { on: true } };
+  assert.equal(mergeForSave({}, seen(own), { mt: { on: true } }, known).mt !== undefined, true);
+  followRemovals(own, new Set(['mt', 'srcOn']), {});
+  assert.deepEqual(own.mt, { on: true });
 });
 
 const ctx = (over: Partial<InboxContext> = {}): InboxContext => ({

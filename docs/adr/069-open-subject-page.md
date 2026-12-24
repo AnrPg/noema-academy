@@ -1,4 +1,4 @@
-# ADR 069 · The open subject's page in TypeScript, reached by the older engine through one declared scope
+# ADR 069 · The open subject's page in TypeScript, reached through the study bridge
 
 * **Status:** accepted (2026-12-24); P4 of the redesign's finish (the rest of the old engine).
 * **See:** ADR 002 (hexagonal architecture), 003 (the app over http(s) only), 004 (Result and error reporting);
@@ -18,23 +18,26 @@ by other helpers, so the names must keep working, with the same behaviour, until
 - The code is `src/features/subject` (domain, application with its ports, a few DOM helpers in `ui/`), two browser
   adapters (`tones.ts`, `math-typeset.ts`) and the composition `src/composition/subject-page.ts`, bundled into the lazy
   piece `build/study.js`, which the page already loads before it opens a subject.
-- `subject-page.ts` lists the names the older code reads (`ENGINE_SCOPE`). tools/build.py writes, at the head of
-  engine.js, one call `NoemaCore.studyUi.openSubject(hooks)` and one `const { …ENGINE_SCOPE } = …` declaration from that
-  list, and at its end the boot (`ENGINE_BOOT`). The hooks are closures over what the rest of engine/src still provides
-  (`route`, `FULL_COURSE`, `STUDY`, `accountSettings`, `putAccountSettings`, `openAccountMenu`), read when called.
-  Since ADR 071 the call takes no hooks (`openSubject()` builds them from the subject engine of `src/features/subject`) and
-  the boot is one call, `NoemaCore.studyUi.start()`.
+- The loader (`src/composition/library-area.ts`) opens the page with `NoemaCore.studyUi.openSubject()`, which builds its
+  hooks (closures over the subject engine, ADR 071: `route`, `FULL_COURSE`, `STUDY`, `openAccountMenu`, read when called),
+  and then starts the subject with one call, `NoemaCore.studyUi.start()`. (Until P4 review 1, tools/build.py generated
+  `engine/engine.js` from the list `ENGINE_SCOPE`: one `const { … } = NoemaCore.studyUi.openSubject()` line that declared the
+  names as bare page constants for the browser suites, and the start. engine.js, the list and the build's reads of
+  `engine/src` are deleted; the suites read `NoemaCore.studyUi.subject()`.)
+- The account's settings are read and written in one place, the page's `accountSettings()` and `putAccountSettings(patch)`
+  (what the page holds is saved first, then the patch is written, the page's copy follows): the setup guides, the tutor's
+  host and the account pages all call these (P4 review 1 R14).
 - TypeScript code never reads those names as globals: a composition module asks `NoemaCore.studyUi.subject()` (the
   `SubjectScope`, null while no subject is open) and hands its feature a port.
-- A name leaves `ENGINE_SCOPE` when grep finds no caller in engine/ and tests/; when engine/src is empty, the scope line,
-  `ENGINE_BOOT` and `openSubject` go with it.
+- Nothing of the page is on the page by name: no bare constants, no window properties.
 - Helpers nobody called any more (the lite markdown, the code highlighter, `stripCh`, `fileSize`, `setAccent` …; their
   typed twins are in `src/features/study/ui`) were deleted, not ported.
 
 ## Consequences
 
 - The names keep their meaning and the page keeps its look; the browser suites read `S`, `SUBJ`, `flushSave`,
-  `checkInbox` … in the page as before.
-- `build/study.js` grows by about 22 KB (its budget 472 → 480 KB); engine.js is 36 KB lighter.
+  `checkInbox` … from `NoemaCore.studyUi.subject()` (a destructuring at the start of each function they run in the page).
+- `build/study.js` grows by about 22 KB (its budget 472 → 480 KB); engine.js was 36 KB lighter, and is gone since P4 review
+  1 (one script fetch less when a subject opens, and no "once per page" rule for its constants).
 - `window.flushSave` (a function declaration before) is gone; engine/cloud.js saves the open page through
   `NoemaCore.studyUi.subject()?.flushSave()`. The empty `catch` of the settings' read is a reported warning now.

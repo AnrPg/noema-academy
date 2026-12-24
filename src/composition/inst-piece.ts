@@ -7,6 +7,7 @@
 import { INST_PIECE_KEY } from './inst-door.ts';
 import { instRoot } from './inst-root.ts';
 import { INST_SHARED, INST_SHARED_KEY } from './inst-shared.ts';
+import { shareTable } from './shared-stamps.ts';
 
-(globalThis as Record<string, unknown>)[INST_SHARED_KEY] ??= INST_SHARED;
+shareTable(INST_SHARED_KEY, INST_SHARED);
 (globalThis as Record<string, unknown>)[INST_PIECE_KEY] = instRoot();

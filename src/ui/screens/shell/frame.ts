@@ -67,7 +67,7 @@ export const EMPTY_FRAME: FrameModel = {
   reading: false,
 };
 
-/** the width from which the frame is a rail (engine/src/95_shell.css) */
+/** the width from which the frame is a rail (src/ui/screens/shell/css/frame.css) */
 export const RAIL_PX = 760;
 
 export class NoemaShellFrame extends ShellElement {

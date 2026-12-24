@@ -1,0 +1,426 @@
+/* a subject’s pages in the frame (src/composition/subject-engine.ts).
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
+   in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
+/* ---------- a subject (src/composition/subject-engine.ts) ---------- */
+body.ns-on .view {
+  animation: ns-in 0.35s ease-out;
+}
+.subjhead {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+body.ns-on .herohead {
+  font-size: 1.75rem;
+  margin: 0;
+}
+body.ns-on .herohead strong {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  color: var(--t1i);
+}
+
+.subjhead > .mantra {
+  margin: -6px 0 0;
+  color: var(--ink2);
+  font-size: 0.98rem;
+}
+.subjkicker {
+  align-self: flex-start;
+  margin-bottom: -8px;
+  padding: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--t1i);
+  text-align: start;
+}
+.subjkicker:hover {
+  text-decoration: underline;
+}
+.subjbar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+.subjbar .bar {
+  height: 8px;
+}
+.subjgo {
+  gap: 10px;
+}
+.chlisthead {
+  margin: var(--space-1) 0 var(--space-3);
+  align-items: center;
+}
+.chlisthead h2 {
+  margin: 0;
+}
+.chlist {
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.chrow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px var(--space-4);
+  text-align: start;
+  width: 100%;
+  animation: ns-in 0.35s ease-out both;
+}
+.chrow + .chrow {
+  border-top: 1px solid var(--line);
+}
+.chrow::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-start-start-radius: 0;
+  border-start-end-radius: 3px;
+  border-end-end-radius: 3px;
+  border-end-start-radius: 0;
+  background: var(--c);
+  opacity: 0.7;
+}
+.chrow:hover {
+  background: color-mix(in srgb, var(--c-bg) 55%, var(--paper));
+}
+.chrow .emo {
+  font-size: 1.6rem;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--ir);
+  background: var(--c-bg);
+}
+.chrow .grow {
+  min-width: 0;
+}
+.chrow b {
+  display: block;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.chrow small {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--c-ink);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.chrow small.sub {
+  color: var(--ink2);
+  font-weight: 500;
+  letter-spacing: 0;
+  font-size: 0.86rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chrow .pill {
+  flex: none;
+}
+.chpct {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  width: 64px;
+}
+.chpct small {
+  color: var(--ink3);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.minibar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.minibar i {
+  display: block;
+  height: 100%;
+  background: var(--c);
+  border-radius: 3px;
+}
+.chrow.done .minibar i {
+  background: var(--t1i);
+}
+body.ns-on .chcard {
+  border-radius: var(--r);
+  box-shadow: none;
+}
+body.ns-on .chcard:hover {
+  transform: none;
+  border-color: var(--c);
+  box-shadow: none;
+}
+body.ns-on .chcard::before {
+  height: 4px;
+  opacity: 0.75;
+}
+body.ns-on .chcard::after {
+  opacity: 0.75;
+}
+body.ns-on .chcard:hover::after {
+  transform: scale(1.12);
+}
+body.ns-on .chapters {
+  gap: 14px;
+}
+body.ns-on .modes {
+  margin: var(--space-2) 0 22px;
+}
+body.ns-on .mode:hover {
+  transform: none;
+  border-color: var(--acc);
+  box-shadow: none;
+}
+body.ns-on .mode:hover .ic {
+  animation: none;
+}
+body.ns-on .callout {
+  border-radius: var(--r);
+}
+body.ns-on .callout.key {
+  background: var(--acc-soft);
+}
+
+body.ns-on .setupbar {
+  background: var(--t2);
+  border-color: transparent;
+}
+body.ns-on .tabs {
+  background: var(--line);
+  border-radius: calc(var(--br) + 4px);
+  padding: var(--space-1);
+}
+body.ns-on .tabs button {
+  border-radius: var(--br);
+}
+body.ns-on .tabs button.on {
+  background: var(--paper);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+body.ns-on .tabs button .n {
+  background: var(--acc-soft);
+  color: var(--t1i);
+}
+[data-m='axo'] body.ns-on .tabs,
+[data-m='alien'] body.ns-on .tabs,
+[data-m='berry'] body.ns-on .tabs,
+[data-m='candy'] body.ns-on .tabs {
+  border-radius: var(--r-pill);
+}
+body.ns-on .chhead {
+  align-items: center;
+}
+body.ns-on .chhead .emo {
+  font-size: 2.6rem;
+  animation: none;
+}
+body.ns-on .chhead h1 {
+  font-size: 1.6rem;
+}
+.chring {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  flex: none;
+}
+.chring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.chringc {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+body.ns-on .mantrabox {
+  background: var(--c-bg);
+  border-radius: var(--r);
+}
+body.ns-on .node {
+  border-radius: var(--r);
+}
+body.ns-on .node:hover {
+  transform: none;
+  border-color: var(--c);
+}
+body.ns-on .node .dot {
+  border-radius: var(--ir);
+}
+.plist {
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.pitem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px var(--space-4);
+  text-align: start;
+  width: 100%;
+}
+.pitem + .pitem {
+  border-top: 1px solid var(--line);
+}
+.pitem:hover {
+  background: color-mix(in srgb, var(--acc-soft) 50%, var(--paper));
+}
+.pitem .pic {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--ir);
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+  background: var(--c-bg);
+}
+.pitem .grow {
+  min-width: 0;
+}
+.pitem b {
+  display: block;
+  font-weight: 700;
+}
+.pitem small {
+  display: block;
+  color: var(--ink2);
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+.pitem .chev {
+  color: var(--ink3);
+  flex: none;
+}
+.subback {
+  display: inline-block;
+  margin: 0 0 var(--space-3);
+  font-size: 0.9rem;
+  text-decoration: none;
+  font-weight: 700;
+}
+.subback:hover {
+  color: var(--ink);
+}
+.sectools {
+  margin-top: 18px;
+  gap: var(--space-2);
+}
+.freshslot:empty {
+  display: none;
+}
+.whatsnewbtn {
+  margin-inline-start: auto;
+}
+.ns-practicebtn {
+  gap: 6px;
+}
+body.ns-on .quickzone {
+  margin-top: var(--space-6);
+}
+body.ns-on .secnav .btn {
+  min-height: 46px;
+}
+.ns-secnav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin: 36px 0 calc(110px + env(safe-area-inset-bottom, 0px));
+}
+body.ns-on .ns-secnav .secnext {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  height: auto;
+  min-height: 72px;
+  padding: var(--space-3) 22px;
+  font-size: 1.15rem;
+  text-align: start;
+}
+.ns-secnav .secnext small {
+  font-weight: 500;
+  font-size: 0.88rem;
+  opacity: 0.9;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.ns-secnav .secprev {
+  align-self: flex-start;
+}
+@media (min-width: 760px) {
+  .ns-secnav {
+    margin-bottom: 96px;
+  }
+}
+body.ns-on .runner {
+  max-width: none;
+}
+body.ns-on .pill.c {
+  background: var(--acc-soft);
+  color: var(--t1i);
+}
+body.ns-on .xpfloat {
+  color: var(--t2i);
+}
+@media (max-width: 520px) {
+  .chpct {
+    width: 48px;
+  }
+  .chrow {
+    gap: var(--space-3);
+    padding: var(--space-3) 14px;
+  }
+  .chrow .emo {
+    width: 38px;
+    height: 38px;
+    font-size: 1.35rem;
+  }
+  body.ns-on .herohead {
+    font-size: 1.45rem;
+  }
+  .whatsnewbtn {
+    margin-inline-start: 0;
+  }
+}
+@media (max-width: 440px) {
+  .hide-s {
+    display: none;
+  }
+}

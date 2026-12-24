@@ -48,4 +48,6 @@ export interface FileHost {
   save(blob: Blob, fileName: string): void;
   /** Runs `f` soon, off the current task. */
   later(f: () => void): void;
+  /** The bytes under a file name (a File where the platform has one). */
+  named(data: Blob, name: string, type: string): Blob & { readonly name: string };
 }
