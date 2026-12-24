@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { sampleRelease } from '../../../ports/contract/pedagogy.contract.ts';
 import type { PedagogyRelease } from '../../../contracts/pedagogy.ts';
-import { canonicalJson, compareVersions, firstLine, indexRelease, itemSchema, releaseHash, releaseProblems, releaseWarnings, searchKey } from './catalog.ts';
+import { canonicalJson, compareVersions, firstLine, indexRelease, itemSchema, releaseHash, releaseProblems, searchKey } from './catalog.ts';
+import { releaseWarnings } from './release-warnings.ts';
 import { UNRATED } from '../../../contracts/pedagogy.ts';
 
 const en = (s: string) => ({ en: s });

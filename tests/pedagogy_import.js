@@ -49,7 +49,8 @@ function snapshot() {
 
 (async () => {
   const { AXIS_IDS, OBJECTIVE_TAXONOMY } = await src('contracts/pedagogy.ts');
-  const { releaseProblems, releaseWarnings, releaseHash, itemSchema } = await src('features/pedagogy/domain/catalog.ts');
+  const { releaseProblems, releaseHash, itemSchema } = await src('features/pedagogy/domain/catalog.ts');
+  const { releaseWarnings } = await src('features/pedagogy/domain/release-warnings.ts');
   const { handlePedagogyOperations } = await src('features/pedagogy/application/catalog.ts');
   const { defaultRegistry } = await src('contracts/operations/index.ts');
   const { createOperationBus } = await src('features/platform/application/operation-bus.ts');

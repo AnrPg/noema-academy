@@ -61,7 +61,7 @@ by axis, Greek-only ideas) are its own and must not become noema-academy's. The 
   for byte and the gate re-imports every release, not only the newest. Release 1.1.0 is 1.0.0's source commit with
   these translations: every name in the five languages and an English summary for every term (593 KB as one API body).
   The 397 long English summaries of the learning units are not translated into ru, de and fr: they would pass the
-  1 MB body; a reader in those languages gets the English one. `releaseWarnings` (catalogue domain) lists what a sound
+  1 MB body; a reader in those languages gets the English one. `releaseWarnings` (catalogue domain, `release-warnings.ts`) lists what a sound
   release still lacks (a name without one of the five languages, a term without an English summary); the importer
   prints it as notes, and the gate requires none for the newest release. A screen that shows a fallback language should
   mark it (`lang`); that is a screen change, left for the screens' own round.

@@ -19,7 +19,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { policyFor, type Binding } from '../../src/features/agents/domain/policy.ts';
-import { compareVersions, releaseHash, releaseProblems, releaseWarnings } from '../../src/features/pedagogy/domain/catalog.ts';
+import { compareVersions, releaseHash, releaseProblems } from '../../src/features/pedagogy/domain/catalog.ts';
+import { releaseWarnings } from '../../src/features/pedagogy/domain/release-warnings.ts';
 import { aclRelease, type ApprovedCorrection, type IdMap, type NoemaAdditions, type Translations } from './acl.mts';
 import { readSource } from './read_source.mts';
 
