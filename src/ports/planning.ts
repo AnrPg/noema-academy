@@ -11,15 +11,33 @@
  */
 import type { LearningOutcome, LessonPlan, OutcomeFramework, OutcomeMap, PlanStatus } from '../contracts/planning.ts';
 
+/** where an outcome stands in the order outcomes are listed (framework, code, made, id; no framework or code: '') */
+export interface OutcomeKey {
+  readonly frameworkId: string;
+  readonly code: string;
+  readonly madeAt: number;
+  readonly id: string;
+}
+
 export interface OutcomeQuery {
   readonly frameworkId?: string;
   readonly subject?: string;
+  /** only the outcomes after this one in the order (a page's cursor; phase-3 review S1-06) */
+  readonly after?: OutcomeKey;
   readonly limit: number;
+}
+
+/** where a plan stands in the order plans are listed (the newest change first, then by id) */
+export interface PlanKey {
+  readonly updatedAt: number;
+  readonly id: string;
 }
 
 export interface PlanQuery {
   readonly classId?: string;
   readonly status?: PlanStatus;
+  /** only the plans after this one in the order (a page's cursor; phase-3 review S1-06) */
+  readonly after?: PlanKey;
   readonly limit: number;
 }
 
@@ -46,6 +64,16 @@ export interface LessonPlanStore {
   plan(id: string): Promise<LessonPlan | null>;
   /** Plans the person may read in a tenant, the newest change first; discarded ones only when `status` asks for them. */
   plans(tenantId: string, q: PlanQuery): Promise<readonly LessonPlan[]>;
+  /**
+   * How many plans the person may read serve each of the outcomes named (a plan's `outcomes`), published and drafts,
+   * optionally one class's; counted by the store, not by reading the plans (phase-3 review S1-13). Outcomes no plan
+   * serves are left out.
+   */
+  coverage(
+    tenantId: string,
+    outcomeIds: readonly string[],
+    q: { readonly classId?: string },
+  ): Promise<readonly { readonly outcomeId: string; readonly published: number; readonly drafts: number }[]>;
   /** Replace a draft's content from the revision read (its revision grows by one); false: not a draft, moved on or not allowed. */
   savePlan(p: LessonPlan, expectedRevision: number): Promise<boolean>;
   /**

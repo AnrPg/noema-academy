@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { draftRefOf } from '../../contracts/planning.ts';
 import type { LearningOutcome, LessonPlan, OutcomeFramework, OutcomeMap } from '../../contracts/planning.ts';
 import type { TenancyFactory } from './tenancy.contract.ts';
+import type { OutcomeKey } from '../planning.ts';
 import { T0, TN, assignmentSchool } from './assignments.contract.ts';
 
 const outcome = (id: string, by: string, over: Partial<LearningOutcome> = {}): LearningOutcome => ({
@@ -186,6 +187,83 @@ export function planningContract(name: string, make: TenancyFactory): void {
       );
       assert.deepEqual(await run('l', tx => tx.plans.maps(TN, ['lo_tout002'])), [align]);
       assert.deepEqual(await run('t', tx => tx.plans.maps(TN, ['lo_tout001'])), [item, align]);
+    });
+
+    test('outcomes and plans a page at a time: after a row, in the list’s order, ties broken by id (S1-06)', async () => {
+      const run = await assignmentSchool(make);
+      const fw = framework('fw_page2024', 'o', { outcomes: 5 });
+      await run('o', tx =>
+        tx.plans.addFramework(
+          fw,
+          ['B.2', 'A.1', 'B.10', 'A.2', 'C.1'].map((code, i) =>
+            outcome(`lo_fwpage0${String(i)}`, 'o', { frameworkId: fw.id, code, madeAt: T0 + 20 }),
+          ),
+        ),
+      );
+      for (const [id, at] of [
+        ['lo_own00002', T0 + 12],
+        ['lo_own00001', T0 + 12],
+        ['lo_own00003', T0 + 11],
+      ] as const)
+        await run('t', tx => tx.plans.addOutcome(outcome(id, 't', { madeAt: at })));
+      const all = (await run('t', tx => tx.plans.outcomes(TN, { limit: 100 }))).map(o => o.id);
+      assert.equal(all.length, 8);
+      const paged: string[] = [];
+      let after: OutcomeKey | undefined;
+      for (;;) {
+        const page = await run('t', tx => tx.plans.outcomes(TN, { limit: 3, ...(after ? { after } : {}) }));
+        paged.push(...page.map(o => o.id));
+        const last = page.at(-1);
+        if (page.length < 3 || !last) break;
+        after = { frameworkId: last.frameworkId ?? '', code: last.code ?? '', madeAt: last.madeAt, id: last.id };
+      }
+      assert.deepEqual(paged, all, 'the pages together are the list, each row once');
+      assert.deepEqual(all.slice(0, 3), ['lo_own00003', 'lo_own00001', 'lo_own00002'], 'no framework first, then by made, then by id');
+      for (const [id, at] of [
+        ['lp_page0001', T0 + 40],
+        ['lp_page0002', T0 + 41],
+        ['lp_page0003', T0 + 41],
+        ['lp_page0004', T0 + 39],
+        ['lp_page0005', T0 + 41],
+      ] as const)
+        await run('t', tx => tx.plans.createPlan(samplePlan(id, 't', { madeAt: at, updatedAt: at })));
+      const plans = (await run('t', tx => tx.plans.plans(TN, { limit: 100 }))).map(p => p.id);
+      assert.deepEqual(
+        plans,
+        ['lp_page0002', 'lp_page0003', 'lp_page0005', 'lp_page0001', 'lp_page0004'],
+        'the newest change first, ties by id',
+      );
+      const first = await run('t', tx => tx.plans.plans(TN, { limit: 2 }));
+      const k = first.at(-1);
+      assert.ok(k);
+      assert.deepEqual(
+        (await run('t', tx => tx.plans.plans(TN, { limit: 2, after: { updatedAt: k.updatedAt, id: k.id } }))).map(p => p.id),
+        ['lp_page0005', 'lp_page0001'],
+        'the next page starts after the last row, also inside a tie',
+      );
+    });
+
+    test('coverage is counted by the store: plans the person reads, per outcome, published and drafts (S1-13)', async () => {
+      const run = await assignmentSchool(make);
+      await run('t', tx => tx.plans.addOutcome(outcome('lo_cov00001', 't')));
+      await run('t', tx => tx.plans.addOutcome(outcome('lo_cov00002', 't', { madeAt: T0 + 11 })));
+      const serving = (id: string, at: number, outcomes: string[]) =>
+        samplePlan(id, 't', { outcomes, madeAt: at, updatedAt: at, phases: [] });
+      await run('t', tx => tx.plans.createPlan(serving('lp_cov00001', T0 + 40, ['lo_cov00001', 'lo_cov00002'])));
+      await run('t', tx => tx.plans.createPlan(serving('lp_cov00002', T0 + 41, ['lo_cov00001'])));
+      await run('t', tx => tx.plans.publishPlan('lp_cov00001', T0 + 60, 1));
+      const counted = async (who: string, q: { classId?: string } = {}) =>
+        Object.fromEntries(
+          (await run(who, tx => tx.plans.coverage(TN, ['lo_cov00001', 'lo_cov00002', 'lo_nothere1'], q))).map(c => [
+            c.outcomeId,
+            `${String(c.published)}/${String(c.drafts)}`,
+          ]),
+        );
+      assert.deepEqual(await counted('t'), { lo_cov00001: '1/1', lo_cov00002: '1/0' });
+      assert.deepEqual(await counted('t', { classId: 'cl_other01' }), {}, 'another class’s plans only');
+      assert.deepEqual(await counted('l'), { lo_cov00001: '1/0', lo_cov00002: '1/0' }, 'a learner of the class counts the published ones');
+      assert.deepEqual(await counted('x'), {}, 'an outsider counts none');
+      assert.deepEqual(await run('t', tx => tx.plans.coverage(TN, [], {})), []);
     });
 
     test('a plan: made a draft by a teacher of its class; read by its people, and by its learners once published', async () => {

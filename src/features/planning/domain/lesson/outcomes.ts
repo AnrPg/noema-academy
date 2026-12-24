@@ -56,15 +56,35 @@ export interface OutcomeCoverage {
   readonly covered: boolean;
 }
 
+/** how many plans serve an outcome: published, and still drafts */
+export interface PlanCounts {
+  readonly published: number;
+  readonly drafts: number;
+}
+
 /** The coverage of `outcomes` by the plans and the maps given. */
 export function outcomeCoverage(
   outcomes: readonly LearningOutcome[],
   plans: readonly Pick<LessonPlan, 'outcomes' | 'status'>[],
   maps: readonly OutcomeMap[],
 ): OutcomeCoverage[] {
-  return outcomes.map(o => {
+  const counts = new Map<string, PlanCounts>();
+  for (const o of outcomes) {
     const serving = plans.filter(p => p.outcomes.includes(o.id));
     const published = serving.filter(p => p.status === 'published').length;
+    counts.set(o.id, { published, drafts: serving.filter(p => p.status === 'draft').length });
+  }
+  return coverageOf(outcomes, counts, maps);
+}
+
+/** The coverage of `outcomes` by the plans counted per outcome (counted by the store: phase-3 review S1-13) and the maps. */
+export function coverageOf(
+  outcomes: readonly LearningOutcome[],
+  counts: ReadonlyMap<string, PlanCounts>,
+  maps: readonly OutcomeMap[],
+): OutcomeCoverage[] {
+  return outcomes.map(o => {
+    const { published, drafts } = counts.get(o.id) ?? { published: 0, drafts: 0 };
     const items = maps.filter(m => m.kind === 'item' && m.outcomeId === o.id).length;
     const aligned = [
       ...new Set(
@@ -79,7 +99,7 @@ export function outcomeCoverage(
       code: o.code,
       text: o.text,
       published,
-      drafts: serving.length - published,
+      drafts,
       items,
       aligned,
       covered: published > 0 || items > 0,

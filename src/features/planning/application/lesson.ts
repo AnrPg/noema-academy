@@ -34,6 +34,7 @@ import type {
   PlanTemplate,
 } from '../../../contracts/planning.ts';
 import type { PedagogyUnitOfWork } from '../../../ports/pedagogy.ts';
+import type { OutcomeKey, PlanKey } from '../../../ports/planning.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
@@ -43,7 +44,7 @@ import { itemSchema } from '../../pedagogy/domain/catalog.ts';
 import { levelProblems } from '../../pedagogy/domain/taxonomy.ts';
 import { classInsight, voidedKey } from '../../analytics/domain/insight.ts';
 import { checkDimensions } from '../domain/lesson/dimensions.ts';
-import { duplicateCodes, frameworkHash, outcomeCoverage, type FrameworkInput } from '../domain/lesson/outcomes.ts';
+import { coverageOf, duplicateCodes, frameworkHash, type FrameworkInput } from '../domain/lesson/outcomes.ts';
 import {
   checkLessonPlan,
   hasErrors,
@@ -80,6 +81,26 @@ const iso = (t: number): string => new Date(t).toISOString();
 const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
 const notFound = (entity: string, id?: string): NoemaError =>
   new NoemaError('state.not_found', `no ${entity}${id ? ` ${id}` : ''}`, { params: { entity, ...(id ? { id } : {}) } });
+/*
+ * The cursors of the two lists (phase-3 review S1-06): where the last row of a page stands in the list's order, as
+ * text. Outcomes: framework|code|madeAt|id (no framework or code: empty); plans: updatedAt|id. None of the parts holds
+ * a '|' (their patterns).
+ */
+const outcomeCursor = (o: LearningOutcome): string => [o.frameworkId ?? '', o.code ?? '', String(o.madeAt), o.id].join('|');
+const readOutcomeCursor = (c: string): OutcomeKey | null => {
+  const [frameworkId, code, at, id, ...rest] = c.split('|');
+  const madeAt = Number(at);
+  return frameworkId === undefined || code === undefined || !id || rest.length || !Number.isSafeInteger(madeAt)
+    ? null
+    : { frameworkId, code, madeAt, id };
+};
+const planCursor = (p: LessonPlan): string => `${String(p.updatedAt)}|${p.id}`;
+const readPlanCursor = (c: string): PlanKey | null => {
+  const [at, id, ...rest] = c.split('|');
+  const updatedAt = Number(at);
+  return !id || rest.length || !Number.isSafeInteger(updatedAt) ? null : { updatedAt, id };
+};
+
 const rule = (r: string, message: string, extra: Record<string, unknown> = {}): NoemaError =>
   new NoemaError('input.constraint', message, { params: { rule: r, ...extra } });
 const stale = (id: string, revision: number): NoemaError =>
@@ -595,17 +616,27 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     },
   );
 
-  bus.handle('plan.list_outcomes', async (input: { tenantId: string; frameworkId?: string; subject?: string; limit?: number }, ctx) =>
-    d.transact(ctx.principal.id, async tx => {
-      const g = await gate(tx, ctx, d.now(), 'plan.list_outcomes', input.tenantId, mayReadPlans);
-      if ('error' in g) return err(g.error);
-      const rows = await tx.plans.outcomes(input.tenantId, {
-        ...(input.frameworkId !== undefined ? { frameworkId: input.frameworkId } : {}),
-        ...(input.subject !== undefined ? { subject: input.subject } : {}),
-        limit: input.limit ?? 100,
+  bus.handle(
+    'plan.list_outcomes',
+    async (input: { tenantId: string; frameworkId?: string; subject?: string; cursor?: string; limit?: number }, ctx) => {
+      const after = input.cursor !== undefined ? readOutcomeCursor(input.cursor) : undefined;
+      if (after === null)
+        return err(new NoemaError('input.invalid', 'not a cursor of plan.list_outcomes', { params: { path: '/cursor' } }));
+      const limit = input.limit ?? 100;
+      return d.transact(ctx.principal.id, async tx => {
+        const g = await gate(tx, ctx, d.now(), 'plan.list_outcomes', input.tenantId, mayReadPlans);
+        if ('error' in g) return err(g.error);
+        const rows = await tx.plans.outcomes(input.tenantId, {
+          ...(input.frameworkId !== undefined ? { frameworkId: input.frameworkId } : {}),
+          ...(input.subject !== undefined ? { subject: input.subject } : {}),
+          ...(after ? { after } : {}),
+          limit: limit + 1,
+        });
+        const page = rows.slice(0, limit);
+        const last = page.at(-1);
+        return ok({ data: { outcomes: page.map(outcomeView), ...(rows.length > limit && last ? { next: outcomeCursor(last) } : {}) } });
       });
-      return ok({ data: { outcomes: rows.map(outcomeView) } });
-    }),
+    },
   );
 
   bus.handle('plan.list_frameworks', async (input: { tenantId: string }, ctx) =>
@@ -627,23 +658,21 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
           ...(input.subject !== undefined ? { subject: input.subject } : {}),
           limit: COVERAGE_ROWS + 1,
         });
-        const plans = await tx.plans.plans(input.tenantId, {
-          ...(input.classId !== undefined ? { classId: input.classId } : {}),
-          limit: COVERAGE_ROWS + 1,
-        });
         const kept = outcomes.slice(0, COVERAGE_ROWS);
-        const maps = await tx.plans.maps(
-          input.tenantId,
-          kept.map(o => o.id),
-        );
-        const rows = outcomeCoverage(kept, plans.slice(0, COVERAGE_ROWS), maps);
+        const ids = kept.map(o => o.id);
+        // the plans are counted by the store, never read whole (phase-3 review S1-13)
+        const [counted, maps] = await Promise.all([
+          tx.plans.coverage(input.tenantId, ids, input.classId !== undefined ? { classId: input.classId } : {}),
+          tx.plans.maps(input.tenantId, ids),
+        ]);
+        const rows = coverageOf(kept, new Map(counted.map(c => [c.outcomeId, c])), maps);
         const covered = rows.filter(r => r.covered).length;
         return ok({
           data: {
             outcomes: rows.map(({ code, ...r }) => ({ ...r, ...(code !== null ? { code } : {}) })),
             covered,
             uncovered: rows.length - covered,
-            ...(outcomes.length > COVERAGE_ROWS || plans.length > COVERAGE_ROWS ? { cut: true } : {}),
+            ...(outcomes.length > COVERAGE_ROWS ? { cut: true } : {}),
           },
         });
       }),
@@ -779,17 +808,28 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
 
   bus.handle(
     'plan.list_lesson_plans',
-    async (input: { tenantId: string; classId?: string; status?: LessonPlan['status']; limit?: number }, ctx) =>
-      d.transact(ctx.principal.id, async tx => {
+    async (input: { tenantId: string; classId?: string; status?: LessonPlan['status']; cursor?: string; limit?: number }, ctx) => {
+      const after = input.cursor !== undefined ? readPlanCursor(input.cursor) : undefined;
+      if (after === null)
+        return err(new NoemaError('input.invalid', 'not a cursor of plan.list_lesson_plans', { params: { path: '/cursor' } }));
+      const limit = input.limit ?? 50;
+      return d.transact(ctx.principal.id, async tx => {
         const g = await gate(tx, ctx, d.now(), 'plan.list_lesson_plans', input.tenantId, mayReadPlans);
         if ('error' in g) return err(g.error);
+        // someone who does not teach reads published plans only (row-level security): asked so, the store reads the
+        // index of published plans instead of testing every row of the tenant (phase-3 review S1-13)
+        const status = input.status ?? (holds(g.m, ['owner', 'admin', 'teacher']) ? undefined : 'published');
         const rows = await tx.plans.plans(input.tenantId, {
           ...(input.classId !== undefined ? { classId: input.classId } : {}),
-          ...(input.status !== undefined ? { status: input.status } : {}),
-          limit: input.limit ?? 50,
+          ...(status !== undefined ? { status } : {}),
+          ...(after ? { after } : {}),
+          limit: limit + 1,
         });
-        return ok({ data: { plans: rows.map(planView) } });
-      }),
+        const page = rows.slice(0, limit);
+        const last = page.at(-1);
+        return ok({ data: { plans: page.map(planView), ...(rows.length > limit && last ? { next: planCursor(last) } : {}) } });
+      });
+    },
   );
 
   bus.handle('plan.list_templates', async (input: { release?: string; field?: string }) => {

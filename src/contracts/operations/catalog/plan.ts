@@ -60,6 +60,8 @@ const OUTCOME_ID = str({ pattern: OUTCOME_ID_PATTERN });
 const FRAMEWORK_ID = str({ pattern: FRAMEWORK_ID_PATTERN });
 const REVISION = int({ minimum: 1 });
 const LIMIT = int({ minimum: 1, maximum: 200 });
+/** a page's cursor (plan.list_outcomes, plan.list_lesson_plans): where the page's last row stands in the order */
+const CURSOR = str({ minLength: 1, maxLength: 300 });
 const COUNT = int({ minimum: 0 });
 const text = (max: number): JsonSchema => str({ minLength: 1, maxLength: max });
 const LANG = oneOf([...PEDAGOGY_LANGS]);
@@ -307,10 +309,13 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'plan.list_outcomes',
     context: 'C5',
     summary: 'The tenant’s learning outcomes, by framework and code; optionally one framework’s or one subject’s. Any member reads them.',
+    description: 'A page at a time (next: the cursor of the next page; a framework holds up to 2000 outcomes).',
+    version: '1.1.0',
     audiences: ['teacher', 'admin', 'learner', 'agent'],
-    input: obj({ tenantId: TENANT_ID, frameworkId: FRAMEWORK_ID, subject: KEY, limit: LIMIT }, ['tenantId']),
-    output: obj({ outcomes: arr(outcome) }, ['outcomes']),
-    errors: ['state.not_found'],
+    input: obj({ tenantId: TENANT_ID, frameworkId: FRAMEWORK_ID, subject: KEY, cursor: CURSOR, limit: LIMIT }, ['tenantId']),
+    output: obj({ outcomes: arr(outcome), next: CURSOR }, ['outcomes']),
+    errors: ['state.not_found', 'input.invalid'],
+    pagination: 'cursor',
     examples: example('A framework’s outcomes', { tenantId: 'tn_abc123', frameworkId: 'fw_abc123' }),
     runs: 'server',
     mcp: true,
@@ -444,10 +449,13 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     context: 'C5',
     summary:
       'The lesson plans the caller may read in the tenant, the newest change first; optionally one class’s, drafts or published only.',
+    description: 'A page at a time (next: the cursor of the next page). Discarded drafts only with status discarded.',
+    version: '1.1.0',
     audiences: ['teacher', 'admin', 'learner', 'agent'],
-    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, status: oneOf([...PLAN_STATUSES]), limit: LIMIT }, ['tenantId']),
-    output: obj({ plans: arr(plan) }, ['plans']),
-    errors: ['state.not_found'],
+    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, status: oneOf([...PLAN_STATUSES]), cursor: CURSOR, limit: LIMIT }, ['tenantId']),
+    output: obj({ plans: arr(plan), next: CURSOR }, ['plans']),
+    errors: ['state.not_found', 'input.invalid'],
+    pagination: 'cursor',
     examples: example('A class’s plans', { tenantId: 'tn_abc123', classId: 'cl_abc123' }),
     runs: 'server',
     mcp: true,

@@ -14496,6 +14496,11 @@
             "discarded"
           ]
         },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
         "limit": {
           "type": "integer",
           "minimum": 1,
@@ -14969,6 +14974,11 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "next": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
             }
           },
           "required": [
@@ -15055,6 +15065,11 @@
         "subject": {
           "type": "string",
           "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
         },
         "limit": {
           "type": "integer",
@@ -15173,6 +15188,11 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "next": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
             }
           },
           "required": [

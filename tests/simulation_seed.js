@@ -238,10 +238,7 @@ const ok = (cond, what) => {
   );
   ok(why(await call('tdev.start_rehearsal', { tenantId }, 't')) === 'title', 'a rehearsal names a plan or a title');
   const named = await call('tdev.start_rehearsal', { tenantId, planId: plan.id, title: 'My own words', terms: ['wait-time'] }, 't');
-  ok(
-    named.value.data.title === 'My own words' && named.value.data.terms.join() === 'wait-time',
-    'a title and terms given replace the plan’s',
-  );
+  ok(named.value.data.title === 'My own words' && named.value.data.terms.join() === 'wait-time', 'a title and terms given replace the plan’s');
 
   // 4 · the teacher's own
   for (const [p, what] of [
@@ -297,46 +294,16 @@ const ok = (cond, what) => {
   );
 
   // 7 · nothing is written while the person's data in the tenant is being erased (phase-3 review S1-05)
-  await store.transact('o', tx =>
-    tx.retention.requestErasure({
-      id: 'er_t',
-      tenantId,
-      subjectId: 't',
-      requestedBy: 'o',
-      status: 'requested',
-      createdAt: now,
-      finishedAt: null,
-    }),
-  );
+  await store.transact('o', tx => tx.retention.requestErasure({ id: 'er_t', tenantId, subjectId: 't', requestedBy: 'o', status: 'requested', createdAt: now, finishedAt: null }));
   ok(why(await call('tdev.start_simulation', { tenantId, scenarioId: 'wait-time' }, 't')) === 'erasing', 't, being erased, starts no run');
   ok(why(await call('tdev.act', { tenantId, simulationId: r1.id, choice: r1.view.options[0].id }, 't')) === 'erasing', '… nor acts');
   ok(code(await call('tdev.replay', { tenantId, simulationId: a.id }, 't')) === 'ok', '… and still reads');
   // (an owner is never erased: a second manager, a)
-  await store.transact('o', tx =>
-    tx.tenancy.addMembership({ tenantId, personId: 'a', roles: ['admin'], status: 'active', createdAt: now, updatedAt: now }),
-  );
+  await store.transact('o', tx => tx.tenancy.addMembership({ tenantId, personId: 'a', roles: ['admin'], status: 'active', createdAt: now, updatedAt: now }));
   ok(code(await call('tdev.set_enabled', { tenantId, enabled: true }, 'a')) === 'ok', 'a manager, a, sets the switch');
-  ok(
-    await store.transact('o', tx =>
-      tx.retention.requestErasure({
-        id: 'er_a',
-        tenantId,
-        subjectId: 'a',
-        requestedBy: 'o',
-        status: 'requested',
-        createdAt: now,
-        finishedAt: null,
-      }),
-    ),
-    'a’s erasure is open',
-  );
+  ok(await store.transact('o', tx => tx.retention.requestErasure({ id: 'er_a', tenantId, subjectId: 'a', requestedBy: 'o', status: 'requested', createdAt: now, finishedAt: null })), 'a’s erasure is open');
   ok(why(await call('tdev.set_enabled', { tenantId, enabled: false }, 'a')) === 'erasing', 'a, being erased, sets no switch');
-  ok(
-    (await store.transact('o', tx => tx.audit.search(tenantId, { limit: 500 }))).some(
-      r => r.outcome === 'denied' && r.reasons.includes('erasing'),
-    ),
-    'the refusal is audited',
-  );
+  ok((await store.transact('o', tx => tx.audit.search(tenantId, { limit: 500 }))).some(r => r.outcome === 'denied' && r.reasons.includes('erasing')), 'the refusal is audited');
 
   console.log(`simulation_seed: ${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);

@@ -255,3 +255,8 @@ create trigger tdev_simulation_erasing before insert or update on inst.tdev_simu
 drop trigger if exists tdev_switch_erasing on inst.tdev_switches;
 create trigger tdev_switch_erasing before insert or update on inst.tdev_switches
   for each row execute function inst.tdev_write_allowed();
+
+-- ─── the lists of lesson plans (S1-13) ────────────────────────────────────────────────────────────────────────────────
+-- a tenant's plans by status and class, the newest change first: the learners' list (published plans of their classes)
+-- and a class's list read this index instead of the whole table
+create index if not exists lesson_plans_listed on inst.lesson_plans (tenant_id, status, class_id, updated_at desc);

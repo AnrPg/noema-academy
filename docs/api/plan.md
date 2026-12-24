@@ -5659,7 +5659,7 @@ The lesson plans the caller may read in the tenant, the newest change first; opt
 |---|---|
 | Kind | query |
 | Context | C5 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | HTTP | `GET /v1/plan/list-lesson-plans` |
 | MCP | `noema_plan_list_lesson_plans` |
 | Scopes | `plan:read` |
@@ -5687,6 +5687,11 @@ Input:
         "published",
         "discarded"
       ]
+    },
+    "cursor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
     },
     "limit": {
       "type": "integer",
@@ -6155,6 +6160,11 @@ Output:
         ],
         "additionalProperties": false
       }
+    },
+    "next": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
     }
   },
   "required": [
@@ -6178,7 +6188,7 @@ The tenant’s learning outcomes, by framework and code; optionally one framewor
 |---|---|
 | Kind | query |
 | Context | C5 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | HTTP | `GET /v1/plan/list-outcomes` |
 | MCP | `noema_plan_list_outcomes` |
 | Scopes | `plan:read` |
@@ -6203,6 +6213,11 @@ Input:
     "subject": {
       "type": "string",
       "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+    },
+    "cursor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
     },
     "limit": {
       "type": "integer",
@@ -6315,6 +6330,11 @@ Output:
         ],
         "additionalProperties": false
       }
+    },
+    "next": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
     }
   },
   "required": [

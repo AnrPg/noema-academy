@@ -77,6 +77,15 @@ strategy loadouts; nothing produced by AI reaches a learner without a teacher's 
   framework's import: the row rule lets only a manager insert an outcome with a `framework_id`, and a trigger of
   `038_phase3_r1.sql` lets it in only in the transaction that inserted the framework, so a framework's outcomes, their
   count and its hash never change afterwards (`addOutcome` refuses a `frameworkId` in every adapter).
+- **A page at a time, and counted by the store (phase 3 review, round 1, S1-06, S1-13).** `plan.list_outcomes` and
+  `plan.list_lesson_plans` (version 1.1.0, `pagination: 'cursor'`) answer a page and `next`, the cursor of the next one:
+  where the page's last row stands in the list's order (outcomes: framework, code, made, id; plans: the newest change
+  first, then id), read by keyset in both adapters (`OutcomeQuery.after`, `PlanQuery.after`; the contract tests page
+  through ties). `plan.get_outcome_coverage` no longer reads the plans: `LessonPlanStore.coverage` counts, per outcome,
+  the published plans and the drafts the person may read (in SQL over `outcomes`, with row-level security), so its
+  `cut` means only that more than 2000 outcomes were asked. A framework's outcomes are inserted in one statement
+  (`unnest`). Someone who does not teach lists published plans only (what row-level security lets them read anyway),
+  which the index `lesson_plans_listed` (tenant, status, class, newest change; `038_phase3_r1.sql`) answers.
 
 ## Consequences
 

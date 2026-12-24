@@ -49440,7 +49440,7 @@
         ],
         "x-noema-kind": "query",
         "x-noema-context": "C5",
-        "x-noema-version": "1.0.0",
+        "x-noema-version": "1.1.0",
         "x-noema-emits": [],
         "security": [
           {
@@ -49473,6 +49473,11 @@
                         "published",
                         "discarded"
                       ]
+                    },
+                    "cursor": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
                     },
                     "limit": {
                       "type": "integer",
@@ -49956,6 +49961,11 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "next": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
                         }
                       },
                       "required": [
@@ -50062,7 +50072,7 @@
         ],
         "x-noema-kind": "query",
         "x-noema-context": "C5",
-        "x-noema-version": "1.0.0",
+        "x-noema-version": "1.1.0",
         "x-noema-emits": [],
         "security": [
           {
@@ -50092,6 +50102,11 @@
                     "subject": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                    },
+                    "cursor": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
                     },
                     "limit": {
                       "type": "integer",
@@ -50219,6 +50234,11 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "next": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
                         }
                       },
                       "required": [

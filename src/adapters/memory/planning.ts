@@ -21,7 +21,7 @@ import {
   type OutcomeFramework,
   type OutcomeMap,
 } from '../../contracts/planning.ts';
-import type { LessonPlanStore } from '../../ports/planning.ts';
+import type { LessonPlanStore, OutcomeKey } from '../../ports/planning.ts';
 
 export interface PlanningTables {
   spaces: Map<string, ClassSpace>;
@@ -99,6 +99,7 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
     outcomes(tenantId, q) {
       const key = (o: LearningOutcome) =>
         `${o.frameworkId ?? ''}\u0000${o.code ?? ''}\u0000${String(o.madeAt).padStart(15, '0')}\u0000${o.id}`;
+      const afterKey = (k: OutcomeKey) => `${k.frameworkId}\u0000${k.code}\u0000${String(k.madeAt).padStart(15, '0')}\u0000${k.id}`;
       return Promise.resolve(
         db.t.learningOutcomes
           .filter(
@@ -109,6 +110,7 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
               rowAllowed(po.select, orow(o), f),
           )
           .sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))
+          .filter(o => q.after === undefined || key(o) > afterKey(q.after))
           .slice(0, q.limit),
       );
     },
@@ -203,11 +205,26 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
               p.tenantId === tenantId &&
               (q.classId === undefined || p.classId === q.classId) &&
               (q.status === undefined ? p.status !== 'discarded' : p.status === q.status) &&
+              (q.after === undefined || p.updatedAt < q.after.updatedAt || (p.updatedAt === q.after.updatedAt && p.id > q.after.id)) &&
               seen(p),
           )
           .sort((a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : 1))
           .slice(0, q.limit),
       );
+    },
+    coverage(tenantId, outcomeIds, q) {
+      const wanted = new Set(outcomeIds);
+      const counts = new Map<string, { published: number; drafts: number }>();
+      for (const p of db.t.lessonPlans.values()) {
+        if (p.tenantId !== tenantId || (q.classId !== undefined && p.classId !== q.classId) || p.status === 'discarded' || !seen(p))
+          continue;
+        for (const o of new Set(p.outcomes))
+          if (wanted.has(o)) {
+            const c = counts.get(o) ?? { published: 0, drafts: 0 };
+            counts.set(o, p.status === 'published' ? { ...c, published: c.published + 1 } : { ...c, drafts: c.drafts + 1 });
+          }
+      }
+      return Promise.resolve([...counts].map(([outcomeId, c]) => ({ outcomeId, ...c })));
     },
     savePlan(p, expectedRevision) {
       const old = db.t.lessonPlans.get(p.id);
