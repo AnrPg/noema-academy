@@ -157,7 +157,11 @@ worker-only functions behind `noema_worker`) runs after `027_pedagogy.sql` and b
 member and relation operations need it. `029_features.sql` (the indexes the features' reads need) runs after
 `028_iam.sql` and before `090_policies.sql`. `030_review_fixes.sql` (a shared daily total is replaced only by a newer
 one) runs after `029_features.sql` and before `090_policies.sql`. The whole order is `001_platform.sql`, then `002` to
-`030` by their numbers, then `090_policies.sql`; `tests/rls_isolation.py` applies them in that order.
+`030` by their numbers, then `090_policies.sql`; `tests/rls_isolation.py` applies them in that order. `032_features_r2.sql` (the
+feature servers' fixes of the review's second round: the board's window on rows, the free text an erasure keeps, the
+statement-level answer marks, the recount that judges voided exercises afresh, and the one-time backfills recorded in
+`inst.schema_backfills`) runs after `031_platform_r2.sql` and before `090_policies.sql`, and so after every file up to
+`031`.
 
 ## noema-worker
 

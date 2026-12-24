@@ -48,3 +48,7 @@ teacher's decision (ADR 037).
   teacher asked for the work again).
 - The authors read the reviews of their work only through `inst.peer_feedback`, which leaves out who wrote an anonymous
   one; the table's policy no longer lets them read its rows, so anonymity no longer rests on the API alone.
+- Phase 2 review, round 2 (R2-S2-14, R2-S2-04): the warning that a photo's own metadata (EXIF) may name its author
+  is on the hand-in screen, where the learner can still leave the photo out, not on the review screen; nothing strips
+  the metadata yet. Reviews assigned before a review kept its version were given, once, the newest version handed in
+  by the time they were assigned (`032_features_r2.sql`, recorded in `inst.schema_backfills`).

@@ -7,6 +7,16 @@
 import type { Assignment, AssignmentVariant, Extension, LatePolicy } from '../contracts/assignments.ts';
 import type { Group } from '../contracts/groups.ts';
 
+/**
+ * A bound on a learner's published assignments (S2-16): `since`, only those whose learner's own due time may still be
+ * at or after it (the assignment's, its variant's extra days, the learner's extension) or that the learner was asked to
+ * hand in again and has not yet; `limit`, at most this many, the newest due first.
+ */
+export interface DueBound {
+  readonly since?: number | null;
+  readonly limit?: number;
+}
+
 export interface AssignmentStore {
   /** A draft, made by the person as a teacher of its class or a manager (refused otherwise). */
   create(a: Assignment): Promise<void>;
@@ -28,7 +38,7 @@ export interface AssignmentStore {
   extensions(assignmentId: string): Promise<readonly Extension[]>;
   /** The published assignments of the tenant addressed to a learner (whole-class ones and those naming them) that the
    *  person may see, by due time (the newest first). */
-  publishedFor(tenantId: string, learnerId: string): Promise<readonly Assignment[]>;
+  publishedFor(tenantId: string, learnerId: string, bound?: DueBound): Promise<readonly Assignment[]>;
   /** A learner's variants and extensions in the tenant that the person may see, read at once. */
   termsOf(
     tenantId: string,

@@ -37,8 +37,14 @@ export async function refreshItemStats(d: RefreshDeps): Promise<{ readonly scope
   const due = await d.work.due(d.limit ?? 50);
   for (const ref of due) {
     const [{ answers, through }, before] = await Promise.all([d.work.answers(ref), d.work.current(ref)]);
-    // an exercise voided by an earlier pass stays voided (docs/adr/048, S2-27): the evidence is judged without it
-    const a = analyse(answers, { voided: new Set(before.filter(i => i.voided).map(i => i.item)) });
+    // an exercise voided by an earlier pass stays voided (docs/adr/048, S2-27): the evidence is judged without it. A
+    // scope marked to be worked out again from the start (an erasure's recount) hands back nothing voided, so an
+    // exercise whose evidence went with the erased answers is judged afresh (R2-S2-17)
+    const carried = new Set(before.filter(i => i.voided).map(i => i.item));
+    // how many options each exercise offered, as the devices said (S2-27): the most any answer names
+    const options = new Map<string, number>();
+    for (const x of answers) if (x.options !== undefined) options.set(x.item, Math.max(options.get(x.item) ?? 0, x.options));
+    const a = analyse(answers, { voided: carried, optionCount: item => options.get(item) });
     const now = d.now();
     const scope: ItemStatsScope = {
       ...ref,

@@ -89,6 +89,16 @@ export function pgItemStatsStore(tx: SqlClient): ItemStatsStore {
       );
       return rows.map(scopeOf);
     },
+    async voided(tenantId, classId, subject) {
+      const rows = await tx.query<{ subject: string; item: string }>(
+        `select subject, item from inst.item_stats
+          where tenant_id = $1 and coalesce(class_id, '') = coalesce($2::text, '') and voided
+            and ($3::text is null or subject = $3)
+          order by subject, item`,
+        [tenantId, classId, subject],
+      );
+      return rows.map(r => ({ subject: r.subject, item: r.item }));
+    },
   };
 }
 

@@ -56,6 +56,13 @@ export const PART_TYPES: Readonly<Record<PartKind, readonly string[]>> = Object.
   ],
 });
 
+/**
+ * A photo, a recording or a video: what the consent purpose `media` covers. Decided by the kind OR the type, so a
+ * picture sent as a `file` needs the consent too (R2-S2-01); the server, the screens and the gates share this rule.
+ */
+export const isMediaPart = (kind: string, mime: string): boolean =>
+  kind === 'photo' || kind === 'audio' || /^(image|audio|video)\//i.test(mime);
+
 export type SubmissionStatus = 'started' | 'submitted';
 /** which clock decided whether it was on time */
 export type TimeSource = 'device' | 'server';

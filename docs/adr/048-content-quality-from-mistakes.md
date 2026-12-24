@@ -77,3 +77,13 @@ choose is flagged and the evidence is worked out again.
 - The analysis rests on the institution's basis for the sharing it reads, not on the `research` consent purpose: its
   counts serve the class's own exercises and never leave the tenant; `research` stays the purpose for any analysis
   that leaves the tenant. RECORDS_OF_PROCESSING P11 and the DPIA's LX-QUAL record that basis.
+- Phase 2 review, round 2 (S2-27): a shared answer may carry `options`, how many options the exercise offered,
+  sent with `choice`; the worker passes the most any answer of an exercise names to `analyse`, so an option nobody
+  chose is flagged where the devices say how many there were.
+- Phase 2 review, round 2 (R2-S2-08): a voided exercise counts for nothing in the class's misconception map either;
+  the voided exercises of a class are read once per request (`ItemStatsStore.voided`), not once per subject.
+- Phase 2 review, round 2 (R2-S2-17): a scope worked out again from the start (an erasure's recount) hands back
+  nothing voided, so an exercise whose evidence went with the erased answers is judged afresh; while the evidence is
+  still there, it is voided again in the same pass.
+- Phase 2 review, round 2 (R2-S2-11): new answers mark their scopes once per statement (a trigger with a transition
+  table), so a device's batch takes one lock per scope, in one order, instead of two upserts per answer.

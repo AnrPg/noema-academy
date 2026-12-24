@@ -84,6 +84,8 @@ const ok = (cond, what) => {
   const noMedia = await call('assign.upload_part', { ...ref, kind: 'photo', name: 'me.jpg', mime: 'image/jpeg', size: 1000 }, 'e');
   ok(why(noMedia) === 'no_consent', 'a photo without the consent to media is refused (S2-02)');
   ok(why(await call('assign.upload_part', { ...ref, kind: 'file', name: 'clip.mp4', mime: 'video/mp4', size: 1000 }, 'e')) === 'no_consent', 'and a video sent as a file');
+  ok(why(await call('assign.upload_part', { ...ref, kind: 'file', name: 'me.jpg', mime: 'image/jpeg', size: 1000 }, 'e')) === 'no_consent', 'and a photo sent as a file (R2-S2-01)');
+  ok(why(await call('assign.upload_part', { ...ref, kind: 'file', name: 'me.png', mime: 'image/png', size: 1000 }, 'e')) === 'no_consent', 'and a picture sent as a file');
   ok(code(await call('assign.upload_part', { ...ref, kind: 'file', name: 'essay.pdf', mime: 'application/pdf', size: 1000 }, 'e')) === 'ok', 'a document needs no such consent');
   const up = (await call('assign.upload_part', { ...ref, kind: 'photo', name: 'anna_smith.jpg', mime: 'image/jpeg', size: 1000 }, 'a')).value.data;
   ok(!up.upload.path.includes('/a/') && !up.upload.path.includes('anna') && up.upload.path.split('/').length === 3, `the file is kept under an opaque path that names neither its author nor its name (S2-01: ${up.upload.path})`);

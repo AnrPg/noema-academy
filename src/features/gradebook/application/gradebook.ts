@@ -426,12 +426,30 @@ export function handleGradebookOperations(bus: OperationBus, d: GradebookDeps): 
       if (!r) return err(noClass(input.classId));
       const book = await tx.gradebook.book(input.tenantId, input.classId);
       const scale = book ? await scaleOf(tx, input.tenantId, book.scale) : null;
+      const ward = !r.all && r.learner !== person ? r.learner : null;
+      // the work each learner was excused from (R2-S2-09), and the class's title for anyone the book answers
+      // (R2-S3-08): a guardian reads neither the class nor the variants, so their ward's come through the board's
+      // read model (security definer, guardian_of only)
+      const [work, space, wardClasses] = await Promise.all([
+        ward !== null
+          ? tx.pending.wardWork(input.tenantId, ward, null)
+          : tx.pending.work({ tenantId: input.tenantId, classIds: [input.classId], learnerId: r.learner, since: null }),
+        ward !== null ? Promise.resolve(null) : tx.classroom.space(input.classId),
+        ward !== null ? tx.pending.wardClasses(input.tenantId, ward) : Promise.resolve([]),
+      ]);
+      const excusedFrom = (learnerId: string): string[] =>
+        [
+          ...new Set(work.filter(w => w.classId === input.classId && w.learnerId === learnerId && w.excused).map(w => w.assignmentId)),
+        ].sort();
+      const classTitle = space?.title ?? wardClasses.find(c => c.classId === input.classId)?.title;
       const learners = (await learnersOf(tx, input.classId, r)).map(l => {
         const counted = standing(l.entries);
-        if (!book || !scale) return { learnerId: l.learnerId, categories: [], entries: counted.map(entryView) };
+        if (!book || !scale)
+          return { learnerId: l.learnerId, categories: [], entries: counted.map(entryView), excusedFrom: excusedFrom(l.learnerId) };
         const g = finalGrade(book.categories, l.entries);
         return {
           learnerId: l.learnerId,
+          excusedFrom: excusedFrom(l.learnerId),
           categories: g.categories.map(c => ({
             key: c.key,
             weight: c.weight,
@@ -442,7 +460,14 @@ export function handleGradebookOperations(bus: OperationBus, d: GradebookDeps): 
           entries: counted.map(entryView),
         };
       });
-      return ok({ data: { ...(book ? { gradebook: gradebookView(book) } : {}), ...(scale ? { scale: scaleView(scale) } : {}), learners } });
+      return ok({
+        data: {
+          ...(classTitle !== undefined ? { classTitle } : {}),
+          ...(book ? { gradebook: gradebookView(book) } : {}),
+          ...(scale ? { scale: scaleView(scale) } : {}),
+          learners,
+        },
+      });
     });
   });
 

@@ -56,6 +56,8 @@ const ok = (cond, what) => {
   ok(why(await call('tutor.add_client', { tenantId, learnerId: 'm', name: 'M' }, 'l')) === 'not_allowed', 'a learner keeps no clients');
   ok(why(await call('tutor.add_client', { tenantId, learnerId: 'x', name: 'X' }, 't')) === 'not_learner', 'x is no learner here');
   ok(why(await call('tutor.add_client', { tenantId, learnerId: 'm', name: 'M', payer: 'guardian', guardianId: 'g' }, 't')) === 'not_learner', 'g is not m’s guardian');
+  const deniedOf = action => (store.db.t.audit.get(tenantId) ?? []).filter(e => e.action === action && e.outcome === 'denied');
+  ok(deniedOf('tutor.add_client').filter(e => e.reasons.includes('not_learner')).length === 2, 'each refusal by the store is audited, in a unit of work of its own (R2-S2-10)');
   const cl = (await call('tutor.add_client', { tenantId, learnerId: 'l', name: 'Lena', guardianId: 'g' }, 't')).value.data;
   ok(cl.payer === 'guardian' && cl.guardianId === 'g', 'Lena, paid by her guardian');
   ok(why(await call('tutor.add_client', { tenantId, learnerId: 'l', name: 'Again' }, 't')) === 'client_exists', 'once per learner');
@@ -67,18 +69,28 @@ const ok = (cond, what) => {
   const asL = (await call('tutor.get_client', { tenantId, clientId: cl.id }, 'l')).value.data;
   const asG = (await call('tutor.get_client', { tenantId, clientId: cl.id }, 'g')).value.data;
   ok(asT.notes?.length === 1 && asL.notes === undefined && asG.notes === undefined, 'the tutor reads the notes; the learner and the guardian do not');
+  const exL = await store.transact('l', tx => tx.retention.exportParts(tenantId, 'l'));
+  const exT = await store.transact('t', tx => tx.retention.exportParts(tenantId, 't'));
+  ok(exL && exL.tutor_client_notes.length === 0 && exL.tutor_clients.length === 1, 'Lena’s export holds her client record, not the tutor’s notes about her (ADR 042, R2-S2-12)');
+  ok(exT && exT.tutor_client_notes.length === 1, 'the notes are in the export of the tutor who wrote them');
   ok(code(await call('tutor.get_client', { tenantId, clientId: cl.id }, 'm')) === 'state.not_found', 'm does not read Lena');
+  const before = deniedOf('tutor.book').length;
+  const byOwner = await call('tutor.book', { tenantId, clientId: cl.id, startsAt: iso(now + 3 * 86_400_000) }, 'm');
+  ok(code(byOwner) === 'state.not_found', 'm books nothing for Lena (cannot even read her)');
+  ok(deniedOf('tutor.book').length === before, 'not found is not a denial');
 
   // 2 · availability on the tutor's own clock: Monday 17:00–19:00 Athens, one-hour lessons, a 30-minute pause
   const none = await call('tutor.get_availability', { tenantId }, 't');
   ok(code(none) === 'ok' && none.value.data.saved === false && none.value.data.rules.length === 0 && none.value.data.timeZone === 'Europe/Athens' && none.value.data.lessonMinutes === 60 && none.value.data.freeCancelHours === 24, 'no hours yet: the tenant’s settings prefill the form, with no window (S2-03, ADR 049)');
+  ok(JSON.stringify(none.value.data.defaults) === JSON.stringify({ timeZone: 'Europe/Athens', lessonMinutes: 60, bufferMinutes: 0, noticeHours: 0, horizonDays: 60, freeCancelHours: 24, lateCancelPercent: 100 }), 'the defaults come with the answer (R2-S2-03)');
   ok(why(await call('tutor.set_availability', { tenantId, timeZone: 'Mars/Olympus', rules: [], lessonMinutes: 60 }, 't')) === 'time_zone', 'a time zone that does not exist');
   ok(why(await call('tutor.set_availability', { tenantId, timeZone: 'Europe/Athens', rules: [{ day: 1, start: '17:00', end: '18:00' }, { day: 1, start: '17:30', end: '19:00' }], lessonMinutes: 60 }, 't')) === 'overlap', 'two windows of a day that overlap');
   const av = await call('tutor.set_availability', { tenantId, timeZone: 'Europe/Athens', rules: [{ day: 1, start: '17:00', end: '19:00' }, { day: 7, start: '03:00', end: '04:00' }], lessonMinutes: 60, bufferMinutes: 30, noticeHours: 2, freeCancelHours: 24, lateCancelPercent: 50 }, 't');
   ok(code(av) === 'ok' && av.value.receipt.events.length === 1, 'set (TutorAvailabilitySet)');
   const got = await call('tutor.get_availability', { tenantId }, 't');
-  const { saved, ...shape } = got.ok ? got.value.data : {};
+  const { saved, defaults, ...shape } = got.ok ? got.value.data : {};
   ok(saved === true && JSON.stringify(shape) === JSON.stringify(av.value.data), 'read back whole: windows and policy as saved (S2-03)');
+  ok(defaults?.timeZone === 'Europe/Athens' && defaults.lessonMinutes === 60, 'and the defaults still come with saved hours (R2-S2-03)');
   const resave = await call('tutor.set_availability', { tenantId, ...Object.fromEntries(Object.entries(shape).filter(([k]) => !['tutorId', 'setAt'].includes(k))) }, 't');
   const after = (await call('tutor.get_availability', { tenantId }, 't')).value.data;
   ok(code(resave) === 'ok' && JSON.stringify(after.rules) === JSON.stringify(shape.rules) && after.lateCancelPercent === 50 && after.bufferMinutes === 30 && after.noticeHours === 2, 'saved again unchanged: nothing is lost');

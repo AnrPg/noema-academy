@@ -213,6 +213,14 @@ export function assignmentsContract(name: string, make: TenancyFactory): void {
         ['as_whole002'],
         'published ones only, those addressed to the learner',
       );
+      // bounded by the learner's own due time (S2-16): due T0 + 7 days, extra 3 days, extended to T0 + 9 days
+      const DAY = 86_400_000;
+      const ids = async (bound: { since?: number | null; limit?: number }) =>
+        (await run('l', tx => tx.assign.publishedFor(TN, 'l', bound))).map(a => a.id);
+      assert.deepEqual(await ids({ since: T0 + 8 * DAY }), ['as_whole002'], 'past its own due time, but not the learner’s');
+      assert.deepEqual(await ids({ since: T0 + 10 * DAY }), ['as_whole002'], 'the variant’s extra days count');
+      assert.deepEqual(await ids({ since: T0 + 11 * DAY }), [], 'due before the bound for this learner: left out');
+      assert.deepEqual(await ids({ limit: 0 }), [], 'a limit');
       const terms = await run('l', tx => tx.assign.termsOf(TN, 'l'));
       assert.deepEqual([terms.variants.map(y => y.assignmentId), terms.extensions.map(y => y.dueAt)], [['as_whole002'], [x.dueAt + 1]]);
       const others = await run('m', tx => tx.assign.termsOf(TN, 'l'));
