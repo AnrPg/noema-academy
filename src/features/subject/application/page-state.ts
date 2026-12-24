@@ -12,7 +12,16 @@ import type { Unsubscribe } from '../../../ports/common.ts';
 import type { ErrorReporter } from '../../../ports/error-reporter.ts';
 import type { Lifecycle } from '../../../ports/lifecycle.ts';
 import { positionalCardMoves } from '../domain/course.ts';
-import { mergeForSave, pageSettings, readSettings, seen, splitForSave, srcOnChanged, type Settings } from '../domain/settings.ts';
+import {
+  followRemovals,
+  mergeForSave,
+  pageSettings,
+  readSettings,
+  seen,
+  splitForSave,
+  srcOnChanged,
+  type Settings,
+} from '../domain/settings.ts';
 import type { AccountKey, DeviceKey, EventDraft, Progress, SubjectLog } from './ports.ts';
 
 export interface PageStateDeps {
@@ -63,8 +72,11 @@ export function createPageState(d: PageStateDeps): PageState {
     errors.report(r.error, { where, severity: 'warning' });
     return {};
   };
+  const first = readStored('engine.settings.read');
+  // every key the page has read in the store: one missing later was removed elsewhere (never written back)
+  let known: ReadonlySet<string> = new Set(Object.keys(first));
   const settings = pageSettings({
-    stored: readStored('engine.settings.read'),
+    stored: first,
     defaultKey: d.defaultKey,
     srcOn: subjectSrcOn(),
     deviceKey: d.deviceKey.get(),
@@ -104,9 +116,10 @@ export function createPageState(d: PageStateDeps): PageState {
     const { srcOn, apiKey, account } = splitForSave(settings);
     if (srcOnChanged(srcOn, subjectSrcOn())) log.setSubjectSetting(subject, 'srcOn', srcOn);
     d.deviceKey.set(apiKey); // this device only; the default key is not stored
-    const cur = mergeForSave(account, seenKeys, readStored('engine.settings.read'));
+    const cur = mergeForSave(account, seenKeys, readStored('engine.settings.read'), known);
     d.settingsKey.set(JSON.stringify(cur)); // → setting.changed events (the shell's key-value store)
     Object.assign(settings, cur); // the page's copy follows what the others saved
+    known = followRemovals(settings, known, cur); // and what they removed
     seeSettings();
     log.flush().catch(errors.catcher('engine.settings.flush', { severity: 'warning' }));
   }
@@ -121,6 +134,7 @@ export function createPageState(d: PageStateDeps): PageState {
       const x: Settings = { ...g };
       delete x.apiKey;
       Object.assign(settings, x, { srcOn: subjectSrcOn() });
+      known = followRemovals(settings, known, x);
       seeSettings();
     }),
     // the log changed (the same): the page shows it; this page's own events it drew already, and another tab's answer

@@ -4,6 +4,7 @@
  * NoemaCore.ai.llm (src/features/ai, src/composition/ai.ts), the Roadmap side NoemaCurriculum (engine/curriculum.js) and NoemaCore.roadmaps, the files'
  * pages NoemaCore.viewer, the checks NoemaCore.content and NoemaCore.engines, the run store IndexedDB "noema-packgen", the content contract NoemaCore.authoring.
  */
+import type { Clock } from '../ports/clock.ts';
 import type { MessageParams } from '../ports/i18n.ts';
 import { idbRecords } from '../adapters/browser/idb-records.ts';
 import { createPackGenerator, type PackGenerator } from '../features/packgen/application/generate.ts';
@@ -94,7 +95,7 @@ export interface PackGenPiece {
   readonly generator: PackGenerator;
 }
 
-export function packGenPiece(t: (key: string, params?: MessageParams) => string): PackGenPiece {
+export function packGenPiece(t: (key: string, params?: MessageParams) => string, clock: Pick<Clock, 'now'>): PackGenPiece {
   const store = idbRecords<Run>('noema-packgen', 'runs', 'id');
   return {
     generator: createPackGenerator({
@@ -103,7 +104,7 @@ export function packGenPiece(t: (key: string, params?: MessageParams) => string)
       steps,
       runs: { get: id => store.get(id), put: r => store.put(r), remove: id => store.delete(id) },
       spec: authoring,
-      now: () => Date.now(),
+      now: () => clock.now(),
       t,
       report: (e, where) => {
         (globalThis as { NoemaCore?: { errors?: { report(e: unknown, o: object): unknown } } }).NoemaCore?.errors?.report(e, {

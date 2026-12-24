@@ -8,6 +8,7 @@ import { noemaI18n } from '../adapters/browser/i18n.ts';
 import { bridgeUi, type BridgeUi } from '../features/bridges/ui/help.ts';
 import { wordLinker } from '../features/bridges/ui/words.ts';
 import type { BridgeGlobals } from './bridges.ts';
+import { pageClock } from './page-core.ts';
 
 /** NoemaShell.bridge: the screens over NoemaCore.bridges, the word-linking core and the open subject. */
 export function pageBridgeUi(g: BridgeGlobals = globalThis as BridgeGlobals): BridgeUi {
@@ -34,8 +35,8 @@ export function pageBridgeUi(g: BridgeGlobals = globalThis as BridgeGlobals): Br
     },
     langName: code => g.NoemaCore?.i18nRuntime?.fmt?.langName?.(code) ?? endonym(code),
     endonym,
-    today: () => (globalThis as { NoemaCore?: { clock?: { today(): string } } }).NoemaCore?.clock?.today() ?? '',
-    now: () => (globalThis as { NoemaCore?: { clock?: { now(): number } } }).NoemaCore?.clock?.now() ?? Date.now(),
+    today: () => pageClock(g).today(),
+    now: () => pageClock(g).now(),
     speaker: () => {
       const synth = (globalThis as { speechSynthesis?: SpeechSynthesis }).speechSynthesis;
       if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return null;

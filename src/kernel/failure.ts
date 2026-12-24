@@ -124,6 +124,8 @@ const RULES: readonly Rule[] = [
   [/^files\.(no_reader|no_writer)$/, f('dependency.unavailable', 'permanent', 501, 'stop')],
   [/^files\./, f('input.schema.invalid', 'permanent', 400, 'fix_input')],
   ['roadmap.restructure', f('input.constraint.violation', 'permanent', 422, 'read_rule')],
+  ['packgen.no_file_read', f('input.constraint.violation', 'permanent', 422, 'fix_input')],
+  ['packgen.invalid', f('dependency.contract_mismatch', 'transient', 502, 'retry_same_key')], // the AI's pack: a new try makes another
   [/^ai\.(unauthorized|unauthorized_short|forbidden)$/, f('auth.invalid_token', 'permanent', 401, 'tell_admin')],
   [/^ai\.(no_credit|no_credit_short|quota)$/, f('quota.exceeded', 'permanent', 402, 'tell_admin')],
   [/^ai\.no_key\./, f('auth.missing_credentials', 'permanent', 401, 'tell_admin')],

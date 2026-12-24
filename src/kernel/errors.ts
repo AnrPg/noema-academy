@@ -63,6 +63,9 @@ export const USER_ERROR_CODES = [
   'files.no_writer',
   // Roadmaps
   'roadmap.restructure',
+  // the in-browser pack generator (src/features/packgen)
+  'packgen.no_file_read',
+  'packgen.invalid',
   // AI (Claude, Gemini)
   'ai.unauthorized',
   'ai.unauthorized_short',

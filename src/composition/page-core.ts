@@ -8,6 +8,7 @@
  * Each caller types what it uses; every one may be missing (a test page, a page without the cloud), so each use asks first.
  */
 import type { I18nRuntime } from '../features/i18n/application/runtime.ts';
+import type { Clock } from '../ports/clock.ts';
 
 /** the names of NoemaCore read here */
 export type CoreSurface = 'cloud' | 'sourceFiles' | 'conversations';
@@ -17,6 +18,7 @@ interface PageCore {
   readonly sourceFiles?: unknown;
   readonly conversations?: unknown;
   readonly i18nRuntime?: I18nRuntime;
+  readonly clock?: PageClock;
   readonly ai?: { readonly llm?: unknown; readonly claude?: unknown };
 }
 const coreOf = (page: object): PageCore | undefined => (page as { NoemaCore?: PageCore }).NoemaCore;
@@ -37,4 +39,14 @@ export function aiOf<T>(name: 'llm' | 'claude', page: object = globalThis): T | 
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- as querySelector<T>: the caller names the shape it uses of the surface
 export function i18nRuntime<T = I18nRuntime>(page: object = globalThis): T | undefined {
   return coreOf(page)?.i18nRuntime as T | undefined;
+}
+
+/** what the page's Clock offers the pieces (NoemaCore.clock, src/composition/bridge.ts) */
+export type PageClock = Pick<Clock, 'now' | 'today' | 'timeZone'>;
+/** NoemaCore.clock: the composition root's Clock (the CLOCK token), for the pieces that have no container of their own. Read
+    when it is used; build/app.js publishes it before any other piece runs, so a missing one is a page built wrong. */
+export function pageClock(page: object = globalThis): PageClock {
+  const c = coreOf(page)?.clock;
+  if (!c) throw new Error('NoemaCore.clock is missing: build/app.js loads first'); // i18n-ignore (a page built wrong)
+  return c;
 }

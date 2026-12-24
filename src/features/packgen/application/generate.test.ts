@@ -130,7 +130,7 @@ test('generate: a stop is the AI\'s own "aborted" error (the step pauses), and t
   assert.ok(runs.get('pk2')?.meta, 'the identity is kept for the next try');
 });
 
-test('generate: a step whose files cannot be read fails with the words of roadmap.gen.noFileRead', async () => {
+test('generate: a step whose files cannot be read fails with its own code, packgen.no_file_read (English message)', async () => {
   const { d } = deps();
   const r = await createPackGenerator(d).generate({
     acc: 'u_1',
@@ -139,5 +139,17 @@ test('generate: a step whose files cannot be read fails with the words of roadma
     packId: 'pk3',
   });
   assert.ok(!r.ok);
-  assert.equal(r.error.message, 'roadmap.gen.noFileRead');
+  assert.equal(r.error.code, 'packgen.no_file_read');
+  assert.equal(r.error.message, 'None of the files of this step could be read on this device.');
+});
+
+test('generate: a pack that fails the checks fails with packgen.invalid, the first three problems in params.list', async () => {
+  const { d, runs } = deps();
+  const checks = { ...d.checks, checkPack: () => ({ errors: ['a', 'b', 'c', 'd'], counts: {} }) };
+  const r = await createPackGenerator({ ...d, checks }).generate({ acc: 'u_1', curriculum: roadmap, nodeId: 'n1', packId: 'pk4' });
+  assert.ok(!r.ok);
+  assert.equal(r.error.code, 'packgen.invalid');
+  assert.deepEqual(r.error.params, { list: 'a; b; c' });
+  assert.equal(r.error.message, 'The generated pack is not valid: a; b; c');
+  assert.ok(runs.get('pk4'), 'the run is kept for the next try');
 });

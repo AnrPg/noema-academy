@@ -33,6 +33,7 @@ import { FACADE_OPS } from './noema-tools-facade.ts';
 import { LANG_OPS } from './noema-tools-lang.ts';
 import { createI18nRuntime, type I18nRuntime } from '../features/i18n/application/runtime.ts';
 import type { MessageFormatClass } from '../ports/i18n.ts';
+import { systemClock } from '../adapters/browser/clock.ts';
 
 /** the rule switches (src/features/content/domain/switches.ts RULE_SWITCHES, and the answer-leak gate LEAKS.enforced):
     NOEMA_RULE_SWITCHES='{"glossary": true, "minigames": true, "leaks": true}' overrides them for this run (the Python tests of
@@ -293,6 +294,7 @@ export const authoring = createAuthoring;
 /** the app's i18n runtime in English (tools/i18n/node.js load(): Node has no account and no screen, so its words never
     depend on the machine's language): the English catalog and intl-messageformat are given */
 export function englishI18n(o: { messages: Readonly<Record<string, string>>; IntlMessageFormat: MessageFormatClass }): I18nRuntime {
+  const clock = systemClock();
   return createI18nRuntime({
     catalogs: { en: { m: o.messages } },
     messageFormat: () => o.IntlMessageFormat,
@@ -302,7 +304,7 @@ export function englishI18n(o: { messages: Readonly<Record<string, string>>; Int
     settings: () => ({}),
     loadCatalog: () => Promise.resolve(false),
     apply: () => undefined,
-    now: () => Date.now(),
+    now: () => clock.now(),
     warn: m => {
       process.stderr.write(m + '\n');
     },

@@ -188,6 +188,12 @@ export class NoemaRoadmapStep extends RoadmapElement {
     this.emit(type, { step: this.step, ...detail });
   }
 
+  /** a step's stored error (pack.error) in the interface language: its code's words when it has one (pack.errorInfo) */
+  #storedErr(info: unknown, text: string): string {
+    const i = info && typeof info === 'object' && 'code' in info && (info as { code?: unknown }).code ? info : null;
+    return this.i18n.err(i ? { ...i, message: text } : text);
+  }
+
   #btn(
     label: string,
     run: () => void,
@@ -464,7 +470,9 @@ export class NoemaRoadmapStep extends RoadmapElement {
           { variant: 'primary', cls: 'cm-preparenow' },
         ),
         pk.status === 'failed'
-          ? html`<p class="tiny bad" role="alert">⚠️ ${typeof pk['error'] === 'string' ? pk['error'] : ''}</p>`
+          ? html`<p class="tiny bad" role="alert">
+              ⚠️ ${typeof pk['error'] === 'string' ? this.#storedErr(pk['errorInfo'], pk['error']) : ''}
+            </p>`
           : html``,
         otherWays(),
       );

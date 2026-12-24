@@ -9,6 +9,7 @@ import { createAccountData } from '../features/account/application/account-data.
 import type { AccountEnv, ClaudeKeys, DeviceSpace, PyService } from '../features/account/ui/env.ts';
 import { accountView } from '../features/account/ui/index.ts';
 import { engineScope, type EngineScope } from './engine-scope.ts';
+import { pageClock } from './page-core.ts';
 import type { TutorUi } from './tutor.ts';
 
 /** what the engine hands the account pages: how to leave the page, and its tutor (the Gemini helpers, the chat's languages) */
@@ -40,7 +41,6 @@ interface Page {
   NoemaCore?: {
     i18nRuntime?: { fmt?: { list?(items: readonly string[]): string; langName?(code: string): string } };
     ai?: { claude?: ClaudeKeys; llm?: { langLabel?(code: string): string } };
-    clock: { now(): number };
     storage?: Partial<DeviceSpace>;
     runtimes?: { checks?: { embed?: { PROVIDERS?: readonly { id: string; name: string }[] } } };
     errors: { report(e: unknown, o: { where: string; severity: string }): unknown };
@@ -65,7 +65,7 @@ export function accountEnv(s: EngineScope, page: AccountPage): AccountEnv {
     autoBackup: browserAutoBackup(),
     cloud: browserCloud(),
     profiles: browserProfiles(),
-    now: () => W().NoemaCore?.clock.now() ?? Date.now(),
+    now: () => pageClock().now(),
     report,
   });
   const kv = {

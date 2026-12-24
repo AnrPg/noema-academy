@@ -264,7 +264,7 @@ export function createApp(win: Window = window): App {
     mascot: m => art.legacy.mascot(m),
     item: (m, rot, fill) => art.legacy.item(m, 0, 0, rot, fill, 1),
     say: (k, v) => shell.L('rx.' + k, v),
-    now: () => Date.now(),
+    now: () => core.clock.now(),
     random: () => Math.random(),
     today: () => core.clock.today(),
     kv: {
