@@ -13,7 +13,9 @@
  *   · turns an RFC 9457 problem (application/problem+json) into a NoemaError with the server's code and params, so the UI
  *     shows its words in the interface language (docs/i18n.md §6), and no answer into dependency.unavailable;
  *   · hands back the envelope's `data` (the SDK's output type); `callWithEnvelope` hands back the rest of that call's
- *     envelope too (receipt, reasons, nextActions) — per call, never another call's (S3-22).
+ *     envelope too (receipt, reasons, nextActions) — per call, never another call's (S3-22);
+ *   · sends a call's own headers when it has them (`callWith`: the learner's tool key in Noema-Tool-Credential, docs/adr/057),
+ *     only on a command (never in a URL or a kept query), and keeps nothing of them.
  * Nothing here knows a screen or a feature: it is the HTTP edge of the SDK's Transport port.
  */
 import type { Transport } from '../../contracts/generated/ops-sdk.ts';
@@ -57,13 +59,22 @@ export interface OpsEnvelope {
   readonly warnings?: readonly unknown[];
 }
 
+/** what one call may add: its own Idempotency-Key, and headers of its own (the API accepts Noema-Tool-Credential only) */
+export interface CallOptions {
+  readonly idempotencyKey?: string;
+  readonly headers?: Readonly<Record<string, string>>;
+}
+
 export interface HttpOpsTransport extends Transport {
+  /** a call with headers of its own (a command only: a query with them is refused) */
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- as Transport.call<T>: the caller names the operation's output type
+  callWith<T>(operation: string, input: unknown, options: CallOptions): Promise<T>;
   /** a call's data and the rest of its own envelope */
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- as Transport.call<T>: the caller names the operation's output type
   callWithEnvelope<T>(
     operation: string,
     input: unknown,
-    options?: { readonly idempotencyKey?: string },
+    options?: CallOptions,
   ): Promise<{ readonly data: T; readonly envelope: OpsEnvelope }>;
   /** forgets every kept query (sign-out, another account) */
   clear(): void;
@@ -130,11 +141,13 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
   async function callWithEnvelope<T>(
     operation: string,
     input: unknown,
-    options?: { readonly idempotencyKey?: string },
+    options?: CallOptions,
   ): Promise<{ readonly data: T; readonly envelope: OpsEnvelope }> {
     const kind = s.kindOf(operation);
     if (!kind) throw new NoemaError('ops.unknown', `unknown operation ${operation}`, { params: { operation } });
     const query = kind === 'query';
+    if (query && options?.headers)
+      throw new NoemaError('input.constraint', 'a query takes no headers of its own', { params: { operation, rule: 'headers' } });
     // a secret (an invitation code) never goes into the URL: POST with the body, never cached (S1-21)
     const inUrl = query && !(s.inBody?.(operation) ?? false);
     const url = base + opPath(operation) + (inUrl ? `?input=${encodeURIComponent(JSON.stringify(input ?? {}))}` : '');
@@ -156,7 +169,7 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
       }
       const ck = `${s.who?.() ?? token ?? ''} ${url}`;
       const kept = inUrl && !reload ? cache.get(ck) : undefined;
-      const headers: Record<string, string> = { accept: 'application/json, application/problem+json' };
+      const headers: Record<string, string> = { ...(options?.headers ?? {}), accept: 'application/json, application/problem+json' };
       if (token) headers['authorization'] = `Bearer ${token}`;
       if (idem) headers['idempotency-key'] = idem;
       if (kept) headers['if-none-match'] = kept.etag;
@@ -211,7 +224,9 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
   }
 
   return {
-    call: async <T>(operation: string, input: unknown, options?: { readonly idempotencyKey?: string }): Promise<T> =>
+    call: async <T>(operation: string, input: unknown, options?: CallOptions): Promise<T> =>
+      (await callWithEnvelope<T>(operation, input, options)).data,
+    callWith: async <T>(operation: string, input: unknown, options: CallOptions): Promise<T> =>
       (await callWithEnvelope<T>(operation, input, options)).data,
     callWithEnvelope,
     clear: () => {

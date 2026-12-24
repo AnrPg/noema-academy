@@ -133,6 +133,7 @@ src/ui/screens/shell/learning.ts; library/subjects/learn-how-to-learn).
 | ASu1–ASu8 Subjects | Me ▾ › My subjects (`#/subjects`): folded groups, one per Roadmap (its stations, each with its subject and that subject's chapters; a chapter opens there), then the Shelf and Languages. Each subject: Open, and ⋮ › Study · Put it on a Roadmap · Edit · Share · **Export the package** (with its source files; was the loose “⬇️ Export “…” (package with its source files)” button, which exported the subject open at the time) · **Export learning record (xAPI)** · **Course package for an LMS (cmi5)** (the same two items and files as in the subject's own ⋮, docs/INTERACTIVE_XAPI.md) · Hide from / Show in the subject list (was the switch). Below: Create with Claude · Shelf · Import — short, one row when they fit, else one under the other, each explained on hover |
 | AB1–AB10 Backup & restore, AC1–AC13 Cloud | Me › Data and sync (cloud first, then backup and restore) |
 | — (new 2026-11-04) | Me › Data and sync: one quiet line **External activities: ask again** — “Outside activities that open without asking: PhET …” with its ⓘ and **Ask again** (forgets the choice; shown only while an outside provider is remembered; `external-embed@1`, off unless the site switches it on, docs/INTERACTIVE_EMBED.md) |
+| — (new 2026-12-24) | Me › Data and sync: one row **Linked tools** — “Your own AWS, Databricks, Fabric and Foundry accounts for tool tasks, kept on this device” → `#/me/tools` (Settings › Data and sync › Linked tools: the four tools; `#/me/tools/<tool>`: the masked key, address, folder, tenant, expiry, last use, used by, Test again · Replace key · Unlink (asked first); AWS also: the LocalStack address and where each course’s AWS tasks run). Shown only where `tool-task@1` is switched on; docs/TOOL_TASKS.md §16 |
 | AH1–AH11 Help | Me ▾ › Help (`#/help`, unchanged guides) |
 | — | Me › Character: the gallery of 29 characters in three folded groups (pet friends and fruits · fairy tales · serious; the same groups at first start), "Try for 5 minutes" (everything — the tutor's name and face, the ask buttons, the reactions — follows the character on trial: `NoemaThemes.current()` is the one way to read it), change it as often as you like for the first 15 days, then once every 5 days (or fixed by an organisation: `config.js` `character`, `lockCharacter`). Characters from fairy tales keep their tale's name in every language. The Serious group holds the nine professions of 2026-10-09 (two philologists, two tech nerds, two maths-and-physics scientists, two biochemists, the polyglot Hydra), each with its props beside it and its own collection item |
 | — | Settings › What I learn: Knowledge / Languages / Both (shows or hides the Languages tab) |
@@ -310,3 +311,15 @@ The rows **Notifications** and **Webhooks** of the table above; `tests/inst_noti
 | **No project yet** | A card: New project (in the chosen language) and the Examples of every language, grouped |
 
 `tests/workshop.js` checks it at 320 px and on desktop.
+
+## Tool tasks (`tool-task@1`, docs/TOOL_TASKS.md §16; added 2026-12-24)
+| Control | Where |
+|---|---|
+| The card in the lesson | The tool's line icon, the title, “Tool task · n steps”, the place chip, the last result; **Start task** / **Continue the task** |
+| Full-screen task | Opens over the app (a dialog): top bar with ‹ **Back to the lesson**, the title, the place chip, ⋮ (Where I do the tasks… · Linked tools · Start over), ✕; the rail of steps (across the top on phones, on the left from 700 px) ending with **Check**; one step at a time with **Hint** (×0.85, the count in its tooltip) and **Done, next** |
+| Where the tasks run | Asked once per course at its first AWS task: LocalStack (recommended, “n of m tasks fully”) or my AWS account (the authors’ cost notes); changed from ⋮ or Settings › Data and sync › Linked tools › AWS |
+| Watched step | On LocalStack, a step that needs a real account: “Shown, not done”, its expected result, not graded; “Do it in my AWS instead” |
+| First link | Inside the task: 1 Get the key · 2 Paste and test, “Use LocalStack instead” for AWS |
+| Result | Each condition ✓/✗ with “found … · want …” (the API call in ⓘ), the score bar (the sum in its tooltip), a dot per attempt, **Check again** |
+
+`tests/tool_tasks.js` checks it at 320 px and on desktop.
