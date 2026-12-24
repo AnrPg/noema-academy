@@ -148,6 +148,25 @@ describe('the frame (phase-2 review S3, round 2)', () => {
     }
   });
 
+  test('R2-S3-15: the title takes the heading’s words; a page that does not open here has a heading, a title and the focus', async () => {
+    const t = shell(DEMO.teacher, demo.school.id);
+    t.move('#/inst');
+    await until(() => t.host().querySelector('noema-inst-home h1'));
+    t.move(`#/inst/class/${demo.classId}`);
+    const h = await until(() => t.host().querySelector<HTMLElement>('noema-inst-class-space h1'));
+    await until(() => document.title.startsWith(h.textContent.replace(/\s+/g, ' ').trim()));
+    t.move('#/inst/tutor/mine');
+    const closed = await until(() => t.host().querySelector<HTMLElement>('.ia-closed h1'));
+    await until(() => document.activeElement === closed);
+    assert.ok(document.title.startsWith(closed.textContent.trim()), document.title);
+    t.move('#/inst/nowhere');
+    const lost = await until(() =>
+      /not found/.test(t.host().querySelector('.ia-closed h1')?.textContent ?? '') ? t.host().querySelector('.ia-closed h1') : null,
+    );
+    await until(() => document.activeElement === lost);
+    assert.match(document.title, /^Page not found/);
+  });
+
   test('R2-S3-17: a nav entry that sums several badges says each in its own words', async () => {
     const p = shell(DEMO.learners[0] ?? '', demo.school.id);
     p.move('#/inst');

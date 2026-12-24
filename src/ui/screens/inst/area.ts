@@ -231,6 +231,10 @@ export class NoemaInstArea extends InstScreen {
   #loadedFor: InstAreaDeps | null = null;
   #tenant: string | null = null;
   #screen: { readonly key: string; readonly def: InstScreenDef; readonly el: Mounted } | null = null;
+  /** the page shown instead of a screen that does not open here (its id and the tenant's), '' while a screen is shown */
+  #closedAt = '';
+  /** the words of the shown screen's heading, which the page's title takes */
+  #heading = { key: '', words: '' };
   #ctxKey = '';
   /** the nav badges' numbers (screen id → n), read for #badgeKey; #badgeAsk: what the next update reads them for */
   #badges = new Map<string, number>();
@@ -315,18 +319,34 @@ export class NoemaInstArea extends InstScreen {
   /** after a move to another screen: the page's title names it, and the focus goes to its heading */
   #afterMove(): void {
     const s = this.#screen;
-    if (!s) return;
-    if (!this.#titled) this.#title(s.def);
+    if (!s) {
+      this.#afterClosed();
+      return;
+    }
+    this.#closedAt = '';
+    if (!this.#titled) this.#title(s.def, this.#heading.key === s.key ? this.#heading.words : undefined);
     if (s.key === this.#shown) return;
     const first = this.#shown === '';
     this.#shown = s.key;
     this.#title(s.def);
-    if (first) return; // the area's first screen: the focus stays where the person left it (the tab, the page)
-    this.#focusWhenReady(s);
+    // the area's first screen: the focus stays where the person left it (the tab, the page); the title still follows
+    this.#focusWhenReady(s, !first);
   }
 
-  #title(def: InstScreenDef): void {
-    const parts = [this.t(def.title), this.tenant?.name, this.#baseTitle].filter((x): x is string => !!x);
+  /** a page that does not open here: its heading names the title, and takes the focus after a move */
+  #afterClosed(): void {
+    const at = this.#closedAt,
+      h = this.querySelector<HTMLElement>('.ia-closed h1');
+    if (!at || !h || at === this.#shown) return;
+    const first = this.#shown === '';
+    this.#shown = at;
+    this.ownerDocument.title = [h.textContent.trim(), this.tenant?.name, this.#baseTitle].filter(Boolean).join(' · ');
+    this.#titled = false;
+    if (!first && this.#focusFree()) this.#focusHeading(h);
+  }
+
+  #title(def: InstScreenDef, heading?: string): void {
+    const parts = [heading || this.t(def.title), this.tenant?.name, this.#baseTitle].filter((x): x is string => !!x);
     this.ownerDocument.title = parts.join(' · ');
     this.#titled = this.isConnected;
   }
@@ -334,22 +354,35 @@ export class NoemaInstArea extends InstScreen {
   /**
    * focuses the screen's heading as soon as it is drawn: many screens draw their h1 only once their data is in (InstLoad),
    * so the outlet is watched for it, for at most FOCUS_WAIT_MS; never when the person has meanwhile put the focus
-   * somewhere of their own (a field, a link outside the area)
+   * somewhere of their own (a field, a link outside the area). The page's title takes the heading's words (the class's
+   * name, the learner's, "Lessons with …"), and follows them while they change in that time (R2-S3-15).
    */
-  #focusWhenReady(s: { readonly el: Mounted }): void {
+  #focusWhenReady(s: { readonly key: string; readonly def: InstScreenDef; readonly el: Mounted }, focus = true): void {
     this.#focusWait?.disconnect();
     this.#focusWait = null;
-    const tryNow = (): boolean => {
+    let toFocus = focus,
+      said = '';
+    /** true once there is nothing more to do for this screen */
+    const step = (): boolean => {
       if (this.#screen !== s) return true;
       const h = this.querySelector<HTMLElement>('.ia-outlet h1');
       if (!h) return false;
-      if (this.#focusFree()) this.#focusHeading(h);
-      return true;
+      const words = h.textContent.replace(/\s+/g, ' ').trim();
+      if (words && words !== said) {
+        said = words;
+        this.#heading = { key: s.key, words };
+        this.#title(s.def, words);
+      }
+      if (toFocus) {
+        toFocus = false;
+        if (this.#focusFree()) this.#focusHeading(h);
+      }
+      return false;
     };
     void (s.el.updateComplete ?? Promise.resolve()).then(() => {
-      if (tryNow() || !this.isConnected) return;
+      if (step() || !this.isConnected) return;
       const watch = new MutationObserver(() => {
-        if (tryNow()) stop();
+        if (step()) stop();
       });
       const timer = setTimeout(() => {
         stop();
@@ -359,7 +392,7 @@ export class NoemaInstArea extends InstScreen {
         watch.disconnect();
         if (this.#focusWait === watch) this.#focusWait = null;
       };
-      watch.observe(this, { childList: true, subtree: true });
+      watch.observe(this, { childList: true, subtree: true, characterData: true });
       this.#focusWait = watch;
     });
   }
@@ -650,6 +683,15 @@ export class NoemaInstArea extends InstScreen {
 
   /** an address the person cannot open here: which case, and the way out */
   #closed(d: InstAreaDeps, tenant: InstTenant, tenants: readonly InstTenant[], here: InstScreenDef | undefined): TemplateResult {
+    // a page of its own: a heading (the screen's name, or "Page not found") that the title names and the focus reaches
+    this.#closedAt = (here?.id ?? '-') + '|' + tenant.id;
+    return html`<div class="ia-closed">
+      <h1 tabindex="-1">${this.t(here ? here.title : 'inst.state.notFoundTitle')}</h1>
+      ${this.#closedWhy(d, tenant, tenants, here)}
+    </div>`;
+  }
+
+  #closedWhy(d: InstAreaDeps, tenant: InstTenant, tenants: readonly InstTenant[], here: InstScreenDef | undefined): TemplateResult {
     const home = {
       label: this.t('inst.state.home'),
       run: () => {

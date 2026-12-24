@@ -67,5 +67,6 @@
   "inst.area.admin.tutor": "Моя практика",
   "inst.people.lost": "Не удалось загрузить некоторые имена.",
   "inst.people.more": "Показаны первые {n, number}. Остальных найди поиском по имени.",
-  "inst.people.search": "Поиск по имени"
+  "inst.people.search": "Поиск по имени",
+  "inst.state.notFoundTitle": "Страница не найдена"
 }

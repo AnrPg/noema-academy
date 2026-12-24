@@ -67,5 +67,6 @@
   "inst.area.admin.tutor": "Ο χώρος μου",
   "inst.people.lost": "Κάποια ονόματα δεν φορτώθηκαν.",
   "inst.people.more": "Εμφανίζονται οι πρώτοι {n, number}. Αναζήτησε με όνομα για τους υπόλοιπους.",
-  "inst.people.search": "Αναζήτηση με όνομα"
+  "inst.people.search": "Αναζήτηση με όνομα",
+  "inst.state.notFoundTitle": "Η σελίδα δεν βρέθηκε"
 }

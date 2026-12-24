@@ -271,5 +271,9 @@
   "inst.people.search": "Search by name",
   "@inst.people.search": {
     "description": "Label of the field that searches the institution's people by name."
+  },
+  "inst.state.notFoundTitle": "Page not found",
+  "@inst.state.notFoundTitle": {
+    "description": "Institutions area: the heading of the page shown for an address that is no screen."
   }
 }

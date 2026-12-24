@@ -67,5 +67,6 @@
   "inst.area.admin.tutor": "Mon activité",
   "inst.people.lost": "Certains noms n’ont pas pu être chargés.",
   "inst.people.more": "Les {n, number} premiers sont affichés. Cherche par nom pour trouver les autres.",
-  "inst.people.search": "Chercher par nom"
+  "inst.people.search": "Chercher par nom",
+  "inst.state.notFoundTitle": "Page introuvable"
 }
