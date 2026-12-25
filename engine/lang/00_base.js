@@ -352,7 +352,7 @@ function toggleStudy(code, on) {
 
 /* ---------- moved from 13_aspects.js, 36_lanes.js and 99z_frame.js (lead step): the names 10_shell.js and 14_screens.js still
    call. The aspects, the lanes, the course's home and the frame's calm style are TS now (src/adapters/lang-legacy/aspects.ts,
-   lanes.ts, home.ts; src/ui/screens/languages/lang-course-home.ts, frame-plain.ts): these hand the old names over to them. ---------- */
+   lanes.ts, home.ts; src/ui/screens/languages/lang-frame-home.ts, frame-plain.ts): these hand the old names over to them. ---------- */
 const ASPECT_OF_CAT = { phonology: 'sounds', morphology: 'grammar', morphosyntax: 'grammar', syntax: 'grammar', semantics: 'meaning', lexicon: 'meaning', pragmatics: 'use' };
 /** The aspect of a grammar function (by its category), or null (14_screens.js langAspects; aspects.ts and grammar.ts through rt). */
 const aspectOf = fid => ASPECT_OF_CAT[UI.C.functions[fid]?.category] || null;
@@ -364,3 +364,5 @@ const lanesModel = () => langPorts().course.lanes(), laneInfo = (c, nid) => lang
 function frameTidy() { const sub = FR.host?.querySelector('.lx-subbar'); if (sub) sub.hidden = activeLangs().length < 2; return []; }
 /** start() (10_shell.js): the course drawn into the frame keeps its chrome plain (frame-plain.ts). */
 const frameWatch = host => NoemaShell.area5.now().framePlain(host);
+/** VIEWS.home (10_shell.js), the whole page's map: ⫴ the parallel lanes, a quiet button next to it (two or more languages). */
+const lanesButton = () => UI.C.languages.length > 1 ? h('button', { class: 'btn ghost small lx-tolanes', onclick: () => go('#/lanes') }, '⫴ ' + LT('lang.view.lanes')) : null;

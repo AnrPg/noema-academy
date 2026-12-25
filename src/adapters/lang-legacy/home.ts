@@ -1,11 +1,11 @@
 /**
- * The home of a combined course (HomePort, src/ports/lang-screens/home.ts; src/ui/screens/languages/lang-course-home.ts) over
+ * The home of a combined course (HomePort, src/ports/lang-screens/home.ts; src/ui/screens/languages/lang-frame-home.ts) over
  * the older course runtime. Moved from engine/lang/10_shell.js VIEWS.home, 99_qa.js (the start of a new learner, the compact
  * map) and 99z_frame.js frameHome (the home in the frame's words: one big card, the next lessons, the map; the rest in ⋮).
  * Every change goes through the runtime's own calls (save, the runs, the study chooser, the Claude port).
  */
 import type { ClaudePort } from '../../ports/lang-screens/claude.ts';
-import type { CourseHomeCard, CourseHomeLink, CourseHomeModel, CourseHomeNode, HomePort } from '../../ports/lang-screens/home.ts';
+import type { FrameHomeCard, FrameHomeLink, FrameHomeModel, FrameHomeNode, HomePort } from '../../ports/lang-screens/home.ts';
 import type { RunsPort } from '../../ports/lang-screens/runs.ts';
 import type { WordsPort } from '../../ports/lang-screens/words.ts';
 import { stepLabel, type Plan } from './runs.ts';
@@ -82,7 +82,7 @@ export function legacyHome(rt: LegacyLangRuntime, d: HomeDeps): HomePort {
   const flagName = (c: string): string => rt.info(c).flag + ' ' + rt.info(c).label;
 
   /** The big card: today's session; nothing due but a lesson waits (a new learner): that lesson; else nothing today. */
-  function card(p: Plan): CourseHomeCard {
+  function card(p: Plan): FrameHomeCard {
     const nRev = p.steps.filter(s => s.kind === 'review').reduce((a, s) => a + (s.items ?? []).length, 0);
     const learn = p.steps.find(s => s.kind === 'learn');
     const nNew = learn ? (learn.concepts ?? []).reduce((a, x) => a + x.langs.length, 0) : 0,
@@ -103,7 +103,7 @@ export function legacyHome(rt: LegacyLangRuntime, d: HomeDeps): HomePort {
   }
 
   /** The map: every step (a lesson only when one of the active languages has it), its state in each language. */
-  function nodes(): CourseHomeNode[] {
+  function nodes(): FrameHomeNode[] {
     const st = Object.fromEntries(C().languages.map(c => [c, rt.N.nodeStates(C(), L(), c)]));
     const sign = (s: string): string => (rt.STATE_LABEL[s] ?? s).split(' ')[0] ?? '';
     return C()
@@ -134,7 +134,8 @@ export function legacyHome(rt: LegacyLangRuntime, d: HomeDeps): HomePort {
 
   return {
     scope: () => rt.UI.scope,
-    home(): CourseHomeModel {
+    framed: () => rt.FR.on,
+    home(): FrameHomeModel {
       const names = C().languages.map(c => rt.info(c).label),
         title = rt.courseTitle(),
         explain = rt.info(C().explainLang).name;
@@ -190,11 +191,11 @@ export function legacyHome(rt: LegacyLangRuntime, d: HomeDeps): HomePort {
           return { node: nid, step: n ? stepLabel(n) : '', title: n?.title ?? nid, langs: (s.langs ?? []).map(flagName).join(' · ') };
         });
       const fields = C().data.fields.filter(f => (f.subgroups ?? []).length > 1);
-      const drills: CourseHomeLink[] = [
+      const drills: FrameHomeLink[] = [
         { label: rt.LT('lang.view.parts'), icon: 'gym', href: '#/parts/' + (rt.UI.lang ?? '') },
         ...fields.map(f => ({ label: f.title, icon: frameIcon('🧩 ' + f.title), href: '#/sort/' + encodeURIComponent(f.field) })),
       ];
-      const across: CourseHomeLink[] =
+      const across: FrameHomeLink[] =
         act.length > 1
           ? [
               { label: rt.LT('lang.view.cmp'), icon: 'globe', href: '#/cmp' },

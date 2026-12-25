@@ -36,7 +36,7 @@ function fake(done: readonly boolean[], lang = 'he') {
     deepenCount: () => 2,
     hasTranslit: () => true,
     setTranslit: () => undefined,
-    aspectRank: (f: string) => (f === 'fn.case' ? 0 : 1),
+    aspectOf: (f: string) => (f === 'fn.case' ? 'sounds' : 'grammar'),
     conceptTile: (_c: string, o: object) => o,
     courseLang: (c: string) => ({ code: c }),
     railModel: () => null,

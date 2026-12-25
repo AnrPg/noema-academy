@@ -18,7 +18,7 @@ import { NoemaLangConcept, NoemaLangField, NoemaLangNode, NoemaLangWordPage } fr
 import { NoemaLangFn, NoemaLangGrammar } from './lang-gram.ts';
 import { NoemaLangLesson } from './lang-lesson.ts';
 import { NoemaLangSession } from './lang-run.ts';
-import { NoemaLangCourseHome } from './lang-course-home.ts';
+import { NoemaLangFrameHome } from './lang-frame-home.ts';
 import { NoemaLangHome } from './lang-home.ts';
 import { NoemaLangAspect } from './lang-aspect.ts';
 import { NoemaLangLanes } from './lang-lanes.ts';
@@ -210,14 +210,15 @@ const inScreen = (doc: Document, el: HTMLElement): HTMLElement => {
 };
 
 /** The home — of an account course still waiting for its core: its Claude page; of one language (#/lang/<code>): that
-    language's home (lang-home.ts); of the combined course: lang-course-home.ts — the aspects of a language
+    language's home (lang-home.ts); of the combined course: lang-frame-home.ts — the aspects of a language
     (#/aspects/<code>/<aspect>, lang-aspect.ts) and ⫴ the parallel lanes (#/lanes, lang-lanes.ts). */
 const HOME_VIEWS: Readonly<Record<string, CourseView>> = {
   home: (r, P, doc) => {
     if (P.claude.waitsForCore()) return claudeView(r, P, doc);
     const scope = P.home.scope();
     if (scope) return inScreen(doc, Object.assign(make(doc, 'noema-lang-home', NoemaLangHome), { port: P.course, code: scope }));
-    return Object.assign(make(doc, 'noema-lang-course-home', NoemaLangCourseHome), { port: P.home, course: P.course, words: P.words });
+    if (!P.home.framed()) return null; // the whole page (shell: false): the classic home (adapters/lang-legacy/classic-home.ts)
+    return Object.assign(make(doc, 'noema-lang-frame-home', NoemaLangFrameHome), { port: P.home, course: P.course, words: P.words });
   },
   aspects: (r, P, doc) =>
     r.arg2 && ASPECT_PAGES.includes(r.arg2)

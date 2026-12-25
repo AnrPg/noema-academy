@@ -5,11 +5,11 @@
  * the far part one tap away. What only the combined course has waits in the frame's ⋮ (each a sheet): today's languages,
  * the languages to study, a language a package added, across your languages, the drills, what the signs mean.
  *
- *   <noema-lang-course-home .port=${homePort} .course=${coursePort} .words=${wordsPort}></noema-lang-course-home>
+ *   <noema-lang-frame-home .port=${homePort} .course=${coursePort} .words=${wordsPort}></noema-lang-frame-home>
  */
 import { html, nothing, render, type TemplateResult } from 'lit';
 import type { ViewAct } from '../../../ports/lang-screens/views.ts';
-import type { CourseHomeLink, CourseHomeModel, HomePort } from '../../../ports/lang-screens/home.ts';
+import type { FrameHomeLink, FrameHomeModel, HomePort } from '../../../ports/lang-screens/home.ts';
 import type { WordsPort } from '../../../ports/lang-screens/words.ts';
 import { NoemaScreen } from '../screen.ts';
 import type { CoursePort } from './course-port.ts';
@@ -24,7 +24,7 @@ interface Row {
   run(): void;
 }
 
-export class NoemaLangCourseHome extends NoemaScreen {
+export class NoemaLangFrameHome extends NoemaScreen {
   static override properties = {
     port: { attribute: false },
     course: { attribute: false },
@@ -35,7 +35,7 @@ export class NoemaLangCourseHome extends NoemaScreen {
   declare course: CoursePort | null;
   declare words: WordsPort | null;
   declare wholeMap: boolean;
-  #m: CourseHomeModel | null = null;
+  #m: FrameHomeModel | null = null;
 
   constructor() {
     super();
@@ -98,7 +98,7 @@ export class NoemaLangCourseHome extends NoemaScreen {
     });
   }
 
-  #links(links: readonly CourseHomeLink[]): Row[] {
+  #links(links: readonly FrameHomeLink[]): Row[] {
     return links.map(l => ({
       label: l.label,
       ico: this.#ico(l.icon),
@@ -134,7 +134,7 @@ export class NoemaLangCourseHome extends NoemaScreen {
   }
 
   /** The actions for the frame's ⋮, in its order. */
-  #acts(P: HomePort, m: CourseHomeModel): ViewAct[] {
+  #acts(P: HomePort, m: FrameHomeModel): ViewAct[] {
     const acts: ViewAct[] = [];
     if (m.today)
       acts.push({
@@ -204,7 +204,7 @@ export class NoemaLangCourseHome extends NoemaScreen {
     return acts;
   }
 
-  #card(P: HomePort, m: CourseHomeModel): TemplateResult | typeof nothing {
+  #card(P: HomePort, m: FrameHomeModel): TemplateResult | typeof nothing {
     const c = m.card;
     if (!c) return nothing;
     const label = this.t(c.kind === 'session' ? 'lang.frame.session' : c.kind === 'start' ? 'lang.home.nextLesson' : 'lang.frame.today');
@@ -223,7 +223,7 @@ export class NoemaLangCourseHome extends NoemaScreen {
     </button>`;
   }
 
-  #map(m: CourseHomeModel): TemplateResult {
+  #map(m: FrameHomeModel): TemplateResult {
     const C = this.course,
       near = this.wholeMap ? null : m.near;
     return html`<div class="lx-maphead">

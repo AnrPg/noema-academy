@@ -12,6 +12,7 @@ import type { LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts
 import { aspectTools } from './aspects.ts';
 import { claudePageOf, legacyClaude } from './claude.ts';
 import { legacyDrills } from './drills.ts';
+import { arrangeClassicHomes } from './classic-home.ts';
 import { watchExerciseAsk } from './exercise-ask.ts';
 import { legacyExercises } from './exercises.ts';
 import { legacyGrammar } from './grammar.ts';
@@ -83,6 +84,7 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
   });
   registerScriptWidgets(own.WIDGETS, win.document, ports.script);
   registerSpeechWidgets(own.WIDGETS, win.document, ports.speech);
+  arrangeClassicHomes(rt, ports.home); // the whole page's home (shell: false), as 99_qa.js arranged it
   watchExerciseAsk(win.document, rt, ports.polyprod, course); // "Ask <character>" on every exercise of a run in the frame
   made.set(rt, ports);
   return ports;

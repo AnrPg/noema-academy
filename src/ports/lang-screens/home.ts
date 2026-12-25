@@ -6,7 +6,7 @@
  */
 
 /** The one big card: today's session, the next lesson (nothing due yet), or nothing to do today. */
-export interface CourseHomeCard {
+export interface FrameHomeCard {
   readonly kind: 'session' | 'start' | 'done';
   /** its title: what the session holds, the lesson, or "nothing due" */
   readonly title: string;
@@ -17,7 +17,7 @@ export interface CourseHomeCard {
 }
 
 /** A lesson of today's plan, listed under the card. */
-export interface CourseHomeLesson {
+export interface FrameHomeLesson {
   readonly node: string;
   readonly step: string;
   readonly title: string;
@@ -26,7 +26,7 @@ export interface CourseHomeLesson {
 }
 
 /** One language's state of a step on the map. */
-export interface CourseHomeState {
+export interface FrameHomeState {
   readonly code: string;
   readonly flag: string;
   /** the state's key (open, learning, locked …: the chip's class ns-<state>) */
@@ -38,32 +38,32 @@ export interface CourseHomeState {
 }
 
 /** A step of the map. */
-export interface CourseHomeNode {
+export interface FrameHomeNode {
   readonly id: string;
   readonly lesson: boolean;
   readonly step: string;
   readonly title: string;
   /** how many ideas, after which steps */
   readonly ideas: string;
-  readonly states: readonly CourseHomeState[];
+  readonly states: readonly FrameHomeState[];
 }
 
 /** An entry of a sheet the home's ⋮ opens (across your languages, the drills): it opens a course address. */
-export interface CourseHomeLink {
+export interface FrameHomeLink {
   readonly label: string;
   readonly icon: string;
   readonly href: string;
 }
 
 /** A language of today's session, on or left out (today only). */
-export interface CourseHomeToday {
+export interface FrameHomeToday {
   readonly code: string;
   readonly flag: string;
   readonly label: string;
   readonly on: boolean;
 }
 
-export interface CourseHomeModel {
+export interface FrameHomeModel {
   readonly title: string;
   /** the languages and the language it explains in (only the latter when the title names the languages) */
   readonly sub: string;
@@ -73,31 +73,33 @@ export interface CourseHomeModel {
   /** D19: "Your native language?" (asked once) */
   readonly askNative: boolean;
   /** null with study.none (the question alone) */
-  readonly card: CourseHomeCard | null;
-  readonly lessons: readonly CourseHomeLesson[];
+  readonly card: FrameHomeCard | null;
+  readonly lessons: readonly FrameHomeLesson[];
   /** ⫴ the parallel lanes (two languages or more) */
   readonly lanes: boolean;
-  readonly nodes: readonly CourseHomeNode[];
+  readonly nodes: readonly FrameHomeNode[];
   /** the map shows its first `near` steps, the rest after "The whole map" (null: all of them) */
   readonly near: number | null;
   /** the signs on the map in words */
   readonly legend: string;
   /** today's languages (two or more active ones), else null */
-  readonly today: readonly CourseHomeToday[] | null;
+  readonly today: readonly FrameHomeToday[] | null;
   /** the languages the course studies (their names) */
   readonly langNames: readonly string[];
   /** the languages a package added (docs/LANGUAGES.md §10.2): each can be removed */
   readonly added: readonly { readonly code: string; readonly flag: string; readonly label: string }[];
   /** ⇄ compare and the polyglot drills (two languages or more) */
-  readonly across: readonly CourseHomeLink[];
+  readonly across: readonly FrameHomeLink[];
   /** 🔁 principal parts and the sorting of the fields */
-  readonly drills: readonly CourseHomeLink[];
+  readonly drills: readonly FrameHomeLink[];
 }
 
 export interface HomePort {
   /** the language the page is about (#/lang/<code>), null: the combined course */
   scope(): string | null;
-  home(): CourseHomeModel;
+  /** the course is inside the app's frame (false: the whole page of shell: false, which keeps the classic home) */
+  framed(): boolean;
+  home(): FrameHomeModel;
   /** the big card: today's session, or the next lesson's next step */
   start(): void;
   /** today's languages: one in or out (today only; one stays) */
