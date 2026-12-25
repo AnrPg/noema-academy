@@ -53,6 +53,18 @@ import type { PeerReview } from '../../contracts/peer.ts';
 import { dropPeerReviews, peerFor } from './peer.ts';
 import { dropClients, tutoringFor } from './tutoring.ts';
 import { orgFor } from './org.ts';
+import { copySchoolTables, emptySchoolTables, mayInUnitFor, schoolFor } from './school.ts';
+import type {
+  Branding,
+  CalendarPeriod,
+  ClassStaff,
+  CustomRole,
+  OrgUnit,
+  Reservation,
+  Resource,
+  UnitCalendar,
+  UnitRole,
+} from '../../contracts/school.ts';
 import { policyStoreFor, predictionStoreFor } from './pedagogy-runtime.ts';
 import type { ClassPrediction, PublishedPolicy, SavedBinding } from '../../contracts/pedagogy-runtime.ts';
 import type { OrgSettings } from '../../contracts/org.ts';
@@ -189,6 +201,16 @@ interface Tables {
   grades: Grade[];
   comments: InlineComment[];
   webhookDeliveries: (WebhookDelivery & { body: string; claimedAt: number | null; lastError: string | null })[];
+  /** a school's structure (042_school.sql) */
+  orgUnits: Map<string, OrgUnit>;
+  customRoles: Map<string, CustomRole>;
+  unitRoles: UnitRole[];
+  calendars: Map<string, UnitCalendar>;
+  calendarPeriods: CalendarPeriod[];
+  branding: Map<string, Branding>;
+  resources: Map<string, Resource>;
+  reservations: Map<string, Reservation>;
+  classStaff: ClassStaff[];
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
@@ -264,6 +286,7 @@ const copy = (t: Tables): Tables => ({
   grades: [...t.grades],
   comments: [...t.comments],
   webhookDeliveries: [...t.webhookDeliveries],
+  ...copySchoolTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -298,9 +321,14 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
             e.personId === person &&
             e.until === null &&
             (!teacher || e.role === 'teacher'),
+        ) ||
+        // a co-teacher teaches it, an assistant is a member (042_school.sql)
+        db.t.classStaff.some(
+          x => x.tenantId === tenant && x.classId === classId && x.personId === person && (!teacher || x.role === 'coteacher'),
         )
       );
     },
+    mayInUnit: mayInUnitFor(db, person),
   };
 }
 
@@ -1239,6 +1267,60 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
             db.t.featureSwitches.set(featureKey(t, sw.feature), { ...sw, setBy: anon });
             anonymised['feature_switches_set_by'] += 1;
           }
+        // a school's structure (042_school.sql): the roles given to the person in units and their places in classes' staff
+        // go; what they made or changed there stays, anonymised (every count reported, zeros too, as 006)
+        [db.t.unitRoles, erased['unit_roles']] = count(db.t.unitRoles, x => x.tenantId === t && x.personId === who);
+        [db.t.classStaff, erased['class_staff']] = count(db.t.classStaff, x => x.tenantId === t && x.personId === who);
+        const tallies: Record<string, number> = {};
+        const tick = (k: string): void => {
+          tallies[k] = (tallies[k] ?? 0) + 1;
+        };
+        db.t.unitRoles = db.t.unitRoles.map(x => {
+          if (x.tenantId !== t) return x;
+          if (x.grantedBy === who) tick('unit_roles_granted_by');
+          if (x.revokedBy === who) tick('unit_roles_revoked_by');
+          return { ...x, grantedBy: x.grantedBy === who ? anon : x.grantedBy, revokedBy: x.revokedBy === who ? anon : x.revokedBy };
+        });
+        db.t.classStaff = db.t.classStaff.map(x => {
+          if (x.tenantId !== t || x.addedBy !== who) return x;
+          tick('class_staff_added_by');
+          return { ...x, addedBy: anon };
+        });
+        const anonymise = <T extends { tenantId: string }>(m: Map<string, T>, col: keyof T, name: string): void => {
+          for (const [k, x] of m)
+            if (x.tenantId === t && x[col] === who) {
+              tick(name);
+              m.set(k, { ...x, [col]: anon });
+            }
+        };
+        anonymise(db.t.orgUnits, 'createdBy', 'org_units_created_by');
+        anonymise(db.t.customRoles, 'createdBy', 'role_definitions_created_by');
+        anonymise(db.t.calendars, 'updatedBy', 'calendars_updated_by');
+        anonymise(db.t.branding, 'updatedBy', 'branding_updated_by');
+        anonymise(db.t.resources, 'createdBy', 'resources_created_by');
+        for (const [k, r] of db.t.reservations) {
+          if (r.tenantId !== t || (r.reservedBy !== who && r.cancelledBy !== who)) continue;
+          if (r.reservedBy === who) tick('reservations_reserved_by');
+          if (r.cancelledBy === who) tick('reservations_cancelled_by');
+          db.t.reservations.set(k, {
+            ...r,
+            reservedBy: r.reservedBy === who ? anon : r.reservedBy,
+            cancelledBy: r.cancelledBy === who ? anon : r.cancelledBy,
+          });
+        }
+        for (const k of [
+          'unit_roles_granted_by',
+          'unit_roles_revoked_by',
+          'class_staff_added_by',
+          'org_units_created_by',
+          'role_definitions_created_by',
+          'calendars_updated_by',
+          'branding_updated_by',
+          'resources_created_by',
+          'reservations_reserved_by',
+          'reservations_cancelled_by',
+        ])
+          anonymised[k] = tallies[k] ?? 0;
         // pedagogy at run time (LX-PED): a teacher's predictions are theirs alone and go; the bindings they saved and the
         // policies they published stay for the tenant, anonymised
         [db.t.classPredictions, erased['class_predictions']] = count(db.t.classPredictions, x => x.tenantId === t && x.madeBy === who);
@@ -1557,6 +1639,9 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         tdev_rehearsals: rows(t.tdevRehearsals, x => inT(x) && x.personId === s),
         tdev_simulations: rows(t.tdevSimulations, x => inT(x) && x.personId === s),
         class_predictions: rows(t.classPredictions, x => inT(x) && x.madeBy === s),
+        unit_roles: rows(t.unitRoles, x => inT(x) && x.personId === s),
+        class_staff: rows(t.classStaff, x => inT(x) && x.personId === s),
+        reservations: rows(t.reservations.values(), x => inT(x) && x.reservedBy === s),
       };
       return Promise.resolve(out);
     },
@@ -2527,6 +2612,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     rubrics: new Map(),
     grades: [],
     comments: [],
+    ...emptySchoolTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -2572,6 +2658,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             plans: planningFor(db, factsFor(db, person)),
             quality: itemStatsFor(db, factsFor(db, person)),
             org: orgFor(db, factsFor(db, person)),
+            school: schoolFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),

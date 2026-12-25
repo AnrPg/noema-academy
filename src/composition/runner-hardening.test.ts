@@ -147,6 +147,7 @@ function floodingWorkspaces(o: { readonly handshake?: boolean } = {}) {
       const r = await base.tunnel(id, port);
       return r.ok ? ok(f.make() as ByteStream) : r;
     },
+    upload: (id, path, bytes, u) => base.upload(id, path, bytes, u),
   };
   return { ws, c: f.c };
 }
@@ -650,6 +651,7 @@ test('R18: an open the runner refuses uses no ticket of the person’s 30 a minu
       state: () => Promise.resolve(err(new NoemaError('workspace.closed', 'gone'))),
       close: () => Promise.resolve(ok(undefined)),
       probe: () => Promise.resolve(err(new NoemaError('workspace.closed', 'gone'))),
+      upload: () => Promise.resolve(err(new NoemaError('workspace.closed', 'gone'))),
     },
     tickets: createTickets({ secret: SECRET, now: Date.now, nonce: () => crypto.randomUUID() }),
     transact: memoryTenancy(memoryOutbox(Date.now)).transact,

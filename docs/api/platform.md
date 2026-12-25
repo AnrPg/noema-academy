@@ -78,6 +78,133 @@ Example (learner): Turn a detector off
 {"id":"pace@1","enabled":false}
 ```
 
+## `platform.get_branding`
+
+A tenant’s branding: its logo, its accent colour with its contrast (with white text on it, and on the white page), and its own domain with the DNS record that verifies it and its state. Branding never replaces a person’s own character or theme (keepsOwnTheme). Any member reads it.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C22 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/platform/get-branding` |
+| MCP | `noema_platform_get_branding` |
+| Scopes | `platform:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "logo": {
+      "type": "string"
+    },
+    "accent": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "contrast": {
+      "type": "object",
+      "properties": {
+        "withWhiteText": {
+          "type": "number"
+        },
+        "onWhitePage": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "withWhiteText",
+        "onWhitePage"
+      ],
+      "additionalProperties": false
+    },
+    "domain": {
+      "type": "string"
+    },
+    "domainStatus": {
+      "enum": [
+        "none",
+        "pending",
+        "verified"
+      ]
+    },
+    "record": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "TXT"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "domainVerifiedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "keepsOwnTheme": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "domainStatus",
+    "keepsOwnTheme",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Our logo and colour
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `platform.get_effective_setting`
 
 The effective value of a setting for a scope, with its provenance (which level, by whom, when, what was ignored).
@@ -319,6 +446,176 @@ Example (admin): The signal detectors
 
 ```json
 {"kind":"signal-detector"}
+```
+
+## `platform.set_branding`
+
+Set a tenant’s logo (a vault file or an https URL), its accent colour and its own domain; a field left out keeps its value, clear empties the fields it names. An accent that does not keep a contrast of 4.5:1 with white text and with the white page is refused, with a darker one that does (suggestion). A new domain waits for its TXT record (platform.verify_domain); ask the school’s IT or the Noema Academy team to add it. An owner or admin. Refused when the revision moved on (0: the first save).
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C22 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/platform/set-branding` |
+| MCP | `noema_platform_set_branding` |
+| Scopes | `platform:write` |
+| Emits | `BrandingChanged` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "logo": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^(https://|vault:)\\S+$"
+    },
+    "accent": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 253
+    },
+    "clear": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "logo",
+          "accent",
+          "domain"
+        ]
+      },
+      "maxItems": 3
+    }
+  },
+  "required": [
+    "tenantId",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "logo": {
+      "type": "string"
+    },
+    "accent": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "contrast": {
+      "type": "object",
+      "properties": {
+        "withWhiteText": {
+          "type": "number"
+        },
+        "onWhitePage": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "withWhiteText",
+        "onWhitePage"
+      ],
+      "additionalProperties": false
+    },
+    "domain": {
+      "type": "string"
+    },
+    "domainStatus": {
+      "enum": [
+        "none",
+        "pending",
+        "verified"
+      ]
+    },
+    "record": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "TXT"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "domainVerifiedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "keepsOwnTheme": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "domainStatus",
+    "keepsOwnTheme",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Our blue
+
+```json
+{"tenantId":"tn_abc123","revision":0,"accent":"#1f4e9a","logo":"vault:brand/logo.svg"}
+```
+
+Example (admin): A yellow too light to read
+
+```json
+{"tenantId":"tn_abc123","revision":1,"accent":"#ffe066"}
+```
+
+Example (admin): Our own address
+
+```json
+{"tenantId":"tn_abc123","revision":1,"domain":"learn.lyceum.example"}
 ```
 
 ## `platform.set_flag`
@@ -603,4 +900,131 @@ Example (learner): A learner picks a 25-minute session
 
 ```json
 {"key":"learning.session.default_minutes","level":"person","value":25}
+```
+
+## `platform.verify_domain`
+
+Check the tenant’s own domain: when its TXT record (_noema-verify.<domain>) says the token platform.get_branding shows, the domain is verified and serves this tenant; otherwise it stays pending (rule domain_unverified). A domain another tenant verified is refused. An owner or admin.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C22 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/platform/verify-domain` |
+| MCP | `noema_platform_verify_domain` |
+| Scopes | `platform:write` |
+| Emits | `DomainVerified` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "logo": {
+      "type": "string"
+    },
+    "accent": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "contrast": {
+      "type": "object",
+      "properties": {
+        "withWhiteText": {
+          "type": "number"
+        },
+        "onWhitePage": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "withWhiteText",
+        "onWhitePage"
+      ],
+      "additionalProperties": false
+    },
+    "domain": {
+      "type": "string"
+    },
+    "domainStatus": {
+      "enum": [
+        "none",
+        "pending",
+        "verified"
+      ]
+    },
+    "record": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "TXT"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "domainVerifiedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "keepsOwnTheme": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "domainStatus",
+    "keepsOwnTheme",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Is our record there yet?
+
+```json
+{"tenantId":"tn_abc123"}
 ```

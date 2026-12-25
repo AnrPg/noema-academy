@@ -57,6 +57,7 @@ tasks here in the same way before it closes.
 | LX-TDX | no AI system | yes | medium | P17 |
 | LX-PED | not high-risk | yes | low | P18 |
 | UI-3 | no AI system | no | medium | — |
+| S1-HIER | no AI system | yes | low | P19 |
 
 ## Tasks
 
@@ -335,3 +336,15 @@ tasks here in the same way before it closes.
 - **Risk:** medium. A teacher's weak criteria would harm them in the hands of a head teacher; suggestions are worked out
   when asked and never stored, reach no third person, and neither the audit log nor any event carries them.
 - **Oversight:** the teacher decides what to practise; a suggestion decides nothing about anyone.
+
+### S1-HIER
+
+- **AI Act:** no AI system. A school's unit tree, the roles given in its units, its academic calendar, its branding and
+  own domain, its rooms and reservations, a class's co-teachers and assistants (ADR 080, 081): fixed rules; nothing is
+  inferred about anyone.
+- **Personal data:** yes, minimal. Who holds a role in which unit and who gave or ended it; who booked a room and when;
+  who helps in a class; who made or changed a unit, a calendar, the branding or a room. No learner is named in any of it.
+- **Risk:** low. A role that reached further than meant would widen who sees learners: a role holds in its unit and below
+  only, the database answers the same (`inst.person_may_in_unit`), nobody gives more than they may do there themselves,
+  and `iam.explain_access` says why in plain words.
+- **Oversight:** a person gives and ends every role; every change and every refusal is in the audit log.

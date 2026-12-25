@@ -5,6 +5,7 @@
  * image). A pod is Pending on its first read, Running on the next, then ends as scripted. It checks what the adapter must
  * send: a mounted ConfigMap that exists, the security settings of the runner's pods.
  */
+import { createHash } from 'node:crypto';
 import { duplexPair } from 'node:stream';
 import type { KubeAnswer, KubeHttp, KubeUpgrade } from '../sandboxes/kube-config.ts';
 import { WsConn } from '../websocket/websocket.ts';
@@ -46,6 +47,8 @@ export interface FakeKubernetes {
   readonly configMaps: () => readonly J[];
   /** every call, as "METHOD path" */
   readonly calls: string[];
+  /** the files noema-put wrote (phase 5: Workspaces.upload), by pod and path */
+  readonly uploads: Map<string, Buffer>;
 }
 
 const json = (status: number, body: unknown): KubeAnswer => ({ status, text: JSON.stringify(body) });
@@ -68,6 +71,7 @@ export function fakeKubernetes(o: {
   const pods = new Map<string, Pod>();
   const cms = new Map<string, J>();
   const calls: string[] = [];
+  const uploads = new Map<string, Buffer>();
   let uid = 0;
   const base = `/api/v1/namespaces/${o.namespace}`;
 
@@ -241,6 +245,57 @@ export function fakeKubernetes(o: {
           out(1, b.replace(/\r/g, '\r\n$ '));
         } else if (ch === 255) conn.close(1000);
       });
+    } else if (url.searchParams.get('stdin') === 'true' && command[0] === '/usr/local/bin/noema-put') {
+      // noema-put (phase 5): exactly <bytes> from channel 0 (or fewer, then channel 255), checked, then kept
+      const args = command.slice(1);
+      const replace = args[0] === '--replace';
+      const [path = '', sha = '', size = '0'] = replace ? args.slice(1) : args;
+      const want = Number(size);
+      const got: Buffer[] = [];
+      let n = 0;
+      let done = false;
+      const finish = (code: number, why = ''): void => {
+        if (done) return;
+        done = true;
+        if (why) out(2, why);
+        out(
+          3,
+          JSON.stringify(
+            code === 0
+              ? { status: 'Success' }
+              : { status: 'Failure', reason: 'NonZeroExitCode', details: { causes: [{ reason: 'ExitCode', message: String(code) }] } },
+          ),
+        );
+        conn.close(1000);
+      };
+      const key = `${m[1] ?? ''}/${path}`;
+      const exists = uploads.has(key) && !replace;
+      const check = (): void => {
+        if (exists) {
+          finish(3, 'exists');
+          return;
+        }
+        const all = Buffer.concat(got);
+        if (all.length !== want) {
+          finish(4, 'size');
+          return;
+        }
+        if (createHash('sha256').update(all).digest('hex') !== sha) {
+          finish(5, 'sha256');
+          return;
+        }
+        uploads.set(key, all);
+        finish(0);
+      };
+      conn.onMessage(msg => {
+        if (done || msg.kind !== 'binary' || !msg.bytes.length) return;
+        if (msg.bytes[0] === 0) {
+          got.push(Buffer.from(msg.bytes.subarray(1)));
+          n += msg.bytes.length - 1;
+          if (n >= want) check();
+        } else if (msg.bytes[0] === 255) check();
+      });
+      if (want === 0) setImmediate(check);
     } else if (url.searchParams.get('stdin') === 'true') {
       // a tunnel (phase 4c: socat to a port of the pod's loopback): what comes on channel 0 goes back on channel 1
       conn.onMessage(msg => {
@@ -267,5 +322,14 @@ export function fakeKubernetes(o: {
     }
     return Promise.resolve({ ok: true as const, socket: client, head: Buffer.alloc(0), protocol });
   };
-  return { http, upgrade, execs, resizes, calls, pods: () => [...pods.values()].map(x => x.body), configMaps: () => [...cms.values()] };
+  return {
+    http,
+    upgrade,
+    execs,
+    resizes,
+    calls,
+    uploads,
+    pods: () => [...pods.values()].map(x => x.body),
+    configMaps: () => [...cms.values()],
+  };
 }

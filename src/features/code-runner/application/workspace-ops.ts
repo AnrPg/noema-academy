@@ -19,11 +19,28 @@
  * workspace (1 CPU) bounded by the person's caps, and a desktop only where the deployment says so (NOEMA_RUNNER_DESKTOPS:
  * published by default, all, off). Desktops, the test's included, have a rate of their own per person. code.stream_ice mints
  * TURN credentials only for the person's own open desktop that offers selkies, good while it is open (review R8, R4).
+ *
+ * Phase 5 (docs/adr/072 "Phase 5: Blender and Wireshark"): a desktop task of a published pack may name the file its program
+ * opens (workspace.open) and binary starting files (workspace.blobs {path: {sha256, bytes}}, published beside the pack at
+ * <publisher>/<subject>/tool-files/<sha256>). The API reads each file from the ToolFiles port before it opens anything (a file
+ * that cannot be read opens nothing), opens the desktop telling the runner how many files follow (its program starts once
+ * they are there), then uploads them one by one (WorkspaceRunner.upload; runner.busy is tried again within UPLOAD_BUDGET_MS).
+ * A file that cannot be uploaded closes the new desktop and answers the error: a desktop without its files is never handed
+ * out. A workspace that was open already (reused) gets nothing again. The tools whose tasks open a workspace, and the images
+ * each may name, come from TOOL_CATALOG (terminal@1, desktop@1, blender@1, wireshark@1).
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
-import { WORKSPACE_IMAGES, ownerKey, workspaceFilesProblem, type WorkspaceState } from '../../../contracts/workspaces.ts';
+import {
+  WORKSPACE_IMAGES,
+  ownerKey,
+  workspaceBlobsProblem,
+  workspaceFilesProblem,
+  type WorkspaceState,
+} from '../../../contracts/workspaces.ts';
+import { TOOL_CATALOG } from '../../../contracts/tool-task.ts';
+import type { ToolFiles } from '../../../ports/tool-files.ts';
 import { DESKTOP_LIM, STREAM_TEST_ACTIVITY, type DesktopPolicy } from '../../../contracts/desktops.ts';
 import type { StreamKind } from '../../../contracts/streams.ts';
 import type { TurnCredentials } from '../../../ports/turn.ts';
@@ -55,7 +72,17 @@ export interface WorkspaceOpsDeps {
   readonly desktopLimiter?: RateLimiter;
   /** a person's owner key (api.ts: keyed with NOEMA_RUNNER_SECRET, review R15); default the unkeyed ownerKey (tests) */
   readonly ownerKey?: (personId: string) => string;
+  /** the published tool files (phase 5: a task's workspace.blobs); none: a task with blobs is not opened */
+  readonly toolFiles?: ToolFiles;
+  /** wait this long (api.ts: setTimeout; tests: the clock moves); none: runner.busy during the uploads is not tried again */
+  readonly sleep?: (ms: number) => Promise<void>;
 }
+
+/** how long the uploads of one open may take in all, runner.busy retries included (code.open_workspace's timeoutMs is above
+    the runner's open, 150 s, plus this) */
+export const UPLOAD_BUDGET_MS = 90_000;
+/** the first wait after runner.busy, doubled up to 8 s */
+const BUSY_WAIT_MS = 500;
 
 /** where the terminal's WebSocket is on the API */
 export const TERMINAL_PATH = '/v1/workspaces/terminal';
@@ -87,14 +114,26 @@ const noRunner = (): NoemaError =>
 const notOpened = (rule: 'workspace.published' | 'workspace.desktops', reason: string, message: string): NoemaError =>
   new NoemaError('input.constraint', message, { params: { rule, reason } });
 
-/** the tools whose tasks run in a workspace, and the kind of image each needs */
-const WORKSPACE_TOOLS: Readonly<Record<string, 'terminal' | 'desktop'>> = { 'terminal@1': 'terminal', 'desktop@1': 'desktop' };
+/** the tools whose tasks run in a workspace (TOOL_CATALOG: terminal@1, desktop@1, blender@1, wireshark@1), the kind of image
+    each needs and the images it may name (none: any of its kind) */
+const WORKSPACE_TOOLS: Readonly<Record<string, { readonly kind: 'terminal' | 'desktop'; readonly images?: readonly string[] }>> =
+  Object.fromEntries(
+    Object.entries(TOOL_CATALOG)
+      .filter(([, t]) => t.workspace)
+      .map(([id, t]) => [
+        id,
+        { kind: t.desktop ? ('desktop' as const) : ('terminal' as const), ...(t.images ? { images: t.images } : {}) },
+      ]),
+  );
+
+/** a published task's workspace, with the pack it comes from (for its blobs) */
+type PublishedWorkspace = PublishedToolTask['workspace'] & { readonly publisher: string; readonly subject: string };
 
 export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps): void {
   const ownerKeyOf = d.ownerKey ?? ownerKey;
   const desktops: DesktopPolicy = d.desktops ?? 'published';
   /** the workspace a published pack's task names, null for a local pack's task (nothing named), or why it is refused */
-  const publishedWorkspace = async (input: OpenInput): Promise<NoemaError | PublishedToolTask['workspace'] | null> => {
+  const publishedWorkspace = async (input: OpenInput): Promise<NoemaError | PublishedWorkspace | null> => {
     if (input.publisher === undefined && input.subject === undefined) return null;
     if (!input.publisher || !input.subject)
       return new NoemaError('input.invalid', 'publisher and subject name the pack together', { params: { path: '/subject' } });
@@ -105,12 +144,53 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
       return found.error.retryable
         ? found.error
         : notOpened('workspace.published', 'unreadable', `the published pack cannot be read: ${found.error.message}`);
-    const kind = found.value ? WORKSPACE_TOOLS[found.value.tool] : undefined;
+    const tool = found.value && Object.hasOwn(WORKSPACE_TOOLS, found.value.tool) ? WORKSPACE_TOOLS[found.value.tool] : undefined;
     const w = found.value?.workspace;
     const image = w && Object.prototype.hasOwnProperty.call(WORKSPACE_IMAGES, w.image) ? WORKSPACE_IMAGES[w.image] : undefined;
-    if (!kind || !w || image?.kind !== kind)
+    if (!tool || !w || !image || image.kind !== tool.kind || (tool.images && !tool.images.includes(w.image)))
       return notOpened('workspace.published', 'no-task', `no published workspace task ${input.activityId} in that pack`);
-    return w;
+    // the reader checked them already; checked again against the image (its extensions, the sizes, no path twice)
+    const blobsWhy = w.blobs ? workspaceBlobsProblem(image, w.blobs, w.files) : null;
+    if (blobsWhy) return notOpened('workspace.published', 'unreadable', `the published task's files: ${blobsWhy}`);
+    if (w.blobs && Object.keys(w.blobs).length > 0 && !d.toolFiles)
+      return notOpened('workspace.published', 'no-source', 'this server cannot read published files, so it cannot open this task');
+    return { ...w, publisher: input.publisher, subject: input.subject };
+  };
+  /** each blob's bytes, read before anything is opened */
+  const readBlobs = async (
+    w: PublishedWorkspace,
+  ): Promise<NoemaError | { readonly path: string; readonly sha256: string; readonly bytes: Uint8Array }[]> => {
+    const out: { path: string; sha256: string; bytes: Uint8Array }[] = [];
+    for (const [path, b] of Object.entries(w.blobs ?? {})) {
+      if (!d.toolFiles) return notOpened('workspace.published', 'no-source', 'this server cannot read published files');
+      const r = await d.toolFiles.get({ publisher: w.publisher, subject: w.subject, sha256: b.sha256, bytes: b.bytes });
+      if (!r.ok)
+        return r.error.retryable
+          ? r.error
+          : notOpened('workspace.published', 'unreadable', `the published file ${path} cannot be read: ${r.error.message}`);
+      out.push({ path, sha256: b.sha256, bytes: r.value });
+    }
+    return out;
+  };
+  /** the files into a new desktop, one by one; runner.busy is tried again until UPLOAD_BUDGET_MS has passed */
+  const uploadAll = async (
+    runner: WorkspaceRunner,
+    id: string,
+    owner: string,
+    files: readonly { readonly path: string; readonly sha256: string; readonly bytes: Uint8Array }[],
+  ): Promise<NoemaError | null> => {
+    const until = d.now() + UPLOAD_BUDGET_MS;
+    for (const f of files) {
+      let wait = BUSY_WAIT_MS;
+      for (;;) {
+        const r = await runner.upload(id, owner, f);
+        if (r.ok) break;
+        if (r.error.code !== 'runner.busy' || !d.sleep || d.now() + wait > until) return r.error;
+        await d.sleep(wait);
+        wait = Math.min(wait * 2, 8_000);
+      }
+    }
+    return null;
   };
   const limited = async (limiter: RateLimiter | undefined, key: string): Promise<NoemaError | null> => {
     if (!limiter) return null;
@@ -168,6 +248,9 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
           ...(task.cwd !== undefined ? { cwd: task.cwd } : {}),
         }
       : asked;
+    // phase 5: the published files are read before anything is opened
+    const blobs = task ? await readBlobs(task) : [];
+    if (blobs instanceof NoemaError) return err(blobs);
     const imageId = input.image ?? (input.kind === 'desktop' ? 'desktop' : 'workspace');
     const image = Object.prototype.hasOwnProperty.call(WORKSPACE_IMAGES, imageId) ? WORKSPACE_IMAGES[imageId] : undefined;
     if (image && input.kind && image.kind !== input.kind)
@@ -223,10 +306,20 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
         ...(input.files ? { files } : {}),
         ...(input.cwd !== undefined ? { cwd: input.cwd } : {}),
         ...(desktop ? { streams: servable() } : {}),
+        ...(desktop && task?.open !== undefined ? { open: task.open } : {}),
+        ...(desktop && blobs.length > 0 ? { uploads: blobs.length } : {}),
       });
       if (!r.ok) return r;
       state = r.value;
       reused = state.startedAt < before;
+      if (!reused && blobs.length > 0) {
+        const failed = await uploadAll(d.runner, state.id, owner, blobs);
+        if (failed) {
+          // a desktop without its files is never handed out: it is closed, and the open may be tried again
+          await d.runner.close(state.id, owner);
+          return err(failed);
+        }
+      }
     }
     const ev = event(
       person,

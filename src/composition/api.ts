@@ -13,6 +13,10 @@ import { handleTenancyOperations } from '../features/org/application/tenancy.ts'
 import { handleOrgSettingsOperations } from '../features/org/application/settings.ts';
 import { handleFeatureSwitchOperations } from '../features/org/application/features.ts';
 import { handleAccessOperations } from '../features/identity/application/access.ts';
+import { handleUnitRoleOperations } from '../features/identity/application/unit-roles.ts';
+import { handleSchoolOperations } from '../features/org/application/school.ts';
+import { nodeDns } from '../adapters/dns/node-dns.ts';
+import type { DnsTxt } from '../ports/dns.ts';
 import { handleMemberOperations } from '../features/identity/application/members.ts';
 import { handleAuditOperations, handleOversightOperations, oversightGuard } from '../features/compliance/application/audit.ts';
 import { handleDpaOperations } from '../features/compliance/application/dpa.ts';
@@ -57,6 +61,8 @@ import { createToolRegistry } from './tool-tasks.ts';
 import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
 import type { ToolFetch } from '../adapters/tool-http/rest.ts';
 import { publicToolTasks } from '../adapters/storage/public-tool-tasks.ts';
+import { publicToolFiles } from '../adapters/storage/public-tool-files.ts';
+import type { ToolFiles } from '../ports/tool-files.ts';
 import type { ToolTaskSource } from '../ports/tool.ts';
 import { memoryPedagogyCatalog, memoryPedagogyTx } from '../adapters/memory/pedagogy.ts';
 import { pgPedagogyTx } from '../adapters/postgres/pedagogy.ts';
@@ -168,6 +174,18 @@ function packsFrom(baseUrl: string): ToolTaskSource {
         ...(init.headers ? { headers: init.headers } : {}),
         redirect: 'error',
       });
+      return { status: r.status, header: (n: string) => r.headers.get(n), body: r.body, text: () => r.text() };
+    },
+  });
+}
+
+/** the published tool files (phase 5: a desktop task's workspace.blobs) from the same public bucket: content-addressed,
+    streamed with the size the pack names as a cap, hash-checked and kept in an LRU of 512 MB */
+function toolFilesFrom(baseUrl: string): ToolFiles {
+  return publicToolFiles({
+    baseUrl,
+    fetch: async (u, init) => {
+      const r = await fetch(u, { ...(init.signal ? { signal: init.signal } : {}), redirect: 'error' });
       return { status: r.status, header: (n: string) => r.headers.get(n), body: r.body, text: () => r.text() };
     },
   });
@@ -290,6 +308,8 @@ export interface ApiParts {
   readonly toolFetch?: ToolFetch;
   /** the published tool tasks (default: from NOEMA_PACKS_URL, or none) */
   readonly toolTasks?: ToolTaskSource;
+  /** the published tool files (default: from NOEMA_PACKS_URL, or none) */
+  readonly toolFiles?: ToolFiles;
   /** the server runner (default: from NOEMA_RUNNER_URL and NOEMA_RUNNER_SECRET, or none) */
   readonly codeRunner?: CodeRunner | null;
   /** the runner's terminal workspaces (default: from the same settings, or none) */
@@ -298,6 +318,8 @@ export interface ApiParts {
   readonly ticketNonce?: () => string;
   /** the TURN credentials of desktops' WebRTC (default: from NOEMA_TURN_SECRET and NOEMA_TURN_URLS, or none) */
   readonly turn?: TurnCredentials | null;
+  /** the DNS a tenant's own domain is verified in (default: the system's resolver) */
+  readonly dns?: DnsTxt;
 }
 
 export interface Api {
@@ -405,6 +427,15 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleAccessOperations(own, { transact: tenancy, now, newId });
     // members, their roles, relations and names (S1-04, S3-02)
     handleMemberOperations(own, { transact: tenancy, now, newId });
+    // a school's structure: units, roles per unit, calendar, branding, rooms, class staff (S1-HIER)
+    handleUnitRoleOperations(own, { transact: tenancy, now, newId });
+    handleSchoolOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      random: n => crypto.getRandomValues(new Uint8Array(n)),
+      dns: parts.dns ?? nodeDns(),
+    });
     // the audit log (X1-AUD)
     const anchoredSince = env.NOEMA_AUDIT_ANCHORED_SINCE ? Date.parse(env.NOEMA_AUDIT_ANCHORED_SINCE) : Number.NaN;
     handleAuditOperations(own, {
@@ -511,6 +542,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       turn: parts.turn !== undefined ? parts.turn : turnFrom(env),
       // who may open what (review R7): a published task as its pack names it; desktops per NOEMA_RUNNER_DESKTOPS, 6 an hour
       ...(published ? { published } : {}),
+      // phase 5: a published desktop task's starting files, read from the same bucket and uploaded after the open
+      ...(parts.toolFiles ? { toolFiles: parts.toolFiles } : env.NOEMA_PACKS_URL ? { toolFiles: toolFilesFrom(env.NOEMA_PACKS_URL) } : {}),
+      sleep: ms => new Promise<void>(r => setTimeout(r, ms)),
       desktops: desktopPolicy(env.NOEMA_RUNNER_DESKTOPS),
       desktopLimiter: memoryRateLimiter({ name: 'workspace_desktops', limit: 6, windowSec: 3600 }, now),
       ownerKey: owners,

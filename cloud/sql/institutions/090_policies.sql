@@ -2,6 +2,17 @@
 -- The row-level security of every institutions table (docs/adr/014, 015). Run after the files that create the tables;
 -- safe to run again. The API connects as noema_app, which owns no table, so these always apply to it.
 
+-- what a built-in role given in a unit allows there (UNIT_BUILTIN_ROLES; docs/adr/080): inst.person_may_in_unit asks it
+create or replace function inst.unit_builtin_allows(p_role text, p_action text) returns boolean
+  language sql immutable set search_path = inst, pg_temp as $$
+  select case p_role
+    when 'admin' then p_action = any (array['unit.manage', 'role.assign', 'calendar.manage', 'resource.manage', 'resource.reserve', 'class.staff', 'learner.view', 'learner.assess'])
+    when 'teacher' then p_action = any (array['resource.reserve', 'learner.view', 'learner.assess'])
+    when 'staff' then p_action = any (array['calendar.manage', 'resource.manage', 'resource.reserve'])
+    else false end
+$$;
+revoke all on function inst.unit_builtin_allows(text, text) from public;
+
 -- tenants
 alter table inst.tenants enable row level security;
 drop policy if exists tenants_read on inst.tenants;
@@ -678,6 +689,114 @@ drop policy if exists tdev_simulations_own on inst.tdev_simulations;
 create policy tdev_simulations_read on inst.tdev_simulations for select using (person_id = inst.current_person() and inst.person_holds(tenant_id));
 create policy tdev_simulations_create on inst.tdev_simulations for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
 create policy tdev_simulations_change on inst.tdev_simulations for update using (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher'])) with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- org_units
+alter table inst.org_units enable row level security;
+drop policy if exists org_units_read on inst.org_units;
+drop policy if exists org_units_create on inst.org_units;
+drop policy if exists org_units_change on inst.org_units;
+drop policy if exists org_units_remove on inst.org_units;
+drop policy if exists org_units_own on inst.org_units;
+create policy org_units_read on inst.org_units for select using (inst.person_holds(tenant_id));
+create policy org_units_create on inst.org_units for insert with check (created_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, parent_id, 'unit.manage')));
+create policy org_units_change on inst.org_units for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, id, 'unit.manage')) with check (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, parent_id, 'unit.manage'));
+
+-- org_unit_paths
+alter table inst.org_unit_paths enable row level security;
+drop policy if exists org_unit_paths_read on inst.org_unit_paths;
+drop policy if exists org_unit_paths_create on inst.org_unit_paths;
+drop policy if exists org_unit_paths_change on inst.org_unit_paths;
+drop policy if exists org_unit_paths_remove on inst.org_unit_paths;
+drop policy if exists org_unit_paths_own on inst.org_unit_paths;
+create policy org_unit_paths_read on inst.org_unit_paths for select using (inst.person_holds(tenant_id));
+create policy org_unit_paths_create on inst.org_unit_paths for insert with check (false);
+
+-- role_definitions
+alter table inst.role_definitions enable row level security;
+drop policy if exists role_definitions_read on inst.role_definitions;
+drop policy if exists role_definitions_create on inst.role_definitions;
+drop policy if exists role_definitions_change on inst.role_definitions;
+drop policy if exists role_definitions_remove on inst.role_definitions;
+drop policy if exists role_definitions_own on inst.role_definitions;
+create policy role_definitions_read on inst.role_definitions for select using (inst.person_holds(tenant_id));
+create policy role_definitions_create on inst.role_definitions for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy role_definitions_change on inst.role_definitions for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- unit_roles
+alter table inst.unit_roles enable row level security;
+drop policy if exists unit_roles_read on inst.unit_roles;
+drop policy if exists unit_roles_create on inst.unit_roles;
+drop policy if exists unit_roles_change on inst.unit_roles;
+drop policy if exists unit_roles_remove on inst.unit_roles;
+drop policy if exists unit_roles_own on inst.unit_roles;
+create policy unit_roles_read on inst.unit_roles for select using ((person_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'role.assign'));
+create policy unit_roles_create on inst.unit_roles for insert with check (granted_by = inst.current_person() and revoked_at is null and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'role.assign')));
+create policy unit_roles_change on inst.unit_roles for update using (revoked_at is null and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'role.assign'))) with check (revoked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'role.assign')));
+
+-- calendars
+alter table inst.calendars enable row level security;
+drop policy if exists calendars_read on inst.calendars;
+drop policy if exists calendars_create on inst.calendars;
+drop policy if exists calendars_change on inst.calendars;
+drop policy if exists calendars_remove on inst.calendars;
+drop policy if exists calendars_own on inst.calendars;
+create policy calendars_read on inst.calendars for select using (inst.person_holds(tenant_id));
+create policy calendars_create on inst.calendars for insert with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'calendar.manage')));
+create policy calendars_change on inst.calendars for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'calendar.manage')) with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'calendar.manage')));
+
+-- calendar_periods
+alter table inst.calendar_periods enable row level security;
+drop policy if exists calendar_periods_read on inst.calendar_periods;
+drop policy if exists calendar_periods_create on inst.calendar_periods;
+drop policy if exists calendar_periods_change on inst.calendar_periods;
+drop policy if exists calendar_periods_remove on inst.calendar_periods;
+drop policy if exists calendar_periods_own on inst.calendar_periods;
+create policy calendar_periods_read on inst.calendar_periods for select using (inst.person_holds(tenant_id));
+create policy calendar_periods_create on inst.calendar_periods for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'calendar.manage'));
+create policy calendar_periods_change on inst.calendar_periods for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'calendar.manage')) with check (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'calendar.manage'));
+create policy calendar_periods_remove on inst.calendar_periods for delete using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'calendar.manage'));
+
+-- branding
+alter table inst.branding enable row level security;
+drop policy if exists branding_read on inst.branding;
+drop policy if exists branding_create on inst.branding;
+drop policy if exists branding_change on inst.branding;
+drop policy if exists branding_remove on inst.branding;
+drop policy if exists branding_own on inst.branding;
+create policy branding_read on inst.branding for select using (inst.person_holds(tenant_id));
+create policy branding_create on inst.branding for insert with check (updated_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy branding_change on inst.branding for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (updated_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- resources
+alter table inst.resources enable row level security;
+drop policy if exists resources_read on inst.resources;
+drop policy if exists resources_create on inst.resources;
+drop policy if exists resources_change on inst.resources;
+drop policy if exists resources_remove on inst.resources;
+drop policy if exists resources_own on inst.resources;
+create policy resources_read on inst.resources for select using (inst.person_holds(tenant_id));
+create policy resources_create on inst.resources for insert with check (created_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'resource.manage')));
+
+-- reservations
+alter table inst.reservations enable row level security;
+drop policy if exists reservations_read on inst.reservations;
+drop policy if exists reservations_create on inst.reservations;
+drop policy if exists reservations_change on inst.reservations;
+drop policy if exists reservations_remove on inst.reservations;
+drop policy if exists reservations_own on inst.reservations;
+create policy reservations_read on inst.reservations for select using (inst.person_holds(tenant_id));
+create policy reservations_create on inst.reservations for insert with check (reserved_by = inst.current_person() and status = 'active' and (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'resource.reserve')));
+create policy reservations_change on inst.reservations for update using (status = 'active' and ((reserved_by = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'resource.manage'))) with check (status = 'cancelled' and cancelled_by = inst.current_person());
+
+-- class_staff
+alter table inst.class_staff enable row level security;
+drop policy if exists class_staff_read on inst.class_staff;
+drop policy if exists class_staff_create on inst.class_staff;
+drop policy if exists class_staff_change on inst.class_staff;
+drop policy if exists class_staff_remove on inst.class_staff;
+drop policy if exists class_staff_own on inst.class_staff;
+create policy class_staff_read on inst.class_staff for select using ((person_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_in_class(tenant_id, class_id, false) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy class_staff_create on inst.class_staff for insert with check (added_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'class.staff')));
 
 -- the grants that hold whatever file ran before (R2-S1-08): the API changes the roles and status of a membership, never
 -- its name (inst.set_display_name), and the worker-only functions (WORKER_FUNCTIONS) belong to noema_worker once it exists

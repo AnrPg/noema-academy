@@ -1,0 +1,15 @@
+#!/bin/sh
+# noema-wireshark: the program of a wireshark@1 desktop (NOEMA_DESKTOP_APP; noema-desktop starts it again when it exits).
+# It copies the shipped preferences (/etc/noema/wireshark) into ~/.config/wireshark/ where the learner has none yet,
+# makes ~/captures/live (the extcap "Lesson traffic" replays the files there), then starts Wireshark: with the capture
+# file it is given (noema-desktop passes "$HOME/$NOEMA_DESKTOP_OPEN"), or with none.
+set -u
+H=${HOME:-/home/learner}
+C=${XDG_CONFIG_HOME:-$H/.config}/wireshark
+mkdir -p "$C" "$H/captures/live" 2>/dev/null
+for f in /etc/noema/wireshark/*; do
+  [ -f "$f" ] || continue
+  [ -e "$C/${f##*/}" ] || cp "$f" "$C/${f##*/}" 2>/dev/null
+done
+if [ $# -ge 1 ] && [ -n "$1" ] && [ -f "$1" ]; then exec /usr/bin/wireshark -r "$1"; fi
+exec /usr/bin/wireshark

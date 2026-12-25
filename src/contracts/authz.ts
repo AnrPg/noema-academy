@@ -29,8 +29,45 @@ export const ACTIONS = [
   'retention.manage',
   'erasure.request',
   'webhook.manage',
+  // a school's structure (S1-HIER, docs/adr/080): the actions a role given in a unit may allow there and below
+  'unit.manage',
+  'role.assign',
+  'calendar.manage',
+  'resource.manage',
+  'resource.reserve',
+  'class.staff',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
+
+/**
+ * The actions a role given in a unit may allow (S1-HIER, docs/adr/080): in that unit and every unit below it. learner.view
+ * and learner.assess hold towards the learners enrolled in a class of the unit's subtree.
+ */
+export const UNIT_ACTIONS = [
+  'unit.manage',
+  'role.assign',
+  'calendar.manage',
+  'resource.manage',
+  'resource.reserve',
+  'class.staff',
+  'learner.view',
+  'learner.assess',
+] as const satisfies readonly Action[];
+export type UnitAction = (typeof UNIT_ACTIONS)[number];
+
+/**
+ * The built-in roles that may be given in a unit, and what each allows there (docs/adr/080): an admin of a unit runs that
+ * part of the school (its units, roles, calendar, rooms and class staff, and sees and assesses its learners); a teacher
+ * of a unit reserves its rooms and sees and assesses its learners; staff of a unit keep its calendar and rooms. The
+ * database answers the same (inst.unit_builtin_allows, generated into 090_policies.sql from this list).
+ */
+export const UNIT_BUILTIN_ROLES: Readonly<Record<'admin' | 'teacher' | 'staff', readonly UnitAction[]>> = Object.freeze({
+  admin: UNIT_ACTIONS,
+  teacher: ['resource.reserve', 'learner.view', 'learner.assess'],
+  staff: ['calendar.manage', 'resource.manage', 'resource.reserve'],
+});
+export type UnitBuiltinRole = keyof typeof UNIT_BUILTIN_ROLES;
+export const UNIT_BUILTIN_ROLE_NAMES = Object.freeze(Object.keys(UNIT_BUILTIN_ROLES)) as readonly UnitBuiltinRole[];
 
 /**
  * The subject of the platform's own service (a Supabase service_role key: `service:<project ref>`). It founds the tenants
@@ -56,6 +93,11 @@ export type RowRule =
   | { readonly marked: { readonly tenant: string; readonly person: string } }
   /** the person is a member of the class in column `class` of that tenant (`teacher`: one of its teachers; inst.person_in_class) */
   | { readonly inClass: { readonly tenant: string; readonly class: string; readonly teacher?: boolean } }
+  /**
+   * the person may do `action` in the unit named by column `unit` of that tenant: a manager of the tenant, or a role given
+   * to them in that unit or a unit above it allows it (inst.person_may_in_unit, docs/adr/080)
+   */
+  | { readonly unitMay: { readonly tenant: string; readonly unit: string; readonly action: UnitAction } }
   /** the text[] column contains the value */
   | { readonly contains: { readonly column: string; readonly value: string } }
   /** the text[] column contains the person who asks */
@@ -960,6 +1002,158 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
     update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
   },
+  // a school's structure (S1-HIER, docs/adr/080, 081). Every member reads the unit tree, its roles, its calendars and its
+  // rooms; a change is a manager's, or allowed by a role given in the unit or a unit above it (unitMay)
+  {
+    table: 'org_units',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: {
+      all: [
+        { self: 'created_by' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'parent_id', action: 'unit.manage' } }] },
+      ],
+    },
+    // a unit is changed (renamed, moved, archived) by whoever may manage it, and lands only where they may manage too
+    update: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'id', action: 'unit.manage' } }] },
+    updateCheck: {
+      any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'parent_id', action: 'unit.manage' } }],
+    },
+  },
+  // the closure table: written only by the trigger of 042 (security definer)
+  { table: 'org_unit_paths', select: { member: { tenant: 'tenant_id' } }, insert: { any: [] } },
+  {
+    table: 'role_definitions',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'created_by' }, manager('tenant_id')] },
+    update: manager('tenant_id'),
+  },
+  {
+    // a person sees the roles given to them; a manager, and whoever may give roles in the unit, see the unit's
+    table: 'unit_roles',
+    select: {
+      any: [
+        { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+        manager('tenant_id'),
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'role.assign' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'granted_by' },
+        { isNull: 'revoked_at' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'role.assign' } }] },
+      ],
+    },
+    update: {
+      all: [
+        { isNull: 'revoked_at' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'role.assign' } }] },
+      ],
+    },
+    updateCheck: {
+      all: [
+        { self: 'revoked_by' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'role.assign' } }] },
+      ],
+    },
+  },
+  {
+    table: 'calendars',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: {
+      all: [
+        { self: 'updated_by' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'calendar.manage' } }] },
+      ],
+    },
+    update: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'calendar.manage' } }] },
+    updateCheck: {
+      all: [
+        { self: 'updated_by' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'calendar.manage' } }] },
+      ],
+    },
+  },
+  {
+    table: 'calendar_periods',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'calendar.manage' } }] },
+    update: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'calendar.manage' } }] },
+    delete: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'calendar.manage' } }] },
+  },
+  {
+    // branding (docs/adr/081): every member reads it, the tenant's managers set it in their own name
+    table: 'branding',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'updated_by' }, manager('tenant_id')] },
+    update: manager('tenant_id'),
+    updateCheck: { all: [{ self: 'updated_by' }, manager('tenant_id')] },
+  },
+  {
+    table: 'resources',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: {
+      all: [
+        { self: 'created_by' },
+        { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'resource.manage' } }] },
+      ],
+    },
+  },
+  {
+    // every member sees when a room is taken; a teacher, staff or manager reserves (or a role in the room's unit allows
+    // it); the person who reserved, a manager or whoever keeps the room's unit cancels
+    table: 'reservations',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: {
+      all: [
+        { self: 'reserved_by' },
+        { is: { column: 'status', value: 'active' } },
+        {
+          any: [
+            { member: { tenant: 'tenant_id', roles: ['owner', 'admin', 'teacher', 'staff'] } },
+            { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'resource.reserve' } },
+          ],
+        },
+      ],
+    },
+    update: {
+      all: [
+        { is: { column: 'status', value: 'active' } },
+        {
+          any: [
+            { all: [{ self: 'reserved_by' }, { member: { tenant: 'tenant_id' } }] },
+            manager('tenant_id'),
+            { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'resource.manage' } },
+          ],
+        },
+      ],
+    },
+    updateCheck: { all: [{ is: { column: 'status', value: 'cancelled' } }, { self: 'cancelled_by' }] },
+  },
+  {
+    // a class's co-teachers and assistants: seen by the class's members and the managers; added by its teachers, a
+    // manager, or a role in the class's unit that allows class.staff
+    table: 'class_staff',
+    select: {
+      any: [
+        { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+        manager('tenant_id'),
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'added_by' },
+        {
+          any: [
+            { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+            manager('tenant_id'),
+            { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'class.staff' } },
+          ],
+        },
+      ],
+    },
+  },
 ];
 
 const ident = (c: string): string => {
@@ -982,6 +1176,7 @@ export function ruleSql(r: RowRule, top = false): string {
   if ('marked' in r) return `inst.person_marked(${ident(r.marked.tenant)}, ${ident(r.marked.person)})`;
   if ('inClass' in r)
     return `inst.person_in_class(${ident(r.inClass.tenant)}, ${ident(r.inClass.class)}, ${r.inClass.teacher ? 'true' : 'false'})`;
+  if ('unitMay' in r) return `inst.person_may_in_unit(${ident(r.unitMay.tenant)}, ${ident(r.unitMay.unit)}, ${literal(r.unitMay.action)})`;
   if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
   if ('contains' in r) return `${literal(r.contains.value)} = any (${ident(r.contains.column)})`;
   if ('listsSelf' in r) return `inst.current_person() = any (${ident(r.listsSelf)})`;
@@ -1051,6 +1246,24 @@ function renderGrants(): string[] {
   ];
 }
 
+/** What each built-in role allows when given in a unit (UNIT_BUILTIN_ROLES), for inst.person_may_in_unit (042). */
+function renderUnitRoles(): string[] {
+  const arms = Object.entries(UNIT_BUILTIN_ROLES).map(
+    ([role, actions]) => `    when ${literal(role)} then p_action = any (array[${actions.map(literal).join(', ')}])`,
+  );
+  return [
+    '-- what a built-in role given in a unit allows there (UNIT_BUILTIN_ROLES; docs/adr/080): inst.person_may_in_unit asks it',
+    'create or replace function inst.unit_builtin_allows(p_role text, p_action text) returns boolean',
+    '  language sql immutable set search_path = inst, pg_temp as $$',
+    '  select case p_role',
+    ...arms,
+    '    else false end',
+    '$$;',
+    'revoke all on function inst.unit_builtin_allows(text, text) from public;',
+    '',
+  ];
+}
+
 /** The row-level security of every table (dropped and created again: safe to run more than once). */
 export function renderRls(policies: readonly TablePolicy[] = TABLE_POLICIES): string {
   const out: string[] = [
@@ -1059,6 +1272,7 @@ export function renderRls(policies: readonly TablePolicy[] = TABLE_POLICIES): st
     '-- safe to run again. The API connects as noema_app, which owns no table, so these always apply to it.',
     '',
   ];
+  if (policies === TABLE_POLICIES) out.push(...renderUnitRoles());
   for (const p of policies) {
     const t = `inst.${ident(p.table)}`;
     out.push(`-- ${p.table}`, `alter table ${t} enable row level security;`);
@@ -1087,6 +1301,8 @@ export interface RowFacts {
   marked(tenant: string, person: string): boolean;
   /** the person is a member (`teacher`: a teacher) of the class in the tenant (inst.person_in_class) */
   inClass(tenant: string, classId: string, teacher: boolean): boolean;
+  /** the person may do `action` in the unit (inst.person_may_in_unit) */
+  mayInUnit(tenant: string, unit: string, action: UnitAction): boolean;
 }
 
 /** Whether a row passes a rule, in memory: the same answer as the generated SQL. */
@@ -1118,6 +1334,11 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
     const t = text(r.inClass.tenant);
     const c = text(r.inClass.class);
     return t !== null && c !== null && f.inClass(t, c, r.inClass.teacher ?? false);
+  }
+  if ('unitMay' in r) {
+    const t = text(r.unitMay.tenant);
+    const u = text(r.unitMay.unit);
+    return t !== null && u !== null && f.mayInUnit(t, u, r.unitMay.action);
   }
   if ('contains' in r) {
     const v = row[r.contains.column];

@@ -1,0 +1,20 @@
+{
+ "t.title": "Trouvez la connexion",
+ "t.goal": "Quelqu'un s'est connecté à une boutique en ligne en HTTP non chiffré. Trouvez l'envoi du formulaire dans captures/login.pcapng, gardez-le dans une capture à part et enregistrez une image que la page a chargée.",
+ "s.column": "Ajoutez une colonne qui montre l'hôte de chaque requête HTTP (le champ http.host).",
+ "h.column1": "Ouvrez un paquet contenant une requête HTTP, dépliez Hypertext Transfer Protocol et trouvez la ligne Host.",
+ "h.column2": "Clic droit sur la ligne Host › Apply as Column. Wireshark enregistre la colonne dans votre profil.",
+ "s.button": "Créez un bouton de filtre qui n'affiche que les envois de formulaire : http.request.method == \"POST\".",
+ "h.button1": "Le + au bout à droite de la barre de filtre d'affichage ajoute un bouton.",
+ "h.button2": "Libellé Logins, filtre http.request.method == \"POST\", OK. Cliquez dessus pour l'essayer.",
+ "s.export": "Avec seulement les envois affichés, enregistrez-les sous exports/logins.pcapng.",
+ "h.export1": "File › Export Specified Packets garde les paquets que le filtre affiche.",
+ "h.export2": "Choisissez All packets › Displayed, le dossier exports (créez-le au besoin), nom logins.pcapng, format pcapng.",
+ "s.object": "Enregistrez l'image logo.png que la page a chargée sous exports/logo.png.",
+ "h.object1": "File › Export Objects › HTTP liste chaque fichier transporté en HTTP dans la capture.",
+ "h.object2": "Sélectionnez logo.png, Save, et placez-le dans le dossier exports sous le même nom.",
+ "c.column": "votre profil affiche la colonne http.host",
+ "c.button": "un bouton de filtre affiche les requêtes POST",
+ "c.logins": "exports/logins.pcapng contient exactement l'envoi du formulaire",
+ "c.logo": "exports/logo.png est l'image de la capture"
+}

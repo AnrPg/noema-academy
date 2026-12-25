@@ -16,8 +16,8 @@ import { RELATIONS, type Relation } from '../../../contracts/authz.ts';
 import type { Role } from '../../../contracts/tenancy.ts';
 import type { RelationKey, RelationTuple } from '../../../ports/access.ts';
 import type { MemberEntry, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
-import { explainAccess, type Action, type Purpose } from '../domain/authorize.ts';
-import { audited, check, personFacts } from './access.ts';
+import { explainAccess, type AccessFacts, type Action, type Purpose } from '../domain/authorize.ts';
+import { audited, check, personFacts, unitFacts } from './access.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
 
 export interface MemberDeps {
@@ -280,14 +280,14 @@ export function handleMemberOperations(bus: OperationBus, d: MemberDeps): void {
 
   bus.handle(
     'iam.explain_access',
-    async (input: { tenantId: string; action: Action; personId?: string; purpose?: Purpose; subjectId?: string }, ctx) =>
+    async (input: { tenantId: string; action: Action; personId?: string; purpose?: Purpose; subjectId?: string; unitId?: string }, ctx) =>
       d.transact(ctx.principal.id, async tx => {
         const own = await personFacts(tx, input.tenantId);
         if (!own.tenant) return err(notFound('tenant'));
         // another member's access (phase-2 review S1-04): a manager asks why someone may or may not, read with the
         // manager's own view of the tenant's memberships and relations
         const subject = input.subjectId !== undefined && input.subjectId !== ctx.principal.id ? input.subjectId : null;
-        let facts = own;
+        let facts: AccessFacts = own;
         if (subject !== null) {
           const allowed = await check(
             tx,
@@ -303,20 +303,54 @@ export function handleMemberOperations(bus: OperationBus, d: MemberDeps): void {
           if (!membership) return err(notFound('member'));
           facts = { ...own, membership };
         }
+        // in a unit of a school (S1-HIER): the roles given there and above count, those given elsewhere are named as not
+        // reaching, and the unit's path from the root comes with the answer
+        let path: { id: string; name: string }[] = [];
+        if (input.unitId !== undefined) {
+          const unit = await tx.school.unit(input.tenantId, input.unitId);
+          if (!unit) return err(notFound('unit'));
+          const above = await tx.school.ancestors(input.tenantId, unit.id);
+          const named = await Promise.all([...above].reverse().map(x => tx.school.unit(input.tenantId, x.unitId)));
+          path = named.filter((u): u is NonNullable<typeof u> => u !== null).map(u => ({ id: u.id, name: u.name }));
+          const uf = await unitFacts(tx, input.tenantId, unit.id, subject ?? ctx.principal.id, input.personId);
+          if (uf) facts = { ...facts, unit: uf };
+        }
         const x = explainAccess(
           { id: subject ?? ctx.principal.id, kind: 'person' },
           input.action,
-          { tenantId: input.tenantId, ...(input.personId ? { personId: input.personId } : {}) },
+          {
+            tenantId: input.tenantId,
+            ...(input.personId ? { personId: input.personId } : {}),
+            ...(input.unitId ? { unitId: input.unitId } : {}),
+          },
           facts,
           { now: d.now(), ...(input.purpose ? { purpose: input.purpose } : {}) },
         );
+        // the names a reason needs to be said in plain words: the unit a role was given in, a custom role's name
+        const unitNames = new Map(path.map(p => [p.id, p.name]));
+        for (const r of x.reasons)
+          if (r.fromUnitId && !unitNames.has(r.fromUnitId)) {
+            const u = await tx.school.unit(input.tenantId, r.fromUnitId);
+            if (u) unitNames.set(u.id, u.name);
+          }
+        const roleNames = new Map((input.unitId !== undefined ? await tx.school.roles(input.tenantId) : []).map(r => [r.id, r.name]));
         const out: Result<{ data: unknown }> = ok({
           data: {
             allow: x.allow,
             action: x.action,
-            reasons: x.reasons.map(r => ({ code: r.code, ...(r.role ? { role: r.role } : {}), ...(r.path ? { path: r.path } : {}) })),
+            reasons: x.reasons.map(r => ({
+              code: r.code,
+              ...(r.role ? { role: r.role } : {}),
+              ...(r.path ? { path: r.path } : {}),
+              ...(r.unitRole ? { unitRole: r.unitRole, unitRoleName: roleNames.get(r.unitRole) ?? r.unitRole } : {}),
+              ...(r.fromUnitId
+                ? { fromUnitId: r.fromUnitId, ...(unitNames.has(r.fromUnitId) ? { fromUnitName: unitNames.get(r.fromUnitId) } : {}) }
+                : {}),
+              ...(r.depth !== undefined ? { depth: r.depth } : {}),
+            })),
             roles: x.roles,
             relations: x.relations.map(r => ({ kind: r.relation, to: r.objectId })),
+            ...(input.unitId !== undefined ? { unit: { id: input.unitId, path } } : {}),
           },
         });
         return out;

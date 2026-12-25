@@ -205,6 +205,15 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   }),
   // the pedagogy policy at run time (docs/adr/064): bindings, policies, previews, explanations and teacher predictions
   def('pedagogy.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ξ21', 'Ξ24'] }),
+  // a school's structure (docs/adr/080, 081): units, roles per unit, the calendar, branding, rooms and class staff
+  def('school.enabled', {
+    schema: bool,
+    default: true,
+    levels: [P, T],
+    direction: 'off_only',
+    directionFrom: T,
+    codes: ['Α2', 'Α4', 'Α6', 'Α7', 'Α8', 'Γ3'],
+  }),
   def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),
   ...AGENT_IDS.flatMap(a => [
     // ADR 016: a new agent starts observing only; it is promoted (soft_block, hard_block) after its rollout is measured
