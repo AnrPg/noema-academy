@@ -22,7 +22,11 @@
 # (blender: 3 CPUs, 4 GB, 512 processes, a 2 GB home, /dev/shm 512 MB). Blender: the desktop's checks, Blender's window
 # on :1, glxinfo shows llvmpipe with OpenGL >= 4.3, `blender -b` imports bpy, the probe reads the fixture
 # tests/fixtures/blender/done-mug.blend (its line, its JSON, the learner's home unchanged), a 64x64 Cycles render in under
-# 30 s; it prints the start, window, probe and render times.
+# 30 s; it prints the start, window, probe and render times. Wireshark (2 CPUs, 2 GB, 256 processes, a 512 MB home): its
+# window on :1 (with a capture opened by noema-wireshark), the shipped preferences, tshark 4.4, the extcap noema-replay
+# (tshark -i … -a duration:5: all 34 frames of the fixture, the fixture's digest), dumpcap refused on lo, eth0 and any (no
+# setuid, no capability), the probe on the fixtures (recorded output, author queries), tests/tool_capture_digest.py inside
+# the image.
 # Behind a TLS-intercepting proxy (HTTPS_PROXY set and NOEMA_BUILD_CA a CA bundle, default /root/.ccr/ca-bundle.crt
 # when it exists) the builds that download packages get --network host, the proxy and the CA as a build secret.
 set -euo pipefail
@@ -398,17 +402,75 @@ print(1)' 2>&1 | tail -n 1) || true
 }
 
 # ---- the wireshark image (phase 5) ------------------------------------------------------------------------------------
-# WIRESHARK-TODO: W2's checks (/tmp/w2-image-tests.sh) go here: Wireshark on :1, tshark -v, the extcap's pcap, dumpcap
-# refused on lo and eth0, the probe on the fixtures. Until then the image is only started like a desktop and checked for
-# the desktop's basics.
 # shellcheck disable=SC2016 # the commands run in the desktop's bash, not here
 wireshark_cases() {
+  local t0 ok out wall nonce=0123456789abcdef0123456789abcdef fx=$ROOT/tests/fixtures/wireshark
   WS_KIND=wireshark
   start_desktop "noema-run-wireshark:$TAG" 2 2g 256 512m 256m
+  # Wireshark's own window on :1 (noema-wireshark copied the preferences first)
+  ok=0
+  for _ in $(seq 1 600); do
+    docker exec "$WS_ID" sh -c 'xwininfo -root -tree 2>/dev/null | grep -q "(\"wireshark\" \"Wireshark\")"' 2>/dev/null && { ok=1; break; }
+    sleep 0.1
+  done
+  row window $ok "Wireshark's window on :1 $(($(ms) - START_T0)) ms after the start"
+  ws_check prefs 'grep -qx "nameres.network_name: FALSE" ~/.config/wireshark/preferences && grep -qx "sys.warn_if_no_capture: FALSE" ~/.config/wireshark/recent_common && test -d ~/captures/live && echo ok' ok
+  ws_check tshark 'tshark -v | head -n 1 | cut -d. -f1,2' 'TShark (Wireshark) 4.4'
+  # the fixture, put in the home as the runner's upload does (stdin: the home is a tmpfs inside the sandbox)
+  docker exec -i -u 65532:65532 "$WS_ID" sh -c 'mkdir -p ~/captures/live && cat >~/captures/login.pcapng' <"$fx/login.pcapng"
+  docker exec -u 65532:65532 "$WS_ID" sh -c 'cp ~/captures/login.pcapng ~/captures/live/login.pcapng'
+  # noema-wireshark with a file (the app line of noema-desktop with NOEMA_DESKTOP_OPEN): a window titled by the file
+  docker exec -d -u 65532:65532 -e HOME=/home/learner "$WS_ID" sh -c 'DISPLAY=:1 noema-wireshark ~/captures/login.pcapng >/tmp/open.log 2>&1'
+  ok=0; t0=$(ms)
+  for _ in $(seq 1 300); do
+    docker exec "$WS_ID" sh -c 'xwininfo -root -tree 2>/dev/null | grep -q "\"login.pcapng\": (\"wireshark\""' 2>/dev/null && { ok=1; break; }
+    sleep 0.1
+  done
+  row open $ok "login.pcapng's window $(($(ms) - t0)) ms after noema-wireshark"
+  docker exec "$WS_ID" pkill -f '^/usr/bin/wireshark -r ' >/dev/null 2>&1 || true
+  # the extcap: tshark lists the interface and replays the whole file (34 frames, ~2.4 s at speed 1) into a pcap
+  ws_check ext-list 'tshark -D 2>/dev/null | grep -c "noema-replay-login.pcapng (Lesson traffic: login.pcapng)"' 1
+  t0=$(ms)
+  out=$(docker exec -u 65532:65532 -w /home/learner -e HOME=/home/learner "$WS_ID" bash -c 'timeout 20 tshark -i noema-replay-login.pcapng -a duration:5 -w /tmp/replay.pcapng >/dev/null 2>&1; echo "$(tshark -r /tmp/replay.pcapng 2>/dev/null | wc -l) $(python3 -I -S -c "import sys; sys.path.insert(0, \"/opt/noema/probe\"); import wireshark_probe as w; print(w.capture_digest(w.read_capture(\"/tmp/replay.pcapng\")[\"frames\"]))")"' 2>&1)
+  wall=$(($(ms) - t0))
+  [ "$out" = "34 $(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["login.pcapng"]["digest"])' "$fx/expected.json")" ] && ok=1 || ok=0
+  row extcap $ok "$([ $ok = 1 ] && echo "34 frames, the fixture's digest, ${wall} ms" || echo "$out")"
+  ws_check ext-filter 'tshark -i noema-replay-login.pcapng -f "tcp port 80" -a duration:2 -w /tmp/f.pcapng 2>&1 | grep -c "does not support capture filters"' 1
+  # no live capture: dumpcap without setuid and capability, refused on every real interface
+  ws_check dumpcap 'test ! -u /usr/bin/dumpcap && test ! -g /usr/bin/dumpcap && python3 -I -S -c "import os, sys; sys.exit(\"security.capability\" in os.listxattr(\"/usr/bin/dumpcap\"))" && for i in lo eth0 any; do timeout 10 dumpcap -i $i -a duration:1 -w /tmp/d.pcapng >/dev/null 2>&1 && echo "CAPTURED $i"; done; echo refused' refused
+  ws_check extcaps 'ls /usr/lib/x86_64-linux-gnu/wireshark/extcap/ | tr "\n" " "' 'noema-replay '
+  # the probe as the runner runs it (Workspaces.exec: 65532, a time limit) on the fixtures' home (profiles, recent
+  # state) with the author's queries; the output must be the recorded one
+  tar -C "$fx/home" -cf - . | docker exec -i -u 65532:65532 "$WS_ID" sh -c 'mkdir -p /tmp/fxh && tar -x -C /tmp/fxh'
+  local q
+  q=$(python3 -c 'import json, sys; sys.path.insert(0, sys.argv[1]); import tool_capture_digest as t; print(json.dumps(t.QUERIES))' "$ROOT/tests" 2>/dev/null)
+  t0=$(ms)
+  out=$(docker exec -u 65532:65532 -w /tmp/fxh -e HOME=/tmp/fxh "$WS_ID" timeout 20 /opt/noema/probe/wireshark "$nonce" captures/login.pcapng --queries "$q" 2>&1) || true
+  wall=$(($(ms) - t0))
+  ok=$(printf '%s' "$out" | NONCE=$nonce python3 -c '
+import json, os, sys
+sys.path.insert(0, sys.argv[1])
+import tool_capture_digest as t
+d = t.probe_json(sys.stdin.read() + "\n", os.environ["NONCE"])
+want = json.load(open(os.path.join(t.FX, "probe-output-queries.json")))
+assert t.normalise(d) == want, "differs from probe-output-queries.json"
+print(1)' "$ROOT/tests" 2>&1 | tail -n 1) || true
+  row probe "$([ "$ok" = 1 ] && echo 1 || echo 0)" "$([ "$ok" = 1 ] && echo "probeMs=$wall (1 capture, 2 tshark queries)" || echo "$ok")"
+  # the probe on the learner's own home (the shipped preferences), without queries
+  ws_check probe-home 'timeout 20 /opt/noema/probe/wireshark -- '"$nonce"' captures/login.pcapng | python3 -I -S -c "import json, sys; d = json.loads(sys.stdin.read().split(\" \", 2)[2]); p = d[\"wireshark\"][\"profiles\"][0]; print(d[\"captures\"][0][\"ok\"], p[\"columnsSource\"], {x[\"name\"]: x[\"value\"] for x in p[\"prefs\"]}[\"nameres.network_name\"])"' 'True default FALSE'
   ws_check user 'echo "$(id -u):$(id -g) $HOME"' '65532:65532 /home/learner'
-  ws_check root-ro '{ touch /etc/x 2>/dev/null && echo ROOT-WRITABLE || echo root-ro; }' root-ro
+  ws_check root-ro '{ touch /etc/x /opt/noema/probe/x 2>/dev/null && echo ROOT-WRITABLE || echo root-ro; }' root-ro
   ws_check no-net '(exec 3<>/dev/tcp/1.1.1.1/443) 2>/dev/null && echo NET || echo no-net' no-net
   docker rm -f -v "$WS_ID" >/dev/null
+  # the unit tests of the reader, the probe, the digest helper and the extcap, with this image's python3 and tshark
+  t0=$(ms)
+  out=$(docker run --rm ${RUNTIME:+--runtime=$RUNTIME} --network none --read-only --tmpfs /tmp:exec,size=256m \
+    --user 65532:65532 --cap-drop ALL --security-opt no-new-privileges -e NOEMA_REQUIRE_TSHARK=1 \
+    -v "$ROOT/tests:/repo/tests:ro" -v "$ROOT/tools:/repo/tools:ro" -v "$ROOT/cloud/runner/images/wireshark:/repo/cloud/runner/images/wireshark:ro" \
+    --entrypoint python3 "noema-run-wireshark:$TAG" /repo/tests/tool_capture_digest.py 2>&1 | tail -n 1)
+  case $out in *" 0 failed, 0 skipped") ok=1 ;; *) ok=0 ;; esac
+  row unit $ok "$out ($(($(ms) - t0)) ms)"
+  ROWS+=("$(printf '%-7s %-10s ----  %s' wireshark size "$(docker image inspect -f '{{.Size}}' "noema-run-wireshark:$TAG" | awk '{printf "%.0f MB", $1 / 1e6}')")")
   WS_KIND=workspace
 }
 

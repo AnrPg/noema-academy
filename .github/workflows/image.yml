@@ -136,8 +136,8 @@ jobs:
 
   # The noema-run-<lang> images of the server runner, its workspace image noema-run-workspace, its desktop image
   # noema-run-desktop and the desktops of phase 5 built FROM it, noema-run-blender and noema-run-wireshark
-  # (cloud/runner/README.md, docs/adr/072): built when something under cloud/runner/images/ (or their test, or its
-  # fixtures) changed in this push, on every v* tag and on a manual run. Each is tested under
+  # (cloud/runner/README.md, docs/adr/072): built when something under cloud/runner/images/ (or their test, its
+  # fixtures, or the capture digest tests run inside the wireshark image) changed in this push, on every v* tag and on a manual run. Each is tested under
   # gVisor (tools/runner_images_test.sh) before it is pushed. Tags: main-<UTC timestamp> and <VERSION>-main on main;
   # release-<UTC timestamp> and <VERSION> on a v* tag. VERSION (cloud/runner/images/VERSION) is the image contract's
   # version, the runner's RUNNER_IMAGE_TAG (src/contracts/code-runner.ts).
@@ -159,7 +159,7 @@ jobs:
           fi
           # the commit before the push may be gone (a force push): then build
           if ! git fetch --no-tags --depth=1 origin "${BEFORE}"; then echo "build=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if git diff --name-only "${BEFORE}" "${GITHUB_SHA}" -- cloud/runner/images tools/runner_images_test.sh tests/fixtures/blender tests/fixtures/wireshark | grep -q .; then
+          if git diff --name-only "${BEFORE}" "${GITHUB_SHA}" -- cloud/runner/images tools/runner_images_test.sh tests/fixtures/blender tests/fixtures/wireshark tests/tool_capture_digest.py tools/tool_capture_digest.py tools/make_wireshark_fixtures.py | grep -q .; then
             echo "build=true" >> "$GITHUB_OUTPUT"
           else
             echo "build=false" >> "$GITHUB_OUTPUT"
@@ -262,7 +262,7 @@ jobs:
           sudo systemctl reload docker || sudo systemctl restart docker
           runsc --version
           docker info --format '{{json .Runtimes}}' | grep -q '"runsc"'
-      - name: Test under gVisor (a language - hello, stdin, compile error, runtime error, args; the workspace - bash, git, home; the desktop - ready, RFB greeting, Selkies, no network; blender - its window, llvmpipe, bpy, the probe on the fixture, a Cycles render; wireshark - see tools/runner_images_test.sh)
+      - name: Test under gVisor (a language - hello, stdin, compile error, runtime error, args; the workspace - bash, git, home; the desktop - ready, RFB greeting, Selkies, no network; blender - its window, llvmpipe, bpy, the probe on the fixture, a Cycles render; wireshark - its window, a capture opened, tshark, the extcap replay, dumpcap refused, the probe on the fixtures, the digest tests in the image)
         run: NOEMA_RUN_NO_BUILD=1 NOEMA_RUN_TAG=ci tools/runner_images_test.sh ${{ matrix.lang }}
       # ghcr.io now and then answers "unknown blob" mid-push: try again
       - name: Push

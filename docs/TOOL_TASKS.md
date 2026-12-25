@@ -507,3 +507,66 @@ server runner and streamed to the browser (docs/adr/072 "The screens"). Like `te
 - **Credentials that outlive the desktop** (the second review, S7) are renewed 2 minutes before they expire, not a fifth
   of their life before, so a desktop's own credentials are not renewed while it is open; a renewal that gets the same
   `expiresAt` back restarts nothing.
+
+## 21. Blender (`blender@1`)
+
+A task with `"tool": "blender@1"` is done in Blender 5.2 LTS, streamed from our server runner like a `desktop@1` task (§20,
+docs/adr/074). Its only environment is `workspace` (observed through our API, no credential, no cost); it needs the network
+and a signed-in learner, and the server opens it only for a task of a published course.
+
+- **`workspace`**: `image` `blender` (the only one this tool takes, `ToolDescriptor.images`); `files` (text) and `cwd` as
+  for `desktop@1`; `blobs`, the binary starting files: put each at `activities/<id>/files/<path>` and `tools/noema_lib.py`
+  writes `{"<path>": {sha256, bytes}}` (leave `blobs` out of task.json), at most 8 files of at most 32 MB, 64 MB in all, with
+  Blender's extensions (`.blend`, pictures, `.obj`, `.fbx`, `.glb`, `.gltf`, `.stl`, `.ply`, `.mtl`); `open`, the starting
+  .blend that Blender opens; `probe.targets` (required), the .blend files the check opens, the first one the main one, each
+  a starting file or a file the learner makes under `exports/` or `renders/`. A step's `command` is refused.
+- **What a check reads** (cloud/runner/images/blender/PROBE.md, `src/contracts/probe-blender.ts`): `files.*` with
+  `files.sha256`, and `blender.main`, `blender.files[…]` (each target: `path`, `savedAt`, `size`, `version`, `ok`, `error`,
+  `scenes` with `render`, `objects` with `modifiers`, `mesh`, `light`, `camera`, `materials` with `principled`, `nodes`,
+  `images`, and `collections`) and `blender.renders[…]` (the pictures under `renders/`: `path`, `width`, `height`,
+  `format`, `size`, `savedAt`). `blender.files[0]` is the main file whatever its name. Only the saved file is read: the
+  learner saves before Check my work.
+- **The validator** warns of a check that asks for a render over 640 × 360 or over 32 samples: Blender renders on the CPU
+  here (llvmpipe, 3 CPUs). It reads render settings from the checks only, never from the .blend.
+- **Starting files reach the learner from the published course only:** publishing copies each blob beside the published pack
+  (`tool-files/<sha256>`), and the server uploads it into the new desktop before Blender starts. The validator warns of
+  blobs in every pack, and the connector's `noema_finish_upload` asks for each beside the pack in the account first.
+- **The sample task** `tools/activities_examples/blender-first-mug/`: the starter `starter-mug.blend` (a cylinder named Mug),
+  and eight checks: a Solidify modifier with a thin wall, a Subdivision Surface of level 2 or more, the material Glaze on the
+  mug with a strong red Base Color, and a 640-pixel PNG at `renders/mug.png`.
+- **Tests:** `src/contracts/probes.test.ts` (the parser on the recorded probe outputs), `src/adapters/blender/tool.test.ts`
+  (the Tool contract over the memory runner, the published targets only),
+  `src/features/content/domain/activities/tool-task.test.ts` (the validator's rules) and
+  `src/features/content/domain/activities/tool-task-examples.test.ts` (the sample task passes the validator, passes on
+  `tests/fixtures/blender/probe-done.json` and fails on `probe-starter.json`), and `tools/runner_images_test.sh blender`.
+
+## 22. Wireshark (`wireshark@1`)
+
+A task with `"tool": "wireshark@1"` is done in Wireshark 4.4, streamed from our server runner like a `desktop@1` task (§20,
+docs/adr/074), with no live capture: the lesson's traffic is the task's own captures. Its only environment is `workspace`.
+
+- **`workspace`**: `image` `wireshark` (the only one this tool takes); `files`, `cwd` and `blobs` as for `blender@1`, with
+  the capture extensions (`.pcapng`, `.pcap`, `.cap`, `.ntar`, `.gz`); `open`, the starting capture Wireshark opens;
+  `probe.targets` (optional, may be empty: without targets the probe reads every capture under the home), each a starting
+  capture or one the learner makes under `exports/`; `probe.queries`, at most 5 dissections `{id, capture, filter, fields}`
+  (a display filter of at most 200 printable characters without macros, 1–8 tshark fields, at most 50 rows kept), each on a
+  starting capture or an export. The top-level `queries` field is Databricks' and is refused here.
+- **"Lesson traffic"**: a capture placed in `~/captures/live/` is offered as a capture interface that replays it with its
+  original gaps (cloud/runner/images/wireshark/PROBE.md); capture filters are not supported on it.
+- **What a check reads** (`src/contracts/probe-wireshark.ts`): `files.*` with `files.sha256` (an exported object such as a
+  picture), `wireshark.profiles[…]` (`columns` with `field` and `hidden`, `filterButtons`, `displayFilters`, `colorRules`,
+  `prefs`), `wireshark.dissected[id=…]` (`count`, `columns[field=…].values`), and `captures[…]` (`path`, `format`, `frames`,
+  `linkType`, `comments`, `digest`). `wireshark.lastProfile` and `recentFilters` are written only when Wireshark exits: a
+  task must not depend on them. The display filter applied in the live window is not observable: check what the learner
+  produced with it.
+- **The digest** of a capture is the sha256 over the sorted sha256 of its frames: the file format, timestamps and frame order
+  do not change it. `tools/tool_capture_digest.py <capture> "<display filter>"` computes what an export of the displayed
+  packets holds, for a check's `value`.
+- **The sample task** `tools/activities_examples/wireshark-find-the-login/`: the starting capture `captures/login.pcapng`,
+  and four checks: a column of `http.host`, a filter button for the POST requests, `exports/logins.pcapng` holding exactly
+  the form post (by its digest) and `exports/logo.png` exported from the HTTP objects (by its sha256).
+- **Tests:** `src/contracts/probes.test.ts`, `src/adapters/blender/tool.test.ts` (the Wireshark Tool contract too),
+  `python3 tests/tool_capture_digest.py` (the reader, the probe and the extcap),
+  `src/features/content/domain/activities/tool-task-examples.test.ts` (the sample task passes on
+  `tests/fixtures/wireshark/probe-output.json` with the learner's two exports, and fails without them) and
+  `tools/runner_images_test.sh wireshark`.

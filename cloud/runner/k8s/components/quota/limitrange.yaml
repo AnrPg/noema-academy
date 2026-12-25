@@ -1,4 +1,5 @@
-# a container that names no resources gets these; none may ask for more than max (python-heavy needs 2 GB and 2 CPUs)
+# a container that names no resources gets these; none may ask for more than max (a Blender desktop needs 3 CPUs and 4 GB;
+# python-heavy 2 CPUs and 2 GB)
 apiVersion: v1
 kind: LimitRange
 metadata:
@@ -15,5 +16,5 @@ spec:
         memory: 64Mi
         ephemeral-storage: 64Mi
       max:
-        cpu: "2"
+        cpu: "3"
         memory: 4Gi

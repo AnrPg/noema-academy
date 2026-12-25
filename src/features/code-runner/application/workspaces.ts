@@ -4,8 +4,8 @@
  *
  *   open     one workspace per learner (the owner: a hash of the person's id, never the id) and activity: the same
  *            activity again gets the same workspace back; another activity closes the first ("replaced"). The task's files
- *            go to /in with the runner's own rc file (/in/.noema/bashrc); at most `max` workspaces on this runner
- *            (runner.busy past that, retryable)
+ *            go to /in with the runner's own rc file (/in/.noema/bashrc); at most `max` workspaces on this runner,
+ *            of them at most maxPerImage of one image (Blender: 4) (runner.busy past either, retryable)
  *   connect  the terminal of a WebSocket: one shell per workspace, kept while the browser is away (a dropped connection
  *            reconnects to the same shell, and the last 64 KB it printed are replayed); a second connection replaces the
  *            first; typing (or Stay) is what keeps it open; a shell that ends (exit) is started again
@@ -80,6 +80,10 @@ export interface WorkspaceManagerDeps {
   readonly newNonce: () => string;
   /** workspaces at once on this runner (default 20); the test desktops are counted apart: at most ceil(max / 4) more */
   readonly max?: number;
+  /** at most this many workspaces of one image at once, within `max` (default MAX_PER_IMAGE: 4 Blender desktops, 3 CPUs
+      and 4 GB each; runner-node.ts: NOEMA_RUNNER_MAX_BLENDER). The quota component is computed with it
+      (cloud/runner/k8s/components/quota) */
+  readonly maxPerImage?: Readonly<Record<string, number>>;
   readonly idleMs?: number;
   readonly maxMs?: number;
   readonly report?: (what: string, e: NoemaError) => void;
@@ -204,8 +208,12 @@ const closedError = (id: string): NoemaError =>
 const queriesWhy = (kind: string | undefined, qs: unknown): string | null =>
   kind === 'wireshark' ? wiresharkQueriesProblem(qs) : 'this image’s probe takes no queries';
 
+/** the images with a cap of their own on a runner (WorkspaceManagerDeps.maxPerImage) */
+export const MAX_PER_IMAGE: Readonly<Record<string, number>> = Object.freeze({ blender: 4 });
+
 export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManager {
   const max = Math.max(1, d.max ?? 20);
+  const perImage = d.maxPerImage ?? MAX_PER_IMAGE;
   const maxTests = Math.max(1, Math.ceil(max / 4));
   const idleMs = d.idleMs ?? WORKSPACE_LIM.idleMs;
   const maxMs = d.maxMs ?? WORKSPACE_LIM.maxMs;
@@ -395,6 +403,18 @@ export function createWorkspaceManager(d: WorkspaceManagerDeps): WorkspaceManage
         new NoemaError('runner.busy', 'every workspace of the runner is taken: try again in a few minutes', {
           retryable: true,
           params: { retryAfterMs: 30_000 },
+        }),
+      );
+    // an image with a cap of its own (Blender: 3 CPUs, 4 GB each) has at most that many of the learners' workspaces at once
+    const ofImage = !test && Object.hasOwn(perImage, image.id) ? perImage[image.id] : undefined;
+    if (
+      ofImage !== undefined &&
+      [...sessions.values()].filter(s => s.activity !== STREAM_TEST_ACTIVITY && s.image === image.id).length >= ofImage
+    )
+      return err(
+        new NoemaError('runner.busy', `every ${image.id} workspace of the runner is taken: try again in a few minutes`, {
+          retryable: true,
+          params: { retryAfterMs: 30_000, image: image.id },
         }),
       );
     const now = d.now();

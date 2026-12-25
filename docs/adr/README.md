@@ -77,3 +77,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [071](071-subject-engine-and-account-pages.md) | The open subject's engine in TypeScript, held by the study bridge, and the account pages as a lazy piece | accepted |
 | [072](072-server-runner.md) | The server runner: languages the browser cannot run, one sealed container per run | accepted |
 | [073](073-spaces-staff-workspace.md) | Spaces: My learning, a workspace for an institution's staff, a school space for its learners, a Family space | accepted |
+| [074](074-desktop-tool-probes.md) | Blender and Wireshark: desktop tools checked by probes | proposed |

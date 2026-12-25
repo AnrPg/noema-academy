@@ -6,6 +6,7 @@
 * **See:** ADR 052 (code@1), 056 (the code workshop), 057 (tool tasks: the API calls a provider for the learner), 004 and 012
   (NoemaError and the failure classes); docs/INTERACTIVE_CODE.md "The server runner"; cloud/runner/ (the images and the
   Kubernetes manifests).
+* **See also:** ADR 074 (phase 5: the Blender and Wireshark images, their probes, `Workspaces.upload` and the starting files by sha256).
 
 ## Context
 
