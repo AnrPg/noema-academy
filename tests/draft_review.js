@@ -292,6 +292,12 @@ const ok = (cond, what) => {
     const deletedBefore = (await events('LessonPlanDeleted')).length;
     const delAgain = await call('plan.delete_draft', { tenantId, planId: mine.id, revision: mine.revision }, 't');
     ok(code(delAgain) === 'ok' && delAgain.value.data.already === true && (await events('LessonPlanDeleted')).length === deletedBefore, 'deleted again: already, nothing announced: ' + why(delAgain));
+    // round 4 (R4-09): "already" only for a plan the person deleted; any other id they cannot read is not found
+    ok(code(await call('plan.delete_draft', { tenantId, planId: mine.id, revision: mine.revision }, 'u')) === 'state.not_found', 'someone else asking about a plan t deleted: not found');
+    ok(code(await call('plan.delete_draft', { tenantId, planId: 'lp_neverexisted', revision: 1 }, 't')) === 'state.not_found', 'an id never seen: not found, not "deleted"');
+    const tDraft = (await call('plan.create_lesson_plan', { tenantId, classId, title: 'Kept by t', minutes: 30 }, 't')).value.data;
+    const uAsks = await call('plan.delete_draft', { tenantId, planId: tDraft.id, revision: tDraft.revision }, 'u');
+    ok(code(uAsks) === 'state.not_found' && code(await call('plan.get_lesson_plan', { tenantId, planId: tDraft.id }, 't')) === 'ok', 'a draft u cannot read: not found, and it still exists');
 
     // round 3 (S2-3-01..03, S1R3-04, S3R3-01): Claude's draft is copied only once a person published it
     const aiCopySrc = (await agent('plan.create_lesson_plan', { tenantId, classId, title: 'Claude, to copy', minutes: 30 }, 't')).value.data;

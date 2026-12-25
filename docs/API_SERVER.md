@@ -228,8 +228,9 @@ setting it to `true`, gives the tenants' own switches back.
 
 The migrate Job applies `cloud/sql/institutions/` with `psql -v ON_ERROR_STOP=1 -f <file>` as the database's owner,
 before the image that needs them rolls out. It runs every file on every run, in order: `001_platform.sql`, then the
-others by their names, then `090_policies.sql` and `900_grants.sql` (docs/adr/014 §Migrations). Every file is
+others by their names, then `090_policies.sql` (docs/adr/014 §Migrations). Every file is
 idempotent, so a database on any earlier release reaches today's schema by one run of the whole list.
+There is no file of grants: each file grants `noema_app` the rights to what it makes, where that role exists.
 `tests/rls_isolation.py` builds a database from the newest release tag's files, runs every one of today's files the same
 way and compares the schema with a fresh build.
 
