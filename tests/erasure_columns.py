@@ -99,6 +99,11 @@ NOT_EXPORTED = {
     'platform_settings': "set by a platform operator, for every tenant",
     'pedagogy_bindings': "saved as staff",
     'pedagogy_policies': "published as staff",
+    'org_units': "made as staff (the school's structure, docs/adr/080)",
+    'role_definitions': "defined as staff",
+    'calendars': "kept as staff",
+    'branding': "set as staff",
+    'resources': "added as staff",
 }
 iam = open(os.path.join(SQL, '028_iam.sql'), encoding='utf-8').read()
 xb = iam[iam.index('create or replace function inst.export_parts'):iam.index('revoke all on function inst.export_parts')]

@@ -219,5 +219,10 @@ export const EXPORT_PARTS = [
   'tdev_simulations',
   // C5 a teacher's predictions (LX-PED)
   'class_predictions',
+  // C1, C2 a school's structure (S1-HIER): the roles given to the person in units, their places in classes' staff, the
+  // rooms they reserved
+  'unit_roles',
+  'class_staff',
+  'reservations',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

@@ -482,6 +482,7 @@ Input:
           "ReportPreviewed",
           "ReportRefreshed",
           "ReportSent",
+          "ReservationCancelled",
           "ResourceAdded",
           "ResourceReserved",
           "ResponseMarked",
@@ -532,7 +533,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 203
+      "maxItems": 204
     },
     "description": {
       "type": "string",

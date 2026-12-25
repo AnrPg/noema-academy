@@ -276,7 +276,7 @@ export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'org.get_features',
     context: 'C2',
     summary:
-      'Which of the tenant’s features are on — teacher development (tdev), lesson planning (plan) and the pedagogy policy at run time (pedagogy) — each the setting <feature>.enabled: off when the platform’s operator switched it off for every tenant (level platform; it wins over the tenant’s switch), else the tenant’s switch when a manager set one (level tenant; tenantSwitch), else the platform’s level (the operator’s, or the default). Each names the operations its switch governs. Any member reads them.',
+      'Which of the tenant’s features are on — teacher development (tdev), lesson planning (plan), the pedagogy policy at run time (pedagogy) and a school’s structure (school: units, roles per unit, calendar, branding, rooms) — each the setting <feature>.enabled: off when the platform’s operator switched it off for every tenant (level platform; it wins over the tenant’s switch), else the tenant’s switch when a manager set one (level tenant; tenantSwitch), else the platform’s level (the operator’s, or the default). Each names the operations its switch governs. Any member reads them.',
     audiences: ['learner', 'teacher', 'admin', 'guardian', 'agent', 'service'],
     input: obj({ tenantId: TENANT_ID }, ['tenantId']),
     output: obj(
@@ -308,7 +308,7 @@ export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'org.set_feature',
     context: 'C2',
     summary:
-      'Switch one of the tenant’s features on or off (the setting <feature>.enabled at the tenant’s level): tdev, plan or pedagogy. Off hides the feature from everyone — its operations are refused with the reason switched_off — and keeps every row of it; on again, it is all there. A tenant’s on does not override the platform’s off (org.get_features says which level decides). Set to the value it has, nothing changes (reason noop, no event). For the tenant’s owner and admins.',
+      'Switch one of the tenant’s features on or off (the setting <feature>.enabled at the tenant’s level): tdev, plan, pedagogy or school. Off hides the feature from everyone — its operations are refused with the reason switched_off — and keeps every row of it; on again, it is all there. A tenant’s on does not override the platform’s off (org.get_features says which level decides). Set to the value it has, nothing changes (reason noop, no event). For the tenant’s owner and admins.',
     audiences: ['admin'],
     input: obj({ tenantId: TENANT_ID, feature: oneOf([...FEATURES]), enabled: bool() }, ['tenantId', 'feature', 'enabled']),
     output: obj({ tenantId: TENANT_ID, feature: oneOf([...FEATURES]), enabled: bool(), setAt: WHEN }, [

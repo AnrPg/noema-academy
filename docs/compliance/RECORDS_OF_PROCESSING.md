@@ -203,3 +203,12 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   (subject or exercise, basis points, from when), compared with the class's shared answers each time, never stored.
 - **Retention:** a policy is kept while its tenant exists; after an erasure its author stays anonymised. A teacher's
   predictions go with the teacher's erasure and are part of their export.
+
+### P19 · A school's structure, rooms and class staff
+
+- **Tasks:** S1-HIER.
+- **Subjects and data:** members: the roles given to them in a unit (by whom, when, until when), their reservations of
+  rooms (when, a title, a class), their place as a co-teacher or assistant of a class; who made or changed a unit, a
+  role, a calendar, the branding or a room.
+- **Retention:** with the tenant; on a person's erasure their unit roles and class places are deleted and their name on
+  the rest is anonymised; their roles, reservations and class places are part of their export.

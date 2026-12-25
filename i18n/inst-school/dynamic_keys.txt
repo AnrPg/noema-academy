@@ -1,0 +1,8 @@
+inst.school.problem.*   # inst.school.problem.<rule>: a refusal by a rule of the school's structure (src/contracts/school.ts SCHOOL_RULES, error params.rule)
+inst.school.kind.*      # inst.school.kind.<kind>: a unit's kind (UNIT_KINDS); a class is the tenant's own word {classWord}
+inst.school.period.*    # inst.school.period.<kind>: a calendar period's kind (PERIOD_KINDS)
+inst.school.term.*      # inst.school.term.<status>: a term's state (TERM_STATUSES)
+inst.school.resource.*  # inst.school.resource.<kind>: a room's or resource's kind (RESOURCE_KINDS)
+inst.school.staff.*     # inst.school.staff.<role>: a person's place in a class (class.list_staff)
+inst.school.role.*      # inst.school.role.<role>: the built-in unit roles (UNIT_BUILTIN_ROLES)
+inst.school.branding.*  # the branding's notes (the screens of UI-4)

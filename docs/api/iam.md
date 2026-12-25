@@ -100,6 +100,134 @@ Example (admin): Eleni is Ana’s mother
 {"tenantId":"tn_abc123","kind":"guardian_of","from":"p_eleni","to":"p_ana"}
 ```
 
+## `iam.assign_role`
+
+Give a member a role in a unit: a built-in unit role (admin, teacher, staff) or one of the tenant’s roles. It holds in that unit and every unit below it, never above it or beside it. Whoever may give roles there (a manager, or a role given there or above), and only a role allowing no more than they may do there themselves. Giving it again changes nothing.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/assign-role` |
+| MCP | `noema_iam_assign_role` |
+| Scopes | `iam:write` |
+| Emits | `RoleAssigned` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "role": {
+      "type": "string",
+      "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "unitId",
+    "personId",
+    "role"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ur_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "role": {
+      "type": "string",
+      "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+    },
+    "roleName": {
+      "type": "string"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "unit.manage",
+          "role.assign",
+          "calendar.manage",
+          "resource.manage",
+          "resource.reserve",
+          "class.staff",
+          "learner.view",
+          "learner.assess"
+        ]
+      }
+    },
+    "grantedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "grantedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revokedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "unitId",
+    "personId",
+    "role",
+    "actions",
+    "grantedAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Maria heads the maths department
+
+```json
+{"tenantId":"tn_abc123","unitId":"ou_maths01","personId":"p_maria","role":"rl_head0001"}
+```
+
 ## `iam.create_service_principal`
 
 Create a service principal for a tenant (an identity for a scheduled job or an agent of the institution). Only an owner or admin, who becomes its sponsor; it may do nothing until granted.
@@ -205,6 +333,131 @@ Example (admin): An identity for the nightly class report
 {"tenantId":"tn_abc123","name":"Nightly class report"}
 ```
 
+## `iam.define_role`
+
+Define a role of the tenant (a name and the unit actions it allows: manage units, give roles, keep the calendar, keep or reserve rooms, add class staff, see or assess the unit’s learners), or change one (roleId with its revision): every unit where it is given follows at once. An owner or admin; a name is used once.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/define-role` |
+| MCP | `noema_iam_define_role` |
+| Scopes | `iam:write` |
+| Emits | `RoleDefined` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "roleId": {
+      "type": "string",
+      "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "\\S"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "unit.manage",
+          "role.assign",
+          "calendar.manage",
+          "resource.manage",
+          "resource.reserve",
+          "class.staff",
+          "learner.view",
+          "learner.assess"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 8
+    }
+  },
+  "required": [
+    "tenantId",
+    "name",
+    "actions"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "unit.manage",
+          "role.assign",
+          "calendar.manage",
+          "resource.manage",
+          "resource.reserve",
+          "class.staff",
+          "learner.view",
+          "learner.assess"
+        ]
+      }
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "name",
+    "actions",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Head of department
+
+```json
+{"tenantId":"tn_abc123","name":"Head of department","actions":["unit.manage","role.assign","learner.view"]}
+```
+
 ## `iam.disable_service_principal`
 
 Disable a service principal: from now on every action it tries is refused. Only an owner or admin of its tenant.
@@ -306,7 +559,7 @@ Example (admin): Stop the nightly report
 
 ## `iam.explain_access`
 
-Why the caller may or may not do an action in a tenant (towards a person, with a purpose): the decision, its reasons, the caller’s roles and the relations they hold there. With subjectId, an owner or admin asks the same about another member.
+Why the caller may or may not do an action in a tenant (towards a person, with a purpose; in a unit of a school): the decision, its reasons, the caller’s roles and the relations they hold there. In a unit, the roles given there or above count (a reason unit_role names the role and the unit it was given in, inherited down), and a role given below or beside is named as not reaching (role_elsewhere); the unit’s path from the root comes with it, so the answer can be said in plain words. With subjectId, an owner or admin asks the same about another member.
 
 | | |
 |---|---|
@@ -348,7 +601,13 @@ Input:
         "dpa.sign",
         "retention.manage",
         "erasure.request",
-        "webhook.manage"
+        "webhook.manage",
+        "unit.manage",
+        "role.assign",
+        "calendar.manage",
+        "resource.manage",
+        "resource.reserve",
+        "class.staff"
       ]
     },
     "personId": {
@@ -369,6 +628,10 @@ Input:
       "type": "string",
       "minLength": 1,
       "maxLength": 200
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
     }
   },
   "required": [
@@ -406,7 +669,13 @@ Output:
         "dpa.sign",
         "retention.manage",
         "erasure.request",
-        "webhook.manage"
+        "webhook.manage",
+        "unit.manage",
+        "role.assign",
+        "calendar.manage",
+        "resource.manage",
+        "resource.reserve",
+        "class.staff"
       ]
     },
     "reasons": {
@@ -436,6 +705,23 @@ Output:
                 "co_teacher"
               ]
             }
+          },
+          "unitRole": {
+            "type": "string"
+          },
+          "unitRoleName": {
+            "type": "string"
+          },
+          "fromUnitId": {
+            "type": "string",
+            "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+          },
+          "fromUnitName": {
+            "type": "string"
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -481,6 +767,40 @@ Output:
         ],
         "additionalProperties": false
       }
+    },
+    "unit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "path"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -498,6 +818,12 @@ Example (teacher): May I see Ana’s work?
 
 ```json
 {"tenantId":"tn_abc123","action":"learner.view","personId":"p_ana","purpose":"teaching"}
+```
+
+Example (teacher): May I keep the physics department’s calendar?
+
+```json
+{"tenantId":"tn_abc123","action":"calendar.manage","unitId":"ou_phys001"}
 ```
 
 ## `iam.get_consents`
@@ -870,11 +1196,17 @@ Input:
           "dpa.sign",
           "retention.manage",
           "erasure.request",
-          "webhook.manage"
+          "webhook.manage",
+          "unit.manage",
+          "role.assign",
+          "calendar.manage",
+          "resource.manage",
+          "resource.reserve",
+          "class.staff"
         ]
       },
       "minItems": 1,
-      "maxItems": 17
+      "maxItems": 23
     },
     "expiresAt": {
       "type": "string",
@@ -923,7 +1255,13 @@ Output:
           "dpa.sign",
           "retention.manage",
           "erasure.request",
-          "webhook.manage"
+          "webhook.manage",
+          "unit.manage",
+          "role.assign",
+          "calendar.manage",
+          "resource.manage",
+          "resource.reserve",
+          "class.staff"
         ]
       }
     },
@@ -1299,7 +1637,7 @@ Example (admin): Whose guardian is Eleni?
 
 ## `iam.list_roles`
 
-The built-in roles and what each may do: everywhere in the tenant, or only towards the people it stands in a relation to (teacher_of, guardian_of, co_teacher).
+The built-in roles and what each may do: everywhere in the tenant, or only towards the people it stands in a relation to (teacher_of, guardian_of, co_teacher). With tenantId, also the roles that may be given in a unit of that school — the built-in unit roles and the tenant’s own (iam.define_role) — with the unit actions each allows there and below.
 
 | | |
 |---|---|
@@ -1318,7 +1656,12 @@ Input:
 ```json
 {
   "type": "object",
-  "properties": {},
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
   "additionalProperties": false
 }
 ```
@@ -1370,7 +1713,13 @@ Output:
                     "dpa.sign",
                     "retention.manage",
                     "erasure.request",
-                    "webhook.manage"
+                    "webhook.manage",
+                    "unit.manage",
+                    "role.assign",
+                    "calendar.manage",
+                    "resource.manage",
+                    "resource.reserve",
+                    "class.staff"
                   ]
                 },
                 "via": {
@@ -1395,6 +1744,50 @@ Output:
           "role",
           "summary",
           "permissions"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "unitRoles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "builtin": {
+            "type": "boolean"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "unit.manage",
+                "role.assign",
+                "calendar.manage",
+                "resource.manage",
+                "resource.reserve",
+                "class.staff",
+                "learner.view",
+                "learner.assess"
+              ]
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "role",
+          "name",
+          "builtin",
+          "actions"
         ],
         "additionalProperties": false
       }
@@ -1905,7 +2298,13 @@ Output:
           "dpa.sign",
           "retention.manage",
           "erasure.request",
-          "webhook.manage"
+          "webhook.manage",
+          "unit.manage",
+          "role.assign",
+          "calendar.manage",
+          "resource.manage",
+          "resource.reserve",
+          "class.staff"
         ]
       }
     },
@@ -1937,6 +2336,123 @@ Example (admin): The report may no longer read the tenant
 
 ```json
 {"servicePrincipalId":"sp_abc123","grantId":"gr_abc123"}
+```
+
+## `iam.revoke_role`
+
+End a role given in a unit: from now on it allows nothing, there or below. Whoever may give roles in that unit; ending it twice changes nothing.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/revoke-role` |
+| MCP | `noema_iam_revoke_role` |
+| Scopes | `iam:write` |
+| Emits | `RoleRevoked` |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitRoleId": {
+      "type": "string",
+      "pattern": "^ur_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "unitRoleId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ur_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "role": {
+      "type": "string",
+      "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+    },
+    "roleName": {
+      "type": "string"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "unit.manage",
+          "role.assign",
+          "calendar.manage",
+          "resource.manage",
+          "resource.reserve",
+          "class.staff",
+          "learner.view",
+          "learner.assess"
+        ]
+      }
+    },
+    "grantedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "grantedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revokedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "unitId",
+    "personId",
+    "role",
+    "actions",
+    "grantedAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Maria no longer heads maths
+
+```json
+{"tenantId":"tn_abc123","unitRoleId":"ur_abc12345"}
 ```
 
 ## `iam.set_display_name`

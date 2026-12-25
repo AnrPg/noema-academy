@@ -3340,7 +3340,9 @@
     "C22"
    ],
    "adrs": [
-    "015"
+    "015",
+    "080",
+    "081"
    ],
    "patterns": [
     "Composite",
@@ -3369,6 +3371,7 @@
     "iam.revoke_role",
     "org.add_resource",
     "org.archive_unit",
+    "org.cancel_reservation",
     "org.close_term",
     "org.create_unit",
     "org.define_calendar",
@@ -3376,6 +3379,8 @@
     "org.get_calendar",
     "org.get_tree",
     "org.get_unit",
+    "org.list_reservations",
+    "org.list_resources",
     "org.move_unit",
     "org.open_term",
     "org.reserve_resource",
@@ -3392,6 +3397,7 @@
     "OrgUnitArchived",
     "OrgUnitCreated",
     "OrgUnitMoved",
+    "ReservationCancelled",
     "ResourceAdded",
     "ResourceReserved",
     "RoleAssigned",
@@ -3404,7 +3410,7 @@
    "gate_fixture": "tests/org_tree.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-ENR",
