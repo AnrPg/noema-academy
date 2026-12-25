@@ -59,7 +59,8 @@ const COMPONENT: Readonly<Record<string, readonly string[]>> = {
 /** the institutions area (docs/adr/054): inst.<area>.… in the area's own component, the rest of inst.… in i18n/inst */
 // plan: lesson plans' labels (i18n/inst-plan, docs/adr/060); tdev: teacher development's labels (i18n/inst-tdev,
 // docs/adr/062, 063); pedagogy: the catalogue and pedagogy at run time (i18n/inst-pedagogy, docs/adr/055, 064); teach: the
-// Teaching page of UI-3 (i18n/inst-teach)
+// Teaching page of UI-3 (i18n/inst-teach); school: a school's structure, calendar, branding and rooms (i18n/inst-school,
+// docs/adr/080, 081)
 const INST_AREAS: ReadonlySet<string> = new Set([
   'tutor',
   'class',
@@ -71,6 +72,7 @@ const INST_AREAS: ReadonlySet<string> = new Set([
   'tdev',
   'pedagogy',
   'teach',
+  'school',
 ]);
 export const componentsOf = (key: string): readonly string[] => {
   const [head = '', second = ''] = key.split('.');

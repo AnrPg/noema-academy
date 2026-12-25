@@ -2,6 +2,174 @@
 
 Generated from the operation registry. Do not edit.
 
+## `class.add_assistant`
+
+Add an assistant to a class: they are one of its members and help (they see the class), they do not run or grade it. A teacher, staff member, admin or owner of the tenant. Its teachers, a manager, or a role in the class’s unit that allows adding class staff. Adding them again changes nothing.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C4 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/class/add-assistant` |
+| MCP | — |
+| Scopes | `class:write` |
+| Emits | `AssistantAdded` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "personId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "role": {
+      "enum": [
+        "maker",
+        "teacher",
+        "coteacher",
+        "assistant"
+      ]
+    },
+    "since": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "personId",
+    "role",
+    "since"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Eva assists in 2B
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","personId":"p_eva"}
+```
+
+## `class.add_coteacher`
+
+Add a co-teacher to a class: they teach it with its teachers (they see and run it as a teacher does). A teacher, admin or owner of the tenant. Its teachers, a manager, or a role in the class’s unit that allows adding class staff. Adding them again changes nothing.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C4 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/class/add-coteacher` |
+| MCP | — |
+| Scopes | `class:write` |
+| Emits | `CoteacherAdded` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "personId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "role": {
+      "enum": [
+        "maker",
+        "teacher",
+        "coteacher",
+        "assistant"
+      ]
+    },
+    "since": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "personId",
+    "role",
+    "since"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Nikos co-teaches 2B
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","personId":"p_nikos"}
+```
+
 ## `class.attach_roadmap`
 
 Attach a shared Roadmap to a class as its material: each member’s app adds it to their library. Attaching it again changes nothing. A teacher of the class or a manager.
@@ -693,6 +861,101 @@ Example (learner): My classes
 
 ```json
 {"tenantId":"tn_abc123"}
+```
+
+## `class.list_staff`
+
+Who teaches and helps in a class: the person who made it, the teachers who joined it, its co-teachers and its assistants, each once (the strongest place first). The class’s members and the managers read it.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C4 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/class/list-staff` |
+| MCP | `noema_class_list_staff` |
+| Scopes | `class:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "staff": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role": {
+            "enum": [
+              "maker",
+              "teacher",
+              "coteacher",
+              "assistant"
+            ]
+          },
+          "since": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "personId",
+          "role",
+          "since"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "classId",
+    "staff"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Who teaches 2B?
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123"}
 ```
 
 ## `class.post`
