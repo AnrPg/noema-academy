@@ -152,5 +152,6 @@
   "inst.err.input.constraint.ai_draft_discarded": "Ένα απορριμμένο προσχέδιο του Claude δεν αντιγράφεται ποτέ: δεν δημοσιεύτηκε ποτέ.",
   "inst.err.auth.forbidden.ai_draft_author": "Μόνο όποιος ζήτησε αυτό το προσχέδιο από τον Claude, ή ένας εκπαιδευτικός της τάξης του, μπορεί να το δημοσιεύσει.",
   "inst.space.tab.plans": "Σχέδια",
-  "inst.space.tab.catalog": "Κατάλογος"
+  "inst.space.tab.catalog": "Κατάλογος",
+  "inst.space.tab.training": "Εξάσκηση"
 }

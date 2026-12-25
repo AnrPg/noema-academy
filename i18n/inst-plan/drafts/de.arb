@@ -322,5 +322,7 @@
   "inst.plan.unsaved.copied": "Deine Phasen sind kopiert",
   "inst.plan.ai.unsavedThere": "Die Seite des Plans hat ungespeicherte Phasen von dir. Nach dem Speichern hier fragt sie, ob du sie behalten willst.",
   "inst.plan.ai.backToPlan": "Zurück zum Plan",
-  "inst.plan.cov.yourPlans": "Gezählt über die Pläne, die du siehst: die deiner Klassen."
+  "inst.plan.cov.yourPlans": "Gezählt über die Pläne, die du siehst: die deiner Klassen.",
+  "inst.plan.unsaved.staleBusy": "Du hast außerdem Phasen von vor der Änderung dieses Plans beiseitegelegt. Speichere oder verwirf deine aktuellen Änderungen, um stattdessen jene zu behalten, oder kopiere sie.",
+  "inst.plan.unsaved.forget": "Vergessen"
 }

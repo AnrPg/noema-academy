@@ -320,7 +320,9 @@
   "inst.plan.unsaved.takeSaved": "Prendre celles enregistrées",
   "inst.plan.unsaved.copy": "Copier mes phases",
   "inst.plan.unsaved.copied": "Tes phases sont copiées",
-  "inst.plan.ai.unsavedThere": "La page du plan garde des phases non enregistrées de toi. Après l’enregistrement ici, elle te demandera si tu les gardes.",
+  "inst.plan.ai.unsavedThere": "La page du plan garde tes phases non enregistrées. Après l’enregistrement ici, elle te demandera si tu les gardes.",
   "inst.plan.ai.backToPlan": "Retour au plan",
-  "inst.plan.cov.yourPlans": "Compté sur les plans que tu vois : ceux de tes classes."
+  "inst.plan.cov.yourPlans": "Compté sur les plans que tu vois : ceux de tes classes.",
+  "inst.plan.unsaved.staleBusy": "Tu as aussi des phases mises de côté d’avant le changement de ce plan. Enregistre ou abandonne tes modifications en cours pour garder plutôt celles-là, ou copie-les.",
+  "inst.plan.unsaved.forget": "Les oublier"
 }

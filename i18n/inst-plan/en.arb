@@ -1291,5 +1291,13 @@
   "inst.plan.cov.yourPlans": "Counted over the plans you can see: those of your classes.",
   "@inst.plan.cov.yourPlans": {
     "description": "Outcomes coverage, for a teacher: coverage counts only the plans they may read (ADR 060)."
+  },
+  "inst.plan.unsaved.staleBusy": "You also set aside phases from before this plan changed. Save or discard your current changes to keep those instead, or copy them.",
+  "@inst.plan.unsaved.staleBusy": {
+    "description": "The editor: phases set aside from an older revision wait for an answer while the person has other unsaved changes; Keep mine comes back once those are saved or discarded (R4-02)."
+  },
+  "inst.plan.unsaved.forget": "Forget them",
+  "@inst.plan.unsaved.forget": {
+    "description": "Button: forget the phases set aside from an older revision (the question is answered)."
   }
 }
