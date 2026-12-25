@@ -92,7 +92,11 @@ export interface ApprovedCorrection {
   /** what it corrects; `field` (a field of the subject tree: its name) only from corrections.json (phase-3 review S2-3-13), not a proposal's target */
   readonly target: 'axis' | 'term' | 'template' | 'dimension' | 'field';
   readonly id: string;
-  readonly field: 'name' | 'question' | 'summary' | 'aliases' | 'axis' | 'sub_axis' | 'field' | 'evidence';
+  /**
+   * `field` moves a term or a template to another field of the subject tree; `remove` (target `field` only, from
+   * corrections.json) takes a field out of the tree once no term, template or field uses it (phase-3 review R4-03)
+   */
+  readonly field: 'name' | 'question' | 'summary' | 'aliases' | 'axis' | 'sub_axis' | 'field' | 'evidence' | 'remove';
   readonly lang?: keyof Localized;
   /** the new value: a text, or for aliases a list */
   readonly value: string | readonly string[];
@@ -448,7 +452,17 @@ export function applyCorrection(r: PedagogyRelease, c: ApprovedCorrection): Peda
   };
   switch (c.target) {
     case 'field':
-      if (c.field !== 'name') throw new Error(`correction of field ${c.id}: only its name is corrected`);
+      if (c.field === 'remove') {
+        const users = [
+          ...r.terms.filter(t => t.field === c.id).map(t => `term ${t.id}`),
+          ...r.templates.filter(t => t.field === c.id).map(t => `template ${t.id}`),
+          ...r.fields.filter(f => f.parent === c.id).map(f => `field ${f.id}`),
+        ];
+        if (users.length) throw new Error(`correction of field ${c.id}: still used by ${users.join(', ')}; move them first`);
+        if (!r.fields.some(f => f.id === c.id)) throw new Error(`correction of field ${c.id}: no such field`);
+        return { ...r, fields: r.fields.filter(f => f.id !== c.id) };
+      }
+      if (c.field !== 'name') throw new Error(`correction of field ${c.id}: only its name is corrected, or the field removed`);
       return { ...r, fields: r.fields.map(f => (f.id !== c.id ? f : { ...f, name: { ...f.name, [c.lang ?? 'en']: text(c.value) } })) };
     case 'axis':
       return {
@@ -463,7 +477,13 @@ export function applyCorrection(r: PedagogyRelease, c: ApprovedCorrection): Peda
       return {
         ...r,
         templates: r.templates.map(t =>
-          t.id !== c.id ? t : c.field === 'aliases' ? { ...t, aliases: [...(c.value as readonly string[])] } : setText(t),
+          t.id !== c.id
+            ? t
+            : c.field === 'aliases'
+              ? { ...t, aliases: [...(c.value as readonly string[])] }
+              : c.field === 'field'
+                ? { ...t, field: text(c.value) }
+                : setText(t),
         ),
       };
     case 'term':

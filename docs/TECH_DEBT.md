@@ -279,3 +279,7 @@ register (вы, Sie, vous): they need the same rewrite, from the new en text, in
 next release), and then a fluent reader. The training scenarios (`src/features/teacher-dev/domain/scenarios.json`) are
 informal in en and el since that change; their ru (вы), de (Sie) and fr (vous) texts still address the teacher formally
 and need the same rewrite, with a new scenario version.
+Review round 4 (R4-03, R4-05, R4-06) brought the en and el names, the axis and template summaries and the remaining el
+summaries of 1.3.0 to the same general, informal wording; the ru, de and fr texts of those names and axis summaries
+(«Мост от русского языка», «Перевод RU → EL», "Übersetzung ins Griechische", the axes' ru summaries "для русскоязычных…")
+are still the source's and belong to the same TD-16 rewrite. The templates have an el summary only.
