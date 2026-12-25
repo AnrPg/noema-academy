@@ -19,6 +19,7 @@ import type {
 import type { ViewAct } from '../../ports/lang-screens/views.ts';
 import { richIn } from './exercises.ts';
 import type { Feasibility, LaneEntry, RunsOf } from './runs.ts';
+import { aspectTools } from './aspects.ts';
 import { stepLabel } from './runs.ts';
 import { pageLessonAi } from './lesson-ai.ts';
 import type { KnownLang, LearnerItem, LegacyCourse, LegacyLangRuntime, LegacyLearner } from './runtime.ts';
@@ -61,9 +62,6 @@ declare module './runtime.ts' {
   interface LegacyLangRuntime {
     langDisplay(code: string): string;
     profileOf(code: string): { readonly name?: string } | null;
-    /** a course address as the address bar holds it */
-    aspectOf(fn: string): string | null;
-    aspectText(fn: string): string;
     /** a note's markdown, comparison notes as the course draws them (46_notes.js, until its port) */
     mdView(text: string, o: { forLang: string | null; inline: boolean }): Node;
     notesSections(notes: readonly unknown[] | undefined, c: string, o: { compact: boolean }): Node[];
@@ -126,6 +124,7 @@ export function legacyGrammar(
   rt: LegacyLangRuntime,
   runs: RunsOf['port'],
 ): Omit<GrammarPort, 'word' | 'openWord' | 'translit' | 'setTranslit' | 'hint'> {
+  const aspects = aspectTools(rt);
   const C = (): LegacyCourse => {
     if (!rt.UI.C) throw new Error('no course is open');
     return rt.UI.C;
@@ -376,7 +375,7 @@ export function legacyGrammar(
       flag: rt.info(c).flag,
       title: fn.title,
       aspect: asp,
-      aspectLabel: asp ? rt.aspectText(fid) : '',
+      aspectLabel: asp ? aspects.aspectText(fid) : '',
       status: g.status !== 'realized' ? statusLabel(g.status) : null,
       familiar: from.length ? '✓ ' + rt.LT('lang.gram.worksAsIn', { from: rt.LLIST([...from]) }) : '',
       feas: feasBar(c, fid, compact),

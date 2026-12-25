@@ -6,6 +6,7 @@
  * languages you are learning” and, folded, “From other languages”. And the frame's calm style for them: chrome without
  * pictographs (`plain`), lists that show their first items then More (`MoreList`).
  */
+import { FRAME_EMO } from './frame-plain.ts';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { WordPort } from '../../../ports/lang-screens/course.ts';
 import type { Md, MdInline, MdLine, NoteGroup, NotesModel, Rich } from '../../../ports/lang-screens/words.ts';
@@ -18,9 +19,6 @@ export interface NotesUi {
   readonly go: (href: string) => void;
 }
 
-/** Pictographs as the frame drops them from chrome text (engine/lang/99z_frame.js FRAME_EMO; arrows, ✓ and ✕ stay). */
-const FRAME_EMO =
-  /(?![\u00A9\u00AE\u2122\u2190-\u21FF\u25A0-\u25FF\u2713\u2715])\p{Extended_Pictographic}(?:\uFE0F|\u20E3|[\u{1F3FB}-\u{1F3FF}]|\u200D\p{Extended_Pictographic})*\uFE0F?[ \u00A0]?/gu;
 /** Chrome text (titles, buttons, summaries) without pictographs, as main's frame shows it. */
 export const plain = (t: string): string =>
   t

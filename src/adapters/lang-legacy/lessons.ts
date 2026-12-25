@@ -7,6 +7,7 @@
 import type { CoursePort, LessonHead, LessonPage } from '../../ports/lang-screens/course.ts';
 import type { ViewAct } from '../../ports/lang-screens/views.ts';
 import { tutorActs } from './grammar.ts';
+import { aspectTools } from './aspects.ts';
 import { lessonBasics, stepLabel, type RunsOf } from './runs.ts';
 import type { LegacyLangRuntime } from './runtime.ts';
 
@@ -14,7 +15,6 @@ declare module './runtime.ts' {
   interface LegacyLangRuntime {
     hasTranslit(): boolean;
     setTranslit(on: boolean): void;
-    aspectRank(fn: string): number;
     /** a word's tile (20_cards.js, until its port) */
     conceptTile(code: string, o: { cid?: string; lex?: string }, k: unknown): Node;
     /** words met with more to learn about them (75_vocab2.js, until its port) */
@@ -29,7 +29,8 @@ export type LessonsPort = Pick<CoursePort, 'lessonHead' | 'lessonPage' | 'contin
 
 export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port']): LessonsPort {
   const B = lessonBasics(rt),
-    { C, L } = B;
+    { C, L } = B,
+    aspects = aspectTools(rt);
   const lessonOf = (nid: string): { n: NonNullable<ReturnType<typeof B.node>>; langs: string[]; c: string } | null => {
     const n = B.node(nid);
     if (n?.kind !== 'lesson') return null;
@@ -91,7 +92,7 @@ export function legacyLessons(rt: LegacyLangRuntime, runs: RunsOf['port']): Less
       const theory = theoryOpen
         ? {
             overview: fns.includes('fn.overview') && !!C().data['typology'],
-            cards: [...fns].sort((p, q) => rt.aspectRank(p) - rt.aspectRank(q)).map(fid => ({ id: fid, title: title(fid) })),
+            cards: [...fns].sort((p, q) => aspects.aspectRank(p) - aspects.aspectRank(q)).map(fid => ({ id: fid, title: title(fid) })),
           }
         : null;
       // the same step in the other languages: their own extra points (D10)

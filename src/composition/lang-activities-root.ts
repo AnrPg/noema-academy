@@ -23,6 +23,7 @@ import { claudePageOf, legacyNewCourse } from '../adapters/lang-legacy/claude.ts
 import type { CourseRoute, LangScreenPorts } from '../ports/lang-screens/views.ts';
 import { mountCourseView } from '../ui/screens/languages/course-views.ts';
 import { watchScripts } from '../ui/screens/languages/autolang.ts';
+import { watchFramePlain } from '../ui/screens/languages/frame-plain.ts';
 import { i18nRuntime } from './page-core.ts';
 
 /** What the older page knows and the screens need: the profile, the open course, the frame's navigation. */
@@ -52,6 +53,9 @@ export interface ScreensApi {
   view(route: CourseRoute, host: HTMLElement): boolean;
   /** the ports of the open course's views (the legacy adapter, src/adapters/lang-legacy) */
   langPorts(): LangScreenPorts;
+  /** keeps the course drawn into `host` (inside the frame) plain while it redraws itself (languages/frame-plain.ts): the
+      course before it stops being watched */
+  framePlain(host: HTMLElement): void;
 }
 
 /** What the root uses of the i18n runtime (NoemaI18n) for the interface languages. */
@@ -91,7 +95,8 @@ export function langActivities(o: LangActivitiesOptions = {}): ScreensApi {
     provided.add(host);
     provideServices(host, services);
   };
-  let page = false;
+  let page = false,
+    unwatch: (() => void) | null = null;
   /** The open course's ports; the first time, the page's 🔊 (noema-lang-speakers: one for the page, it decorates what the
       course draws) and the observer that marks foreign script in every view (autolang.ts). */
   const coursePorts = (): LangScreenPorts => {
@@ -138,5 +143,9 @@ export function langActivities(o: LangActivitiesOptions = {}): ScreensApi {
       return mountCourseView(route, host, coursePorts());
     },
     langPorts: coursePorts,
+    framePlain(host: HTMLElement): void {
+      unwatch?.();
+      unwatch = watchFramePlain(host);
+    },
   };
 }

@@ -9,10 +9,14 @@ import type { CoursePort, WordPort } from '../../ports/lang-screens/course.ts';
 import type { ExModel, ExSpec } from '../../ports/lang-screens/exercises.ts';
 import type { SpeechPort } from '../../ports/lang-screens/speech.ts';
 import type { LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
+import { aspectTools } from './aspects.ts';
 import { claudePageOf, legacyClaude } from './claude.ts';
 import { legacyDrills } from './drills.ts';
+import { watchExerciseAsk } from './exercise-ask.ts';
 import { legacyExercises } from './exercises.ts';
 import { legacyGrammar } from './grammar.ts';
+import { legacyHome } from './home.ts';
+import { lanesTools } from './lanes.ts';
 import { legacyLessons } from './lessons.ts';
 import { legacyPolyProd } from './polyprod.ts';
 import { legacyPolyEx } from './polyprod-ex.ts';
@@ -48,6 +52,7 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
     speechSteps: day => sessionSpeechSteps(ports.speech, day) as unknown as RunItem[], // a speech item is an item of the runs
     scriptStep: (a, done) => scriptStepEl(win.document, ports.script, a, done),
   });
+  const aspects = aspectTools(rt);
   const course: CoursePort = Object.freeze({
     ...base,
     menu: (acts: readonly ViewAct[]) => {
@@ -55,23 +60,30 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
     },
     ...legacyDrills(rt),
     ...legacyLessons(rt, runs.port),
+    ...lanesTools(rt),
+    aspect: (code: string, a: string) => aspects.aspectPage(code, a),
+    fold: (x: string) => aspects.fold(x),
   });
   const grammar = Object.freeze({ ...wordPort(base), hint: (t: string) => base.hint(t), ...legacyGrammar(rt, runs.port) });
   const own = rt as SpeechRuntime, // the names of engine/lang/99zz_rt.js the script and speech groups read (script.ts, speech.ts)
     typing = legacyTyping(own);
+  const words = Object.freeze(legacyWords(rt)),
+    claude = legacyClaude(rt, claudePageOf(win));
   const ports: LangScreenPorts = Object.freeze({
     course,
+    home: legacyHome(rt, { runs: runs.port, words, claude }),
     exercises,
     runs: runs.port,
     grammar,
-    words: Object.freeze(legacyWords(rt)),
-    claude: legacyClaude(rt, claudePageOf(win)),
+    words,
+    claude,
     polyprod: legacyPolyProd(rt, win, exercises),
     script: legacyScript(own, course, typing, win),
     speech: (speech = legacySpeech(own, course, typing, pageSpeech(win), win)),
   });
   registerScriptWidgets(own.WIDGETS, win.document, ports.script);
   registerSpeechWidgets(own.WIDGETS, win.document, ports.speech);
+  watchExerciseAsk(win.document, rt, ports.polyprod, course); // "Ask <character>" on every exercise of a run in the frame
   made.set(rt, ports);
   return ports;
 }

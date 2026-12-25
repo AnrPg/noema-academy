@@ -32,8 +32,42 @@ export class NoemaLangAspect extends NoemaScreen {
     this.aspect = '';
   }
 
+  #wait: ReturnType<typeof setInterval> | null = null;
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#stopWaiting();
+  }
+
+  /** the page's language (an address without one: the language on screen) */
+  get #lang(): string {
+    return this.#model?.lang.code ?? this.code;
+  }
+
+  #stopWaiting(): void {
+    if (this.#wait) clearInterval(this.#wait);
+    this.#wait = null;
+  }
+
   override willUpdate(ch: Map<string, unknown>): void {
-    if (ch.has('port') || ch.has('code') || ch.has('aspect')) this.#model = this.port?.aspect(this.code, this.aspect) ?? null;
+    if (ch.has('port') || ch.has('code') || ch.has('aspect')) this.#load();
+  }
+
+  /** The page; while the word profiles are still loading (they arrive after the course opens), a note, then the page
+      again once they are in (ten seconds at most). */
+  #load(): void {
+    this.#stopWaiting();
+    this.#model = this.port?.aspect(this.code, this.aspect) ?? null;
+    if (this.#model?.parts !== null) return;
+    let n = 0;
+    this.#wait = setInterval(() => {
+      const m = this.port?.aspect(this.code, this.aspect) ?? null;
+      if (m?.parts !== null || ++n > 50) {
+        this.#stopWaiting();
+        this.#model = m;
+        this.requestUpdate();
+      }
+    }, 200);
   }
 
   #fn(P: CoursePort, f: { id: string; title: string }): TemplateResult {
@@ -41,7 +75,7 @@ export class NoemaLangAspect extends NoemaScreen {
       class="lx-lhtile"
       type="button"
       @click=${() => {
-        P.go('#/fn/' + encodeURIComponent(f.id) + '/' + this.code);
+        P.go('#/fn/' + encodeURIComponent(f.id) + '/' + this.#lang);
       }}
     >
       ${f.title}
@@ -56,7 +90,7 @@ export class NoemaLangAspect extends NoemaScreen {
   }
 
   #entry(P: CoursePort, e: AspectEntry): TemplateResult {
-    const c = this.code;
+    const c = this.#lang;
     const badges = (e.badges ?? []).map(b => html`<span class=${'lx-badge' + (b.cls ? ' ' + b.cls : '')}>${b.text}</span>`);
     let body: TemplateResult;
     if (e.kind === 'use') body = html`<div>${badges} <span class="tiny">${e.gloss ?? ''}</span></div>`;
@@ -196,7 +230,7 @@ export class NoemaLangAspect extends NoemaScreen {
                     class="btn small"
                     type="button"
                     @click=${() => {
-                      P.go('#/grammar/' + this.code);
+                      P.go('#/grammar/' + this.#lang);
                     }}
                   >
                     📐 ${this.t('lang.view.grammar')}
@@ -206,7 +240,13 @@ export class NoemaLangAspect extends NoemaScreen {
               ? html`<div class="lx-lhlib">${m.points.map(f => this.#fn(P, f))}</div>`
               : nothing
         }
-        ${m.parts ? m.parts.map(p => this.#part(P, p, m.parts?.length === 1)) : nothing}
+        ${
+          m.parts
+            ? m.parts.map(p => this.#part(P, p, m.parts?.length === 1))
+            : this.#wait
+              ? html`<p class="lx-note lx-wait">${this.t('lang.deep.loading')}</p>`
+              : nothing
+        }
         ${
           m.views.length
             ? html`<div class="lx-lhlib">
@@ -216,7 +256,7 @@ export class NoemaLangAspect extends NoemaScreen {
                       class="lx-lhtile"
                       type="button"
                       @click=${() => {
-                        P.go('#/' + n + '/' + this.code);
+                        P.go('#/' + n + '/' + this.#lang);
                       }}
                     >
                       ${this.t('lang.view.' + n)}

@@ -8,14 +8,11 @@ window.NoemaLangUI.rt = Object.freeze({
   setTranslit, word, wordView, accSettings, putAccSettings, nativeL, knowsL, profileOf, langName, sentenceView, wordPopup,
   formsMemo, formsOf, NO_VOWEL, sameWord, wordOf, runTokens, metNew, noteNew, newWordsList, gloss, STATE_SIGN, STATE_LABEL,
   P, loadLearner, save, foldRemote, today, courseTitle, activeLangs, storedCourseSettings, studyAnswer, studyChoice,
-  offeredLangs, putStudy, toggleStudy,
+  offeredLangs, putStudy, toggleStudy, aspectOf,
   // 10_shell.js
   start, facadeStatuses, previewHost, facadeOpts, explanationLocales, buildCourse, restudy, facadeProfMap, facadeLoading,
   applyExplanationLocale, shown, go, LANG_ARG1, route, inScope, syncStrip, topbar, VIEWS, VIEW_NAMES, VIEW_LABEL, viewLabel,
   render, frameMenu, frameSummary, flagRail, railModel, nodeList,
-  // 13_aspects.js
-  ASPECT_OF_CAT, ASPECT_ORDER, aspectOf, aspectRank, aspectText, aspectLabel, PHRASE_IDIOM, PROFILE_PARTS, PAGE_PARTS,
-  ASPECT_PAGES, ASPECT_VIEWS, searchFold, aspectEntry, KNOWN_TAGS, FACETS, facetLabel, aspectPage,
   // 14_screens.js
   scopeLangs, langAspects, langTools, KNOWN_STATES, courseLang, planFor, COURSE_PORT, screenHash, screenFailed, screenHost,
   screenEl, screenPart,

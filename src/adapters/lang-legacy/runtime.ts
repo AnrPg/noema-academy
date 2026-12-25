@@ -1,6 +1,6 @@
 /**
  * THE OLDER COURSE RUNTIME as the legacy adapter sees it (P2 of the redesign, docs/TECH_DEBT.md TD-12): the state of the
- * open course and the base helpers of engine/lang/00_base.js, 10_shell.js, 13_aspects.js, 14_screens.js and 50_session.js,
+ * open course and the base helpers of engine/lang/00_base.js, 10_shell.js, 14_screens.js and 50_session.js,
  * which engine/lang/99zz_rt.js hands over as window.NoemaLangUI.rt, plus the course logic of engine/langcore.js
  * (window.NoemaLang, `N`).
  *
@@ -49,6 +49,9 @@ export interface LegacyNode {
   readonly id: string;
   readonly kind: string;
   readonly title: string;
+  /** a lesson's place on its stage (S00…, C01…: runs.ts stepLabel) */
+  readonly step?: number;
+  readonly stage?: string;
   readonly [key: string]: unknown;
 }
 
@@ -99,6 +102,8 @@ export interface LegacyUiState {
 export interface LegacyFrame {
   on: boolean;
   base: string;
+  /** the element the course is drawn into inside the frame (null: the whole page) */
+  host?: HTMLElement | null;
   /** what the view hands the frame's ⋮ (render() reads it after the view) */
   viewActs: { label: string; icon?: string; run(): void }[];
 }
