@@ -148,7 +148,8 @@
   "inst.term.lesson.university": "Διάλεξη",
   "inst.term.lessons": "Μαθήματα",
   "inst.term.lessons.university": "Διαλέξεις",
-  "inst.err.input.constraint.ai_draft_unpublished": "Δημοσίευσε ή απόρριψε πρώτα το προσχέδιο του Claude: δεν αντιγράφεται ούτε αρχειοθετείται όσο περιμένει έλεγχο.",
+  "inst.err.input.constraint.ai_draft_unpublished": "Το προσχέδιο του Claude περιμένει έλεγχο: αντιγράφεται μόνο αφού το δημοσιεύσεις και αρχειοθετείται μόνο αφού αποφασίσεις γι’ αυτό.",
+  "inst.err.input.constraint.ai_draft_discarded": "Ένα απορριμμένο προσχέδιο του Claude δεν αντιγράφεται ποτέ: δεν δημοσιεύτηκε ποτέ.",
   "inst.err.auth.forbidden.ai_draft_author": "Μόνο όποιος ζήτησε αυτό το προσχέδιο από τον Claude, ή ένας εκπαιδευτικός της τάξης του, μπορεί να το δημοσιεύσει.",
   "inst.space.tab.plans": "Σχέδια",
   "inst.space.tab.catalog": "Κατάλογος"

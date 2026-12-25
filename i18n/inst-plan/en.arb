@@ -1252,7 +1252,7 @@
   "@inst.plan.ai.copyAfter": {
     "description": "The editor’s ⋮ menu on Claude’s draft not yet published: in place of Duplicate, opens why it is not copied yet."
   },
-  "inst.plan.ai.copyWhy": "Claude’s draft is copied only once it’s published. Publish or discard it first: a copy is no way around the review.",
+  "inst.plan.ai.copyWhy": "Claude’s draft is copied only once a person has published it. Publish it first: a copy is no way around the review.",
   "@inst.plan.ai.copyWhy": {
     "description": "Why Claude’s draft not yet published cannot be duplicated (ADR 061)."
   },

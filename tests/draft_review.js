@@ -303,14 +303,15 @@ const ok = (cond, what) => {
     const aiCopySrc = (await agent('plan.create_lesson_plan', { tenantId, classId, title: 'Claude, to copy', minutes: 30 }, 't')).value.data;
     const copies = () => events('LessonPlanDuplicated').then(e => e.length);
     const before = await copies();
-    ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiCopySrc.id, title: 'Claude, to copy (copy)' }, 't')) === 'ai_draft_unpublished', 'its author does not copy Claude’s draft pending review: publish or discard it first');
+    ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiCopySrc.id, title: 'Claude, to copy (copy)' }, 't')) === 'ai_draft_unpublished', 'its author does not copy Claude’s draft pending review: publish it first');
     ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiCopySrc.id, title: 'Copy by o' }, 'o')) === 'ai_draft_unpublished', 'nor does a manager, who may not publish it (no way around ai_draft_author)');
     ok((await copies()) === before && (await itemsOf('plan:' + aiCopySrc.id)).every(i => i.status === 'pending'), 'nothing copied; its review still waits');
     // archiving it would hide it while its review waits (S2-3-14): a person decides on it first
     ok(why(await call('plan.archive_lesson_plan', { tenantId, planId: aiCopySrc.id }, 't')) === 'ai_draft_unpublished', 'Claude’s draft pending review is not archived');
     const aiDisc = (await agent('plan.create_lesson_plan', { tenantId, classId, title: 'Claude, discarded', minutes: 30 }, 't')).value.data;
     ok(code(await call('plan.discard_draft', { tenantId, planId: aiDisc.id, revision: aiDisc.revision }, 't')) === 'ok', 't discards Claude’s draft');
-    ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiDisc.id, title: 'Copy of discarded' }, 'o')) === 'ai_draft_unpublished', 'a discarded Claude draft is not copied: its texts stay out of a plain plan');
+    ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiDisc.id, title: 'Copy of discarded' }, 'o')) === 'ai_draft_discarded', 'a discarded Claude draft is never copied, under a rule of its own (R4-07): its texts stay out of a plain plan');
+    ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiDisc.id, title: 'Copy of discarded' }, 't')) === 'ai_draft_discarded', 'nor by its author');
     const copy = await call('plan.duplicate_lesson_plan', { tenantId, planId, title: 'Falling bodies (copy)' }, 't');
     const c = copy.value?.data;
     ok(code(copy) === 'ok' && c.status === 'draft' && c.aiDrafted === false && c.title === 'Falling bodies (copy)' && c.classId === classId, 'Claude’s published plan copied by t: a draft of t’s own, unmarked: ' + why(copy));

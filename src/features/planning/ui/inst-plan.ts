@@ -563,6 +563,8 @@ export class TeachPlan extends PlanScreen {
       : nothing;
     const ai = kindOf(p) === 'ai';
     const unpublishedAi = p.aiDrafted && p.status !== 'published';
+    // a discarded draft of Claude's is never copied (ai_draft_discarded): the menu offers no copy at all (round 4 R4-07)
+    const discardedAi = p.aiDrafted && p.status === 'discarded';
     const menu = instMenu(this.t('inst.plan.more'), [
       ...(p.aiDrafted
         ? [{ label: this.t('inst.plan.ai.review'), icon: 'spark' as const, href: c.href('teach.draft', { planId: p.id }) }]
@@ -586,7 +588,8 @@ export class TeachPlan extends PlanScreen {
               },
             },
           ]
-        : [{ label: this.t('inst.plan.copy.menu'), icon: 'copy' as const, cls: 'lp-mcopy', run: () => void this.#openCopy(c, p) }]),
+        : [{ label: this.t('inst.plan.copy.menu'), icon: 'copy' as const, cls: 'lp-mcopy', run: () => void this.#openCopy(c, p) }]
+      ).filter(() => !discardedAi),
       ...(p.status === 'discarded' || (unpublishedAi && !p.archivedAt)
         ? []
         : [

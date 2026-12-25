@@ -313,7 +313,7 @@
   "inst.plan.ai.shelveWhy": "Si le brouillon de Claude remplace « {title} », archive-le pour que les deux ne restent pas dans tes listes et tes compteurs.",
   "inst.plan.ai.shelved": "« {title} » archivé",
   "inst.plan.ai.copyAfter": "Dupliquer : publie d’abord",
-  "inst.plan.ai.copyWhy": "Le brouillon de Claude n’est copié qu’une fois publié. Publie-le ou abandonne-le d’abord : une copie ne contourne pas la relecture.",
+  "inst.plan.ai.copyWhy": "Le brouillon de Claude n’est copié qu’une fois publié. Publie-le d’abord : une copie ne contourne pas la relecture.",
   "inst.plan.unsaved.stale": "Ce plan a changé depuis que tu as modifié ses phases. Garde tes phases (en enregistrant, elles remplacent celles enregistrées), prends celles enregistrées ou copie les tiennes.",
   "inst.plan.unsaved.staleFinal": "Ce plan a changé depuis que tu as modifié ses phases et ne peut plus changer. Copie tes phases pour t’en servir ailleurs.",
   "inst.plan.unsaved.keepMine": "Garder mes phases",

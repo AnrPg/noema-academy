@@ -1240,7 +1240,9 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
             no,
             no === 'ai_draft_rejected'
               ? 'a manager rejected this AI draft: it is not copied'
-              : 'publish or discard Claude’s draft first: a copy is no way around the review',
+              : no === 'ai_draft_discarded'
+                ? 'Claude’s discarded draft is never copied'
+                : 'publish Claude’s draft first: it is copied only once a person has published it',
           ),
         } as const;
       }
