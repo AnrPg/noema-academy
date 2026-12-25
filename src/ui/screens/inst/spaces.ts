@@ -93,7 +93,7 @@ const teaching: SectionDef = {
     'teach.home': { icon: 'today' },
     'teach.plans': { icon: 'edit', short: 'inst.space.tab.plans' },
     'catalog.home': { icon: 'book', short: 'inst.space.tab.catalog' },
-    'training.home': { icon: 'target' },
+    'training.home': { icon: 'target', short: 'inst.space.tab.training' },
   },
 };
 const messages: SectionDef = {

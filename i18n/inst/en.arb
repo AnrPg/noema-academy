@@ -428,6 +428,10 @@
   "@inst.space.tab.catalog": {
     "description": "The Teaching section's sub-tab “Pedagogy catalogue” on a phone, under its icon: one short word taken from the full name (which stays the link's accessible name)."
   },
+  "inst.space.tab.training": "Training",
+  "@inst.space.tab.training": {
+    "description": "The Teaching section’s Training sub-tab, its short name under its icon on a phone (S3R3-13: «Тренировка» broke over two lines at 320 px)."
+  },
   "inst.space.sec.work": "Work",
   "@inst.space.sec.work": {
     "description": "Section (tab) of the workspace: assignments and exams to set and grade."
