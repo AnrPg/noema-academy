@@ -122,7 +122,7 @@
   "inst.tdev.rh.plans": "Τα σχέδια μαθήματός σου",
   "inst.tdev.rh.noPlans": "Δεν υπάρχουν ακόμα σχέδια. Φτιάξε ένα στη Διδασκαλία ή κάνε πρόβα χωρίς σχέδιο.",
   "inst.tdev.rh.published": "Δημοσιευμένο",
-  "inst.tdev.rh.draft": "Πρόχειρο",
+  "inst.tdev.rh.draft": "Προσχέδιο",
   "inst.tdev.rh.phases": "{n, plural, one {# φάση} other {# φάσεις}}",
   "inst.tdev.rh.rehearse": "Πρόβα",
   "inst.tdev.rh.noPlan": "Μάθημα χωρίς σχέδιο",

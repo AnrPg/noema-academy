@@ -257,6 +257,18 @@ async function walk(browser, url, fake, person, width) {
     await page.unroute(/\/v1\/pedagogy\/get-axis/);
     await page.click('noema-inst-catalog-axis .pc-failed .pc-retry');
     ok(!!(await page.waitForSelector('noema-inst-catalog-axis .pc-term', { timeout: 20000 }).catch(() => null)), 'Try again reads it once the server answers');
+    // an outage on the search (its filters and its results both fail): said once, with one Try again (S3R3-12)
+    await page.route(/\/v1\/pedagogy\/(search-terms|list-axes)/, r => r.fulfill({ status: 503, body: 'down' }));
+    await go(page, C + '/search?q=feedback');
+    await page.waitForSelector('noema-inst-catalog-search .pc-failed', { timeout: 30000 }).catch(() => null);
+    await wait(1500);
+    const outage = await page.$$eval('noema-inst-catalog-search .pc-failed', es => es.length);
+    const retries = await page.$$eval('noema-inst-catalog-search .pc-retry', es => es.length);
+    ok(outage === 1 && retries === 1, `a search during an outage says it once, with one Try again (${outage} messages, ${retries} Try again)`);
+    await page.unroute(/\/v1\/pedagogy\/(search-terms|list-axes)/);
+    await page.click('noema-inst-catalog-search .pc-retry');
+    ok(!!(await page.waitForSelector('noema-inst-catalog-search .pc-hit', { timeout: 20000 }).catch(() => null)), '… and Try again reads the filters and the results again');
+    ok((await page.$$('noema-inst-catalog-search h1')).length === 1, 'the search keeps its one heading');
     await ctx.close();
   }
 

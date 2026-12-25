@@ -281,7 +281,12 @@ export async function seedDemoSchool(fake: FakeInstitutions): Promise<DemoSchool
       const name = DEMO_NAMES[p];
       if (name) await as(p).iamSetDisplayName({ tenantId, displayName: name });
     }
-  const booking = await teacher.tutorBook({ tenantId: practice.id, clientId: client.id, startsAt: iso(fake.now() + DAY + 2 * 3_600_000) });
+  // the lesson is tomorrow at noon on this device's calendar, whatever the hour now (a test that reads "Next: tomorrow"
+  // must not depend on the time of day it runs at: at 22:00 UTC, now + 26 h was the day after tomorrow)
+  const noon = new Date(fake.now());
+  noon.setDate(noon.getDate() + 1);
+  noon.setHours(12, 0, 0, 0);
+  const booking = await teacher.tutorBook({ tenantId: practice.id, clientId: client.id, startsAt: iso(noon.getTime()) });
   return {
     people: DEMO,
     school: { id: school.id, name: school.name },

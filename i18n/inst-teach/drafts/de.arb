@@ -5,8 +5,11 @@
   "inst.teach.navSub": "Stundenpläne, Katalog, Training",
   "inst.teach.lead": "Was im Unterricht wartet",
   "inst.teach.empty": "Für deine Rolle gibt es hier nichts.",
+  "inst.teach.countsLost": "Einige Zahlen konnten nicht geladen werden.",
   "inst.teach.tile.plans": "{n, plural, =0 {Unterrichtspläne} one {Unterrichtspläne · Entwurf} other {Unterrichtspläne · Entwürfe}}",
   "inst.teach.tile.review": "{n, plural, one {Entwurf von Claude zu prüfen} other {Entwürfe von Claude zu prüfen}}",
+  "inst.teach.tile.reviewName": "Entwürfe von Claude zu prüfen",
   "inst.teach.tile.outcomes": "{n, plural, one {Lernziel nicht abgedeckt} other {Lernziele nicht abgedeckt}}",
+  "inst.teach.tile.outcomesName": "Nicht abgedeckte Lernziele",
   "inst.teach.tab": "Übersicht"
 }

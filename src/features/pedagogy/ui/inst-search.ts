@@ -191,9 +191,18 @@ export class CatalogSearch extends CatalogScreen {
   }
 
   #withNote(): TemplateResult {
-    const { body, note } = this.withNote(
-      () => html`${this.#box()} ${this.loaded(this.#meta, m => this.#filtersFold(m))} ${this.#resultsPart()}`,
-    );
+    const { body, note } = this.withNote(() => {
+      // an outage fails both reads: it is said once, and its Try again reads both again (S3R3-12)
+      const m = this.#meta.state,
+        r = this.#results;
+      if (m.kind === 'error' && (r.kind === 'error' || r.kind === 'none'))
+        return html`${this.#box()}
+        ${this.failed(m.error, () => {
+          void this.#meta.reload();
+          if (r.kind === 'error') void this.#all();
+        })}`;
+      return html`${this.#box()} ${this.loaded(this.#meta, x => this.#filtersFold(x))} ${this.#resultsPart()}`;
+    });
     return html`${body}${note}`;
   }
 

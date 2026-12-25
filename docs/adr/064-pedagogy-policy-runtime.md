@@ -173,6 +173,21 @@ before a lesson and to see afterwards how close they were.
   `plan.record_class_prediction` and `plan.list_class_predictions` — is refused for every member with the reason
   `switched_off`, and its bindings, policies and predictions stay. Additive only: three new tables, no column changed.
 
+- **The policy in force is derived, and announced as such (changed 2026-12-24, phase-3 review round 3 S2-3-10).** This
+  supersedes the sentence above that publishing emits `SettingChanged`. Publishing wrote no setting, so the event told
+  of a change the settings store did not hold, and an admin could set `pedagogy.policy_version` at the tenant's level
+  for the selector to ignore. Now one source of truth: a tenant's policy in force is its last published policy
+  (`inForceOf`), announced by `PedagogyPolicyPublished` alone (`pedagogy.publish_policy` 1.2.0); the setting
+  `pedagogy.policy_version` has no tenant level any more (levels platform and section, the learner's device's), so
+  `settings.get_effective` never answers a tenant value the server does not use.
+- **A final prediction's learners (decided 2026-12-24, round 3 S2-3-15).** A prediction is compared with the answers
+  of its window from the class's current learners. One who joined after the window has no answers in it and is not
+  counted (a learner counts only with `GETS_IT_MIN_ANSWERS` in the window). One who left the class since is no longer
+  counted: like the class picture (docs/adr/047, which is given the class's current learners), the comparison reads the
+  answers of the class's learners now and keeps no departed learner's. So `final` means no later answer changes the
+  outcome; a learner's leaving still may, and the ADR says so rather than promising more. Keeping the outcome as computed when it became final, or reading the enrolments of the window, is left until a
+  teacher's calibration needs it (it would need the enrolment history in a port).
+
 ## Consequences
 
 - Nothing AI-produced reaches a learner here: the selector is a fixed order of rules over the teacher's input, and the

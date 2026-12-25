@@ -77,11 +77,13 @@ function preparedReal() {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, body: '' }));
   const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message));
+  // P2: the frame's look folds the parts of a grammar page (lang-gram.ts details.lx-fsec); the page is drawn again as the course,
+  // the facade and the settings arrive, which brings new folds closed: open every fold as it appears, to read its notes
+  await ctx.addInitScript(() => { const unfold = () => document.querySelectorAll('.lx-gram details.lx-fsec:not([open])').forEach(d => { d.open = true; });
+    new MutationObserver(unfold).observe(document, { childList: true, subtree: true }); });
   const url = await appUrl(ROOT);
   const open = async (hash = '') => { await page.goto('about:blank'); await page.goto(url + '?account=anr&subject=' + SUBJ + hash);   // a fresh start each time (a hash alone would not reload)
-    await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(900);
-    // P2: the frame's look folds the parts of a grammar page (lang-gram.ts details.lx-fsec): open them to read their notes
-    await page.evaluate(() => document.querySelectorAll('.lx-gram details.lx-fsec:not([open])').forEach(d => { d.open = true; })); };
+    await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(900); };
   const setNative = n => page.evaluate(n => { const k = 'noema1:anr:a:settings'; const s = JSON.parse(NoemaCore.storage.kv.get(k) || '{}'); if (n) s.native = n; else delete s.native; NoemaCore.storage.kv.set(k, JSON.stringify(s)); }, n);
   const uniq = a => [...new Set(a)];
   const notesFor = (sec = 'yours', root = '.lx-gram') => page.locator(`${root} [data-cmp="${sec}"] [data-for]`).evaluateAll(els => els.map(e => e.dataset.for)).then(uniq);

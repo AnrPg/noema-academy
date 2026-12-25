@@ -19,11 +19,12 @@ import { RECORDS_COLLECTION } from '../adapters/local/decision-records.ts';
 import { makeEvent, type EventDraft, type LearningEvent } from '../features/study/domain/events/index.ts';
 import type { TokenVerifier } from '../ports/auth.ts';
 import { createApi, otlpHeaders, PERSON_SCOPES } from './api.ts';
-import { drainMs, toRequest } from './api-node.ts';
-import { bodyLimit, bodyLimitsOf, DEFAULT_BODY_LIMITS, readBody } from '../interfaces/body.ts';
+import { drainMs, nodeHandler, UNREAD_GRACE } from './api-node.ts';
+import { BULK_BODY_OPERATIONS, bodyLimit, bodyLimitsOf, carriesBulk, DEFAULT_BODY_LIMITS } from '../interfaces/body.ts';
+import type { OperationDescriptor } from '../contracts/operations/descriptor.ts';
 import { MAX_JSON_BYTES } from '../kernel/bytes.ts';
 import { createServer, request as httpRequest } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { connect, type AddressInfo } from 'node:net';
 import { learnerLoopBus, type LearnerLoopDevice } from './learner-loop.ts';
 
 const NOW = Date.UTC(2026, 11, 22, 9);
@@ -88,11 +89,12 @@ function loopBus(): OperationBus {
   return bus;
 }
 
-/** small body limits, so a test sends a few MiB: a person 1 MiB (the API's tests were written for it), the service 2 MiB */
+/** small body limits, so a test sends a few MiB: anonymous 512 KiB, any operation without bulk data 1 MiB (the default),
+    on a bulk operation a person 2 MiB and the service 3 MiB */
 const SMALL_BODIES = {
   NOEMA_MAX_ANONYMOUS_BODY_BYTES: String(1 << 19),
-  NOEMA_MAX_BODY_BYTES: String(1 << 20),
-  NOEMA_MAX_SERVICE_BODY_BYTES: String(2 << 20),
+  NOEMA_MAX_BODY_BYTES: String(2 << 20),
+  NOEMA_MAX_SERVICE_BODY_BYTES: String(3 << 20),
 };
 
 function api(o: { bus?: OperationBus; limit?: number; origins?: string; env?: Record<string, string> } = {}) {
@@ -567,40 +569,70 @@ test('byte limits: a body of multi-byte characters is measured in bytes (HTTP an
   assert.equal(viaMcp.status, 413);
 });
 
-test('body limits: anonymous 1 MiB, a person 250 MiB, the service 500 MiB by default; the environment changes them', () => {
+test('body limits: 1 MiB for every operation without bulk data; on a bulk one a person 250 MiB, the service 500 MiB', () => {
   const MiB = 1 << 20;
-  assert.deepEqual(DEFAULT_BODY_LIMITS, { anonymous: MiB, person: 250 * MiB, service: 500 * MiB });
+  assert.deepEqual(DEFAULT_BODY_LIMITS, { anonymous: MiB, small: MiB, person: 250 * MiB, service: 500 * MiB });
   const d = bodyLimitsOf({});
-  assert.deepEqual([d.anonymous, d.person, d.service, d.byOperation?.size], [MiB, 250 * MiB, 500 * MiB, 0]);
+  assert.deepEqual([d.anonymous, d.small, d.person, d.service, d.byOperation?.size], [MiB, MiB, 250 * MiB, 500 * MiB, 0]);
   const e = bodyLimitsOf({
     NOEMA_MAX_BODY_BYTES: '1000',
+    NOEMA_MAX_SMALL_BODY_BYTES: '2000',
     NOEMA_MAX_SERVICE_BODY_BYTES: '99999999999',
     NOEMA_MAX_ANONYMOUS_BODY_BYTES: '-3',
     NOEMA_OPERATION_BODY_BYTES: 'pedagogy.import_release=5000, nonsense, x.y=0',
   });
   assert.equal(e.person, 1000);
+  assert.equal(e.small, 2000);
   assert.equal(e.service, MAX_JSON_BYTES, 'no limit passes what one JSON text can be');
   assert.equal(e.anonymous, MiB, 'a value that is not a number of bytes keeps the default');
   assert.deepEqual([...(e.byOperation ?? new Map<string, number>())], [['pedagogy.import_release', 5000]]);
   const reg = defaultRegistry();
-  const imp = reg.list().find(op => op.name === 'pedagogy.import_release');
-  const quiet = reg.list().find(op => op.name === 'pedagogy.propose_correction');
-  assert.ok(imp && quiet);
+  const find = (name: string): OperationDescriptor => {
+    const op = reg.list().find(o => o.name === name);
+    assert.ok(op, name);
+    return op;
+  };
+  const imp = find('pedagogy.import_release');
+  const quiet = find('pedagogy.propose_correction');
+  const submit = find('assign.submit');
   const svc = { id: 'svc', kind: 'service' as const, scopes: ['pedagogy:import'] };
-  const person = { id: 'me', kind: 'teacher' as const, scopes: ['pedagogy:read'] };
+  const person = { id: 'me', kind: 'learner' as const, scopes: ['assign:write'] };
   assert.equal(bodyLimit(d, null), MiB);
-  assert.equal(bodyLimit(d, person, imp), 250 * MiB, 'a person keeps their own limit, even on a service-only operation');
-  assert.equal(bodyLimit(d, svc, quiet), 500 * MiB);
+  assert.equal(bodyLimit(d, null, submit), MiB, 'no token: 1 MiB, even on a bulk operation');
+  assert.equal(bodyLimit(d, person), MiB, 'an operation not known before the body: the small limit');
+  assert.equal(bodyLimit(d, person, quiet), MiB, 'an operation without bulk data: 1 MiB for a person');
+  assert.equal(bodyLimit(d, svc, quiet), MiB, 'and for the service');
+  assert.equal(bodyLimit(d, person, submit), 250 * MiB, 'a hand-in: a person’s 250 MiB');
+  assert.equal(bodyLimit(d, svc, submit), 500 * MiB, 'the service’s 500 MiB on a bulk operation');
+  assert.equal(bodyLimit(d, person, imp), MiB, 'a person keeps the small limit on a service-only operation');
   assert.equal(bodyLimit(d, svc, imp), MAX_JSON_BYTES, 'the import’s own limit, for the service holding its scope');
   assert.equal(bodyLimit(d, { ...svc, scopes: ['ops:read'] }, imp), 500 * MiB, 'not without the scope');
   assert.equal(bodyLimit(e, svc, imp), 5000, 'the environment replaces the operation’s own');
+  assert.equal(bodyLimit(e, svc, quiet), 2000);
   // only service-only operations declare a body of their own
   for (const op of reg.list()) if (op.capabilities.maxBodyBytes !== undefined) assert.deepEqual(op.audiences, ['service'], op.name);
 });
 
-test('body limits over HTTP and MCP: by caller, and a catalogue release past the service’s (docs/adr/055)', async () => {
+test('the operations that carry bulk data are those of BULK_BODY_OPERATIONS, each in the registry (docs/adr/029)', () => {
+  const reg = defaultRegistry();
+  const bulk = reg
+    .list()
+    .filter(carriesBulk)
+    .map(op => op.name)
+    .sort();
+  assert.deepEqual(bulk, [...BULK_BODY_OPERATIONS].sort(), 'the registry and the list name the same operations');
+  for (const name of BULK_BODY_OPERATIONS)
+    assert.ok(
+      reg.list().some(op => op.name === name),
+      `${name} exists`,
+    );
+  // a file never passes through the API: its announcement is small
+  assert.ok(!BULK_BODY_OPERATIONS.includes('assign.upload_part'));
+});
+
+test('body limits over HTTP and MCP: by operation and caller, and a catalogue release past the service’s (docs/adr/055)', async () => {
   const MiB = 1 << 20;
-  const { a } = api({ env: { NOEMA_OPERATION_BODY_BYTES: `pedagogy.import_release=${String(3 * MiB)}` } });
+  const { a } = api({ env: { NOEMA_OPERATION_BODY_BYTES: `pedagogy.import_release=${String(4 * MiB)}` } });
   const as = (token: string | null, path: string, b: unknown): Request =>
     new Request(`${BASE}${path}`, {
       method: 'POST',
@@ -610,63 +642,77 @@ test('body limits over HTTP and MCP: by caller, and a catalogue release past the
   const pad = (n: number): string => 'x'.repeat(n);
   const quiet = '/v1/pedagogy/propose-correction';
   const imp = '/v1/pedagogy/import-release';
+  const submit = httpPath({ name: 'assign.submit' });
   assert.equal((await a.fetch(as(null, quiet, { pad: pad(MiB * 0.75) }))).status, 413, 'anonymous: 512 KiB');
+  assert.equal((await a.fetch(as(null, submit, { pad: pad(MiB * 0.75) }))).status, 413, 'anonymous: 512 KiB on a bulk one too');
   const person = await a.fetch(as('me', quiet, { on: true, pad: pad(1.5 * MiB) }));
   assert.equal(person.status, 413, 'a person: 1 MiB here');
   assert.equal((await body(person))['code'], 'input.invalid', 'the 413 keeps its problem shape');
-  assert.notEqual((await a.fetch(as('svc', quiet, { on: true, pad: pad(1.5 * MiB) }))).status, 413, 'the service: 2 MiB');
-  assert.equal((await a.fetch(as('svc', quiet, { on: true, pad: pad(2.5 * MiB) }))).status, 413);
-  assert.notEqual((await a.fetch(as('svc', imp, { release: { pad: pad(2.5 * MiB) } }))).status, 413, 'the import: its own 3 MiB');
-  assert.notEqual((await a.fetch(as('svc', `${imp}/`, { release: { pad: pad(2.5 * MiB) } }))).status, 413);
-  assert.equal((await a.fetch(as('svc', imp, { release: { pad: pad(3.5 * MiB) } }))).status, 413);
+  assert.equal((await a.fetch(as('svc', quiet, { on: true, pad: pad(1.5 * MiB) }))).status, 413, 'the service: 1 MiB here as well');
+  assert.notEqual((await a.fetch(as('me', submit, { text: pad(1.5 * MiB) }))).status, 413, 'a hand-in: a person’s 2 MiB');
+  assert.equal((await a.fetch(as('me', submit, { text: pad(2.5 * MiB) }))).status, 413);
+  assert.notEqual((await a.fetch(as('svc', submit, { text: pad(2.5 * MiB) }))).status, 413, 'the service’s 3 MiB');
+  assert.equal((await a.fetch(as('svc', submit, { text: pad(3.5 * MiB) }))).status, 413);
+  assert.notEqual((await a.fetch(as('svc', imp, { release: { pad: pad(3.5 * MiB) } }))).status, 413, 'the import: its own 4 MiB');
+  assert.notEqual((await a.fetch(as('svc', `${imp}/`, { release: { pad: pad(3.5 * MiB) } }))).status, 413);
+  assert.equal((await a.fetch(as('svc', imp, { release: { pad: pad(4.5 * MiB) } }))).status, 413);
   assert.equal((await a.fetch(as('me', imp, { release: { pad: pad(1.5 * MiB) } }))).status, 413, 'a person keeps 1 MiB there');
-  // MCP: the same limits, the service's own tool named by Mcp-Name
+  // MCP: the same limits, a bulk tool named by Mcp-Name (2026-07-28); a tool not named gets the small limit
   const big = pad(1.5 * MiB);
   assert.equal((await a.fetch(rpc('tools/call', { name: 'noema_ops_search', arguments: { q: big } }))).status, 413);
   const svcCall = await a.fetch(rpc('tools/call', { name: 'noema_ops_search', arguments: { q: big } }, { authorization: 'Bearer svc' }));
-  assert.notEqual(svcCall.status, 413);
+  assert.equal(svcCall.status, 413, 'the service: 1 MiB on a tool without bulk data');
 });
 
-test('a body is counted as it arrives: chunks without a length, a length over the limit refused before it is read', async () => {
-  const seen = { pulled: 0, cancelled: false };
-  const peek = (): { readonly pulled: number; readonly cancelled: boolean } => ({ ...seen });
-  const chunked = (n: number, size: number): ReadableStream<Uint8Array> =>
-    new ReadableStream<Uint8Array>({
-      pull(c) {
-        if (seen.pulled++ >= n) c.close();
-        else c.enqueue(new Uint8Array(size).fill(0x20));
-      },
-      cancel() {
-        seen.cancelled = true;
-      },
-    });
-  const req = (stream: ReadableStream<Uint8Array>, headers: Record<string, string> = {}): Request =>
-    new Request(`${BASE}/x`, { method: 'POST', headers, body: stream, duplex: 'half' } as RequestInit);
-  assert.equal((await readBody(req(chunked(4, 100)), 1000))?.byteLength, 400);
-  Object.assign(seen, { pulled: 0 });
-  assert.equal(await readBody(req(chunked(100, 100)), 1000), null);
-  assert.ok(peek().cancelled && peek().pulled < 20, 'a body past its limit stops being read');
-  Object.assign(seen, { pulled: 0, cancelled: false });
-  assert.equal(await readBody(req(chunked(100, 100), { 'content-length': '10000' }), 1000), null);
-  assert.ok(peek().cancelled && peek().pulled <= 1, 'a declared length over the limit: refused before it is read');
-});
-
-test('api-node streams a body to the API and drains a refused one, so the 413 reaches the client', async () => {
-  const { a } = api();
-  const server = createServer((req, res) => {
-    const { request, discard } = toRequest(req, 'http://localhost');
-    void a
-      .fetch(request)
-      .then(async r => {
-        res.writeHead(r.status, { 'content-type': r.headers.get('content-type') ?? 'text/plain' });
-        res.end(Buffer.from(await r.arrayBuffer()));
-      })
-      .finally(discard);
+test('the process’s budget of bytes in flight: a body past it is 503 with Retry-After, over HTTP and MCP', async () => {
+  const MiB = 1 << 20;
+  const { a } = api({ env: { NOEMA_BODY_BUDGET_BYTES: String(1.5 * MiB) } });
+  // a hand-in that arrives slowly holds 1 MiB of the budget
+  let more: ReadableStreamDefaultController<Uint8Array> | null = null;
+  const held = new ReadableStream<Uint8Array>({
+    start(c) {
+      more = c;
+    },
   });
+  const slow = a.fetch(
+    new Request(`${BASE}${httpPath({ name: 'assign.submit' })}`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer me', 'content-type': 'application/json' },
+      body: held,
+      duplex: 'half',
+    } as RequestInit),
+  );
+  const ctl = more as ReadableStreamDefaultController<Uint8Array> | null;
+  assert.ok(ctl);
+  ctl.enqueue(new TextEncoder().encode(`{"text":"${'x'.repeat(MiB)}`));
+  await new Promise(r => setTimeout(r, 20));
+  const pad = 'x'.repeat(0.75 * MiB);
+  const busy = await a.fetch(post(httpPath({ name: 'assign.submit' }), { text: pad }));
+  assert.equal(busy.status, 503, 'the budget is full');
+  assert.equal(busy.headers.get('retry-after'), '5');
+  const p = await body(busy);
+  assert.equal(p['code'], 'dependency.unavailable');
+  assert.equal(p['retryable'], true);
+  const viaMcp = await a.fetch(rpc('tools/call', { name: 'noema_ops_search', arguments: { q: pad } }));
+  assert.equal(viaMcp.status, 503);
+  assert.equal(viaMcp.headers.get('retry-after'), '5');
+  // a small body still fits beside it
+  assert.equal((await a.fetch(get('/v1/ops/search', { q: 'x' }))).status, 200);
+  ctl.enqueue(new TextEncoder().encode('"}'));
+  ctl.close();
+  assert.notEqual((await slow).status, 503);
+  // the held bytes are given back once it is parsed
+  assert.notEqual((await a.fetch(post(httpPath({ name: 'assign.submit' }), { text: pad }))).status, 503);
+});
+
+test('api-node streams a body to the API and closes the connection of a refused one, after its answer (S1R3-11)', async () => {
+  const { a } = api();
+  const server = createServer(nodeHandler(r => a.fetch(r), 'http://localhost'));
   await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
   const port = (server.address() as AddressInfo).port;
-  const send = (chunks: number, size: number, token = 'me'): Promise<number> =>
+  const send = (chunks: number, size: number, token = 'me'): Promise<{ status: number; connection: string }> =>
     new Promise((done, fail) => {
+      let answered = false;
       const r = httpRequest(
         {
           port,
@@ -676,21 +722,61 @@ test('api-node streams a body to the API and drains a refused one, so the 413 re
           headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
         },
         res => {
+          answered = true;
           res.resume();
-          res.on('end', () => {
-            done(res.statusCode ?? 0);
-          });
+          done({ status: res.statusCode ?? 0, connection: res.headers['connection'] ?? '' });
         },
       );
-      r.on('error', fail);
+      // once answered, a reset while the rest is still being sent is expected
+      r.on('error', e => {
+        if (!answered) fail(e);
+      });
       r.write('{"on":true,"pad":"');
       for (let i = 0; i < chunks; i++) r.write('x'.repeat(size));
       r.end('"}');
     });
+  // a raw client that declares 250 MiB and sends a little: the answer comes, then the socket closes within the grace
+  const declared = (token: string): Promise<{ head: string; closedAfterMs: number }> =>
+    new Promise((done, fail) => {
+      const s = connect(port, '127.0.0.1');
+      let head = '';
+      let at = 0;
+      s.on('data', b => {
+        head += b.toString('latin1');
+        if (!at) at = Date.now();
+      });
+      s.on('error', () => undefined);
+      s.on('close', () => {
+        done({ head, closedAfterMs: at ? Date.now() - at : -1 });
+      });
+      s.write(
+        `POST /v1/pedagogy/propose-correction HTTP/1.1\r\nhost: x\r\nauthorization: Bearer ${token}\r\ncontent-type: application/json\r\ncontent-length: ${String(250 << 20)}\r\n\r\n`,
+      );
+      s.write('{"pad":"');
+      // keep trickling, as a slow client would; the server must close the socket anyway
+      const t = setInterval(() => {
+        if (!s.destroyed) s.write('x'.repeat(1024));
+      }, 50);
+      s.on('close', () => {
+        clearInterval(t);
+      });
+      setTimeout(() => {
+        fail(new Error('the socket stayed open'));
+        s.destroy();
+      }, 10_000).unref();
+    });
   try {
-    assert.notEqual(await send(4, 64 * 1024), 413, 'a chunked body under the limit is read whole');
-    assert.equal(await send(40, 64 * 1024), 413, 'a person’s 2.5 MiB: 413, written before the socket closes');
-    assert.equal(await send(1, 10, 'nobody'), 401, 'a body nobody reads is thrown away');
+    const under = await send(4, 64 * 1024);
+    assert.notEqual(under.status, 413, 'a chunked body under the limit is read whole');
+    assert.notEqual(under.connection, 'close', 'and the connection is kept');
+    const over = await send(40, 64 * 1024);
+    assert.equal(over.status, 413, 'a person’s 2.5 MiB: 413, read by the client');
+    assert.equal(over.connection, 'close');
+    assert.equal((await send(1, 10, 'nobody')).status, 401, 'a body nobody reads: answered, its connection closed');
+    const big = await declared('me');
+    assert.match(big.head, /^HTTP\/1\.1 413/, 'refused before a byte of it is read');
+    assert.match(big.head, /connection: close/i);
+    assert.ok(big.closedAfterMs >= 0 && big.closedAfterMs < UNREAD_GRACE.ms + 1500, `closed after ${String(big.closedAfterMs)} ms`);
   } finally {
     server.closeAllConnections();
     await new Promise(done => server.close(done));

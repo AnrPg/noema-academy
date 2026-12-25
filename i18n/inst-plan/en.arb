@@ -980,7 +980,7 @@
   "@inst.plan.policy.coverage": {
     "description": "Fold: what each term makes the app do."
   },
-  "inst.plan.policy.labelsCount": "{n, plural, one {# more term is a design label only.} other {# more terms are design labels only.}}",
+  "inst.plan.policy.labelsCount": "{n, plural, one {# more term only describes the plan.} other {# more terms only describe the plan.}}",
   "@inst.plan.policy.labelsCount": {
     "description": "How many terms are labels only."
   },
@@ -1247,5 +1247,49 @@
   "inst.plan.ai.shelved": "“{title}” archived",
   "@inst.plan.ai.shelved": {
     "description": "The toast and line once the compared plan is archived. {title}: its title."
+  },
+  "inst.plan.ai.copyAfter": "Duplicate: publish first",
+  "@inst.plan.ai.copyAfter": {
+    "description": "The editor’s ⋮ menu on Claude’s draft not yet published: in place of Duplicate, opens why it is not copied yet."
+  },
+  "inst.plan.ai.copyWhy": "Claude’s draft is copied only once it’s published. Publish or discard it first: a copy is no way around the review.",
+  "@inst.plan.ai.copyWhy": {
+    "description": "Why Claude’s draft not yet published cannot be duplicated (ADR 061)."
+  },
+  "inst.plan.unsaved.stale": "This plan changed since you edited its phases. Keep your phases (saving puts them over the saved ones), take the saved ones, or copy yours.",
+  "@inst.plan.unsaved.stale": {
+    "description": "The editor: unsaved phases were made on an older revision (the plan was saved elsewhere since); what the person may do."
+  },
+  "inst.plan.unsaved.staleFinal": "This plan changed since you edited its phases and can’t be changed any more. Copy your phases to use them elsewhere.",
+  "@inst.plan.unsaved.staleFinal": {
+    "description": "The editor: unsaved phases from before, but the plan is no longer a draft that can change."
+  },
+  "inst.plan.unsaved.keepMine": "Keep my phases",
+  "@inst.plan.unsaved.keepMine": {
+    "description": "Button: keep the person’s unsaved phases over the plan saved elsewhere."
+  },
+  "inst.plan.unsaved.takeSaved": "Take the saved ones",
+  "@inst.plan.unsaved.takeSaved": {
+    "description": "Button: drop the person’s unsaved phases and keep the plan as saved."
+  },
+  "inst.plan.unsaved.copy": "Copy my phases",
+  "@inst.plan.unsaved.copy": {
+    "description": "Button: copy the person’s unsaved phases as text (titles, minutes, texts)."
+  },
+  "inst.plan.unsaved.copied": "Your phases are copied",
+  "@inst.plan.unsaved.copied": {
+    "description": "Toast once the unsaved phases were copied as text."
+  },
+  "inst.plan.ai.unsavedThere": "The plan’s page holds unsaved phases of yours. After Save here, it asks whether to keep them.",
+  "@inst.plan.ai.unsavedThere": {
+    "description": "The draft review: the editor of this draft keeps unsaved phases, which Save here goes past."
+  },
+  "inst.plan.ai.backToPlan": "Back to the plan",
+  "@inst.plan.ai.backToPlan": {
+    "description": "The draft review’s last step for a manager on another teacher’s draft by Claude (they may not publish it)."
+  },
+  "inst.plan.cov.yourPlans": "Counted over the plans you can see: those of your classes.",
+  "@inst.plan.cov.yourPlans": {
+    "description": "Outcomes coverage, for a teacher: coverage counts only the plans they may read (ADR 060)."
   }
 }

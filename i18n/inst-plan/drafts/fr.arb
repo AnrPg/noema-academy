@@ -245,7 +245,7 @@
   "inst.plan.policy.keptLine": "Le défaut {what} reste exclu : {why}.",
   "inst.plan.policy.labels": "Ils décrivent seulement le plan ; l’app n’en fait rien : {terms}.",
   "inst.plan.policy.coverage": "Ce que chaque terme fait faire à l’app",
-  "inst.plan.policy.labelsCount": "{n, plural, one {# autre terme n’est qu’une étiquette de conception.} many {# autres termes ne sont que des étiquettes de conception.} other {# autres termes ne sont que des étiquettes de conception.}}",
+  "inst.plan.policy.labelsCount": "{n, plural, one {# autre terme décrit seulement le plan.} many {# autres termes décrivent seulement le plan.} other {# autres termes décrivent seulement le plan.}}",
   "inst.plan.savedWithPhases": "Enregistré, avec tes modifications des phases.",
   "inst.plan.publish.ask": "Publier ce plan ?",
   "inst.plan.publish.askClass": "Les apprenants de {name} verront ce plan. Le publier ?",
@@ -311,5 +311,16 @@
   "inst.plan.list.show.archived": "Archivés ({n})",
   "inst.plan.ai.shelve": "Archiver « {title} »",
   "inst.plan.ai.shelveWhy": "Si le brouillon de Claude remplace « {title} », archive-le pour que les deux ne restent pas dans tes listes et tes compteurs.",
-  "inst.plan.ai.shelved": "« {title} » archivé"
+  "inst.plan.ai.shelved": "« {title} » archivé",
+  "inst.plan.ai.copyAfter": "Dupliquer : publie d’abord",
+  "inst.plan.ai.copyWhy": "Le brouillon de Claude n’est copié qu’une fois publié. Publie-le ou abandonne-le d’abord : une copie ne contourne pas la relecture.",
+  "inst.plan.unsaved.stale": "Ce plan a changé depuis que tu as modifié ses phases. Garde tes phases (en enregistrant, elles remplacent celles enregistrées), prends celles enregistrées ou copie les tiennes.",
+  "inst.plan.unsaved.staleFinal": "Ce plan a changé depuis que tu as modifié ses phases et ne peut plus changer. Copie tes phases pour t’en servir ailleurs.",
+  "inst.plan.unsaved.keepMine": "Garder mes phases",
+  "inst.plan.unsaved.takeSaved": "Prendre celles enregistrées",
+  "inst.plan.unsaved.copy": "Copier mes phases",
+  "inst.plan.unsaved.copied": "Tes phases sont copiées",
+  "inst.plan.ai.unsavedThere": "La page du plan garde des phases non enregistrées de toi. Après l’enregistrement ici, elle te demandera si tu les gardes.",
+  "inst.plan.ai.backToPlan": "Retour au plan",
+  "inst.plan.cov.yourPlans": "Compté sur les plans que tu vois : ceux de tes classes."
 }

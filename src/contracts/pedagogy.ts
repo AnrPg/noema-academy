@@ -291,7 +291,7 @@ export interface CorrectionDecision {
 /** the most decisions one import carries */
 export const MAX_DECISIONS = 500;
 /** the body pedagogy.import_release takes from the platform's service: the most one JSON text can be (MAX_JSON_BYTES,
-    about 512 MiB), above the service's 500 MiB of every other operation (docs/adr/055, src/interfaces/body.ts) */
+    about 512 MiB), above the service's 500 MiB on the other bulk operations (docs/adr/055, src/interfaces/body.ts) */
 export const MAX_RELEASE_BODY = MAX_JSON_BYTES;
 
 /** the most open proposals one person may have */

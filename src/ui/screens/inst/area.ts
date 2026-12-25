@@ -113,6 +113,12 @@ const AREA_CSS = css`
     gap: 14px;
     min-width: 0;
   }
+  /* a phone: the page ends clear of the tutor's button in the corner (S3R3-15) */
+  @media (max-width: 759px) {
+    .ia-area {
+      padding-bottom: 64px;
+    }
+  }
   .ns-view:has(> .ia-area),
   .ns-view:has(noema-inst-area) {
     /* a fade only: a moving page would carry the fixed bottom bar with it (a transform makes a containing block) */
@@ -160,6 +166,63 @@ const AREA_CSS = css`
     padding: 2px 10px;
     border-radius: 999px;
     font-size: 0.9rem;
+  }
+  .ia-area nav.ia-sub .ia-subico,
+  .ia-area nav.ia-sub .ia-subshort {
+    display: none;
+  }
+  /* a phone: a section's sub-tabs in one row of equal columns, an icon over a short name (S3R3-13) */
+  @media (max-width: 759px) {
+    .ia-area nav.ia-subtabs ul {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 2px;
+    }
+    .ia-area nav.ia-subtabs li {
+      display: flex;
+      min-width: 0;
+    }
+    .ia-area nav.ia-subtabs a {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      min-height: 48px;
+      padding: 4px 2px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      line-height: 1.15;
+      text-align: center;
+      overflow-wrap: anywhere;
+      hyphens: auto;
+    }
+    .ia-area nav.ia-subtabs .ia-subico {
+      display: block;
+      line-height: 0;
+    }
+    .ia-area nav.ia-subtabs .ia-subico svg {
+      width: 20px;
+      height: 20px;
+    }
+    .ia-area nav.ia-subtabs .ia-subshort {
+      display: block;
+    }
+    .ia-area nav.ia-subtabs .ia-subfull {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .ia-area nav.ia-subtabs .ia-badge {
+      position: absolute;
+      top: 2px;
+      inset-inline-end: 4px;
+    }
   }
   .ia-area nav.ia-sub a[aria-current='page'] {
     background: var(--acc-soft, #efebff);
@@ -211,9 +274,16 @@ const FLASH_MS = 6000;
 const FOCUS_WAIT_MS = 4000;
 
 export class NoemaInstArea extends InstScreen {
-  static override properties = { ...InstScreen.properties, deps: { attribute: false }, hash: { type: String } };
+  static override properties = { ...InstScreen.properties, deps: { attribute: false }, hash: { type: String, noAccessor: true } };
   declare deps: InstAreaDeps | null;
-  declare hash: string;
+  #hash = '#/inst';
+  /**
+   * where the focus was in the area when the address changed (the shell moves the area into a new page on every move,
+   * so the focus is lost): a change of the query alone (?tab=, ?whose=all) gives it back, or to the heading (S3R3-17)
+   */
+  #focusBefore: HTMLElement | null = null;
+  /** the address (with its query) last drawn */
+  #shownHash = '';
   #load: Load = { kind: 'idle' };
   #loadedFor: InstAreaDeps | null = null;
   #tenant: string | null = null;
@@ -257,7 +327,25 @@ export class NoemaInstArea extends InstScreen {
   constructor() {
     super();
     this.deps = null;
-    this.hash = '#/inst';
+  }
+
+  get hash(): string {
+    return this.#hash;
+  }
+  set hash(v: string) {
+    const old = this.#hash;
+    if (v === old) return;
+    this.#focusBefore = this.#deepFocus();
+    this.#hash = v;
+    this.requestUpdate('hash', old);
+  }
+
+  /** the element focused inside the area, through open shadow roots (a tab of noema-tabs), or null */
+  #deepFocus(): HTMLElement | null {
+    let a: Element | null = this.ownerDocument.activeElement;
+    if (!a || !this.contains(a)) return null;
+    while (a.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+    return a instanceof HTMLElement ? a : null;
   }
 
   override connectedCallback(): void {
@@ -317,12 +405,32 @@ export class NoemaInstArea extends InstScreen {
     }
     this.#closedAt = '';
     if (!this.#titled) this.#title(s.def, this.#heading.key === s.key ? this.#heading.words : undefined);
-    if (s.key === this.#shown) return;
+    const before = this.#focusBefore;
+    this.#focusBefore = null;
+    if (s.key === this.#shown) {
+      if (this.#hash !== this.#shownHash) this.#afterQuery(before);
+      this.#shownHash = this.#hash;
+      return;
+    }
     const first = this.#shown === '';
     this.#shown = s.key;
+    this.#shownHash = this.#hash;
     this.#title(s.def);
     // the area's first screen: the focus stays where the person left it (the tab, the page); the title still follows
     this.#focusWhenReady(s, !first);
+  }
+
+  /**
+   * the same screen for a new query (?tab=outcomes, ?whose=all): the focus stays where it was when that element is still
+   * there (the move took it away), else it goes to the screen's heading, as after a move; never away from the person's
+   * own choice (S3R3-17)
+   */
+  #afterQuery(before: HTMLElement | null): void {
+    void this.updateComplete.then(() => {
+      if (!this.#focusFree() || this.#deepFocus()) return;
+      if (before?.isConnected) before.focus();
+      else this.#focusHeading();
+    });
   }
 
   /** a page that does not open here: its heading names the title, and takes the focus after a move */
@@ -636,6 +744,7 @@ export class NoemaInstArea extends InstScreen {
       person,
       params: m?.params ?? {},
       query: m?.query ?? {},
+      ...(m ? { title: m.screen.title } : {}),
       can: (...roles) => roles.some(r => tenant.roles.includes(r)),
       href: (id, params, query) => reg.href(id, params, query),
       go: h => {
@@ -828,16 +937,24 @@ export class NoemaInstArea extends InstScreen {
     const subAt = cur ? (navOf(reg, cur.subs, open) ?? cur.subs.find(x => x === open)) : null;
     const sub =
       cur && cur.subs.length > 1
-        ? html`<nav class="ia-sub" aria-label=${this.sectionName(cur.def, tenant)}>
+        ? html`<nav
+            class=${'ia-sub' + (cur.def.tabs && cur.subs.every(e => cur.def.tabs?.[e.id]) ? ' ia-subtabs' : '')}
+            aria-label=${this.sectionName(cur.def, tenant)}
+          >
             <ul>
-              ${cur.subs.map(
-                e =>
-                  html`<li>
-                    <a href=${reg.href(e.id)} aria-current=${e === subAt ? 'page' : nothing} data-screen=${e.id}
-                      ><span>${this.t(e.nav?.tab ?? e.nav?.label ?? e.title)}</span>${badge([e])}</a
-                    >
-                  </li>`,
-              )}
+              ${cur.subs.map(e => {
+                const tab = cur.def.tabs?.[e.id];
+                const full = this.t(e.nav?.tab ?? e.nav?.label ?? e.title);
+                // a phone: the icon over the short name; the full name stays the link's name (S3R3-13)
+                return html`<li>
+                  <a href=${reg.href(e.id)} aria-current=${e === subAt ? 'page' : nothing} data-screen=${e.id}
+                    >${tab ? html`<span class="ia-subico" aria-hidden="true">${icon(tab.icon)}</span>` : nothing}<span
+                      class=${tab?.short ? 'ia-subfull' : 'ia-subname'}
+                      >${full}</span
+                    >${tab?.short ? html`<span class="ia-subshort" aria-hidden="true">${this.t(tab.short)}</span>` : nothing}${badge([e])}</a
+                  >
+                </li>`;
+              })}
             </ul>
           </nav>`
         : nothing;

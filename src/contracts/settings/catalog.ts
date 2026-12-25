@@ -141,7 +141,9 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   def('pedagogy.policy_version', {
     schema: { type: 'string', pattern: '^[a-z0-9-]+@[0-9]+\\.[0-9]+\\.[0-9]+$' },
     default: 'noema-self-study@1.0.0',
-    levels: [P, T, S],
+    // no tenant level (round 3 S2-3-10): a tenant's policy in force is its last published policy (docs/adr/064), one
+    // source of truth; the platform's and a section's levels stay the learner's device's
+    levels: [P, S],
     codes: ['Ξ21'],
   }),
   def('outcomes.experiments_enabled', { schema: bool, default: false, levels: [T], codes: ['Ξ28'] }),

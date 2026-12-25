@@ -43572,16 +43572,15 @@
     "/v1/pedagogy/publish-policy": {
       "post": {
         "operationId": "pedagogy.publish_policy",
-        "summary": "Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). Once published it is the tenant’s policy in force (the setting pedagogy.policy_version at the tenant’s level; event SettingChanged): pedagogy.preview_plan and pedagogy.explain_decision run on it unless a call names another policy or the draft.",
+        "summary": "Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). Once published it is the tenant’s policy in force (derived from the tenant’s published policies, its last one; event PedagogyPolicyPublished, no setting is written): pedagogy.preview_plan and pedagogy.explain_decision run on it unless a call names another policy or the draft.",
         "tags": [
           "pedagogy"
         ],
         "x-noema-kind": "command",
         "x-noema-context": "C17",
-        "x-noema-version": "1.1.0",
+        "x-noema-version": "1.2.0",
         "x-noema-emits": [
-          "PedagogyPolicyPublished",
-          "SettingChanged"
+          "PedagogyPolicyPublished"
         ],
         "x-noema-risk": {
           "aiActHighRisk": false,
@@ -45779,13 +45778,13 @@
     "/v1/plan/archive-lesson-plan": {
       "post": {
         "operationId": "plan.archive_lesson_plan",
-        "summary": "Put a draft or a published plan aside: it leaves the lists of plans, their counts and the outcomes’ coverage, and shows under the list’s Archived filter. Nothing else about it changes (a published plan stays published, its learners still read it); an archived draft changes only once unarchived. By whoever may change it.",
+        "summary": "Put a draft or a published plan aside: it leaves the teachers’ and managers’ lists of plans and their counts, and shows under the list’s Archived filter; an archived draft leaves the outcomes’ coverage. Nothing else about it changes: a published plan stays published, its learners still read and list it, and it still covers its outcomes (it was taught); an archived draft changes only once unarchived. Claude’s draft is not archived before a person decides on it (publish, discard or delete it: rule ai_draft_unpublished), so its review never waits unseen. By whoever may change it.",
         "tags": [
           "plan"
         ],
         "x-noema-kind": "command",
         "x-noema-context": "C5",
-        "x-noema-version": "1.0.0",
+        "x-noema-version": "1.1.0",
         "x-noema-emits": [
           "LessonPlanArchived"
         ],
@@ -48791,13 +48790,13 @@
     "/v1/plan/delete-draft": {
       "post": {
         "operationId": "plan.delete_draft",
-        "summary": "Delete a draft lesson plan that was never published, from the revision read: its phases, outcomes and pedagogy are gone for good. A published plan is never deleted (archive it). An AI draft’s pending review item is settled as rejected by the person who deletes it. Its author or a manager; a person’s decision: an agent’s or a service’s call is refused.",
+        "summary": "Delete a draft lesson plan that was never published, from the revision read: its phases, outcomes and pedagogy are gone for good. A published plan is never deleted (archive it). An AI draft’s pending review item is settled as rejected by the person who deletes it. Its author or a manager; a person’s decision: an agent’s or a service’s call is refused. Sent again once the draft is gone (a retry after a lost answer), it answers already: true and changes nothing.",
         "tags": [
           "plan"
         ],
         "x-noema-kind": "command",
         "x-noema-context": "C5",
-        "x-noema-version": "1.0.0",
+        "x-noema-version": "1.1.0",
         "x-noema-emits": [
           "LessonPlanDeleted"
         ],
@@ -48873,11 +48872,15 @@
                         },
                         "deleted": {
                           "const": true
+                        },
+                        "already": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "planId",
-                        "deleted"
+                        "deleted",
+                        "already"
                       ],
                       "additionalProperties": false
                     },
@@ -50712,13 +50715,13 @@
     "/v1/plan/duplicate-lesson-plan": {
       "post": {
         "operationId": "plan.duplicate_lesson_plan",
-        "summary": "Copy a plan (a draft, a published or an archived one) into a new draft with the title given, for the same class or another the caller teaches (a manager: any): its minutes, phases, outcomes and pedagogy, in the source’s release. Never what AI wrote into the source nor its review: a person’s copy is theirs, an agent’s is marked and waits for review. A plan whose AI review a manager rejected is not copied.",
+        "summary": "Copy a plan (a draft, a published or an archived one) into a new draft with the title given, for the same class or another the caller teaches (a manager: any): its minutes, phases, outcomes and pedagogy, in the source’s release, never its review items nor its reteaching lesson. Claude’s draft is copied only once a person published it, which approved it: one pending review, discarded or rejected is refused (rule ai_draft_unpublished, or ai_draft_rejected; publish or discard it first, a copy is no way around the review). A person’s copy is a plain plan of theirs; an agent’s copy is marked as AI-written and waits for review.",
         "tags": [
           "plan"
         ],
         "x-noema-kind": "command",
         "x-noema-context": "C5",
-        "x-noema-version": "1.0.0",
+        "x-noema-version": "1.1.0",
         "x-noema-emits": [
           "LessonPlanDuplicated"
         ],
@@ -53805,7 +53808,7 @@
         ],
         "x-noema-kind": "query",
         "x-noema-context": "C5",
-        "x-noema-version": "1.2.0",
+        "x-noema-version": "1.3.0",
         "x-noema-emits": [],
         "security": [
           {
@@ -53840,6 +53843,9 @@
                       ]
                     },
                     "archived": {
+                      "type": "boolean"
+                    },
+                    "mine": {
                       "type": "boolean"
                     },
                     "cursor": {
@@ -56886,7 +56892,7 @@
     "/v1/plan/unarchive-lesson-plan": {
       "post": {
         "operationId": "plan.unarchive_lesson_plan",
-        "summary": "Bring an archived plan back into the lists of plans, their counts and the coverage, as it was. By whoever may change it.",
+        "summary": "Bring an archived plan back into the lists of plans and their counts (a draft: into the coverage too), as it was. By whoever may change it.",
         "tags": [
           "plan"
         ],

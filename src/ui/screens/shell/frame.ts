@@ -2,7 +2,7 @@
  * The frame every screen lives in (docs/UI_MAP.md): on phones a top bar and bottom tabs that slide away while scrolling down
  * and come back on a scroll up;
  * on wider screens a left rail with "Me" and ⚑ at its foot (on phones ⚑ is the first item of every page's ⋮). The top bar: ← back, where you are (crumbs), the page's own
- * actions and its ⋮, 🔎, 🔔 and Me. The character's still landscape behind, its face as the brand, the tutor's button
+ * actions and its ⋮, 🔎, 🔖 (when the art has its icon), 🔔 and Me. The character's still landscape behind, its face as the brand, the tutor's button
  * (with its name) in the corner.
  *
  * The parts the older screens fill themselves stay stable nodes the root hands over (`parts`): the page's actions, the
@@ -153,6 +153,12 @@ export class NoemaShellFrame extends ShellElement {
     tabs?.style.setProperty('--n', String(n > PHONE_TABS ? PHONE_TABS : n));
   }
 
+  /** the art has this line icon (a button without its picture would be an empty 40-px gap in the top bar: S3R3-03) */
+  #hasIcon(key: string): boolean {
+    const svg = this.ctx?.art.svg(key) ?? '';
+    return svg !== '' && !/<svg[^>]*>\s*<\/svg>/.test(svg);
+  }
+
   #tabIcon(t: FrameTab): TemplateResult {
     return t.text ? html`<span class="ns-tx">${t.icon}</span>` : this.icon(t.icon);
   }
@@ -239,15 +245,19 @@ export class NoemaShellFrame extends ShellElement {
         >
           ${this.icon('search')}
         </button>
-        <button
-          class="ns-iconbtn ns-bms"
-          id="ns-bms"
-          title=${this.L('bm_title')}
-          aria-label=${this.L('bm_title')}
-          @click=${() => this.emit('shell-go', '#/bookmarks')}
-        >
-          ${this.icon('bookmark')}
-        </button>
+        ${
+          this.#hasIcon('bookmark')
+            ? html`<button
+                class="ns-iconbtn ns-bms"
+                id="ns-bms"
+                title=${this.L('bm_title')}
+                aria-label=${this.L('bm_title')}
+                @click=${() => this.emit('shell-go', '#/bookmarks')}
+              >
+                ${this.icon('bookmark')}
+              </button>`
+            : nothing
+        }
         <button
           class=${'ns-iconbtn bell' + (m.bell ? ' has' : '')}
           id="bellbtn"
