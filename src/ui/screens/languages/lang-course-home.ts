@@ -7,11 +7,16 @@
  */
 import { html, nothing, render, type TemplateResult } from 'lit';
 import type { MessageParams } from '../../../ports/i18n.ts';
-import type { CourseHomeModel, CourseShellPort, HomeLang, HomeNode } from '../../../ports/lang-screens/shell.ts';
+import type { CourseHomeModel, CourseShellPort, HomeLang, HomeLesson, HomeNode } from '../../../ports/lang-screens/shell.ts';
 
 type T = (key: string, params?: MessageParams) => string;
 
 const flagged = (ls: readonly HomeLang[]): string => ls.map(l => l.flag + ' ' + l.label).join(' · ');
+
+// its words are its whole text, nothing around them (the frame's big card reads them, 99z_frame.js)
+// prettier-ignore
+const goButton = (P: CourseShellPort, any: boolean, counts: string, t: T): TemplateResult =>
+  html`<button class="btn primary lx-go" ?disabled=${!any} data-go=${any ? 'session' : 'none'} data-rest=${counts} @click=${() => { P.homeSession(); }}>${any ? '▶ ' + t('lang.home.session', { counts }) : '✅ ' + t('lang.home.nothingDue')}</button>`;
 
 function hero(m: CourseHomeModel, P: CourseShellPort, t: T): TemplateResult {
   const { reviews, newWords, script } = m.due,
@@ -21,20 +26,15 @@ function hero(m: CourseHomeModel, P: CourseShellPort, t: T): TemplateResult {
     <h1>${m.title}</h1>
     <p class="lx-sub">${t('lang.home.sub', { langs: flagged(m.langs), lang: m.explainName })}</p>
     <div class="row">
-      <button
-        class="btn primary lx-go"
-        ?disabled=${!any}
-        data-go=${any ? 'session' : 'none'}
-        data-rest=${counts}
-        @click=${() => {
-          P.homeSession();
-        }}
-      >
-        ${any ? '▶ ' + t('lang.home.session', { counts }) : '✅ ' + t('lang.home.nothingDue')}</button
-      >${m.newFrom ? html`<span class="tiny">${t('lang.home.newFrom', { title: m.newFrom })}</span>` : nothing}
+      ${goButton(P, any, counts, t)}${m.newFrom ? html`<span class="tiny">${t('lang.home.newFrom', { title: m.newFrom })}</span>` : nothing}
     </div>
   </div>`;
 }
+
+// the words of a button are its whole text (the older home's arrangement reads them, 99_qa.js)
+// prettier-ignore
+const lessonButtons = (P: CourseShellPort, l: HomeLesson, t: T): TemplateResult =>
+  html`<button class="btn ghost small" @click=${() => { P.go('#/lesson/' + l.id); }}>${t('lang.home.open')}</button><button class="btn primary lx-continue" data-step=${l.ladderStep ?? 'done'} @click=${() => { P.continueLesson(l.id, l.langs.map(x => x.code)); }}>${'▶ ' + (l.ladderStep ? t('lang.step.continue', { step: t('lang.step.' + l.ladderStep) }) : t('lang.step.review'))}</button>`;
 
 function lessons(m: CourseHomeModel, P: CourseShellPort, t: T): TemplateResult | typeof nothing {
   if (!m.lessons.length) return nothing;
@@ -47,42 +47,16 @@ function lessons(m: CourseHomeModel, P: CourseShellPort, t: T): TemplateResult |
               <span class="lx-step">${l.step}</span> <b>${l.title}</b>
               <div class="tiny">${flagged(l.langs)}</div>
             </div>
-            <div class="row">
-              <button
-                class="btn ghost small"
-                @click=${() => {
-                  P.go('#/lesson/' + l.id);
-                }}
-              >
-                ${t('lang.home.open')}</button
-              ><button
-                class="btn primary lx-continue"
-                data-step=${l.ladderStep ?? 'done'}
-                @click=${() => {
-                  P.continueLesson(
-                    l.id,
-                    l.langs.map(x => x.code),
-                  );
-                }}
-              >
-                ${'▶ ' + (l.ladderStep ? t('lang.step.continue', { step: t('lang.step.' + l.ladderStep) }) : t('lang.step.review'))}
-              </button>
-            </div>
+            <div class="row">${lessonButtons(P, l, t)}</div>
           </div>`,
       )}
     </div>`;
 }
 
+// the words of a button are its whole text (99_qa.js folds the sorts by their 🧩)
+// prettier-ignore
 const goBtn = (P: CourseShellPort, hash: string, label: string, attrs: { icon?: string } = {}): TemplateResult =>
-  html`<button
-    class="btn ghost small"
-    data-icon=${attrs.icon ?? nothing}
-    @click=${() => {
-      P.go(hash);
-    }}
-  >
-    ${label}
-  </button>`;
+  html`<button class="btn ghost small" data-icon=${attrs.icon ?? nothing} @click=${() => { P.go(hash); }}>${label}</button>`;
 
 function node(n: HomeNode, P: CourseShellPort, t: T): TemplateResult {
   return html`<button
@@ -102,6 +76,10 @@ function node(n: HomeNode, P: CourseShellPort, t: T): TemplateResult {
     </div>
   </button>`;
 }
+
+// prettier-ignore
+const lanesButton = (P: CourseShellPort, t: T): TemplateResult =>
+  html`<button class="btn ghost small lx-tolanes" @click=${() => { P.go('#/lanes'); }}>${'⫴ ' + t('lang.view.lanes')}</button>`;
 
 /** The home of the course as a template (null: none of the chosen languages is in the course — its title and the question). */
 export function courseHomeTemplate(m: CourseHomeModel, P: CourseShellPort, t: T): TemplateResult {
@@ -126,18 +104,7 @@ export function courseHomeTemplate(m: CourseHomeModel, P: CourseShellPort, t: T)
     ${m.grammarLane ?? nothing}
     <div class="row lx-maphead">
       <h2 class="lx-h2">${'🗺️ ' + t('lang.home.map')}</h2>
-      ${
-        m.lanes
-          ? html`<button
-              class="btn ghost small lx-tolanes"
-              @click=${() => {
-                P.go('#/lanes');
-              }}
-            >
-              ${'⫴ ' + t('lang.view.lanes')}
-            </button>`
-          : nothing
-      }
+      ${m.lanes ? lanesButton(P, t) : nothing}
     </div>
     <div class="lx-nodes">${m.nodes.map(n => node(n, P, t))}</div>`;
 }
