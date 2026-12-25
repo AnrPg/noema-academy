@@ -45,7 +45,7 @@ import {
   type Json,
   type ToolEnvironment,
 } from '../../../contracts/tool-task.ts';
-import { ownerKey } from '../../../contracts/workspaces.ts';
+import { WORKSPACE_IMAGES, ownerKey, probeMsOf, type ProbeTargets } from '../../../contracts/workspaces.ts';
 import { queryProblems, type ToolQuery } from '../../../contracts/tool-sql.ts';
 import type { RateLimiter } from '../../../ports/rate-limit.ts';
 import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
@@ -70,6 +70,18 @@ export interface ToolCheckDeps {
   readonly concurrent?: number;
   /** a person's workspace owner key, the same as code.open_workspace's (api.ts: keyed with NOEMA_RUNNER_SECRET, review R15) */
   readonly ownerKey?: (personId: string) => string;
+  /** a signal that stops a workspace tool's observation (phase 5: its probes' own time, workspaceCheckMs; default
+      AbortSignal.timeout) */
+  readonly workspaceDeadline?: (ms: number) => AbortSignal;
+}
+
+/** how long the observation of a workspace tool may take (phase 5, docs/adr/072): the longest probe of the images it may
+    open (Blender's 30 s; the common probe's 10 s) and 10 s for the runner and the network, never less than `floor` */
+export function workspaceCheckMs(desc: { readonly images?: readonly string[]; readonly desktop?: boolean }, floor = 0): number {
+  const images = desc.images?.length
+    ? desc.images.map(i => WORKSPACE_IMAGES[i])
+    : Object.values(WORKSPACE_IMAGES).filter(i => (i.kind === 'desktop') === !!desc.desktop && !i.probe);
+  return Math.max(floor, Math.max(...images.map(probeMsOf)) + 10_000);
 }
 
 interface CheckInput {
@@ -168,6 +180,8 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
     let pass = input.pass;
     let queries = input.queries;
     let hintsUsed = input.hintsUsed;
+    // what a workspace image's probe reads: the PUBLISHED task's targets only (phase 5), never the device's
+    let probeTargets: ProbeTargets | undefined;
     let from: 'published' | 'device' = 'device';
     let pack: { readonly sha256: string; readonly version?: string; readonly differs: boolean } | null = null;
     const audit = async (outcome: 'ok' | 'failed', reasons: readonly string[]): Promise<void> => {
@@ -212,6 +226,7 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       pass = found.value.pass;
       queries = found.value.queries;
       if (found.value.hints !== undefined) hintsUsed = Math.min(hintsUsed, found.value.hints);
+      probeTargets = found.value.workspace?.probe;
       from = 'published';
     }
     if (!assertions.length) return err(new NoemaError('input.invalid', 'the task has no checks', { params: { path: '/assertions' } }));
@@ -241,7 +256,10 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
     const credential = ctx.toolCredential;
     if (env.credential && !credential) return err(new NoemaError('tool.credential_missing', 'the call carries no key for the tool'));
 
-    const signal = d.deadline?.();
+    // a workspace tool's probes have a time of their own (Blender's reads saved .blend files: 40 s in all)
+    const wsMs = desc.workspace ? workspaceCheckMs(desc, d.deadlineMs ?? 0) : 0;
+    const signal = wsMs ? (d.workspaceDeadline ?? ((ms: number) => AbortSignal.timeout(ms)))(wsMs) : d.deadline?.();
+    const deadlineMs = wsMs || d.deadlineMs;
     const parts = partsOf(assertions);
     const seen = await tool.observe({
       environment: input.environment,
@@ -250,11 +268,12 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       ...(input.scope ? { scope: input.scope } : {}),
       // a terminal workspace (terminal@1) must be the asker's own: the runner refuses another's as closed
       ...(desc.workspace ? { owner: (d.ownerKey ?? ownerKey)(person) } : {}),
+      ...(desc.workspace && probeTargets ? { probe: probeTargets } : {}),
       ...(queries?.length && parts.includes('sql') ? { queries } : {}),
       ...(credential ? { credential } : {}),
       ...(signal ? { signal } : {}),
       parts,
-      ...(d.deadlineMs ? { until: d.now() + d.deadlineMs } : {}),
+      ...(deadlineMs ? { until: d.now() + deadlineMs } : {}),
     });
     if (!seen.ok) {
       const e = signal?.aborted

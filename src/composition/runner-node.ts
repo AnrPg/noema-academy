@@ -17,6 +17,7 @@
  *                                  workspace image is "ws-<id>=ref" (ws-workspace=noema-run-workspace:dev)
  *   NOEMA_RUNNER_MAX_WORKSPACES    workspaces at once, terminals and desktops (default 20); Test my connection's light
  *                                  desktops are counted apart, at most a quarter more (5 by default; review 2 S5)
+ *   NOEMA_RUNNER_MAX_BLENDER       Blender desktops at once, within that (default 4: 3 CPUs and 4 GB each; phase 5)
  *   NOEMA_RUNNER_INSTANCE          the label of this runner's workspaces (default main): one runner per backend and instance
  *                                  (tests that share a Docker daemon each take their own)
  *   desktops (phase 4c):        NOEMA_RUNNER_DOCKER_DESKTOP_NETWORK (docker: the internal network of the TURN server a
@@ -53,7 +54,7 @@ import { randomBytes } from 'node:crypto';
 import type { Duplex } from 'node:stream';
 import type { WorkspaceImage } from '../contracts/workspaces.ts';
 import { RUNNER_INSTANCE, RUNNER_INSTANCE_RE, type Workspaces } from '../ports/workspaces.ts';
-import { createWorkspaceManager, type WorkspaceManager } from '../features/code-runner/application/workspaces.ts';
+import { MAX_PER_IMAGE, createWorkspaceManager, type WorkspaceManager } from '../features/code-runner/application/workspaces.ts';
 import { dockerWorkspaces } from '../adapters/sandboxes/docker-workspaces.ts';
 import { kubernetesWorkspaces } from '../adapters/sandboxes/kubernetes-workspaces.ts';
 import { kubeUpgrade } from '../adapters/sandboxes/kube-config.ts';
@@ -76,6 +77,7 @@ export interface RunnerEnv {
   readonly NOEMA_RUNNER_K8S_SPLIT_STREAMS?: string;
   readonly NOEMA_RUNNER_IMAGE_PULL_SECRET?: string;
   readonly NOEMA_RUNNER_MAX_WORKSPACES?: string;
+  readonly NOEMA_RUNNER_MAX_BLENDER?: string;
   readonly NOEMA_RUNNER_DOCKER_DESKTOP_NETWORK?: string;
   readonly NOEMA_RUNNER_DESKTOP_WEBRTC?: string;
   readonly NOEMA_RUNNER_INSTANCE?: string;
@@ -272,6 +274,7 @@ export function createRunnerService(env: RunnerEnv, parts: RunnerParts = {}): Ru
         .slice(0, 20),
     newNonce: () => randomBytes(16).toString('hex'),
     max: count(env.NOEMA_RUNNER_MAX_WORKSPACES, 20, 1000),
+    maxPerImage: { blender: count(env.NOEMA_RUNNER_MAX_BLENDER, MAX_PER_IMAGE['blender'] ?? 4, 1000) },
     streamNetwork: streamNetworkFrom(env),
     report: (what, e) => {
       log('warn', 'noema.runner.workspace_' + what, { 'error.code': e.code, message: e.message.slice(0, 200) });

@@ -1,0 +1,40 @@
+# Configuration file for Wireshark 4.4.19.
+#
+# This file is regenerated each time preferences are saved within
+# Wireshark. Making manual changes should be safe, however.
+# Preferences that have been commented out have not been
+# changed from their default value.
+
+####### User Interface: Columns ########
+
+# Packet list hidden columns
+# List all column indices (1-indexed) to hide in the packet list
+gui.column.hide: 6
+
+# Packet list column format
+# Each pair of strings consists of a column title and its format
+gui.column.format:
+	"No.", "%m",
+	"Time", "%t",
+	"Source", "%s",
+	"Destination", "%d",
+	"Protocol", "%p",
+	"Length", "%L",
+	"Host", "%Cus:http.host:0:R",
+	"Info", "%i"
+
+####### Name Resolution ########
+
+# Resolve Ethernet MAC addresses to host names from the preinstalled database.
+nameres.mac_name: FALSE
+
+# Resolve TCP/UDP ports into service names
+#nameres.transport_name: FALSE
+
+####### Protocols ########
+
+# Whether subdissector can request TCP streams to be reassembled
+#tcp.desegment_tcp_streams: TRUE
+
+# Make the TCP dissector use relative sequence numbers
+tcp.relative_sequence_numbers: FALSE

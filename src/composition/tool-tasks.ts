@@ -13,6 +13,8 @@ import { databricksTool } from '../adapters/databricks/tool.ts';
 import { fabricTool } from '../adapters/fabric/tool.ts';
 import { foundryTool } from '../adapters/foundry/tool.ts';
 import { desktopTool, terminalTool } from '../adapters/terminal/tool.ts';
+import { blenderTool } from '../adapters/blender/tool.ts';
+import { wiresharkTool } from '../adapters/wireshark/tool.ts';
 import type { WorkspaceRunner } from '../ports/workspaces.ts';
 
 export interface ToolDeps {
@@ -33,6 +35,8 @@ export const TOOL_ADAPTERS: Readonly<Record<string, (d: ToolDeps) => Tool>> = Ob
   'foundry@1': d => foundryTool({ fetch: d.fetch, now: d.now }),
   'terminal@1': d => terminalTool({ runner: d.workspaces ?? null, now: d.now }),
   'desktop@1': d => desktopTool({ runner: d.workspaces ?? null, now: d.now }),
+  'blender@1': d => blenderTool({ runner: d.workspaces ?? null, now: d.now }),
+  'wireshark@1': d => wiresharkTool({ runner: d.workspaces ?? null, now: d.now }),
 });
 
 export function createToolRegistry(d: ToolDeps, extra: readonly Tool[] = []): ToolRegistry {

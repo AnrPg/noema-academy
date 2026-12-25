@@ -1,13 +1,19 @@
 # The server runner on a real Docker Engine under gVisor (docs/adr/072; review R24 of the first phase 4 review, left open by
-# the second): the three end-to-end tests that run its sandboxes for real, each on its own runner:
+# the second): the five end-to-end tests that run its sandboxes for real, each on its own runner:
 #   docker     tests/runner_docker.js: the Sandboxes contract, the runner over signed HTTP (output, stdin, args, timeout,
 #              oom, no network), every container removed;
 #   workspace  tests/runner_workspace.js: a terminal workspace through the API's proxy (the Git task end to end, reconnect,
 #              Restart, no network), flow control both ways (`yes` to a browser that reads nothing, input flooded into
 #              `sleep`), the leftovers of a runner that stopped;
 #   desktop    tests/runner_desktop.js: a desktop through the stream proxy (KasmVNC's RFB, Selkies' signalling) and the
-#              TURN limits against a real coturn.
-# Each builds the image it needs from this tree. gVisor is the dated release image.yml pins, checked by the same sha512
+#              TURN limits against a real coturn;
+#   blender    tests/runner_blender.js (phase 5): a published blender@1 task from a packs URL, its starter .blend uploaded,
+#              Blender's window and a lit KasmVNC frame, learn.check_tool_task failing on the starter and passing once the
+#              learner saved the mug, a broken file read as unreadable;
+#   wireshark  tests/runner_wireshark.js (phase 5): the same for a wireshark@1 task: its capture uploaded, the export of the
+#              POST requests checked by digest, a profile column, an author's dissection, a broken export.
+# Each builds the image it needs from this tree (blender and wireshark: the desktop first, then the program FROM it, both
+# with Docker's own builder: tests/runner_tool_desktop.js). Images, probes and their fixtures are under the paths below. gVisor is the dated release image.yml pins, checked by the same sha512
 # (tools/runner_gvisor_pin.sh prints them; move GVISOR_RELEASE in every workflow together). On changes to the runner's
 # code, its images and manifests, the API's two proxies, these tests, and on a manual run.
 name: runner-live
@@ -23,6 +29,20 @@ on:
       - 'tests/runner_docker.js'
       - 'tests/runner_workspace.js'
       - 'tests/runner_desktop.js'
+      - 'tests/runner_blender.js'
+      - 'tests/runner_wireshark.js'
+      - 'tests/runner_tool_desktop.js'
+      - 'tests/fixtures/blender/**'
+      - 'tests/fixtures/wireshark/**'
+      - 'src/contracts/workspaces.ts'
+      - 'src/contracts/probes.ts'
+      - 'src/contracts/probe-*.ts'
+      - 'src/adapters/blender/**'
+      - 'src/adapters/wireshark/**'
+      - 'src/adapters/terminal/tool.ts'
+      - 'src/adapters/storage/public-tool-*.ts'
+      - 'src/adapters/runner-http/**'
+      - 'src/features/tool-tasks/**'
       - '.github/workflows/runner-live.yml'
   push:
     branches: [main]
@@ -36,6 +56,20 @@ on:
       - 'tests/runner_docker.js'
       - 'tests/runner_workspace.js'
       - 'tests/runner_desktop.js'
+      - 'tests/runner_blender.js'
+      - 'tests/runner_wireshark.js'
+      - 'tests/runner_tool_desktop.js'
+      - 'tests/fixtures/blender/**'
+      - 'tests/fixtures/wireshark/**'
+      - 'src/contracts/workspaces.ts'
+      - 'src/contracts/probes.ts'
+      - 'src/contracts/probe-*.ts'
+      - 'src/adapters/blender/**'
+      - 'src/adapters/wireshark/**'
+      - 'src/adapters/terminal/tool.ts'
+      - 'src/adapters/storage/public-tool-*.ts'
+      - 'src/adapters/runner-http/**'
+      - 'src/features/tool-tasks/**'
       - '.github/workflows/runner-live.yml'
   workflow_dispatch: {}
 permissions: { contents: read }
@@ -50,7 +84,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [docker, workspace, desktop]
+        test: [docker, workspace, desktop, blender, wireshark]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0

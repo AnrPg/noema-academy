@@ -183,6 +183,54 @@ ACTIVITIES_FORMAT = "noema.activities/v1"
 def _str(x): return isinstance(x, str) and x.strip() != ""
 def sha256(text): return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
+# phase 5 (docs/adr/072 "Phase 5"): a workspace task's binary starting files (a Blender scene, a capture) are
+# activities/<id>/files/<path>; the pack names them by workspace.blobs {path: {sha256, bytes}} and does not embed them
+# (publishing puts each at <owner>/<subject>/tool-files/<sha256>). The caps = WORKSPACE_LIM (src/contracts/workspaces.ts).
+TOOL_BLOBS, TOOL_BLOB_BYTES, TOOL_BLOBS_BYTES = 8, 32 * 1024 * 1024, 64 * 1024 * 1024
+_WORKSPACE_PATH = __import__("re").compile(r"^(?!\.noema(?:/|$))(?!.*(?:^|/)\.\.?(?:/|$))[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)*$")
+
+
+def tool_blob_files(sdir, aid):
+    """activities/<aid>/files/** → [(home-relative path, absolute file, is a link)], sorted"""
+    root = os.path.join(sdir, "activities", aid, "files")
+    out = []
+    if not os.path.isdir(root): return out
+    for d, dirs, fs in os.walk(root, followlinks=False):
+        dirs.sort()
+        for n in sorted(fs):
+            f = os.path.join(d, n)
+            out.append((os.path.relpath(f, root).replace(os.sep, "/"), f, os.path.islink(f)))
+    return out
+
+
+def _tool_blobs(sdir, aid, a, probs):
+    """workspace.blobs from activities/<aid>/files/ (a blobs field already in task.json is checked against the files)"""
+    found = tool_blob_files(sdir, aid)
+    if not found: return
+    w = a.get("workspace")
+    if not isinstance(w, dict):
+        probs.append(f"ERROR activity {aid}: activities/{aid}/files/ holds files but the task names no workspace"); return
+    blobs, total = {}, 0
+    for path, f, link in found:
+        where = f"activities/{aid}/files/{path}"
+        if link: probs.append(f"ERROR activity {aid}: {where} is a link (a starting file must be a file)"); continue
+        if not _WORKSPACE_PATH.match(path) or path.startswith("-"):
+            probs.append(f"ERROR activity {aid}: {where}: not a safe path under the home (letters, digits, . _ + -)"); continue
+        size = os.path.getsize(f)
+        if size > TOOL_BLOB_BYTES:
+            probs.append(f"ERROR activity {aid}: {where} is {size} bytes, more than {TOOL_BLOB_BYTES >> 20} MB"); continue
+        total += size
+        blobs[path] = {"sha256": hashlib.sha256(open(f, "rb").read()).hexdigest(), "bytes": size}
+    if len(blobs) > TOOL_BLOBS: probs.append(f"ERROR activity {aid}: activities/{aid}/files/ holds {len(blobs)} files, at most {TOOL_BLOBS}")
+    if total > TOOL_BLOBS_BYTES: probs.append(f"ERROR activity {aid}: activities/{aid}/files/ holds {total} bytes, at most {TOOL_BLOBS_BYTES >> 20} MB in all")
+    for p in blobs:
+        if isinstance(w.get("files"), dict) and p in w["files"]:
+            probs.append(f"ERROR activity {aid}: {p} is both a text file of workspace.files and a file of activities/{aid}/files/")
+    given = w.get("blobs")
+    if isinstance(given, dict) and given != blobs:
+        probs.append(f"ERROR activity {aid}: workspace.blobs does not match activities/{aid}/files/ (leave it out: it is built from the files)")
+    w["blobs"] = blobs
+
 def load_activities(sdir):
     """activities/ of a subject folder → (registry for the pack, problems). Bundles and string tables are read in."""
     p = os.path.join(sdir, "activities", "activities.json")
@@ -275,6 +323,7 @@ def load_activities(sdir):
                         for k, v in t.items(): a.setdefault(k, v)
                     else: probs.append(f"ERROR activity {aid}: {entry} must be an object")
                 except Exception as e: probs.append(f"ERROR activity {aid}: {entry}: {e}")
+            _tool_blobs(sdir, aid, a, probs)
             a["sha256"] = sha256(json.dumps([a.get(k) for k in ("tool", "environments", "prepare", "steps", "checks", "pass", "queries", "workspace")], sort_keys=True, ensure_ascii=False))
         elif a.get("runtime") == "h5p@1":
             if not _str(entry): entry = a["entry"] = f"activities/{aid}/item.h5p"
