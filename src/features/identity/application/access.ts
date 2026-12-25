@@ -9,6 +9,9 @@ import { err, ok, type Result } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import type { Grant, ServicePrincipal } from '../../../ports/access.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
+import { UNIT_ACTIONS, UNIT_BUILTIN_ROLES, type UnitAction } from '../../../contracts/authz.ts';
+import { featureEnabled } from '../../../contracts/features.ts';
+import type { CustomRole } from '../../../contracts/school.ts';
 import {
   ACTIONS,
   authorize,
@@ -26,6 +29,44 @@ export async function personFacts(tx: TenancyTx, tenantId: string): Promise<Acce
   const [tenant, membership] = await Promise.all([tx.tenancy.getTenant(tenantId), tx.tenancy.myMembership(tenantId)]);
   const relations = tenant ? await tx.access.relations(tenantId) : [];
   return { tenant, membership, relations };
+}
+
+/** The unit actions a role given in a unit allows: a built-in unit role's, or a custom role's (unknown: none). */
+export const unitRoleActions = (role: string, custom: ReadonlyMap<string, CustomRole>): readonly UnitAction[] =>
+  (UNIT_BUILTIN_ROLES as Readonly<Record<string, readonly UnitAction[]>>)[role] ??
+  (custom.get(role)?.actions ?? []).filter((a): a is UnitAction => (UNIT_ACTIONS as readonly string[]).includes(a));
+
+/**
+ * What authorize() needs about roles given in units (S1-HIER, docs/adr/080), for `subjectId` acting in `unitId`: the roles
+ * given in that unit and every unit above it (they hold there), those given elsewhere (they do not reach), and whether
+ * `personId` is a learner of the unit's subtree. Undefined while the tenant's school feature is off or the unit is not
+ * found: then no unit role counts.
+ */
+export async function unitFacts(
+  tx: TenancyTx,
+  tenantId: string,
+  unitId: string,
+  subjectId: string,
+  personId?: string,
+): Promise<AccessFacts['unit']> {
+  const [sw, platform] = await Promise.all([tx.features.switchOf(tenantId, 'school'), tx.features.platformSwitchOf('school')]);
+  if (!featureEnabled('school', sw, platform).enabled) return undefined;
+  const above = await tx.school.ancestors(tenantId, unitId);
+  if (!above.length) return undefined;
+  const depth = new Map(above.map(x => [x.unitId, x.depth]));
+  const [given, roles] = await Promise.all([tx.school.unitRoles(tenantId, { personId: subjectId }), tx.school.roles(tenantId)]);
+  const custom = new Map(roles.map(r => [r.id, r]));
+  const learnerInUnit = personId !== undefined ? await tx.school.learnerInUnit(tenantId, unitId, personId) : false;
+  return {
+    unitId,
+    grants: given
+      .filter(g => depth.has(g.unitId))
+      .map(g => ({ unitId: g.unitId, depth: depth.get(g.unitId) ?? 0, role: g.role, actions: unitRoleActions(g.role, custom) })),
+    elsewhere: given
+      .filter(g => !depth.has(g.unitId))
+      .map(g => ({ unitId: g.unitId, role: g.role, actions: unitRoleActions(g.role, custom) })),
+    learnerInUnit,
+  };
 }
 
 /** The error a refusal answers with: someone outside the tenant must not learn it exists. */
@@ -47,7 +88,13 @@ export async function check(
   what = 'tenant',
   correlationId?: string,
 ): Promise<Result<AccessFacts>> {
-  const facts = await personFacts(tx, resource.tenantId);
+  const own = await personFacts(tx, resource.tenantId);
+  // in a unit of a school, the roles given there and above count too (S1-HIER)
+  const unit =
+    resource.unitId !== undefined && own.tenant
+      ? await unitFacts(tx, resource.tenantId, resource.unitId, person, resource.personId)
+      : undefined;
+  const facts: AccessFacts = unit ? { ...own, unit } : own;
   const d = authorize({ id: person, kind: 'person' }, action, resource, facts, ctx);
   if (d.allow) return ok(facts);
   // every refusal goes to the tenant's audit log (an outsider's too: attempts show; nothing for a tenant that does not exist)
@@ -127,19 +174,39 @@ export function handleAccessOperations(bus: OperationBus, d: AccessDeps): void {
     data,
   });
 
-  bus.handle('iam.list_roles', () =>
-    Promise.resolve(
-      ok({
+  const builtinRoles = () =>
+    BUILTIN_ROLES.map(r => ({
+      role: r.role,
+      summary: r.summary,
+      permissions: r.permissions.map(p => ({ action: p.action, ...(p.via ? { via: p.via } : {}) })),
+    }));
+  const builtinUnitRoles = () =>
+    Object.entries(UNIT_BUILTIN_ROLES).map(([role, actions]) => ({ role, name: role, builtin: true, actions: [...actions] }));
+  bus.handle('iam.list_roles', async (input: { tenantId?: string }, ctx) => {
+    if (input.tenantId === undefined) return ok({ data: { roles: builtinRoles() } });
+    const tenantId = input.tenantId;
+    // with a tenant: the roles that may be given in its units, its own among them (S1-HIER); any member reads them
+    return d.transact(ctx.principal.id, async tx => {
+      const allowed = await check(tx, ctx.principal.id, 'role.list', { tenantId }, { now: d.now() });
+      if (!allowed.ok) return allowed;
+      const own = await tx.school.roles(tenantId);
+      return ok({
         data: {
-          roles: BUILTIN_ROLES.map(r => ({
-            role: r.role,
-            summary: r.summary,
-            permissions: r.permissions.map(p => ({ action: p.action, ...(p.via ? { via: p.via } : {}) })),
-          })),
+          roles: builtinRoles(),
+          unitRoles: [
+            ...builtinUnitRoles(),
+            ...own.map(r => ({
+              role: r.id,
+              name: r.name,
+              builtin: false,
+              actions: unitRoleActions(r.id, new Map([[r.id, r]])),
+              revision: r.revision,
+            })),
+          ],
         },
-      }),
-    ),
-  );
+      });
+    });
+  });
 
   bus.handle('iam.create_service_principal', async (input: { tenantId: string; name: string; expiresAt?: string }, ctx) => {
     const person = ctx.principal.id;

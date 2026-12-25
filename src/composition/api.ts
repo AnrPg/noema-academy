@@ -13,6 +13,10 @@ import { handleTenancyOperations } from '../features/org/application/tenancy.ts'
 import { handleOrgSettingsOperations } from '../features/org/application/settings.ts';
 import { handleFeatureSwitchOperations } from '../features/org/application/features.ts';
 import { handleAccessOperations } from '../features/identity/application/access.ts';
+import { handleUnitRoleOperations } from '../features/identity/application/unit-roles.ts';
+import { handleSchoolOperations } from '../features/org/application/school.ts';
+import { nodeDns } from '../adapters/dns/node-dns.ts';
+import type { DnsTxt } from '../ports/dns.ts';
 import { handleMemberOperations } from '../features/identity/application/members.ts';
 import { handleAuditOperations, handleOversightOperations, oversightGuard } from '../features/compliance/application/audit.ts';
 import { handleDpaOperations } from '../features/compliance/application/dpa.ts';
@@ -313,6 +317,8 @@ export interface ApiParts {
   readonly ticketNonce?: () => string;
   /** the TURN credentials of desktops' WebRTC (default: from NOEMA_TURN_SECRET and NOEMA_TURN_URLS, or none) */
   readonly turn?: TurnCredentials | null;
+  /** the DNS a tenant's own domain is verified in (default: the system's resolver) */
+  readonly dns?: DnsTxt;
 }
 
 export interface Api {
@@ -420,6 +426,15 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleAccessOperations(own, { transact: tenancy, now, newId });
     // members, their roles, relations and names (S1-04, S3-02)
     handleMemberOperations(own, { transact: tenancy, now, newId });
+    // a school's structure: units, roles per unit, calendar, branding, rooms, class staff (S1-HIER)
+    handleUnitRoleOperations(own, { transact: tenancy, now, newId });
+    handleSchoolOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      random: n => crypto.getRandomValues(new Uint8Array(n)),
+      dns: parts.dns ?? nodeDns(),
+    });
     // the audit log (X1-AUD)
     const anchoredSince = env.NOEMA_AUDIT_ANCHORED_SINCE ? Date.parse(env.NOEMA_AUDIT_ANCHORED_SINCE) : Number.NaN;
     handleAuditOperations(own, {

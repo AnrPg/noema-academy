@@ -1,0 +1,271 @@
+{
+  "@@locale": "en",
+  "inst.school.problem.no_units": "This institution has no structure of units; switch it to units in its setup first.",
+  "@inst.school.problem.no_units": {
+    "description": "Refusal: the tenant's structure is single"
+  },
+  "inst.school.problem.root_exists": "The school itself is already there: add the new {unitWord} under it.",
+  "@inst.school.problem.root_exists": {
+    "description": "Refusal: a second root"
+  },
+  "inst.school.problem.no_root": "Start with the school itself; every other {unitWord} goes under it.",
+  "@inst.school.problem.no_root": {
+    "description": "Refusal: a unit with no parent and no root yet"
+  },
+  "inst.school.problem.root_kind": "Only the school itself sits at the top, and it has nothing above it.",
+  "@inst.school.problem.root_kind": {
+    "description": "Refusal: a school under a parent, or a non-school at the top"
+  },
+  "inst.school.problem.parent_archived": "That {unitWord} is archived: nothing new goes under it.",
+  "@inst.school.problem.parent_archived": {
+    "description": "Refusal: parent archived"
+  },
+  "inst.school.problem.parent_class": "Nothing goes under a {classWord}.",
+  "@inst.school.problem.parent_class": {
+    "description": "Refusal: a unit under a class"
+  },
+  "inst.school.problem.class_needs_class": "A {classWord} in the tree stands for one {classWord} you already have; other units stand for none.",
+  "@inst.school.problem.class_needs_class": {
+    "description": "Refusal: a class unit without its class, or another kind with one"
+  },
+  "inst.school.problem.class_linked": "That {classWord} already has its place in the tree.",
+  "@inst.school.problem.class_linked": {
+    "description": "Refusal: the class is linked already"
+  },
+  "inst.school.problem.class_unknown": "There is no such {classWord} here.",
+  "@inst.school.problem.class_unknown": {
+    "description": "Refusal: unknown class"
+  },
+  "inst.school.problem.too_deep": "The tree may be at most {max, plural, one {# level} other {# levels}} deep.",
+  "@inst.school.problem.too_deep": {
+    "description": "Refusal: too deep. {max}: the limit"
+  },
+  "inst.school.problem.too_many_units": "This institution has as many units as it may have.",
+  "@inst.school.problem.too_many_units": {
+    "description": "Refusal: the unit limit is reached"
+  },
+  "inst.school.problem.cycle": "A {unitWord} can’t move under itself or under one of its own units.",
+  "@inst.school.problem.cycle": {
+    "description": "Refusal: a move would make a cycle"
+  },
+  "inst.school.problem.move_root": "The school itself stays at the top.",
+  "@inst.school.problem.move_root": {
+    "description": "Refusal: moving the root"
+  },
+  "inst.school.problem.archive_root": "The school itself can’t be archived.",
+  "@inst.school.problem.archive_root": {
+    "description": "Refusal: archiving the root"
+  },
+  "inst.school.problem.has_active_children": "Archive or move the units under it first.",
+  "@inst.school.problem.has_active_children": {
+    "description": "Refusal: archiving a unit with active units below"
+  },
+  "inst.school.problem.unit_archived": "That {unitWord} is archived.",
+  "@inst.school.problem.unit_archived": {
+    "description": "Refusal: the unit is archived"
+  },
+  "inst.school.problem.role_unknown": "There is no such role here.",
+  "@inst.school.problem.role_unknown": {
+    "description": "Refusal: unknown role"
+  },
+  "inst.school.problem.role_not_member": "A role goes only to an active member of the institution.",
+  "@inst.school.problem.role_not_member": {
+    "description": "Refusal: the person is not an active member"
+  },
+  "inst.school.problem.role_actions": "You can only give a role that allows no more than you may do here yourself.",
+  "@inst.school.problem.role_actions": {
+    "description": "Refusal: the role allows more than the giver holds there, or allows nothing"
+  },
+  "inst.school.problem.role_name_taken": "A role with that name already exists.",
+  "@inst.school.problem.role_name_taken": {
+    "description": "Refusal: role name used"
+  },
+  "inst.school.problem.period_dates": "Pick real dates, the end on or after the start.",
+  "@inst.school.problem.period_dates": {
+    "description": "Refusal: period dates"
+  },
+  "inst.school.problem.period_too_long": "A period may last at most {max, plural, one {# day} other {# days}}.",
+  "@inst.school.problem.period_too_long": {
+    "description": "Refusal: too long. {max}: days"
+  },
+  "inst.school.problem.period_colour": "Pick a colour from the palette or as #RRGGBB.",
+  "@inst.school.problem.period_colour": {
+    "description": "Refusal: colour format"
+  },
+  "inst.school.problem.school_days": "Pick at least one school day of the week.",
+  "@inst.school.problem.school_days": {
+    "description": "Refusal: no school days"
+  },
+  "inst.school.problem.term_open_elsewhere": "Another term is open; close it first.",
+  "@inst.school.problem.term_open_elsewhere": {
+    "description": "Refusal: another term is open"
+  },
+  "inst.school.problem.term_not_planned": "Only a planned term opens.",
+  "@inst.school.problem.term_not_planned": {
+    "description": "Refusal: the term is not planned"
+  },
+  "inst.school.problem.term_not_open": "Only an open term closes.",
+  "@inst.school.problem.term_not_open": {
+    "description": "Refusal: the term is not open"
+  },
+  "inst.school.problem.term_removed_open": "An open term stays a term in the calendar; close it first.",
+  "@inst.school.problem.term_removed_open": {
+    "description": "Refusal: removing or changing the kind of an open term"
+  },
+  "inst.school.problem.not_a_term": "Only a term opens and closes.",
+  "@inst.school.problem.not_a_term": {
+    "description": "Refusal: not a term"
+  },
+  "inst.school.problem.contrast": "White text on this colour is hard to read ({ratio}:1, at least {min}:1 needed). Try {suggestion}.",
+  "@inst.school.problem.contrast": {
+    "description": "Refusal: accent contrast too low. {ratio}, {min}, {suggestion}: a darker colour"
+  },
+  "inst.school.problem.logo": "A logo is a file from your vault or an https link.",
+  "@inst.school.problem.logo": {
+    "description": "Refusal: logo reference"
+  },
+  "inst.school.problem.domain": "That is not a domain you could own.",
+  "@inst.school.problem.domain": {
+    "description": "Refusal: domain"
+  },
+  "inst.school.problem.domain_taken": "That domain already serves another institution.",
+  "@inst.school.problem.domain_taken": {
+    "description": "Refusal: domain verified by another tenant"
+  },
+  "inst.school.problem.no_domain": "Add your own domain first.",
+  "@inst.school.problem.no_domain": {
+    "description": "Refusal: no domain to verify"
+  },
+  "inst.school.problem.domain_unverified": "The DNS record {record} isn’t there yet. Ask your IT or the Noema Academy team to add it; it can take a while to show.",
+  "@inst.school.problem.domain_unverified": {
+    "description": "Refusal: TXT record not found. {record}: its name"
+  },
+  "inst.school.problem.place": "A spot on a floor plan needs the plan, and both its x and y.",
+  "@inst.school.problem.place": {
+    "description": "Refusal: place on a plan incomplete"
+  },
+  "inst.school.problem.reservation_span": "Pick a start before the end, within the allowed length.",
+  "@inst.school.problem.reservation_span": {
+    "description": "Refusal: reservation span"
+  },
+  "inst.school.problem.reservation_past": "That time has passed.",
+  "@inst.school.problem.reservation_past": {
+    "description": "Refusal: reservation in the past"
+  },
+  "inst.school.problem.double_booking": "It’s already booked then. Pick another time or another room.",
+  "@inst.school.problem.double_booking": {
+    "description": "Refusal: overlaps a reservation"
+  },
+  "inst.school.problem.staff_role": "They already help in this {classWord} in another role.",
+  "@inst.school.problem.staff_role": {
+    "description": "Refusal: already staff in the other role"
+  },
+  "inst.school.problem.staff_not_member": "Only an active member who teaches or works here can help in a {classWord}.",
+  "@inst.school.problem.staff_not_member": {
+    "description": "Refusal: staff must be an active teacher/staff member"
+  },
+  "inst.school.problem.erasing": "Your data here is being erased: nothing new is saved in your name.",
+  "@inst.school.problem.erasing": {
+    "description": "Refusal: the person's erasure is under way"
+  },
+  "inst.school.kind.school": "School",
+  "@inst.school.kind.school": {
+    "description": "A unit's kind: the school itself (the root)"
+  },
+  "inst.school.kind.section": "Section",
+  "@inst.school.kind.section": {
+    "description": "A unit's kind: a section (e.g. lower and upper school)"
+  },
+  "inst.school.kind.department": "Department",
+  "@inst.school.kind.department": {
+    "description": "A unit's kind: a subject department"
+  },
+  "inst.school.kind.other": "Group of units",
+  "@inst.school.kind.other": {
+    "description": "A unit's kind: any other grouping"
+  },
+  "inst.school.kind.class": "{classWord}",
+  "@inst.school.kind.class": {
+    "description": "A unit's kind: a class (the tenant's own word)"
+  },
+  "inst.school.period.term": "Term",
+  "@inst.school.period.term": {
+    "description": "A calendar period's kind"
+  },
+  "inst.school.period.holiday": "Holiday",
+  "@inst.school.period.holiday": {
+    "description": "A calendar period's kind"
+  },
+  "inst.school.period.exam_period": "Exam period",
+  "@inst.school.period.exam_period": {
+    "description": "A calendar period's kind"
+  },
+  "inst.school.period.event": "Event",
+  "@inst.school.period.event": {
+    "description": "A calendar period's kind"
+  },
+  "inst.school.term.planned": "Planned",
+  "@inst.school.term.planned": {
+    "description": "A term's state"
+  },
+  "inst.school.term.open": "Open",
+  "@inst.school.term.open": {
+    "description": "A term's state"
+  },
+  "inst.school.term.closed": "Closed",
+  "@inst.school.term.closed": {
+    "description": "A term's state"
+  },
+  "inst.school.resource.room": "Room",
+  "@inst.school.resource.room": {
+    "description": "A resource's kind"
+  },
+  "inst.school.resource.lab": "Lab",
+  "@inst.school.resource.lab": {
+    "description": "A resource's kind"
+  },
+  "inst.school.resource.hall": "Hall",
+  "@inst.school.resource.hall": {
+    "description": "A resource's kind"
+  },
+  "inst.school.resource.equipment": "Equipment",
+  "@inst.school.resource.equipment": {
+    "description": "A resource's kind"
+  },
+  "inst.school.resource.other": "Other",
+  "@inst.school.resource.other": {
+    "description": "A resource's kind"
+  },
+  "inst.school.staff.maker": "Started it",
+  "@inst.school.staff.maker": {
+    "description": "Class staff: the person who made the class"
+  },
+  "inst.school.staff.teacher": "Teacher",
+  "@inst.school.staff.teacher": {
+    "description": "Class staff: a teacher"
+  },
+  "inst.school.staff.coteacher": "Co-teacher",
+  "@inst.school.staff.coteacher": {
+    "description": "Class staff: a co-teacher (teaches with the teacher)"
+  },
+  "inst.school.staff.assistant": "Assistant",
+  "@inst.school.staff.assistant": {
+    "description": "Class staff: an assistant (sees and helps, does not grade)"
+  },
+  "inst.school.role.admin": "Unit admin",
+  "@inst.school.role.admin": {
+    "description": "A built-in unit role: everything in the unit and below"
+  },
+  "inst.school.role.teacher": "Unit teacher",
+  "@inst.school.role.teacher": {
+    "description": "A built-in unit role: sees and assesses the unit's learners, reserves rooms"
+  },
+  "inst.school.role.staff": "Unit office",
+  "@inst.school.role.staff": {
+    "description": "A built-in unit role: keeps the calendar and the rooms"
+  },
+  "inst.school.branding.own_theme": "Your logo and accent sit beside each person’s own character and theme; they never replace them.",
+  "@inst.school.branding.own_theme": {
+    "description": "Note on the branding: it never replaces a person's own look"
+  }
+}

@@ -2,7 +2,8 @@
  * A tenant's feature switches (docs/adr/016, "Per-tenant feature switches"): one switch per feature of the institutions'
  * area that the plan's rollback asks to switch off per tenant ("feature flag per tenant off: the data stays, the feature
  * is hidden") — teacher development (`tdev`, docs/adr/062), lesson planning with its outcomes and AI drafts (`plan`,
- * docs/adr/060, 061) and the pedagogy policy at run time with the teachers' predictions (`pedagogy`, docs/adr/064).
+ * docs/adr/060, 061), the pedagogy policy at run time with the teachers' predictions (`pedagogy`, docs/adr/064) and a
+ * school's structure — units, roles per unit, the calendar, branding, rooms, class staff (`school`, docs/adr/080, 081).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -12,7 +13,7 @@
  */
 import { SETTINGS } from './settings/catalog.ts';
 
-export const FEATURES = ['tdev', 'plan', 'pedagogy'] as const;
+export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school'] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
 /**
@@ -70,6 +71,34 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'pedagogy.explain_decision',
     'plan.record_class_prediction',
     'plan.list_class_predictions',
+  ],
+  // off, roles given in units no longer count either (iam.explain_access says so); the tree, the calendar and the rooms
+  // stay for when it is on again
+  school: [
+    'org.get_tree',
+    'org.get_unit',
+    'org.create_unit',
+    'org.move_unit',
+    'org.archive_unit',
+    'iam.define_role',
+    'iam.assign_role',
+    'iam.revoke_role',
+    'org.get_calendar',
+    'org.define_calendar',
+    'org.open_term',
+    'org.close_term',
+    'platform.get_branding',
+    'platform.set_branding',
+    'platform.verify_domain',
+    'org.add_resource',
+    'org.list_resources',
+    'org.find_free_resource',
+    'org.list_reservations',
+    'org.reserve_resource',
+    'org.cancel_reservation',
+    'class.add_coteacher',
+    'class.add_assistant',
+    'class.list_staff',
   ],
 };
 
