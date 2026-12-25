@@ -75,6 +75,13 @@ export const MAX_SHARE_SUBJECTS = 50;
 export const MAX_SHARE_DAYS = 400;
 /** The most events one call to learn.share_events carries. */
 export const MAX_SHARE_BATCH = 500;
+/**
+ * The most bytes a body of learn.share_events may have (docs/adr/029, phase-3 review R4-01): 500 events of about 8 KiB
+ * each. An event's envelope is at most about 3.8 KiB with every character escaped as \\uXXXX (eventId 200, subject 120,
+ * item 200, day, hlc and type), which leaves about 4 KiB for its data: a learning event's own small record (a few hundred
+ * bytes) or an aggregate's count.
+ */
+export const SHARE_BODY_BYTES = 4 * 1024 * 1024;
 /** Events per page of enrol.export_my_learning (phase-2 review S2-34): by default, and at most. */
 export const EXPORT_PAGE = 500;
 export const MAX_EXPORT_PAGE = 2000;

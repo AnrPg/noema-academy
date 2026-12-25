@@ -60,7 +60,11 @@ export interface OperationDescriptor {
     readonly costClass: CostClass;
     readonly consistency: 'strong' | 'eventual';
     readonly maxBatch?: number;
-    /** a service-only operation whose input may be larger than the API's 1 MiB body (a catalogue release, ADR 055) */
+    /**
+     * the operation's own body limit: a service-only operation whose input may be larger than the API's 1 MiB body (a
+     * catalogue release, ADR 055), or an operation people call, limited to its largest valid input with a margin rather
+     * than a person's 250 MiB (docs/adr/029, phase-3 review R4-01)
+     */
     readonly maxBodyBytes?: number;
     /**
      * its input carries bulk data (a hand-in, a batch of events, an import), so a signed-in caller may send more than the

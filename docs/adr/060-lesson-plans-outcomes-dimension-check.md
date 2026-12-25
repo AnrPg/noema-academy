@@ -165,6 +165,19 @@ strategy loadouts; nothing produced by AI reaches a learner without a teacher's 
     per reader, and the screen says so to a teacher ("Counted over the plans you can see: those of your classes").
     "Someone who does not teach lists published plans only" above means a member who is not a teacher or a manager
     (a learner: their classes' published plans); a teacher reads the plans of the classes they teach and their own.
+- **Round 4 of the phase-3 review (changed 2026-12-24).** These supersede the sentences above where they differ.
+  - **A retried delete answers "already" only for the person's own delete (R4-09).** When the person finds no such
+    plan, `plan.delete_draft` answers `already: true` only if their own entry in the audit log shows they deleted it
+    (`AuditStore.did`, `inst.audit_did` in `041_plan_archive.sql`: a person learns only of what they did themselves).
+    Any other id they cannot read (never seen, another teacher's draft hidden by row-level security, another
+    tenant's, or a plan someone else deleted) is `state.not_found`, so the answer is never "deleted" for a plan that
+    may still exist.
+  - **The database deletes as the use case does (S1R3-10).** The row rule `lesson_plans_remove` (generated from
+    `src/contracts/authz.ts` into `090_policies.sql`) lets a draft be deleted by a manager, or by its author while they
+    may change it: a plan for no class, or a class's plan while they teach the class. A co-teacher of the class reads
+    and changes another teacher's draft but does not delete it, as `mayDiscardPlan` decides.
+  - **Rehearse lists the plans the person may rehearse, page after page (R4-12).** "Rehearse · Your lesson plans" reads
+    the person's own plans and the published plans of the classes they teach (a co-teacher's too), every page of each.
 
 ## Consequences
 

@@ -313,7 +313,7 @@
   "inst.plan.ai.shelveWhy": "Wenn Claudes Entwurf „{title}“ ersetzt, archiviere ihn, damit nicht beide in deinen Listen und Zählungen bleiben.",
   "inst.plan.ai.shelved": "„{title}“ archiviert",
   "inst.plan.ai.copyAfter": "Duplizieren: zuerst veröffentlichen",
-  "inst.plan.ai.copyWhy": "Claudes Entwurf wird erst kopiert, wenn er veröffentlicht ist. Veröffentliche oder verwirf ihn zuerst: Eine Kopie umgeht die Prüfung nicht.",
+  "inst.plan.ai.copyWhy": "Claudes Entwurf wird erst kopiert, wenn ihn jemand veröffentlicht hat. Veröffentliche ihn zuerst: Eine Kopie umgeht die Prüfung nicht.",
   "inst.plan.unsaved.stale": "Dieser Plan hat sich geändert, seit du seine Phasen bearbeitet hast. Behalte deine Phasen (beim Speichern ersetzen sie die gespeicherten), nimm die gespeicherten oder kopiere deine.",
   "inst.plan.unsaved.staleFinal": "Dieser Plan hat sich geändert, seit du seine Phasen bearbeitet hast, und lässt sich nicht mehr ändern. Kopiere deine Phasen, um sie anderswo zu nutzen.",
   "inst.plan.unsaved.keepMine": "Meine Phasen behalten",

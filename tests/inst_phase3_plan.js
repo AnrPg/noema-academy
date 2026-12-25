@@ -29,7 +29,7 @@
      7 · round 3 of the review at 320 px: Claude's draft not yet published offers no Duplicate nor Archive and says why,
          the server refuses the copy (S3R3-01); its head says "review" once (S3R3-14); unsaved phases outlive a save
          elsewhere, said on the draft review and kept with keep / copy / take the saved (S3R3-02); "Compare with" lists
-         the person's own drafts, none by default, and offers to archive nothing unrelated (S3R3-04); a review kept at a
+         the person's own drafts and published plans (R4-10), none by default, and offers to archive nothing unrelated (S3R3-04); a review kept at a
          revision is asked again once someone else changed the draft (S3R3-11); the owner on a teacher's draft is told
          who publishes it and goes "Back to the plan" (S3R3-07); Rehearse lists the owner's own plans only (S3R3-06).
    Usage: node tests/inst_phase3_plan.js [prepared-repo-dir]   SHOTS=<dir>: screenshots at 320 and 1280 px (scale 2) */
@@ -628,8 +628,18 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
     await openMenu();
     ok(!(await page.$(`${ed} .ia-menu-list .lp-mcopy`)) && !(await page.$(`${ed} .ia-menu-list .lp-marchive`)) && !!(await page.$(`${ed} .ia-menu-list .lp-mcopywhy`)), 'S3R3-01: no Duplicate nor Archive, “Duplicate: publish first” instead');
     await page.click(`${ed} .ia-menu-list .lp-mcopywhy`);
-    ok(await until(page, s => /copied only once it’s published/.test(document.querySelector(s)?.textContent || ''), `${ed} .lp-copywhy`), 'S3R3-01: … which says why');
+    ok(await until(page, s => /copied only once a person has published it\. Publish it first/.test(document.querySelector(s)?.textContent || ''), `${ed} .lp-copywhy`), 'S3R3-01, R4-07: … which says why, and asks only to publish');
     ok(await T.planDuplicateLessonPlan({ tenantId: demo.school.id, planId: ai7.id, title: 'x' }).then(() => false, e => e.params?.rule === 'ai_draft_unpublished'), 'S3R3-01: the server refuses the copy too (ai_draft_unpublished)');
+    // R4-07: a discarded draft of Claude's is never copied: the menu offers no Duplicate at all, the server its own rule
+    const ai8 = (await T.planDraftWithAi({ tenantId: demo.school.id, classId: demo.classId, title: 'Round 4 (Claude, discarded)', minutes: 45, outcomes: [],
+      phases: [{ title: 'Recall', minutes: 45 }] })).plan;
+    await T.planDiscardDraft({ tenantId: demo.school.id, planId: ai8.id, revision: ai8.revision });
+    ok(await go(page, plan(ai8.id), `${ed} .ia-head .ia-menu-w > button`), 'R4-07: the discarded draft of Claude’s opens');
+    await openMenu();
+    ok(!(await page.$(`${ed} .ia-menu-list .lp-mcopy`)) && !(await page.$(`${ed} .ia-menu-list .lp-mcopywhy`)), 'R4-07: no Duplicate and no “Duplicate: publish first” on a discarded draft of Claude’s');
+    await page.keyboard.press('Escape');
+    ok(await T.planDuplicateLessonPlan({ tenantId: demo.school.id, planId: ai8.id, title: 'x' }).then(() => false, e => e.params?.rule === 'ai_draft_discarded'), 'R4-07: the server refuses it under its own rule (ai_draft_discarded)');
+    ok(await go(page, plan(ai7.id), `${ed} a.lp-reviewfirst`), 'back to Claude’s draft pending review');
 
     // S3R3-02: unsaved phases, then the plan saved elsewhere (the draft review): kept, with a question
     await page.fill(`${ed} #lp-phases .lp-phase >> nth=0 >> input[name="title"]`, 'MY UNSAVED EDIT');
@@ -639,11 +649,14 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
     // S3R3-04: only the person's own drafts of the class; none by default (no lesson taught again)
     const opts = await page.$$eval(`${dr} .lp-base select option`, os => os.map(o => o.value));
     const sel = await page.$eval(`${dr} .lp-base select`, s => s.value);
-    ok(sel === '' && opts.includes(demo.draft.id) && !opts.includes(demo.published.id), 'S3R3-04: “Compare with” lists the person’s own drafts, none chosen, no published plan');
+    ok(sel === '' && opts.includes(demo.draft.id) && opts.includes(demo.published.id) && !opts.includes(demo.ai.id), 'S3R3-04, R4-10: “Compare with” lists the person’s own drafts and published plans of the class, none chosen, no other draft of Claude’s');
+    // R4-10: set beside the published plan it replaces; a published plan is never offered for archiving
+    await page.selectOption(`${dr} .lp-base select`, demo.published.id);
+    ok(await until(page, s => /Fractions 1/.test(document.querySelector(s)?.textContent || ''), `${dr}`), 'R4-10: the published plan is set beside the draft');
     await page.click(`${dr} .lp-takeall`);
     await page.click(`${dr} .lp-savedraft`);
     ok(await until(page, s => document.querySelector(s)?.classList.contains('lp-main'), `${dr} .lp-toplan`), 'the review saved');
-    ok(!(await page.$(`${dr} .lp-shelvebtn`)), 'S3R3-04: nothing compared, nothing offered to archive');
+    ok(!(await page.$(`${dr} .lp-shelvebtn`)), 'S3R3-04, R4-10: compared with a published plan, nothing offered to archive');
     ok(await go(page, plan(ai7.id), `${ed} .lp-stale`), 'S3R3-02: back in the editor, the phases are not dropped: the plan changed, it says so');
     ok(!!(await page.$(`${ed} .lp-stale .lp-keepmine`)) && !!(await page.$(`${ed} .lp-stale .lp-copymine`)) && !!(await page.$(`${ed} .lp-stale .lp-takesaved`)), 'S3R3-02: keep mine, copy mine, take the saved ones');
     ok(await noSideways(page), 'S3R3-02: the question fits');
