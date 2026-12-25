@@ -309,6 +309,35 @@ begin
       execute 'update inst.feature_switches set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('feature_switches_set_by', n);
     end if;
+    -- a school's structure (042_school.sql): the roles given to the person in units and their places as a class's
+    -- co-teacher or assistant go; the units, roles, calendars, branding, rooms and reservations they made or changed stay
+    -- for the tenant, anonymised
+    if to_regclass('inst.org_units') is not null then
+      execute 'delete from inst.unit_roles where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('unit_roles', n);
+      execute 'delete from inst.class_staff where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('class_staff', n);
+      execute 'update inst.unit_roles set granted_by = $3 where tenant_id = $1 and granted_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('unit_roles_granted_by', n);
+      execute 'update inst.unit_roles set revoked_by = $3 where tenant_id = $1 and revoked_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('unit_roles_revoked_by', n);
+      execute 'update inst.class_staff set added_by = $3 where tenant_id = $1 and added_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_staff_added_by', n);
+      execute 'update inst.org_units set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('org_units_created_by', n);
+      execute 'update inst.role_definitions set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('role_definitions_created_by', n);
+      execute 'update inst.calendars set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('calendars_updated_by', n);
+      execute 'update inst.branding set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('branding_updated_by', n);
+      execute 'update inst.resources set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('resources_created_by', n);
+      execute 'update inst.reservations set reserved_by = $3 where tenant_id = $1 and reserved_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('reservations_reserved_by', n);
+      execute 'update inst.reservations set cancelled_by = $3 where tenant_id = $1 and cancelled_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('reservations_cancelled_by', n);
+    end if;
     -- pedagogy at run time (035_pedagogy_runtime.sql): a teacher's predictions are theirs alone and go; the bindings
     -- they saved and the policies they published stay for the tenant, anonymised
     if to_regclass('inst.class_predictions') is not null then

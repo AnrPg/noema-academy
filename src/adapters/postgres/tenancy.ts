@@ -13,6 +13,7 @@ import { pgFeedbackStore } from './feedback.ts';
 import { pgPeerStore } from './peer.ts';
 import { pgTutoringStore } from './tutoring.ts';
 import { pgOrgStore } from './org.ts';
+import { pgSchoolStore } from './school.ts';
 import { pgPolicyStore, pgPredictionStore } from './pedagogy-runtime.ts';
 import { pgLedgerStore } from './ledger.ts';
 import { pgGradebookStore } from './gradebook.ts';
@@ -281,6 +282,7 @@ export const pgTenancyTx =
         plans: pgPlanningStore(tx),
         quality: pgItemStatsStore(tx),
         org: pgOrgStore(tx),
+        school: pgSchoolStore(tx),
         tdev: pgTrainingStore(tx),
         features: pgFeatureSwitchStore(tx),
         policy: pgPolicyStore(tx),

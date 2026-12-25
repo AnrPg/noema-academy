@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 366 λειτουργίες API/MCP, 218 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 369 λειτουργίες API/MCP, 219 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1350,10 +1350,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `org`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `I1-AUTHZ`, `O1-ORG`.
-- Contexts: C1, C2, C22. ADR: 015. Μοτίβα: Composite, Closure table.
+- Contexts: C1, C2, C22. ADR: 015, 080, 081. Μοτίβα: Composite, Closure table.
 - Αρχεία: `src/features/org`, `src/features/identity`.
-- Λειτουργίες (22): `class.add_assistant`, `class.add_coteacher`, `class.list_staff`, `iam.assign_role`, `iam.define_role`, `iam.explain_access`, `iam.revoke_role`, `org.add_resource`, `org.archive_unit`, `org.close_term`, `org.create_unit`, `org.define_calendar`, `org.find_free_resource`, `org.get_calendar`, `org.get_tree`, `org.get_unit`, `org.move_unit`, `org.open_term`, `org.reserve_resource`, `platform.get_branding`, `platform.set_branding`, `platform.verify_domain`.
-- Γεγονότα (15): `AssistantAdded`, `BrandingChanged`, `CalendarDefined`, `CoteacherAdded`, `DomainVerified`, `OrgUnitArchived`, `OrgUnitCreated`, `OrgUnitMoved`, `ResourceAdded`, `ResourceReserved`, `RoleAssigned`, `RoleDefined`, `RoleRevoked`, `TermClosed`, `TermOpened`.
+- Λειτουργίες (25): `class.add_assistant`, `class.add_coteacher`, `class.list_staff`, `iam.assign_role`, `iam.define_role`, `iam.explain_access`, `iam.revoke_role`, `org.add_resource`, `org.archive_unit`, `org.cancel_reservation`, `org.close_term`, `org.create_unit`, `org.define_calendar`, `org.find_free_resource`, `org.get_calendar`, `org.get_tree`, `org.get_unit`, `org.list_reservations`, `org.list_resources`, `org.move_unit`, `org.open_term`, `org.reserve_resource`, `platform.get_branding`, `platform.set_branding`, `platform.verify_domain`.
+- Γεγονότα (16): `AssistantAdded`, `BrandingChanged`, `CalendarDefined`, `CoteacherAdded`, `DomainVerified`, `OrgUnitArchived`, `OrgUnitCreated`, `OrgUnitMoved`, `ReservationCancelled`, `ResourceAdded`, `ResourceReserved`, `RoleAssigned`, `RoleDefined`, `RoleRevoked`, `TermClosed`, `TermOpened`.
 - Παραδοτέα: OrgUnit δέντρο; Ρόλοι ανά μονάδα; Ημερολόγιο, εξάμηνα, αργίες; Branding, domain; Αίθουσες, κρατήσεις.
 - Αποδοχή: Ρόλος σε μονάδα κληρονομείται στις υπομονάδες και όχι προς τα πάνω.
 - Πύλη: tests/org_tree.js

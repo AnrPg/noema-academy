@@ -22,6 +22,7 @@ import type { ClassInsightStore } from './insight.ts';
 import type { LessonPlanStore } from './planning.ts';
 import type { ItemStatsStore } from './quality.ts';
 import type { OrgStore } from './org.ts';
+import type { SchoolStore } from './school.ts';
 import type { TrainingStore } from './tdev.ts';
 import type { FeatureSwitchStore } from './features.ts';
 import type { PedagogyPolicyStore, PredictionStore } from './pedagogy-runtime.ts';
@@ -147,6 +148,8 @@ export interface TenancyTx {
   readonly quality: ItemStatsStore;
   /** a single-level organisation's settings (O1-ORG) */
   readonly org: OrgStore;
+  /** a school's units, roles per unit, calendars, branding, rooms and class staff (S1-HIER, docs/adr/080, 081) */
+  readonly school: SchoolStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */
