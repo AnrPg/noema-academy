@@ -208,12 +208,14 @@ describe('the screens', () => {
     const el = await mountInstScreen('teach.draft', ctx);
     await until(() => el.querySelector('.lp-part'));
     assert.match(text(el), /Nothing reaches your learners until you publish it/);
-    // round 3 S3R3-04: only the person's own drafts of the class, and no unrelated plan by default
+    // round 3 S3R3-04, round 4 R4-10: only the person's own drafts and published plans of the class, no unrelated plan
+    // by default
     const sel = el.querySelector('select') as HTMLSelectElement;
     assert.equal(sel.value, '', 'beside it by default: none (the draft names no lesson taught again)');
     const options = [...sel.options].map(o => o.value);
     assert.ok(options.includes(demo.draft.id), 'your own draft of the class is offered');
-    assert.ok(!options.includes(demo.published.id), 'a published plan is not');
+    assert.ok(options.includes(demo.published.id), 'your own published plan of the class too (R4-10)');
+    assert.ok(!options.includes(demo.ai.id), 'not Claude’s draft itself');
     sel.value = demo.draft.id;
     sel.dispatchEvent(new Event('change'));
     await settle(el);
