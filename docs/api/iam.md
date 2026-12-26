@@ -137,7 +137,7 @@ Input:
     },
     "role": {
       "type": "string",
-      "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+      "pattern": "^(admin|teacher|staff|counsellor|wellbeing_reviewer|rl_[A-Za-z0-9_-]{6,64})$"
     }
   },
   "required": [
@@ -175,7 +175,7 @@ Output:
     },
     "role": {
       "type": "string",
-      "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+      "pattern": "^(admin|teacher|staff|counsellor|wellbeing_reviewer|rl_[A-Za-z0-9_-]{6,64})$"
     },
     "roleName": {
       "type": "string"
@@ -195,7 +195,9 @@ Output:
           "enrolment.manage",
           "record.support",
           "library.approve",
-          "announcement.publish"
+          "announcement.publish",
+          "wellbeing.review",
+          "wellbeing.counsel"
         ]
       }
     },
@@ -1023,11 +1025,13 @@ Input:
           "enrolment.manage",
           "record.support",
           "library.approve",
-          "announcement.publish"
+          "announcement.publish",
+          "wellbeing.review",
+          "wellbeing.counsel"
         ]
       },
       "minItems": 1,
-      "maxItems": 12
+      "maxItems": 14
     }
   },
   "required": [
@@ -1071,7 +1075,9 @@ Output:
           "enrolment.manage",
           "record.support",
           "library.approve",
-          "announcement.publish"
+          "announcement.publish",
+          "wellbeing.review",
+          "wellbeing.counsel"
         ]
       }
     },
@@ -1254,7 +1260,9 @@ Input:
         "enrolment.manage",
         "record.support",
         "library.approve",
-        "announcement.publish"
+        "announcement.publish",
+        "wellbeing.review",
+        "wellbeing.counsel"
       ]
     },
     "personId": {
@@ -1326,7 +1334,9 @@ Output:
         "enrolment.manage",
         "record.support",
         "library.approve",
-        "announcement.publish"
+        "announcement.publish",
+        "wellbeing.review",
+        "wellbeing.counsel"
       ]
     },
     "reasons": {
@@ -2427,11 +2437,13 @@ Input:
           "enrolment.manage",
           "record.support",
           "library.approve",
-          "announcement.publish"
+          "announcement.publish",
+          "wellbeing.review",
+          "wellbeing.counsel"
         ]
       },
       "minItems": 1,
-      "maxItems": 27
+      "maxItems": 29
     },
     "expiresAt": {
       "type": "string",
@@ -2490,7 +2502,9 @@ Output:
           "enrolment.manage",
           "record.support",
           "library.approve",
-          "announcement.publish"
+          "announcement.publish",
+          "wellbeing.review",
+          "wellbeing.counsel"
         ]
       }
     },
@@ -2952,7 +2966,9 @@ Output:
                     "enrolment.manage",
                     "record.support",
                     "library.approve",
-                    "announcement.publish"
+                    "announcement.publish",
+                    "wellbeing.review",
+                    "wellbeing.counsel"
                   ]
                 },
                 "via": {
@@ -3011,7 +3027,9 @@ Output:
                 "enrolment.manage",
                 "record.support",
                 "library.approve",
-                "announcement.publish"
+                "announcement.publish",
+                "wellbeing.review",
+                "wellbeing.counsel"
               ]
             }
           },
@@ -3818,7 +3836,9 @@ Output:
           "enrolment.manage",
           "record.support",
           "library.approve",
-          "announcement.publish"
+          "announcement.publish",
+          "wellbeing.review",
+          "wellbeing.counsel"
         ]
       }
     },
@@ -3916,7 +3936,7 @@ Output:
     },
     "role": {
       "type": "string",
-      "pattern": "^(admin|teacher|staff|rl_[A-Za-z0-9_-]{6,64})$"
+      "pattern": "^(admin|teacher|staff|counsellor|wellbeing_reviewer|rl_[A-Za-z0-9_-]{6,64})$"
     },
     "roleName": {
       "type": "string"
@@ -3936,7 +3956,9 @@ Output:
           "enrolment.manage",
           "record.support",
           "library.approve",
-          "announcement.publish"
+          "announcement.publish",
+          "wellbeing.review",
+          "wellbeing.counsel"
         ]
       }
     },

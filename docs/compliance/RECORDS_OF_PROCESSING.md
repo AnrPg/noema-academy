@@ -361,3 +361,20 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   comments on them are deleted, and a person's name as the one who set, reviewed, wrote, approved, sent, applied or
   reverted something is anonymised; their reports, adjusted marks, pieces and comments are part of their export (the
   reviews of warnings are not: the staff's working notes, given on an access request by the school as controller).
+
+### P35 · A school's learning record store and its wellbeing alerts
+
+- **Tasks:** S1-LRS.
+- **Subjects and data:** learners: statements about their hand-ins (P9), attendance (P24) and grades (P10) — ids, a
+  pseudonym of the school or the roster's id, the verb, the time, a scaled score — sent to the school's learning record
+  store, and the record of each sending (status, attempts, the last HTTP status), retention category `lrs_statements`;
+  the signals of a wellbeing alert worked out from the times of their hand-ins and the marks of their attendance, the
+  alerts, their reviews, notes and the invitations to talk, retention category `wellbeing_alerts`; guardians and teachers:
+  an invitation to talk; staff: the LRS's configuration (address, sealed key and secret, sealed key of the pseudonyms) and
+  the school's thresholds they set, the reviews they wrote.
+- **Recipients:** the school's own learning record store (its controller's), for the statements only.
+- **Retention:** statements no longer waiting 30 days by default (7–365); alerts with their history 90 days from the last
+  change by default (14–365); a removed configuration is deleted with its secrets at once; on a learner's erasure their
+  statements, alerts and reviews are deleted and a person's name on a configuration, rules, alerts and reviews is
+  anonymised; alerts and reviews are not part of the export (the staff's working record, given on an access request by the
+  school as controller).

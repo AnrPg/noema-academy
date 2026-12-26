@@ -66,6 +66,8 @@ import { handlePaymentOperations } from '../features/tutoring/application/paymen
 import { handleReportOperations } from '../features/tutoring/application/reports.ts';
 import { handleGradebookOperations } from '../features/gradebook/application/gradebook.ts';
 import { handleGradesOperations } from '../features/gradebook/application/grades.ts';
+import { handleLrsOperations } from '../features/integrations/application/lrs/operations.ts';
+import { handleWellbeingOperations } from '../features/agents/application/wellbeing/operations.ts';
 import { combinedResponses, examSheetResponses } from '../features/gradebook/application/item-responses.ts';
 import { handlePortfolioOperations } from '../features/analytics/application/portfolio.ts';
 import { handlePendingOperations } from '../features/analytics/application/pending.ts';
@@ -706,6 +708,10 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleGradesOperations(own, { transact: tenancy, now, newId, itemResponses: combinedResponses(examSheetResponses, markedResponses) });
     // each learner's portfolio (docs/adr/091)
     handlePortfolioOperations(own, { transact: tenancy, now, newId });
+    // a school's learning record store (S1-LRS, docs/adr/094): its credentials sealed with NOEMA_SECRETS_KEY
+    handleLrsOperations(own, { transact: tenancy, now, newId, secrets, random: n => crypto.getRandomValues(new Uint8Array(n)) });
+    // wellbeing alerts for the counsellor and the wellbeing alert reviewer only (docs/adr/094)
+    handleWellbeingOperations(own, { transact: tenancy, now, newId });
     // the pending-work board (docs/adr/046)
     handlePendingOperations(own, { transact: tenancy, now });
     // the class picture and reteaching lessons (docs/adr/047)

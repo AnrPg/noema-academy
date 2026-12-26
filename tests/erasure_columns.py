@@ -27,6 +27,7 @@ EXPLAINED = {
     ('pedagogy_releases', 'imported_by'): 'a platform operator (a service), never a member',
     ('platform_settings', 'set_by'): 'a platform operator (the database owner), never a member',
     ('pedagogy_corrections', 'decided_by'): 'the import that carries the decision, run by a platform operator (a service), never a member',
+    ('lrs_statements', 'object_id'): 'the id of an assignment, a lesson or a grade entry, never a person; the row goes with its learner (docs/adr/094)',
 }
 fails = 0
 def ok(c, m):
@@ -140,6 +141,11 @@ NOT_EXPORTED = {
     'exam_item_flags': "raised and reviewed as staff, on an item's version; no learner named",
     'exam_diagnosis_maps': "set as staff (the misconceptions of an exam's distractors, docs/adr/090)",
     'grade_rules': "a setting of the school or a unit, made as staff (docs/adr/091)",
+    'lrs_configs': "a manager's setting (docs/adr/094)",
+    'lrs_statements': "the record of what was sent to the school's own learning record store, not the statements; deleted on erasure (docs/adr/094)",
+    'wellbeing_rules': "a setting of the school, made as staff (docs/adr/094)",
+    'wellbeing_alerts': "the counsellor's working record, given on an access request by the school as controller; deleted on erasure (docs/adr/094)",
+    'wellbeing_reviews': "the counsellor's working record with its alert; deleted on erasure (docs/adr/094)",
     'warning_reviews': "the staff's review of a suggestion that is never shown to the learner or their family (docs/adr/091); the school answers an access request about it as the controller",
     'normalisation_runs': "made as staff: a method and group statistics, no learner named; the learner's adjusted marks are the normalised_marks part",
 }

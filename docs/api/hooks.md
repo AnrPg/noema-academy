@@ -460,6 +460,9 @@ Input:
           "LoadLimitsCleared",
           "LoadLimitsSet",
           "LrsConfigured",
+          "LrsRemoved",
+          "LrsSendingSet",
+          "LrsStatementsRetried",
           "LtiDeepLinkCreated",
           "LtiLaunched",
           "LtiPlatformRegistered",
@@ -568,13 +571,17 @@ Input:
           "WebhookReplayed",
           "WebhookSubscribed",
           "WebhookUnsubscribed",
+          "WellbeingAlertReviewed",
+          "WellbeingAlertRouted",
+          "WellbeingRulesSet",
+          "WellbeingScanned",
           "WellbeingSuggested",
           "WorkloadWarningRaised",
           "XapiExportRequested"
         ]
       },
       "minItems": 1,
-      "maxItems": 245
+      "maxItems": 252
     },
     "description": {
       "type": "string",

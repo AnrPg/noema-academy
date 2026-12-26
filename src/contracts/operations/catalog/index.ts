@@ -39,6 +39,8 @@ import { MARKING_OPERATIONS } from './marking.ts';
 import { OFFICE_OPERATIONS } from './office.ts';
 import { EXAM_DIAGNOSIS_OPERATIONS } from './exam-diagnosis.ts';
 import { GRADES_OPERATIONS } from './grades.ts';
+import { LRS_OPERATIONS } from './lrs.ts';
+import { WELLBEING_OPERATIONS } from './wellbeing.ts';
 import { WORKSPACE_OPERATIONS } from './workspace.ts';
 
 export const OPERATIONS: readonly OperationDescriptor[] = [
@@ -83,4 +85,6 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...OFFICE_OPERATIONS,
   ...EXAM_DIAGNOSIS_OPERATIONS,
   ...GRADES_OPERATIONS,
+  ...LRS_OPERATIONS,
+  ...WELLBEING_OPERATIONS,
 ];

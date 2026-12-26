@@ -1,0 +1,119 @@
+{
+  "@@locale": "en",
+  "inst.wellbeing.problem.thresholds": "Each threshold is a whole number in its range.",
+  "@inst.wellbeing.problem.thresholds": {
+    "description": "Refusal (S1-LRS, docs/adr/094): a wellbeing threshold is out of its range."
+  },
+  "inst.wellbeing.problem.not_root": "Only the counsellor of the whole school sets its thresholds.",
+  "@inst.wellbeing.problem.not_root": {
+    "description": "Refusal: only a counsellor of the whole school (its root unit) or a manager sets the wellbeing thresholds."
+  },
+  "inst.wellbeing.problem.review_first": "Review the alert first: nothing leaves before a person has.",
+  "@inst.wellbeing.problem.review_first": {
+    "description": "Refusal: an alert is reviewed by a person before anyone is invited to talk."
+  },
+  "inst.wellbeing.problem.closed": "This alert was dismissed.",
+  "@inst.wellbeing.problem.closed": {
+    "description": "Refusal: the alert was dismissed."
+  },
+  "inst.wellbeing.problem.counsellor_only": "Only a counsellor invites someone to talk.",
+  "@inst.wellbeing.problem.counsellor_only": {
+    "description": "Refusal: only a counsellor invites the learner, the family or the teachers to talk."
+  },
+  "inst.wellbeing.problem.no_recipients": "There’s nobody to send it to.",
+  "@inst.wellbeing.problem.no_recipients": {
+    "description": "Refusal: there is nobody to send the escalation or the invitation to."
+  },
+  "inst.wellbeing.problem.note_needed": "Write down why, for the history.",
+  "@inst.wellbeing.problem.note_needed": {
+    "description": "Refusal: a note is written (a note decision, or why someone is invited to talk)."
+  },
+  "inst.wellbeing.problem.erasing": "Your data in this institution is being erased: nothing is written in your name now.",
+  "@inst.wellbeing.problem.erasing": {
+    "description": "Refusal: the person's data in the institution is being erased."
+  },
+  "inst.wellbeing.signal.activity_drop": "Hand-ins fell from {earlier} to {recent} between the two halves of the last {days, plural, one {# day} other {# days}}",
+  "@inst.wellbeing.signal.activity_drop": {
+    "description": "A wellbeing signal, shown to the counsellor and the wellbeing alert reviewer only. {earlier}: hand-ins in the first half of the window; {recent}: in the second half; {days}: the window in days."
+  },
+  "inst.wellbeing.signal.attendance_drop": "Attendance dropped sharply in the second half of the last {days, plural, one {# day} other {# days}}",
+  "@inst.wellbeing.signal.attendance_drop": {
+    "description": "A wellbeing signal. {days}: the window in days (the rates are in the signal's numbers)."
+  },
+  "inst.wellbeing.signal.late_nights": "Work handed in late at night: {count, plural, one {# time} other {# times}} in the last {days, plural, one {# day} other {# days}}",
+  "@inst.wellbeing.signal.late_nights": {
+    "description": "A wellbeing signal. {count}: hand-ins late at night; {days}: the window in days."
+  },
+  "inst.wellbeing.explain": "Worked out only from when work was handed in and from attendance marks, against your school’s thresholds. It’s a draft for a person to review.",
+  "@inst.wellbeing.explain": {
+    "description": "Under an alert: how it was made (explainable patterns, against the school's thresholds)."
+  },
+  "inst.wellbeing.explain_not": "It isn’t a diagnosis and says nothing about feelings: no camera, no voice, no reading of work or messages.",
+  "@inst.wellbeing.explain_not": {
+    "description": "Under an alert: what it is not (no emotion inference, no camera or voice, no reading of work or messages)."
+  },
+  "inst.wellbeing.status.new": "New (not reviewed)",
+  "@inst.wellbeing.status.new": {
+    "description": "An alert's status: a draft no person has reviewed yet."
+  },
+  "inst.wellbeing.status.acknowledged": "Reviewed",
+  "@inst.wellbeing.status.acknowledged": {
+    "description": "An alert's status."
+  },
+  "inst.wellbeing.status.escalated": "With the counsellor",
+  "@inst.wellbeing.status.escalated": {
+    "description": "An alert's status: handed to the counsellors."
+  },
+  "inst.wellbeing.status.contacted": "Invited to talk",
+  "@inst.wellbeing.status.contacted": {
+    "description": "An alert's status: a counsellor invited someone to talk."
+  },
+  "inst.wellbeing.status.dismissed": "Dismissed",
+  "@inst.wellbeing.status.dismissed": {
+    "description": "An alert's status."
+  },
+  "inst.wellbeing.action.acknowledge": "Acknowledge",
+  "@inst.wellbeing.action.acknowledge": {
+    "description": "A review action on an alert card."
+  },
+  "inst.wellbeing.action.dismiss": "Dismiss",
+  "@inst.wellbeing.action.dismiss": {
+    "description": "A review action on an alert card."
+  },
+  "inst.wellbeing.action.note": "Add a note",
+  "@inst.wellbeing.action.note": {
+    "description": "A review action on an alert card."
+  },
+  "inst.wellbeing.action.escalate": "Hand to the counsellor",
+  "@inst.wellbeing.action.escalate": {
+    "description": "A review action: hand the alert to the counsellors."
+  },
+  "inst.wellbeing.action.contact": "Invite to talk",
+  "@inst.wellbeing.action.contact": {
+    "description": "A counsellor's action: invite someone to talk."
+  },
+  "inst.wellbeing.target.counsellor": "The counsellor",
+  "@inst.wellbeing.target.counsellor": {
+    "description": "Whom an alert goes to."
+  },
+  "inst.wellbeing.target.learner": "The learner",
+  "@inst.wellbeing.target.learner": {
+    "description": "Whom a counsellor invites to talk."
+  },
+  "inst.wellbeing.target.guardians": "The family",
+  "@inst.wellbeing.target.guardians": {
+    "description": "Whom a counsellor invites to talk."
+  },
+  "inst.wellbeing.target.teachers": "The teachers",
+  "@inst.wellbeing.target.teachers": {
+    "description": "Whom a counsellor invites to talk."
+  },
+  "inst.wellbeing.origin.scan": "Scan",
+  "@inst.wellbeing.origin.scan": {
+    "description": "How an alert was raised: a person's scan."
+  },
+  "inst.wellbeing.origin.agent": "AI agent (draft)",
+  "@inst.wellbeing.origin.agent": {
+    "description": "How an alert was raised: an AI agent's scan, a draft for a person."
+  }
+}

@@ -65,7 +65,12 @@ export function notificationLink(kind: NotifyKind, params: Readonly<Record<strin
       const c = id('clientId');
       if (!c || tutor === undefined) return '#/inst/tutor';
       return tutor ? `#/inst/tutor/client/${c}` : `#/inst/tutor/lessons/${c}`;
+    }    case 'wellbeing.escalated': {
+      const a = id('alertId');
+      return a ? `#/inst/wellbeing/alert/${a}` : '#/inst/wellbeing';
     }
+    case 'wellbeing.contact':
+      return null;
   }
 }
 

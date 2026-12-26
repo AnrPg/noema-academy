@@ -30,6 +30,9 @@ import { anchorChains } from '../features/compliance/application/audit.ts';
 import { httpWebhookSender } from '../adapters/webhooks/http.ts';
 import { deliverWebhooks, WEBHOOK_SUBSCRIBER, webhookConsumer } from '../features/integrations/application/webhooks.ts';
 import { WEBHOOK_EVENTS } from '../contracts/webhooks.ts';
+import { pgLrsQueue } from '../adapters/postgres/lrs.ts';
+import { httpLrsSender } from '../adapters/lrs/http.ts';
+import { deliverLrs, LRS_SUBSCRIBER, lrsConsumer } from '../features/integrations/application/lrs/deliver.ts';
 import { pgRosterDue } from '../adapters/postgres/roster.ts';
 import { gotrueAdmin } from '../adapters/supabase/auth-admin.ts';
 import { secretBoxFrom } from '../adapters/crypto/secret-box.ts';
@@ -44,6 +47,12 @@ const randomFill = (buf: Uint8Array): Uint8Array => {
   crypto.getRandomValues(new Uint8Array(buf.buffer as ArrayBuffer, buf.byteOffset, buf.length));
   return buf;
 };
+
+/** HMAC-SHA-256 of a message under a key given as hex, as hex (a learner's pseudonym in a school's LRS, docs/adr/094) */
+export async function hmacHex(keyHex: string, message: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', Buffer.from(keyHex, 'hex'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return Buffer.from(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message))).toString('hex');
+}
 
 export function runWorker(env: NodeJS.ProcessEnv): void {
   const url = env['NOEMA_DATABASE_URL'];
@@ -97,6 +106,10 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     { id: WEBHOOK_SUBSCRIBER, kind: 'webhook', events: WEBHOOK_EVENTS },
     webhookConsumer({ queue: hooks.queue, now: Date.now }),
   );
+  // S1-LRS: the learning events become the statements of the schools whose learning record store is active (docs/adr/094);
+  // subscribed before the erasure saga, as the webhooks are
+  const lrsQueue = pgLrsQueue(sql);
+  worker.subscribe(LRS_SUBSCRIBER, lrsConsumer({ queue: lrsQueue, now: Date.now }));
   // M2-RET: the erasure saga, the export job and the retention sweep (with the hourly outbox purge)
   worker.subscribe(ERASURE_SUBSCRIBER, erasureSaga({ transact: tenancy, now: Date.now, newId }));
   // the person's own proposals to the pedagogy catalogue are part of their export (phase-3 review S1-16)
@@ -154,6 +167,23 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
         return null;
       });
       if (!r || r.sent + r.retried + r.failed === 0) if (!stopped()) await sleep(1000);
+    }
+  })();
+  // S1-LRS: the statements due go to each school's LRS, in their own loop (a slow LRS holds up nothing else); the schools'
+  // credentials and pseudonym keys are opened with NOEMA_SECRETS_KEY (without it nothing is sent, and what waits waits)
+  const lrsSecrets = secretBoxFrom(env['NOEMA_SECRETS_KEY']);
+  if (!lrsSecrets) tracer.log('warn', 'worker.lrs', { 'error.type': 'secrets_key_missing' });
+  const lrs = (async () => {
+    while (!stopped()) {
+      const r = lrsSecrets
+        ? await deliverLrs({ queue: lrsQueue, sender: httpLrsSender({ fetch: pinnedFetch() }), secrets: lrsSecrets, hmac: hmacHex, now: Date.now }, 200).catch(
+            (e: unknown) => {
+              failed('noema.worker.lrs')(e);
+              return null;
+            },
+          )
+        : null;
+      if (!r || r.sent + r.retried + r.failed === 0) for (let i = 0; i < 5 && !stopped(); i++) await sleep(1000);
     }
   })();
   // job lanes (NOEMA_WORKER_JOBS, default 2): each runs one job at a time, apart from the events
@@ -266,7 +296,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const stop = async (): Promise<void> => {
     run.stopping = true;
     clearInterval(flush);
-    await Promise.all([events, webhooks, periodic, ...lanes]);
+    await Promise.all([events, webhooks, lrs, periodic, ...lanes]);
     await tracer.flush();
     await sql.end();
     process.exit(0);

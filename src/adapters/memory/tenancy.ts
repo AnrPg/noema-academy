@@ -98,6 +98,9 @@ import {
 } from './exam-diagnosis.ts';
 import { copyOfficeTables, emptyOfficeTables, guardianSeesFor, memoryOfficeRemindersOver, officeFor, type OfficeTables } from './office.ts';
 import { copyGradesTables, emptyGradesTables, eraseGrades, exportGrades, gradesFor, portfolioFor, type GradesTables } from './grades.ts';
+import { copyLrsTables, emptyLrsTables, eraseLrs, lrsFor, memoryLrsQueueOver, sweepLrs, type LrsTables } from './lrs.ts';
+import { copyWellbeingTables, emptyWellbeingTables, eraseWellbeing, sweepWellbeing, wellbeingFor, wellbeingForFor, type WellbeingTables } from './wellbeing.ts';
+import type { LrsQueue } from '../../ports/lrs.ts';
 import type { OfficeReminders } from '../../ports/office.ts';
 import type {
   Branding,
@@ -173,7 +176,9 @@ interface Tables
     MarkingTables,
     ExamDiagnosisTables,
     OfficeTables,
-    GradesTables {
+    GradesTables,
+    LrsTables,
+    WellbeingTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
@@ -387,6 +392,8 @@ const copy = (t: Tables): Tables => ({
   ...copyExamDiagnosisTables(t),
   ...copyOfficeTables(t),
   ...copyGradesTables(t),
+  ...copyLrsTables(t),
+  ...copyWellbeingTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -445,6 +452,8 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
     sendsAnnouncement: (tenant, id) => sendsAnnouncementIn(db.t, tenant, id, facts),
     // office hours (052_office_hours.sql)
     guardianSees: guardianSeesFor(db, person),
+    // wellbeing alerts (058_lrs_wellbeing.sql)
+    wellbeingFor: wellbeingForFor(db, person),
   };
   return facts;
 }
@@ -1953,6 +1962,11 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           const grades = eraseGrades(db, t, who, anon);
           Object.assign(erased, grades.erased);
           Object.assign(anonymised, grades.anonymised);
+          // the learning record store and wellbeing alerts (058_lrs_wellbeing.sql)
+          for (const part of [eraseLrs(db, t, who, anon), eraseWellbeing(db, t, who, anon)]) {
+            Object.assign(erased, part.erased);
+            Object.assign(anonymised, part.anonymised);
+          }
         }
         let made = 0;
         let revoked = 0;
@@ -2202,6 +2216,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       [db.t.posts, out['class_posts']] = count(db.t.posts, p => old(p.tenantId, 'class_posts', p.createdAt));
       cascadeWorkload(db.t);
       out['oral_checks'] = sweepOralChecks(db.t, (tenantId, at) => old(tenantId, 'oral_checks', at));
+      out['wellbeing_alerts'] = sweepWellbeing(db.t, (tenantId, at) => old(tenantId, 'wellbeing_alerts', at));
+      out['lrs_statements'] = sweepLrs(db.t, (tenantId, at) => old(tenantId, 'lrs_statements', at));
       // an erased client kept for its money, once its newest entry is old enough, with its ledger, packages and bookings
       const lapsed = new Set(
         [...db.t.tutorClients.values()]
@@ -3135,6 +3151,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyExamDiagnosisTables(),
     ...emptyOfficeTables(),
     ...emptyGradesTables(),
+    ...emptyLrsTables(),
+    ...emptyWellbeingTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -3195,6 +3213,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             office: officeFor(db, factsFor(db, person)),
             grades: gradesFor(db, factsFor(db, person)),
             portfolio: portfolioFor(db, factsFor(db, person)),
+            lrs: lrsFor(db, factsFor(db, person)),
+            wellbeing: wellbeingFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),
@@ -3265,4 +3285,6 @@ export const memoryOfficeReminders = (tenancy: MemoryTenancy): OfficeReminders =
   memoryOfficeRemindersOver(tenancy.db, (staffId, ns) => tenancy.transact(staffId, tx => tx.notify.tell(ns)));
 
 /** The worker's scheduled announcements over a memory tenancy (inst.comm_due_announcements, docs/adr/082). */
+/** the worker's LRS send queue over the memory tenancy's tables (inst.lrs_enqueue, lrs_claim, lrs_finish) */
+export const memoryLrsQueue = (tenancy: MemoryTenancy): LrsQueue => memoryLrsQueueOver(tenancy.db);
 export const memoryDueAnnouncements = (tenancy: MemoryTenancy): DueAnnouncements => memoryDueAnnouncementsOver(tenancy.db);

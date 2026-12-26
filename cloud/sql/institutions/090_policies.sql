@@ -9,6 +9,8 @@ create or replace function inst.unit_builtin_allows(p_role text, p_action text) 
     when 'admin' then p_action = any (array['unit.manage', 'role.assign', 'calendar.manage', 'resource.manage', 'resource.reserve', 'class.staff', 'learner.view', 'learner.assess', 'enrolment.manage', 'record.support', 'library.approve', 'announcement.publish'])
     when 'teacher' then p_action = any (array['resource.reserve', 'learner.view', 'learner.assess'])
     when 'staff' then p_action = any (array['calendar.manage', 'resource.manage', 'resource.reserve', 'enrolment.manage', 'announcement.publish'])
+    when 'counsellor' then p_action = any (array['wellbeing.review', 'wellbeing.counsel'])
+    when 'wellbeing_reviewer' then p_action = any (array['wellbeing.review'])
     else false end
 $$;
 revoke all on function inst.unit_builtin_allows(text, text) from public;
@@ -361,7 +363,7 @@ drop policy if exists notifications_change on inst.notifications;
 drop policy if exists notifications_remove on inst.notifications;
 drop policy if exists notifications_own on inst.notifications;
 create policy notifications_read on inst.notifications for select using (person_id = inst.current_person());
-create policy notifications_create on inst.notifications for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id) and (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) or kind = 'enrol.joined' or kind = 'comm.message' or (kind = 'comm.announcement' and inst.person_holds(tenant_id, array['staff'])) or kind = 'office.booked' or kind = 'office.cancelled' or (kind = 'office.reminder' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']))));
+create policy notifications_create on inst.notifications for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id) and (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) or kind = 'enrol.joined' or kind = 'comm.message' or (kind = 'comm.announcement' and inst.person_holds(tenant_id, array['staff'])) or kind = 'office.booked' or kind = 'office.cancelled' or (kind = 'office.reminder' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.escalated' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.contact' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']))));
 create policy notifications_change on inst.notifications for update using (person_id = inst.current_person()) with check (person_id = inst.current_person());
 
 -- notification_deliveries
@@ -1559,6 +1561,61 @@ drop policy if exists portfolio_comments_own on inst.portfolio_comments;
 create policy portfolio_comments_read on inst.portfolio_comments for select using (learner_id = inst.current_person() or author_id = inst.current_person() or inst.person_may_for_learner(tenant_id, learner_id, 'learner.view', true));
 create policy portfolio_comments_create on inst.portfolio_comments for insert with check (author_id = inst.current_person() and inst.person_may_for_learner(tenant_id, learner_id, 'learner.view', true));
 
+-- lrs_configs
+alter table inst.lrs_configs enable row level security;
+drop policy if exists lrs_configs_read on inst.lrs_configs;
+drop policy if exists lrs_configs_create on inst.lrs_configs;
+drop policy if exists lrs_configs_change on inst.lrs_configs;
+drop policy if exists lrs_configs_remove on inst.lrs_configs;
+drop policy if exists lrs_configs_own on inst.lrs_configs;
+create policy lrs_configs_read on inst.lrs_configs for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy lrs_configs_create on inst.lrs_configs for insert with check (created_by = inst.current_person() and updated_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy lrs_configs_change on inst.lrs_configs for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (updated_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy lrs_configs_remove on inst.lrs_configs for delete using (inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- lrs_statements
+alter table inst.lrs_statements enable row level security;
+drop policy if exists lrs_statements_read on inst.lrs_statements;
+drop policy if exists lrs_statements_create on inst.lrs_statements;
+drop policy if exists lrs_statements_change on inst.lrs_statements;
+drop policy if exists lrs_statements_remove on inst.lrs_statements;
+drop policy if exists lrs_statements_own on inst.lrs_statements;
+create policy lrs_statements_read on inst.lrs_statements for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy lrs_statements_create on inst.lrs_statements for insert with check (false);
+create policy lrs_statements_change on inst.lrs_statements for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- wellbeing_rules
+alter table inst.wellbeing_rules enable row level security;
+drop policy if exists wellbeing_rules_read on inst.wellbeing_rules;
+drop policy if exists wellbeing_rules_create on inst.wellbeing_rules;
+drop policy if exists wellbeing_rules_change on inst.wellbeing_rules;
+drop policy if exists wellbeing_rules_remove on inst.wellbeing_rules;
+drop policy if exists wellbeing_rules_own on inst.wellbeing_rules;
+create policy wellbeing_rules_read on inst.wellbeing_rules for select using (inst.person_holds(tenant_id));
+create policy wellbeing_rules_create on inst.wellbeing_rules for insert with check (set_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'wellbeing.counsel')));
+create policy wellbeing_rules_change on inst.wellbeing_rules for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'wellbeing.counsel')) with check (set_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'wellbeing.counsel')));
+
+-- wellbeing_alerts
+alter table inst.wellbeing_alerts enable row level security;
+drop policy if exists wellbeing_alerts_read on inst.wellbeing_alerts;
+drop policy if exists wellbeing_alerts_create on inst.wellbeing_alerts;
+drop policy if exists wellbeing_alerts_change on inst.wellbeing_alerts;
+drop policy if exists wellbeing_alerts_remove on inst.wellbeing_alerts;
+drop policy if exists wellbeing_alerts_own on inst.wellbeing_alerts;
+create policy wellbeing_alerts_read on inst.wellbeing_alerts for select using (inst.person_wellbeing_for_learner(tenant_id, learner_id, 'wellbeing.review'));
+create policy wellbeing_alerts_create on inst.wellbeing_alerts for insert with check (raised_by = inst.current_person() and updated_by = inst.current_person() and inst.person_wellbeing_for_learner(tenant_id, learner_id, 'wellbeing.review'));
+create policy wellbeing_alerts_change on inst.wellbeing_alerts for update using (inst.person_wellbeing_for_learner(tenant_id, learner_id, 'wellbeing.review')) with check (updated_by = inst.current_person() and inst.person_wellbeing_for_learner(tenant_id, learner_id, 'wellbeing.review'));
+
+-- wellbeing_reviews
+alter table inst.wellbeing_reviews enable row level security;
+drop policy if exists wellbeing_reviews_read on inst.wellbeing_reviews;
+drop policy if exists wellbeing_reviews_create on inst.wellbeing_reviews;
+drop policy if exists wellbeing_reviews_change on inst.wellbeing_reviews;
+drop policy if exists wellbeing_reviews_remove on inst.wellbeing_reviews;
+drop policy if exists wellbeing_reviews_own on inst.wellbeing_reviews;
+create policy wellbeing_reviews_read on inst.wellbeing_reviews for select using (inst.person_wellbeing_for_learner(tenant_id, learner_id, 'wellbeing.review'));
+create policy wellbeing_reviews_create on inst.wellbeing_reviews for insert with check (reviewed_by = inst.current_person() and (inst.person_wellbeing_for_learner(tenant_id, learner_id, 'wellbeing.counsel') or (inst.person_wellbeing_for_learner(tenant_id, learner_id, 'wellbeing.review') and (action = 'acknowledge' or action = 'dismiss' or action = 'note' or action = 'escalate'))));
+
 -- the grants that hold whatever file ran before (R2-S1-08): the API changes the roles and status of a membership, never
 -- its name (inst.set_display_name), and the worker-only functions (WORKER_FUNCTIONS) belong to noema_worker once it exists
 do $$
@@ -1573,7 +1630,7 @@ begin
     execute 'grant noema_app to noema_worker';
     for f in
       select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-       where n.nspname = 'inst' and p.proname = any (array['claim_deliveries', 'finish_delivery', 'webhook_fanout', 'claim_webhooks', 'finish_webhook', 'push_targets', 'drop_push_subscription', 'take_file_garbage', 'file_garbage_done', 'tutor_remind', 'item_stats_due', 'item_stats_answers', 'item_stats_current', 'item_stats_save', 'retention_sweep', 'retention_sweep_batch', 'security_events_sweep', 'audit_unanchored', 'audit_anchor_put', 'comm_due_announcements', 'comm_announcement_failed', 'office_remind'])
+       where n.nspname = 'inst' and p.proname = any (array['claim_deliveries', 'finish_delivery', 'webhook_fanout', 'claim_webhooks', 'finish_webhook', 'push_targets', 'drop_push_subscription', 'take_file_garbage', 'file_garbage_done', 'tutor_remind', 'item_stats_due', 'item_stats_answers', 'item_stats_current', 'item_stats_save', 'retention_sweep', 'retention_sweep_batch', 'security_events_sweep', 'audit_unanchored', 'audit_anchor_put', 'comm_due_announcements', 'comm_announcement_failed', 'office_remind', 'lrs_enqueue', 'lrs_claim', 'lrs_finish'])
     loop
       execute format('grant execute on function %s to noema_worker', f.sig);
       execute format('revoke execute on function %s from noema_app', f.sig);

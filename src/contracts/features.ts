@@ -17,7 +17,8 @@
  * office hours, their bookings and the staff's public profiles (`office`, docs/adr/088), and
  * the diagnosis after an exam's score is final (`exam_diagnosis`, docs/adr/090; it needs `exams` on too), and
  * early warnings to the staff (`early_warning`), progress reports for families (`progress_reports`), normalisation of
- * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091).
+ * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091), and
+ * a school's learning record store (`lrs`) and wellbeing alerts to the counsellor (`wellbeing_alerts`, both docs/adr/094).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -48,6 +49,8 @@ export const FEATURES = [
   'progress_reports',
   'normalisation',
   'portfolio',
+  'lrs',
+  'wellbeing_alerts',
 ] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
@@ -351,6 +354,25 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'report.update_portfolio_piece',
     'report.comment_portfolio_piece',
     'report.export_portfolio',
+  ],
+  // a school's learning record store (docs/adr/094); off, nothing is queued or sent, the record and the settings stay
+  lrs: [
+    'integ.configure_lrs',
+    'integ.get_lrs_status',
+    'integ.set_lrs_sending',
+    'integ.remove_lrs',
+    'integ.list_lrs_statements',
+    'integ.retry_lrs_statements',
+  ],
+  // wellbeing alerts to the counsellor (docs/adr/094); off, no scan runs and the alerts stay until their retention
+  wellbeing_alerts: [
+    'agents.set_wellbeing_rules',
+    'agents.get_wellbeing_rules',
+    'agents.scan_wellbeing',
+    'agents.list_wellbeing_alerts',
+    'agents.get_wellbeing_alert',
+    'agents.review_wellbeing_alert',
+    'agents.route_wellbeing_alert',
   ],
 };
 

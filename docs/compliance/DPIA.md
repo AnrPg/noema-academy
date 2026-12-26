@@ -562,3 +562,23 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   adjusted marks and the portfolio are part of the export; each part has its tenant's switch.
 - **Residual:** medium (a human reviewer may still over-trust a warning or an IRT result; the instructions for use say
   what each does not know). **Decision:** go.
+
+### S1-LRS
+
+- **Processing:** statements about a learner's hand-ins, attendance and grades sent to the school's own learning record
+  store and the record of their sending; wellbeing alerts worked out from the times of hand-ins and the marks of
+  attendance, their reviews, notes and invitations to talk (ADR 094).
+- **Risks:** learning data of minors leaving for a third party with names, without a basis or after the school stopped;
+  the LRS's secrets read back; a minor profiled by a pattern; an alert read by staff with no business with it, or reaching
+  the learner, the family or the teachers unchecked; signals that infer emotions or read private messages.
+  **Measures:** the LRS is the school's own, configured by its managers; key and secret sealed and never shown back; a
+  learner is a pseudonym of the school by default (rotatable), the roster's id only when chosen; a basis of consent sends
+  only learners with consent given, an erasure under way stops them; statements carry ids only; pausing stops all
+  sending, removal deletes the secrets; the record keeps no statement and is deleted after 30 days by default. Alerts:
+  explainable signals from times and attendance only, no emotion inference, no camera or voice, no content; read and
+  written only by the counsellor and the wellbeing alert reviewer of the learner's units, enforced by the database; a
+  draft until a person reviews it, agents never review or route; an invitation to talk carries no signal; events carry
+  ids only and the audit codes only; deleted 90 days after the last change by default and on the learner's erasure; each
+  part has its tenant's switch.
+- **Residual:** medium (a reviewer may still over-read a pattern; the instructions for use say what a signal does not
+  know). **Decision:** go.
