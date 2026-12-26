@@ -59,6 +59,8 @@ export class ProgCatalogue extends ProgScreen {
   declare group: Group;
   declare sort: Sort;
   #data = new InstLoad(this, loadCatalogue);
+  /** the filters stay open once the person opened them, whatever they pick */
+  #filtersOpen = false;
 
   constructor() {
     super();
@@ -219,7 +221,13 @@ export class ProgCatalogue extends ProgScreen {
           </select>
         </div>
       </div>
-      <details class="pg-filters" ?open=${n > 0}>
+      <details
+        class="pg-filters"
+        ?open=${this.#filtersOpen || n > 0}
+        @toggle=${(e: Event) => {
+          this.#filtersOpen = (e.target as HTMLDetailsElement).open;
+        }}
+      >
         <summary class="ia-row">${icon('filter')}<span>${this.p('cat.filters', { n })}</span></summary>
         <div class="ia-list">
           ${cat.progress ? this.#chips(this.p('cat.mine'), STANDING_CHIPS, k => this.p('standing.' + k)) : nothing}

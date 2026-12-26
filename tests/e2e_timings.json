@@ -69,6 +69,7 @@
 "inst_assign": 150,
 "inst_catalog": 120,
 "inst_phase5_lms": 150,
+"inst_phase5_prog": 170,
 "inst_class": 120,
 "inst_grades": 120,
 "inst_notify": 90,

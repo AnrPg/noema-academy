@@ -208,7 +208,7 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       ok(await go(page, '#/inst/prog/window', `${we} #pg-opens`), 'the window: one form');
       await page.selectOption(`${we} #pg-policy`, 'overbook_percent');
       await page.waitForSelector(`${we} #pg-pct`, { timeout: 5000 });
-      await page.fill(`${we} #pg-pct`, '10');
+      await page.fill(`${we} #pg-pct`, '50');
       await fits(page, 'the window, form', 'prog-window-form');
       await page.click(`${we} .ia-actions button`);
       ok(
@@ -243,7 +243,8 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       await fits(page, 'the CASE import, side by side', 'prog-case-side');
       ok(await view(page, oe, 'steps', '.pg-steps'), 'three steps');
       await fits(page, 'the CASE import, steps', 'prog-case-steps');
-      await page.click(`${oe} button:has-text("Import")`);
+      await page.click(`${oe} .pg-steps [data-step="import"]`);
+      await page.click(`${oe} .pg-import`);
       ok(await until(page, s => /imported/.test(document.querySelector(s)?.textContent || ''), oe), 'imported');
       const fw = await fake.client(F.DEMO.owner).planListFrameworks({ tenantId: T });
       ok(
@@ -278,7 +279,7 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       const ctx = await sized(w);
       const page = await openInst(ctx, url, { fake, person: ana, hash: '#/inst' });
       await fresh(page);
-      const pe = 'noema-inst-prog-programme';
+      const pe = 'noema-inst-prog-mine';
       ok(await go(page, '#/inst/prog/mine', `${pe} .pg-meter`), 'my programme: what I earned');
       ok(/ECTS earned/.test(await text(page, pe)), 'the credits so far');
       ok((await count(page, `${pe} [data-standing="passed"]`)) >= 2, 'the courses passed marked');
@@ -288,17 +289,25 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       ok(await go(page, '#/inst/prog/register', `${ge} [data-add]`), 'registering: the sections open');
       ok(!!(await page.$(`${ge} [data-registered="PHY201"]`)), 'my course this term listed (PHY201)');
       await page.click(`${ge} [data-add="${uni.sections.MAT201}"]`);
-      await page.click(`${ge} [data-add="${uni.sections.MAT310}"]`).catch(() => undefined);
+      await page.click(`${ge} [data-add="${uni.sections.MAT310}"]`);
       ok(
-        await until(page, s => !!document.querySelector(s), `${ge} [data-basket="${uni.sections.MAT201}"] [data-outcome="waitlist"]`),
-        'the basket checks each: Linear Algebra is full, a waitlist',
+        await until(page, s => !!document.querySelector(s), `${ge} [data-basket="${uni.sections.MAT201}"] [data-outcome="enrol"]`),
+        'the basket checks each: Linear Algebra is full but takes 50 % more',
       );
+      ok(
+        await until(page, s => !!document.querySelector(s), `${ge} [data-basket="${uni.sections.MAT310}"] [data-outcome="refuse"]`),
+        'Numerical Methods refused: it needs Linear Algebra first, in words',
+      );
+      ok(/Complete MAT201 first/.test(await text(page, ge)), 'the reason in the interface’s words');
       await fits(page, 'registering, basket', 'prog-register-basket');
       await page.click(`${ge} .pg-basket .ia-actions button:has-text("Register")`);
-      ok(await until(page, s => !!document.querySelector(s), `${ge} [data-registered]`), 'registered');
+      ok(
+        await until(page, s => !!document.querySelector(s), `${ge} [data-registered="MAT201"]`),
+        'registered: Linear Algebra among my courses',
+      );
       const regs = await fake.client(U.DEMO_UNI.registrar).enrolListRegistrations({ tenantId: T });
       const mine = regs.learners.find(l => l.personId === ana);
-      ok(!!mine && mine.waiting.some(x => x.classId === uni.sections.MAT201), 'the server: Ana waits for Linear Algebra');
+      ok(!!mine && mine.sections.some(x => x.classId === uni.sections.MAT201), 'the server: Ana is in Linear Algebra');
       ok(await view(page, ge, 'week', '.pg-week [data-day]'), 'build your week');
       await fits(page, 'registering, week', 'prog-register-week');
       ok(await view(page, ge, 'guided', '.pg-steps'), 'guided steps');

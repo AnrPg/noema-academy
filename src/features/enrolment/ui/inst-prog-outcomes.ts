@@ -97,6 +97,7 @@ export class ProgOutcomes extends ProgScreen {
           @input=${(e: Event) => {
             this.#text = (e.target as HTMLTextAreaElement).value;
             this.#cmd.clear();
+            this.requestUpdate();
           }}
         ></textarea>
       </div>
@@ -219,7 +220,18 @@ export class ProgOutcomes extends ProgScreen {
                             </li>`,
                         )}
                       ${p.gone.map(g => html`<li class="ia-item pg-change-gone" data-change="gone"><b>${g.code}</b> <del>${g.text}</del></li>`)}
-                    </ul>`
+                    </ul>
+                    <div class="ia-actions">
+                      <button
+                        type="button"
+                        class="ia-btn"
+                        @click=${() => {
+                          this.step = 2;
+                        }}
+                      >
+                        <span>${this.p('next')}</span>${icon('forward')}
+                      </button>
+                    </div>`
                 : this.#done
                   ? html`<p class="ia-row" role="status">
                       ${icon('check')}<b
