@@ -7,7 +7,7 @@
 -- The API's role (noema_app) owns no table, so row-level security applies (policies generated into 090_policies.sql from
 -- src/contracts/authz.ts). An observer is told through the notifications of 010_notify.sql (kind tdev.observation).
 -- Nothing is deleted but by erasure (006_retention.sql), except leaving a group.
--- Runs after 055 and before 090_policies.sql. Idempotent: safe to run again. Needs 002 to 038.
+-- Runs after 060 and before 090_policies.sql. Idempotent: safe to run again. Needs 002 to 038.
 
 -- ── progress ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 create table if not exists inst.tdev_studies (
@@ -224,7 +224,9 @@ begin
 end $$;
 
 -- a notification gets its deliveries from the person's own choices (010_notify.sql), now with the kind of this file:
--- before a person chooses, e-mail for an observation asked of them or answered (DEFAULT_CHANNELS in src/contracts/notify.ts)
+-- before a person chooses, e-mail for an observation asked of them or answered (DEFAULT_CHANNELS in src/contracts/notify.ts).
+-- This is the last definition in file order, so its list holds every kind whose default is e-mail, those of 060 too;
+-- src/contracts/notify-sql.test.ts checks that it equals DEFAULT_CHANNELS
 create or replace function inst.notification_plan() returns trigger
 language plpgsql security definer set search_path = pg_catalog, inst as $$
 declare
@@ -234,7 +236,7 @@ declare
 begin
   select * into p from inst.notify_prefs where person_id = new.person_id;
   chans := coalesce(p.channels -> new.kind,
-                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder', 'comm.announcement', 'comm.message', 'office.booked', 'office.cancelled', 'office.reminder', 'grades.report', 'tdev.observation') then '["email"]'::jsonb else '[]'::jsonb end);
+                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder', 'comm.announcement', 'comm.message', 'office.booked', 'office.cancelled', 'office.reminder', 'grades.report', 'wellbeing.escalated', 'wellbeing.contact', 'tdev.observation') then '["email"]'::jsonb else '[]'::jsonb end);
   for c in select jsonb_array_elements_text(chans) loop
     if c in ('email', 'push') then
       insert into inst.notification_deliveries (notification_id, channel, person_id, due_at)
