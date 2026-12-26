@@ -239,6 +239,7 @@
   "inst.admin.retention.cat.grades": "Noten (Tage)",
   "inst.admin.retention.cat.class_posts": "Beiträge der Klasse (Tage)",
   "inst.admin.retention.cat.tutor_ledger": "Nachhilfe-Abrechnung (Tage)",
+  "inst.admin.retention.cat.oral_checks": "Kurze Gespräche über Arbeiten (Tage)",
   "inst.admin.members.people": "Personen",
   "inst.admin.members.peopleTip": "Ändere die Rolle eines Mitglieds oder entferne es. Der letzte Inhaber bleibt: Übergib die Einrichtung zuerst.",
   "inst.admin.members.roleOf": "Rolle von {name}",

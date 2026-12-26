@@ -386,6 +386,9 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
       createdAt: now,
       publishedAt: null,
       aiDraft: null,
+      // a copy's teacher estimates it for their own class (S1-ASG): the library keeps no estimate
+      estimatedMinutes: null,
+      workKind: 'homework',
     };
     await tx.assign.create(a);
     if (body.rubric?.length) {

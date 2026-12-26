@@ -87,3 +87,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [081](081-class-groups-live-attendance.md) | A class at work: standing groups, video links, live lessons with one shared state, attendance | accepted |
 | [082](082-school-announcements-and-conversations.md) | A school's announcements and conversations, under the school's and the guardians' rules | accepted |
 | [083](083-calendar-feed.md) | A person's calendar feed: a secret address to the iCalendar of what they may read | accepted |
+| [084](084-homework-load-and-oral-checks.md) | Homework load across a learner's classes, and a short oral check instead of proctoring | accepted |

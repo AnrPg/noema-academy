@@ -502,6 +502,25 @@ begin
       execute 'update inst.messaging_rules set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('messaging_rules_updated_by', n);
     end if;
+    -- homework load and oral checks (050_workload.sql): the oral checks of the learner's work go (with their notes); the
+    -- checks the person asked for, scheduled, recorded or called off, the limits they set and the work they published
+    -- over a limit stay for the school, anonymised
+    if to_regclass('inst.oral_checks') is not null then
+      execute 'delete from inst.oral_checks where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('oral_checks', n);
+      execute 'update inst.oral_checks set requested_by = $3 where tenant_id = $1 and requested_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('oral_checks_requested_by', n);
+      execute 'update inst.oral_checks set scheduled_by = $3 where tenant_id = $1 and scheduled_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('oral_checks_scheduled_by', n);
+      execute 'update inst.oral_checks set recorded_by = $3 where tenant_id = $1 and recorded_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('oral_checks_recorded_by', n);
+      execute 'update inst.oral_checks set cancelled_by = $3 where tenant_id = $1 and cancelled_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('oral_checks_cancelled_by', n);
+      execute 'update inst.load_limits set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('load_limits_set_by', n);
+      execute 'update inst.load_overrides set published_by = $3 where tenant_id = $1 and published_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('load_overrides_published_by', n);
+    end if;
     -- pedagogy at run time (035_pedagogy_runtime.sql): a teacher's predictions are theirs alone and go; the bindings
     -- they saved and the policies they published stay for the tenant, anonymised
     if to_regclass('inst.class_predictions') is not null then
@@ -808,6 +827,18 @@ begin
               limit $2)'
       using p_now, p_limit;
     get diagnostics n = row_count; out := out || jsonb_build_object('class_posts', n);
+  end if;
+  -- oral checks (050_workload.sql), counted from the day a check was closed (an open one stays); one of work that
+  -- goes went with it already (the foreign key's cascade)
+  if to_regclass('inst.oral_checks') is not null then
+    execute 'delete from inst.oral_checks d where d.ctid in (
+              select x.ctid from inst.oral_checks x
+              where x.state in (''done'', ''cancelled'')
+                and coalesce(x.recorded_at, x.cancelled_at, x.requested_at) < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                                     where p.tenant_id = x.tenant_id and p.category = ''oral_checks''), 365)
+              limit $2)'
+      using p_now, p_limit;
+    get diagnostics n = row_count; out := out || jsonb_build_object('oral_checks', n);
   end if;
   -- an erased client kept for its money (the erasure's tutoring step), once its newest entry is old enough: it goes
   -- with its ledger, packages and bookings (the foreign keys' cascade)

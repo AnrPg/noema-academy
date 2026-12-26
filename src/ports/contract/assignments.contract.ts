@@ -53,6 +53,8 @@ export const sampleAssignment = (id: string, classId: string, by: string, learne
   createdAt: T0,
   publishedAt: null,
   aiDraft: null,
+  estimatedMinutes: null,
+  workKind: 'homework',
 });
 
 // o owns the tenant, t and u teach, l and m learn; t's class has l, u's class has m; x is outside

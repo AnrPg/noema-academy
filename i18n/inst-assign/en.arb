@@ -735,5 +735,157 @@
   "inst.assign.peer.later": "You can ask for peer reviews once it is published.",
   "@inst.assign.peer.later": {
     "description": "Peer review card of a draft."
+  },
+  "inst.assign.load.problem.limit_range": "That limit is out of range.",
+  "@inst.assign.load.problem.limit_range": {
+    "description": "Refusal: a load limit outside what can be set (0–1440 minutes a day, 0–10080 a week, 0–20 tests a day, 0–50 a week)"
+  },
+  "inst.assign.load.problem.limit_empty": "Set at least one limit, or clear them.",
+  "@inst.assign.load.problem.limit_empty": {
+    "description": "Refusal: limits saved with no value set (to remove them, clear them instead)"
+  },
+  "inst.assign.load.problem.limit_raises": "A {unitWord} can only lower the limits set above it, never raise them.",
+  "@inst.assign.load.problem.limit_raises": {
+    "description": "Refusal: a unit tried to set a limit higher than one set above it (units may only lower limits)"
+  },
+  "inst.assign.load.problem.over_load_limit": "This would put {learners, plural, one {# learner} other {# learners}} over a load limit. Check the load and confirm to publish anyway.",
+  "@inst.assign.load.problem.over_load_limit": {
+    "description": "Refusal: publishing would put learners over a homework load limit; the person must confirm to publish anyway"
+  },
+  "inst.assign.load.problem.no_unit": "There’s no such {unitWord} here.",
+  "@inst.assign.load.problem.no_unit": {
+    "description": "Refusal: no such unit of the school (or not in this school)"
+  },
+  "inst.assign.load.problem.span": "Pick a period of 1 to {max, plural, one {# day} other {# days}}.",
+  "@inst.assign.load.problem.span": {
+    "description": "Refusal: the period asked for a load view is empty or longer than 42 days"
+  },
+  "inst.assign.load.problem.too_many_learners": "That’s too many learners for one view; pick fewer.",
+  "@inst.assign.load.problem.too_many_learners": {
+    "description": "Refusal: a load view asked for more learners than it can show at once"
+  },
+  "inst.assign.load.problem.not_handed_in": "You can ask for a short talk only about work that’s been handed in.",
+  "@inst.assign.load.problem.not_handed_in": {
+    "description": "Refusal: an oral check was asked for work that has not been handed in"
+  },
+  "inst.assign.load.problem.oral_check_open": "There’s already an open talk about this work.",
+  "@inst.assign.load.problem.oral_check_open": {
+    "description": "Refusal: this piece of work already has an open oral check"
+  },
+  "inst.assign.load.problem.oral_check_state": "This talk can’t change like that any more.",
+  "@inst.assign.load.problem.oral_check_state": {
+    "description": "Refusal: the oral check cannot move that way from its current state (e.g. notes before it was scheduled, or after it was closed)"
+  },
+  "inst.assign.load.problem.talk_in_past": "Pick a time that’s still ahead; notes come after the talk.",
+  "@inst.assign.load.problem.talk_in_past": {
+    "description": "Refusal: a talk scheduled in the past, or notes recorded before the talk"
+  },
+  "inst.assign.load.problem.talk_length": "A talk lasts {min} to {max, plural, one {# minute} other {# minutes}}.",
+  "@inst.assign.load.problem.talk_length": {
+    "description": "Refusal: a talk shorter than 5 or longer than 30 minutes"
+  },
+  "inst.assign.load.problem.reason_empty": "Say why, in a sentence or two.",
+  "@inst.assign.load.problem.reason_empty": {
+    "description": "Refusal: an oral check asked for, or a judgement recorded, without saying why"
+  },
+  "inst.assign.load.measure.minutesPerDay": "Minutes a day",
+  "@inst.assign.load.measure.minutesPerDay": {
+    "description": "A load limit: most minutes of homework in one day"
+  },
+  "inst.assign.load.measure.minutesPerWeek": "Minutes a week",
+  "@inst.assign.load.measure.minutesPerWeek": {
+    "description": "A load limit: most minutes of homework in one week (Monday to Sunday)"
+  },
+  "inst.assign.load.measure.testsPerDay": "Tests a day",
+  "@inst.assign.load.measure.testsPerDay": {
+    "description": "A load limit: most tests due in one day"
+  },
+  "inst.assign.load.measure.testsPerWeek": "Tests a week",
+  "@inst.assign.load.measure.testsPerWeek": {
+    "description": "A load limit: most tests due in one week"
+  },
+  "inst.assign.load.kind.homework": "Homework",
+  "@inst.assign.load.kind.homework": {
+    "description": "The kind of a piece of work: homework"
+  },
+  "inst.assign.load.kind.test": "Test",
+  "@inst.assign.load.kind.test": {
+    "description": "The kind of a piece of work: a test (counted against the tests limits)"
+  },
+  "inst.assign.load.scope.school": "School default",
+  "@inst.assign.load.scope.school": {
+    "description": "Who set a limit: the school’s default for this unit (set by a manager)"
+  },
+  "inst.assign.load.scope.unit": "Own limit of this {unitWord}",
+  "@inst.assign.load.scope.unit": {
+    "description": "Who set a limit: the unit’s own, lower limit"
+  },
+  "inst.assign.load.warning": "{learners, plural, one {# learner} other {# learners}} would go over a limit on {days, plural, one {# day} other {# days}}.",
+  "@inst.assign.load.warning": {
+    "description": "Before publishing: how many learners would go over a load limit, and on how many days"
+  },
+  "inst.assign.load.publishAnyway": "Publish anyway",
+  "@inst.assign.load.publishAnyway": {
+    "description": "Button: publish although some learners would go over a load limit"
+  },
+  "inst.assign.load.otherWork": "Work from another {classWord}",
+  "@inst.assign.load.otherWork": {
+    "description": "In a learner’s load: work from another class (its title is not shown)"
+  },
+  "inst.assign.load.noEstimate": "No time estimate",
+  "@inst.assign.load.noEstimate": {
+    "description": "A piece of work with no time estimate (counted as 0 minutes)"
+  },
+  "inst.assign.load.overLimit": "Over the limit",
+  "@inst.assign.load.overLimit": {
+    "description": "A day or week over a load limit, in the calendar and the heat map"
+  },
+  "inst.assign.load.publishedOver": "Published over a limit",
+  "@inst.assign.load.publishedOver": {
+    "description": "Marker on work that was published over a load limit (after the warning)"
+  },
+  "inst.assign.oral.state.flagged": "To schedule",
+  "@inst.assign.oral.state.flagged": {
+    "description": "State of an oral check: asked for, not yet scheduled"
+  },
+  "inst.assign.oral.state.scheduled": "Scheduled",
+  "@inst.assign.oral.state.scheduled": {
+    "description": "State of an oral check: a time and place are set"
+  },
+  "inst.assign.oral.state.done": "Done",
+  "@inst.assign.oral.state.done": {
+    "description": "State of an oral check: the talk happened and the teacher recorded notes"
+  },
+  "inst.assign.oral.state.cancelled": "Called off",
+  "@inst.assign.oral.state.cancelled": {
+    "description": "State of an oral check: called off"
+  },
+  "inst.assign.oral.outcome.explained": "Explained the work",
+  "@inst.assign.oral.outcome.explained": {
+    "description": "The teacher’s judgement after the talk: the learner explained the work"
+  },
+  "inst.assign.oral.outcome.partly": "Explained part of it",
+  "@inst.assign.oral.outcome.partly": {
+    "description": "The teacher’s judgement after the talk: explained part of the work"
+  },
+  "inst.assign.oral.outcome.not_explained": "Couldn’t explain it",
+  "@inst.assign.oral.outcome.not_explained": {
+    "description": "The teacher’s judgement after the talk: could not explain the work"
+  },
+  "inst.assign.oral.title": "Short talk about the work",
+  "@inst.assign.oral.title": {
+    "description": "Name of the short talk with a learner about a piece of work (no proctoring, no AI verdict)"
+  },
+  "inst.assign.oral.learnerNotice": "Your teacher would like to talk with you about this work for a few minutes: {when}, {place}.",
+  "@inst.assign.oral.learnerNotice": {
+    "description": "What the learner sees once a talk is scheduled: when and where, in a friendly tone"
+  },
+  "inst.assign.oral.notesAfter": "Notes come after the talk.",
+  "@inst.assign.oral.notesAfter": {
+    "description": "Hint where the teacher writes notes: only after the talk"
+  },
+  "inst.assign.oral.history": "How the work came together",
+  "@inst.assign.oral.history": {
+    "description": "Title of the facts about how a piece of work was written (times, versions, hand-in), shown before a talk"
   }
 }

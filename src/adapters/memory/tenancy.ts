@@ -73,6 +73,8 @@ import { copyRosterTables, emptyRosterTables, rosterFor, type RosterTables } fro
 import { copyScheduleTables, emptyScheduleTables, scheduleFor } from './schedule.ts';
 import type { ContentRelease, Meeting, Syllabus, Timetable } from '../../contracts/schedule.ts';
 import { copyLessonTables, emptyLessonTables, lessonsFor, type LessonTables } from './lessons.ts';
+import { cascadeWorkload, copyWorkloadTables, emptyWorkloadTables, eraseWorkload, sweepOralChecks, workloadFor } from './workload.ts';
+import type { LoadOverride, OralCheck, UnitLoadLimits } from '../../contracts/workload.ts';
 import {
   announcedToFor,
   sendsAnnouncementIn,
@@ -268,6 +270,10 @@ interface Tables extends SsoTables, RosterTables, MessagingTables, CalendarTable
   attendanceLessons: LessonTables['attendanceLessons'];
   attendanceRecords: LessonTables['attendanceRecords'];
   absenceExcuses: LessonTables['absenceExcuses'];
+  /** the homework load and the oral checks (050_workload.sql) */
+  loadLimits: Map<string, UnitLoadLimits>;
+  loadOverrides: Map<string, LoadOverride>;
+  oralChecks: Map<string, OralCheck>;
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
@@ -352,6 +358,7 @@ const copy = (t: Tables): Tables => ({
   ...copyScheduleTables(t),
   ...copyLessonTables(t),
   ...copyMessagingTables(t),
+  ...copyWorkloadTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -1675,6 +1682,12 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           announcement_recipients_published_by: comm.published,
           messaging_rules_updated_by: comm.rules,
         });
+        // homework load and oral checks (050_workload.sql): the oral checks of the learner's work go; the checks the
+        // person asked for, scheduled, recorded or called off, the limits they set and the work they published over a
+        // limit stay for the school, anonymised
+        const load = eraseWorkload(db.t, t, who, anon);
+        Object.assign(erased, load.erased);
+        Object.assign(anonymised, load.anonymised);
         // pedagogy at run time (LX-PED): a teacher's predictions are theirs alone and go; the bindings they saved and the
         // policies they published stay for the tenant, anonymised
         [db.t.classPredictions, erased['class_predictions']] = count(db.t.classPredictions, x => x.tenantId === t && x.madeBy === who);
@@ -2028,6 +2041,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         conversation_messages: rows(t.conversationMessages, x => inT(x) && x.authorId === s),
         announcement_recipients: rows(t.announcementRecipients, x => inT(x) && x.personId === s),
         guardian_messaging_rules: rows(t.guardianRules.values(), x => inT(x) && (x.guardianId === s || x.wardId === s)),
+        oral_checks: rows(t.oralChecks.values(), x => inT(x) && x.learnerId === s),
       };
       return Promise.resolve(out);
     },
@@ -2103,6 +2117,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       db.t.gradeEntries = db.t.gradeEntries.filter(e => !oldGrades.has(e.id));
       out['grades'] = oldGrades.size;
       [db.t.posts, out['class_posts']] = count(db.t.posts, p => old(p.tenantId, 'class_posts', p.createdAt));
+      cascadeWorkload(db.t);
+      out['oral_checks'] = sweepOralChecks(db.t, (tenantId, at) => old(tenantId, 'oral_checks', at));
       // an erased client kept for its money, once its newest entry is old enough, with its ledger, packages and bookings
       const lapsed = new Set(
         [...db.t.tutorClients.values()]
@@ -3030,6 +3046,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyScheduleTables(),
     ...emptyLessonTables(),
     ...emptyMessagingTables(),
+    ...emptyWorkloadTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -3083,6 +3100,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             lessons: lessonsFor(db, factsFor(db, person)),
             messaging: messagingFor(db, factsFor(db, person)),
             calendar: calendarFor(db, factsFor(db, person)),
+            workload: workloadFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),

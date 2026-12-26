@@ -3899,7 +3899,8 @@
     "C8"
    ],
    "adrs": [
-    "010"
+    "010",
+    "084"
    ],
    "patterns": [
     "Saga",
@@ -3915,18 +3916,37 @@
     "AuthenticityCheck (προφορικός έλεγχος, όχι proctoring)"
    ],
    "operations": [
+    "assign.cancel_oral_check",
     "assign.check_workload",
+    "assign.clear_load_limits",
+    "assign.get_class_load",
+    "assign.get_learner_load",
+    "assign.get_load_limits",
+    "assign.get_oral_check",
+    "assign.get_unit_load",
     "assign.get_writing_history",
-    "assign.request_oral_check"
+    "assign.list_oral_checks",
+    "assign.record_oral_check",
+    "assign.request_oral_check",
+    "assign.schedule_oral_check",
+    "assign.set_estimate",
+    "assign.set_load_limits"
    ],
    "events": [
-    "OralCheckRequested"
+    "AssignmentEstimateSet",
+    "AssignmentPublishedOverLimit",
+    "LoadLimitsCleared",
+    "LoadLimitsSet",
+    "OralCheckCancelled",
+    "OralCheckRecorded",
+    "OralCheckRequested",
+    "OralCheckScheduled"
    ],
    "acceptance": "Φόρτος πάνω από όριο δίνει προειδοποίηση πριν τη δημοσίευση.",
-   "gate_fixture": "tests/workload.js",
+   "gate_fixture": "tests/homework_load.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-ASM",

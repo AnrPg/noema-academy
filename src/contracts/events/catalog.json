@@ -2286,6 +2286,90 @@
       }
     },
     {
+      "name": "LoadLimitsSet",
+      "type": "noema.assign.LoadLimitsSet.v1",
+      "context": "C7",
+      "from": ["assign.set_load_limits"],
+      "process": false,
+      "codes": ["Ε8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LoadLimitsCleared",
+      "type": "noema.assign.LoadLimitsCleared.v1",
+      "context": "C7",
+      "from": ["assign.clear_load_limits"],
+      "process": false,
+      "codes": ["Ε8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AssignmentEstimateSet",
+      "type": "noema.assign.AssignmentEstimateSet.v1",
+      "context": "C7",
+      "from": ["assign.set_estimate"],
+      "process": false,
+      "codes": ["Ε8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AssignmentPublishedOverLimit",
+      "type": "noema.assign.AssignmentPublishedOverLimit.v1",
+      "context": "C7",
+      "from": ["assign.publish"],
+      "process": false,
+      "codes": ["Ε8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OralCheckScheduled",
+      "type": "noema.assign.OralCheckScheduled.v1",
+      "context": "C7",
+      "from": ["assign.schedule_oral_check"],
+      "process": false,
+      "codes": ["Ε9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OralCheckRecorded",
+      "type": "noema.assign.OralCheckRecorded.v1",
+      "context": "C7",
+      "from": ["assign.record_oral_check"],
+      "process": false,
+      "codes": ["Ε9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OralCheckCancelled",
+      "type": "noema.assign.OralCheckCancelled.v1",
+      "context": "C7",
+      "from": ["assign.cancel_oral_check"],
+      "process": false,
+      "codes": ["Ε9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "OralCheckRequested",
       "type": "noema.assign.OralCheckRequested.v1",
       "context": "C7",

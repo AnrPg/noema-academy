@@ -239,6 +239,7 @@
   "inst.admin.retention.cat.grades": "Βαθμοί (ημέρες)",
   "inst.admin.retention.cat.class_posts": "Αναρτήσεις τάξης (ημέρες)",
   "inst.admin.retention.cat.tutor_ledger": "Λογιστικό ιδιαιτέρων (ημέρες)",
+  "inst.admin.retention.cat.oral_checks": "Σύντομες προφορικές συζητήσεις για εργασίες (ημέρες)",
   "inst.admin.members.people": "Άτομα",
   "inst.admin.members.peopleTip": "Άλλαξε τον ρόλο ενός μέλους ή αφαίρεσέ το. Ο τελευταίος ιδιοκτήτης μένει: πρώτα παραδίδεις το ίδρυμα.",
   "inst.admin.members.roleOf": "Ρόλος: {name}",

@@ -102,6 +102,12 @@ export function assignmentsFor(db: { t: AssignmentTables }, f: RowFacts): Assign
       db.t.assignments.set(id, { ...a, latePolicy: policy });
       return Promise.resolve();
     },
+    setEstimate(id, minutes, kind) {
+      const a = db.t.assignments.get(id);
+      if (!changeable(a)) return refused('this change');
+      db.t.assignments.set(id, { ...a, estimatedMinutes: minutes, workKind: kind });
+      return Promise.resolve();
+    },
     setVariant(v) {
       if (!parent(v) || !rowAllowed(pv.insert, vrow(v), f)) return refused('this variant');
       db.t.variants = [...db.t.variants.filter(x => !(x.assignmentId === v.assignmentId && x.learnerId === v.learnerId)), v];

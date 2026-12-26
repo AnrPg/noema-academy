@@ -12,6 +12,8 @@
  *    per day, or refused.
  *  · Claude may draft one from a lesson over MCP (assign.draft_from_lesson, docs/adr/041): it stays a draft, waits in
  *    the oversight queue, and only a person who runs the class publishes it, which approves it.
+ *  · Its teacher may estimate how long it takes and say whether it is homework or a test (S1-ASG, docs/adr/084): the
+ *    homework load across a learner's classes is worked out from these and the due times (src/contracts/workload.ts).
  */
 
 export const ASSIGNMENT_ID_PATTERN = '^as_[A-Za-z0-9_-]{6,64}$';
@@ -26,6 +28,12 @@ export const MAX_RECIPIENTS = 500;
 export const MAX_EXTRA_DAYS = 60;
 export const MAX_POINTS = 1000;
 export const DAY_MS = 86_400_000;
+/** the longest a piece of work may be estimated to take, in minutes (S1-ASG) */
+export const MAX_ESTIMATE_MINUTES = 600;
+
+/** What a piece of work counts as in the homework load (S1-ASG, docs/adr/084): homework, or a test. */
+export const WORK_KINDS = ['homework', 'test'] as const;
+export type WorkKind = (typeof WORK_KINDS)[number];
 
 /** Where its work comes from. */
 export type AssignmentSource =
@@ -71,6 +79,10 @@ export interface Assignment {
   readonly publishedAt: number | null;
   /** drafted by an agent (docs/adr/041); null: made by a person */
   readonly aiDraft: AiDraft | null;
+  /** how long the teacher expects it to take, in minutes (null: not estimated; S1-ASG) */
+  readonly estimatedMinutes: number | null;
+  /** homework or a test, for the homework load (S1-ASG) */
+  readonly workKind: WorkKind;
 }
 
 /**

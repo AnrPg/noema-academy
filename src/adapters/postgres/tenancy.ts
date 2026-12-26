@@ -21,6 +21,7 @@ import { pgScheduleStore } from './schedule.ts';
 import { pgCalendarFeedStore } from './calendar.ts';
 import { pgLessonStore } from './lessons.ts';
 import { pgMessagingStore } from './messaging.ts';
+import { pgWorkloadStore } from './workload.ts';
 import { pgPolicyStore, pgPredictionStore } from './pedagogy-runtime.ts';
 import { pgLedgerStore } from './ledger.ts';
 import { pgGradebookStore } from './gradebook.ts';
@@ -297,6 +298,7 @@ export const pgTenancyTx =
         lessons: pgLessonStore(tx),
         messaging: pgMessagingStore(tx),
         calendar: pgCalendarFeedStore(tx),
+        workload: pgWorkloadStore(tx),
         tdev: pgTrainingStore(tx),
         features: pgFeatureSwitchStore(tx),
         policy: pgPolicyStore(tx),

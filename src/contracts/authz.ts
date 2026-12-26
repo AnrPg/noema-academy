@@ -170,6 +170,16 @@ const manager = (tenant: string): RowRule => ({ member: { tenant, roles: MANAGE 
 /** the office: the managers and staff, who keep enrolments, applications and the record's details (S1-ENR) */
 const registrar = (tenant: string): RowRule => ({ member: { tenant, roles: ['owner', 'admin', 'staff'] } });
 
+/** a teacher of the row's class */
+const classTeacher: RowRule = { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } };
+/** who sets a unit's load limits (S1-HIER units, S1-ASG): the school's scope a manager, a unit's own also whoever may manage it */
+const loadLimitWriter: RowRule = {
+  any: [
+    manager('tenant_id'),
+    { all: [{ is: { column: 'scope', value: 'unit' } }, { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'unit.manage' } }] },
+  ],
+};
+
 /** Every table's rules. A new table of the institutions gets its entry here, and its generated policies with it. */
 export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
@@ -1920,6 +1930,44 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { all: [{ self: 'guardian_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'ward_id' } }] },
     update: { self: 'guardian_id' },
     updateCheck: { all: [{ self: 'guardian_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'ward_id' } }] },
+  }, // the homework load (S1-ASG, docs/adr/084): every member reads the limits; the school's are a manager's, a unit's own
+  // are set by whoever may manage the unit (the trigger of 050_workload.sql refuses a limit above one higher up)
+  {
+    table: 'load_limits',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'set_by' }, loadLimitWriter] },
+    update: loadLimitWriter,
+    updateCheck: { all: [{ self: 'set_by' }, loadLimitWriter] },
+    delete: loadLimitWriter,
+  },
+  // work published over a limit: its class's teachers acknowledged it; they, the managers and the class's overseers read it
+  {
+    table: 'load_overrides',
+    select: { any: [classTeacher, manager('tenant_id'), { oversees: { tenant: 'tenant_id', class: 'class_id' } }] },
+    insert: { all: [{ self: 'published_by' }, { any: [classTeacher, manager('tenant_id')] }] },
+  },
+  // an oral check of authenticity: the class's teachers and the managers keep it (the class's overseers read it); the
+  // learner reads their own once the talk is scheduled (the API shows them its time only); flagged, it is staff's alone
+  {
+    table: 'oral_checks',
+    select: {
+      any: [
+        classTeacher,
+        manager('tenant_id'),
+        { oversees: { tenant: 'tenant_id', class: 'class_id' } },
+        {
+          all: [
+            { self: 'learner_id' },
+            { member: { tenant: 'tenant_id' } },
+            { any: [{ is: { column: 'state', value: 'scheduled' } }, { is: { column: 'state', value: 'done' } }] },
+          ],
+        },
+      ],
+    },
+    insert: {
+      all: [{ self: 'requested_by' }, { is: { column: 'state', value: 'flagged' } }, { any: [classTeacher, manager('tenant_id')] }],
+    },
+    update: { any: [classTeacher, manager('tenant_id')] },
   },
   // a person's calendar feed (docs/adr/083): their own alone, as an active member of the tenant; never deleted by a person
   // (disconnecting revokes it); a calendar app reads it only through inst.calendar_feed_use (security definer)

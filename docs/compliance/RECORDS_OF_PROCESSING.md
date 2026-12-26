@@ -278,3 +278,14 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Retention:** with the tenant; on a person's erasure their messages, read marks, received announcements and the
   guardian choices by or about them are deleted, and their name on the conversations and announcements that stay is
   anonymised; their conversations, messages, received announcements and guardian choices are part of their export.
+
+### P26 · Homework load and oral checks
+
+- **Tasks:** S1-ASG.
+- **Subjects and data:** learners: the work due for them across their classes (estimated minutes, kind, due day) and the
+  days and weeks it goes over a limit; oral checks of their work: why it was asked, when, how long and where the talk is,
+  the teacher's notes, judgement and its reason; staff: the limits they set, the work they published over a limit
+  (counts only), the checks they asked for, scheduled, recorded or called off.
+- **Retention:** closed oral checks after the retention category `oral_checks` (365 days by default, 30 to 1825), and with
+  the work they are about; limits and the records of work published over a limit with the tenant; on a learner's erasure
+  their oral checks are deleted and staff names on the rest are anonymised; their oral checks are part of their export.

@@ -342,7 +342,9 @@ Input:
           "AssessmentScheduled",
           "AssignmentCreated",
           "AssignmentDrafted",
+          "AssignmentEstimateSet",
           "AssignmentPublished",
+          "AssignmentPublishedOverLimit",
           "AssignmentVariantSet",
           "AssistantAdded",
           "AttendanceRecorded",
@@ -447,6 +449,8 @@ Input:
           "LiveQuestionPushed",
           "LiveSessionEnded",
           "LiveSessionStarted",
+          "LoadLimitsCleared",
+          "LoadLimitsSet",
           "LrsConfigured",
           "LtiDeepLinkCreated",
           "LtiLaunched",
@@ -460,7 +464,10 @@ Input:
           "NormalisationReverted",
           "OfficeHoursPublished",
           "OneRosterSynced",
+          "OralCheckCancelled",
+          "OralCheckRecorded",
           "OralCheckRequested",
+          "OralCheckScheduled",
           "OralStarted",
           "OrgSettingsChanged",
           "OrgUnitArchived",
@@ -551,7 +558,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 222
+      "maxItems": 229
     },
     "description": {
       "type": "string",

@@ -1567,7 +1567,9 @@ Output:
               "schedule",
               "lessons",
               "comm",
-              "calendar"
+              "calendar",
+              "workload",
+              "oral_checks"
             ]
           },
           "enabled": {
@@ -3263,7 +3265,9 @@ Input:
         "schedule",
         "lessons",
         "comm",
-        "calendar"
+        "calendar",
+        "workload",
+        "oral_checks"
       ]
     },
     "enabled": {
@@ -3301,7 +3305,9 @@ Output:
         "schedule",
         "lessons",
         "comm",
-        "calendar"
+        "calendar",
+        "workload",
+        "oral_checks"
       ]
     },
     "enabled": {
