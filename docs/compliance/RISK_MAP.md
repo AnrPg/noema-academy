@@ -58,6 +58,7 @@ tasks here in the same way before it closes.
 | LX-PED | not high-risk | yes | low | P18 |
 | UI-3 | no AI system | no | medium | — |
 | S1-HIER | no AI system | yes | low | P19 |
+| S1-LIB | no AI system | yes | low | P20 |
 
 ## Tasks
 
@@ -348,3 +349,16 @@ tasks here in the same way before it closes.
   only, the database answers the same (`inst.person_may_in_unit`), nobody gives more than they may do there themselves,
   and `iam.explain_access` says why in plain words.
 - **Oversight:** a person gives and ends every role; every change and every refusal is in the audit log.
+
+### S1-LIB
+
+- **AI Act:** no AI system. The institution's library (items, content versions, their approval and publishing), course
+  templates and copying a course to a new term (ADR 078): fixed rules; nothing is inferred about anyone. Material an AI
+  drafted enters only after a person published or approved it.
+- **Personal data:** yes, minimal: who made, sent, approved, returned or published a version (with the note of a
+  return), who copied a course where. A version and a copy hold no learner data.
+- **Risk:** low. A copy or a library item that carried learners' work or names to another class: a version is built from
+  bodies with no learner field, copies are drafts for the whole class, and the gate checks that nothing about learners
+  comes along (`tests/course_copy.js`); a draft is seen only by its maker and those who may approve in its unit.
+- **Oversight:** a person sends, decides and publishes every version (never its own maker, never an agent); every change
+  and every refusal by a rule is in the audit log.

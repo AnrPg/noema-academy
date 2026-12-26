@@ -1,0 +1,5 @@
+inst.library.problem.*   # inst.library.problem.<rule>: a refusal by a rule of the library or a course copy (src/contracts/school-library.ts LIBRARY_RULES, error params.rule)
+inst.library.kind.*      # inst.library.kind.<kind>: what a library item holds (LIBRARY_KINDS)
+inst.library.status.*    # inst.library.status.<status>: where a version stands (VERSION_STATUSES)
+inst.library.never.*     # inst.library.never.<what>: what a course copy never carries (NEVER_COPIED, plan.preview_copy's never)
+inst.library.adjusted.*  # inst.library.adjusted.<why>: why a moved due time differs from the term's shift (DUE_ADJUSTMENTS)

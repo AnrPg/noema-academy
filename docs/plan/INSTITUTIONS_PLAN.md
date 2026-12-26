@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 369 λειτουργίες API/MCP, 219 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 375 λειτουργίες API/MCP, 223 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1378,10 +1378,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `planning`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `PD2-PLAN`, `S1-HIER`.
-- Contexts: C6, C5. ADR: 010. Μοτίβα: Approval workflow, Prototype.
+- Contexts: C6, C5. ADR: 010, 078. Μοτίβα: Approval workflow, Prototype.
 - Αρχεία: `src/features/library`.
-- Λειτουργίες (7): `library.approve`, `library.publish`, `library.reject`, `library.search`, `library.submit_for_approval`, `plan.copy_course_to_term`, `plan.preview_copy`.
-- Γεγονότα (5): `CourseCopied`, `LibraryItemApproved`, `LibraryItemPublished`, `LibraryItemRejected`, `LibraryItemSubmitted`.
+- Λειτουργίες (13): `library.approve`, `library.archive_item`, `library.create_item`, `library.get_item`, `library.list_reviews`, `library.publish`, `library.reject`, `library.save_version`, `library.search`, `library.submit_for_approval`, `library.use_item`, `plan.copy_course_to_term`, `plan.preview_copy`.
+- Γεγονότα (9): `CourseCopied`, `LibraryItemApproved`, `LibraryItemArchived`, `LibraryItemCreated`, `LibraryItemPublished`, `LibraryItemRejected`, `LibraryItemSubmitted`, `LibraryItemUsed`, `LibraryVersionSaved`.
 - Παραδοτέα: Library, ContentVersion, ApprovalRequest; CourseTemplate, αντιγραφή σε νέο εξάμηνο.
 - Αποδοχή: Αντιγραφή μαθήματος δεν μεταφέρει δεδομένα μαθητών.
 - Πύλη: tests/course_copy.js

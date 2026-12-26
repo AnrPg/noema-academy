@@ -1,5 +1,5 @@
 /**
- * SchoolLibraryStore (plan S1-LIB, docs/adr/083): a tenant's library items, their content versions and the course copies
+ * SchoolLibraryStore (plan S1-LIB, docs/adr/078): a tenant's library items, their content versions and the course copies
  * made into its classes. It runs inside a tenancy unit of work (src/ports/tenancy.ts), as the person named there;
  * row-level security (TABLE_POLICIES in src/contracts/authz.ts) and the triggers of
  * cloud/sql/institutions/044_school_library.sql decide: the staff (owner, admin, teacher, staff) read the items and their

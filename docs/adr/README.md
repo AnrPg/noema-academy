@@ -80,3 +80,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [074](074-desktop-tool-probes.md) | Blender and Wireshark: desktop tools checked by probes | proposed |
 | [075](075-school-units-and-unit-roles.md) | A school's units and the roles given in them | accepted |
 | [076](076-calendar-branding-rooms.md) | A school's calendar, its branding and own domain, rooms and reservations, a class's staff | accepted |
+| [078](078-school-library-and-course-copy.md) | The institution's library with approved versions, course templates and copying a course to a new term | accepted |

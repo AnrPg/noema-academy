@@ -255,7 +255,7 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'plan:read',
   'plan:write',
   'library:read',
-  // the institution's library: items, versions and their approval, using them in a class (docs/adr/083)
+  // the institution's library: items, versions and their approval, using them in a class (docs/adr/078)
   'library:write',
   // the pedagogy catalogue: read it and propose corrections (importing a release is pedagogy:import, a service's only)
   'pedagogy:read',

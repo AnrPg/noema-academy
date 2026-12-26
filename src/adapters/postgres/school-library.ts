@@ -1,5 +1,5 @@
 /**
- * SchoolLibraryStore over cloud/sql/institutions/044_school_library.sql (plan S1-LIB, docs/adr/083), in the tenancy
+ * SchoolLibraryStore over cloud/sql/institutions/044_school_library.sql (plan S1-LIB, docs/adr/078), in the tenancy
  * transaction: row-level security names the person (rule unitMay with library.approve = inst.person_may_in_unit), the
  * triggers keep the workflow of a version (a draft one past the item's last, content fixed once sent, four eyes) and
  * publishing (the former version superseded, the item's published version moved). A trigger's refusal comes out as
@@ -21,7 +21,8 @@ import type { SqlClient } from '../../ports/sql.ts';
 
 type Num = number | string;
 const num = (v: Num | null): number | null => (v === null ? null : Number(v));
-const json = <T>(v: unknown): T => (typeof v === 'string' ? (JSON.parse(v) as T) : (v as T));
+/** a jsonb column as the driver gives it: parsed, or its text */
+const json = (v: unknown): unknown => (typeof v === 'string' ? (JSON.parse(v) as unknown) : v);
 
 interface ItemRow {
   id: string;
@@ -81,7 +82,7 @@ const versionOf = (r: VersionRow): LibraryVersion =>
     itemId: r.item_id,
     unitId: r.unit_id,
     version: Number(r.version),
-    content: json<LibraryContent>(r.content),
+    content: json(r.content) as LibraryContent,
     note: r.note,
     status: r.status,
     madeBy: r.made_by,
@@ -108,10 +109,10 @@ const copyOf = (r: CopyRow): CourseCopy =>
   Object.freeze({
     id: r.id,
     tenantId: r.tenant_id,
-    source: json<CopySource>(r.source),
+    source: json(r.source) as CopySource,
     toClassId: r.to_class_id,
     toTermId: r.to_term_id,
-    made: json<CopyMade>(r.made),
+    made: json(r.made) as CopyMade,
     copiedBy: r.copied_by,
     copiedAt: Number(r.copied_at),
   });
@@ -120,7 +121,7 @@ export function pgSchoolLibraryStore(tx: SqlClient): SchoolLibraryStore {
   const insertVersion = async (v: LibraryVersion): Promise<void> => {
     await tx.query(
       `insert into inst.library_versions (tenant_id, item_id, version, content, note, status, made_by, made_at)
-       values ($1, $2, $3, $4::jsonb, $5, 'draft', $6, $7)`,
+       values ($1, $2, $3, ($4::text)::jsonb, $5, 'draft', $6, $7)`,
       [v.tenantId, v.itemId, v.version, JSON.stringify(v.content), v.note, v.madeBy, v.madeAt],
     );
   };
@@ -168,9 +169,11 @@ export function pgSchoolLibraryStore(tx: SqlClient): SchoolLibraryStore {
     },
     async saveItem(item, expected) {
       const rows = await tx.query<{ id: string }>(
-        `update inst.library_items set title = $3, summary = $4, subject = $5, status = $6, updated_at = $7, revision = $8
+        // its kind and unit are written as given: the trigger refuses a change of either (044's library_item_guard)
+        `update inst.library_items set title = $3, summary = $4, subject = $5, status = $6, updated_at = $7, revision = $8,
+                kind = $10, unit_id = $11
           where tenant_id = $1 and id = $2 and revision = $9 returning id`,
-        [item.tenantId, item.id, item.title, item.summary, item.subject, item.status, item.updatedAt, item.revision, expected],
+        [item.tenantId, item.id, item.title, item.summary, item.subject, item.status, item.updatedAt, item.revision, expected, item.kind, item.unitId],
       );
       return rows.length === 1;
     },
@@ -200,7 +203,7 @@ export function pgSchoolLibraryStore(tx: SqlClient): SchoolLibraryStore {
     async saveVersion(v, expected) {
       const rows = await tx.query<{ version: Num }>(
         `update inst.library_versions
-            set content = $4::jsonb, note = $5, status = $6, submitted_at = $7, decided_by = $8, decided_at = $9,
+            set content = ($4::text)::jsonb, note = $5, status = $6, submitted_at = $7, decided_by = $8, decided_at = $9,
                 decision_note = $10, published_by = $11, published_at = $12
           where tenant_id = $1 and item_id = $2 and version = $3 and status = $13 returning version`,
         [
@@ -232,7 +235,7 @@ export function pgSchoolLibraryStore(tx: SqlClient): SchoolLibraryStore {
     async addCopy(c) {
       const rows = await tx.query<{ id: string }>(
         `insert into inst.course_copies (id, tenant_id, source, source_key, to_class_id, to_term_id, made, copied_by, copied_at)
-         values ($1, $2, $3::jsonb, $4, $5, $6, $7::jsonb, $8, $9)
+         values ($1, $2, ($3::text)::jsonb, $4, $5, $6, ($7::text)::jsonb, $8, $9)
          on conflict (tenant_id, source_key, to_class_id, to_term_id) do nothing returning id`,
         [
           c.id,

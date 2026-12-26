@@ -1,5 +1,5 @@
 /**
- * The institution's library (plan S1-LIB, docs/adr/083), pure: what a library version may hold, made from what the school
+ * The institution's library (plan S1-LIB, docs/adr/078), pure: what a library version may hold, made from what the school
  * already has with nothing of its learners in it; the steps of a version's approval; and which items a class finds
  * (those of its unit and every unit above it).
  *
@@ -32,6 +32,11 @@ export function planSourceProblem(p: Pick<LessonPlan, 'aiRef' | 'aiRejected' | '
   if (copyRefusal(p)) return 'source_ai_draft';
   if (p.reteachId !== null) return 'source_reteach';
   return null;
+}
+
+/** Why an assignment is not taken into the library or a copy (null: it is): an agent's draft no person has approved. */
+export function assignmentSourceProblem(a: Pick<Assignment, 'aiDraft'>): LibraryRule | null {
+  return a.aiDraft !== null && a.aiDraft.approvedBy === null ? 'source_ai_draft' : null;
 }
 
 /** A plan's body for the library: nothing of its class, its learners, its review or who wrote it. */

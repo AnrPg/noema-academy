@@ -104,7 +104,7 @@ NOT_EXPORTED = {
     'calendars': "kept as staff",
     'branding': "set as staff",
     'resources': "added as staff",
-    'library_items': "made as staff (the institution's library, docs/adr/083)",
+    'library_items': "made as staff (the institution's library, docs/adr/078)",
     'library_versions': "made, decided on and published as staff",
     'course_copies': "made as staff; a copy names classes and ids, never a learner",
 }

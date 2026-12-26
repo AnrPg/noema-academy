@@ -1,4 +1,4 @@
--- noema-api: the institution's library and course copies (plan S1-LIB, docs/adr/083). Library items (a lesson plan, an
+-- noema-api: the institution's library and course copies (plan S1-LIB, docs/adr/078). Library items (a lesson plan, an
 -- assignment, a Roadmap, a whole course) shared in a unit of the school and below it, their content versions with the
 -- approval workflow (draft → submitted → approved | returned, approved → published, the former published one superseded),
 -- and the course copies made into classes for a term. The API's role (noema_app) owns no table, so row-level security
@@ -7,7 +7,7 @@
 -- past the item's last, one open version per item; its content never changes once sent; nobody decides on a version
 -- they made (four eyes). Runs after 042 and before 090_policies.sql. Idempotent: safe to run again. Needs 002 to 042.
 
--- ── the unit action library.approve (docs/adr/080's list grows by one; the built-in unit role admin holds it) ────────────
+-- ── the unit action library.approve (docs/adr/075's list grows by one; the built-in unit role admin holds it) ────────────
 -- the check of a tenant's own roles is rebuilt from what it allows now, plus library.approve, so that another migration
 -- adding its own action before or after this one keeps it
 do $$
@@ -163,8 +163,9 @@ drop trigger if exists library_version_guard on inst.library_versions;
 create trigger library_version_guard before insert or update on inst.library_versions
   for each row execute function inst.library_version_guard();
 
--- publishing a version supersedes the one published before and makes it the item's (security definer: the publisher
--- need not be able to change the former version or the item)
+-- publishing a version supersedes the one published before and makes it the item's, before the row is written so that
+-- the one-published-version index holds at every moment (security definer: the publisher need not be able to change the
+-- former version or the item; the guard above has checked the step already)
 create or replace function inst.library_version_published() returns trigger
   language plpgsql security definer set search_path = inst, pg_temp as $$
 begin
@@ -174,11 +175,12 @@ begin
     update inst.library_items set published_version = new.version, updated_at = new.published_at, revision = revision + 1
      where tenant_id = new.tenant_id and id = new.item_id;
   end if;
-  return null;
+  return new;
 end $$;
 revoke all on function inst.library_version_published() from public;
 drop trigger if exists library_version_published on inst.library_versions;
-create trigger library_version_published after update of status on inst.library_versions
+-- (named after library_version_guard, so it runs after the guard: triggers of one kind fire in the order of their names)
+create trigger library_version_published before update of status on inst.library_versions
   for each row execute function inst.library_version_published();
 
 -- an item keeps who made it, its kind and unit; its published version moves only with the trigger above

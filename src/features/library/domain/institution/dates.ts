@@ -1,9 +1,9 @@
 /**
- * Moving a course's dates to a new term (plan S1-LIB, docs/adr/083), pure. A due time is kept as "day n of the term, at
+ * Moving a course's dates to a new term (plan S1-LIB, docs/adr/078), pure. A due time is kept as "day n of the term, at
  * hh:mm" in the tenant's time zone; in the new term it is the same day n (its first day + n) at the same time, and when
  * that day is past the term's end it becomes the term's last school day, before its start the first, and when it is no
  * school day (a weekend, a holiday) the next school day of the term (the one before, at the term's end). The calendar is
- * the unit's (docs/adr/081: its own periods and those of every unit above it).
+ * the unit's (docs/adr/076: its own periods and those of every unit above it).
  */
 import type { CalendarPeriod } from '../../../../contracts/school.ts';
 import type { DueAdjustment, TermDue } from '../../../../contracts/school-library.ts';

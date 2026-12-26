@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * The SchoolLibraryStore contract (plan S1-LIB, docs/adr/083): every adapter passes it, with the same answers as
+ * The SchoolLibraryStore contract (plan S1-LIB, docs/adr/078): every adapter passes it, with the same answers as
  * cloud/sql/institutions/044_school_library.sql and the generated policies. The staff read items and published
  * versions, learners nothing; a draft is its maker's and the approvers'; the workflow's steps and four eyes; publishing
  * supersedes the former version and moves the item's; one open version per item; a course copy once per source, class
@@ -13,6 +13,7 @@ import type { Role } from '../../contracts/tenancy.ts';
 import type { OrgUnit, UnitKind } from '../../contracts/school.ts';
 import type { CourseCopy, LibraryItem, LibraryVersion } from '../../contracts/school-library.ts';
 import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
+import type { ItemQuery } from '../school-library.ts';
 
 const T0 = Date.UTC(2026, 11, 25, 9);
 const TN = 'tn_library1';
@@ -222,8 +223,7 @@ export function schoolLibraryContract(name: string, make: TenancyFactory): void 
         await tx.library.createItem(item('li_item0002', null, 't', { title: 'School-wide reading' }), version('li_item0002', 1, 't', null));
         await tx.library.createItem(item('li_item0003', 'ou_lang001', 't', { title: 'Greek verbs' }), version('li_item0003', 1, 't', 'ou_lang001'));
       });
-      const ids = (q: Parameters<typeof tx0>[0]) => run('u', tx => tx.library.items(TN, q)).then(xs => xs.map(i => i.id).sort());
-      const tx0 = (q: { unitIds?: (string | null)[]; q?: string; published: boolean; archived: boolean; limit: number }) => q;
+      const ids = (q: ItemQuery) => run('u', tx => tx.library.items(TN, q)).then(xs => xs.map(i => i.id).sort());
       assert.deepEqual(await ids({ unitIds: ['ou_maths01', 'ou_root001', null], published: false, archived: false, limit: 10 }), [
         'li_item0001',
         'li_item0002',

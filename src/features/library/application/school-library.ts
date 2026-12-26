@@ -1,18 +1,18 @@
 /**
- * The institution's library and course copies on the operation bus (plan S1-LIB, docs/adr/083): library.create_item,
+ * The institution's library and course copies on the operation bus (plan S1-LIB, docs/adr/078): library.create_item,
  * save_version, submit_for_approval, approve, reject, publish, archive_item, search, get_item, list_reviews, use_item;
  * plan.preview_copy and plan.copy_course_to_term. Every call runs as the signed-in person in one unit of work, so
  * row-level security applies and a change commits with its event (ADR 013) and its audit entry.
  *
  *  · Who: the institution's staff (owner, admin, teacher, staff); a learner or a guardian is refused (not_staff). A version
  *    is decided on by someone who may approve in the item's unit — authorize() with the unit action library.approve in
- *    that unit, so a role given there or above allows it and one given below or beside never does (docs/adr/080) — and
+ *    that unit, so a role given there or above allows it and one given below or beside never does (docs/adr/075) — and
  *    never by its maker. A class is used or copied into by its teachers or a manager.
  *  · Built on what the school has: a version is made from a lesson plan (PD2-PLAN, docs/adr/060), an assignment with its
  *    rubric (docs/adr/035, 037), a Roadmap a class follows (docs/adr/018) or a class's whole course; using or copying
  *    makes draft plans, draft assignments and attached Roadmaps in the stores those features keep. Nothing about learners
  *    is ever read into a version or a copy.
- *  · Dates: a course's due times are days of its term in the tenant's time zone (the calendar of docs/adr/081); a copy
+ *  · Dates: a course's due times are days of its term in the tenant's time zone (the calendar of docs/adr/076); a copy
  *    moves them to the same day of the new term, the next school day when that one is not.
  *  · Commands are a person's acts: an agent or a service is refused (person_acts, audited); the queries are on MCP.
  *  · The tenant's switch `library` (docs/adr/016): off, every one of these is refused with the reason switched_off; the
@@ -50,6 +50,7 @@ import { effectiveCalendar } from '../../org/application/school.ts';
 import { daysBetween } from '../../org/domain/calendar.ts';
 import {
   assignmentBodyOf,
+  assignmentSourceProblem,
   contentCounts,
   courseProblem,
   planBodyOf,
@@ -247,7 +248,8 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
   };
   /**
    * A class's course: its plans (published ones, archived or not, and drafts not archived; never a reteaching lesson,
-   * Claude's draft not yet published or a discarded plan), the Roadmaps it follows and its assignments with their rubrics,
+   * Claude's draft not yet published or a discarded plan), the Roadmaps it follows and its assignments with their rubrics (never
+   * an agent's draft nobody approved),
    * each due time as a day of the term it ran in (`termId`, or the term of its first due day).
    */
   const courseOfClass = async (
@@ -256,12 +258,14 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
     classId: string,
     termId: string | undefined,
   ): Promise<Result<{ course: CourseBody; term: CalendarPeriod | null }>> => {
-    const [plans, roadmaps, assignments, cal] = await Promise.all([
+    const [plans, roadmaps, allAssignments, cal] = await Promise.all([
       tx.plans.plans(tenant.id, { classId, archived: null, limit: LIBRARY_LIMITS.maxCoursePlans + 1 }),
       tx.classroom.roadmaps(classId),
       tx.assign.forClass(classId),
       calendarOf(tx, tenant, classId),
     ]);
+    // an agent's assignment draft nobody approved stays behind, as Claude's unpublished plan does
+    const assignments = allAssignments.filter(a => assignmentSourceProblem(a) === null);
     const kept = plans.filter(p => planSourceProblem(p) === null && !(p.status === 'draft' && p.archivedAt));
     if (kept.length && !(await featureOn(tx, tenant.id, 'plan'))) return err(libraryRule('plan_switched_off'));
     let term: CalendarPeriod | null = null;
@@ -310,6 +314,8 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
       if (a?.tenantId !== tenantId) return err(notFound('assignment', from.assignmentId));
       const c = await ownClass(tx, ctx, g, op, tenantId, a.classId);
       if (!c.ok) return c;
+      const no = assignmentSourceProblem(a);
+      if (no) return refuse(tx, ctx, tenantId, op, a.id, no);
       const rubric = await tx.feedback.rubric(a.id);
       return ok({ kind: 'assignment', assignment: assignmentBodyOf(a, rubric?.criteria ?? null, null) });
     }
@@ -322,7 +328,7 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
       return ok({ kind: 'roadmap', roadmap: { roadmapId: r.roadmapId, title: r.title } });
     }
     const course = await courseOfClass(tx, g.tenant, classId, from.termId);
-    if (!course.ok) return refuse(tx, ctx, tenantId, op, classId, (course.error.params?.['rule'] as LibraryRule | undefined) ?? 'source_unknown');
+    if (!course.ok) return refuse(tx, ctx, tenantId, op, classId, (course.error.params['rule'] as LibraryRule | undefined) ?? 'source_unknown');
     return ok({ kind: 'course', course: course.value.course });
   };
 
@@ -785,7 +791,7 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
       const c = await ownClass(tx, ctx, g, op, tenantId, classId);
       if (!c.ok) return c;
       const r = await courseOfClass(tx, g.tenant, classId, input.fromTermId);
-      if (!r.ok) return refuse(tx, ctx, tenantId, op, classId, (r.error.params?.['rule'] as LibraryRule | undefined) ?? 'source_unknown');
+      if (!r.ok) return refuse(tx, ctx, tenantId, op, classId, (r.error.params['rule'] as LibraryRule | undefined) ?? 'source_unknown');
       course = r.value.course;
       fromTerm = r.value.term;
       source = { kind: 'class', classId, termId: fromTerm?.id ?? null };
@@ -806,7 +812,7 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
     if (course.plans.length && !(await featureOn(tx, tenantId, 'plan'))) return refuse(tx, ctx, tenantId, op, null, 'plan_switched_off');
     const cal = await calendarOf(tx, g.tenant, input.toClassId);
     const term = findTerm(cal.periods, input.toTermId);
-    if (!term.ok) return refuse(tx, ctx, tenantId, op, input.toTermId, term.error.params?.['rule'] as LibraryRule);
+    if (!term.ok) return refuse(tx, ctx, tenantId, op, input.toTermId, term.error.params['rule'] as LibraryRule);
     const toTerm = term.value;
     const fromStart = fromTerm?.startsOn ?? null;
     const moved = course.assignments.map(body => {

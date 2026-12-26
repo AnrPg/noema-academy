@@ -36,7 +36,7 @@ export const ACTIONS = [
   'resource.manage',
   'resource.reserve',
   'class.staff',
-  // the institution's library (S1-LIB, docs/adr/083): approve or return a version of an item shared in a unit
+  // the institution's library (S1-LIB, docs/adr/078): approve or return a version of an item shared in a unit
   'library.approve',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
@@ -128,7 +128,7 @@ export interface TablePolicy {
 const MANAGE: readonly Role[] = ['owner', 'admin'];
 /** who keeps clients and bookings as a tutor (docs/adr/042) */
 const TUTORS: readonly Role[] = ['owner', 'admin', 'teacher'];
-/** the institution's staff: who uses its library (docs/adr/083) */
+/** the institution's staff: who uses its library (docs/adr/078) */
 const STAFF: readonly Role[] = ['owner', 'admin', 'teacher', 'staff'];
 const manager = (tenant: string): RowRule => ({ member: { tenant, roles: MANAGE } });
 
@@ -1135,7 +1135,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     },
     updateCheck: { all: [{ is: { column: 'status', value: 'cancelled' } }, { self: 'cancelled_by' }] },
   },
-  // the institution's library (S1-LIB, docs/adr/083): its staff (owner, admin, teacher, staff) read the items and their
+  // the institution's library (S1-LIB, docs/adr/078): its staff (owner, admin, teacher, staff) read the items and their
   // published versions and make items and versions in their own name; a draft or a returned version is its maker's and
   // of those who may approve in the item's unit (library.approve there or above), who decide on what is sent; the
   // workflow and four eyes are the triggers' of 044_school_library.sql. Learners and guardians never see the library

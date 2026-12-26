@@ -1,5 +1,5 @@
 /**
- * The institution's library and course copies (plan S1-LIB, docs/adr/083), on the server (noema-api): library items (a
+ * The institution's library and course copies (plan S1-LIB, docs/adr/078), on the server (noema-api): library items (a
  * lesson plan, an assignment, a Roadmap, a whole course as a course template) shared in a unit of the school and below
  * it (library.*, context C6), their content versions with the approval workflow — a teacher sends a version, someone
  * who may approve in the unit (library.approve) approves it or returns it with a note, an approved one is published —

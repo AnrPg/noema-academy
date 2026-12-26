@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dueInTerm, moveDue, termOfDues } from './dates.ts';
-import { assignmentBodyOf, planSourceProblem, reachOf, stepProblem } from './library.ts';
+import { assignmentBodyOf, assignmentSourceProblem, planSourceProblem, reachOf, stepProblem } from './library.ts';
 import type { Assignment } from '../../../../contracts/assignments.ts';
 
 const TZ = 'Europe/Athens';
@@ -88,4 +88,10 @@ test('the workflow’s steps and four eyes', () => {
   assert.equal(stepProblem(approved, 'publish', 't', false), null);
   assert.equal(stepProblem(approved, 'publish', 'u', false), 'not_allowed');
   assert.deepEqual(reachOf([{ unitId: 'c' }, { unitId: 'b' }, { unitId: 'a' }]), ['c', 'b', 'a', null]);
+});
+
+test('an assignment source: an agent’s draft only once a person approved it', () => {
+  assert.equal(assignmentSourceProblem({ aiDraft: null }), null);
+  assert.equal(assignmentSourceProblem({ aiDraft: { ref: 'assignment:as_x', approvedBy: null, approvedAt: null } }), 'source_ai_draft');
+  assert.equal(assignmentSourceProblem({ aiDraft: { ref: 'assignment:as_x', approvedBy: 't', approvedAt: 1 } }), null);
 });

@@ -1,11 +1,11 @@
 /**
- * The institution's library and course copies (plan S1-LIB, docs/adr/083), shared by the operations' schemas
+ * The institution's library and course copies (plan S1-LIB, docs/adr/078), shared by the operations' schemas
  * (catalog/school-library.ts), the SchoolLibraryStore port and its adapters, and the library feature.
  *
  *  · A library item is material a school shares across its classes: a lesson plan (PD2-PLAN, docs/adr/060), an
  *    assignment with its rubric (phase 2), a Roadmap a class follows, or a whole course — a course template: the plans,
  *    Roadmaps and assignments of a class, each assignment's due time kept as "day n of the term, at hh:mm". It is scoped
- *    to a unit of the school (docs/adr/080) and reaches every class below that unit: a search from a class finds what its
+ *    to a unit of the school (docs/adr/075) and reaches every class below that unit: a search from a class finds what its
  *    unit and every unit above it share. No item is scoped to nothing but the whole institution (`unitId` null).
  *  · Its content comes in versions. A version is a draft its maker changes until they send it for approval; a person who
  *    may approve in the item's unit (the unit action `library.approve`, held there or above) approves it or returns it
