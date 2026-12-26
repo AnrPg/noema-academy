@@ -151,7 +151,7 @@ export interface TenancyTx {
   readonly org: OrgStore;
   /** a school's units, roles per unit, calendars, branding, rooms and class staff (S1-HIER, docs/adr/075, 076) */
   readonly school: SchoolStore;
-  /** a class's groups, video links, live lessons and attendance (S1-CLS, docs/adr/086) */
+  /** a class's groups, video links, live lessons and attendance (S1-CLS, docs/adr/081) */
   readonly lessons: LessonStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;

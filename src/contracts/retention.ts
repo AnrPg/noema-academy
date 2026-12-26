@@ -224,5 +224,10 @@ export const EXPORT_PARTS = [
   'unit_roles',
   'class_staff',
   'reservations',
+  // C4 a class at work (S1-CLS): the person's groups, live answers, attendance marks and excuses
+  'class_groups',
+  'live_answers',
+  'attendance_records',
+  'absence_excuses',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

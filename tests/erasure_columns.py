@@ -104,6 +104,11 @@ NOT_EXPORTED = {
     'calendars': "kept as staff",
     'branding': "set as staff",
     'resources': "added as staff",
+    'class_video_links': "added as staff (a class's meeting links, docs/adr/081)",
+    'live_sessions': "started as staff",
+    'live_questions': "asked as staff",
+    'live_participants': "a device that joined a live session: the live_answers part holds what the learner sent",
+    'attendance_lessons': "opened as staff",
 }
 iam = open(os.path.join(SQL, '028_iam.sql'), encoding='utf-8').read()
 xb = iam[iam.index('create or replace function inst.export_parts'):iam.index('revoke all on function inst.export_parts')]

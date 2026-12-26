@@ -101,7 +101,7 @@ export type RowRule =
   /**
    * the person oversees the class in column `class` of that tenant: they may `learner.view` in its unit (the tree's unit of
    * kind class) or a unit above it, while the switch `school` is on, or they manage the tenant (inst.person_oversees_class,
-   * docs/adr/086). It lets them read, never teach.
+   * docs/adr/081). It lets them read, never teach.
    */
   | { readonly oversees: { readonly tenant: string; readonly class: string } }
   /** the text[] column contains the value */
@@ -408,7 +408,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         manager('tenant_id'),
         // a guardian sees their ward's enrolments (and so whether a share contract still runs)
         { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
-        // whoever oversees the class (a role in its unit or above that allows learner.view: docs/adr/086)
+        // whoever oversees the class (a role in its unit or above that allows learner.view: docs/adr/081)
         { oversees: { tenant: 'tenant_id', class: 'class_id' } },
       ],
     },
@@ -1162,7 +1162,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         },
       ],
     },
-  },  // a class at work (S1-CLS, docs/adr/086): its teachers and the tenant's managers run its groups, links, live lessons and
+  },  // a class at work (S1-CLS, docs/adr/081): its teachers and the tenant's managers run its groups, links, live lessons and
   // attendance; its members read what is theirs; whoever oversees the class (unit roles that allow learner.view) reads
   {
     // a learner reads the group they are in; the class's teachers form, change and dissolve its groups

@@ -1,5 +1,5 @@
 /**
- * A class at work (plan S1-CLS, docs/adr/086), context C4: its groups, its video links, its live lessons and its
+ * A class at work (plan S1-CLS, docs/adr/081), context C4: its groups, its video links, its live lessons and its
  * attendance, shared by the operations' schemas, the LessonStore port and its adapters, and the classroom feature.
  *
  *  · Groups: a class's standing groups (tables, lab teams, reading groups). The teacher makes them by hand, or accepts a

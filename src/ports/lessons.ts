@@ -1,5 +1,5 @@
 /**
- * LessonStore (plan S1-CLS, docs/adr/086): a class's groups, video links, live sessions with their questions, devices and
+ * LessonStore (plan S1-CLS, docs/adr/081): a class's groups, video links, live sessions with their questions, devices and
  * answers, and its attendance (lessons, marks, excuses). It runs inside a tenancy unit of work (src/ports/tenancy.ts), as
  * the person named there; row-level security (TABLE_POLICIES in src/contracts/authz.ts) and the triggers of
  * cloud/sql/institutions/047_lessons.sql decide: a class's teachers and the tenant's managers run it, its members read

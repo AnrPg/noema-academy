@@ -1,4 +1,4 @@
--- noema-api: a class at work (plan S1-CLS, docs/adr/086): its standing groups, its video links (a link to an outside
+-- noema-api: a class at work (plan S1-CLS, docs/adr/081): its standing groups, its video links (a link to an outside
 -- meeting app; no video is hosted), its live lessons (a session, its questions, the devices that joined and their answers,
 -- one shared state with a version every change moves on) and its attendance (a sheet per lesson with a QR check-in, a mark
 -- per learner, guardians' excuses). It also makes the tree the one place a class's unit is kept (inst.org_units.class_id;
@@ -21,7 +21,7 @@ revoke all on function inst.school_switched_on(text) from public;
 
 -- does the person oversee the class: may they `learner.view` in its unit or a unit above it (a head of department, a
 -- unit's teacher or admin, a manager)? Read-only: it lets them read the class, its members and its work, never teach it.
--- Roles given in units count only while the tenant's switch `school` is on (docs/adr/080)
+-- Roles given in units count only while the tenant's switch `school` is on (docs/adr/075)
 create or replace function inst.person_oversees_class(p_tenant text, p_class text) returns boolean
   language sql stable security definer set search_path = inst, pg_temp as $$
   select p_class is not null and inst.person_holds(p_tenant) and exists (
@@ -112,14 +112,19 @@ create unique index if not exists class_video_links_standing on inst.class_video
   where starts_at is null and status = 'active';
 
 create or replace function inst.video_link_check() returns trigger
-  language plpgsql set search_path = inst, pg_temp as $$
+  language plpgsql security definer set search_path = inst, pg_temp as $$
 begin
+  -- the tables' owner (an erasure anonymising who added or removed it) is not checked
+  if current_user = (select pg_get_userbyid(c.relowner) from pg_class c where c.oid = 'inst.class_video_links'::regclass) then
+    return new;
+  end if;
   if new.url <> old.url or new.class_id <> old.class_id or new.starts_at is distinct from old.starts_at
      or new.ends_at is distinct from old.ends_at or new.added_by <> old.added_by or old.status = 'removed' then
     raise exception 'a link is only removed' using errcode = '23514';
   end if;
   return new;
 end $$;
+revoke all on function inst.video_link_check() from public;
 drop trigger if exists video_link_check on inst.class_video_links;
 create trigger video_link_check before update on inst.class_video_links for each row execute function inst.video_link_check();
 
@@ -206,6 +211,10 @@ revoke all on function inst.live_bump(text) from public;
 create or replace function inst.live_session_change() returns trigger
   language plpgsql security definer set search_path = inst, pg_temp as $$
 begin
+  -- the tables' owner (an erasure anonymising who started or ended it) is not checked
+  if current_user = (select pg_get_userbyid(c.relowner) from pg_class c where c.oid = 'inst.live_sessions'::regclass) then
+    return new;
+  end if;
   if new.join_code <> old.join_code or new.class_id <> old.class_id or new.started_by <> old.started_by
      or new.started_at <> old.started_at or new.video_link_id is distinct from old.video_link_id then
     raise exception 'a live session only ends' using errcode = '23514';
@@ -461,10 +470,20 @@ begin
   end loop;
 end $$;
 
--- the tenant's feature switch for all of this (docs/adr/016): feature 'lessons'
-alter table inst.feature_switches drop constraint if exists feature_switches_feature_check;
-alter table inst.feature_switches add constraint feature_switches_feature_check
-  check (feature in ('tdev', 'plan', 'pedagogy', 'school', 'lessons'));
+-- the tenant's feature switch for all of this (docs/adr/016): feature 'lessons', added to the features the check allows
+-- already (whatever other migrations added before this one), so the order of the phase's migrations does not matter
+do $$
+declare v text[];
+begin
+  select coalesce(array_agg(m[1]), '{}') into v
+    from pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''', 'g') as m
+   where c.conrelid = 'inst.feature_switches'::regclass and c.conname = 'feature_switches_feature_check';
+  if not ('lessons' = any (v)) then
+    alter table inst.feature_switches drop constraint if exists feature_switches_feature_check;
+    execute format('alter table inst.feature_switches add constraint feature_switches_feature_check check (feature = any (%L::text[]))',
+                   v || array['lessons']);
+  end if;
+end $$;
 
 alter table inst.class_groups enable row level security;
 alter table inst.class_video_links enable row level security;

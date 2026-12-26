@@ -1,5 +1,5 @@
 /**
- * LessonStore over cloud/sql/institutions/047_lessons.sql (plan S1-CLS, docs/adr/086), in the tenancy transaction:
+ * LessonStore over cloud/sql/institutions/047_lessons.sql (plan S1-CLS, docs/adr/081), in the tenancy transaction:
  * row-level security names the person (rules inClass, oversees = inst.person_oversees_class), the triggers keep the rules
  * of groups, live sessions and attendance and move a session's version on, and the unique indexes keep one standing link,
  * one open session a class, a join code once. A trigger's refusal comes out as input.constraint with its rule

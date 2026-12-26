@@ -25,7 +25,7 @@ export interface ClassSpace {
   readonly tenantId: string;
   readonly title: string;
   /**
-   * its own unit in the school's tree (inst.org_units, the unit of kind class that names it: docs/adr/080, 086), read from
+   * its own unit in the school's tree (inst.org_units, the unit of kind class that names it: docs/adr/075, 081), read from
    * the tree; null when the tenant has one level or the class has no place in the tree yet. A class is placed with
    * SchoolStore.createUnit, never through this field: ClassroomStore.createSpace takes it null.
    */
