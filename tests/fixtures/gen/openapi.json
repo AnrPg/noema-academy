@@ -147412,6 +147412,15 @@
                                   "any"
                                 ],
                                 "description": "Whom it fits: class (a class teacher: the virtual class), tutor (the practicum), any."
+                              },
+                              "partner": {
+                                "type": "string",
+                                "enum": [
+                                  "parent",
+                                  "learner",
+                                  "colleague"
+                                ],
+                                "description": "A difficult conversation (a dialogue@1 scenario): whom it is with. Absent: not a conversation."
                               }
                             },
                             "required": [
