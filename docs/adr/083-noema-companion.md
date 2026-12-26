@@ -248,6 +248,9 @@ paragraphs marked *Superseded* above are the ones it replaces.
 - A production API (`NOEMA_ENVIRONMENT=production` or `NODE_ENV=production`) refuses to start without
   `NOEMA_TOOL_NONCE_SECRET` or `NOEMA_RUNNER_SECRET` (review 2, C12; docs/API_SERVER.md). The fallback to a key of the
   process, with its warning, is for development only.
+- *Superseded at the end of phase 6:* the image sets `NODE_ENV=production` on every deployment, staging included, so a
+  production API without the key now starts, logs `noema.api.tool_nonce` at level error and answers
+  `dependency.unavailable` to every check on the learner's computer. It never grades with a key of its own process.
 
 ### The Helper's other decisions of review 2
 

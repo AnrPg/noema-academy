@@ -285,7 +285,7 @@ impl T {
 
 #[tokio::test]
 async fn grants_observe_and_symlink_escape() {
-    let base = tempfile::tempdir().unwrap();
+    let base = grant_base();
     let grant = base.path().join("Noema");
     std::fs::create_dir_all(grant.join("mug/first")).unwrap();
     let t = setup(Config::default());
@@ -415,7 +415,7 @@ async fn fusion_needs_its_os_and_its_bridge() {
 
 #[tokio::test]
 async fn addin_consent_installs_only_after_yes() {
-    let base = tempfile::tempdir().unwrap();
+    let base = grant_base();
     std::fs::create_dir_all(base.path().join("Autodesk/Autodesk Fusion 360/API")).unwrap();
     let t = setup(Config { test_fusion: true, test_addin_base: Some(base.path().to_path_buf()), ..Config::default() });
     let token = t.pair().await;
@@ -459,4 +459,12 @@ async fn unknown_routes_and_methods() {
     assert_eq!(code_of(&r), "bad_request");
     let r = t.get("/", None).await;
     assert_eq!(code_of(&r), "bad_request");
+}
+
+/// A folder for a test grant. The system's temporary folder will not do on
+/// Windows: it lies under the app-data folder, which a grant refuses.
+fn grant_base() -> tempfile::TempDir {
+    let under = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target").join("grant-tests");
+    std::fs::create_dir_all(&under).unwrap();
+    tempfile::tempdir_in(under).unwrap()
 }

@@ -710,12 +710,11 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // a tool task checked in the learner's own account (docs/adr/057): the tools' own hosts only (a learner's workspace or stack
     // must be of the vendor's domains and resolve to a public address: pinnedFetch), no redirect, the key for that call only;
     // the checks of a published task come from its public pack where the deployment can read packs (NOEMA_PACKS_URL)
-    // a production server never runs with a key of its own process: behind a load balancer a nonce issued by one replica
-    // would be refused at random by another (phase 6 review 2, C12); a development server keeps that fallback (one replica)
-    if (!nonceSecret && productionEnv(env))
-      throw new Error(
-        'noema-api: NOEMA_TOOL_NONCE_SECRET (or NOEMA_RUNNER_SECRET), at least 32 characters, is required in production (docs/API_SERVER.md)',
-      );
+    // a production server never grades with a key of its own process: behind a load balancer a nonce issued by one replica
+    // would be refused at random by another (phase 6 review 2, C12). Without the shared key it still starts (the image sets
+    // NODE_ENV=production on every deployment, and one missing setting must not take the whole API down): only checks on
+    // the learner's computer answer dependency.unavailable, and the start logs it. A development server keeps its own key.
+    const nonceKey = nonceSecret ?? (productionEnv(env) ? null : crypto.randomUUID() + crypto.randomUUID());
     packsUnread = !parts.toolTasks && !env.NOEMA_PACKS_URL;
     const published = parts.toolTasks ?? (env.NOEMA_PACKS_URL ? packsFrom(env.NOEMA_PACKS_URL) : undefined);
     // the owner key of a person on the runner, the tickets and terminal@1's check: keyed with the runner's secret (review R15)
@@ -735,11 +734,15 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       // the single-use nonces of checks on the learner's own computer (docs/adr/083): keyed with a secret every replica
       // shares (NOEMA_TOOL_NONCE_SECRET, else the runner's), so a nonce one replica issued is taken on another; else a key
       // of this process (a development server, one replica), said once at start (review C12)
-      nonces: createToolNonces({
-        secret: nonceSecret ?? crypto.randomUUID() + crypto.randomUUID(),
-        now,
-        random: () => crypto.randomUUID().replace(/-/g, '').slice(0, 8),
-      }),
+      ...(nonceKey
+        ? {
+            nonces: createToolNonces({
+              secret: nonceKey,
+              now,
+              random: () => crypto.randomUUID().replace(/-/g, '').slice(0, 8),
+            }),
+          }
+        : {}),
     });
     // the server runner (docs/adr/072): a learner's program in a language the browser cannot run, through the runner
     // service (signed HTTP); 30 runs in 10 minutes and two at a time per person, beside the global rate
@@ -811,7 +814,10 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   if (calendarKeyUnset) tracer.log('warn', 'noema.api.calendar', { 'error.type': 'calendar_key_unset' });
   if (runnerUnset) tracer.log('info', 'noema.api.code_runner', { 'error.type': 'runner_url_unset' });
   // a nonce issued by one replica is "forged" on another unless they share a key (review C12)
-  if (!nonceSecret) tracer.log('warn', 'noema.api.tool_nonce', { 'error.type': 'nonce_secret_unset' });
+  if (!nonceSecret)
+    tracer.log(productionEnv(env) ? 'error' : 'warn', 'noema.api.tool_nonce', {
+      'error.type': productionEnv(env) ? 'nonce_secret_unset_checks_off' : 'nonce_secret_unset',
+    });
   const limit = Number(env.NOEMA_RATE_LIMIT ?? '600');
   const limiter =
     parts.limiter ?? memoryRateLimiter({ name: 'person', limit: Number.isFinite(limit) && limit > 0 ? limit : 600, windowSec: 60 }, now);

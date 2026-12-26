@@ -57,6 +57,12 @@ characters, the same on every replica): with a key of its own process, a nonce o
 would be refused by another behind the load balancer. A development or staging server without either keeps the key of its
 process and logs `noema.api.tool_nonce` (`nonce_secret_unset`) once at start.
 
+**Corrected at the end of phase 6: a production server without the shared nonce key starts.** The image sets
+`NODE_ENV=production` on every deployment, staging included, so stopping the whole API for one missing setting would take
+staging down. Such a server now starts, logs `noema.api.tool_nonce` at level error (`nonce_secret_unset_checks_off`) and
+answers `dependency.unavailable` to `learn.tool_nonce` and to every check on the learner's computer; it never grades
+with a key of its own process. This replaces "refuses to start" above.
+
 **`NOEMA_PACKS_URL` unset (corrected after review 2, U5).** Without it, a check of a tool task that names its published pack
 (`publisher` and `subject`), or an institution's (`tenantId`), is refused: `input.constraint`, rule `tool.published`, reason
 `no-source`, not retryable (docs/TOOL_TASKS.md §18). Only a learner's own local pack is graded with the device's list, marked
