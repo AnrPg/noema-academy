@@ -46,6 +46,8 @@
   "inst.area.grades": "Noten",
   "inst.area.admin": "Einrichtung",
   "inst.area.notify": "Benachrichtigungen",
+  "inst.area.comm": "Kommunikation",
+  "inst.area.load": "Hausaufgabenlast",
   "inst.nav.menu": "Menü",
   "inst.nav.skip": "Zum Inhalt springen",
   "inst.state.code": "Einladungscode",

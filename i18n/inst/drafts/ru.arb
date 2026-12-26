@@ -46,6 +46,8 @@
   "inst.area.grades": "Оценки",
   "inst.area.admin": "Учреждение",
   "inst.area.notify": "Уведомления",
+  "inst.area.comm": "Общение",
+  "inst.area.load": "Нагрузка домашних заданий",
   "inst.nav.menu": "Меню",
   "inst.nav.skip": "К содержимому",
   "inst.state.code": "Код приглашения",

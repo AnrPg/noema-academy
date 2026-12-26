@@ -184,6 +184,14 @@
   "@inst.area.notify": {
     "description": "Nav entry of the notifications area."
   },
+  "inst.area.comm": "Communication",
+  "@inst.area.comm": {
+    "description": "Name of the area of announcements, conversations, office hours and the public profile."
+  },
+  "inst.area.load": "Homework load",
+  "@inst.area.load": {
+    "description": "Name of the area of the homework load and oral checks."
+  },
   "inst.nav.menu": "Menu",
   "@inst.nav.menu": {
     "description": "Button on narrow screens that opens the list of the area's sections."

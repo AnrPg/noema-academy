@@ -3,7 +3,8 @@
      1 · a teacher at 320 px and at desktop width: every class's assignments in one table with hand-in progress, the
          filter by class and New's choice of class, one assignment in tabs (Details, Rubric, Rules: late policy, groups,
          peer review, Hand-ins; Publish on top of a draft), the hand-ins, grading with the rubric — nothing scrolls sideways, axe finds no serious or critical
-         violation (WCAG 2.2 AA); a grade is saved;
+         violation (WCAG 2.2 AA); a grade is saved; publishing a draft over a homework limit warns inside the publish
+         flow (Not now, Publish anyway; docs/adr/086);
      2 · a learner at 320 px: my assignments, the assignment page, a hand-in; another learner offline — the hand-in waits
          in the device's outbox and is sent with its key once the device is back online (counted once);
      3 · every heading, label and button of the teacher's and the learner's main screens in en, el, ru, de, fr:
@@ -57,6 +58,16 @@ const look = async (page, what, name) => {
     tenantId: S, classId: phys.id, title: 'Worksheet 4', dueAt: new Date(fake.now() + 9 * 86400000).toISOString(),
     latePolicy: { kind: 'accept' }, items: ['q1'], instructions: 'Every exercise of the sheet.',
   });
+  // the homework load (S1-ASG, docs/adr/086): the class's learners in Physics too, a limit of 30 minutes a day over both
+  // classes, and the draft takes 60 — publishing it warns, inside the publish flow
+  const owner = fake.client(DEMO.owner);
+  const inv = await teacher.enrolCreateInvitation({ tenantId: S, role: 'learner', classId: phys.id });
+  for (const p of DEMO.learners) await fake.client(p).enrolAcceptInvitation({ code: inv.code });
+  const root = await owner.orgCreateUnit({ tenantId: S, kind: 'school', name: 'Demo School' });
+  await owner.orgCreateUnit({ tenantId: S, parentId: root.id, kind: 'class', name: 'Maths', classId: C });
+  await owner.orgCreateUnit({ tenantId: S, parentId: root.id, kind: 'class', name: 'Physics A', classId: phys.id });
+  await owner.assignSetLoadLimits({ tenantId: S, unitId: root.id, scope: 'school', minutesPerDay: 30 });
+  await teacher.assignSetEstimate({ tenantId: S, assignmentId: draft.id, estimatedMinutes: 60, workKind: 'homework' });
   const browser = await chromium.launch();
   const base = `#/inst/assign/c/${C}/${A}`;
 
@@ -107,8 +118,18 @@ const look = async (page, what, name) => {
     await tab('Hand-ins');
     ok(/after publishing/.test(await page.textContent('noema-inst-assign-item [slot=work]')), 'a draft: hand-ins open after publishing');
     await look(page, `a draft, ${vp.label}`, `assign-draft-${vp.width}`);
+    // Publish: over the limit, a warning inside the publish flow (the controls stay where they are)
+    await page.click('noema-inst-assign-item section > .ia-head button:has-text("Publish")');
+    ok(await page.waitForSelector('noema-inst-assign-item .asg-loadwarn', { timeout: 10000 }).then(() => true, () => false), 'Publish over the limit: the load warning shows');
+    ok(/6 learners/.test(await page.textContent('noema-inst-assign-item .asg-loadwarn')) && /60/.test(await page.textContent('noema-inst-assign-item .asg-loadwarn')), 'the warning names the learners and this one’s minutes');
+    ok(await page.isVisible('noema-inst-assign-item section > .ia-head button:has-text("Publish")'), 'the warning: Publish stays on top');
+    await look(page, `the load warning, ${vp.label}`, `assign-loadwarn-${vp.width}`);
+    if (vp.width === 320) {
+      await page.click('noema-inst-assign-item .asg-loadwarn button:has-text("Not now")');
+      ok(await page.waitForFunction(() => !document.querySelector('noema-inst-assign-item .asg-loadwarn'), null, { timeout: 10000 }).then(() => true, () => false), 'Not now: the warning closes, the draft stays a draft');
+    }
     if (vp.width === 1280) {
-      await page.click('noema-inst-assign-item section > .ia-head button:has-text("Publish")');
+      await page.click('noema-inst-assign-item .asg-loadwarn button:has-text("Publish anyway")');
       ok(await page.waitForFunction(() => !document.querySelector('noema-inst-assign-item section > .ia-head button') && /Open/.test(document.querySelector('noema-inst-assign-item section > .ia-head')?.textContent || ''), null, { timeout: 10000 }).then(() => true, () => false), 'published from the top: the draft is open');
     }
     ok(await go(page, base + '/work', 'noema-inst-assign-work a.ia-item'), 'the hand-ins are listed');

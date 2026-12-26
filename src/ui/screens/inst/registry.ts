@@ -31,6 +31,9 @@ import type { IconName } from '../../kit/icons.ts';
  * Phase 4's "course" (courses and timetable:
  * the school library, a course copied to a new term, a class's syllabus, groups, live lessons and attendance, the timetable
  * and the calendar feed; docs/adr/078, 080, 081, 085; i18n/inst-course) has its screens in the sections of the spaces.
+ * Phase 4's "comm" (announcements,
+ * conversations, office hours, public profiles; i18n/inst-comm) and "load" (the homework load and oral checks; words in
+ * i18n/inst-assign) are areas of their own, each with its piece.
  */
 export const INST_AREAS = [
   'home',
@@ -46,6 +49,8 @@ export const INST_AREAS = [
   'school',
   'enrol',
   'course',
+  'comm',
+  'load',
 ] as const;
 export type InstArea = (typeof INST_AREAS)[number];
 

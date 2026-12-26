@@ -119,6 +119,8 @@ const messages: SectionDef = {
   icon: 'bell',
   label: { key: 'inst.space.sec.messages' },
   ids: ['notify.inbox', 'notify.settings'],
+  // phase 4: announcements, conversations, office hours, the public profile (docs/adr/082, 088)
+  areas: ['comm'],
 };
 const classes: SectionDef = { key: 'classes', icon: 'school', label: { term: 'classes' }, areas: ['class'] };
 const lessons: SectionDef = {
@@ -154,7 +156,7 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     today(),
     classes,
     { key: 'clients', icon: 'people', label: { term: 'clients' }, areas: ['tutor'] },
-    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign'] },
+    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign', 'load'] },
     grades,
     teaching,
     messages,
@@ -172,7 +174,7 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     },
     { key: 'clients', icon: 'people', label: { term: 'clients' }, areas: ['tutor'] },
     classes,
-    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign'] },
+    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign', 'load'] },
     grades,
     teaching,
     messages,
@@ -182,7 +184,7 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     today(),
     // a learner's week and calendar feed sit beside their classes (phase 4, docs/adr/080, 085)
     { ...classes, ids: ['class.sharing', 'class.contract', 'course.timetable'] },
-    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.myWork' }, areas: ['assign'] },
+    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.myWork' }, areas: ['assign', 'load'] },
     grades,
     lessons,
     messages,

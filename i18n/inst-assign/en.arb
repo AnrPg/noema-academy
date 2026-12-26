@@ -887,5 +887,385 @@
   "inst.assign.oral.history": "How the work came together",
   "@inst.assign.oral.history": {
     "description": "Title of the facts about how a piece of work was written (times, versions, hand-in), shown before a talk"
+  },
+  "inst.assign.load.nav": "Homework load",
+  "@inst.assign.load.nav": {
+    "description": "Nav entry and sub-tab of Work & exams: the homework load across classes."
+  },
+  "inst.assign.load.navSub": "All subjects of a class, day by day",
+  "@inst.assign.load.navSub": {
+    "description": "One line under the nav entry."
+  },
+  "inst.assign.load.week.title": "Homework load",
+  "@inst.assign.load.week.title": {
+    "description": "Title of the load screen."
+  },
+  "inst.assign.load.view.b": "Week",
+  "@inst.assign.load.view.b": {
+    "description": "View button: the week grid (default)."
+  },
+  "inst.assign.load.view.c": "Meters",
+  "@inst.assign.load.view.c": {
+    "description": "View button: one meter per day."
+  },
+  "inst.assign.load.everyone": "The whole {classWord}",
+  "@inst.assign.load.everyone": {
+    "description": "Option: every learner of the class together."
+  },
+  "inst.assign.load.prev": "Previous week",
+  "@inst.assign.load.prev": {
+    "description": "Button: the week before."
+  },
+  "inst.assign.load.next": "Next week",
+  "@inst.assign.load.next": {
+    "description": "Button: the week after."
+  },
+  "inst.assign.load.weekOf": "Week of {date}",
+  "@inst.assign.load.weekOf": {
+    "description": "The week shown."
+  },
+  "inst.assign.load.grid": "Work due each day",
+  "@inst.assign.load.grid": {
+    "description": "Accessible name of the week grid."
+  },
+  "inst.assign.load.min": "{n, plural, one {# min} other {# min}}",
+  "@inst.assign.load.min": {
+    "description": "Minutes, short."
+  },
+  "inst.assign.load.upToMin": "{n, plural, one {up to # min} other {up to # min}}",
+  "@inst.assign.load.upToMin": {
+    "description": "A class’s day: the most minutes any learner has."
+  },
+  "inst.assign.load.upTo": "up to {what}",
+  "@inst.assign.load.upTo": {
+    "description": "A class’s meter: the most any learner has (what: minutes and limit)."
+  },
+  "inst.assign.load.ofLimit": "{n} of {limit} min",
+  "@inst.assign.load.ofLimit": {
+    "description": "A day’s minutes against its daily limit."
+  },
+  "inst.assign.load.learnersOver": "{n, plural, one {# learner over} other {# learners over}}",
+  "@inst.assign.load.learnersOver": {
+    "description": "How many learners of the class go over a limit that day."
+  },
+  "inst.assign.load.limitDay": "Limit: {n, plural, one {# min} other {# min}} a day",
+  "@inst.assign.load.limitDay": {
+    "description": "Pill: the daily minutes limit in force."
+  },
+  "inst.assign.load.noLimit": "No daily limit set",
+  "@inst.assign.load.noLimit": {
+    "description": "Pill: no daily limit."
+  },
+  "inst.assign.load.limitTip": "The school sets the limits for each year; minutes are the teachers’ estimates. Work without an estimate counts no minutes.",
+  "@inst.assign.load.limitTip": {
+    "description": "ⓘ beside the limit."
+  },
+  "inst.assign.load.noClasses": "You have no {classWord} to look at yet.",
+  "@inst.assign.load.noClasses": {
+    "description": "Empty state of the load screen."
+  },
+  "inst.assign.load.expected": "Expected time",
+  "@inst.assign.load.expected": {
+    "description": "Label: the teacher’s estimate of minutes."
+  },
+  "inst.assign.load.kindLabel": "Kind",
+  "@inst.assign.load.kindLabel": {
+    "description": "Field label: homework or test."
+  },
+  "inst.assign.load.change": "Change",
+  "@inst.assign.load.change": {
+    "description": "Button: change the estimate."
+  },
+  "inst.assign.load.wouldBe": "would be {n, plural, one {# min} other {# min}} (limit {limit})",
+  "@inst.assign.load.wouldBe": {
+    "description": "Warning: a day’s minutes with this work, and the limit."
+  },
+  "inst.assign.load.thisOne": "This one",
+  "@inst.assign.load.thisOne": {
+    "description": "Warning: the work being published, in the list of the day’s work."
+  },
+  "inst.assign.load.shorten": "Shorter estimate (min)",
+  "@inst.assign.load.shorten": {
+    "description": "Field label in the warning: a shorter estimate."
+  },
+  "inst.assign.load.saveShorter": "Shorten and check again",
+  "@inst.assign.load.saveShorter": {
+    "description": "Button in the warning."
+  },
+  "inst.assign.load.notNow": "Not now",
+  "@inst.assign.load.notNow": {
+    "description": "Button in the warning: close it without publishing."
+  },
+  "inst.assign.load.recorded": "Publishing anyway is recorded, and the school can see it on its load map.",
+  "@inst.assign.load.recorded": {
+    "description": "Note under the warning."
+  },
+  "inst.assign.load.publishedAnyway": "Published over the limit. It is recorded.",
+  "@inst.assign.load.publishedAnyway": {
+    "description": "Toast after Publish anyway."
+  },
+  "inst.assign.load.heat.nav": "Year groups",
+  "@inst.assign.load.heat.nav": {
+    "description": "Sub-tab: the heat map of a year group."
+  },
+  "inst.assign.load.heat.navSub": "Where the load goes over the limits, class by class",
+  "@inst.assign.load.heat.navSub": {
+    "description": "One line under the nav entry."
+  },
+  "inst.assign.load.heat.title": "Load across a year group",
+  "@inst.assign.load.heat.title": {
+    "description": "Title of the heat map screen."
+  },
+  "inst.assign.load.heat.span": "Days",
+  "@inst.assign.load.heat.span": {
+    "description": "Field label: how many days the map shows."
+  },
+  "inst.assign.load.heat.days": "{n, plural, one {# day} other {# days}}",
+  "@inst.assign.load.heat.days": {
+    "description": "Option: a span of days."
+  },
+  "inst.assign.load.heat.table": "Learners over a limit, by class and day",
+  "@inst.assign.load.heat.table": {
+    "description": "Accessible name of the heat map’s box."
+  },
+  "inst.assign.load.heat.hidden": "Hidden: fewer than {n, plural, one {# learner} other {# learners}}",
+  "@inst.assign.load.heat.hidden": {
+    "description": "A class too small to show in an aggregate."
+  },
+  "inst.assign.load.heat.cell": "{over} over a limit · median {median} min · most {most} min · up to {tests} tests",
+  "@inst.assign.load.heat.cell": {
+    "description": "Detail of a heat map cell."
+  },
+  "inst.assign.load.heat.nothing": "Nothing due",
+  "@inst.assign.load.heat.nothing": {
+    "description": "Detail of an empty heat map cell."
+  },
+  "inst.assign.load.heat.key1": "a few over",
+  "@inst.assign.load.heat.key1": {
+    "description": "Legend of the lightest colour."
+  },
+  "inst.assign.load.heat.key2": "some over",
+  "@inst.assign.load.heat.key2": {
+    "description": "Legend of the middle colour."
+  },
+  "inst.assign.load.heat.key3": "many over",
+  "@inst.assign.load.heat.key3": {
+    "description": "Legend of the strongest colour."
+  },
+  "inst.assign.load.heat.tip": "Counts only, nobody is named. A class of fewer than {n, plural, one {# learner} other {# learners}} is hidden.",
+  "@inst.assign.load.heat.tip": {
+    "description": "ⓘ beside the legend."
+  },
+  "inst.assign.load.heat.noUnits": "The school has no {unitWord} set up yet.",
+  "@inst.assign.load.heat.noUnits": {
+    "description": "Empty state: no units."
+  },
+  "inst.assign.load.heat.noClasses": "No {classWord} below it.",
+  "@inst.assign.load.heat.noClasses": {
+    "description": "Empty state: a unit without classes."
+  },
+  "inst.assign.load.heat.noOverrides": "Nothing published over a limit.",
+  "@inst.assign.load.heat.noOverrides": {
+    "description": "Empty list of work published over a limit."
+  },
+  "inst.assign.load.mine.nav": "My load",
+  "@inst.assign.load.mine.nav": {
+    "description": "Nav entry (learner): their own week."
+  },
+  "inst.assign.load.mine.navSub": "What is due each day, across your classes",
+  "@inst.assign.load.mine.navSub": {
+    "description": "One line under the nav entry."
+  },
+  "inst.assign.load.mine.title": "My week",
+  "@inst.assign.load.mine.title": {
+    "description": "Title of the learner’s load."
+  },
+  "inst.assign.load.mine.due": "Due this week",
+  "@inst.assign.load.mine.due": {
+    "description": "Heading: work due in the week."
+  },
+  "inst.assign.load.mine.nothing": "Nothing due this week.",
+  "@inst.assign.load.mine.nothing": {
+    "description": "Empty list."
+  },
+  "inst.assign.oral.nav": "Oral checks",
+  "@inst.assign.oral.nav": {
+    "description": "Sub-tab: short oral checks of authenticity."
+  },
+  "inst.assign.oral.navSub": "A short talk about a piece of work",
+  "@inst.assign.oral.navSub": {
+    "description": "One line under the nav entry."
+  },
+  "inst.assign.oral.list": "Oral checks",
+  "@inst.assign.oral.list": {
+    "description": "Title of the oral checks screen."
+  },
+  "inst.assign.oral.view.c": "Cards",
+  "@inst.assign.oral.view.c": {
+    "description": "View button: each check as a card (default)."
+  },
+  "inst.assign.oral.view.b": "Open checks",
+  "@inst.assign.oral.view.b": {
+    "description": "View button: the list of open checks."
+  },
+  "inst.assign.oral.none": "No oral checks.",
+  "@inst.assign.oral.none": {
+    "description": "Empty list."
+  },
+  "inst.assign.oral.noProctoring": "No proctoring, camera or AI detection: a short talk about the work, and your own judgement with its reason. Nothing goes to the family.",
+  "@inst.assign.oral.noProctoring": {
+    "description": "ⓘ beside the title."
+  },
+  "inst.assign.oral.work": "Work",
+  "@inst.assign.oral.work": {
+    "description": "Fallback name of a piece of work."
+  },
+  "inst.assign.oral.actions": "Actions for {what}",
+  "@inst.assign.oral.actions": {
+    "description": "Accessible name of a check’s ⋮ menu."
+  },
+  "inst.assign.oral.callOff": "Call off",
+  "@inst.assign.oral.callOff": {
+    "description": "Menu entry: cancel an open check."
+  },
+  "inst.assign.oral.cancelled": "Called off",
+  "@inst.assign.oral.cancelled": {
+    "description": "Toast after cancelling a check."
+  },
+  "inst.assign.oral.why2": "Why: {reason}",
+  "@inst.assign.oral.why2": {
+    "description": "Why the check was asked (staff only)."
+  },
+  "inst.assign.oral.when": "When",
+  "@inst.assign.oral.when": {
+    "description": "Field label: when the talk is."
+  },
+  "inst.assign.oral.minutes": "Minutes",
+  "@inst.assign.oral.minutes": {
+    "description": "Field label: how long the talk is (5–30)."
+  },
+  "inst.assign.oral.place": "Where",
+  "@inst.assign.oral.place": {
+    "description": "Field label: where the talk is."
+  },
+  "inst.assign.oral.tellThem": "The learner then sees when and where, never why. The app sends nothing: you tell them.",
+  "@inst.assign.oral.tellThem": {
+    "description": "Note under the scheduling fields."
+  },
+  "inst.assign.oral.schedule": "Schedule the talk",
+  "@inst.assign.oral.schedule": {
+    "description": "Button: schedule."
+  },
+  "inst.assign.oral.scheduledToast": "Scheduled",
+  "@inst.assign.oral.scheduledToast": {
+    "description": "Toast after scheduling."
+  },
+  "inst.assign.oral.needWhen": "Choose when and where.",
+  "@inst.assign.oral.needWhen": {
+    "description": "Error: time or place missing."
+  },
+  "inst.assign.oral.at": "{when}, {minutes, plural, one {# min} other {# min}}, {place}",
+  "@inst.assign.oral.at": {
+    "description": "When, how long and where a scheduled talk is."
+  },
+  "inst.assign.oral.notes": "Notes after the talk",
+  "@inst.assign.oral.notes": {
+    "description": "Field label."
+  },
+  "inst.assign.oral.judgement": "Your judgement",
+  "@inst.assign.oral.judgement": {
+    "description": "Legend of the three outcomes."
+  },
+  "inst.assign.oral.why": "Why",
+  "@inst.assign.oral.why": {
+    "description": "Field label: the reason of the judgement."
+  },
+  "inst.assign.oral.record": "Mark it done",
+  "@inst.assign.oral.record": {
+    "description": "Button: record notes and judgement."
+  },
+  "inst.assign.oral.recorded": "Recorded",
+  "@inst.assign.oral.recorded": {
+    "description": "Toast after recording."
+  },
+  "inst.assign.oral.needNotes": "Write your notes, choose a judgement and say why.",
+  "@inst.assign.oral.needNotes": {
+    "description": "Error: something missing."
+  },
+  "inst.assign.oral.historyOf": "How {name}’s work came together",
+  "@inst.assign.oral.historyOf": {
+    "description": "Title of the writing history."
+  },
+  "inst.assign.oral.ev.started": "Started",
+  "@inst.assign.oral.ev.started": {
+    "description": "History event."
+  },
+  "inst.assign.oral.ev.file_added": "File added",
+  "@inst.assign.oral.ev.file_added": {
+    "description": "History event."
+  },
+  "inst.assign.oral.ev.file_uploaded": "File uploaded",
+  "@inst.assign.oral.ev.file_uploaded": {
+    "description": "History event."
+  },
+  "inst.assign.oral.ev.handed_in": "Handed in (version {n})",
+  "@inst.assign.oral.ev.handed_in": {
+    "description": "History event; n: the version."
+  },
+  "inst.assign.oral.ev.asked_again": "Asked for again",
+  "@inst.assign.oral.ev.asked_again": {
+    "description": "History event."
+  },
+  "inst.assign.oral.ev.late": "Late",
+  "@inst.assign.oral.ev.late": {
+    "description": "History pill."
+  },
+  "inst.assign.oral.ev.offline": "written offline",
+  "@inst.assign.oral.ev.offline": {
+    "description": "History detail."
+  },
+  "inst.assign.oral.ev.characters": "{n, plural, one {# character} other {# characters}}",
+  "@inst.assign.oral.ev.characters": {
+    "description": "History detail."
+  },
+  "inst.assign.oral.ev.part": "a {kind}",
+  "@inst.assign.oral.ev.part": {
+    "description": "History detail: the kind of part (photo, audio, file…)."
+  },
+  "inst.assign.oral.factsOnly": "Facts only: a paste or a quick hand-in is not proof of anything, only a reason to talk.",
+  "@inst.assign.oral.factsOnly": {
+    "description": "Under the history."
+  },
+  "inst.assign.oral.ask": "Ask for a short oral check",
+  "@inst.assign.oral.ask": {
+    "description": "Button: flag the work for a talk."
+  },
+  "inst.assign.oral.reason": "Why (only staff see it)",
+  "@inst.assign.oral.reason": {
+    "description": "Field label."
+  },
+  "inst.assign.oral.reasonHint": "What you would like the learner to explain.",
+  "@inst.assign.oral.reasonHint": {
+    "description": "Hint under the reason."
+  },
+  "inst.assign.oral.needReason": "Say why.",
+  "@inst.assign.oral.needReason": {
+    "description": "Error: reason missing."
+  },
+  "inst.assign.oral.send": "Ask",
+  "@inst.assign.oral.send": {
+    "description": "Button: send the request."
+  },
+  "inst.assign.oral.asked": "Asked. Schedule the talk in Oral checks.",
+  "@inst.assign.oral.asked": {
+    "description": "Toast after asking."
+  },
+  "inst.assign.load.heat.notYours": "Only those who oversee this {unitWord} see its map.",
+  "@inst.assign.load.heat.notYours": {
+    "description": "Instead of the heat map when the person does not oversee the unit."
+  },
+  "inst.assign.oral.afterTalk": "Your notes and judgement open here once the talk has taken place.",
+  "@inst.assign.oral.afterTalk": {
+    "description": "Note on a scheduled check before its time: notes can only be kept after the talk."
   }
 }
