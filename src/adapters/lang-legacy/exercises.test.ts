@@ -64,6 +64,7 @@ function fake(): { rt: LegacyLangRuntime; parts: ExerciseParts; calls: string[] 
     say: () => Promise.resolve(true),
   } as unknown as LegacyLangRuntime;
   const parts: ExerciseParts = {
+    doc: { createTextNode: (t: string) => ({ nodeType: 3, textContent: t }) } as unknown as Document,
     params: () => ({ nodeType: 1 }) as unknown as Node,
     typeIn: (code: string) => {
       calls.push('typein ' + code);

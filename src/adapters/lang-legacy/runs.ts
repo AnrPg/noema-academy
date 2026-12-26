@@ -168,12 +168,14 @@ export interface RunsExtras {
   scriptStep(a: RunItem, done: (ok: boolean) => void): Node;
   /** a depth kind with its sign and name (null: not a depth kind) */
   deepLabel(kind: string): string | null;
+  /** the page the course is drawn on */
+  readonly doc: Document;
 }
 
 export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort, extras: RunsExtras): RunsOf {
   const B = lessonBasics(rt),
     { C, L } = B;
-  const arrow = (): string => (document.dir === 'rtl' ? '←' : '→');
+  const arrow = (): string => (extras.doc.dir === 'rtl' ? '←' : '→');
   let current: LangRun | null = null;
   const start = (run: LangRun): void => {
     rt.metNew.clear(); // the 🆕 words of this run, listed at the end (D20)
@@ -739,7 +741,7 @@ export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort, extras: Runs
   const practiseFn = (c: string, fid: string): void => {
     const items = rt.N.exercises(C(), L(), c, fid, { auto: true, max: 10 });
     if (!items.length) {
-      toast(document, rt.LT('lang.glane.nothing'));
+      toast(extras.doc, rt.LT('lang.glane.nothing'));
       return;
     }
     practice(items, {
@@ -756,7 +758,7 @@ export function legacyRuns(rt: LegacyLangRuntime, ex: ExercisePort, extras: Runs
       .map(x => x.fn);
     const items = rt.N.practiceBlock(C(), L(), c, rt.shuffle(fids).slice(0, 6), { max: 12 });
     if (!items.length) {
-      toast(document, rt.LT('lang.glane.nothing'));
+      toast(extras.doc, rt.LT('lang.glane.nothing'));
       return;
     }
     practice(items, {

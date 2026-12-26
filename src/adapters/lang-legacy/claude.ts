@@ -91,6 +91,10 @@ export interface ClaudePage {
   onRemote(f: (detail: { readonly acc?: string; readonly keys?: readonly string[] }) => void): void;
   /** a session is under way (a merge does not draw the page over it) */
   inSession(): boolean;
+  /** the page the course is drawn on */
+  readonly doc: Document;
+  /** the word profiles the page loaded for a course (NOEMA_LANGPROFILES[course]) */
+  profiles(course: string): unknown;
 }
 
 interface PageGlobals {
@@ -103,6 +107,8 @@ interface PageGlobals {
 export function claudePageOf(win: Window): ClaudePage {
   const g = win as Window & PageGlobals;
   return {
+    doc: win.document,
+    profiles: c => (win as Window & { NOEMA_LANGPROFILES?: Record<string, unknown> }).NOEMA_LANGPROFILES?.[c],
     jobs: () => {
       const j = g.NoemaCore?.languages?.courseJobs;
       if (!j) throw new Error('this build has no NoemaCore.languages.courseJobs');
@@ -232,7 +238,7 @@ export function legacyClaude(rt0: LegacyLangRuntime, page: ClaudePage): ClaudePo
     if (UI.acc !== a || UI.id !== cid || !UI.C || !UI.L) return;
     UI.data = J().withLoadedPackages(a, cid, d);
     UI.C = rt.buildCourse(UI.data);
-    const prof = (globalThis as { NOEMA_LANGPROFILES?: Record<string, unknown> }).NOEMA_LANGPROFILES?.[cid];
+    const prof = page.profiles(cid);
     if (prof) {
       UI.profMap = prof;
       N.addProfiles(UI.C, rt.facadeProfMap(prof)); // D19: through the facade of the explanation locale
@@ -330,7 +336,7 @@ export function legacyClaude(rt0: LegacyLangRuntime, page: ClaudePage): ClaudePo
         },
       };
     },
-    cellWords: (_code, text) => wordsIn(rt, document, text),
+    cellWords: (_code, text) => wordsIn(rt, page.doc, text),
     askMore(fn, code) {
       const t = J().queueRefill(acc(), C() as unknown as { id: string }, L(), refillCode(fn, code), fn);
       return t.id;

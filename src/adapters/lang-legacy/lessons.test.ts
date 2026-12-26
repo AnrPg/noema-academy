@@ -55,7 +55,7 @@ function fake(done: readonly boolean[], lang = 'he') {
     course: {},
     polyprod: { openTutor: (ctx: { intent?: string }) => went.push(ctx.intent ?? '') },
   } as unknown as LangScreenPorts;
-  return { lessons: legacyLessons(rt, runs, () => ports), went, ran };
+  return { lessons: legacyLessons(rt, runs, () => ports, document), went, ran };
 }
 
 describe('legacy adapter · lessons', () => {

@@ -115,6 +115,8 @@ function fake(o: { added?: Record<string, { name?: string; built?: string }>; no
     withLoadedPackages: (_a: string, _c: string, d: LangCourseData) => d,
   } as unknown as CourseJobs;
   const page: ClaudePage = {
+    doc: {} as Document, // (the cells' words are not drawn here)
+    profiles: () => undefined,
     jobs: () => jobs,
     toast: m => log.push('toast ' + m),
     errText: e => String(e),

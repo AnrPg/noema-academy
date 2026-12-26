@@ -117,6 +117,8 @@ export interface ExerciseParts {
   typeIn(code: string, o: { placeholder: string; cls: string; onEnter: (v: string) => void }): Node;
   /** the widgets of the item types other groups draw (the script and speech exercises, the depth items) */
   readonly widgets: Readonly<ItemWidgets>;
+  /** the page the course is drawn on */
+  readonly doc: Document;
 }
 
 /** The item types drawn here (the rest: their own widget, or choose). */
@@ -148,6 +150,7 @@ export interface ExercisesOf {
 export type Introduced = (code: string, lex: string, box: HTMLElement) => void;
 
 export function legacyExercises(rt: LegacyLangRuntime, parts: ExerciseParts, introduced: Introduced = () => undefined): ExercisesOf {
+  const doc = parts.doc;
   const C = (): LegacyCourse => {
     if (!rt.UI.C) throw new Error('no course is open');
     return rt.UI.C;
@@ -316,7 +319,7 @@ export function legacyExercises(rt: LegacyLangRuntime, parts: ExerciseParts, int
       .filter(x => x.trim() && !parts.includes(x));
     const tiles = rt.shuffle([...parts, ...rt.shuffle(rt.uniq(others)).slice(0, Math.min(4, Math.max(2, parts.length >> 1)))]);
     // typing is allowed too, in every script (keyboards, pinyin, umlauts); ar / he once the letters are known (§5.5)
-    const typing = (report: (ok: boolean, typed: string) => void): Node => produceTyping(c, lid, report) ?? document.createTextNode('');
+    const typing = (report: (ok: boolean, typed: string) => void): Node => produceTyping(c, lid, report) ?? doc.createTextNode('');
     return {
       ...base,
       task: 'tiles',

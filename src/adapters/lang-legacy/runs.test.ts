@@ -70,6 +70,7 @@ function fake(
   } as unknown as LegacyLangRuntime;
   const ex = { exercise: (spec: object) => ({ task: 'x-fake', spec }) } as unknown as ExercisePort;
   const extras: RunsExtras = {
+    doc: { dir: 'ltr' } as Document,
     show: () => {
       shown++;
     },

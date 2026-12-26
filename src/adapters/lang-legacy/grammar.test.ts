@@ -92,7 +92,7 @@ function fake() {
       openTutor: (ctx: { intent?: string }) => ran.push('tutor ' + (ctx.intent ?? '')),
     },
   } as unknown as LangScreenPorts;
-  return { g: legacyGrammar(rt, runs, () => ports), went, ran };
+  return { g: legacyGrammar(rt, runs, () => ports, document), went, ran };
 }
 
 describe('legacy adapter · grammar', () => {

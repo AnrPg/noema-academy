@@ -98,6 +98,7 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window, shell: Legac
         params: (code, params, o) => paramsBlock(win.document, P(), code, params, o),
         typeIn: (code, o) => scriptInput(win.document, P(), code, o).el,
         widgets,
+        doc: win.document,
       },
       (code, lex, box) => {
         speech?.introduced(code, lex, box);
@@ -116,6 +117,7 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window, shell: Legac
     speechSteps: day => sessionSpeechSteps(ports.speech, day) as unknown as RunItem[], // a speech item is an item of the runs
     scriptStep: (a, done) => scriptStepEl(win.document, ports.script, a, done),
     deepLabel: kind => ports.words.deepLabel(kind),
+    doc: win.document,
   });
   const aspects = aspectTools(rt, P, { doc: win.document, fold: t => screens.fold(t) });
   const course: CoursePort = Object.freeze({
@@ -124,12 +126,12 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window, shell: Legac
       rt.frameMenu(acts);
     },
     ...legacyDrills(rt),
-    ...legacyLessons(rt, runs.port, P),
+    ...legacyLessons(rt, runs.port, P, win.document),
     ...lanesTools(rt),
     aspect: (code: string, a: string) => aspects.aspectPage(code, a),
     fold: (x: string) => aspects.fold(x),
   });
-  const grammar = Object.freeze({ ...wordPort(base), hint: (t: string) => base.hint(t), ...legacyGrammar(rt, runs.port, P) });
+  const grammar = Object.freeze({ ...wordPort(base), hint: (t: string) => base.hint(t), ...legacyGrammar(rt, runs.port, P, win.document) });
   const own = rt as SpeechRuntime, // the runtime's names the script and speech groups read (script.ts, speech.ts)
     typing = legacyTyping(own);
   const words = Object.freeze(legacyWords(rt, P, win.document)),

@@ -97,6 +97,8 @@ export function legacyGrammar(
   rt: LegacyLangRuntime,
   runs: RunsOf['port'],
   P: PortsNow,
+  /** the page the course is drawn on */
+  document: Document,
 ): Omit<GrammarPort, 'word' | 'openWord' | 'translit' | 'setTranslit' | 'hint'> {
   const C = (): LegacyCourse => {
     if (!rt.UI.C) throw new Error('no course is open');
@@ -164,7 +166,7 @@ export function legacyGrammar(
     btn.disabled = true;
     btn.textContent = '✨ ' + rt.LT('lang.gram.writing');
     try {
-      const AI = pageLessonAi();
+      const AI = pageLessonAi(document.defaultView ?? {});
       if (!AI) throw new Error(rt.LT('lang.gram.failed'));
       const notes = await AI.notes(
         rt.UI.acc ?? '',
@@ -192,7 +194,7 @@ export function legacyGrammar(
   const notesOf = (c: string, notes: readonly unknown[] | undefined, fid: string, seeAlso: readonly unknown[] = []): Node[] => {
     const all = [...(notes ?? []), ...(aiStore()[c + '|' + fid] ?? [])] as Note[];
     const nat = rt.nativeL();
-    const wantAI = !!L().settings['aiNotes'] && !!pageLessonAi()?.provider(rt.UI.acc ?? '');
+    const wantAI = !!L().settings['aiNotes'] && !!pageLessonAi(document.defaultView ?? {})?.provider(rt.UI.acc ?? '');
     const missing = nat && !all.some(n => (n.ai || nat.supported) && (n.for === nat.code || n.for === nat.name)) ? [nat] : []; // D18: Claude / Gemini may write one for the learner's own language
     let tail: HTMLElement | null = null;
     if (wantAI && missing.length) {
