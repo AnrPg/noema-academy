@@ -11,6 +11,7 @@ SQL = os.path.join(ROOT, 'cloud/sql/institutions')
 PERSONISH = re.compile(r'^(.*_by|person_id|learner_id|tutor_id|subject_id|actor_id|reviewer_id|author_id|guardian_id|sponsor_id|owner|members|learners|authors|object_id|principal_id|signer_name)$')
 # (table, column): why inst.erase_step does not name it in a statement of its own
 EXPLAINED = {
+    ('credential_awards', 'made_by'): "how an award came ('person' or 'auto'), not a person's id",
     ('grants', 'principal_id'): 'a service principal, not a person',
     ('audit_log', 'actor_id'): 'kept as the law requires (AI Act art. 19, 26(6); GDPR art. 17(3)(b), (e)): the audit step lists it as retained',
     ('dpa_signatures', 'signed_by'): 'the contract itself: the consent step lists it as retained',
@@ -152,6 +153,8 @@ NOT_EXPORTED = {
     'lti_platforms': "registered as staff (a tenant's learning platforms, docs/adr/092)",
     'lti_launches': "a launch's facts while the app takes it, kept at most a day; the person's link is the lti_accounts part (docs/adr/092)",
     'lti_scores': "copies of the learner's grade entries (the grade_entries part) on their way to a learning platform (docs/adr/092)",
+    'micro_credentials': "a micro-credential's definition, written as staff (docs/adr/104); no learner named",
+    'credential_offers': "a wallet offer that lives ten minutes (OID4VCI, docs/adr/105); its credential is the credentials part, and it goes with the holder's erasure",
     'grad_rules': "a programme's graduation rule, written as staff (docs/adr/101); no learner named",
     'grad_rule_versions': "a published version of a programme's rule, written as staff (docs/adr/101); no learner named",
     'courses': "the school's catalogue, written as staff (docs/adr/093); no learner named",
