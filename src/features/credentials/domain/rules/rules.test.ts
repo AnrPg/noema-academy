@@ -106,9 +106,9 @@ test('a tree is read, its missing keys given in order, its references listed, it
     ],
     [{ kind: 'course_passed', courseId: co(1), extra: 1 }, 'unknown extra'],
   ] as const) {
-    const r = readTree(raw);
+    const r: { ok: boolean; problem?: string } = readTree(raw);
     assert.equal(r.ok, false);
-    assert.equal(r.ok ? null : r.problem, problem);
+    assert.equal(r.problem, problem);
   }
   let deep: unknown = { kind: 'in_programme', programmeId: 'pg_bsc_cs01' };
   for (let i = 0; i < 12; i++) deep = { kind: 'all_of', children: [deep] };
