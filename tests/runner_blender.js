@@ -9,7 +9,7 @@
      is not all black, already before the viewer resizes the session (review W8: no black screen until a resize);
    • learn.check_tool_task with the PUBLISHED checks: the starter fails; the learner (uid 65532, `blender -b` in the
      workspace, as Blender's own UI would save it) adds the Solidify, the Subdivision and the red "Glaze" and saves over the
-     file: the check passes; a broken file is read as unreadable (fileBroken), never graded as the mug;
+     file: the check passes; a broken file is read as unreadable (fileUnreadable), never graded as the mug;
    • the seals: gVisor, uid 65532, a read-only root, no capabilities, no network;
    • timings (from the start of the open): the open (with the upload), Blender's window, the first frame; each probe and check.
    NOEMA_TEST_BEFORE_MS (default 20000): how long the frame before any resize may take to light up.

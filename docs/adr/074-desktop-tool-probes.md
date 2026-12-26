@@ -135,6 +135,41 @@ of blobs (they reach the learner only from the published course) and of a Blende
   Expose when the program's window appears, so the first frame is never black.
 - **CI.** Blender and Wireshark build `FROM` the desktop image by its digest, in a job after the desktop's.
 
+### After review 2 of phase 5
+
+- **First paint, corrected** (Q9; this supersedes the "First paint" line above): `noema-expose` does more and less than
+  "one Expose": it maps a Blender window still unmapped 3 s after it appeared, asks for Expose events four times (0.5, 1,
+  2 and 4 s after the window shows), and gives up after 300 s. It makes the first frame lit within seconds, not "never
+  black": the end-to-end test allows 20 s. It is given its Blender's pid and exits when that Blender exits, also before any
+  window (Q3: one helper per restart, each waiting its 300 s, filled a desktop whose Blender crashed at start).
+- **The probe's memory, a decision** (Q4, Q9): the probe's Blender gets 2 GB of address space and opens no file over
+  128 MB on disk. Measured under gVisor it needs about 1.2 GB for itself (1.2 GB passes, 1 GB does not), so about 0.8 GB is
+  left for scene data, and the 2 GB leave the learner's live Blender its share of the desktop's 4 GB. A file that still
+  stops the probe's Blender (a small compressed .blend that expands past the 2 GB) does not lose the others: the probe
+  opens each file alone, then once more without the ones that stopped it, which become entries with `too-big` (out of
+  memory) or `unreadable`. The check then says that file is too large instead of "tell the course's author".
+- **Which file the saved line names** (Q1): the first probe target that is not a starting file (`workspace.blobs` or
+  `workspace.files`), else the first target; `learn.check_tool_task` takes it from the published task (the session's
+  `savedTarget`, never the device's). A Wireshark task names the learner's export, so "We found no saved
+  exports/logins.pcapng" shows before the export, and the starting capture's open time is never shown as the learner's save.
+- **What the saved line says** (P13, Q7, Q8): `saved` also lists the other targets that could not be read (`others`, at
+  most 7), each with a line of its own; a capture past the probe's time or byte budget is `not-read` ("check again"), no
+  longer "too large". An old save is told by a warning icon and a sentence, not by the shading alone. A save of another day
+  is said with its date and its time apart (`savedAtOn`), so no translation puts a time-of-day preposition before a date.
+- **Timeouts told apart** (P13): a probe that runs out of its time in the sandbox is `dependency.timeout` with reason
+  `probe` ("Reading your saved work took too long"); any other timeout of a check says the server took too long.
+- **hashFirst** (Q2): the tool merges the checked files and the targets, the checked files first, and cuts the list to
+  `WORKSPACE_LIM.hashFirst` (16), so a task with many checked files never has its whole check refused.
+- **The upload signature across a deploy** (Q5): for one release the API sends an upload once more, signed over its bytes,
+  when the runner refuses the empty-body signature (`runner.signature`, why `bad signature`); the API is deployed before
+  the runner (cloud/runner/README.md "Deploy order for the upload signature"). We chose this over a runner that accepts
+  both: the runner keeps verifying every upload before it reads a byte (review P6), and the fallback costs one extra send
+  only while an old runner is still up.
+- **A starting file that cannot be read** (Q6): the API remembers, for 5 minutes, a published file found missing or of
+  another hash, and refuses the next open of its task before any desktop opens or any desktop open is spent.
+- **Lesson traffic's total** (P14): one capture stops after 100,000 packets or 64 MB of packets, beside the rate cap, so a
+  loop left running cannot fill the desktop's memory.
+
 ### Measurements
 
 - Blender 5.2.6: the image 2.44 GB on disk, 650 MB compressed; Blender starts in 2–4 s; its probe takes 1.6–3.2 s; Blender
@@ -149,6 +184,9 @@ of blobs (they reach the learner only from the published course) and of a Blende
 - New learner strings: the program's name while it opens, starting files that cannot be read, a probe that took too long and
   a saved file that cannot be read.
 - The screens of the open questions wait for the owner's picks among the mockups.
+- After review 2, six more learner strings in all 15 languages: a save of another day, an old save in words, a file too
+  large, a file that cannot be read and a capture not read in this check (each naming its file), and a server that took too
+  long; `fileBroken` is gone (the named strings replace it).
 
 ## Alternatives considered
 

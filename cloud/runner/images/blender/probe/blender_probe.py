@@ -230,7 +230,19 @@ def collection_of(col):
 
 
 # ---- a file ---------------------------------------------------------------------------------------------------------
-def file_of(h, rel):
+def skipped():
+    """The targets the wrapper found to stop Blender when opened alone (review 2 Q4), by their index: NOEMA_PROBE_SKIP is
+    `<index>=<error>,...` with the errors too-big (Blender ran out of its memory), unreadable (it failed otherwise) and
+    noTime (no time was left to try it alone)."""
+    out = {}
+    for part in (os.environ.get("NOEMA_PROBE_SKIP") or "").split(","):
+        i, _, why = part.partition("=")
+        if i.isdigit() and why in ("too-big", "unreadable", "noTime"):
+            out[int(i)] = why
+    return out
+
+
+def file_of(h, rel, skip=None):
     out = {"path": s(rel), "savedAt": None, "size": None, "version": None, "ok": False, "error": None}
     p = resolve(h, rel)
     if p is None:
@@ -248,6 +260,9 @@ def file_of(h, rel):
     out["size"] = st.st_size
     if st.st_size > MAX_BLEND_BYTES:
         out["error"] = "too-big"
+        return out
+    if skip:
+        out["error"] = skip
         return out
     try:
         res = bpy.ops.wm.open_mainfile(filepath=p, load_ui=False, use_scripts=False)
@@ -383,7 +398,8 @@ def main():
         sys.exit(2)
     nonce, targets = argv[0], argv[1 : 1 + MAX_FILES]
     h = home()
-    files = [file_of(h, t) for t in targets]
+    skip = skipped()
+    files = [file_of(h, t, skip.get(i)) for i, t in enumerate(targets)]
     # no target (a task that names none: review P3): the renders only, and no main file
     result = {"main": s(targets[0]) if targets else None, "files": files, "renders": renders_of(h)}
     line = "NOEMA-PROBE %s %s\n" % (nonce, json.dumps(result, separators=(",", ":"), ensure_ascii=False, allow_nan=False))

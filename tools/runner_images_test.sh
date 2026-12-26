@@ -21,8 +21,9 @@
 # built first when it is not in the list) with their own folder as the context, and started as the runner starts them
 # (blender: 3 CPUs, 4 GB, 512 processes, a 2 GB home, /dev/shm 512 MB). Blender: the desktop's checks, Blender's window
 # on :1, glxinfo shows llvmpipe with OpenGL >= 4.3, `blender -b` imports bpy, the probe reads the fixture
-# tests/fixtures/blender/done-mug.blend (its line, its JSON, the learner's home unchanged), a 64x64 Cycles render in under
-# 30 s; it prints the start, window, probe and render times. Wireshark (2 CPUs, 2 GB, 256 processes, a 512 MB home): its
+# tests/fixtures/blender/done-mug.blend (its line, its JSON, the learner's home unchanged), the probe on
+# tests/fixtures/blender/expands.blend beside done-mug.blend (too-big and read, the live Blender kept: review 2 Q4), the
+# helper noema-expose gone with its Blender (review 2 Q3), a 64x64 Cycles render in under 30 s; it prints the start, window, probe and render times. Wireshark (2 CPUs, 2 GB, 256 processes, a 512 MB home): its
 # window on :1 (with a capture opened by noema-wireshark), the shipped preferences, tshark 4.4, the extcap noema-replay
 # (tshark -i … -a duration:5: all 34 frames of the fixture, the fixture's digest), dumpcap refused on lo, eth0 and any (no
 # setuid, no capability), the probe on the fixtures (recorded output, author queries), tests/tool_capture_digest.py inside
@@ -409,6 +410,31 @@ print(1)' 2>&1 | tail -n 1) || true
   [ "$big" = 1 ] || ok="a .blend over 128 MB was opened ($big)"
   [ "$bounds" = "1 1 " ] || ok="the probe is not bounded: $bounds"
   row probe-bounds "$([ "$ok" = 1 ] && echo 1 || echo 0)" "$([ "$ok" = 1 ] && echo "no targets: renders only; 129 MB: too-big; ulimit -v, nice" || echo "$ok")"
+  # review 2 Q4, and P5 beside the live Blender: a small .blend that expands past the probe's 2 GB stops the probe's Blender;
+  # the probe reads the other file alone and answers the big one too-big, and the learner's own Blender keeps running
+  docker exec -i -u 65532:65532 "$WS_ID" sh -c 'cat >/home/learner/expands.blend' <"$fx/expands.blend"
+  local live live2
+  live=$(docker exec "$WS_ID" pgrep -f "^/opt/blender/blender --gpu-backend opengl" | head -n 1) || true
+  t0=$(ms)
+  out=$(docker exec -u 65532:65532 -w /home/learner -e HOME=/home/learner "$WS_ID" timeout 30 /opt/noema/probe/blender "$nonce" done-mug.blend expands.blend 2>/dev/null) || true
+  wall=$(($(ms) - t0))
+  live2=$(docker exec "$WS_ID" pgrep -f "^/opt/blender/blender --gpu-backend opengl" | head -n 1) || true
+  ok=$(printf '%s' "$out" | NONCE=$nonce python3 -c '
+import json, os, sys
+out = sys.stdin.read()
+pre = "NOEMA-PROBE %s " % os.environ["NONCE"]
+assert out.startswith(pre) and out.count("\n") == 0, "not one probe line: %r" % out[:300]
+d = json.loads(out[len(pre):])
+good, big = d["files"]
+assert good["path"] == "done-mug.blend" and good["ok"] is True and any(o["name"] == "Mug" for o in good["objects"]), good.get("error")
+assert big["path"] == "expands.blend" and big["ok"] is False and big["error"] == "too-big" and big["savedAt"], big
+print(1)' 2>&1 | tail -n 1) || true
+  [ -n "$live" ] && [ "$live" = "$live2" ] || ok="the live Blender did not survive the probe (pid '$live', then '$live2')"
+  docker exec -u 65532:65532 "$WS_ID" rm -f /home/learner/expands.blend
+  row probe-crash "$([ "$ok" = 1 ] && echo 1 || echo 0)" "$([ "$ok" = 1 ] && echo "expands.blend too-big, done-mug.blend read, the live Blender kept: probeMs=$wall" || echo "$ok")"
+  # review 2 Q3: noema-expose exits with its Blender, even one that exits before any window (here: --version)
+  out=$(docker exec -u 65532:65532 -e HOME=/home/learner -e DISPLAY=:1 "$WS_ID" bash -c '/usr/local/bin/noema-blender --version >/dev/null 2>&1 & p=$!; wait $p; sleep 2; if pgrep -f "noema-expose blender 300 $p\$" >/dev/null; then echo left; else echo gone; fi' 2>&1) || true
+  row expose-exit "$([ "$out" = gone ] && echo 1 || echo 0)" "$([ "$out" = gone ] && echo "no noema-expose left 2 s after its Blender exited" || echo "noema-expose stayed: $out")"
   # a 64x64 Cycles render of the fixture (its 16 samples) in under 30 s
   t0=$(ms)
   out=$(docker exec -u 65532:65532 -w /home/learner -e HOME=/home/learner "$WS_ID" sh -c 'timeout 60 blender -b --factory-startup --offline-mode ~/done-mug.blend -o /tmp/r/f_#### -F PNG --python-expr "import bpy; s = bpy.context.scene; s.render.resolution_x = s.render.resolution_y = 64; s.render.resolution_percentage = 100" -f 1 >/tmp/r.log 2>&1; test -s /tmp/r/f_0001.png && echo rendered || tail -n 5 /tmp/r.log' 2>&1)

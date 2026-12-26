@@ -31259,7 +31259,7 @@
                             "file": {
                               "type": "string",
                               "maxLength": 256,
-                              "description": "the home-relative path of the task’s main target (a .blend, a capture)"
+                              "description": "the home-relative path of the learner’s work among the task’s probe targets: the first that is not a starting file (a Wireshark export), else the first (a .blend)"
                             },
                             "at": {
                               "type": "string",
@@ -31269,9 +31269,37 @@
                               "enum": [
                                 "missing",
                                 "unreadable",
-                                "too-big"
+                                "too-big",
+                                "not-read"
                               ],
-                              "description": "the file could not be read: missing (not saved yet), unreadable (not a file of the program), too-big"
+                              "description": "the file could not be read: missing (not saved yet), unreadable (not a file of the program, or one that crashed its probe), too-big, not-read (the probe ran out of time or bytes before it: check again)"
+                            },
+                            "others": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "file": {
+                                    "type": "string",
+                                    "maxLength": 256
+                                  },
+                                  "problem": {
+                                    "enum": [
+                                      "missing",
+                                      "unreadable",
+                                      "too-big",
+                                      "not-read"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "file",
+                                  "problem"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 7,
+                              "description": "the task’s other probe targets that could not be read, and why"
                             }
                           },
                           "required": [

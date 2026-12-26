@@ -127,11 +127,26 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
         ),
         saved: obj(
           {
-            file: str({ maxLength: 256, description: 'the home-relative path of the task’s main target (a .blend, a capture)' }),
-            at: str({ description: 'when that file was saved (ISO 8601), as its probe read it' }),
-            problem: oneOf(['missing', 'unreadable', 'too-big'], {
-              description: 'the file could not be read: missing (not saved yet), unreadable (not a file of the program), too-big',
+            file: str({
+              maxLength: 256,
+              description:
+                'the home-relative path of the learner’s work among the task’s probe targets: the first that is not a starting file (a Wireshark export), else the first (a .blend)',
             }),
+            at: str({ description: 'when that file was saved (ISO 8601), as its probe read it' }),
+            problem: oneOf(['missing', 'unreadable', 'too-big', 'not-read'], {
+              description:
+                'the file could not be read: missing (not saved yet), unreadable (not a file of the program, or one that crashed its probe), too-big, not-read (the probe ran out of time or bytes before it: check again)',
+            }),
+            others: arr(
+              obj(
+                {
+                  file: str({ maxLength: 256 }),
+                  problem: oneOf(['missing', 'unreadable', 'too-big', 'not-read']),
+                },
+                ['file', 'problem'],
+              ),
+              { maxItems: 7, description: 'the task’s other probe targets that could not be read, and why' },
+            ),
           },
           ['file'],
           {

@@ -15,7 +15,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { ownerKey, parseProbe, PROBE_SCRIPT, probeCommand, UPLOADED_MARK, WORKSPACE_HOME, WORKSPACE_LIM } from '../contracts/workspaces.ts';
-import { SIGNATURE_HEADER } from '../adapters/runner-http/signature.ts';
+import { SIGNATURE_HEADER, replayCache, verifyRequest } from '../adapters/runner-http/signature.ts';
+import { toProblem } from '../kernel/failure.ts';
 import { memoryWorkspaces } from '../adapters/memory/workspaces.ts';
 import type { ExecResult } from '../ports/workspaces.ts';
 import { createWorkspaceManager } from '../features/code-runner/application/workspaces.ts';
@@ -140,7 +141,8 @@ test('probe: a cut output, no line or two lines are refused (workspace.probe), n
   }
   answer = { stdout: '', timedOut: true };
   const slow = await manager.probe(a.value.id, ME);
-  assert.ok(!slow.ok && slow.error.code === 'dependency.timeout');
+  // review 2 P13: told apart from a server that did not answer (no reason): the reading of the saved work took long
+  assert.ok(!slow.ok && slow.error.code === 'dependency.timeout' && slow.error.params['reason'] === 'probe');
   answer = {
     stdout: `NOEMA-PROBE ${N2} ${JSON.stringify({
       wireshark: { lastProfile: 'Default' },
@@ -343,6 +345,60 @@ test('review P6: an upload whose signature is wrong is refused before its body i
     assert.ok(up.ok, up.ok ? '' : up.error.message);
   } finally {
     await service.workspaces.closeAll();
+    srv.closeAllConnections();
+    await new Promise<void>(r => {
+      srv.close(() => {
+        r();
+      });
+    });
+  }
+});
+
+test('review 2 Q5: against a runner of the release before (it verifies an upload over its bytes) an upload is sent again signed that way', async () => {
+  const SECRET = 'test-only-runner-key-'.padEnd(40, 'k');
+  const seen = replayCache();
+  const asked: { signedOver: 'empty' | 'bytes' | 'none'; bytes: number }[] = [];
+  const bytes = new Uint8Array([7, 8, 9]);
+  // the old runner: reads the body, then verifies the signature over it (an empty-body signature is a bad signature)
+  const srv = createServer((req, res) => {
+    const parts: Buffer[] = [];
+    req.on('data', (c: Buffer) => parts.push(c));
+    req.on('end', () => {
+      const body = Buffer.concat(parts);
+      const h = req.headers[SIGNATURE_HEADER];
+      const header = Array.isArray(h) ? h[0] : h;
+      const full = verifyRequest(SECRET, header, { method: req.method ?? '', path: req.url ?? '', body }, Date.now(), seen);
+      const empty = full.ok
+        ? full
+        : verifyRequest(
+            SECRET,
+            header,
+            { method: req.method ?? '', path: req.url ?? '', body: new Uint8Array(0) },
+            Date.now(),
+            replayCache(),
+          );
+      asked.push({ signedOver: full.ok ? 'bytes' : empty.ok ? 'empty' : 'none', bytes: body.length });
+      if (full.ok) {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+      const p = toProblem(full.error);
+      res.writeHead(p.status, { 'content-type': 'application/problem+json' });
+      res.end(JSON.stringify(p));
+    });
+  });
+  await new Promise<void>(r => srv.listen(0, '127.0.0.1', r));
+  const port = (srv.address() as AddressInfo).port;
+  try {
+    const runner = workspacesHttp({ url: `http://127.0.0.1:${String(port)}`, secret: SECRET, now: Date.now });
+    const up = await runner.upload('a'.repeat(20), ME, { path: 'mug.blend', sha256: sha(bytes), bytes });
+    assert.ok(up.ok, up.ok ? '' : up.error.message);
+    assert.deepEqual(asked, [
+      { signedOver: 'empty', bytes: 3 },
+      { signedOver: 'bytes', bytes: 3 },
+    ]);
+  } finally {
     srv.closeAllConnections();
     await new Promise<void>(r => {
       srv.close(() => {

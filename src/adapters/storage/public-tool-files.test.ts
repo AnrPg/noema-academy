@@ -130,3 +130,32 @@ test('files are kept in an LRU by bytes, and two asks share one download', async
   await s.get(ra);
   assert.equal(urls.length, 3, 'a was let go');
 });
+
+test('review P10: the caller’s wait ends at its timeoutMs (dependency.timeout, retryable); the download goes on for the next', async () => {
+  const b = new Uint8Array([4, 5, 6, 7]);
+  let calls = 0;
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>(r => (release = r));
+  const files = publicToolFiles({
+    baseUrl: BASE,
+    fetch: async () => {
+      calls++;
+      await gate;
+      return { status: 200, header: () => null, body: streamOf(b), text: () => Promise.reject(new Error('stream')) };
+    },
+  });
+  const ref = { publisher: PUB, subject: 'p1', sha256: sha(b), bytes: b.length };
+  // the adapter's timer does not hold the process up (unref): this one does, for the test
+  const hold = setInterval(() => undefined, 1_000);
+  const t0 = Date.now();
+  const late = await files.get(ref, { timeoutMs: 30 });
+  assert.ok(!late.ok && late.error.code === 'dependency.timeout' && late.error.retryable, late.ok ? 'answered' : late.error.code);
+  assert.ok(Date.now() - t0 < 2_000, 'the wait ended at its time');
+  // the next caller joins the same download (one fetch) and gets the file once it is there
+  const next = files.get(ref, { timeoutMs: 5_000 });
+  release();
+  const r = await next;
+  clearInterval(hold);
+  assert.ok(r.ok && sha(r.value) === sha(b), r.ok ? '' : r.error.message);
+  assert.equal(calls, 1);
+});

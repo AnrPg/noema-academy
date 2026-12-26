@@ -49,6 +49,7 @@ import {
   WORKSPACE_IMAGES,
   WORKSPACE_LIM,
   WORKSPACE_PATH_RE,
+  savedTargetOf,
   ownerKey,
   probeMsOf,
   type ProbeTargets,
@@ -201,6 +202,7 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
     let hintsUsed = input.hintsUsed;
     // what a workspace image's probe reads: the PUBLISHED task's targets only (phase 5), never the device's
     let probeTargets: ProbeTargets | undefined;
+    let savedTarget: string | undefined;
     let from: 'published' | 'device' = 'device';
     let pack: { readonly sha256: string; readonly version?: string; readonly differs: boolean } | null = null;
     const audit = async (outcome: 'ok' | 'failed', reasons: readonly string[]): Promise<void> => {
@@ -246,6 +248,7 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       queries = found.value.queries;
       if (found.value.hints !== undefined) hintsUsed = Math.min(hintsUsed, found.value.hints);
       probeTargets = found.value.workspace?.probe;
+      savedTarget = found.value.workspace ? savedTargetOf(found.value.workspace) : undefined;
       from = 'published';
     }
     if (!assertions.length) return err(new NoemaError('input.invalid', 'the task has no checks', { params: { path: '/assertions' } }));
@@ -289,6 +292,7 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       // a terminal workspace (terminal@1) must be the asker's own: the runner refuses another's as closed
       ...(desc.workspace ? { owner: (d.ownerKey ?? ownerKey)(person) } : {}),
       ...(desc.workspace && probeTargets ? { probe: probeTargets } : {}),
+      ...(desc.workspace && probeTargets && savedTarget ? { savedTarget } : {}),
       ...(hashFirst.length ? { hashFirst } : {}),
       ...(queries?.length && parts.includes('sql') ? { queries } : {}),
       ...(credential ? { credential } : {}),

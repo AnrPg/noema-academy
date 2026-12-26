@@ -19,7 +19,7 @@ import { memoryToolTasks } from '../adapters/memory/tool-tasks.ts';
 import { memoryToolFiles } from '../adapters/memory/tool-files.ts';
 import { memoryWorkspaceRunner } from '../adapters/memory/workspace-runner.ts';
 import { createOperationBus, type CallContext } from '../features/platform/application/operation-bus.ts';
-import { handleWorkspaceOperations } from '../features/code-runner/application/workspace-ops.ts';
+import { UNREADABLE_MS, handleWorkspaceOperations } from '../features/code-runner/application/workspace-ops.ts';
 import { createTickets } from '../features/code-runner/application/ticket.ts';
 
 const SECRET = 'test-only-runner-key-'.padEnd(40, 'k');
@@ -258,4 +258,29 @@ test('review P10: each upload is bounded by what is left of the budget; past it 
   assert.ok(!r.ok && r.error.code === 'dependency.timeout' && r.error.retryable);
   assert.equal(s.closed.length, 1, 'the desktop is closed');
   assert.equal(s.timeouts.length, 1, 'no upload is started past the budget');
+});
+
+test('review 2 Q6: a starting file found unreadable is refused before the next open for a while: no desktop, no open spent', async () => {
+  let taken = 0;
+  const limiter: RateLimiter = {
+    policy: { name: 'desktops', limit: 6, windowSec: 3600 },
+    take: (_key, cost = 1) => {
+      taken += cost;
+      return Promise.resolve({ allowed: true, remaining: 5, resetSec: 60 });
+    },
+  };
+  const s = setup({ desktopLimiter: limiter });
+  const first = await s.open('missing');
+  assert.ok(!first.ok && first.error.params.reason === 'unreadable');
+  assert.equal(s.opened.length, 1);
+  const spent = taken;
+  const again = await s.open('missing');
+  assert.ok(!again.ok && again.error.code === 'input.constraint' && again.error.params.reason === 'unreadable');
+  assert.equal(s.opened.length, 1, 'no second desktop');
+  assert.equal(taken, spent, 'no desktop open spent');
+  // past UNREADABLE_MS the file is tried again (an author may have published it since)
+  s.tick(UNREADABLE_MS + 1);
+  const later = await s.open('missing');
+  assert.ok(!later.ok);
+  assert.equal(s.opened.length, 2);
 });

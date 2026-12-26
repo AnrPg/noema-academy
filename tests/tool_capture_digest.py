@@ -326,6 +326,40 @@ def replay(home, args, fifo_read=False):
     return p.returncode, p.stdout.decode(), p.stderr.decode(), buf.getvalue()
 
 
+def replay_in_process(home, iface, max_packets, max_bytes):
+    """noema-replay's capture() in this process, looping with no pause at the highest speed, with its total bounds set to
+    these: (the frames written, its exit code, its stderr), and an exception if one was raised"""
+    import contextlib
+    import importlib.machinery
+    import importlib.util
+    loader = importlib.machinery.SourceFileLoader('noema_replay_t', REPLAY)
+    spec = importlib.util.spec_from_loader('noema_replay_t', loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    mod.MAX_REPLAY_PACKETS, mod.MAX_REPLAY_BYTES, mod.MAX_PPS, mod.LOOP_PAUSE_S = max_packets, max_bytes, 10 ** 6, 0.0
+    fifo = os.path.join(home, 'fifo-bound')
+    os.mkfifo(fifo)
+    buf = io.BytesIO()
+    th = threading.Thread(target=lambda: buf.write(open(fifo, 'rb').read()))
+    th.start()
+    err = io.StringIO()
+    old_home = os.environ.get('HOME')
+    os.environ['HOME'] = home
+    try:
+        with contextlib.redirect_stderr(err):
+            rc = mod.capture(iface, fifo, 100.0, True, 0.0, None)
+        th.join(10)
+        return (wp.parse_capture(buf.getvalue())['frames'], rc, err.getvalue()), None
+    except Exception as e:  # noqa: BLE001 (reported by the test)
+        return ([], -1, ''), repr(e)
+    finally:
+        if old_home is None:
+            os.environ.pop('HOME', None)
+        else:
+            os.environ['HOME'] = old_home
+        os.unlink(fifo)
+
+
 def test_extcap():
     with tempfile.TemporaryDirectory() as t:
         h = home_copy(t)
@@ -370,6 +404,19 @@ def test_extcap():
         rc, _o, err, _d = replay(h, ['--extcap-interface', 'noema-replay-login.pcapng', '--capture',
                                      '--extcap-capture-filter', 'tcp port 80', '--fifo', os.path.join(t, 'f')])
         check('capture filter refused', rc == 4 and 'display filter' in err, (rc, err))
+        # review 2 P14: one capture stops after MAX_REPLAY_PACKETS packets or MAX_REPLAY_BYTES bytes, loop or not (the
+        # module's limits made small here, the replay run in this process)
+        for limit, (pk, by) in (('packets', (60, 1 << 30)), ('bytes', (10 ** 6, 3000))):
+            got, rc_err = replay_in_process(h, 'noema-replay-old.pcap', pk, by)
+            frames, rc, err = got
+            if limit == 'packets':
+                check('total bound: packets', rc == 0 and len(frames) == 60 and 'stopped after 60 packets' in err,
+                      (rc, len(frames), err))
+            else:
+                sent = sum(len(f[2]) for f in frames)
+                check('total bound: bytes', rc == 0 and by - 1600 < sent <= by and 'stopped after %d packets' % len(frames)
+                      in err, (rc, len(frames), sent, err))
+            check('total bound: no error (%s)' % limit, rc_err is None, rc_err)
 
 
 def main(argv):

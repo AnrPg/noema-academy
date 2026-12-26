@@ -170,7 +170,11 @@ async function routes(ctx) {
     if (op === '/v1/code/close-workspace') { API.closed.add(input.workspaceId); return send({ closed: true }); }
     if (op === '/v1/learn/check-tool-task') {
       // review P13: an image probe's refusal, with its reason
-      if (API.checkError) return route.fulfill({ status: 502, headers: { ...CORS, 'content-type': 'application/problem+json' }, body: JSON.stringify({ type: 'about:blank', title: 'workspace.probe', status: 502, code: 'workspace.probe', detail: 'x', params: { reason: API.checkError }, retryable: true }) });
+      // (review 2 P13: 'dependency.timeout:<reason>' is a timeout, with that reason or none)
+      if (API.checkError) {
+        const [code, reason] = API.checkError.startsWith('dependency.timeout:') ? API.checkError.split(':') : ['workspace.probe', API.checkError];
+        return route.fulfill({ status: 502, headers: { ...CORS, 'content-type': 'application/problem+json' }, body: JSON.stringify({ type: 'about:blank', title: code, status: 502, code, detail: 'x', params: reason ? { reason } : {}, retryable: true }) });
+      }
       const results = (input.assertions || []).map(a => ({ id: a.id, label: a.label ?? null, ok: true, weight: 1, found: 1 }));
       // Q2 A of phase 5: a program's check names the saved file it read (API.saved: {file, at?, problem?})
       return send({ score: 1, passed: true, detail: '', results, observedAt: new Date().toISOString(), assertionsFrom: 'device', ...(API.saved ? { saved: API.saved } : {}) });
@@ -367,12 +371,24 @@ async function fallback(browser, base) {
   ok(/^Checked mug\/mug\.blend as saved at .+\.$/.test(sv.line.trim()) && !sv.old && sv.lines === 1, 'a fresh save: one line “Checked mug/mug.blend as saved at …”, not shaded — ' + sv.line.trim());
   ok(/file on disk, not the program window/.test(sv.tip), 'its ⓘ says the check reads the saved file, not the window');
   await shot(p, '/stream_desktop_saved.png');
-  API.saved = { file: 'mug/mug.blend', at: new Date(Date.now() - 3 * 3600000).toISOString() };
+  // an old save is told in words too, not by the shading alone (review 2 Q7); a save of today names its time only
+  const today = new Date();
+  const earlier = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 5).getTime();
+  API.saved = { file: 'mug/mug.blend', at: new Date(Math.min(earlier, Date.now() - 11 * 60000)).toISOString() };
   sv = await checkAgain();
-  ok(/^Checked mug\/mug\.blend as saved at /.test(sv.line.trim()) && sv.old, 'a save 3 h old: the line is shaded');
+  ok(/^Checked mug\/mug\.blend as saved (at|on) .+\. This save is over 10 minutes old: if you changed the file since, save it, then check again\.$/.test(sv.line.trim()) && sv.old, 'an old save: shaded, and its line says it is over 10 minutes old — ' + sv.line.trim());
+  // review 2 Q8: a save of another day names its date and its time apart
+  API.saved = { file: 'mug/mug.blend', at: new Date(Date.now() - 2 * 86400000).toISOString() };
+  sv = await checkAgain();
+  ok(/^Checked mug\/mug\.blend as saved on .+ at .+\. This save is over 10 minutes old/.test(sv.line.trim()) && sv.old, 'a save of another day: “… as saved on <date> at <time>.” — ' + sv.line.trim());
   API.saved = { file: 'mug/mug.blend', problem: 'missing' };
   sv = await checkAgain();
   ok(sv.line.trim() === 'We found no saved mug/mug.blend. Save it in the program, then check again.' && sv.old, 'no saved file: “We found no saved mug/mug.blend. Save it in the program, then check again.”');
+  // review 2 P13: the other targets that could not be read get a line each
+  API.saved = { file: 'mug/mug.blend', at: new Date(Date.now() - 60000).toISOString(), others: [{ file: 'big.blend', problem: 'too-big' }, { file: 'exports/x.pcapng', problem: 'not-read' }] };
+  sv = await checkAgain();
+  const others = await p.evaluate(() => [...document.querySelectorAll('.tt-checkarea .tt-saved')].map(e => e.textContent.trim()));
+  ok(sv.lines === 3 && /^big\.blend is too large to check here/.test(others[1]) && /^There was no time to read exports\/x\.pcapng in this check/.test(others[2]), 'the other targets: “big.blend is too large…”, “There was no time to read exports/x.pcapng…” — ' + others.join(' | '));
   API.saved = null;
   // review P13: a probe whose output was cut is “too large to check”, never “save it again”; its other refusals say so
   const errorOf = async reason => {
@@ -389,6 +405,11 @@ async function fallback(browser, base) {
   ok(/Your saved work is too large to check here/.test(et) && !/Save it again/.test(et), 'a cut probe output: “Your saved work is too large to check here…”');
   et = await errorOf('missing');
   ok(/Your saved work could not be checked on our server/.test(et), 'a probe that gave no line: “…could not be checked on our server…”, not “save it again”');
+  // review 2 P13: a probe out of its time is the saved work taking long; any other timeout is the server's
+  et = await errorOf('dependency.timeout:probe');
+  ok(/Reading your saved work took too long/.test(et), 'a probe out of its time: “Reading your saved work took too long…”');
+  et = await errorOf('dependency.timeout:');
+  ok(/Our server took too long to answer this check/.test(et) && !/Reading your saved work/.test(et), 'another timeout: “Our server took too long to answer this check…”');
   await p.click('.tt-checkarea [data-k=check]');
   await waitFor(p, () => /All checks pass|2 of 2/.test(document.querySelector('.tt-checkarea').innerText), null, 8000);
   await shot(p, '/stream_desktop_check.png');

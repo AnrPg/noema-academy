@@ -55,7 +55,7 @@ export function workspacesHttp(o: WorkspacesHttpOptions): WorkspaceRunner {
   const f = o.fetch ?? ((u: string, init: RequestInit) => fetch(u, init));
   const openTimeout = o.timeoutMs ?? OPEN_TIMEOUT_MS;
   const callTimeout = Math.min(openTimeout, CALL_TIMEOUT_MS);
-  async function call(method: string, path0: string, body?: unknown, timeout = callTimeout): AsyncResult<unknown> {
+  async function call(method: string, path0: string, body?: unknown, timeout = callTimeout, signBytes = false): AsyncResult<unknown> {
     // n: a fresh value in every signed address, so the same call twice in one second is not taken for a replay
     const path = `${path0}${path0.includes('?') ? '&' : '?'}n=${randomBytes(12).toString('hex')}`;
     // raw bytes (an upload) go as they are; anything else as JSON
@@ -68,8 +68,8 @@ export function workspacesHttp(o: WorkspacesHttpOptions): WorkspaceRunner {
         headers: {
           ...(body === undefined ? {} : { 'content-type': raw ? 'application/octet-stream' : 'application/json' }),
           // an upload is signed with an empty body: the runner verifies it before reading the bytes, whose sha256 the signed
-          // path names (review P6)
-          [SIGNATURE_HEADER]: signRequest(o.secret, method, path, raw ? '' : text, o.now()),
+          // path names (review P6); signBytes: over its bytes, as a runner of the release before verifies it (review 2 Q5)
+          [SIGNATURE_HEADER]: signRequest(o.secret, method, path, raw && !signBytes ? '' : text, o.now()),
         },
         ...(body === undefined ? {} : { body: raw ? (raw as Uint8Array<ArrayBuffer>) : (text as string) }),
         signal: AbortSignal.timeout(timeout),
@@ -121,8 +121,17 @@ export function workspacesHttp(o: WorkspacesHttpOptions): WorkspaceRunner {
     async upload(id, owner, file, o = {}) {
       const path = `/v1/workspaces/${encodeURIComponent(id)}/files${q(owner)}&path=${encodeURIComponent(file.path)}&sha256=${encodeURIComponent(file.sha256)}`;
       const left = o.timeoutMs !== undefined && o.timeoutMs > 0 ? o.timeoutMs : UPLOAD_TIMEOUT_MS;
-      const r = await call('PUT', path, file.bytes, Math.min(openTimeout, UPLOAD_TIMEOUT_MS, left));
-      return r.ok ? OK_VOID : r;
+      const budget = Math.min(openTimeout, UPLOAD_TIMEOUT_MS, left);
+      const t0 = Date.now();
+      const r = await call('PUT', path, file.bytes, budget);
+      if (r.ok) return OK_VOID;
+      // review 2 Q5, for one release: a runner of the release before verifies an upload over its bytes and refuses the
+      // empty-body signature. Within what is left of the time, the upload is sent once more signed that way (the API is
+      // deployed before the runner: cloud/runner/README.md "Deploy order"); remove once every runner verifies before reading
+      const rest = budget - (Date.now() - t0);
+      if (r.error.code !== 'runner.signature' || r.error.params['why'] !== 'bad signature' || rest <= 0) return r;
+      const again = await call('PUT', path, file.bytes, rest, true);
+      return again.ok ? OK_VOID : again;
     },
   };
 }

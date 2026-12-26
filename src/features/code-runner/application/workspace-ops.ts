@@ -84,6 +84,10 @@ export interface WorkspaceOpsDeps {
 /** how long the reads and the uploads of one open's files may take in all, runner.busy retries included (code.open_workspace's
     timeoutMs is above the runner's open, 150 s, plus this) */
 export const UPLOAD_BUDGET_MS = 90_000;
+/** how long a published file found unreadable for good is refused without trying it again (review 2 Q6), and how many such
+    files are remembered */
+export const UNREADABLE_MS = 5 * 60_000;
+const UNREADABLE_MAX = 512;
 /** the first wait after runner.busy, doubled up to 8 s */
 const BUSY_WAIT_MS = 500;
 
@@ -159,6 +163,27 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
       return notOpened('workspace.published', 'no-source', 'this server cannot read published files, so it cannot open this task');
     return { ...w, publisher: input.publisher, subject: input.subject };
   };
+  /** the published files found unreadable for good (not there, another hash), by <publisher>/<subject>/<sha256>, until when
+      (review 2 Q6): a retry within UNREADABLE_MS is refused before a desktop is opened or a desktop open is spent */
+  const unreadable = new Map<string, number>();
+  const blobKey = (w: PublishedWorkspace, sha256: string): string => `${w.publisher}/${w.subject}/${sha256}`;
+  const knownUnreadable = (w: PublishedWorkspace): string | null => {
+    const now = d.now();
+    for (const [path, b] of Object.entries(w.blobs ?? {})) {
+      const until = unreadable.get(blobKey(w, b.sha256));
+      if (until === undefined) continue;
+      if (until > now) return path;
+      unreadable.delete(blobKey(w, b.sha256));
+    }
+    return null;
+  };
+  const markUnreadable = (w: PublishedWorkspace, sha256: string): void => {
+    if (unreadable.size >= UNREADABLE_MAX) {
+      const first = unreadable.keys().next();
+      if (!first.done) unreadable.delete(first.value);
+    }
+    unreadable.set(blobKey(w, sha256), d.now() + UNREADABLE_MS);
+  };
   /** the reason a budget ran out (review P10): the open answers dependency.timeout, retryable */
   const overBudget = (): NoemaError =>
     new NoemaError('dependency.timeout', 'the starting files did not reach the desktop in time: try again', { retryable: true });
@@ -177,10 +202,11 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
         { publisher: w.publisher, subject: w.subject, sha256: b.sha256, bytes: b.bytes },
         { timeoutMs: left },
       );
-      if (!r.ok)
-        return r.error.retryable
-          ? r.error
-          : notOpened('workspace.published', 'unreadable', `the published file ${path} cannot be read: ${r.error.message}`);
+      if (!r.ok) {
+        if (r.error.retryable) return r.error;
+        markUnreadable(w, b.sha256);
+        return notOpened('workspace.published', 'unreadable', `the published file ${path} cannot be read: ${r.error.message}`);
+      }
       out.push({ path, sha256: b.sha256, bytes: r.value });
     }
     return out;
@@ -287,6 +313,9 @@ export function handleWorkspaceOperations(bus: OperationBus, d: WorkspaceOpsDeps
         return err(notOpened('workspace.desktops', 'local', 'a desktop opens only for a task of a published course here'));
     }
     if (!d.runner || !d.tickets) return err(noRunner());
+    // a starting file found unreadable a moment ago: refused before any desktop opens or any open is spent (review 2 Q6)
+    const bad = task && blobCount > 0 && !input.workspaceId ? knownUnreadable(task) : null;
+    if (bad) return err(notOpened('workspace.published', 'unreadable', `the published file ${bad} cannot be read`));
     const owner = ownerKeyOf(person);
     let reused = false;
     let state: WorkspaceState;
