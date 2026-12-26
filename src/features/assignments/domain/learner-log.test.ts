@@ -22,6 +22,8 @@ const a: Assignment = {
   createdAt: T - 86_400_000,
   publishedAt: T - 86_400_000,
   aiDraft: null,
+  estimatedMinutes: null,
+  workKind: 'homework',
 };
 const g: Grade = {
   id: 'gr_one00001',

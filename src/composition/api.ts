@@ -21,6 +21,12 @@ import { nodeDns } from '../adapters/dns/node-dns.ts';
 import { handleSsoOperations } from '../features/identity/application/sso.ts';
 import { handleRosterOperations } from '../features/integrations/application/roster.ts';
 import { scimEndpoint, SCIM_PREFIX } from '../features/integrations/application/roster-scim.ts';
+import { calendarFeedEndpoint, handleCalendarOperations, type CalendarDeps } from '../features/integrations/application/calendar.ts';
+import { CALENDAR_FEED_PREFIX, CALENDAR_LIMITS } from '../contracts/calendar.ts';
+import type { Catalogs } from '../features/communication/application/deliver.ts';
+import { loadEmailCatalogs } from './email-catalogs.ts';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { gotrueAdmin } from '../adapters/supabase/auth-admin.ts';
 import { memoryAuthAdmin } from '../adapters/memory/auth-admin.ts';
 import { secretBoxFrom } from '../adapters/crypto/secret-box.ts';
@@ -38,15 +44,20 @@ import { handleClassroomOperations } from '../features/classroom/application/spa
 import { handleLessonOperations } from '../features/classroom/application/lessons.ts';
 import { handleShareOperations } from '../features/enrolment/application/share.ts';
 import { handleEnrolmentLifeOperations } from '../features/enrolment/application/life.ts';
+import { handleExamOperations } from '../features/assessment/application/exams.ts';
 import { aesGcmCipher, ephemeralCipher, parseKeyRing } from '../adapters/crypto/aes-gcm-cipher.ts';
 import type { FieldCipher } from '../ports/field-cipher.ts';
 import { handleNotifyOperations } from '../features/communication/application/notify.ts';
 import { handleMessagingOperations } from '../features/communication/application/messaging.ts';
+import { handleOfficeOperations } from '../features/communication/application/office.ts';
 import { handleAssignmentOperations } from '../features/assignments/application/assignments.ts';
 import { handleSubmissionOperations } from '../features/assignments/application/submissions.ts';
+import { handleWorkloadOperations } from '../features/assignments/application/workload.ts';
+import { handleOralCheckOperations } from '../features/assignments/application/oral-checks.ts';
 import { handleFeedbackOperations } from '../features/assignments/application/feedback.ts';
 import { handleGroupOperations } from '../features/assignments/application/groups.ts';
 import { handleTutoringOperations } from '../features/tutoring/application/tutoring.ts';
+import { handleProfileOperations } from '../features/tutoring/application/profile.ts';
 import { handlePaymentOperations } from '../features/tutoring/application/payments.ts';
 import { handleReportOperations } from '../features/tutoring/application/reports.ts';
 import { handleGradebookOperations } from '../features/gradebook/application/gradebook.ts';
@@ -194,6 +205,13 @@ export interface ApiEnv {
   readonly NOEMA_SECRETS_KEY?: string;
   /** the address identity providers and devices reach noema-api at (the SCIM endpoint's address) */
   readonly NOEMA_API_PUBLIC_URL?: string;
+  /**
+   * 32 bytes, base64: the key each person's calendar feed address is signed with (docs/adr/085); a new key makes every
+   * address stop working. Unset: a key of this process (the addresses change at every start; development only)
+   */
+  readonly NOEMA_CALENDAR_KEY?: string;
+  /** the reviewed words of the calendar feeds (default: i18n/inst-calendar beside src/) */
+  readonly NOEMA_CALENDAR_I18N_DIR?: string;
 }
 
 /** the published packs' tool tasks from their public bucket: streamed with a byte cap and cached a few minutes by
@@ -300,6 +318,9 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   // a school's roster sources and imports (docs/adr/079): the operations let only the tenant's managers through
   'integ:read',
   'integ:write',
+  // a school's exams (docs/adr/087): the operations let only an exam's staff change them, and people only
+  'assess:read',
+  'assess:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -330,6 +351,20 @@ const hmacHex = async (keyHex: string, message: string): Promise<string> => {
   );
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message)));
   return [...mac].map(b => b.toString(16).padStart(2, '0')).join('');
+};
+/** HMAC-SHA-256 of a message under a raw key, as base64url (the calendar feeds' addresses, docs/adr/085) */
+const hmacBase64Url = async (key: Uint8Array<ArrayBuffer>, message: string): Promise<string> => {
+  const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(message)));
+  return Buffer.from(mac).toString('base64url');
+};
+/** the calendar feeds' words, as the worker's e-mail words are read (reviewed catalogues only); none found: English keys */
+const calendarWordsFrom = (dir: string): Catalogs => {
+  try {
+    return loadEmailCatalogs(dir);
+  } catch {
+    return {};
+  }
 };
 const randomFill = (buf: Uint8Array): Uint8Array => {
   crypto.getRandomValues(new Uint8Array(buf.buffer as ArrayBuffer, buf.byteOffset, buf.length));
@@ -372,6 +407,8 @@ export interface ApiParts {
   readonly dns?: DnsTxt;
   /** what seals learners' records (default: from NOEMA_RECORD_KEYS; none and no database: a key of this process) */
   readonly cipher?: FieldCipher | null;
+  /** the calendar feeds' words (default: the reviewed catalogues of i18n/inst-calendar) */
+  readonly calendarWords?: Catalogs;
   /** Supabase Auth's admin API (default: from NOEMA_AUTH_URL and NOEMA_AUTH_SERVICE_KEY, else in memory) */
   readonly authAdmin?: AuthAdmin;
   /** the sealing of tenants' secrets (default: from NOEMA_SECRETS_KEY, or none) */
@@ -455,6 +492,10 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   let scim: ((req: Request) => Promise<Response>) | null = null;
   /** the server checks tool tasks but cannot read published packs: every check of a course from Explore is refused (U5) */
   let packsUnread = false;
+  /** the calendar feeds (L4-ICS): null when the caller wired its own bus */
+  let calendarFeed: ((req: Request) => Promise<Response>) | null = null;
+  /** no NOEMA_CALENDAR_KEY: the feeds' addresses last as long as this process */
+  let calendarKeyUnset = false;
   /** no server runner configured: code.run_server answers runner.unavailable */
   let runnerUnset = false;
   /** learn.tool_nonce's key, shared by the replicas (review C12): NOEMA_TOOL_NONCE_SECRET, else the runner's; null: this
@@ -510,6 +551,17 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     });
     // the institution's library, course templates and course copies (S1-LIB)
     handleSchoolLibraryOperations(own, { transact: tenancy, now, newId });
+    // the key that seals learners' records and the reasons of enrolment changes (S1-ENR, docs/adr/077): the lifecycle's and
+    // a roster's (an enrolment a source ends keeps its line of history); S1-ASM opens accommodations with it and seals what an
+    // exam applies
+    const recordCipher: FieldCipher | null =
+      parts.cipher !== undefined
+        ? parts.cipher
+        : env.NOEMA_RECORD_KEYS
+          ? aesGcmCipher(parseKeyRing(env.NOEMA_RECORD_KEYS))
+          : db
+            ? null
+            : ephemeralCipher();
     // a school's sign-in and roster (S1-SSO, docs/adr/079): SSO connections, SCIM, children's cards, roster import and sync
     const authAdmin = parts.authAdmin ?? authAdminFrom(env, now);
     const secrets = parts.secrets !== undefined ? parts.secrets : secretBoxFrom(env.NOEMA_SECRETS_KEY);
@@ -532,10 +584,30 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       connector: parts.rosterConnector ?? rosterConnector({ fetch: ssoFetch, now }),
       auth: authAdmin,
       secrets,
+      cipher: recordCipher,
     });
     scim = scimEndpoint({ transact: tenancy, now, newId, service: rosters });
     // a class's schedule: the dated syllabus, the publication schedule, the timetable and its meetings (D1-SYL)
     handleScheduleOperations(own, { transact: tenancy, now, newId });
+    // each person's calendar feed (L4-ICS, docs/adr/085): its operations, and the feeds calendar apps fetch
+    const calendarKey = env.NOEMA_CALENDAR_KEY ? Uint8Array.from(Buffer.from(env.NOEMA_CALENDAR_KEY, 'base64')) : null;
+    if (!calendarKey || calendarKey.length < 32) calendarKeyUnset = true;
+    const feedKey = calendarKey && calendarKey.length >= 32 ? calendarKey : crypto.getRandomValues(new Uint8Array(32));
+    const calendarDeps: CalendarDeps = {
+      transact: tenancy,
+      now,
+      newId,
+      sign: message => hmacBase64Url(feedKey, message),
+      feedBase: `${(env.NOEMA_API_PUBLIC_URL ?? 'https://api.noema-academy.com').replace(/\/+$/, '')}${CALENDAR_FEED_PREFIX}`,
+      words:
+        parts.calendarWords ??
+        calendarWordsFrom(
+          env.NOEMA_CALENDAR_I18N_DIR ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'inst-calendar'),
+        ),
+      limiter: memoryRateLimiter({ name: 'calendar_feeds', limit: CALENDAR_LIMITS.fetchesPerHour, windowSec: 3600 }, now),
+    };
+    handleCalendarOperations(own, calendarDeps);
+    calendarFeed = calendarFeedEndpoint(calendarDeps);
     // a class at work: groups, video links, live lessons, attendance (S1-CLS)
     handleLessonOperations(own, {
       transact: tenancy,
@@ -573,14 +645,15 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       now,
       newId,
       random: n => crypto.getRandomValues(new Uint8Array(n)),
-      cipher:
-        parts.cipher !== undefined
-          ? parts.cipher
-          : env.NOEMA_RECORD_KEYS
-            ? aesGcmCipher(parseKeyRing(env.NOEMA_RECORD_KEYS))
-            : db
-              ? null
-              : ephemeralCipher(),
+      cipher: recordCipher,
+    });
+    // a school's exams: the item bank, blueprints, variants, accommodations, oral sheets (S1-ASM, docs/adr/087)
+    handleExamOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      random: n => crypto.getRandomValues(new Uint8Array(n)),
+      cipher: recordCipher,
     });
     // class spaces (C4-SPACE)
     handleClassroomOperations(own, { transact: tenancy, now, newId });
@@ -590,7 +663,12 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleNotifyOperations(own, { transact: tenancy, now, newId, vapidPublicKey: env.NOEMA_VAPID_PUBLIC_KEY ?? null });
     // a school's announcements and conversations (TH1-COMM, docs/adr/082)
     handleMessagingOperations(own, { transact: tenancy, now, newId });
+    handleOfficeOperations(own, { transact: tenancy, now, newId });
+    handleProfileOperations(own, { transact: tenancy, now, newId });
     handleAssignmentOperations(own, { transact: tenancy, now, newId });
+    // the homework load across classes and the oral check of authenticity (S1-ASG, docs/adr/086)
+    handleWorkloadOperations(own, { transact: tenancy, now, newId });
+    handleOralCheckOperations(own, { transact: tenancy, now, newId });
     // submissions (A1-ASG part 2): parts go straight to the file store
     handleSubmissionOperations(own, { transact: tenancy, now, newId, files: parts.files !== undefined ? parts.files : filesFrom(env) });
     // rubrics, grades and comments (A1-ASG part 3)
@@ -718,6 +796,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   // said once at start (review U5): without NOEMA_PACKS_URL, a check of a published course's tool task is refused
   // (input.constraint, rule tool.published, reason no-source); only a learner's own local pack can be checked
   if (packsUnread) tracer.log('warn', 'noema.api.tool_tasks', { 'error.type': 'packs_url_unset' });
+  if (calendarKeyUnset) tracer.log('warn', 'noema.api.calendar', { 'error.type': 'calendar_key_unset' });
   if (runnerUnset) tracer.log('info', 'noema.api.code_runner', { 'error.type': 'runner_url_unset' });
   // a nonce issued by one replica is "forged" on another unless they share a key (review C12)
   if (!nonceSecret) tracer.log('warn', 'noema.api.tool_nonce', { 'error.type': 'nonce_secret_unset' });
@@ -772,6 +851,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       if (path === '/mcp') return mcp.handle(req);
       // SCIM 2.0 for identity providers (docs/adr/079): its own protocol, its own bearer (a SCIM token)
       if (scim && (path === SCIM_PREFIX || path.startsWith(`${SCIM_PREFIX}/`))) return scim(req);
+      // a person's calendar feed (docs/adr/085): iCalendar for calendar apps, the address itself the secret
+      if (calendarFeed && path.startsWith(`${CALENDAR_FEED_PREFIX}/`)) return calendarFeed(req);
       return http.handle(req);
     },
   };

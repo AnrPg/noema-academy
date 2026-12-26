@@ -3851,7 +3851,8 @@
     "C20"
    ],
    "adrs": [
-    "021"
+    "021",
+    "085"
    ],
    "patterns": [
     "Adapter"
@@ -3859,23 +3860,25 @@
    "complexity": "S",
    "risk": "L",
    "allowed_paths": [
-    "src/features/integrations/calendar"
+    "src/features/integrations"
    ],
    "deliverables": [
     "ICS feed ανά πρόσωπο"
    ],
    "operations": [
     "integ.connect_calendar",
+    "integ.disconnect_calendar",
     "integ.get_feed_url"
    ],
    "events": [
-    "CalendarConnected"
+    "CalendarConnected",
+    "CalendarDisconnected"
    ],
    "acceptance": "Το feed περνά validator iCalendar.",
-   "gate_fixture": "tests/ics.js",
+   "gate_fixture": "tests/ics_feed.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-ASG",
@@ -3896,7 +3899,8 @@
     "C8"
    ],
    "adrs": [
-    "010"
+    "010",
+    "086"
    ],
    "patterns": [
     "Saga",
@@ -3912,18 +3916,37 @@
     "AuthenticityCheck (προφορικός έλεγχος, όχι proctoring)"
    ],
    "operations": [
+    "assign.cancel_oral_check",
     "assign.check_workload",
+    "assign.clear_load_limits",
+    "assign.get_class_load",
+    "assign.get_learner_load",
+    "assign.get_load_limits",
+    "assign.get_oral_check",
+    "assign.get_unit_load",
     "assign.get_writing_history",
-    "assign.request_oral_check"
+    "assign.list_oral_checks",
+    "assign.record_oral_check",
+    "assign.request_oral_check",
+    "assign.schedule_oral_check",
+    "assign.set_estimate",
+    "assign.set_load_limits"
    ],
    "events": [
-    "OralCheckRequested"
+    "AssignmentEstimateSet",
+    "AssignmentPublishedOverLimit",
+    "LoadLimitsCleared",
+    "LoadLimitsSet",
+    "OralCheckCancelled",
+    "OralCheckRecorded",
+    "OralCheckRequested",
+    "OralCheckScheduled"
    ],
    "acceptance": "Φόρτος πάνω από όριο δίνει προειδοποίηση πριν τη δημοσίευση.",
-   "gate_fixture": "tests/workload.js",
+   "gate_fixture": "tests/homework_load.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-ASM",
@@ -3948,7 +3971,8 @@
    ],
    "adrs": [
     "010",
-    "020"
+    "020",
+    "087"
    ],
    "patterns": [
     "Strategy",
@@ -3968,21 +3992,29 @@
    ],
    "operations": [
     "assess.add_items",
+    "assess.apply_accommodations",
     "assess.check_blueprint",
+    "assess.compare_variants",
     "assess.configure_delivery",
     "assess.create",
     "assess.define_blueprint",
     "assess.generate_variants",
     "assess.get",
+    "assess.get_calendar",
     "assess.get_effective_accommodations",
     "assess.get_oral_sheet",
+    "assess.get_variant_report",
+    "assess.list",
+    "assess.list_items",
     "assess.mark_criterion",
     "assess.preview_variant",
     "assess.schedule",
+    "assess.share_items",
     "assess.start_oral",
     "enrol.set_accommodation"
    ],
    "events": [
+    "AccommodationApplied",
     "AccommodationChanged",
     "AssessmentCreated",
     "AssessmentScheduled",
@@ -3990,14 +4022,15 @@
     "CriterionMarked",
     "DeliveryConfigured",
     "ItemsAdded",
+    "ItemsShared",
     "OralStarted",
     "VariantsGenerated"
    ],
    "acceptance": "Δύο μαθητές με διαφορετική παραλλαγή παίρνουν ισοδύναμο blueprint.",
-   "gate_fixture": "tests/variants_blueprint.js",
+   "gate_fixture": "tests/exam_blueprint.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-OFF",
@@ -4018,7 +4051,8 @@
     "C12"
    ],
    "adrs": [
-    "010"
+    "010",
+    "088"
    ],
    "patterns": [
     "Booking"
@@ -4037,7 +4071,10 @@
     "comm.book_slot",
     "comm.cancel_slot",
     "comm.find_slots",
+    "comm.get_office_hours",
+    "comm.list_bookings",
     "comm.publish_office_hours",
+    "comm.reschedule_slot",
     "tutor.get_public_profile",
     "tutor.publish_profile"
    ],
@@ -4045,13 +4082,14 @@
     "OfficeHoursPublished",
     "ProfilePublished",
     "SlotBooked",
-    "SlotCancelled"
+    "SlotCancelled",
+    "SlotRescheduled"
    ],
    "acceptance": "Κράτηση ώρας γραφείου σέβεται το ημερολόγιο.",
    "gate_fixture": "tests/office_hours.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "LX-EXAM",

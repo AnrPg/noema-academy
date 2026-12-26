@@ -51,6 +51,12 @@ export function notificationLink(kind: NotifyKind, params: Readonly<Record<strin
       const c = id('conversationId');
       return c ? `#/inst/comm/messages/${c}` : '#/inst/comm/messages';
     }
+    case 'office.booked':
+    case 'office.cancelled':
+    case 'office.reminder': {
+      const b = id('bookingId');
+      return b ? `#/inst/comm/office/booking/${b}` : '#/inst/comm/office';
+    }
     case 'tutor.reminder': {
       const c = id('clientId');
       if (!c || tutor === undefined) return '#/inst/tutor';

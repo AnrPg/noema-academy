@@ -299,7 +299,13 @@ begin
     ('conversations',         'select to_jsonb(t) from inst.conversations t where t.tenant_id = $1 and (t.party_a = $2 or t.party_b = $2)'),
     ('conversation_messages', 'select to_jsonb(t) from inst.conversation_messages t where t.tenant_id = $1 and t.author_id = $2'),
     ('announcement_recipients', 'select to_jsonb(t) from inst.announcement_recipients t where t.tenant_id = $1 and t.person_id = $2'),
-    ('guardian_messaging_rules', 'select to_jsonb(t) from inst.guardian_messaging_rules t where t.tenant_id = $1 and (t.guardian_id = $2 or t.ward_id = $2)')
+    ('guardian_messaging_rules', 'select to_jsonb(t) from inst.guardian_messaging_rules t where t.tenant_id = $1 and (t.guardian_id = $2 or t.ward_id = $2)'),
+    ('oral_checks',           'select to_jsonb(t) from inst.oral_checks t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('exam_sittings',         'select to_jsonb(t) - ''accommodations_sealed'' from inst.exam_sittings t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('exam_marks',            'select to_jsonb(t) from inst.exam_marks t where t.tenant_id = $1 and t.learner_id = $2'),
+    ('office_hours',          'select to_jsonb(t) from inst.office_hours t where t.tenant_id = $1 and t.staff_id = $2'),
+    ('office_bookings',       'select to_jsonb(t) from inst.office_bookings t where t.tenant_id = $1 and (t.staff_id = $2 or t.attendee_id = $2 or t.booked_by = $2)'),
+    ('staff_profiles',        'select to_jsonb(t) from inst.staff_profiles t where t.tenant_id = $1 and t.person_id = $2')
   ) as p(name, q) loop
     execute format('select coalesce(jsonb_agg(r), ''[]''::jsonb) from (%s) as x(r)', part.q) into v using p_tenant, p_subject;
     out := out || jsonb_build_object(part.name, v);

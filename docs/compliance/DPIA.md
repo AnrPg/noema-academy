@@ -440,3 +440,69 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   send it; nothing that was written goes into an event, a notification or an e-mail; refusals are audited with their rule;
   the tenant's switch `comm` hides it all.
 - **Residual:** low. **Decision:** go.
+
+### L4-ICS
+
+- **Processing:** a person's calendar feed: its version, the kinds it holds and when a calendar app last fetched it; on
+  each fetch, what the person may read of their (and a guardian's, their ward's) lessons, syllabus days, openings, due
+  times, exams, office-hour bookings and school calendar, written as iCalendar and kept nowhere (ADR 085).
+- **Risks:** an address passed on or leaked lets someone follow a person's (or a child's) school day; a feed showing more
+  than its person may read; the address leaking through logs, events or referrers.
+  **Measures:** the token is an HMAC the server derives and never stores (the database keeps its SHA-256), 256 bits,
+  compared in constant time; a reset or a disconnect stops it at once, and so does the person leaving the school or the
+  switch `calendar`; the contents are worked out as the person under row-level security on every fetch; no classmate,
+  grade or work is in it, a ward's events carry a hashed UID; the address is never in an event, the audit log or over MCP,
+  and the answer is sent with no-referrer, noindex and private caching; fetches are rate-limited; erasure removes the
+  feeds.
+- **Residual:** low. **Decision:** go.
+
+### S1-ASG
+
+- **Processing:** the homework load of each learner across their classes against limits per unit; a short oral check of a
+  learner's work: the reason it was asked, when and where, the teacher's notes and judgement after the talk, and the facts
+  of how the work came together (ADR 086). Learners under 18 included.
+- **Risks:** a learner labelled dishonest by a machine or without hearing them; notes about a child's work read by other
+  families, other teachers or the family against the learner's interest; a learner's load across classes revealing what
+  other classes set.
+  **Measures:** no proctoring, camera, voice or AI detection; the outcome is the teacher's judgement with its reason,
+  recorded only after the talk; the learner sees only when and where; nothing goes to the family; the checks of a class are
+  read by its teachers, those who oversee its unit and the managers, also in row-level security; another class's work
+  shows without its title, a year group only as counts; events carry ids only; closed checks go after the retention
+  category `oral_checks` (365 days by default) and with the work they are about; on erasure a learner's checks are
+  deleted, and they are part of their export; the switches `workload` and `oral_checks` hide it all.
+- **Residual:** low. **Decision:** go.
+
+### S1-ASM
+
+- **Processing:** exams of a term and who sits them; the item bank; each learner's variant, minutes, room and the
+  accommodations applied from their student record, with whether their result is comparable; the levels and notes of oral
+  and practical sheets (ADR 087).
+- **Risks:** an unfair exam (one learner's paper harder than another's); accommodations, which often rest on health, read by
+  staff who do not need them or applied wrongly; a learner labelled by an accommodation; marks lost, changed, or shown
+  before a person released them; surveillance passed off as exam integrity.
+  **Measures:** every variant fills the same blueprint and the draw keeps their difficulties within a tolerance (refused
+  otherwise, with a report a person reads); the applied accommodations are sealed with AES-256-GCM under the record's key
+  ring and opened only for a teacher of the learner's class, support staff, a manager, the learner and their guardians; one
+  that changes what is measured is applied only by a person's decision, and the result is then flagged not comparable,
+  never hidden; the learner's sheet shows no marks until a person releases the results; marks keep the time they were
+  given (offline marks reconcile, the latest wins); no proctoring, no camera, voice or emotion inference; agents may read
+  the bank and the reports but change nothing; events carry ids only; erasure deletes the person's sittings and marks and
+  anonymises their name on the rest; their sittings and marks are part of their export; the tenant's switch `exams` hides
+  it all.
+- **Residual:** low. **Decision:** go.
+
+### S1-OFF
+
+- **Processing:** a member of the staff's office hours and the bookings of their slots by learners, guardians (for
+  themselves or a ward) and staff, with their reminders; the staff's profiles, part by part, for the school, the families
+  or anyone with a link (ADR 088).
+- **Risks:** a child booked to meet an adult unseen by the family; a booking read by people who are not in it; a profile
+  showing a private address or phone number, or more than its person chose, to the public; the call's link reaching
+  strangers.
+  **Measures:** a booking passes the strictest of the school's and every guardian's rules for conversations, and a learner
+  under 18's bookings are read by their guardians by default (each may opt out); only the people of a booking, the
+  managers and those guardians read it, also in row-level security; a profile is off by default but the name and the role
+  for the school, an e-mail address or phone number shows only when switched on, a public link shows only the parts made
+  public and never a room's or a call's link; notes and links never go into an event, a notification or an e-mail; refusals
+  are audited with their rule; the tenant's switch `office` hides it all.
+- **Residual:** low. **Decision:** go.

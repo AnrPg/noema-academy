@@ -39,13 +39,16 @@ const ok = (cond, what) => {
   const { handleUnitRoleOperations } = await src('features/identity/application/unit-roles.ts');
   const { handleSchoolOperations } = await src('features/org/application/school.ts');
   const { handleSsoOperations } = await src('features/identity/application/sso.ts');
-  const { handleRosterOperations, syncDue } = await src('features/integrations/application/roster.ts');
+  const { handleRosterOperations, syncDue, noMailAddress } = await src('features/integrations/application/roster.ts');
+  const { handleEnrolmentLifeOperations } = await src('features/enrolment/application/life.ts');
   const { scimEndpoint } = await src('features/integrations/application/roster-scim.ts');
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { memoryAuthAdmin } = await src('adapters/memory/auth-admin.ts');
   const { aesSecretBox } = await src('adapters/crypto/secret-box.ts');
+  const { ephemeralCipher } = await src('adapters/crypto/aes-gcm-cipher.ts');
+  const { ROSTER_END_REASON } = await src('contracts/enrolment.ts');
   const { rosterConnector } = await src('adapters/roster/index.ts');
   const { PERSON_SCOPES } = await src('composition/api.ts');
   const { SSO_RULES, PICTURES } = await src('contracts/sso.ts');
@@ -100,7 +103,9 @@ const ok = (cond, what) => {
   handleSchoolOperations(bus, { ...deps, random, dns });
   const { metadataReader } = await src('adapters/sso/metadata.ts');
   handleSsoOperations(bus, { ...deps, random, dns, auth, secrets, metadata: metadataReader(fetch), scimUrl: 'https://api.example.test/scim/v2' });
-  const rosters = handleRosterOperations(bus, { ...deps, connector, auth, secrets });
+  const cipher = ephemeralCipher();
+  const rosters = handleRosterOperations(bus, { ...deps, connector, auth, secrets, cipher });
+  handleEnrolmentLifeOperations(bus, { ...deps, random, cipher });
   const scim = scimEndpoint({ ...deps, service: rosters });
 
   const who = (id, kind = 'teacher') =>
@@ -192,6 +197,16 @@ const ok = (cond, what) => {
   ok(p3 && p3.counts.remove >= 1 && p3.counts.update >= 1, `Maria left out: removed; Nikos’s grade: updated (${JSON.stringify(p3?.counts)})`);
   await run('integ.apply_roster_import', { tenantId, runId: p3.id, digest: p3.digest }, 'o');
   ok((await active(tenantId)).length === 6, 'Maria’s membership ended');
+  {
+    // S1-ENR: every change of an enrolment has a reason and a line of history, a source's end too (withdraw, roster_sync)
+    const maria = acct(noMailAddress(tenantId, csvSrc.id, 'L3'));
+    const history = await store.transact('o', tx => tx.enrolment.changes(tenantId, maria));
+    const ends = history.filter(c => c.action === 'withdraw' && c.toState === 'withdrawn' && c.changedBy === 'o');
+    const reasons = await Promise.all(ends.map(async c => JSON.parse(await cipher.open(c.reasonSealed, `${tenantId}|${c.id}|reason`))));
+    ok(ends.length === 1 && ends[0].fromState === 'active' && reasons[0] === ROSTER_END_REASON, `Maria’s enrolment ended by the source keeps its line of history, reason ${ROSTER_END_REASON} (${JSON.stringify(history.map(c => [c.action, c.fromState, c.toState]))})`);
+    const record = data(await run('enrol.get_history', { tenantId, personId: maria }, 'o'));
+    ok(record?.changes?.some?.(c => c.action === 'withdraw' && c.reason === ROSTER_END_REASON), `enrol.get_history shows it with its reason (${JSON.stringify(record)?.slice(0, 200)})`);
+  }
   const p4 = data(await run('integ.preview_roster_import', { tenantId, sourceId: csvSrc.id, csv: CSV1 }, 'o'));
   ok(p4 && p4.counts.restore >= 1, `Maria back: restored (${JSON.stringify(p4?.counts)})`);
   // the plan moved on: an older preview no longer applies

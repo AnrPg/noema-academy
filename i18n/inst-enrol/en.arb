@@ -335,5 +335,9 @@
   "inst.enrol.part.guardians": "Guardians",
   "@inst.enrol.part.guardians": {
     "description": "A part of the student record (RECORD_PARTS and guardians)"
+  },
+  "inst.enrol.history.reason.roster_sync": "Ended by a sync of the school’s roster",
+  "@inst.enrol.history.reason.roster_sync": {
+    "description": "The reason in an enrolment’s history when a roster source (SIS, OneRoster, SCIM…) ended it (src/contracts/enrolment.ts ROSTER_END_REASON)"
   }
 }

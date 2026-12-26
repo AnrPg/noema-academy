@@ -400,9 +400,21 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       assert.equal((await run_('o', tx => tx.roster.cardNames(TN, 'cl_sso0001'))).size, 1);
       assert.equal((await run_('u', tx => tx.roster.cardNames(TN, 'cl_sso0001'))).size, 0, 'a teacher of another class reads none');
       assert.equal((await run_('k', tx => tx.roster.cardNames(TN, 'cl_sso0001'))).size, 0, 'a learner reads none');
-      assert.equal(await run_('t', tx => tx.roster.endEnrolment(TN, 'en_roster01', T0 + 1)), false);
-      assert.equal(await run_('o', tx => tx.roster.endEnrolment(TN, 'en_roster01', T0 + 1)), true);
-      assert.equal(await run_('o', tx => tx.roster.endEnrolment(TN, 'en_roster01', T0 + 2)), false, 'ended already');
+      const ended = (id: string, by: string) => ({ changeId: id, reasonSealed: 'fe1.k1.sealed-reason', changedBy: by });
+      assert.equal(await run_('t', tx => tx.roster.endEnrolment(TN, 'en_roster01', T0 + 1, ended('ec_roster01', 't'))), false);
+      assert.equal(await run_('o', tx => tx.roster.endEnrolment(TN, 'en_roster01', T0 + 1, ended('ec_roster02', 'o'))), true);
+      assert.equal(
+        await run_('o', tx => tx.roster.endEnrolment(TN, 'en_roster01', T0 + 2, ended('ec_roster03', 'o'))),
+        false,
+        'ended already',
+      );
+      // S1-ENR: the end keeps its line of history (withdraw, from the state it was in, the sealed reason), once
+      const history = await run_('o', tx => tx.enrolment.changes(TN, 'k'));
+      assert.deepEqual(
+        history.map(c => [c.id, c.enrolmentId, c.action, c.fromState, c.toState, c.fromClassId, c.reasonSealed, c.changedBy, c.changedAt]),
+        [['ec_roster02', 'en_roster01', 'withdraw', 'active', 'withdrawn', 'cl_sso0001', 'fe1.k1.sealed-reason', 'o', T0 + 1]],
+      );
+      assert.ok(!(await run_('o', tx => tx.classroom.members('cl_sso0001'))).some(x => x.id === 'en_roster01'), 'no longer in the class');
       assert.equal(await run_('o', tx => tx.roster.activateMembership(TN, 'k', ['learner'], T0 + 3)), false, 'not ended');
       await run_('o', tx => tx.tenancy.endMembership(TN, 'k', T0 + 4));
       assert.equal(await run_('t', tx => tx.roster.activateMembership(TN, 'k', ['learner'], T0 + 5)), false);

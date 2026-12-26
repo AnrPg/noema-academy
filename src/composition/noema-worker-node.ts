@@ -9,6 +9,7 @@ import { otlpSink } from '../adapters/otel/otlp.ts';
 import { filesFrom, otlpHeaders } from './api.ts';
 import { pgFileGarbage } from '../adapters/postgres/submissions.ts';
 import { pgLessonReminders } from '../adapters/postgres/tutoring.ts';
+import { pgOfficeReminders } from '../adapters/postgres/office.ts';
 import { pgItemStatsWork } from '../adapters/postgres/quality.ts';
 import { collectFiles } from '../features/assignments/application/file-garbage.ts';
 import { refreshItemStats } from '../features/content/application/quality.ts';
@@ -32,6 +33,7 @@ import { WEBHOOK_EVENTS } from '../contracts/webhooks.ts';
 import { pgRosterDue } from '../adapters/postgres/roster.ts';
 import { gotrueAdmin } from '../adapters/supabase/auth-admin.ts';
 import { secretBoxFrom } from '../adapters/crypto/secret-box.ts';
+import { aesGcmCipher, parseKeyRing } from '../adapters/crypto/aes-gcm-cipher.ts';
 import { rosterConnector } from '../adapters/roster/index.ts';
 import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
 import { rosterService, syncDue } from '../features/integrations/application/roster.ts';
@@ -178,6 +180,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   });
   const garbage = pgFileGarbage(sql);
   const reminders = pgLessonReminders(sql);
+  const officeReminders = pgOfficeReminders(sql);
   const stats = { work: pgItemStatsWork(sql), now: Date.now, newId };
   // The periodic tasks (S1-19): each runs at start and then once per period across all replicas (a lease in the
   // database decides which replica, and a rollout does not postpone it); a run never overlaps the one before.
@@ -191,6 +194,9 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const authUrl = env['NOEMA_AUTH_URL'] ?? '';
   const authKey = env['NOEMA_AUTH_SERVICE_KEY'] ?? '';
   const rosterSecrets = secretBoxFrom(env['NOEMA_SECRETS_KEY']);
+  // an enrolment a source ends keeps its line of history, its reason sealed with the records' key (NOEMA_RECORD_KEYS,
+  // docs/adr/077); without it a sync that would end one is refused (no_key)
+  const rosterCipher = env['NOEMA_RECORD_KEYS'] ? aesGcmCipher(parseKeyRing(env['NOEMA_RECORD_KEYS'])) : null;
   const rosters =
     authUrl && authKey && rosterSecrets
       ? rosterService({
@@ -200,6 +206,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
           connector: rosterConnector({ fetch: pinnedFetch(), now: Date.now }),
           auth: gotrueAdmin({ url: authUrl, serviceKey: authKey, fetch: (u, i) => fetch(u, i), now: Date.now }),
           secrets: rosterSecrets,
+          cipher: rosterCipher,
         })
       : null;
   if (!rosters) tracer.log('warn', 'worker.rosters', { 'error.type': 'roster_settings_incomplete' });
@@ -211,6 +218,8 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     { id: 'noema.worker.files', every: 60_000, run: () => (files ? collectFiles({ garbage, files }) : Promise.resolve()) },
     // T1-TUT: a day before a lesson, its learner, a paying guardian and the tutor are reminded (docs/adr/044)
     { id: 'noema.worker.reminders', every: 300_000, run: () => reminders.remind(Date.now(), 86_400_000, 200) },
+    // S1-OFF: a day before a booked office-hours slot, its attendee, the guardian who booked it and the staff member (docs/adr/088)
+    { id: 'noema.worker.office_reminders', every: 300_000, run: () => officeReminders.remind(Date.now(), 86_400_000, 200) },
     // LX-QUAL: the statistics of the exercises whose learners shared new answers, every five minutes (docs/adr/048)
     // TH1-COMM: the scheduled announcements whose time has come go, each as its author (docs/adr/082)
     {

@@ -5,16 +5,17 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | Area | Operations |
 |---|---|
 | [Agents](agents.md) | 13 |
-| [assign](assign.md) | 26 |
+| [assess](assess.md) | 20 |
+| [assign](assign.md) | 41 |
 | [audit](audit.md) | 12 |
 | [class](class.md) | 33 |
 | [code](code.md) | 6 |
-| [comm](comm.md) | 20 |
-| [enrol](enrol.md) | 23 |
+| [comm](comm.md) | 27 |
+| [enrol](enrol.md) | 24 |
 | [grade](grade.md) | 6 |
 | [hooks](hooks.md) | 4 |
 | [Identity and access](iam.md) | 32 |
-| [integ](integ.md) | 7 |
+| [integ](integ.md) | 10 |
 | [Jobs](jobs.md) | 3 |
 | [Learning](learn.md) | 29 |
 | [Content library](library.md) | 13 |
@@ -25,4 +26,4 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Platform](platform.md) | 8 |
 | [report](report.md) | 5 |
 | [tdev](tdev.md) | 10 |
-| [tutor](tutor.md) | 19 |
+| [tutor](tutor.md) | 21 |

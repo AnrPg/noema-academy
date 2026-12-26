@@ -42,7 +42,6 @@ import { effectiveCalendar } from '../../org/application/school.ts';
 import { dayStatus } from '../../org/domain/calendar.ts';
 import {
   dateSteps,
-  icsOf,
   isOpen,
   opensAtOf,
   overlaps,
@@ -53,6 +52,7 @@ import {
   timetableProblem,
   type StepInput,
 } from '../domain/schedule/schedule.ts';
+import { icsCalendar } from '../../integrations/domain/calendar/ics.ts';
 import { addDays, clockOf, dayAt, daysBetween, instantOf, isDay, wallOf, weekdayOf } from '../domain/schedule/time.ts';
 
 export interface ScheduleDeps {
@@ -758,17 +758,19 @@ export function handleScheduleOperations(bus: OperationBus, d: ScheduleDeps): vo
         const r = await lessonsOf(tx, ctx, 'class.export_ics', input);
         if (!r.ok) return r;
         const { list, titles, roomNames } = r.value;
-        const ics = icsOf(
-          list.map(m => ({
-            uid: `${m.id}@noema-academy`,
-            startsAt: m.startsAt,
-            endsAt: m.endsAt,
+        // the same UID as the lesson in a person's feed (L4-ICS): an imported file and a feed update one event
+        const ics = icsCalendar({
+          prodId: '-//Noema Academy//Timetable//EN',
+          name: 'Noema Academy',
+          stamp: d.now(),
+          events: list.map(m => ({
+            uid: `lesson.${m.id}@noema-academy`,
+            start: { at: m.startsAt },
+            end: { at: m.endsAt },
             summary: titles.get(m.classId) ?? m.classId,
             ...(m.resourceId !== null ? { location: roomNames.get(m.resourceId) ?? m.resourceId } : {}),
           })),
-          d.now(),
-          'Noema Academy',
-        );
+        });
         return ok({
           data: { filename: `timetable-${input.from}-${input.to}.ics`, contentType: 'text/calendar', ics, count: list.length },
         });

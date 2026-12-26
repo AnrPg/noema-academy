@@ -1545,6 +1545,101 @@ Example (teacher): My clients
 {"tenantId":"tn_abc123"}
 ```
 
+## `tutor.get_public_profile`
+
+A member of the staff’s public profile: in the school (tenantId and personId), the parts you may see; through its link (token), before anyone is signed in, its public parts. For your own, `as` previews what an audience sees (school, families, public).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C12 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/tutor/get-public-profile` |
+| MCP | — |
+| Scopes |  |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "token": {
+      "type": "string",
+      "pattern": "^pp_[A-Za-z0-9_-]{16,64}$"
+    },
+    "as": {
+      "enum": [
+        "school",
+        "families",
+        "public"
+      ]
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "audience": {
+      "enum": [
+        "school",
+        "families",
+        "public"
+      ]
+    },
+    "profile": {
+      "type": "object",
+      "description": "The parts the reader may see, by name: name, role {roles, title}, photo, subjects, bio, officeHours (true: read it with comm.get_office_hours; through a link, the days and times), contact (true: write through comm.send_message), email, phone, qualifications, languages, classes {term, list}."
+    }
+  },
+  "required": [
+    "personId",
+    "audience",
+    "profile"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (guardian): The maths teacher
+
+```json
+{"tenantId":"tn_abc123","personId":"p_teacher1"}
+```
+
+Example (public): Through the link
+
+```json
+{"token":"pp_abcdefghijklmnop"}
+```
+
 ## `tutor.get_report`
 
 A progress report, or a client’s reports, newest first. The tutor reads their drafts too; the client’s learner, their guardian and the tenant’s managers read the sent ones.
@@ -2473,6 +2568,379 @@ Example (teacher): December, with a word to the parents
 
 ```json
 {"tenantId":"tn_abc123","clientId":"ct_abc123","from":"2027-12-01T00:00:00Z","to":"2028-01-01T00:00:00Z","message":"Fractions are much better now."}
+```
+
+## `tutor.publish_profile`
+
+Set your public profile (a member of the staff): each part’s value and who sees it — off, the school (staff and learners), the families too, or anyone with the profile’s link. Everything is off until you switch it on, except your name and role, which the school sees; a personal e-mail or phone only if you switch it on (contact otherwise goes through the app). Parts: name, role (title), photo, subjects, bio, officeHours, contact, email, phone, qualifications, languages, classes (those you teach now, refreshed on every publish). resetLink makes a new link. What you leave out stays as it was.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C12 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/tutor/publish-profile` |
+| MCP | — |
+| Scopes | `tutor:write` |
+| Emits | `ProfilePublished` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "levels": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "role": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "photo": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "subjects": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "bio": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "officeHours": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "contact": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "email": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "phone": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "qualifications": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "languages": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "classes": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "\\S"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "photo": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "subjects": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "pattern": "\\S"
+      },
+      "maxItems": 20
+    },
+    "bio": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "email": {
+      "type": "string",
+      "maxLength": 254
+    },
+    "phone": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "qualifications": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "pattern": "\\S"
+      },
+      "maxItems": 20
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 35
+      },
+      "maxItems": 20
+    },
+    "resetLink": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "levels": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "role": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "photo": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "subjects": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "bio": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "officeHours": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "contact": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "email": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "phone": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "qualifications": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "languages": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        },
+        "classes": {
+          "enum": [
+            "off",
+            "school",
+            "families",
+            "public"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "values": {
+      "type": "object",
+      "description": "Every part’s value as you set it (also those that are off)."
+    },
+    "link": {
+      "type": "string",
+      "pattern": "^pp_[A-Za-z0-9_-]{16,64}$"
+    },
+    "preview": {
+      "type": "object",
+      "properties": {
+        "school": {
+          "type": "object",
+          "description": "The parts the reader may see, by name: name, role {roles, title}, photo, subjects, bio, officeHours (true: read it with comm.get_office_hours; through a link, the days and times), contact (true: write through comm.send_message), email, phone, qualifications, languages, classes {term, list}."
+        },
+        "families": {
+          "type": "object",
+          "description": "The parts the reader may see, by name: name, role {roles, title}, photo, subjects, bio, officeHours (true: read it with comm.get_office_hours; through a link, the days and times), contact (true: write through comm.send_message), email, phone, qualifications, languages, classes {term, list}."
+        },
+        "public": {
+          "type": "object",
+          "description": "The parts the reader may see, by name: name, role {roles, title}, photo, subjects, bio, officeHours (true: read it with comm.get_office_hours; through a link, the days and times), contact (true: write through comm.send_message), email, phone, qualifications, languages, classes {term, list}."
+        }
+      },
+      "required": [
+        "school",
+        "families",
+        "public"
+      ],
+      "additionalProperties": false
+    },
+    "publishedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "tenantId",
+    "personId",
+    "levels",
+    "values",
+    "preview",
+    "publishedAt",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Show families my subjects and office hours
+
+```json
+{"tenantId":"tn_abc123","subjects":["Mathematics"],"levels":{"subjects":"families","officeHours":"families","contact":"families"}}
 ```
 
 ## `tutor.record_charge`

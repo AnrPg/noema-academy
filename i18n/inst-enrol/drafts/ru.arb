@@ -83,5 +83,6 @@
   "inst.enrol.part.details": "Данные",
   "inst.enrol.part.accommodations": "Особые условия",
   "inst.enrol.part.plan": "Индивидуальный план",
-  "inst.enrol.part.guardians": "Опекуны"
+  "inst.enrol.part.guardians": "Опекуны",
+  "inst.enrol.history.reason.roster_sync": "Завершено синхронизацией списков школы"
 }

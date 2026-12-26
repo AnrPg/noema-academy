@@ -49,6 +49,12 @@
   "email.notify.comm.announcement.body": "你的学校为你发布了一条公告。打开应用查看。",
   "email.notify.comm.message.subject": "新消息",
   "email.notify.comm.message.body": "学校里有人给你写了消息。打开应用阅读并回复。",
+  "email.notify.office.booked.subject": "办公时间预约",
+  "email.notify.office.booked.body": "一次办公时间会面已预约或改期。打开应用查看时间和地点。",
+  "email.notify.office.cancelled.subject": "办公时间预约已取消",
+  "email.notify.office.cancelled.body": "一次办公时间会面已取消。打开应用查看是哪一次，并预约其他时间。",
+  "email.notify.office.reminder.subject": "办公时间即将开始",
+  "email.notify.office.reminder.body": "你在一天之内有一次办公时间会面。打开应用查看时间和地点。",
   "email.notify.common.open": "打开 Noema Academy",
   "email.notify.common.why": "你收到这封邮件，是因为你为这类通知选择了电子邮件。你可以在“设置 › 通知”中更改。"
 }

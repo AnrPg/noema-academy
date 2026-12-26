@@ -295,7 +295,7 @@ const ok = (cond, what) => {
   ok(data(await call('comm.get_announcement', { tenantId, announcementId: waiting.id }, 't'))?.status === 'published', 'on again, it goes');
   ok(data(await call('comm.list_conversations', { tenantId }, 't'))?.conversations.length >= 3, '… and every conversation is there');
   const switchOps = FEATURE_OPERATIONS?.comm ?? [];
-  ok(switchOps.length === 0 || registry.list().filter(d => d.name.startsWith('comm.') && !['comm.get_notifications', 'comm.mark_read', 'comm.get_preferences', 'comm.set_preferences', 'comm.get_push_key', 'comm.subscribe_push', 'comm.get_push_state', 'comm.unsubscribe_push'].includes(d.name)).every(d => switchOps.includes(d.name)), 'every operation of announcements and conversations is behind the switch');
+  ok(switchOps.length === 0 || registry.list().filter(d => d.name.startsWith('comm.') && !(FEATURE_OPERATIONS?.office ?? []).includes(d.name) && !['comm.get_notifications', 'comm.mark_read', 'comm.get_preferences', 'comm.set_preferences', 'comm.get_push_key', 'comm.subscribe_push', 'comm.get_push_state', 'comm.unsubscribe_push'].includes(d.name)).every(d => switchOps.includes(d.name)), 'every operation of announcements and conversations is behind the switch');
 
   /* 5 · events, audit, words */
   const ops = ['comm.announce', 'comm.schedule_announcement', 'comm.cancel_announcement', 'comm.send_message', 'comm.mark_conversation_read', 'comm.set_messaging_rules', 'comm.set_guardian_rules'];

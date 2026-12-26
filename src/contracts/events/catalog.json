@@ -16,11 +16,10 @@
     },
     {
       "name": "AccommodationApplied",
-      "type": "noema.enrol.AccommodationApplied.v1",
-      "context": "C3",
-      "consumers": ["C8"],
-      "from": [],
-      "process": true,
+      "type": "noema.assess.AccommodationApplied.v1",
+      "context": "C8",
+      "from": ["assess.apply_accommodations"],
+      "process": false,
       "codes": ["ΣΤ4"],
       "privacy": "ids_only",
       "schema": {
@@ -336,7 +335,52 @@
       "codes": ["Λ4"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "feedId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reset": {
+            "type": "boolean"
+          }
+        },
+        "required": ["tenantId", "feedId", "version", "kinds", "reset"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "CalendarDisconnected",
+      "type": "noema.integ.CalendarDisconnected.v1",
+      "context": "C20",
+      "from": ["integ.disconnect_calendar"],
+      "process": false,
+      "codes": ["Λ4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "feedId": {
+            "type": "string"
+          }
+        },
+        "required": ["tenantId", "feedId"],
+        "additionalProperties": false
       }
     },
     {
@@ -753,7 +797,29 @@
       "codes": ["Δ6"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "roadmapId": {
+            "type": "string"
+          },
+          "stepId": {
+            "type": "string"
+          },
+          "opensAt": {
+            "type": "string"
+          },
+          "cleared": {
+            "type": "boolean"
+          }
+        },
+        "required": ["tenantId", "classId", "roadmapId"],
+        "additionalProperties": false
       }
     },
     {
@@ -1575,6 +1641,18 @@
       }
     },
     {
+      "name": "ItemsShared",
+      "type": "noema.assess.ItemsShared.v1",
+      "context": "C8",
+      "from": ["assess.share_items"],
+      "process": false,
+      "codes": ["ΣΤ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "ItemsAdded",
       "type": "noema.assess.ItemsAdded.v1",
       "context": "C8",
@@ -2219,6 +2297,90 @@
       }
     },
     {
+      "name": "LoadLimitsSet",
+      "type": "noema.assign.LoadLimitsSet.v1",
+      "context": "C7",
+      "from": ["assign.set_load_limits"],
+      "process": false,
+      "codes": ["Ε8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LoadLimitsCleared",
+      "type": "noema.assign.LoadLimitsCleared.v1",
+      "context": "C7",
+      "from": ["assign.clear_load_limits"],
+      "process": false,
+      "codes": ["Ε8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AssignmentEstimateSet",
+      "type": "noema.assign.AssignmentEstimateSet.v1",
+      "context": "C7",
+      "from": ["assign.set_estimate"],
+      "process": false,
+      "codes": ["Ε8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AssignmentPublishedOverLimit",
+      "type": "noema.assign.AssignmentPublishedOverLimit.v1",
+      "context": "C7",
+      "from": ["assign.publish"],
+      "process": false,
+      "codes": ["Ε8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OralCheckScheduled",
+      "type": "noema.assign.OralCheckScheduled.v1",
+      "context": "C7",
+      "from": ["assign.schedule_oral_check"],
+      "process": false,
+      "codes": ["Ε9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OralCheckRecorded",
+      "type": "noema.assign.OralCheckRecorded.v1",
+      "context": "C7",
+      "from": ["assign.record_oral_check"],
+      "process": false,
+      "codes": ["Ε9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OralCheckCancelled",
+      "type": "noema.assign.OralCheckCancelled.v1",
+      "context": "C7",
+      "from": ["assign.cancel_oral_check"],
+      "process": false,
+      "codes": ["Ε9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "OralCheckRequested",
       "type": "noema.assign.OralCheckRequested.v1",
       "context": "C7",
@@ -2498,7 +2660,28 @@
       "codes": ["Δ1"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "roadmapId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "steps": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["tenantId", "classId", "roadmapId", "revision", "steps"],
+        "additionalProperties": false
       }
     },
     {
@@ -3363,7 +3546,19 @@
       "name": "SlotCancelled",
       "type": "noema.comm.SlotCancelled.v1",
       "context": "C11",
-      "from": ["comm.cancel_slot"],
+      "from": ["comm.cancel_slot", "comm.publish_office_hours"],
+      "process": false,
+      "codes": ["Θ4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SlotRescheduled",
+      "type": "noema.comm.SlotRescheduled.v1",
+      "context": "C11",
+      "from": ["comm.reschedule_slot"],
       "process": false,
       "codes": ["Θ4"],
       "privacy": "ids_only",
@@ -3455,7 +3650,28 @@
       "codes": ["Δ1"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "roadmapId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dated": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["tenantId", "classId", "roadmapId", "revision", "dated"],
+        "additionalProperties": false
       }
     },
     {
@@ -3624,7 +3840,29 @@
       "codes": ["Γ4"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "meetings": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "replaced": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["tenantId", "classId", "revision", "meetings", "replaced"],
+        "additionalProperties": false
       }
     },
     {

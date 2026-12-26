@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, dayAt, instantOf, isDay, offsetAt, wallOf, weekdayOf } from './time.ts';
-import { dateSteps, icsOf, isOpen, opensAtOf, plannedMeetings, spreadSteps, syllabusSteps, timetableProblem } from './schedule.ts';
+import { dateSteps, isOpen, opensAtOf, plannedMeetings, spreadSteps, syllabusSteps, timetableProblem } from './schedule.ts';
 import type { ContentRelease } from '../../../../contracts/schedule.ts';
 
 const ATH = 'Europe/Athens';
@@ -181,28 +181,4 @@ test('a timetable: its slots checked; its lessons on school days only, at the sa
     2,
     'not before now',
   );
-});
-
-test('an iCalendar file: CRLF lines, UTC times, escaped text, folded at 75 octets', () => {
-  const ics = icsOf(
-    [
-      {
-        uid: 'mt_1@noema-academy',
-        startsAt: Date.UTC(2027, 0, 11, 6),
-        endsAt: Date.UTC(2027, 0, 11, 6, 45),
-        summary: 'Μαθηματικά, 2Β; '.repeat(6),
-        location: 'Room 12',
-      },
-    ],
-    Date.UTC(2027, 0, 1),
-    'Noema',
-  );
-  assert.ok(ics.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n'));
-  assert.ok(ics.endsWith('END:VCALENDAR\r\n'));
-  assert.ok(ics.includes('DTSTART:20270111T060000Z\r\n'));
-  assert.ok(ics.includes('DTEND:20270111T064500Z\r\n'));
-  assert.ok(ics.includes('Μαθηματικά\\, 2Β\\;'));
-  for (const line of ics.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, 'folded: ' + line);
-  const unfolded = ics.replace(/\r\n /g, '');
-  assert.ok(unfolded.includes('SUMMARY:' + 'Μαθηματικά\\, 2Β\\; '.repeat(6)));
 });

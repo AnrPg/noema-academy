@@ -49,6 +49,12 @@
   "email.notify.comm.announcement.body": "Το σχολείο σου δημοσίευσε μια ανακοίνωση για σένα. Άνοιξε την εφαρμογή για να τη διαβάσεις.",
   "email.notify.comm.message.subject": "Νέο μήνυμα",
   "email.notify.comm.message.body": "Κάποιος από το σχολείο σου σού έγραψε. Άνοιξε την εφαρμογή για να το διαβάσεις και να απαντήσεις.",
+  "email.notify.office.booked.subject": "Κράτηση σε ώρες γραφείου",
+  "email.notify.office.booked.body": "Κλείστηκε ή μετακινήθηκε μια συνάντηση σε ώρες γραφείου. Άνοιξε την εφαρμογή για να δεις πότε και πού.",
+  "email.notify.office.cancelled.subject": "Ακυρώθηκε μια κράτηση σε ώρες γραφείου",
+  "email.notify.office.cancelled.body": "Ακυρώθηκε μια συνάντηση σε ώρες γραφείου. Άνοιξε την εφαρμογή για να δεις ποια και να κλείσεις άλλη ώρα.",
+  "email.notify.office.reminder.subject": "Ώρες γραφείου σύντομα",
+  "email.notify.office.reminder.body": "Έχεις συνάντηση σε ώρες γραφείου μέσα στο επόμενο εικοσιτετράωρο. Άνοιξε την εφαρμογή για να δεις πότε και πού.",
   "email.notify.common.open": "Άνοιξε το Noema Academy",
   "email.notify.common.why": "Λαμβάνεις αυτό το e-mail επειδή διάλεξες e-mail για αυτό το είδος ειδοποίησης. Μπορείς να το αλλάξεις στις Ρυθμίσεις › Ειδοποιήσεις."
 }

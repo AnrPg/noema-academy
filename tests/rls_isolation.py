@@ -38,10 +38,10 @@ try:
     psql(platform)
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
-    FILES = ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '039_feature_switches.sql', '040_org_terms.sql', '041_plan_archive.sql', '042_school.sql', '043_enrolment_life.sql', '044_school_library.sql', '045_sso_roster.sql', '046_schedule.sql', '047_lessons.sql', '048_messaging.sql', '090_policies.sql')
+    FILES = ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '039_feature_switches.sql', '040_org_terms.sql', '041_plan_archive.sql', '042_school.sql', '043_enrolment_life.sql', '044_school_library.sql', '045_sso_roster.sql', '046_schedule.sql', '047_lessons.sql', '048_messaging.sql', '049_calendar_feeds.sql', '050_workload.sql', '051_exams.sql', '052_office_hours.sql', '090_policies.sql')
     for _ in range(2):
         for f in FILES: psql(sql(f))
-    ok(True, '002_tenancy.sql to 048_messaging.sql and the generated 090_policies.sql run, and run again (idempotent)')
+    ok(True, '002_tenancy.sql to 052_office_hours.sql and the generated 090_policies.sql run, and run again (idempotent)')
     # the lists the database checks hold every value the code has, whatever file added it (phase 4's files each add theirs)
     ts = lambda f: open(os.path.join(ROOT, f), encoding='utf-8').read()
     lst = lambda f, name: re.findall(r"'([a-z_.]+)'", re.search(r'export const ' + name + r' = \[(.*?)\]', ts(f), re.S).group(1))
@@ -57,7 +57,7 @@ try:
     ok(psql("select count(*) from pg_trigger where tgname in ('tutor_bookings_erased_text', 'tutor_ledger_erased_text') and not tgisinternal") == ['2'], 'an erased client’s kept lessons and entries keep no free text (032, R2-S2-07)')
     ok(psql("select string_agg(name, ',' order by name) from inst.schema_backfills") == ['peer_reviews_version,tutor_bookings_charge_percent'], 'the backfills ran once each, recorded (032, R2-S2-04)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['absence_excuses', 'accommodations', 'announcement_recipients', 'announcements', 'applications', 'assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'attendance_lessons', 'attendance_records', 'audit_log', 'branding', 'calendar_periods', 'calendars', 'child_credentials', 'class_groups', 'class_posts', 'class_predictions', 'class_reteach', 'class_roadmaps', 'class_sign_ins', 'class_spaces', 'class_staff', 'class_syllabi', 'class_video_links', 'consents', 'content_releases', 'conversation_messages', 'conversation_reads', 'conversations', 'course_copies', 'dpa_signatures', 'enrolment_changes', 'enrolments', 'erasure_requests', 'erasure_steps', 'external_ids', 'feature_switches', 'file_garbage', 'grade_entries', 'grade_scales', 'gradebooks', 'grants', 'guardian_links', 'guardian_messaging_rules', 'guardian_requests', 'individual_plans', 'intakes', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'learning_outcomes', 'lesson_plans', 'library_items', 'library_versions', 'live_answers', 'live_participants', 'live_questions', 'live_sessions', 'meetings', 'memberships', 'messaging_rules', 'notification_deliveries', 'notifications', 'notify_prefs', 'org_settings', 'org_unit_paths', 'org_units', 'outcome_frameworks', 'outcome_maps', 'oversight_items', 'pedagogy_bindings', 'pedagogy_policies', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'reservations', 'resources', 'retention_policies', 'role_definitions', 'roster_changes', 'roster_runs', 'roster_sources', 'schema_backfills', 'scim_tokens', 'service_principals', 'share_contracts', 'shared_events', 'sso_connections', 'sso_domains', 'student_records', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tdev_rehearsals', 'tdev_simulations', 'tenants', 'timetables', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'unit_roles', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['absence_excuses', 'accommodations', 'announcement_recipients', 'announcements', 'applications', 'assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'attendance_lessons', 'attendance_records', 'audit_log', 'branding', 'calendar_feeds', 'calendar_periods', 'calendars', 'child_credentials', 'class_groups', 'class_posts', 'class_predictions', 'class_reteach', 'class_roadmaps', 'class_sign_ins', 'class_spaces', 'class_staff', 'class_syllabi', 'class_video_links', 'consents', 'content_releases', 'conversation_messages', 'conversation_reads', 'conversations', 'course_copies', 'dpa_signatures', 'enrolment_changes', 'enrolments', 'erasure_requests', 'erasure_steps', 'exam_item_versions', 'exam_items', 'exam_marks', 'exam_plans', 'exam_sittings', 'exam_variants', 'exams', 'external_ids', 'feature_switches', 'file_garbage', 'grade_entries', 'grade_scales', 'gradebooks', 'grants', 'guardian_links', 'guardian_messaging_rules', 'guardian_requests', 'individual_plans', 'intakes', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'learning_outcomes', 'lesson_plans', 'library_items', 'library_versions', 'live_answers', 'live_participants', 'live_questions', 'live_sessions', 'load_limits', 'load_overrides', 'meetings', 'memberships', 'messaging_rules', 'notification_deliveries', 'notifications', 'notify_prefs', 'office_bookings', 'office_hours', 'oral_checks', 'org_settings', 'org_unit_paths', 'org_units', 'outcome_frameworks', 'outcome_maps', 'oversight_items', 'pedagogy_bindings', 'pedagogy_policies', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'reservations', 'resources', 'retention_policies', 'role_definitions', 'roster_changes', 'roster_runs', 'roster_sources', 'schema_backfills', 'scim_tokens', 'service_principals', 'share_contracts', 'shared_events', 'sso_connections', 'sso_domains', 'staff_profile_parts', 'staff_profiles', 'student_records', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tdev_rehearsals', 'tdev_simulations', 'tenants', 'timetables', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'unit_roles', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -309,6 +309,30 @@ try:
     psql("insert into inst.erasure_requests (id, tenant_id, subject_id, requested_by, created_at) values ('er_t', 'tn_b', 't', 'b', 25)")
     ok(psql("select inst.class_write_allowed('tn_b')", 't') == ['f'] and psql("select inst.class_write_allowed('tn_b')", 'z') == ['t'], 'nobody writes in classes while their erasure is open')
     psql("delete from inst.erasure_requests where id = 'er_t'")
+
+    # a school's exams (S1-ASM, 051): the bank is the staff's; an exam's header every member's, its plan its staff's; a
+    # learner reads their own sitting and marks only; nothing crosses tenants
+    psql("insert into inst.exam_items (id, tenant_id, version, created_by, created_at, updated_by, updated_at) values ('xi_rlsitem1', 'tn_b', 1, 't', 1, 't', 1)", 't')
+    psql("""insert into inst.exam_item_versions (tenant_id, item_id, version, content, made_by, made_at) values ('tn_b', 'xi_rlsitem1', 1, '{"stem": "6 x 7"}', 't', 1)""", 't')
+    ok(psql("select count(*) from inst.exam_items", 'z') == ['0'] and psql("select count(*) from inst.exam_item_versions", 'z') == ['0'] and psql("select count(*) from inst.exam_items", 'a') == ['0'], 'S1-ASM: a learner and a foreign owner read no item of the bank')
+    ok(psql("insert into inst.exam_items (id, tenant_id, version, created_by, created_at, updated_by, updated_at) values ('xi_rlsitem2', 'tn_b', 1, 'z', 1, 'z', 1)", 'z', expect_error=True), 'S1-ASM: a learner adds no item')
+    ok(psql("update inst.exam_item_versions set made_by = 't' returning 1", 't', expect_error=True), 'S1-ASM: a version is never changed')
+    ex = "insert into inst.exams (id, tenant_id, term_id, class_id, title, kind, minutes, created_by, created_at, updated_by, updated_at) values ('{id}', 'tn_b', 'cp_rlsterm1', 'cl_bclass1', 'Test', 'written', 45, '{by}', 1, '{by}', 1)"
+    psql(ex.format(id='ex_rlsexam1', by='t'), 't')
+    psql("insert into inst.exam_plans (tenant_id, exam_id, class_id, delivery, seed, updated_by, updated_at) values ('tn_b', 'ex_rlsexam1', 'cl_bclass1', '{}', 'seed-rls-0001', 't', 1)", 't')
+    ok(psql(ex.format(id='ex_rlsexam2', by='z'), 'z', expect_error=True) and psql(ex.format(id='ex_rlsexam3', by='a'), 'a', expect_error=True), 'S1-ASM: a learner and a foreign owner set no exam')
+    ok(psql("select id from inst.exams", 'z') == ['ex_rlsexam1'] and psql("select count(*) from inst.exams", 'a') == ['0'], 'S1-ASM: a member reads the exam’s header, a foreign owner nothing')
+    ok(psql("select count(*) from inst.exam_plans", 'z') == ['0'] and psql("select count(*) from inst.exam_plans", 't') == ['1'], 'S1-ASM: the plan (blueprint, seed) is its staff’s only')
+    ok(psql("update inst.exams set title = 'x' returning 1", 'z') == [], 'S1-ASM: a learner changes no exam')
+    si = "insert into inst.exam_sittings (tenant_id, exam_id, class_id, learner_id, minutes, updated_by, updated_at) values ('tn_b', 'ex_rlsexam1', 'cl_bclass1', '{l}', 45, '{by}', 1)"
+    psql(si.format(l='z', by='t'), 't')
+    psql(si.format(l='vi', by='t'), 't')
+    ok(psql(si.format(l='y', by='z'), 'z', expect_error=True), 'S1-ASM: a learner makes no sitting')
+    ok(psql("select learner_id from inst.exam_sittings", 'z') == ['z'] and psql("select count(*) from inst.exam_sittings", 't') == ['2'] and psql("select count(*) from inst.exam_sittings", 'a') == ['0'], 'S1-ASM: a learner reads their own sitting; its teacher all')
+    ok(psql("update inst.exam_sittings set comparable = true returning 1", 'z') == [], 'S1-ASM: a learner changes no sitting')
+    psql("insert into inst.exam_marks (tenant_id, exam_id, class_id, learner_id, sheet, criterion, level, points, marked_by, marked_at, recorded_at) values ('tn_b', 'ex_rlsexam1', 'cl_bclass1', 'vi', 'check', 'explains', 'yes', 2, 't', 1, 1)", 't')
+    ok(psql("select count(*) from inst.exam_marks", 'z') == ['0'] and psql("select count(*) from inst.exam_marks", 'vi') == ['1'], 'S1-ASM: a learner reads their own marks, not another’s')
+    ok(psql("insert into inst.exam_marks (tenant_id, exam_id, class_id, learner_id, sheet, criterion, level, points, marked_by, marked_at, recorded_at) values ('tn_b', 'ex_rlsexam1', 'cl_bclass1', 'z', 'check', 'explains', 'yes', 2, 'z', 1, 1)", 'z', expect_error=True), 'S1-ASM: a learner marks nothing')
 
     # share contracts: the class's teacher proposes, only the learner accepts and sends; the terms never change
     sc = "insert into inst.share_contracts (id, tenant_id, enrolment_id, person_id, class_id, subjects, types, detail, from_ms, status, proposed_by, proposed_at) values ('{id}', 'tn_b', 'en_zc', 'z', 'cl_bclass1', '{{math}}', '{{answer.given}}', 'raw', 1, 'proposed', '{by}', 30)"
@@ -939,6 +963,41 @@ try:
     ok(psql("select count(*) from inst.external_ids", 't') == ['0'] and psql("select count(*) from inst.roster_sources", 'a') == ['0'], 'the roster and its map are the managers’ alone')
     ok(psql("insert into inst.enrolments (id, tenant_id, person_id, invitation_id, role, class_id, from_ms) values ('en_bros001', 'tn_b', 'l', null, 'learner', null, 1)", 't', expect_error=True), 'only a manager enrols with no invitation')
     psql("delete from inst.external_ids; delete from inst.roster_sources; delete from inst.sso_domains; delete from inst.sso_connections")
+
+    # each person's calendar feed (049_calendar_feeds.sql, docs/adr/085): a person keeps their own feed only; a calendar app
+    # (nobody) reaches a feed through inst.calendar_feed_use alone, while its person is an active member and the switch is on
+    psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_b', 'fl', '{learner}')", 'b')
+    H = lambda c: c * 64
+    feed_row = lambda fid, who, h: f"insert into inst.calendar_feeds (id, tenant_id, person_id, version, token_hash, kinds, created_at, updated_at) values ('{fid}', 'tn_b', '{who}', 1, '{h}', '{{lessons}}', 1, 1)"
+    psql(feed_row('cf_rls0001', 'fl', H('a')), 'fl')
+    ok(psql(feed_row('cf_rls0002', 'fl', H('b')), 't', expect_error=True) and psql(feed_row('cf_rls0003', 'a', H('c')), 'a', expect_error=True), 'nobody makes a feed in another’s name, nor in a tenant they are not a member of')
+    ok(psql("select count(*) from inst.calendar_feeds", 't') == ['0'] and psql("select count(*) from inst.calendar_feeds", 'b') == ['0'] and psql("select count(*) from inst.calendar_feeds", 'fl') == ['1'], 'a feed is its person’s alone: not the teacher’s, not the owner’s')
+    ok(psql("update inst.calendar_feeds set revoked_at = 2 returning 1", 'b') == [] and psql("delete from inst.calendar_feeds", 'fl', expect_error=True), 'the owner changes no feed; nobody deletes one (a disconnect revokes it)')
+    ok(psql(feed_row('cf_rls0004', 'fl', H('d')).replace("'{lessons}'", "'{grades}'"), 'fl', expect_error=True), 'a feed holds the kinds there are')
+    ok(psql(f"select inst.calendar_feed_use('{H('a')}', 10, 3600000) ->> 'id'", '') == ['cf_rls0001'] and psql(f"select inst.calendar_feed_use('{H('f')}', 10, 3600000) is null", '') == ['t'], 'nobody finds a live feed by its token’s hash, and nothing else')
+    ok(psql("select last_read_at from inst.calendar_feeds", 'fl') == ['10'], 'the fetch is noted')
+    psql("insert into inst.feature_switches (tenant_id, feature, enabled, set_by, set_at) values ('tn_b', 'calendar', false, 'b', 1)", 'b')
+    ok(psql(f"select inst.calendar_feed_use('{H('a')}', 20, 3600000) is null", '') == ['t'], 'the switch `calendar` off: no feed answers')
+    psql("delete from inst.feature_switches where feature = 'calendar'")
+    psql("update inst.calendar_feeds set revoked_at = 30, updated_at = 30", 'fl')
+    ok(psql(f"select inst.calendar_feed_use('{H('a')}', 40, 3600000) is null", '') == ['t'], 'a disconnected feed answers nothing')
+    psql("delete from inst.calendar_feeds; delete from inst.memberships where person_id = 'fl'")
+
+    # homework load and oral checks (050_workload.sql, docs/adr/086): every member of B reads the limits, a manager sets the
+    # school's, a unit's admin only lowers its own (limit_raises, whoever writes); the other tenant sees and weighs nothing
+    mk('ou_broot01', None, 'school'); mk('ou_byear01', 'ou_broot01', 'section'); mk('ou_bcls001', 'ou_byear01', 'class', cls="'cl_bclass1'")
+    ll = "insert into inst.load_limits (tenant_id, unit_id, scope, minutes_per_day, set_by, set_at) values ('tn_b', '{u}', '{scope}', {m}, '{who}', 1)"
+    ok(psql(ll.format(u='ou_byear01', scope='school', m=90, who='t'), 't', expect_error=True), 'a teacher sets no limit')
+    psql(ll.format(u='ou_byear01', scope='school', m=90, who='b'), 'b')
+    psql("insert into inst.unit_roles (id, tenant_id, unit_id, person_id, role, granted_by, granted_at) values ('ur_bs00009', 'tn_b', 'ou_bcls001', 's', 'admin', 'b', 1)", 'b')
+    ok(psql(ll.format(u='ou_bcls001', scope='school', m=60, who='s'), 's', expect_error=True), 'a unit’s admin sets none of the school’s')
+    ok(psql(ll.format(u='ou_bcls001', scope='unit', m=120, who='s'), 's', expect_error=True), 'nor one above the year’s (limit_raises)')
+    ok(psql(ll.format(u='ou_bcls001', scope='unit', m=100, who='b'), 'b', expect_error=True), '… not even a manager: a unit only lowers (the database’s own rule)')
+    psql(ll.format(u='ou_bcls001', scope='unit', m=45, who='s'), 's')
+    ok(psql("select count(*) from inst.load_limits", 't') == ['2'] and psql("select count(*) from inst.load_limits", 'a') == ['0'], 'every member of B reads the limits; the other tenant none')
+    ok(psql("select count(*) from inst.learner_load('tn_b', array['l'], 0, 9999999999999)", 'a') == ['0'] and psql("select count(*) from inst.learner_load('tn_b', array['l'], 0, 9999999999999)", 'g') == ['0'], 'nobody outside weighs a learner of B, nor a guardian through the load views')
+    ok(psql("select count(*) from inst.oral_checks", 'a') == ['0'] and psql("select count(*) from inst.load_overrides", 'a') == ['0'], 'the other tenant reads no oral check, no work published over a limit')
+    psql("delete from inst.load_limits; delete from inst.unit_roles; delete from inst.org_unit_paths; delete from inst.org_units")
 
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')

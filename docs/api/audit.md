@@ -382,7 +382,8 @@ Output:
               "submissions",
               "grades",
               "class_posts",
-              "tutor_ledger"
+              "tutor_ledger",
+              "oral_checks"
             ]
           },
           "days": {
@@ -938,7 +939,8 @@ Input:
         "submissions",
         "grades",
         "class_posts",
-        "tutor_ledger"
+        "tutor_ledger",
+        "oral_checks"
       ]
     },
     "days": {
@@ -975,7 +977,8 @@ Output:
         "submissions",
         "grades",
         "class_posts",
-        "tutor_ledger"
+        "tutor_ledger",
+        "oral_checks"
       ]
     },
     "days": {

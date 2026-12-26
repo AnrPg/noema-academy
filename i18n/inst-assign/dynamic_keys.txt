@@ -3,3 +3,5 @@ inst.assign.late.*    # inst.assign.late.<accept|penalty|closed|perDay|max>: the
 inst.assign.state.*   # inst.assign.state.<none|started|submitted>: a hand-in's state (inst-grade.ts)
 inst.assign.clock.*   # inst.assign.clock.<device|server>: the clock that counted (inst-grade.ts)
 inst.assign.peer.*    # inst.assign.peer.<assigned|submitted>: a review's status (inst-learn.ts)
+inst.assign.load.*    # inst.assign.load.problem.<rule> (src/contracts/workload.ts WORKLOAD_RULES, error params.rule), .measure.<LOAD_MEASURES>, .kind.<WORK_KINDS>, .scope.<LIMIT_SCOPES>: homework load (docs/adr/086)
+inst.assign.oral.*    # inst.assign.oral.state.<ORAL_CHECK_STATES>, .outcome.<ORAL_OUTCOMES>: a short talk about a piece of work (docs/adr/086)

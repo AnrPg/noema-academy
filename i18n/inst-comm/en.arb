@@ -183,5 +183,233 @@
   "inst.comm.audience.guardians": "Guardians",
   "@inst.comm.audience.guardians": {
     "description": "Who in the scope gets an announcement: the guardians of those learners"
+  },
+  "inst.comm.office.problem.not_staff": "Only members of the staff keep office hours and a profile.",
+  "@inst.comm.office.problem.not_staff": {
+    "description": "Refusal: only members of the staff keep office hours or a profile"
+  },
+  "inst.comm.office.problem.time_zone": "Pick a time zone from the list.",
+  "@inst.comm.office.problem.time_zone": {
+    "description": "Refusal: unknown time zone"
+  },
+  "inst.comm.office.problem.window_day": "Each time window needs a day of the week.",
+  "@inst.comm.office.problem.window_day": {
+    "description": "Refusal: a window names a day of the week from 1 (Monday) to 7 (Sunday)"
+  },
+  "inst.comm.office.problem.window_span": "A time window ends after it starts (and there are at most 40).",
+  "@inst.comm.office.problem.window_span": {
+    "description": "Refusal: a window ends before it starts, or there are too many windows"
+  },
+  "inst.comm.office.problem.window_overlap": "Two time windows on the same day overlap.",
+  "@inst.comm.office.problem.window_overlap": {
+    "description": "Refusal: two windows of the same day overlap"
+  },
+  "inst.comm.office.problem.window_slot": "A slot lasts 5 to 240 minutes, fits in its window and takes 1 to 50 people.",
+  "@inst.comm.office.problem.window_slot": {
+    "description": "Refusal: a slot length from 5 to 240 minutes that fits its window, for 1 to 50 people"
+  },
+  "inst.comm.office.problem.place_room": "Pick one of the school’s rooms.",
+  "@inst.comm.office.problem.place_room": {
+    "description": "Refusal: the room is not a room of the school"
+  },
+  "inst.comm.office.problem.place_video": "Paste the https link of the video call (the app has no calls of its own).",
+  "@inst.comm.office.problem.place_video": {
+    "description": "Refusal: a video call is a secure (https) link to an outside service"
+  },
+  "inst.comm.office.problem.exception_day": "A day off is a real date.",
+  "@inst.comm.office.problem.exception_day": {
+    "description": "Refusal: a day off is a real date (at most 200)"
+  },
+  "inst.comm.office.problem.exception_span": "Time off on a day has a start and an end, in that order.",
+  "@inst.comm.office.problem.exception_span": {
+    "description": "Refusal: a time off on a day has a start and an end, in that order"
+  },
+  "inst.comm.office.problem.unit_unknown": "There’s no such {unitWord} here.",
+  "@inst.comm.office.problem.unit_unknown": {
+    "description": "Refusal: the unit is not one of the school"
+  },
+  "inst.comm.office.problem.no_office_hours": "This person has no office hours.",
+  "@inst.comm.office.problem.no_office_hours": {
+    "description": "Refusal: the person keeps no office hours"
+  },
+  "inst.comm.office.problem.not_offered": "No slot is offered then: look at the week again (holidays and days off are closed).",
+  "@inst.comm.office.problem.not_offered": {
+    "description": "Refusal: no slot is offered at that time (the calendar, a holiday, a day off)"
+  },
+  "inst.comm.office.problem.full": "This slot is full; pick another.",
+  "@inst.comm.office.problem.full": {
+    "description": "Refusal: the slot is full"
+  },
+  "inst.comm.office.problem.clash": "There’s already a booking at this time.",
+  "@inst.comm.office.problem.clash": {
+    "description": "Refusal: the person has another booking at that time"
+  },
+  "inst.comm.office.problem.in_past": "This slot is in the past.",
+  "@inst.comm.office.problem.in_past": {
+    "description": "Refusal: the slot is over"
+  },
+  "inst.comm.office.problem.too_soon": "This slot is too soon to book; pick a later one.",
+  "@inst.comm.office.problem.too_soon": {
+    "description": "Refusal: booked later than the notice the staff member asks for"
+  },
+  "inst.comm.office.problem.too_far": "This slot is too far ahead to book yet.",
+  "@inst.comm.office.problem.too_far": {
+    "description": "Refusal: the slot is further ahead than the staff member takes bookings"
+  },
+  "inst.comm.office.problem.not_guardian": "You can book only for yourself or your own child.",
+  "@inst.comm.office.problem.not_guardian": {
+    "description": "Refusal: booking for someone who is not one’s ward"
+  },
+  "inst.comm.office.problem.contact": "The school’s rules for messages don’t let this learner meet this person.",
+  "@inst.comm.office.problem.contact": {
+    "description": "Refusal: the rules of the school’s conversations do not let the learner meet this member of the staff"
+  },
+  "inst.comm.office.problem.not_confirmed": "This booking is already cancelled.",
+  "@inst.comm.office.problem.not_confirmed": {
+    "description": "Refusal: the booking is already cancelled"
+  },
+  "inst.comm.office.problem.started": "This meeting has started; it can’t be changed now.",
+  "@inst.comm.office.problem.started": {
+    "description": "Refusal: the booking has started; only its member of the staff changes it now"
+  },
+  "inst.comm.office.problem.span": "Pick a range of at most 92 days.",
+  "@inst.comm.office.problem.span": {
+    "description": "Refusal: a range ends after it starts and is at most 92 days"
+  },
+  "inst.comm.office.problem.erasing": "The school is being deleted; nothing changes any more.",
+  "@inst.comm.office.problem.erasing": {
+    "description": "Refusal: the school is being erased"
+  },
+  "inst.comm.office.problem.part_value": "A part you show needs something in it (and not too much).",
+  "@inst.comm.office.problem.part_value": {
+    "description": "Refusal: a part switched on is empty or too long"
+  },
+  "inst.comm.office.problem.name_level": "Your name is always shown.",
+  "@inst.comm.office.problem.name_level": {
+    "description": "Refusal: the name is always shown"
+  },
+  "inst.comm.office.problem.photo": "Pick a photo from the school’s files or paste an https address.",
+  "@inst.comm.office.problem.photo": {
+    "description": "Refusal: a photo is a file of the school or an https address"
+  },
+  "inst.comm.office.problem.email": "That isn’t an e-mail address.",
+  "@inst.comm.office.problem.email": {
+    "description": "Refusal: not an e-mail address"
+  },
+  "inst.comm.office.problem.phone": "That isn’t a phone number.",
+  "@inst.comm.office.problem.phone": {
+    "description": "Refusal: not a phone number"
+  },
+  "inst.comm.office.problem.language": "Pick languages from the list.",
+  "@inst.comm.office.problem.language": {
+    "description": "Refusal: a language is a language code such as en or el-GR"
+  },
+  "inst.comm.office.problem.no_profile": "There’s no profile to show.",
+  "@inst.comm.office.problem.no_profile": {
+    "description": "Refusal: there is no profile to read"
+  },
+  "inst.comm.office.state.open": "Free",
+  "@inst.comm.office.state.open": {
+    "description": "A slot of the week grid: free to book"
+  },
+  "inst.comm.office.state.full": "Full",
+  "@inst.comm.office.state.full": {
+    "description": "A slot of the week grid: full"
+  },
+  "inst.comm.office.state.past": "Over",
+  "@inst.comm.office.state.past": {
+    "description": "A slot of the week grid: over"
+  },
+  "inst.comm.office.state.notice": "Too soon",
+  "@inst.comm.office.state.notice": {
+    "description": "A slot of the week grid: too soon to book"
+  },
+  "inst.comm.office.state.horizon": "Not yet open",
+  "@inst.comm.office.state.horizon": {
+    "description": "A slot of the week grid: too far ahead to book yet"
+  },
+  "inst.comm.office.state.mine": "Your booking",
+  "@inst.comm.office.state.mine": {
+    "description": "A slot of the week grid: booked by the person"
+  },
+  "inst.comm.office.closed.holiday": "Holiday",
+  "@inst.comm.office.closed.holiday": {
+    "description": "A closed day of the week grid: a holiday of the school calendar"
+  },
+  "inst.comm.office.closed.not_school_day": "No school",
+  "@inst.comm.office.closed.not_school_day": {
+    "description": "A closed day of the week grid: not a school day"
+  },
+  "inst.comm.office.closed.outside_term": "Outside term",
+  "@inst.comm.office.closed.outside_term": {
+    "description": "A closed day of the week grid: outside the terms"
+  },
+  "inst.comm.office.closed.exception": "Day off",
+  "@inst.comm.office.closed.exception": {
+    "description": "A closed day of the week grid: the staff member’s day off"
+  },
+  "inst.comm.office.level.off": "Hidden",
+  "@inst.comm.office.level.off": {
+    "description": "A profile part’s audience: nobody"
+  },
+  "inst.comm.office.level.school": "School only",
+  "@inst.comm.office.level.school": {
+    "description": "A profile part’s audience: staff and learners of the school"
+  },
+  "inst.comm.office.level.families": "School and families",
+  "@inst.comm.office.level.families": {
+    "description": "A profile part’s audience: the school and the families"
+  },
+  "inst.comm.office.level.public": "Anyone with the link",
+  "@inst.comm.office.level.public": {
+    "description": "A profile part’s audience: anyone with the public link"
+  },
+  "inst.comm.office.part.name": "Name",
+  "@inst.comm.office.part.name": {
+    "description": "A part of a staff profile: the name"
+  },
+  "inst.comm.office.part.role": "Role",
+  "@inst.comm.office.part.role": {
+    "description": "A part of a staff profile: the role and a title"
+  },
+  "inst.comm.office.part.photo": "Photo",
+  "@inst.comm.office.part.photo": {
+    "description": "A part of a staff profile: a photo"
+  },
+  "inst.comm.office.part.subjects": "Subjects",
+  "@inst.comm.office.part.subjects": {
+    "description": "A part of a staff profile: subjects taught"
+  },
+  "inst.comm.office.part.bio": "About me",
+  "@inst.comm.office.part.bio": {
+    "description": "A part of a staff profile: a short text about oneself"
+  },
+  "inst.comm.office.part.officeHours": "Office hours",
+  "@inst.comm.office.part.officeHours": {
+    "description": "A part of a staff profile: the office hours"
+  },
+  "inst.comm.office.part.contact": "Message me in the app",
+  "@inst.comm.office.part.contact": {
+    "description": "A part of a staff profile: a button to write through the app (never an address)"
+  },
+  "inst.comm.office.part.email": "E-mail address",
+  "@inst.comm.office.part.email": {
+    "description": "A part of a staff profile: an e-mail address, shown only when switched on"
+  },
+  "inst.comm.office.part.phone": "Phone number",
+  "@inst.comm.office.part.phone": {
+    "description": "A part of a staff profile: a phone number, shown only when switched on"
+  },
+  "inst.comm.office.part.qualifications": "Qualifications",
+  "@inst.comm.office.part.qualifications": {
+    "description": "A part of a staff profile: qualifications"
+  },
+  "inst.comm.office.part.languages": "Languages",
+  "@inst.comm.office.part.languages": {
+    "description": "A part of a staff profile: languages spoken"
+  },
+  "inst.comm.office.part.classes": "Teaching this term",
+  "@inst.comm.office.part.classes": {
+    "description": "A part of a staff profile: what the person teaches this term (taken when published)"
   }
 }
