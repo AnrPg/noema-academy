@@ -13,6 +13,11 @@ import { GradesOutcomes } from './inst-outcomes.ts';
 import { GradesQuality } from './inst-quality.ts';
 import { GradesRecord } from './inst-record.ts';
 import { GradesSetup } from './inst-setup.ts';
+import { GradesWarnings } from './inst-warnings.ts';
+import { GradesReports } from './inst-reports.ts';
+import { GradesReport } from './inst-report.ts';
+import { GradesNormalise } from './inst-normalise.ts';
+import { GradesMyPortfolio, GradesPortfolio } from './inst-portfolio.ts';
 
 export const GRADES_ELEMENTS: InstElements = {
   'noema-inst-grades-dashboard': GradesDashboard,
@@ -24,4 +29,10 @@ export const GRADES_ELEMENTS: InstElements = {
   'noema-inst-grades-lock': GradesLock,
   'noema-inst-grades-outcomes': GradesOutcomes,
   'noema-inst-grades-learner': GradesLearner,
+  'noema-inst-grades-warnings': GradesWarnings,
+  'noema-inst-grades-reports': GradesReports,
+  'noema-inst-grades-report': GradesReport,
+  'noema-inst-grades-normalise': GradesNormalise,
+  'noema-inst-grades-myportfolio': GradesMyPortfolio,
+  'noema-inst-grades-portfolio': GradesPortfolio,
 };

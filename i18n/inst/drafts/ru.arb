@@ -171,5 +171,7 @@
   "inst.space.group.people": "Люди",
   "inst.space.group.pick": "Группа страниц",
   "inst.area.course": "Курсы",
-  "inst.space.sec.timetable": "Расписание"
+  "inst.space.sec.timetable": "Расписание",
+  "inst.area.reports": "Отчёты",
+  "inst.space.sec.reports": "Отчёты"
 }

@@ -687,5 +687,13 @@
   "inst.space.sec.timetable": "Timetable",
   "@inst.space.sec.timetable": {
     "description": "Section (tab) of the workspace: the timetable of every class and the calendar link."
+  },
+  "inst.area.reports": "Reports",
+  "@inst.area.reports": {
+    "description": "Nav entry of the reports area (the school's reports, learning across the school, course evaluations, exports, wellbeing alerts)."
+  },
+  "inst.space.sec.reports": "Reports",
+  "@inst.space.sec.reports": {
+    "description": "Section (tab) of the workspace: the school’s reports, learning across the school, course evaluations, exports and wellbeing alerts (UI-4)."
   }
 }

@@ -335,5 +335,625 @@
   "inst.reports.export.changed": "The data changed since the first export",
   "@inst.reports.export.changed": {
     "description": "An export made again differs."
+  },
+  "inst.reports.nav.school": "Reports",
+  "@inst.reports.nav.school": {
+    "description": "Sub-tab of Reports: the school’s reports."
+  },
+  "inst.reports.nav.learning": "Learning",
+  "@inst.reports.nav.learning": {
+    "description": "Sub-tab of Reports: learning across the school."
+  },
+  "inst.reports.nav.evaluations": "Evaluations",
+  "@inst.reports.nav.evaluations": {
+    "description": "Sub-tab of Reports: course evaluations."
+  },
+  "inst.reports.nav.exports": "Exports",
+  "@inst.reports.nav.exports": {
+    "description": "Sub-tab of Reports: exports and the LRS."
+  },
+  "inst.reports.nav.wellbeing": "Wellbeing",
+  "@inst.reports.nav.wellbeing": {
+    "description": "Sub-tab of Reports: wellbeing alerts (counsellor only)."
+  },
+  "inst.reports.nav.answer": "Course feedback",
+  "@inst.reports.nav.answer": {
+    "description": "Nav entry of a learner: course evaluations to answer."
+  },
+  "inst.reports.more": "More",
+  "@inst.reports.more": {
+    "description": "Accessible name of a ⋮ menu."
+  },
+  "inst.reports.cancel": "Cancel",
+  "@inst.reports.cancel": {
+    "description": "Button: cancel."
+  },
+  "inst.reports.term": "Term",
+  "@inst.reports.term": {
+    "description": "Field: a term of the school’s calendar."
+  },
+  "inst.reports.minutes": "{n, plural, one {# min} other {# min}}",
+  "@inst.reports.minutes": {
+    "description": "Minutes."
+  },
+  "inst.reports.ofClasses": "{n} of {of}",
+  "@inst.reports.ofClasses": {
+    "description": "n of the classes."
+  },
+  "inst.reports.hidden": "Hidden",
+  "@inst.reports.hidden": {
+    "description": "An aggregate not shown: fewer than 5 learners (with ⓘ saying why)."
+  },
+  "inst.reports.school.title": "Reports",
+  "@inst.reports.school.title": {
+    "description": "Title of the school’s reports."
+  },
+  "inst.reports.school.tabs": "Reports",
+  "@inst.reports.school.tabs": {
+    "description": "Accessible name of the reports’ tabs."
+  },
+  "inst.reports.school.refresh": "Refresh",
+  "@inst.reports.school.refresh": {
+    "description": "Menu: work the tab out again."
+  },
+  "inst.reports.school.refreshed": "Refreshed.",
+  "@inst.reports.school.refreshed": {
+    "description": "Toast after refresh."
+  },
+  "inst.reports.school.export": "Export as CSV",
+  "@inst.reports.school.export": {
+    "description": "Menu: export the tab as CSV."
+  },
+  "inst.reports.school.exported": "{n, plural, one {Exported # row.} other {Exported # rows.}}",
+  "@inst.reports.school.exported": {
+    "description": "Toast after an export."
+  },
+  "inst.reports.school.noTerm": "Your school’s calendar has no term yet: add one under Organisation.",
+  "@inst.reports.school.noTerm": {
+    "description": "The school has no term in its calendar."
+  },
+  "inst.reports.school.who": "Where",
+  "@inst.reports.school.who": {
+    "description": "First column of a report: the school, a unit, a class or a person."
+  },
+  "inst.reports.school.workloadTip": "Workload counts lessons, marking and office hours only. Learners’ results are never used to compare teachers.",
+  "@inst.reports.school.workloadTip": {
+    "description": "ⓘ of the workload tab."
+  },
+  "inst.reports.school.dataFrom": "Data from {when}",
+  "@inst.reports.school.dataFrom": {
+    "description": "When the figures were worked out."
+  },
+  "inst.reports.school.openLearning": "Open Learning",
+  "@inst.reports.school.openLearning": {
+    "description": "Link to the learning page."
+  },
+  "inst.reports.learning.title": "Learning across the school",
+  "@inst.reports.learning.title": {
+    "description": "Title: learning across the school."
+  },
+  "inst.reports.learning.views": "View",
+  "@inst.reports.learning.views": {
+    "description": "Accessible name of the view switch."
+  },
+  "inst.reports.learning.outcome": "Learning outcome",
+  "@inst.reports.learning.outcome": {
+    "description": "Field: which outcome the trend shows."
+  },
+  "inst.reports.learning.allOutcomes": "All outcomes together",
+  "@inst.reports.learning.allOutcomes": {
+    "description": "Choice: every outcome together."
+  },
+  "inst.reports.learning.week": "Week {n} · {when}",
+  "@inst.reports.learning.week": {
+    "description": "A week of the trend."
+  },
+  "inst.reports.learning.masteredOf": "{n} of {of} mastered",
+  "@inst.reports.learning.masteredOf": {
+    "description": "Mastered of the cohort."
+  },
+  "inst.reports.eval.title": "Course evaluations",
+  "@inst.reports.eval.title": {
+    "description": "Title of course evaluations."
+  },
+  "inst.reports.eval.results": "Results",
+  "@inst.reports.eval.results": {
+    "description": "Crumb of one evaluation’s results."
+  },
+  "inst.reports.eval.new": "Open an evaluation",
+  "@inst.reports.eval.new": {
+    "description": "Button / heading: open a new evaluation."
+  },
+  "inst.reports.eval.toReview": "{n, plural, one {# comment to review} other {# comments to review}}",
+  "@inst.reports.eval.toReview": {
+    "description": "Link: comments waiting for review."
+  },
+  "inst.reports.eval.minNote": "Results show once an evaluation is closed and at least 5 learners answered, so nobody can be recognised.",
+  "@inst.reports.eval.minNote": {
+    "description": "Note: the minimum of five."
+  },
+  "inst.reports.eval.closeNow": "Close now",
+  "@inst.reports.eval.closeNow": {
+    "description": "Menu: close an evaluation early."
+  },
+  "inst.reports.eval.closed": "Closed.",
+  "@inst.reports.eval.closed": {
+    "description": "Toast after closing."
+  },
+  "inst.reports.eval.answers": "{n, plural, one {# answer} other {# answers}}",
+  "@inst.reports.eval.answers": {
+    "description": "How many answered."
+  },
+  "inst.reports.eval.window": "{from} – {to}",
+  "@inst.reports.eval.window": {
+    "description": "When an evaluation is open."
+  },
+  "inst.reports.eval.none": "No evaluation yet.",
+  "@inst.reports.eval.none": {
+    "description": "No evaluation yet."
+  },
+  "inst.reports.eval.form": "Questionnaire",
+  "@inst.reports.eval.form": {
+    "description": "Field: the questionnaire."
+  },
+  "inst.reports.eval.closes": "Open until",
+  "@inst.reports.eval.closes": {
+    "description": "Field: the last day."
+  },
+  "inst.reports.eval.openIt": "Open",
+  "@inst.reports.eval.openIt": {
+    "description": "Button: open the evaluation."
+  },
+  "inst.reports.eval.opened": "Open: the learners see it now.",
+  "@inst.reports.eval.opened": {
+    "description": "Toast after opening."
+  },
+  "inst.reports.eval.newForm": "New questionnaire",
+  "@inst.reports.eval.newForm": {
+    "description": "Button / heading: a new questionnaire."
+  },
+  "inst.reports.eval.formTitle": "Title",
+  "@inst.reports.eval.formTitle": {
+    "description": "Field: the questionnaire’s title."
+  },
+  "inst.reports.eval.question": "Question {n}",
+  "@inst.reports.eval.question": {
+    "description": "Legend of a question."
+  },
+  "inst.reports.eval.kind": "Kind",
+  "@inst.reports.eval.kind": {
+    "description": "Field: the kind of question."
+  },
+  "inst.reports.eval.prompt": "Words",
+  "@inst.reports.eval.prompt": {
+    "description": "Field: the question’s words."
+  },
+  "inst.reports.eval.options": "Options, one per line",
+  "@inst.reports.eval.options": {
+    "description": "Field: a choice’s options, one per line."
+  },
+  "inst.reports.eval.required": "Must be answered",
+  "@inst.reports.eval.required": {
+    "description": "Checkbox: the question must be answered."
+  },
+  "inst.reports.eval.remove": "Remove",
+  "@inst.reports.eval.remove": {
+    "description": "Button: remove a question."
+  },
+  "inst.reports.eval.addQuestion": "Add a question",
+  "@inst.reports.eval.addQuestion": {
+    "description": "Button: add a question."
+  },
+  "inst.reports.eval.saveForm": "Save questionnaire",
+  "@inst.reports.eval.saveForm": {
+    "description": "Button: save the questionnaire."
+  },
+  "inst.reports.eval.formSaved": "Saved. Now open it for a class.",
+  "@inst.reports.eval.formSaved": {
+    "description": "Toast after saving a questionnaire."
+  },
+  "inst.reports.eval.starter.title": "How was this course?",
+  "@inst.reports.eval.starter.title": {
+    "description": "Default title of a new questionnaire."
+  },
+  "inst.reports.eval.starter.clear": "The lessons were clear",
+  "@inst.reports.eval.starter.clear": {
+    "description": "Starter question."
+  },
+  "inst.reports.eval.starter.homework": "The homework helped me",
+  "@inst.reports.eval.starter.homework": {
+    "description": "Starter question."
+  },
+  "inst.reports.eval.starter.pace": "The pace was right for me",
+  "@inst.reports.eval.starter.pace": {
+    "description": "Starter question."
+  },
+  "inst.reports.eval.starter.comment": "Anything else you’d like to say?",
+  "@inst.reports.eval.starter.comment": {
+    "description": "Starter question (free text)."
+  },
+  "inst.reports.eval.oneTitle": "Evaluation · {class}",
+  "@inst.reports.eval.oneTitle": {
+    "description": "Title of one evaluation."
+  },
+  "inst.reports.eval.answersShort": "Answers",
+  "@inst.reports.eval.answersShort": {
+    "description": "Fact: answers."
+  },
+  "inst.reports.eval.stateShort": "State",
+  "@inst.reports.eval.stateShort": {
+    "description": "Fact: state."
+  },
+  "inst.reports.eval.views": "View",
+  "@inst.reports.eval.views": {
+    "description": "Accessible name of the view switch."
+  },
+  "inst.reports.eval.view.results": "Results",
+  "@inst.reports.eval.view.results": {
+    "description": "View: results."
+  },
+  "inst.reports.eval.view.comments": "Comments",
+  "@inst.reports.eval.view.comments": {
+    "description": "View C: comments grouped."
+  },
+  "inst.reports.eval.view.learner": "As the learner sees it",
+  "@inst.reports.eval.view.learner": {
+    "description": "View: the form as the learner sees it."
+  },
+  "inst.reports.eval.mean": "{mean} / 5",
+  "@inst.reports.eval.mean": {
+    "description": "A Likert mean."
+  },
+  "inst.reports.eval.commentsOn": "{q} · {n, plural, one {# comment} other {# comments}}",
+  "@inst.reports.eval.commentsOn": {
+    "description": "A fold of comments on one question."
+  },
+  "inst.reports.eval.noComments": "No comment shown.",
+  "@inst.reports.eval.noComments": {
+    "description": "No approved comment."
+  },
+  "inst.reports.eval.approvedOnly": "Only comments a person reviewed are shown.",
+  "@inst.reports.eval.approvedOnly": {
+    "description": "Note: only reviewed comments are shown."
+  },
+  "inst.reports.eval.withheld": "Written comments are not shown here.",
+  "@inst.reports.eval.withheld": {
+    "description": "Texts are withheld (an agent’s read)."
+  },
+  "inst.reports.eval.optional": "optional",
+  "@inst.reports.eval.optional": {
+    "description": "Mark of an optional question."
+  },
+  "inst.reports.eval.scale": "1 = strongly disagree · 5 = strongly agree",
+  "@inst.reports.eval.scale": {
+    "description": "Under a Likert question."
+  },
+  "inst.reports.eval.reviewTitle": "Comments to review",
+  "@inst.reports.eval.reviewTitle": {
+    "description": "Title: comments waiting for review."
+  },
+  "inst.reports.eval.reviewTip": "You don’t teach these courses. Approve a comment to show it to the teachers with the results; one you don’t approve is never shown.",
+  "@inst.reports.eval.reviewTip": {
+    "description": "ⓘ of the review."
+  },
+  "inst.reports.eval.approve": "Show it",
+  "@inst.reports.eval.approve": {
+    "description": "Button: approve a comment."
+  },
+  "inst.reports.eval.reject": "Don’t show",
+  "@inst.reports.eval.reject": {
+    "description": "Button: reject a comment."
+  },
+  "inst.reports.eval.moderated.approve": "It will be shown with the results.",
+  "@inst.reports.eval.moderated.approve": {
+    "description": "Toast: comment approved."
+  },
+  "inst.reports.eval.moderated.reject": "It won’t be shown.",
+  "@inst.reports.eval.moderated.reject": {
+    "description": "Toast: comment rejected."
+  },
+  "inst.reports.eval.nothingToReview": "Nothing waits for review.",
+  "@inst.reports.eval.nothingToReview": {
+    "description": "No comment waits."
+  },
+  "inst.reports.eval.mineTitle": "Course feedback",
+  "@inst.reports.eval.mineTitle": {
+    "description": "Title of the learner’s evaluations."
+  },
+  "inst.reports.eval.how": "How was {class}?",
+  "@inst.reports.eval.how": {
+    "description": "Title of the learner’s form."
+  },
+  "inst.reports.eval.until": "until {when}",
+  "@inst.reports.eval.until": {
+    "description": "Pill: open until."
+  },
+  "inst.reports.eval.thanks": "Answered, thank you",
+  "@inst.reports.eval.thanks": {
+    "description": "After answering."
+  },
+  "inst.reports.eval.nothingToAnswer": "No course is asking for your feedback now.",
+  "@inst.reports.eval.nothingToAnswer": {
+    "description": "No evaluation for the learner."
+  },
+  "inst.reports.eval.send": "Send anonymously",
+  "@inst.reports.eval.send": {
+    "description": "Button: send anonymously."
+  },
+  "inst.reports.eval.sent": "Sent. Your name isn’t stored with it.",
+  "@inst.reports.eval.sent": {
+    "description": "Toast after sending."
+  },
+  "inst.reports.exports.title": "Exports",
+  "@inst.reports.exports.title": {
+    "description": "Title of exports."
+  },
+  "inst.reports.exports.views": "View",
+  "@inst.reports.exports.views": {
+    "description": "Accessible name of the view switch."
+  },
+  "inst.reports.exports.view.cards": "Export and LRS",
+  "@inst.reports.exports.view.cards": {
+    "description": "View A: two cards."
+  },
+  "inst.reports.exports.view.list": "Past exports",
+  "@inst.reports.exports.view.list": {
+    "description": "View B: past exports."
+  },
+  "inst.reports.exports.view.lrs": "Set up the LRS",
+  "@inst.reports.exports.view.lrs": {
+    "description": "View C: the LRS’s setup."
+  },
+  "inst.reports.exports.new": "New export",
+  "@inst.reports.exports.new": {
+    "description": "Heading: a new export."
+  },
+  "inst.reports.exports.what": "What",
+  "@inst.reports.exports.what": {
+    "description": "Field: what to export."
+  },
+  "inst.reports.exports.whatKind.attendance": "Attendance (CSV)",
+  "@inst.reports.exports.whatKind.attendance": {
+    "description": "What an export holds."
+  },
+  "inst.reports.exports.whatKind.results": "Results (CSV)",
+  "@inst.reports.exports.whatKind.results": {
+    "description": "What an export holds."
+  },
+  "inst.reports.exports.whatKind.homework": "Homework load (CSV)",
+  "@inst.reports.exports.whatKind.homework": {
+    "description": "What an export holds."
+  },
+  "inst.reports.exports.whatKind.exams": "Exam calendar (CSV)",
+  "@inst.reports.exports.whatKind.exams": {
+    "description": "What an export holds."
+  },
+  "inst.reports.exports.whatKind.workload": "Staff workload (CSV)",
+  "@inst.reports.exports.whatKind.workload": {
+    "description": "What an export holds."
+  },
+  "inst.reports.exports.whatKind.programme_learning": "Learning by outcome (CSV)",
+  "@inst.reports.exports.whatKind.programme_learning": {
+    "description": "What an export holds."
+  },
+  "inst.reports.exports.whatKind.oneroster": "A class’s results (OneRoster 1.2)",
+  "@inst.reports.exports.whatKind.oneroster": {
+    "description": "What an export holds."
+  },
+  "inst.reports.exports.whatKind.xapi": "A class’s learning records (xAPI)",
+  "@inst.reports.exports.whatKind.xapi": {
+    "description": "What an export holds."
+  },
+  "inst.reports.exports.make": "Make export",
+  "@inst.reports.exports.make": {
+    "description": "Button: make the export."
+  },
+  "inst.reports.exports.receiptTip": "Each export is recorded with who made it and a fingerprint of its content, never the content itself.",
+  "@inst.reports.exports.receiptTip": {
+    "description": "ⓘ of exports."
+  },
+  "inst.reports.exports.made": "{n, plural, one {Ready: # row.} other {Ready: # rows.}}",
+  "@inst.reports.exports.made": {
+    "description": "Toast after an export."
+  },
+  "inst.reports.exports.none": "No export yet.",
+  "@inst.reports.exports.none": {
+    "description": "No export yet."
+  },
+  "inst.reports.exports.download": "Download",
+  "@inst.reports.exports.download": {
+    "description": "Button: make an export again and download it."
+  },
+  "inst.reports.exports.rows": "{n, plural, one {# row} other {# rows}}",
+  "@inst.reports.exports.rows": {
+    "description": "Rows of an export."
+  },
+  "inst.reports.lrs.notSet": "Not connected",
+  "@inst.reports.lrs.notSet": {
+    "description": "Pill: no LRS."
+  },
+  "inst.reports.lrs.intro": "Send learning events to your school’s learning record store, under a pseudonym by default.",
+  "@inst.reports.lrs.intro": {
+    "description": "The LRS card before setup."
+  },
+  "inst.reports.lrs.managersOnly": "Only the school’s managers set up the learning record store.",
+  "@inst.reports.lrs.managersOnly": {
+    "description": "The LRS is the managers’."
+  },
+  "inst.reports.lrs.counts": "Last 30 days: {sent} sent · {pending} waiting · {failed} failed",
+  "@inst.reports.lrs.counts": {
+    "description": "The record of 30 days."
+  },
+  "inst.reports.lrs.lastError": "Last failure: {when}",
+  "@inst.reports.lrs.lastError": {
+    "description": "The last failure."
+  },
+  "inst.reports.lrs.noError": "No failure",
+  "@inst.reports.lrs.noError": {
+    "description": "No failure."
+  },
+  "inst.reports.lrs.sends": "Sends: {what}",
+  "@inst.reports.lrs.sends": {
+    "description": "What is sent."
+  },
+  "inst.reports.lrs.pause": "Pause",
+  "@inst.reports.lrs.pause": {
+    "description": "Button: pause sending."
+  },
+  "inst.reports.lrs.resume": "Resume",
+  "@inst.reports.lrs.resume": {
+    "description": "Button: resume sending."
+  },
+  "inst.reports.lrs.setup": "Set up",
+  "@inst.reports.lrs.setup": {
+    "description": "Menu / button: set up the LRS."
+  },
+  "inst.reports.lrs.retry": "Send failed ones again",
+  "@inst.reports.lrs.retry": {
+    "description": "Menu: send failed statements again."
+  },
+  "inst.reports.lrs.remove": "Disconnect",
+  "@inst.reports.lrs.remove": {
+    "description": "Menu: remove the LRS."
+  },
+  "inst.reports.lrs.done.pause": "Paused: nothing is sent.",
+  "@inst.reports.lrs.done.pause": {
+    "description": "Toast."
+  },
+  "inst.reports.lrs.done.resume": "Sending again.",
+  "@inst.reports.lrs.done.resume": {
+    "description": "Toast."
+  },
+  "inst.reports.lrs.done.retry": "They will be sent again.",
+  "@inst.reports.lrs.done.retry": {
+    "description": "Toast."
+  },
+  "inst.reports.lrs.done.remove": "Disconnected. Its key and secret are deleted.",
+  "@inst.reports.lrs.done.remove": {
+    "description": "Toast."
+  },
+  "inst.reports.lrs.steps": "Steps",
+  "@inst.reports.lrs.steps": {
+    "description": "Accessible name of the setup steps."
+  },
+  "inst.reports.lrs.step.address": "Address",
+  "@inst.reports.lrs.step.address": {
+    "description": "Step 1."
+  },
+  "inst.reports.lrs.step.key": "Key",
+  "@inst.reports.lrs.step.key": {
+    "description": "Step 2."
+  },
+  "inst.reports.lrs.step.what": "What is sent",
+  "@inst.reports.lrs.step.what": {
+    "description": "Step 3."
+  },
+  "inst.reports.lrs.endpoint": "LRS address (xAPI)",
+  "@inst.reports.lrs.endpoint": {
+    "description": "Field: the xAPI address."
+  },
+  "inst.reports.lrs.version": "xAPI version",
+  "@inst.reports.lrs.version": {
+    "description": "Field: the xAPI version."
+  },
+  "inst.reports.lrs.keyHint": "Key kept: {hint}…",
+  "@inst.reports.lrs.keyHint": {
+    "description": "The start of the key kept."
+  },
+  "inst.reports.lrs.key": "Key",
+  "@inst.reports.lrs.key": {
+    "description": "Field: the LRS key."
+  },
+  "inst.reports.lrs.secret": "Secret",
+  "@inst.reports.lrs.secret": {
+    "description": "Field: the LRS secret."
+  },
+  "inst.reports.lrs.whatSent": "Send",
+  "@inst.reports.lrs.whatSent": {
+    "description": "Legend: which events go out."
+  },
+  "inst.reports.lrs.actor": "How learners are named",
+  "@inst.reports.lrs.actor": {
+    "description": "Legend: how a learner is named."
+  },
+  "inst.reports.lrs.basis": "Whose events",
+  "@inst.reports.lrs.basis": {
+    "description": "Legend: on what basis."
+  },
+  "inst.reports.lrs.back": "Back",
+  "@inst.reports.lrs.back": {
+    "description": "Button: previous step."
+  },
+  "inst.reports.lrs.next": "Next",
+  "@inst.reports.lrs.next": {
+    "description": "Button: next step."
+  },
+  "inst.reports.lrs.save": "Save",
+  "@inst.reports.lrs.save": {
+    "description": "Button: save the LRS."
+  },
+  "inst.reports.lrs.saved": "Saved. The key and secret are sealed and never shown again.",
+  "@inst.reports.lrs.saved": {
+    "description": "Toast after saving."
+  },
+  "inst.reports.wb.title": "Wellbeing",
+  "@inst.reports.wb.title": {
+    "description": "Title of wellbeing alerts."
+  },
+  "inst.reports.wb.one": "Alert",
+  "@inst.reports.wb.one": {
+    "description": "Crumb of one alert."
+  },
+  "inst.reports.wb.onlyYou": "Only you see this",
+  "@inst.reports.wb.onlyYou": {
+    "description": "Pill: who sees this."
+  },
+  "inst.reports.wb.scan": "Look for signs now",
+  "@inst.reports.wb.scan": {
+    "description": "Button: look for signs now."
+  },
+  "inst.reports.wb.scanned": "{n, plural, one {# new alert to review.} other {# new alerts to review.}}",
+  "@inst.reports.wb.scanned": {
+    "description": "Toast after a scan."
+  },
+  "inst.reports.wb.none": "No alert waits for you.",
+  "@inst.reports.wb.none": {
+    "description": "No open alert."
+  },
+  "inst.reports.wb.noticed": "Noticed on {when}",
+  "@inst.reports.wb.noticed": {
+    "description": "When the signs were noticed."
+  },
+  "inst.reports.wb.note": "Private note (kept in the history)",
+  "@inst.reports.wb.note": {
+    "description": "Field: a private note."
+  },
+  "inst.reports.wb.inviteWho": "Invite to talk",
+  "@inst.reports.wb.inviteWho": {
+    "description": "Field: whom to invite to talk."
+  },
+  "inst.reports.wb.history": "{n, plural, one {History (# step)} other {History (# steps)}}",
+  "@inst.reports.wb.history": {
+    "description": "Fold: the history."
+  },
+  "inst.reports.wb.done.acknowledge": "Reviewed.",
+  "@inst.reports.wb.done.acknowledge": {
+    "description": "Toast after a wellbeing action."
+  },
+  "inst.reports.wb.done.dismiss": "Dismissed. Nothing was sent.",
+  "@inst.reports.wb.done.dismiss": {
+    "description": "Toast after a wellbeing action."
+  },
+  "inst.reports.wb.done.note": "Note kept.",
+  "@inst.reports.wb.done.note": {
+    "description": "Toast after a wellbeing action."
+  },
+  "inst.reports.wb.done.escalate": "Handed to the counsellor.",
+  "@inst.reports.wb.done.escalate": {
+    "description": "Toast after a wellbeing action."
+  },
+  "inst.reports.wb.done.contact": "Invitation sent: only that you’d like to talk.",
+  "@inst.reports.wb.done.contact": {
+    "description": "Toast after a wellbeing action."
   }
 }

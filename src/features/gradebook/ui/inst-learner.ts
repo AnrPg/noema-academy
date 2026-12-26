@@ -35,6 +35,7 @@ export class GradesLearner extends GradesScreen {
             <span class="ia-actions gr-links">
               ${linkBtn(c.href('grades.outcomes', { classId }, { learnerId }), 'target', this.g('outcomes.short'))}
               ${staff ? linkBtn(c.href('grades.record', { classId }, { learnerId }), 'plus', this.g('record.title')) : nothing}
+              ${learnerId !== c.person ? linkBtn(c.href('grades.portfolio', { learnerId }), 'star', this.g('pf.short')) : linkBtn(c.href('grades.myportfolio'), 'star', this.g('pf.short'))}
             </span>
           </div>
           ${

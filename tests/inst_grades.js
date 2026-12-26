@@ -5,7 +5,10 @@
          and content quality — each with nothing scrolling sideways and axe finding no serious or critical violation;
      2 · a learner and a guardian at 320 px: their own and their ward's tiles, the learner's grades, no teacher's action;
      3 · the owner at desktop width: the whole institution's tiles, the gradebook as a table;
-     4 · the area's words in en, el, ru, de, fr: the nav entries, the titles and the tiles translated (no key, not the English).
+     4 · the area's words in en, el, ru, de, fr: the nav entries, the titles and the tiles translated (no key, not the English);
+     5 · the gradebook's early warnings (phase 4, docs/adr/091; the demo of src/composition/inst-reports-seed.ts): the
+         column with a suggestion for the learner who missed three lessons, its reasons and the review, at 320 px as cards;
+         never shown to the learner or the guardian.
    Usage: node tests/inst_grades.js [prepared-repo-dir]   SHOTS=<dir>: screenshots */
 const path = require('path'), fs = require('fs');
 const { chromium } = require(process.env.PW || 'playwright');
@@ -123,6 +126,38 @@ async function check(page, what, sel, name) {
     const same = lang === 'en' ? [] : words.filter((w, i) => w === english[i] && !/^\d/.test(w));
     ok(words.length > 6 && !keyLike.length && !same.length, `${lang}: the area’s words are translated (${words.slice(0, 8).join(' · ')}…)${keyLike.length || same.length ? ' — not: ' + [...keyLike, ...same].join(', ') : ''}`);
     await ctx.close();
+  }
+
+  console.log('— 5 · the gradebook’s early warnings');
+  {
+    const { pathToFileURL } = require('url');
+    const m = await import(pathToFileURL(path.join(__dirname, '..', 'src', 'composition', 'inst-fake.ts')).href);
+    const r = await import(pathToFileURL(path.join(__dirname, '..', 'src', 'composition', 'inst-reports-seed.ts')).href);
+    const wfake = m.fakeInstitutions();
+    const w = await r.seedReportsDemo(wfake);
+    const wcls = w.classId, first = w.people.learners[0];
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: 1 });
+    const page = await openInst(ctx, url, { fake: wfake, person: w.people.teacher, hash: `#/inst/grades/class/${wcls}` });
+    await check(page, 'the gradebook with its warnings column', 'noema-inst-grades-book button.gr-wpill', 'grades-warnings-320');
+    const flagged = await page.$$eval('noema-inst-grades-book tbody tr', rows => rows.filter(r => r.querySelector('button.gr-wpill')).length);
+    ok(flagged === 1, `one learner is flagged (${flagged})`);
+    await page.click('noema-inst-grades-book button.gr-wpill');
+    ok(await page.waitForSelector('#gr-wpanel .gr-reasons li', { timeout: 10000 }).then(() => true, () => false), 'the suggestion opens with its reasons');
+    ok(await page.$eval('#gr-wpanel', el => /3/.test(el.textContent)), 'the reasons say what was measured (three absences)');
+    await axe(page, 'the warning’s panel');
+    ok(await noSideways(page), 'the panel fits 320 px');
+    await page.click('#gr-wpanel [data-decide="seen"]');
+    ok(await page.waitForFunction(() => !document.querySelector('#gr-wpanel'), null, { timeout: 10000 }).then(() => true, () => false), 'marked as seen: the panel closes');
+    const after = (await wfake.client(w.people.teacher).agentsListWarnings({ tenantId: w.school.id, classId: wcls })).classes[0].learners.find(l => l.learnerId === first);
+    ok(after?.warning?.status === 'reviewed', 'the server keeps the review');
+    await ctx.close();
+    for (const [who, person] of [['the learner', first], ['the guardian', w.people.guardian]]) {
+      const c2 = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: 1 });
+      const p2 = await openInst(c2, url, { fake: wfake, person, hash: `#/inst/grades/class/${wcls}/learner/${first}` });
+      await ready(p2, 'noema-inst-grades-learner .gr-final');
+      ok(!(await p2.$('.gr-wpill, #gr-wpanel')) && !(await p2.$('noema-inst-area a[data-screen="grades.warnings"]')), `${who} sees no early warning`);
+      await c2.close();
+    }
   }
 
   await browser.close();

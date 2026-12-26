@@ -171,5 +171,7 @@
   "inst.space.group.people": "Άνθρωποι",
   "inst.space.group.pick": "Ομάδα σελίδων",
   "inst.area.course": "Μαθήματα",
-  "inst.space.sec.timetable": "Πρόγραμμα"
+  "inst.space.sec.timetable": "Πρόγραμμα",
+  "inst.area.reports": "Αναφορές",
+  "inst.space.sec.reports": "Αναφορές"
 }

@@ -43,4 +43,16 @@ export const GRADES_SCREENS: readonly InstScreenDef[] = [
   screen('lock', 'grades/class/:classId/lock', 'lock.title', TEACHING, { parent: 'grades.book' }),
   screen('outcomes', 'grades/class/:classId/outcomes', 'outcomes.short', EVERYONE, { parent: 'grades.dashboard' }),
   screen('learner', 'grades/class/:classId/learner/:learnerId', 'learner.short', EVERYONE, { parent: 'grades.dashboard' }),
+  // UI-4 (docs/adr/091): early warnings (the gradebook's column and this weekly digest: staff only), progress reports and
+  // the family's view of a sent one, normalisation, the portfolio (the learner's own, and a learner's for the staff)
+  screen('warnings', 'grades/warnings', 'warn.digestTitle', TEACHING, {
+    nav: { label: 'inst.grades.warn.nav', icon: 'flag', order: 42, sub: 'inst.grades.warn.navSub' },
+  }),
+  screen('reports', 'grades/class/:classId/reports', 'reports.short', TEACHING, { parent: 'grades.book' }),
+  screen('normalise', 'grades/class/:classId/normalise', 'norm.short', TEACHING, { parent: 'grades.book' }),
+  screen('report', 'grades/report/:reportId', 'reports.one', EVERYONE, { parent: 'grades.dashboard' }),
+  screen('myportfolio', 'grades/portfolio', 'pf.mine', ['learner'], {
+    nav: { label: 'inst.grades.pf.nav', icon: 'star', order: 43, sub: 'inst.grades.pf.navSub' },
+  }),
+  screen('portfolio', 'grades/portfolio/:learnerId', 'pf.short', EVERYONE, { parent: 'grades.dashboard' }),
 ];

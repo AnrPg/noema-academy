@@ -99,7 +99,18 @@ describe('the frame (phase-2 review S3, round 2)', () => {
     const p = shell(DEMO.owner, demo.school.id);
     p.move('#/inst/admin/settings');
     await until(() => p.space()?.tab === 'inst:org');
-    assert.deepEqual(keys(p.space()), ['today', 'classes', 'work', 'grades', 'teaching', 'messages', 'timetable', 'org', 'compliance']);
+    assert.deepEqual(keys(p.space()), [
+      'today',
+      'classes',
+      'work',
+      'grades',
+      'teaching',
+      'messages',
+      'timetable',
+      'org',
+      'reports',
+      'compliance',
+    ]);
     assert.equal(p.space()?.kind, 'work');
     assert.equal(p.space()?.name, 'Demo School');
     const sub = await until(() => p.host().querySelector('nav.ia-sub'));

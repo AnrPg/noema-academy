@@ -171,5 +171,7 @@
   "inst.space.group.people": "Personen",
   "inst.space.group.pick": "Seitengruppe",
   "inst.area.course": "Kurse",
-  "inst.space.sec.timetable": "Stundenplan"
+  "inst.space.sec.timetable": "Stundenplan",
+  "inst.area.reports": "Berichte",
+  "inst.space.sec.reports": "Berichte"
 }

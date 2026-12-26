@@ -139,6 +139,12 @@ const grades: SectionDef = {
 };
 /** phase 4: each person's week of lessons and their calendar feed (docs/adr/080, 085), in its own section of a workspace */
 const timetable: SectionDef = { key: 'timetable', icon: 'clock', label: { key: 'inst.space.sec.timetable' }, ids: ['course.timetable'] };
+/**
+ * the school's reports (UI-4, docs/adr/095, 096, 097): the reports' tabs, learning across the school, the course
+ * evaluations, the exports and the learning record store, and the counsellor's wellbeing alerts (its entry only for the
+ * two wellbeing roles: InstScreenDef.shows); its sub-tabs in the order of their nav entries
+ */
+const reports: SectionDef = { key: 'reports', icon: 'star', label: { key: 'inst.space.sec.reports' }, areas: ['reports'] };
 const ORG_IDS = ['admin.setup', 'admin.settings', 'admin.members', 'admin.terms', 'notify.hooks'];
 /** phase 4 (UI-4): the school's setup and its people, in the mockup's two groups of the Organisation section */
 const ORG_SETUP = ['admin.setup', 'admin.settings', 'school.tree', 'school.calendar', 'school.brand', 'school.rooms', 'school.signin'];
@@ -169,6 +175,7 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     messages,
     timetable,
     org,
+    reports,
     { key: 'compliance', icon: 'lock', label: { key: 'inst.space.sec.compliance' }, ids: COMPLIANCE_IDS },
   ],
   tutor: [
@@ -190,7 +197,7 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
   school: [
     today(),
     // a learner's week and calendar feed sit beside their classes (phase 4, docs/adr/080, 085)
-    { ...classes, ids: ['class.sharing', 'class.contract', 'course.timetable'] },
+    { ...classes, ids: ['class.sharing', 'class.contract', 'course.timetable', 'reports.answer'] },
     { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.myWork' }, areas: ['assign', 'load'], ids: ['exam.mine'] },
     grades,
     lessons,
@@ -247,7 +254,7 @@ export function spaceSections(
     const mine = entries.filter(e => sectionOf(reg, kind, e) === def);
     const named = (def.subs ?? [])
       .map(id => reg.get(id))
-      .filter((s): s is InstScreenDef => !!s && opens(s, tenant) && sectionOf(reg, kind, s) === def);
+      .filter((s): s is InstScreenDef => !!s && opens(s, tenant) && sectionOf(reg, kind, s) === def && (!s.shows || entries.includes(s)));
     // a section's own list first, then its nav entries it does not name, each once
     const subs = def.subs ? [...named, ...mine.filter(e => !named.includes(e))] : mine;
     const first = subs[0];

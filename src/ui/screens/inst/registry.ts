@@ -52,6 +52,7 @@ export const INST_AREAS = [
   'comm',
   'load',
   'exam',
+  'reports',
 ] as const;
 export type InstArea = (typeof INST_AREAS)[number];
 
@@ -156,6 +157,12 @@ export interface InstScreenDef {
    * tenant (NO_TENANT, roles [])
    */
   readonly open?: true;
+  /**
+   * asked once per person and tenant when its roles alone do not say who may use it (a unit's role, e.g. the school
+   * counsellor's wellbeing alerts, docs/adr/097): its nav entry is shown only once this answers true (a failed ask: false).
+   * The server still checks every operation; the screen opened by its address shows the server's refusal.
+   */
+  readonly shows?: (ctx: InstContext) => Promise<boolean>;
 }
 
 /** The tenant of a context for an `open` screen when the person belongs to none yet. */
