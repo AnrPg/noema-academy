@@ -314,6 +314,19 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   attendee and their profile are deleted, and their name as the one who booked or cancelled others' bookings is
   anonymised; their office hours, bookings and profile settings are part of their export.
 
+### P30 · Marking, results and appeals of a school's exams
+
+- **Tasks:** S1-MARK.
+- **Subjects and data:** learners: their answers under an anonymous code, the marks each answer received (points, rubric
+  levels, notes, round, replaced marks and the reasons), their result per item and in total, its release and the
+  gradebook entries written from it, their appeals (reason, status, the points before and after, the decision and its
+  reason) — a guardian's for a ward under 18; staff: the marks they gave, the setups, moderation, reveals, releases,
+  reviews and decisions they made, the item flags they raised or reviewed. Item analysis holds figures over at least five
+  scripts and no person.
+- **Retention:** with the tenant; on a learner's erasure their scripts, answers, marks and appeals are deleted, and a
+  person's name as a marker, reviewer or the one who acted is anonymised on what stays; their scripts, answers, marks and
+  appeals are part of their export.
+
 ### P29 · Calendar feeds
 
 - **Tasks:** L4-ICS.

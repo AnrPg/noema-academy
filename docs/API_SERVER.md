@@ -247,6 +247,11 @@ variants, each learner's sitting with the accommodations applied sealed, the mar
 `exams`) runs after `048_messaging.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again
 (erasure and export); the `assess.*` operations are the person's own (an agent's change is refused), and the
 accommodations an exam applies are sealed with the same key ring as the student record (`NOEMA_RECORD_KEYS`).
+`053_marking.sql` (marking a school's exams, docs/adr/089: the marking setup, each learner's script under an anonymous
+code, the answers, insert-only marks with their history, appeals, item analyses and flags on item versions) runs after
+`051_exams.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export); the
+marking operations are the person's own (an agent's change is refused) and results reach learners only by a person's
+release.
 `052_office_hours.sql` (office hours, their bookings and the staff's public profiles, docs/adr/088: each staff member's
 weekly windows and days off, the bookings of their slots, each profile's settings and the parts others may read, the
 feature `office`, the notification kinds `office.booked`, `office.cancelled` and `office.reminder`) runs after

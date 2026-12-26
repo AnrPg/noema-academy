@@ -74,7 +74,7 @@
   "inst.exam.marking.problem.answer_invalid": "Diese Antwort passt nicht zur Aufgabe.",
   "inst.exam.marking.problem.not_your_response": "Diese Antwort ist dir nicht zur Bewertung zugeteilt.",
   "inst.exam.marking.problem.mark_invalid": "Diese Bewertung passt nicht zur Aufgabe.",
-  "inst.exam.marking.problem.marked_already": "Diese Antwort ist schon bewertet: Sie bleibt, wie sie ist.",
+  "inst.exam.marking.problem.marked_already": "Diese Antwort ist schon bewertet und bleibt, wie sie ist.",
   "inst.exam.marking.problem.reason_required": "Nenne den Grund: Die frühere Bewertung bleibt im Verlauf.",
   "inst.exam.marking.problem.second_same_marker": "Die Zweitbewertung kommt von jemand anderem.",
   "inst.exam.marking.problem.unmarked": "Einige Antworten sind noch nicht erfasst oder bewertet.",
