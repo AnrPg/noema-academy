@@ -215,5 +215,17 @@
   "inst.lti.problem.no_key": "The records’ key isn’t set on the server, so nobody can leave the class through the LMS yet. Ask the platform’s operator.",
   "@inst.lti.problem.no_key": {
     "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."
+  },
+  "inst.lti.door.title": "Opening from your learning platform",
+  "@inst.lti.door.title": {
+    "description": "#/lti: heading while a launch from an LMS signs in"
+  },
+  "inst.lti.door.signing": "Signing you in…",
+  "@inst.lti.door.signing": {
+    "description": "#/lti: while the session is adopted"
+  },
+  "inst.lti.door.failed": "This link from your learning platform didn’t work. Go back to the course and open it again.",
+  "@inst.lti.door.failed": {
+    "description": "#/lti: the launch could not sign in"
   }
 }

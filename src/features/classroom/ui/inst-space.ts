@@ -41,6 +41,15 @@ export class ClassSpace extends ClassScreen {
     this.#next = stream.next ?? null;
     return { space, stream };
   });
+  /** linked to a course on a learning platform (docs/adr/100): its menu leads to the class list from there */
+  #linked = new InstLoad(this, ctx =>
+    ctx.can('owner', 'admin', 'teacher')
+      ? ctx.ops.integLtiClassStatus({ tenantId: ctx.tenant.id, classId: ctx.params['classId'] ?? '' }).then(
+          s => s.linked,
+          () => false, // not this person's to read: no entry
+        )
+      : Promise.resolve(false),
+  );
   #more: Post[] = [];
   #next: string | null = null;
   #moreError: unknown = null;
@@ -265,6 +274,13 @@ export class ClassSpace extends ClassScreen {
                   <noema-menu-item icon="report" href=${c.href('class.picture', { classId: d.space.id })}
                     >${this.t('inst.class.pic.title')}</noema-menu-item
                   >
+                  ${
+                    this.#linked.value
+                      ? html`<noema-menu-item icon="link" href=${c.href('lms.classlist', { classId: d.space.id })}
+                          >${this.t('inst.lms.roster.title')}</noema-menu-item
+                        >`
+                      : nothing
+                  }
                 </noema-menu>`
               : nothing
           }

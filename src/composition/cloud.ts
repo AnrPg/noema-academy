@@ -375,6 +375,10 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
       return value(call(path, o));
     },
     uid,
+    /** A session noema-api handed over at a launch from a learning platform (#/lti, docs/adr/100) becomes this device's. */
+    async adoptSession(refreshToken: string): Promise<void> {
+      await value(server().adoptSession(refreshToken));
+    },
     /** The signed-in user's access token, refreshed when it is about to expire; null when signed out (noema-api's Bearer: src/composition/inst-door.ts).
         A refresh that failed for a passing reason (no network) throws instead, so no unsigned call goes out (phase-2 review S3-17). */
     async token(): Promise<string | null> {

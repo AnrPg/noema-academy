@@ -174,3 +174,25 @@ test('a delete when the page is going away is sent with keepalive, as a put is',
     ['POST:true', 'DELETE:true'],
   );
 });
+
+test('adoptSession: a session noema-api hands over at an LTI launch becomes this device’s; its token is used once (docs/adr/100)', async () => {
+  const sb = fakeSupabase(BASE);
+  sb.addUser('ada@example.org', 'pw-123456');
+  sb.addUser('bob@example.org', 'pw-654321');
+  const make = () => {
+    const store = memoryStorage();
+    return { store, ...createSupabase({ url: BASE, key: 'sb_publishable_test', fetch: (u, i) => sb.fetch(u, i), store: store.kv }) };
+  };
+  const server = make(); // the session noema-api made for Ada
+  await server.auth.signIn('ada@example.org', 'pw-123456');
+  const handed = (JSON.parse(server.store.kvMap.get(SESSION_KEY) ?? '{}') as { refresh_token?: string }).refresh_token ?? '';
+  const device = make(); // Bob was signed in on this device
+  await device.auth.signIn('bob@example.org', 'pw-654321');
+  const r = await device.server.adoptSession(handed);
+  assert.ok(r.ok);
+  const kept = JSON.parse(device.store.kvMap.get(SESSION_KEY) ?? '{}') as { user?: { email?: string } };
+  assert.equal(kept.user?.email, 'ada@example.org', 'Ada is signed in on this device now');
+  const again = await make().server.adoptSession(handed);
+  assert.ok(!again.ok, 'a refresh token works once');
+  assert.ok(!(await make().server.adoptSession('')).ok, 'no token: not signed in');
+});
