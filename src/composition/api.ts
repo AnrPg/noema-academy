@@ -15,6 +15,7 @@ import { handleFeatureSwitchOperations } from '../features/org/application/featu
 import { handleAccessOperations } from '../features/identity/application/access.ts';
 import { handleUnitRoleOperations } from '../features/identity/application/unit-roles.ts';
 import { handleSchoolOperations } from '../features/org/application/school.ts';
+import { handleScheduleOperations } from '../features/planning/application/schedule.ts';
 import { nodeDns } from '../adapters/dns/node-dns.ts';
 import type { DnsTxt } from '../ports/dns.ts';
 import { handleMemberOperations } from '../features/identity/application/members.ts';
@@ -419,6 +420,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       random: n => crypto.getRandomValues(new Uint8Array(n)),
       dns: parts.dns ?? nodeDns(),
     });
+    // a class's schedule: the dated syllabus, the publication schedule, the timetable and its meetings (D1-SYL)
+    handleScheduleOperations(own, { transact: tenancy, now, newId });
     // the audit log (X1-AUD)
     const anchoredSince = env.NOEMA_AUDIT_ANCHORED_SINCE ? Date.parse(env.NOEMA_AUDIT_ANCHORED_SINCE) : Number.NaN;
     handleAuditOperations(own, {

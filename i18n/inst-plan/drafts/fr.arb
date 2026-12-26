@@ -322,5 +322,21 @@
   "inst.plan.unsaved.copied": "Tes phases sont copiées",
   "inst.plan.ai.unsavedThere": "La page du plan garde des phases non enregistrées de toi. Après l’enregistrement ici, elle te demandera si tu les gardes.",
   "inst.plan.ai.backToPlan": "Retour au plan",
-  "inst.plan.cov.yourPlans": "Compté sur les plans que tu vois : ceux de tes classes."
+  "inst.plan.cov.yourPlans": "Compté sur les plans que tu vois : ceux de tes classes.",
+  "inst.plan.schedule.problem.not_attached": "Cette feuille de route n’est pas liée à ce {classWord} : lie-la d’abord.",
+  "inst.plan.schedule.problem.steps": "Donne chaque étape de la feuille de route une seule fois, chacune avec un titre, et soit les jours, soit la façon de les répartir, pas les deux.",
+  "inst.plan.schedule.problem.step_unknown": "Cette étape n’est pas dans le programme.",
+  "inst.plan.schedule.problem.no_days": "À partir de ce jour, il n’y a ni cours ni jours de classe sur lesquels répartir les étapes.",
+  "inst.plan.schedule.problem.release_time": "Donne un vrai jour et une heure (HH:MM).",
+  "inst.plan.schedule.problem.timetable_dates": "L’emploi du temps a besoin d’un premier et d’un dernier jour, le dernier pas avant le premier, au plus 400 jours d’écart.",
+  "inst.plan.schedule.problem.slot_times": "Chaque cours a besoin d’un jour de la semaine et d’un début avant sa fin, le même jour.",
+  "inst.plan.schedule.problem.slot_overlap": "Deux cours de ce {classWord} se chevauchent le même jour de la semaine.",
+  "inst.plan.schedule.problem.not_school_day": "Les cours n’ont lieu que les jours de classe du calendrier.",
+  "inst.plan.schedule.problem.teacher_not_staff": "Seul un enseignant de ce {classWord} peut en donner les cours.",
+  "inst.plan.schedule.problem.teacher_clash": "L’enseignant donne déjà un autre cours à ce moment-là.",
+  "inst.plan.schedule.problem.room_clash": "La salle est déjà prise à ce moment-là.",
+  "inst.plan.schedule.problem.too_many_meetings": "Cet emploi du temps donne trop de cours : raccourcis-le ou divise-le.",
+  "inst.plan.schedule.problem.range": "Choisis une période de 62 jours au plus, le dernier jour pas avant le premier.",
+  "inst.plan.schedule.problem.one_view": "Regarde un {classWord}, un enseignant ou une salle à la fois.",
+  "inst.plan.schedule.problem.erasing": "Tes données ici sont en cours d’effacement : rien ne peut être changé en ton nom pour l’instant."
 }

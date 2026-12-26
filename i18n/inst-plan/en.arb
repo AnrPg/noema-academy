@@ -1291,5 +1291,69 @@
   "inst.plan.cov.yourPlans": "Counted over the plans you can see: those of your classes.",
   "@inst.plan.cov.yourPlans": {
     "description": "Outcomes coverage, for a teacher: coverage counts only the plans they may read (ADR 060)."
+  },
+  "inst.plan.schedule.problem.not_attached": "That Roadmap is not attached to this {classWord}: attach it first.",
+  "@inst.plan.schedule.problem.not_attached": {
+    "description": "Refusal: a syllabus or release of a Roadmap the class does not have"
+  },
+  "inst.plan.schedule.problem.steps": "Give the Roadmap's steps once each, every one with a title, and either the days or how to spread them, not both.",
+  "@inst.plan.schedule.problem.steps": {
+    "description": "Refusal: a step list that repeats a step or has an empty title, or schedule_steps with both or neither of steps and spread"
+  },
+  "inst.plan.schedule.problem.step_unknown": "That step is not in this syllabus.",
+  "@inst.plan.schedule.problem.step_unknown": {
+    "description": "Refusal: a step the syllabus does not have"
+  },
+  "inst.plan.schedule.problem.no_days": "There are no lessons or school days to spread the steps over from that day on.",
+  "@inst.plan.schedule.problem.no_days": {
+    "description": "Refusal: spreading steps with no lesson or school day ahead"
+  },
+  "inst.plan.schedule.problem.release_time": "Give a real day and a time (HH:MM).",
+  "@inst.plan.schedule.problem.release_time": {
+    "description": "Refusal: a day or a time that is not one"
+  },
+  "inst.plan.schedule.problem.timetable_dates": "The timetable needs a first and a last day, the last not before the first, at most 400 days apart.",
+  "@inst.plan.schedule.problem.timetable_dates": {
+    "description": "Refusal: timetable dates"
+  },
+  "inst.plan.schedule.problem.slot_times": "Each lesson needs a weekday and a start before its end, on the same day.",
+  "@inst.plan.schedule.problem.slot_times": {
+    "description": "Refusal: a slot's weekday or times"
+  },
+  "inst.plan.schedule.problem.slot_overlap": "Two lessons of this {classWord} overlap on the same weekday.",
+  "@inst.plan.schedule.problem.slot_overlap": {
+    "description": "Refusal: two slots of a class overlap"
+  },
+  "inst.plan.schedule.problem.not_school_day": "Lessons go only on the school days of the calendar.",
+  "@inst.plan.schedule.problem.not_school_day": {
+    "description": "Refusal: a slot on a weekday that is not a school day"
+  },
+  "inst.plan.schedule.problem.teacher_not_staff": "Only a teacher of this {classWord} can teach its lessons.",
+  "@inst.plan.schedule.problem.teacher_not_staff": {
+    "description": "Refusal: a slot's teacher does not teach the class"
+  },
+  "inst.plan.schedule.problem.teacher_clash": "The teacher already teaches another lesson at that time.",
+  "@inst.plan.schedule.problem.teacher_clash": {
+    "description": "Refusal: the teacher is in another meeting then"
+  },
+  "inst.plan.schedule.problem.room_clash": "The room is already taken at that time.",
+  "@inst.plan.schedule.problem.room_clash": {
+    "description": "Refusal: the room is reserved then"
+  },
+  "inst.plan.schedule.problem.too_many_meetings": "That timetable gives too many lessons: shorten it or split it.",
+  "@inst.plan.schedule.problem.too_many_meetings": {
+    "description": "Refusal: too many meetings"
+  },
+  "inst.plan.schedule.problem.range": "Choose a span of days, the last not before the first, of at most 62 days.",
+  "@inst.plan.schedule.problem.range": {
+    "description": "Refusal: a read span"
+  },
+  "inst.plan.schedule.problem.one_view": "Look at one {classWord}, one teacher or one room at a time.",
+  "@inst.plan.schedule.problem.one_view": {
+    "description": "Refusal: more than one of class, teacher and room"
+  },
+  "inst.plan.schedule.problem.erasing": "Your data here is being erased: nothing can be changed in your name now.",
+  "@inst.plan.schedule.problem.erasing": {
+    "description": "Refusal: the person's erasure is open"
   }
 }

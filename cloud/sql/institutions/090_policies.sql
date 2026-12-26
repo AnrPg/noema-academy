@@ -798,6 +798,51 @@ drop policy if exists class_staff_own on inst.class_staff;
 create policy class_staff_read on inst.class_staff for select using ((person_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_in_class(tenant_id, class_id, false) or inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy class_staff_create on inst.class_staff for insert with check (added_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'class.staff')));
 
+-- class_syllabi
+alter table inst.class_syllabi enable row level security;
+drop policy if exists class_syllabi_read on inst.class_syllabi;
+drop policy if exists class_syllabi_create on inst.class_syllabi;
+drop policy if exists class_syllabi_change on inst.class_syllabi;
+drop policy if exists class_syllabi_remove on inst.class_syllabi;
+drop policy if exists class_syllabi_own on inst.class_syllabi;
+create policy class_syllabi_read on inst.class_syllabi for select using (inst.person_in_class(tenant_id, class_id, false) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy class_syllabi_create on inst.class_syllabi for insert with check (updated_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy class_syllabi_change on inst.class_syllabi for update using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) with check (updated_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
+-- content_releases
+alter table inst.content_releases enable row level security;
+drop policy if exists content_releases_read on inst.content_releases;
+drop policy if exists content_releases_create on inst.content_releases;
+drop policy if exists content_releases_change on inst.content_releases;
+drop policy if exists content_releases_remove on inst.content_releases;
+drop policy if exists content_releases_own on inst.content_releases;
+create policy content_releases_read on inst.content_releases for select using (inst.person_in_class(tenant_id, class_id, false) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy content_releases_create on inst.content_releases for insert with check (scheduled_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy content_releases_change on inst.content_releases for update using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) with check (scheduled_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy content_releases_remove on inst.content_releases for delete using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- timetables
+alter table inst.timetables enable row level security;
+drop policy if exists timetables_read on inst.timetables;
+drop policy if exists timetables_create on inst.timetables;
+drop policy if exists timetables_change on inst.timetables;
+drop policy if exists timetables_remove on inst.timetables;
+drop policy if exists timetables_own on inst.timetables;
+create policy timetables_read on inst.timetables for select using (inst.person_in_class(tenant_id, class_id, false) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy timetables_create on inst.timetables for insert with check (set_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy timetables_change on inst.timetables for update using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) with check (set_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
+-- meetings
+alter table inst.meetings enable row level security;
+drop policy if exists meetings_read on inst.meetings;
+drop policy if exists meetings_create on inst.meetings;
+drop policy if exists meetings_change on inst.meetings;
+drop policy if exists meetings_remove on inst.meetings;
+drop policy if exists meetings_own on inst.meetings;
+create policy meetings_read on inst.meetings for select using (inst.person_holds(tenant_id));
+create policy meetings_create on inst.meetings for insert with check (status = 'active' and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy meetings_change on inst.meetings for update using (status = 'active' and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']))) with check (status = 'cancelled' and cancelled_by = inst.current_person());
+
 -- the grants that hold whatever file ran before (R2-S1-08): the API changes the roles and status of a membership, never
 -- its name (inst.set_display_name), and the worker-only functions (WORKER_FUNCTIONS) belong to noema_worker once it exists
 do $$

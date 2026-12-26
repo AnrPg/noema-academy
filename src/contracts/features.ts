@@ -3,7 +3,8 @@
  * area that the plan's rollback asks to switch off per tenant ("feature flag per tenant off: the data stays, the feature
  * is hidden") — teacher development (`tdev`, docs/adr/062), lesson planning with its outcomes and AI drafts (`plan`,
  * docs/adr/060, 061), the pedagogy policy at run time with the teachers' predictions (`pedagogy`, docs/adr/064) and a
- * school's structure — units, roles per unit, the calendar, branding, rooms, class staff (`school`, docs/adr/080, 081).
+ * school's structure — units, roles per unit, the calendar, branding, rooms, class staff (`school`, docs/adr/080, 081) —
+ * and a class's schedule — its dated syllabus, publication schedule and timetable (`schedule`, docs/adr/085).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -13,7 +14,7 @@
  */
 import { SETTINGS } from './settings/catalog.ts';
 
-export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school'] as const;
+export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'schedule'] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
 /**
@@ -99,6 +100,18 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'class.add_coteacher',
     'class.add_assistant',
     'class.list_staff',
+  ],
+  // off, nothing is dated, released or timetabled and nothing is read; content held back by a release stays held back
+  // (the data stays for when it is on again)
+  schedule: [
+    'plan.attach_roadmap',
+    'plan.get_syllabus',
+    'plan.schedule_steps',
+    'plan.schedule_release',
+    'plan.get_release_schedule',
+    'class.set_timetable',
+    'class.get_timetable',
+    'class.export_ics',
   ],
 };
 

@@ -322,5 +322,21 @@
   "inst.plan.unsaved.copied": "Твои этапы скопированы",
   "inst.plan.ai.unsavedThere": "На странице плана есть твои несохранённые этапы. После сохранения здесь она спросит, оставить ли их.",
   "inst.plan.ai.backToPlan": "Назад к плану",
-  "inst.plan.cov.yourPlans": "Считается по планам, которые ты видишь: планам твоих классов."
+  "inst.plan.cov.yourPlans": "Считается по планам, которые ты видишь: планам твоих классов.",
+  "inst.plan.schedule.problem.not_attached": "Эта дорожная карта не прикреплена к этому {classWord}: сначала прикрепи её.",
+  "inst.plan.schedule.problem.steps": "Укажи каждый шаг дорожной карты один раз, у каждого должно быть название, и либо даты, либо способ распределения — не то и другое сразу.",
+  "inst.plan.schedule.problem.step_unknown": "Этого шага нет в программе.",
+  "inst.plan.schedule.problem.no_days": "Начиная с этого дня нет уроков или учебных дней, на которые можно распределить шаги.",
+  "inst.plan.schedule.problem.release_time": "Укажи настоящий день и время (ЧЧ:ММ).",
+  "inst.plan.schedule.problem.timetable_dates": "Расписанию нужны первый и последний день, последний не раньше первого, не более 400 дней между ними.",
+  "inst.plan.schedule.problem.slot_times": "У каждого урока должен быть день недели и начало раньше конца, в тот же день.",
+  "inst.plan.schedule.problem.slot_overlap": "Два урока этого {classWord} пересекаются в один день недели.",
+  "inst.plan.schedule.problem.not_school_day": "Уроки проходят только в учебные дни календаря.",
+  "inst.plan.schedule.problem.teacher_not_staff": "Уроки этого {classWord} может вести только его преподаватель.",
+  "inst.plan.schedule.problem.teacher_clash": "В это время преподаватель уже ведёт другой урок.",
+  "inst.plan.schedule.problem.room_clash": "Кабинет в это время уже занят.",
+  "inst.plan.schedule.problem.too_many_meetings": "Это расписание даёт слишком много уроков: сократи его или раздели.",
+  "inst.plan.schedule.problem.range": "Выбери промежуток дней, последний не раньше первого, не более 62 дней.",
+  "inst.plan.schedule.problem.one_view": "Смотри один {classWord}, одного преподавателя или один кабинет за раз.",
+  "inst.plan.schedule.problem.erasing": "Твои данные здесь удаляются: сейчас от твоего имени ничего изменить нельзя."
 }
