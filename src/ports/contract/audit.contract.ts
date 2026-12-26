@@ -54,6 +54,16 @@ export function auditContract(name: string, make: TenancyFactory): void {
       return run;
     }
 
+    test('did: the person’s own successful entry of an action on a target, whatever their role (R4-09)', async () => {
+      const run = await practice();
+      await run('t', tx => tx.audit.append(entry('tn_audit01', 'plan.delete_draft', { target: 'lp_1' }), T0));
+      await run('t', tx => tx.audit.append(entry('tn_audit01', 'plan.delete_draft', { target: 'lp_2', outcome: 'denied' }), T0 + 1));
+      assert.equal(await run('t', tx => tx.audit.did('tn_audit01', 'plan.delete_draft', 'lp_1')), true, 'a teacher asks about their own');
+      assert.equal(await run('o', tx => tx.audit.did('tn_audit01', 'plan.delete_draft', 'lp_1')), false, 'not someone else’s');
+      assert.equal(await run('t', tx => tx.audit.did('tn_audit01', 'plan.delete_draft', 'lp_2')), false, 'not a refusal');
+      assert.equal(await run('t', tx => tx.audit.did('tn_audit01', 'plan.discard_draft', 'lp_1')), false, 'not another action');
+    });
+
     test('entries are numbered and chained per tenant, with the person as actor; the hash covers the canonical form', async () => {
       const run = await practice();
       const e1 = await run('o', tx =>

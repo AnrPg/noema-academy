@@ -292,19 +292,26 @@ const ok = (cond, what) => {
     const deletedBefore = (await events('LessonPlanDeleted')).length;
     const delAgain = await call('plan.delete_draft', { tenantId, planId: mine.id, revision: mine.revision }, 't');
     ok(code(delAgain) === 'ok' && delAgain.value.data.already === true && (await events('LessonPlanDeleted')).length === deletedBefore, 'deleted again: already, nothing announced: ' + why(delAgain));
+    // round 4 (R4-09): "already" only for a plan the person deleted; any other id they cannot read is not found
+    ok(code(await call('plan.delete_draft', { tenantId, planId: mine.id, revision: mine.revision }, 'u')) === 'state.not_found', 'someone else asking about a plan t deleted: not found');
+    ok(code(await call('plan.delete_draft', { tenantId, planId: 'lp_neverexisted', revision: 1 }, 't')) === 'state.not_found', 'an id never seen: not found, not "deleted"');
+    const tDraft = (await call('plan.create_lesson_plan', { tenantId, classId, title: 'Kept by t', minutes: 30 }, 't')).value.data;
+    const uAsks = await call('plan.delete_draft', { tenantId, planId: tDraft.id, revision: tDraft.revision }, 'u');
+    ok(code(uAsks) === 'state.not_found' && code(await call('plan.get_lesson_plan', { tenantId, planId: tDraft.id }, 't')) === 'ok', 'a draft u cannot read: not found, and it still exists');
 
     // round 3 (S2-3-01..03, S1R3-04, S3R3-01): Claude's draft is copied only once a person published it
     const aiCopySrc = (await agent('plan.create_lesson_plan', { tenantId, classId, title: 'Claude, to copy', minutes: 30 }, 't')).value.data;
     const copies = () => events('LessonPlanDuplicated').then(e => e.length);
     const before = await copies();
-    ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiCopySrc.id, title: 'Claude, to copy (copy)' }, 't')) === 'ai_draft_unpublished', 'its author does not copy Claude’s draft pending review: publish or discard it first');
+    ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiCopySrc.id, title: 'Claude, to copy (copy)' }, 't')) === 'ai_draft_unpublished', 'its author does not copy Claude’s draft pending review: publish it first');
     ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiCopySrc.id, title: 'Copy by o' }, 'o')) === 'ai_draft_unpublished', 'nor does a manager, who may not publish it (no way around ai_draft_author)');
     ok((await copies()) === before && (await itemsOf('plan:' + aiCopySrc.id)).every(i => i.status === 'pending'), 'nothing copied; its review still waits');
     // archiving it would hide it while its review waits (S2-3-14): a person decides on it first
     ok(why(await call('plan.archive_lesson_plan', { tenantId, planId: aiCopySrc.id }, 't')) === 'ai_draft_unpublished', 'Claude’s draft pending review is not archived');
     const aiDisc = (await agent('plan.create_lesson_plan', { tenantId, classId, title: 'Claude, discarded', minutes: 30 }, 't')).value.data;
     ok(code(await call('plan.discard_draft', { tenantId, planId: aiDisc.id, revision: aiDisc.revision }, 't')) === 'ok', 't discards Claude’s draft');
-    ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiDisc.id, title: 'Copy of discarded' }, 'o')) === 'ai_draft_unpublished', 'a discarded Claude draft is not copied: its texts stay out of a plain plan');
+    ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiDisc.id, title: 'Copy of discarded' }, 'o')) === 'ai_draft_discarded', 'a discarded Claude draft is never copied, under a rule of its own (R4-07): its texts stay out of a plain plan');
+    ok(why(await call('plan.duplicate_lesson_plan', { tenantId, planId: aiDisc.id, title: 'Copy of discarded' }, 't')) === 'ai_draft_discarded', 'nor by its author');
     const copy = await call('plan.duplicate_lesson_plan', { tenantId, planId, title: 'Falling bodies (copy)' }, 't');
     const c = copy.value?.data;
     ok(code(copy) === 'ok' && c.status === 'draft' && c.aiDrafted === false && c.title === 'Falling bodies (copy)' && c.classId === classId, 'Claude’s published plan copied by t: a draft of t’s own, unmarked: ' + why(copy));

@@ -9,7 +9,10 @@
  * Keyboard (WAI-ARIA tabs, automatic activation): ← → move and select (swapped right to left), Home End; Tab goes into the
  * panel. A strip that does not fit wraps onto a second line (no sideways scrolling on 320 px). `compact`: on a narrow
  * strip (under 480 px) the tabs that have an icon and are not selected show the icon alone (their words stay their name
- * and their tooltip), so four tabs keep one row on a phone. `noema-change` tells the new id; the selection may also follow
+ * and their tooltip), so four tabs keep one row on a phone. `stacked` (with `compact`): on that narrow strip every tab
+ * keeps its words instead, in a smaller line under its icon, in one row (a name too long for the row's room ends in …,
+ * whole in its tooltip) — for tabs whose icons alone do not say what they are (phase-3 review S3R3-13).
+ * `noema-change` tells the new id; the selection may also follow
  * the address (`selected` set by the page from the router).
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
@@ -38,6 +41,7 @@ export class NoemaTabs extends NoemaElement {
     selected: { type: String, reflect: true },
     label: { type: String },
     compact: { type: Boolean, reflect: true },
+    stacked: { type: Boolean, reflect: true },
   };
   static override styles = [
     base,
@@ -106,6 +110,43 @@ export class NoemaTabs extends NoemaElement {
           white-space: nowrap;
         }
       }
+      @container (max-width: 480px) {
+        :host([compact][stacked]) [role='tablist'] {
+          flex-wrap: nowrap;
+          gap: 2px;
+        }
+        /* each tab as wide as its words at least while the row has room (a long name takes what a short one leaves) */
+        :host([compact][stacked]) [role='tab'] {
+          flex: 1 1 auto;
+          position: relative;
+          flex-direction: column;
+          justify-content: center;
+          gap: 2px;
+          min-width: 0;
+          min-height: 52px;
+          padding: 4px 2px;
+          font-size: 0.72rem;
+          line-height: 1.15;
+        }
+        :host([compact][stacked]) [role='tab'][data-icon] .l {
+          position: static;
+          width: auto;
+          height: auto;
+          max-width: 100%;
+          overflow: hidden;
+          clip: auto;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        :host([compact][stacked]) [role='tab'] .n {
+          position: absolute;
+          top: 2px;
+          inset-inline-end: 2px;
+          min-width: 18px;
+          padding: 0 5px;
+          font-size: 0.7rem;
+        }
+      }
       [role='tabpanel']:focus-visible {
         outline-offset: 4px;
         border-radius: 4px;
@@ -118,6 +159,8 @@ export class NoemaTabs extends NoemaElement {
   declare label: string;
   /** a narrow strip shows the icon alone on the tabs not selected (one row on a phone) */
   declare compact: boolean;
+  /** with `compact`: the narrow strip keeps every tab's words, small, under its icon */
+  declare stacked: boolean;
   readonly #id = uid('tabs');
 
   constructor() {
@@ -126,6 +169,7 @@ export class NoemaTabs extends NoemaElement {
     this.selected = '';
     this.label = '';
     this.compact = false;
+    this.stacked = false;
   }
 
   #current(): string {

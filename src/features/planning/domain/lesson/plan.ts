@@ -61,16 +61,18 @@ export function mayDiscardPlan(asker: string, m: Membership, plan: LessonPlan, t
 
 /**
  * Why a plan is not copied (null: it is), docs/adr/060, 061: a draft of Claude's a manager rejected is never copied
- * (`ai_draft_rejected`), and Claude's draft is copied only once a person published it, which approved it
- * (`ai_draft_unpublished`: pending review, discarded or rejected; phase-3 review round 3 S2-3-01..03, S1R3-04, S3R3-01).
+ * (`ai_draft_rejected`), a draft of Claude's a person discarded is never copied either (`ai_draft_discarded`: round 4
+ * R4-07, so the refusal never asks to discard it first), and Claude's draft pending review is copied only once a person
+ * has published it, which approves it (`ai_draft_unpublished`; phase-3 review round 3 S2-3-01..03, S1R3-04, S3R3-01).
  * A copy of a draft would carry Claude's texts past the review: into the hands of someone who may not publish the
  * original, out of the managers' queue, or, once discarded, into a plain unmarked plan.
  */
 export function copyRefusal(
   plan: Pick<LessonPlan, 'aiRef' | 'aiRejected' | 'status'>,
-): 'ai_draft_rejected' | 'ai_draft_unpublished' | null {
+): 'ai_draft_rejected' | 'ai_draft_discarded' | 'ai_draft_unpublished' | null {
   if (plan.aiRejected) return 'ai_draft_rejected';
-  return plan.aiRef !== null && plan.status !== 'published' ? 'ai_draft_unpublished' : null;
+  if (plan.aiRef === null || plan.status === 'published') return null;
+  return plan.status === 'discarded' ? 'ai_draft_discarded' : 'ai_draft_unpublished';
 }
 
 /**

@@ -27,6 +27,7 @@ import {
   MAX_REASON,
   MAX_VERSIONS,
   MAX_TEXT,
+  SUBMIT_BODY_BYTES,
   PART_ID_PATTERN,
   PART_KINDS,
   SUBMISSION_ID_PATTERN,
@@ -618,8 +619,9 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Hand in your work, once: text, the results of the items scored on your device, and the parts you sent (each must have arrived, no larger than announced). Work done offline is handed in when back online with deviceAt, the time you pressed hand in; it counts when believable (not after the arrival, at most 72 hours before it, not before the assignment was published), otherwise the arrival counts. Sending it again with the same clientKey answers as the first time. The late policy decides: late with a penalty, or refused once closed.',
     audiences: ['learner'],
-    // its input carries bulk data: the large body limits (src/interfaces/body.ts, docs/adr/029)
-    bulkBody: true,
+    // a body of its own size, its largest valid input with a margin, not a person's 250 MiB (src/interfaces/body.ts,
+    // docs/adr/029, phase-3 review R4-01)
+    maxBodyBytes: SUBMIT_BODY_BYTES,
     input: obj(
       {
         tenantId: TENANT_ID,

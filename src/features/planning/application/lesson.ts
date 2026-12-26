@@ -1193,10 +1193,15 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       const g = await gate(tx, ctx, now, 'plan.delete_draft', input.tenantId, mayPlan, input.planId);
       if ('error' in g) return err(g.error);
       const p = await tx.plans.plan(input.planId);
-      // no such draft remains for this person: a retry after a lost answer, past the idempotency receipts, answers what
-      // the first delete did (round 3 S2-3-12), as a repeated discard does; nothing is written or announced. A deleted
-      // row leaves nothing to tell a retry from an id never seen, so both answer so: neither reveals anything.
-      if (p === null) return ok({ data: { planId: input.planId, deleted: true, already: true }, noop: true });
+      // no plan the person may read: a retry after a lost answer, past the idempotency receipts, answers what the first
+      // delete did (round 3 S2-3-12), as a repeated discard does, but only when the person's own entry in the audit log
+      // shows they deleted it (R4-09); nothing is written or announced. Any other id (never seen, another's draft they
+      // cannot read, another tenant's) is not found: the answer is never "deleted" for a plan that may still exist.
+      if (p === null) {
+        if (await tx.audit.did(input.tenantId, 'plan.delete_draft', input.planId))
+          return ok({ data: { planId: input.planId, deleted: true, already: true }, noop: true });
+        return err(notFound('lesson_plan', input.planId));
+      }
       if (p.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
       if (!mayDiscardPlan(ctx.principal.id, g.m, p, await teaches(tx, p.tenantId, p.classId))) {
         await denied(tx, ctx, now, input.tenantId, 'plan.delete_draft', p.id, 'not_allowed');
@@ -1235,7 +1240,9 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
             no,
             no === 'ai_draft_rejected'
               ? 'a manager rejected this AI draft: it is not copied'
-              : 'publish or discard Claude’s draft first: a copy is no way around the review',
+              : no === 'ai_draft_discarded'
+                ? 'Claude’s discarded draft is never copied'
+                : 'publish Claude’s draft first: it is copied only once a person has published it',
           ),
         } as const;
       }

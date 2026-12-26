@@ -538,17 +538,22 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         },
       ],
     },
-    // a draft never published is deleted by those who may change it (041_plan_archive.sql: only a draft; phase-3 review
-    // S3-05); the use case narrows it to its author or a manager, as discarding
+    // a draft never published is deleted (041_plan_archive.sql: only a draft; phase-3 review S3-05) by those the use case
+    // lets delete it, as discarding (mayDiscardPlan): a manager, or its author while they may change it — a plan for no
+    // class, or a class's plan while they teach the class. A co-teacher does not delete another teacher's draft (S1R3-10)
     delete: {
       all: [
         { member: { tenant: 'tenant_id', roles: TUTORS } },
         { is: { column: 'status', value: 'draft' } },
         {
           any: [
-            { all: [{ self: 'made_by' }, { isNull: 'class_id' }] },
-            { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
             manager('tenant_id'),
+            {
+              all: [
+                { self: 'made_by' },
+                { any: [{ isNull: 'class_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] },
+              ],
+            },
           ],
         },
       ],
