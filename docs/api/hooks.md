@@ -354,6 +354,7 @@ Input:
           "BrandingChanged",
           "CalendarConnected",
           "CalendarDefined",
+          "CalendarDisconnected",
           "ChargeRecorded",
           "CheckInOpened",
           "ChildCredentialReset",
@@ -550,7 +551,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 221
+      "maxItems": 222
     },
     "description": {
       "type": "string",

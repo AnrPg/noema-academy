@@ -83,5 +83,6 @@
   "inst.enrol.part.details": "Angaben",
   "inst.enrol.part.accommodations": "Nachteilsausgleich",
   "inst.enrol.part.plan": "Förderplan",
-  "inst.enrol.part.guardians": "Erziehungsberechtigte"
+  "inst.enrol.part.guardians": "Erziehungsberechtigte",
+  "inst.enrol.history.reason.roster_sync": "Durch einen Abgleich mit den Schülerlisten der Schule beendet"
 }

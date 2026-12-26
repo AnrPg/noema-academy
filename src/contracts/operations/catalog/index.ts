@@ -32,6 +32,7 @@ import { ROSTER_OPERATIONS } from './roster.ts';
 import { SCHEDULE_OPERATIONS } from './schedule.ts';
 import { LESSON_OPERATIONS } from './lessons.ts';
 import { MESSAGING_OPERATIONS } from './messaging.ts';
+import { CALENDAR_OPERATIONS } from './calendar.ts';
 import { WORKSPACE_OPERATIONS } from './workspace.ts';
 
 export const OPERATIONS: readonly OperationDescriptor[] = [
@@ -69,4 +70,5 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...SCHEDULE_OPERATIONS,
   ...LESSON_OPERATIONS,
   ...MESSAGING_OPERATIONS,
+  ...CALENDAR_OPERATIONS,
 ];

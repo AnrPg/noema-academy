@@ -254,6 +254,8 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   }),
   // a school's announcements and conversations (docs/adr/082)
   def('comm.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Θ1', 'Θ2'] }),
+  // each person's calendar feed (docs/adr/083): its address, and the feeds calendar apps fetch
+  def('calendar.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Λ4'] }),
   def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),
   ...AGENT_IDS.flatMap(a => [
     // ADR 016: a new agent starts observing only; it is promoted (soft_block, hard_block) after its rollout is measured

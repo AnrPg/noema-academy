@@ -83,5 +83,6 @@
   "inst.enrol.part.details": "Informations",
   "inst.enrol.part.accommodations": "Aménagements",
   "inst.enrol.part.plan": "Plan individuel",
-  "inst.enrol.part.guardians": "Responsables légaux"
+  "inst.enrol.part.guardians": "Responsables légaux",
+  "inst.enrol.history.reason.roster_sync": "Terminée par une synchronisation des listes de l’établissement"
 }

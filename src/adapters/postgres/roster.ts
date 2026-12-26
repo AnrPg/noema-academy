@@ -317,11 +317,24 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
         [e.id, e.tenantId, e.personId, e.role, e.classId, e.from, e.until, e.state, e.unitId],
       );
     },
-    async endEnrolment(tenantId, id, at) {
+    async endEnrolment(tenantId, id, at, history) {
+      // the enrolment as it was, ended (withdrawn), and its line of history in the same statement: withdraw, from the
+      // state it was in, by the run's manager, with the sealed reason (S1-ENR: every change has its row)
       const rows = await tx.query<{ id: string }>(
-        `update inst.enrolments set until_ms = $3, state = 'withdrawn', suspended_until = null, revision = revision + 1, updated_at = $3
-          where tenant_id = $1 and id = $2 and until_ms is null and invitation_id is null returning id`,
-        [tenantId, id, at],
+        `with was as (
+           select id, tenant_id, person_id, state, class_id, unit_id from inst.enrolments
+            where tenant_id = $1 and id = $2 and until_ms is null
+         ), ended as (
+           update inst.enrolments e set until_ms = $3, state = 'withdrawn', suspended_until = null, revision = e.revision + 1, updated_at = $3
+             from was where e.id = was.id returning e.id
+         )
+         insert into inst.enrolment_changes (id, tenant_id, enrolment_id, person_id, action, from_state, to_state, from_class_id,
+                                             to_class_id, next_enrolment_id, unit_id, destination, reason_sealed, changed_by, changed_at)
+         select $4, was.tenant_id, was.id, was.person_id, 'withdraw', was.state, 'withdrawn', was.class_id, null, null, was.unit_id,
+                null, $5, $6, $3
+           from was join ended on ended.id = was.id
+         returning id`,
+        [tenantId, id, at, history.changeId, history.reasonSealed, history.changedBy],
       );
       return rows.length === 1;
     },

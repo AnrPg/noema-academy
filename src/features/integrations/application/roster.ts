@@ -38,6 +38,8 @@ import {
   type SourceSettings,
 } from '../../../contracts/roster.ts';
 import type { SsoRule } from '../../../contracts/sso.ts';
+import { recordContext, ROSTER_END_REASON } from '../../../contracts/enrolment.ts';
+import type { FieldCipher } from '../../../ports/field-cipher.ts';
 import type { ConnectorInput, DueSource, RosterConnector, RosterDue } from '../../../ports/roster.ts';
 import type { AuthAdmin, SecretBox } from '../../../ports/sso.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
@@ -55,6 +57,11 @@ export interface RosterDeps {
   readonly auth: AuthAdmin;
   /** seals a remote source's secret (null: NOEMA_SECRETS_KEY unset, and no secret is kept) */
   readonly secrets: SecretBox | null;
+  /**
+   * seals the reason of an enrolment a source ends, in its line of history (S1-ENR's FieldCipher, NOEMA_RECORD_KEYS);
+   * null: not configured, and a run that would end an enrolment is refused (no_key)
+   */
+  readonly cipher: FieldCipher | null;
 }
 
 /** Who a run acts for: a manager, by a call or by the source's schedule (its connectedBy). */
@@ -73,6 +80,17 @@ const stale = (revision: number): NoemaError =>
   new NoemaError('state.stale_revision', `it is at revision ${String(revision)}`, { params: { revision } });
 const mapKey = (kind: string, externalId: string): string => `${kind}\u0000${externalId}`;
 const isRemote = (k: RosterKind): boolean => REMOTE_ROSTER_KINDS.includes(k);
+/** a run that would end an enrolment needs the key that seals its line of history (S1-ENR, docs/adr/077) */
+const noKey = (): NoemaError =>
+  new NoemaError('dependency.unavailable', 'the key that seals learners’ records is not configured on this server', {
+    params: { rule: 'no_key', dependency: 'record_keys' },
+  });
+/** a plan that may end an enrolment: one the source made (removed, or ended and made again when it changed), or a
+ *  person's whose membership it ends */
+const endsEnrolments = (changes: readonly PlannedChange[]): boolean =>
+  changes.some(
+    c => (c.kind === 'enrolment' && (c.action === 'remove' || c.action === 'update')) || (c.kind === 'person' && c.action === 'remove'),
+  );
 
 /** The address of a person the source gives none (a young child): one that never receives mail. */
 export const noMailAddress = (tenantId: string, sourceId: string, externalId: string): string =>
@@ -288,6 +306,7 @@ export function rosterService(d: RosterDeps): RosterService {
         if (!source || !run.roster) return err(notFound('roster_source', run.sourceId));
         const { plan: p } = await planNow(tx, tenantId, source.id, run.roster);
         if (p.digest !== digest || p.digest !== run.digest) return err(rosterRule('plan_changed'));
+        if (!d.cipher && endsEnrolments(p.changes)) return err(noKey());
         const byId = new Map(run.roster.people.map(x => [x.externalId, x]));
         const people = p.changes
           .filter(x => x.kind === 'person' && (x.action === 'add' || x.action === 'restore'))
@@ -366,6 +385,13 @@ export function rosterService(d: RosterDeps): RosterService {
       const e: ExternalIdEntry = { ...x, tenantId: tenant.id, sourceId: source.id, updatedAt: now };
       entries.set(mapKey(e.kind, e.externalId), e);
       out.push(e);
+    };
+    /** an enrolment the source made ends (withdrawn) with its line of history: the reason roster_sync, sealed */
+    const endEnrolment = async (id: string): Promise<boolean> => {
+      if (!d.cipher) throw noKey();
+      const changeId = safeId('ec_', d.newId());
+      const reasonSealed = await d.cipher.seal(JSON.stringify(ROSTER_END_REASON), recordContext(tenant.id, changeId, 'reason'));
+      return tx.roster.endEnrolment(tenant.id, id, now, { changeId, reasonSealed, changedBy: c.person });
     };
     const idOf = (kind: 'person' | 'class', ext: string): string | null => {
       const e = entries.get(mapKey(kind, ext));
@@ -452,7 +478,12 @@ export function rosterService(d: RosterDeps): RosterService {
           // only a membership the source made ends; one the school made by hand stays
           if (was.created) {
             const m = await tx.tenancy.member(tenant.id, was.internalId);
-            if (m && m.status !== 'ended' && !holds(m, ['owner'])) await tx.tenancy.endMembership(tenant.id, was.internalId, now);
+            if (m && m.status !== 'ended' && !holds(m, ['owner'])) {
+              // the person's enrolments end first, each with its line of history (ending the membership would end them
+              // without one)
+              for (const e of await tx.enrolment.enrolmentsOf(tenant.id, was.internalId)) if (e.until === null) await endEnrolment(e.id);
+              await tx.tenancy.endMembership(tenant.id, was.internalId, now);
+            }
           }
           keep('removed', was.internalId, was.internalId, was.created);
         }
@@ -492,11 +523,11 @@ export function rosterService(d: RosterDeps): RosterService {
           const e = await enrol();
           if (e) keep('active', e.id, personOf, e.created);
         } else if (ch.action === 'update' && was) {
-          if (was.created) await tx.roster.endEnrolment(tenant.id, was.internalId, now);
+          if (was.created) await endEnrolment(was.internalId);
           const e = await enrol();
           if (e) keep('active', e.id, personOf, e.created);
         } else if (ch.action === 'remove' && was) {
-          if (was.created) await tx.roster.endEnrolment(tenant.id, was.internalId, now);
+          if (was.created) await endEnrolment(was.internalId);
           keep('removed', was.internalId, was.personId, was.created);
         }
         continue;

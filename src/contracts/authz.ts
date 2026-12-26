@@ -1921,6 +1921,14 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     update: { self: 'guardian_id' },
     updateCheck: { all: [{ self: 'guardian_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'ward_id' } }] },
   },
+  // a person's calendar feed (docs/adr/083): their own alone, as an active member of the tenant; never deleted by a person
+  // (disconnecting revokes it); a calendar app reads it only through inst.calendar_feed_use (security definer)
+  {
+    table: 'calendar_feeds',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+  },
 ];
 
 const ident = (c: string): string => {

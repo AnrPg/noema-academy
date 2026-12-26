@@ -284,6 +284,16 @@ const ok = (cond, what) => {
   const types = new Set((await all()).map(e => e.type));
   const named = ops.flatMap(op => catalog.filter(e => e.from.includes(op)).map(e => e.type));
   ok(named.length === 4 && named.every(t => types.has(t)), 'each of their events in the catalogue was emitted: ' + named.filter(t => !types.has(t)).join(', '));
+  {
+    // each emitted event's data passes its schema in the catalogue (not a stub: the schema names the data's fields)
+    const Ajv2020 = require(path.join(ROOT, 'node_modules/ajv/dist/2020.js')).default;
+    const ajv = new Ajv2020({ strict: true });
+    const mine = catalog.filter(e => named.includes(e.type));
+    ok(mine.every(e => e.schema.required?.length), 'their schemas in the catalogue name the fields of their data');
+    const checks = new Map(mine.map(e => [e.type, ajv.compile(e.schema)]));
+    const bad = (await all()).filter(e => checks.has(e.type) && !checks.get(e.type)(e.data));
+    ok(!bad.length, 'every event emitted passes its schema: ' + bad.map(e => `${e.type} ${JSON.stringify(e.data)}`).join('; '));
+  }
   ok(!(await all()).some(e => /plan\.|Timetable/.test(e.type) && JSON.stringify(e.data).match(/Fractions|Decimals|Room 12|2B maths/)), 'the events carry ids, not names');
   const audit = await store.transact('o', tx => tx.audit.search(tenantId, { limit: 5000 }));
   ok(ops.every(op => audit.some(r => r.action === op && r.outcome === 'ok')), 'every change is audited');

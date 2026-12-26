@@ -68,6 +68,7 @@ import {
 import { copyLibraryTables, emptyLibraryTables, schoolLibraryFor } from './school-library.ts';
 import type { CourseCopy, LibraryItem, LibraryVersion } from '../../contracts/school-library.ts';
 import { copySsoTables, emptySsoTables, ssoFor, type SsoTables } from './sso.ts';
+import { calendarFor, copyCalendarTables, emptyCalendarTables, type CalendarTables } from './calendar.ts';
 import { copyRosterTables, emptyRosterTables, rosterFor, type RosterTables } from './roster.ts';
 import { copyScheduleTables, emptyScheduleTables, scheduleFor } from './schedule.ts';
 import type { ContentRelease, Meeting, Syllabus, Timetable } from '../../contracts/schedule.ts';
@@ -147,7 +148,7 @@ import type { WebhookQueue, WebhookStore, WebhookWork } from '../../ports/webhoo
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
-interface Tables extends SsoTables, RosterTables, MessagingTables {
+interface Tables extends SsoTables, RosterTables, MessagingTables, CalendarTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
@@ -346,6 +347,7 @@ const copy = (t: Tables): Tables => ({
   ...copyEnrolmentTables(t),
   ...copyLibraryTables(t),
   ...copySsoTables(t),
+  ...copyCalendarTables(t),
   ...copyRosterTables(t),
   ...copyScheduleTables(t),
   ...copyLessonTables(t),
@@ -1564,6 +1566,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           });
         }
         Object.assign(anonymised, ssoTally);
+        // the person's calendar feed in the tenant (049_calendar_feeds.sql) goes: its address stops answering
+        erased['calendar_feeds'] = db.t.calendarFeeds.delete(`${t}\u0000${who}`) ? 1 : 0;
         // a class's schedule (046_schedule.sql): what the person dated, released or timetabled stays for the class,
         // anonymised; the lessons they teach keep their place with the teacher anonymised
         {
@@ -3021,6 +3025,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyEnrolmentTables(),
     ...emptyLibraryTables(),
     ...emptySsoTables(),
+    ...emptyCalendarTables(),
     ...emptyRosterTables(),
     ...emptyScheduleTables(),
     ...emptyLessonTables(),
@@ -3077,6 +3082,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             schedule: scheduleFor(db, factsFor(db, person)),
             lessons: lessonsFor(db, factsFor(db, person)),
             messaging: messagingFor(db, factsFor(db, person)),
+            calendar: calendarFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),

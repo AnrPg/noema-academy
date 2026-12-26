@@ -44,6 +44,8 @@ curl localhost:8787/healthz
 | `NOEMA_AUTH_SERVICE_KEY` | the `service_role` key Supabase Auth's admin API takes (a secret; noema-api and noema-worker alone hold it) |
 | `NOEMA_SECRETS_KEY` | 32 bytes in base64: seals an OIDC client secret and a roster source's secret (AES-GCM); unset, no such secret is kept and those connections are refused (`secret_unsealable`) |
 | `NOEMA_API_PUBLIC_URL` | the API's public address (default `https://api.noema-academy.com`): the SCIM base URL a school gives its identity provider is `<it>/scim/v2` |
+| `NOEMA_CALENDAR_KEY` | 32 bytes or more in base64: the key each person's calendar address is signed with (HMAC-SHA-256, docs/adr/083); the database keeps only the address's hash. A new key makes every address stop (a person makes a new one). Unset: a key for the process, with the warning `calendar_key_unset`, so the addresses stop when the API restarts |
+| `NOEMA_CALENDAR_I18N_DIR` | where the reviewed words of the calendar feeds are (default `i18n/inst-calendar` beside `src/`, as in the image) |
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.
 
@@ -336,3 +338,6 @@ or the Noema Academy team does with them. The SCIM base URL is `<NOEMA_API_PUBLI
 `iam.configure_sso` showed once. The children's sign-in page of a class is `/#/kids?c=<code>` in the app. noema-worker
 syncs the roster sources that are due every quarter of an hour (`noema.worker.rosters`), and skips them with a warning
 (`roster_settings_incomplete`) while any of the three settings is missing.
+
+A person's calendar feed (docs/adr/083) is served at `<NOEMA_API_PUBLIC_URL>/calendar/v1/<token>.ics` (GET or HEAD,
+no sign-in: the token is the secret); `integ.get_feed_url` gives the person their address.

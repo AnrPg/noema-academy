@@ -415,6 +415,11 @@ begin
       execute 'update inst.roster_runs set applied_by = $3 where tenant_id = $1 and applied_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('roster_runs_applied_by', n);
     end if;
+    -- the person's calendar feed in the tenant (049_calendar_feeds.sql) goes: its address stops answering
+    if to_regclass('inst.calendar_feeds') is not null then
+      execute 'delete from inst.calendar_feeds where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('calendar_feeds', n);
+    end if;
     -- a class's schedule (046_schedule.sql): what the person dated, released or timetabled stays for the class,
     -- anonymised; the lessons they teach keep their place with the teacher anonymised
     if to_regclass('inst.meetings') is not null then
