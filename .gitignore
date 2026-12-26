@@ -32,7 +32,7 @@ data/refcache/
 *.tmp
 __pycache__/
 .DS_Store
-node_modules/
+node_modules
 _to_delete/
 # Finder / iCloud duplicates ("file 2.ext")
 * 2.*
