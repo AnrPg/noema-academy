@@ -8,13 +8,17 @@
  * The owner's layout (phase 2 choices, "B · Tabs, writing box folded"): Stream, Material and People as tabs (noema-tabs);
  * "Write to the class…" unfolds the writing box and "Attach a Roadmap" the attach form only when needed; Invite people and
  * Class picture sit under the title's ⋮ menu.
+ *
+ * Phase 4 (docs/adr/078, 080, 081): a row of links under the title to the class's course screens (src/features/classroom/
+ * ui/course: syllabus, live lesson, attendance — "My attendance" for a learner — and, for whoever runs the class, groups);
+ * "Copy to a new term" joins the ⋮ menu.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { ClassGetSpaceOutput, ClassGetStreamOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { instError, InstLoad, personName } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { btn, ClassScreen, field, muted, row } from './inst-base.ts';
+import { btn, ClassScreen, field, linkBtn, muted, row } from './inst-base.ts';
 
 type Post = ClassGetStreamOutput['posts'][number];
 const ROLES = ['teacher', 'learner', 'guardian', 'staff'] as const;
@@ -241,6 +245,17 @@ export class ClassSpace extends ClassScreen {
     }`;
   }
 
+  /** the class's course screens (phase 4, docs/adr/080, 081): its syllabus, live lesson, attendance and, for those who run it, its groups */
+  #course(c: InstContext, classId: string, runs: boolean): TemplateResult {
+    const go = (id: string, key: string, ic: Parameters<typeof linkBtn>[1]): TemplateResult =>
+      linkBtn(this.t(key), ic, c.href(id, { classId }));
+    return html`<nav class="ia-actions ic-course" aria-label=${this.t('inst.course.nav.class')}>
+      ${go('course.syllabus', 'inst.course.syl.title', 'list')} ${go('course.live', 'inst.course.live.title', 'play')}
+      ${go('course.attendance', runs ? 'inst.course.att.title' : 'inst.course.att.mineNav', 'check')}
+      ${runs ? go('course.groups', 'inst.course.grp.title', 'people') : nothing}
+    </nav>`;
+  }
+
   override render(): TemplateResult {
     const c = this.ctx;
     if (!c) return html``;
@@ -265,10 +280,14 @@ export class ClassSpace extends ClassScreen {
                   <noema-menu-item icon="report" href=${c.href('class.picture', { classId: d.space.id })}
                     >${this.t('inst.class.pic.title')}</noema-menu-item
                   >
+                  <noema-menu-item icon="copy" href=${c.href('course.copy', { classId: d.space.id })}
+                    >${this.t('inst.course.copy.title')}</noema-menu-item
+                  >
                 </noema-menu>`
               : nothing
           }
         </div>
+        ${this.#course(c, d.space.id, runs)}
         <noema-tabs
           .tabs=${tabs}
           selected=${this.#tab}

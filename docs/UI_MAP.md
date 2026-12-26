@@ -344,6 +344,21 @@ The rows **Notifications** and **Webhooks** of the table above; `tests/inst_noti
 
 The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per row; Consent & DPA has the tabs Agreement and Learners, the learners in a table with a mark per purpose; Data is one retention table with one Save and the erasure folded with a typed word; the Audit log is a timeline by day with outcome chips; Oversight is a review card per item.
 
+### Phase 4 screens: courses and timetable (`#/inst/course…` and a class's own, docs/adr/078, 080, 081, 085)
+| Screen | Where | What it does |
+|---|---|---|
+| **School library** (`course/library`) | the Teaching page's tile, in the Teaching section (owner, admin, teacher, staff) | A list with each item's status (draft, waiting, sent back with its note, approved, published) and filters; Approve and Send back for whoever decides, Publish, Send for approval for its maker; ⋮ Use in a class, New version, Archive; Add (a lesson plan, an assignment, a Roadmap or a class's whole course) in an overlay |
+| **Copy to a new term** (`class/:classId/copy`) | the class page's ⋮ | A checklist: into which class and term, the dates moved from which term, the parts to bring (plans, Roadmaps, assignments with their rubrics, each with its count) and what is never copied (locked); the due dates that move, each in ⓘ; Copy, then a link to the class |
+| **Syllabus** (`class/:classId/syllabus`) | the class page's links | The steps by date, each with open, opens (day and time) or not open yet; ✎ an overlay for the step's date and when it opens (or open now) for the teacher; ⋮ spread over the term from today, attach a Roadmap |
+| **Timetable** (`course/timetable`) | the workspace's Timetable section; Classes in the school's learner space; Calendar in the tutor's; Children in the Family space | Week (a grid; days stacked on a phone) and Day, by toggle; for owners and admins also the class timetable (the default): a class's weekly meetings in a table (day, start, end, room, teacher) with from and until; the calendar link card (connect, copy, open in my calendar; ⋮ make a new link, disconnect) — a guardian sees only the card |
+| **Groups** (`class/:classId/groups`) | the class page's links (the teacher) | Two tabs: the groups now (each with ✎: an overlay with its name and two columns, in the group and not in it) and Make groups for me (how and the size, Propose with each group's reason, Shuffle again, Use these) |
+| **Live lesson** (`class/:classId/live`) | the class page's links | The teacher's control view (join code, who joined, the question with answers as bars or who answered, Show answers, Close, Next question, End; the start form with a video link), the learner's view (Join, the options or an answer, my answer, the bars once shown) |
+| **Board** (`class/:classId/live/board`) | the live lesson's chip | The projector view: the QR and the join code, the question, the answers as bars once shown |
+| **Attendance** (`class/:classId/attendance`) | the class page's links | Roll call (a tap list: present, late, absent; Save), Check-in QR (a QR and its code for 10 minutes, who has not checked in with Present), Week (learners by lessons with the rate; Record an excuse in an overlay); a learner sees their own totals and the check-in when it is open |
+| **Check in** (`class/:classId/checkin`) | the QR, or the learner's attendance | The code (filled in from the QR) and I'm here |
+
+`tests/inst_course.js` checks each of these screens and the views they toggle at 320, 390 and 1280 px (no sideways scroll, axe), their main actions over noema-api in memory and the words in five languages.
+
 ## Code workshop (`#/playground`, docs/INTERACTIVE_CODE.md "The code workshop")
 | Place | What is there |
 |---|---|

@@ -647,5 +647,13 @@
   "inst.err.auth.forbidden.ai_draft_author": "Only the person who asked Claude for this draft, or a teacher of its class, can publish it.",
   "@inst.err.auth.forbidden.ai_draft_author": {
     "description": "Server refusal auth.forbidden, reason ai_draft_author: a manager tried to publish another teacher's draft by Claude (ADR 061)."
+  },
+  "inst.area.course": "Courses",
+  "@inst.area.course": {
+    "description": "Nav entry of the courses and timetable area (library, syllabus, timetable, live lesson, attendance)."
+  },
+  "inst.space.sec.timetable": "Timetable",
+  "@inst.space.sec.timetable": {
+    "description": "Section (tab) of the workspace: the timetable of every class and the calendar link."
   }
 }

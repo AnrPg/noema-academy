@@ -68,6 +68,9 @@ course carries no data about learners**.
   for a **term** of that class's calendar (ADR 076: the periods of its unit and every unit above it): plans and
   assignments as **drafts** in the caller's name, rubrics with their assignments, Roadmaps attached (one already attached
   stays).
+- **Only some parts (phase 4 screens):** both take `parts`, a checklist of `plans`, `roadmaps` and `assignments`
+  (`COPY_PARTS`; at least one; all of them when absent): only those parts of the course are previewed and copied. What
+  never copies stays locked whatever is ticked.
 - **Dates move to the new term:** a due time on day *n* of the old term is due on day *n* of the new one at the same local
   time (the tenant's time zone; a wall time the clock skips is taken an hour later). Past the new term's end it is its
   last school day (`after_term`), before its start its first (`before_term`); a day that is no school day (a weekend, a

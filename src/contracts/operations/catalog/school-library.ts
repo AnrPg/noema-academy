@@ -14,6 +14,7 @@ import { CLASS_ID_PATTERN } from '../../classroom.ts';
 import { LESSON_PLAN_ID_PATTERN } from '../../planning.ts';
 import { DAY_PATTERN, PERIOD_ID_PATTERN, UNIT_ID_PATTERN } from '../../school.ts';
 import {
+  COPY_PARTS,
   COURSE_COPY_ID_PATTERN,
   DUE_ADJUSTMENTS,
   LIBRARY_ITEM_ID_PATTERN,
@@ -114,11 +115,12 @@ const copyInput = obj(
     version: VERSION,
     toClassId: CLASS_ID,
     toTermId: TERM_ID,
+    parts: arr(oneOf([...COPY_PARTS]), { minItems: 1, maxItems: COPY_PARTS.length }),
   },
   ['tenantId', 'toClassId', 'toTermId'],
   {
     description:
-      'The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one).',
+      'The source is a class (fromClassId; fromTermId: the term it ran in, by default the term of its first assignment’s due day) or a published course template of the library (itemId, version: by default the published one). parts: only these parts of the course (its plans, its Roadmaps, its assignments with their rubrics); all of them when absent.',
   },
 );
 const movedDue = obj({ title: str(), from: DAY, to: DAY, dueAt: WHEN, adjusted: oneOf([...DUE_ADJUSTMENTS]) }, ['title', 'to', 'dueAt']);

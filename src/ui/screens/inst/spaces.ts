@@ -88,6 +88,9 @@ const teaching: SectionDef = {
   icon: 'edit',
   label: { key: 'inst.space.sec.teaching' },
   areas: ['teach', 'catalog', 'training'],
+  // phase 4: the school library (docs/adr/078), shared material and its approvals, is the Teaching section's own; it
+  // opens from the Teaching page's tile (no sub-tab: the row of four stays whole on a phone)
+  ids: ['course.library'],
   subs: ['teach.home', 'teach.plans', 'catalog.home', 'training.home'],
   tabs: {
     'teach.home': { icon: 'today' },
@@ -110,6 +113,8 @@ const lessons: SectionDef = {
   ids: ['tutor.mine', 'tutor.lessons', 'tutor.lessonReport'],
 };
 const grades: SectionDef = { key: 'grades', icon: 'report', label: { key: 'inst.space.sec.grades' }, areas: ['grades'] };
+/** phase 4: each person's week of lessons and their calendar feed (docs/adr/080, 085), in its own section of a workspace */
+const timetable: SectionDef = { key: 'timetable', icon: 'clock', label: { key: 'inst.space.sec.timetable' }, ids: ['course.timetable'] };
 const ORG_IDS = ['admin.setup', 'admin.settings', 'admin.members', 'admin.terms', 'notify.hooks'];
 const COMPLIANCE_IDS = ['admin.consent', 'admin.data', 'admin.audit', 'admin.oversight'];
 
@@ -123,12 +128,18 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     grades,
     teaching,
     messages,
+    timetable,
     { key: 'org', icon: 'gear', label: { key: 'inst.space.sec.org' }, ids: ORG_IDS, areas: ['admin'] },
     { key: 'compliance', icon: 'lock', label: { key: 'inst.space.sec.compliance' }, ids: COMPLIANCE_IDS },
   ],
   tutor: [
     today(),
-    { key: 'calendar', icon: 'clock', label: { key: 'inst.space.sec.calendar' }, ids: ['tutor.calendar', 'tutor.hours'] },
+    {
+      key: 'calendar',
+      icon: 'clock',
+      label: { key: 'inst.space.sec.calendar' },
+      ids: ['tutor.calendar', 'tutor.hours', 'course.timetable'],
+    },
     { key: 'clients', icon: 'people', label: { term: 'clients' }, areas: ['tutor'] },
     classes,
     { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign'] },
@@ -139,13 +150,21 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
   ],
   school: [
     today(),
-    { ...classes, ids: ['class.sharing', 'class.contract'] },
+    // a learner's week and calendar feed sit beside their classes (phase 4, docs/adr/080, 085)
+    { ...classes, ids: ['class.sharing', 'class.contract', 'course.timetable'] },
     { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.myWork' }, areas: ['assign'] },
     grades,
     lessons,
     messages,
   ],
-  family: [today('inst.space.sec.children'), lessons, grades, { ...classes, icon: 'school' }, messages],
+  // a guardian's calendar feed (their children's lessons and due dates, docs/adr/085) sits under Children
+  family: [
+    { ...today('inst.space.sec.children'), ids: ['admin.me', 'course.timetable'] },
+    lessons,
+    grades,
+    { ...classes, icon: 'school' },
+    messages,
+  ],
 };
 
 /** the section of a kind of space that a screen belongs to (its own, else its parent's, else Today) */

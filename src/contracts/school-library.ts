@@ -170,6 +170,13 @@ export interface CourseCopy {
 export const copySourceKey = (s: CopySource): string =>
   s.kind === 'class' ? `class:${s.classId}` : `library:${s.itemId}:${String(s.version)}`;
 
+/**
+ * The parts of a course a copy may bring (plan.preview_copy and plan.copy_course_to_term `parts`, the copy's checklist,
+ * phase 4's screens): its lesson plans, its Roadmaps, its assignments with their rubrics; all of them when none is named.
+ */
+export const COPY_PARTS = ['plans', 'roadmaps', 'assignments'] as const;
+export type CopyPart = (typeof COPY_PARTS)[number];
+
 /** What a course copy never carries: everything about learners (the answer of plan.preview_copy names them). */
 export const NEVER_COPIED = [
   'enrolments',

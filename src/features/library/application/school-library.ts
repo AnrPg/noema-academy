@@ -33,6 +33,7 @@ import {
   type CopySource,
   type CourseBody,
   type CourseCopy,
+  type CopyPart,
   type LibraryContent,
   type LibraryItem,
   type LibraryRule,
@@ -780,6 +781,8 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
     version?: number;
     toClassId: string;
     toTermId: string;
+    /** only these parts of the course (the copy's checklist); absent: all of them */
+    parts?: readonly CopyPart[];
   }
   interface CopyPlan {
     readonly source: CopySource;
@@ -824,6 +827,15 @@ export function handleSchoolLibraryOperations(bus: OperationBus, d: SchoolLibrar
       if (v.value.status !== 'published' || v.value.content.kind !== 'course') return refuse(tx, ctx, tenantId, op, i.id, 'not_published');
       course = v.value.content.course;
       source = { kind: 'library', itemId: i.id, version: n };
+    }
+    if (input.parts) {
+      const bring = new Set(input.parts);
+      course = {
+        ...course,
+        plans: bring.has('plans') ? course.plans : [],
+        roadmaps: bring.has('roadmaps') ? course.roadmaps : [],
+        assignments: bring.has('assignments') ? course.assignments : [],
+      };
     }
     if (course.plans.length && !(await featureOn(tx, tenantId, 'plan'))) return refuse(tx, ctx, tenantId, op, null, 'plan_switched_off');
     const cal = await calendarOf(tx, g.tenant, input.toClassId);

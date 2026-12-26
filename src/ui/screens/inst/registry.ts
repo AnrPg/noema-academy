@@ -24,9 +24,23 @@ import type { IconName } from '../../kit/icons.ts';
  * three of phase 3 sit behind ONE nav entry, Teaching (#/inst/teaching, the area "teach"), whose screens are lesson
  * plans (i18n/inst-plan); "catalog" (the pedagogy catalogue, i18n/inst-pedagogy) and "training" (teacher training,
  * i18n/inst-tdev) have no nav entry of their own: their screens open from the Teaching page's tiles
- * (src/ui/screens/inst/teaching.ts) and name a Teaching screen as their parent.
+ * (src/ui/screens/inst/teaching.ts) and name a Teaching screen as their parent. Phase 4's "course" (courses and timetable:
+ * the school library, a course copied to a new term, a class's syllabus, groups, live lessons and attendance, the timetable
+ * and the calendar feed; docs/adr/078, 080, 081, 085; i18n/inst-course) has its screens in the sections of the spaces.
  */
-export const INST_AREAS = ['home', 'tutor', 'class', 'assign', 'grades', 'admin', 'notify', 'teach', 'catalog', 'training'] as const;
+export const INST_AREAS = [
+  'home',
+  'tutor',
+  'class',
+  'assign',
+  'grades',
+  'admin',
+  'notify',
+  'teach',
+  'catalog',
+  'training',
+  'course',
+] as const;
 export type InstArea = (typeof INST_AREAS)[number];
 
 /** The tenant the person works in now, with their roles in it (iam.list_my_memberships). */
