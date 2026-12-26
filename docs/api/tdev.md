@@ -345,6 +345,87 @@ Example (teacher): Done
 {"tenantId":"tn_abc123","simulationId":"sim_abc123"}
 ```
 
+## `tdev.find_colleagues`
+
+Colleagues of the tenant’s teaching staff (owners, admins, teachers) whose name holds the text asked, to ask one of them to observe a lesson: their names only, nothing of their training; you are left out.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C18 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/tdev/find-colleagues` |
+| MCP | — |
+| Scopes | `tdev:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "q": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    }
+  },
+  "required": [
+    "tenantId",
+    "q"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "colleagues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "personId"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20
+    }
+  },
+  "required": [
+    "colleagues"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Find Maria
+
+```json
+{"tenantId":"tn_abc123","q":"maria"}
+```
+
 ## `tdev.get_diagnostic_profile`
 
 Your diagnostic competence over the diagnoses you made: per criterion (accuracy, probing, reconstruction, assessment) the mean, the mean of the latest three and the latest, and the weakest. Only you read it; nobody else can ask for it.
@@ -3071,17 +3152,21 @@ Output:
             "type": "string",
             "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
           },
-          "lessonId": {
-            "type": "string",
-            "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
-          },
           "lessonAt": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
           },
+          "classTitle": {
+            "type": "string",
+            "description": "the class’s title, copied when asked"
+          },
           "planId": {
             "type": "string",
             "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+          },
+          "planTitle": {
+            "type": "string",
+            "description": "the plan’s title, copied when asked"
           },
           "focus": {
             "type": "array",
@@ -3245,17 +3330,21 @@ Output:
             "type": "string",
             "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
           },
-          "lessonId": {
-            "type": "string",
-            "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
-          },
           "lessonAt": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
           },
+          "classTitle": {
+            "type": "string",
+            "description": "the class’s title, copied when asked"
+          },
           "planId": {
             "type": "string",
             "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+          },
+          "planTitle": {
+            "type": "string",
+            "description": "the plan’s title, copied when asked"
           },
           "focus": {
             "type": "array",
@@ -4346,7 +4435,7 @@ Example (teacher): Watch it again
 
 ## `tdev.request_observation`
 
-Ask a colleague (a teacher, admin or owner of the tenant; `peer`) or a mentor (`mentor`) to observe one of your lessons with the common rubric: optionally a lesson of a class you teach or one of your lesson plans, and the rubric’s criteria to look at (all of them when none are named). The observer is told. Only the two of you read the observation.
+Ask a colleague (a teacher, admin or owner of the tenant; `peer`) or a mentor (`mentor`) to observe one of your lessons with the common rubric: optionally a lesson of a class you teach (`classId` and when it starts, `lessonAt`: a meeting of its timetable, or any time within 400 days) or one of your lesson plans, and the rubric’s criteria to look at (all of them when none are named). The class’s and the plan’s titles are copied for the observer. The observer is told. Only the two of you read the observation.
 
 | | |
 |---|---|
@@ -4382,9 +4471,13 @@ Input:
         "mentor"
       ]
     },
-    "lessonId": {
+    "classId": {
       "type": "string",
-      "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "lessonAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
     },
     "planId": {
       "type": "string",
@@ -4467,17 +4560,21 @@ Output:
       "type": "string",
       "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
     },
-    "lessonId": {
-      "type": "string",
-      "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
-    },
     "lessonAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
     },
+    "classTitle": {
+      "type": "string",
+      "description": "the class’s title, copied when asked"
+    },
     "planId": {
       "type": "string",
       "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "planTitle": {
+      "type": "string",
+      "description": "the plan’s title, copied when asked"
     },
     "focus": {
       "type": "array",
@@ -5301,17 +5398,21 @@ Output:
       "type": "string",
       "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
     },
-    "lessonId": {
-      "type": "string",
-      "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
-    },
     "lessonAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
     },
+    "classTitle": {
+      "type": "string",
+      "description": "the class’s title, copied when asked"
+    },
     "planId": {
       "type": "string",
       "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "planTitle": {
+      "type": "string",
+      "description": "the plan’s title, copied when asked"
     },
     "focus": {
       "type": "array",

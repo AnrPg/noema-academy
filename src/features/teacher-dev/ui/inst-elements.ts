@@ -21,6 +21,10 @@ import { TrainingInsights } from './inst-insights.ts';
 import { TrainingProgress } from './inst-progress.ts';
 import { TrainingBadges } from './inst-badges.ts';
 import { TrainingTalk, TrainingTalkRun } from './inst-talk.ts';
+import { TrainingObserve } from './inst-observe.ts';
+import { TrainingObserveAsk } from './inst-observe-ask.ts';
+import { TrainingObservation } from './inst-observation.ts';
+import { TrainingGroups } from './inst-groups.ts';
 
 export const TRAINING_ELEMENTS: InstElements = {
   'noema-inst-training-home': TrainingHome,
@@ -43,4 +47,8 @@ export const TRAINING_ELEMENTS: InstElements = {
   'noema-inst-training-practicum-learner': TrainingPracticumLearner,
   'noema-inst-training-talk': TrainingTalk,
   'noema-inst-training-talk-run': TrainingTalkRun,
+  'noema-inst-training-observe': TrainingObserve,
+  'noema-inst-training-observe-ask': TrainingObserveAsk,
+  'noema-inst-training-observation': TrainingObservation,
+  'noema-inst-training-groups': TrainingGroups,
 };

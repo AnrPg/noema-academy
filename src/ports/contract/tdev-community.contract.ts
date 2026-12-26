@@ -49,9 +49,10 @@ const request = (id: string, by: string, observer: string, over: Partial<Observa
   observerId: observer,
   kind: 'peer',
   classId: null,
-  lessonId: null,
   lessonAt: null,
+  classTitle: null,
   planId: null,
+  planTitle: null,
   focus: ['feedback', 'climate'],
   rubric: 'common',
   rubricVersion: '1.0.0',
@@ -198,6 +199,24 @@ export function communityContract(name: string, make: TenancyFactory): void {
         'the teaching staff among them',
       );
       assert.deepEqual(await run('l', tx => tx.tdevCommunity.colleagues(TN, ['t'])), [], 'answered only to the teaching staff');
+    });
+
+    test('a search of the teaching staff by name: the person left out, learners never, answered only to the staff', async () => {
+      const run = await school(make);
+      for (const [who, name] of [
+        ['t', 'Ana Rossi'],
+        ['u', 'Rosa Haddad'],
+        ['v', 'Mark Ioannou'],
+        ['l', 'Rosie Learner'],
+      ] as const)
+        await run(who, tx => tx.tenancy.setDisplayName(TN, name, T0 + 1));
+      const found = (who: string, q: string, limit = 20) =>
+        run(who, tx => tx.tdevCommunity.findColleagues(TN, q, limit)).then(xs => xs.map(c => c.personId));
+      assert.deepEqual(await found('v', 'ros'), ['t', 'u'], 'any case, by name; never a learner');
+      assert.deepEqual(await found('t', 'ros'), ['u'], 'never the person');
+      assert.deepEqual(await found('v', 'ros', 1), ['t'], 'at most the limit');
+      assert.deepEqual(await found('v', '   '), [], 'nothing asked, nothing found');
+      assert.deepEqual(await found('l', 'ros'), [], 'answered only to the teaching staff');
     });
 
     test('practice groups: one per subject, open to the teaching staff; a person joins and leaves only themselves', async () => {

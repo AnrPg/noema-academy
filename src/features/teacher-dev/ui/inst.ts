@@ -44,4 +44,8 @@ export const TRAINING_SCREENS: readonly InstScreenDef[] = [
   screen('practicum-learner', 'practicum/:simulationId/:learnerId', 't6sim.file.title', 'training.practicum'),
   screen('talk', 'talk', 't6sim.talk.title', 'training.home'),
   screen('talk-run', 'talk/:simulationId', 't6sim.talk.title', 'training.talk'),
+  screen('observe', 'observe', 'obs.title', 'training.home'),
+  screen('observe-ask', 'observe/ask', 't6peer.ask.title', 'training.observe'),
+  screen('observation', 'observe/:observationId', 't6peer.one.title', 'training.observe'),
+  screen('groups', 'groups', 'group.title', 'training.home'),
 ];

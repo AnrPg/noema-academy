@@ -61,9 +61,11 @@ export function notificationLink(kind: NotifyKind, params: Readonly<Record<strin
       const r = id('reportId');
       return r ? `#/inst/grades/report/${r}` : '#/inst/grades';
     }
-    // a peer observation (docs/adr/100): the training home until the screens of UI-6 give observations a page of their own
-    case 'tdev.observation':
-      return '#/inst/teaching/training';
+    // a peer observation (docs/adr/100): the observation itself (the observer's form, or the answer to read), else the hub
+    case 'tdev.observation': {
+      const o = id('observationId');
+      return o ? `#/inst/teaching/training/observe/${o}` : '#/inst/teaching/training/observe';
+    }
     case 'tutor.reminder': {
       const c = id('clientId');
       if (!c || tutor === undefined) return '#/inst/tutor';

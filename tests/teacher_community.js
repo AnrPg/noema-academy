@@ -30,6 +30,7 @@ const ok = (cond, what) => {
   const { handleProgressOperations } = await src('features/teacher-dev/application/progress.ts');
   const { handleObservationOperations } = await src('features/teacher-dev/application/observation.ts');
   const { handlePracticeGroupOperations } = await src('features/teacher-dev/application/groups.ts');
+  const { handleClassroomOperations } = await src('features/classroom/application/spaces.ts');
   const { handleFeatureSwitchOperations } = await src('features/org/application/features.ts');
   const { handlePedagogyOperations, catalogReader } = await src('features/pedagogy/application/catalog.ts');
   const { teachingEngines } = await src('engines/teaching/index.ts');
@@ -54,6 +55,7 @@ const ok = (cond, what) => {
     const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: clock }, newId: () => `op${++n}` });
     handleTenancyOperations(bus, deps);
     handleFeatureSwitchOperations(bus, deps);
+    handleClassroomOperations(bus, deps);
     handlePedagogyOperations(bus, { transact: pedagogy, now: clock, newId }, reader);
     const more = { catalog: pedagogy, reader, ...(engine ? { progressEngine: engine } : {}) };
     handleTrainingOperations(bus, { ...deps, engines: teachingEngines(), ...more });
@@ -189,6 +191,8 @@ const ok = (cond, what) => {
   const obsId = req.value.data.id;
   const told = await store.transact('u', tx => tx.notify.mine(null, 10, true));
   ok(told.some(x => x.kind === 'tdev.observation' && x.params.observationId === obsId), 'the observer is told');
+  const { notificationLink } = await src('features/communication/domain/links.ts');
+  ok(notificationLink('tdev.observation', { observationId: obsId }) === `#/inst/teaching/training/observe/${obsId}`, 'the notice opens the observation itself');
   const listU = (await call('tdev.list_observations', { tenantId }, 'u')).value.data;
   ok(listU.askedOfMe.length === 1 && listU.askedOfMe[0].role === 'observer' && listU.asked.length === 0, 'the observer finds it asked of them');
   ok(listU.rubric.criteria.length === RUBRIC.criteria.length && listU.rubric.levels.length === 4, 'with the common rubric: four levels');
@@ -225,6 +229,22 @@ const ok = (cond, what) => {
   ok((await store.transact('o', tx => tx.tdevCommunity.observation(obsId))) === null, 'not even the owner, in the store');
   const declined = await call('tdev.request_observation', { tenantId, observerId: 'v', kind: 'peer' }, 't');
   ok(code(await call('tdev.submit_observation', { tenantId, observationId: declined.value.data.id, decline: true }, 'v')) === 'ok', 'an observer may decline');
+  // a lesson is named by its class (one the teacher teaches) and when it starts; the class's title is copied for the observer
+  const cls = (await call('class.create_space', { tenantId, title: 'Physics 2B' }, 't')).value?.data.id;
+  const otherCls = (await call('class.create_space', { tenantId, title: 'Chemistry' }, 'v')).value?.data.id;
+  const lessonAt = new Date(T0 + 2 * DAY).toISOString();
+  ok(why(await call('tdev.request_observation', { tenantId, observerId: 'v', kind: 'peer', classId: cls }, 't')) === 'lesson', 'a lesson names its class and its start');
+  const notMine = await call('tdev.request_observation', { tenantId, observerId: 'v', kind: 'peer', classId: otherCls, lessonAt }, 't');
+  ok(why(notMine) === 'not_your_lesson', `a lesson of a class one teaches (${why(notMine)}, ${otherCls})`);
+  ok(
+    why(await call('tdev.request_observation', { tenantId, observerId: 'v', kind: 'peer', classId: cls, lessonAt: new Date(T0 + 500 * DAY).toISOString() }, 't')) === 'lesson_time',
+    'a lesson within 400 days',
+  );
+  const inLesson = await call('tdev.request_observation', { tenantId, observerId: 'v', kind: 'peer', classId: cls, lessonAt, focus: ['climate'] }, 't');
+  ok(code(inLesson) === 'ok' && inLesson.value.data.lessonAt === lessonAt && inLesson.value.data.classTitle === 'Physics 2B', 'a lesson of the class, its title copied');
+  const seenByU = (await call('tdev.list_observations', { tenantId }, 'v')).value.data.askedOfMe.find(o => o.id === inLesson.value.data.id);
+  ok(seenByU?.classTitle === 'Physics 2B' && seenByU.lessonAt === lessonAt, 'the observer reads which lesson and when');
+  ok(code(await call('tdev.submit_observation', { tenantId, observationId: inLesson.value.data.id, decline: true }, 'v')) === 'ok', 'declined, out of the way');
 
   // 5 · practice groups: who is in them, nothing of anyone's training
   const j1 = await call('tdev.join_practice_group', { tenantId, subject: 'Physics' }, 't');
@@ -239,13 +259,20 @@ const ok = (cond, what) => {
     'nothing of a member’s training is shown',
   );
   ok((await call('tdev.list_observations', { tenantId }, 't')).value.data.suggested.map(s => s.personId).join() === 'u', 'the group suggests observers');
+  // someone outside one's groups: a search of the teaching staff by name (never a learner, never oneself)
+  await store.transact('v', tx => tx.tenancy.setDisplayName(tenantId, 'Vera Ursin', now));
+  await store.transact('l', tx => tx.tenancy.setDisplayName(tenantId, 'Ursus Learner', now));
+  const found = (await call('tdev.find_colleagues', { tenantId, q: 'urs' }, 't')).value?.data.colleagues ?? [];
+  ok(found.map(c => c.personId).join() === 'u,v' && found.every(c => Object.keys(c).every(k => ['personId', 'displayName'].includes(k))), `colleagues found by name, names only (${found.map(c => c.personId).join()})`);
+  ok(((await call('tdev.find_colleagues', { tenantId, q: 'urs' }, 'u')).value?.data.colleagues ?? []).every(c => c.personId !== 'u'), 'never oneself');
+  ok(why(await call('tdev.find_colleagues', { tenantId, q: 'urs' }, 'l')) === 'not_allowed', 'a learner finds nobody');
   ok((await call('tdev.leave_practice_group', { tenantId, groupId: j1.value.data.group.id }, 'u')).value.data.left === true, 'a member leaves');
 
   // 6 · events carry ids only; practice is not audited
   const evs = (await outbox.pending(5000)).map(r => r.event);
   const mine = evs.filter(e => /ObservationRequested|ObservationSubmitted|ObservationDeclined|PracticeGroup|TrainingUnitStudied|CredentialIssued/.test(e.type));
   ok(mine.length >= 8, `events in the outbox (${mine.length})`);
-  const KEYS = new Set(['tenantId', 'observationId', 'kind', 'lessonId', 'planId', 'groupId', 'created', 'studyId', 'unit', 'credentialId']);
+  const KEYS = new Set(['tenantId', 'observationId', 'kind', 'classId', 'planId', 'groupId', 'created', 'studyId', 'unit', 'credentialId']);
   ok(mine.every(e => Object.keys(e.data).every(k => KEYS.has(k))), 'events carry ids only');
   const said = JSON.stringify(mine);
   ok(!said.includes('Thank you') && !said.includes('Clear next') && !said.includes('"level"'), 'no note, level or comment in the events');
@@ -260,7 +287,7 @@ const ok = (cond, what) => {
   ok((await call('tdev.get_progress', { tenantId }, 't')).value.data.badges.length === 1, 'on again, it is all there');
   const parts = await store.transact('t', tx => tx.retention.exportParts(tenantId, 't'));
   ok(
-    parts.tdev_studies.length >= 7 && parts.tdev_badges.length === 1 && parts.tdev_observations.length === 2 && parts.tdev_progress.length > 5,
+    parts.tdev_studies.length >= 7 && parts.tdev_badges.length === 1 && parts.tdev_observations.length === 3 && parts.tdev_progress.length > 5,
     'the person’s export holds their entries, records, badges and observations',
   );
   await store.transact('o', tx => tx.retention.requestErasure({ id: 'er_u', tenantId, subjectId: 'u', requestedBy: 'o', status: 'requested', createdAt: now, finishedAt: null }));
