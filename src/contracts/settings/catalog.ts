@@ -278,6 +278,17 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   def('progress_reports.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ζ6'] }),
   def('normalisation.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ζ7'] }),
   def('portfolio.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['ΣΤ9'] }),
+  // the school's reports and its staff's workload, the anonymous course evaluation, exports (docs/adr/092)
+  def('school_reports.enabled', {
+    schema: bool,
+    default: true,
+    levels: [P, T],
+    direction: 'off_only',
+    directionFrom: T,
+    codes: ['Κ1', 'Κ2'],
+  }),
+  def('course_evaluation.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Κ3'] }),
+  def('report_exports.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Κ5'] }),
   def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),
   ...AGENT_IDS.flatMap(a => [
     // ADR 016: a new agent starts observing only; it is promoted (soft_block, hard_block) after its rollout is measured

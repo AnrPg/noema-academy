@@ -361,3 +361,17 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   comments on them are deleted, and a person's name as the one who set, reviewed, wrote, approved, sent, applied or
   reverted something is anonymised; their reports, adjusted marks, pieces and comments are part of their export (the
   reviews of warnings are not: the staff's working notes, given on an access request by the school as controller).
+
+### P33 · The school's reports, the staff's workload, the anonymous course evaluation and the exports
+
+- **Tasks:** S1-REP.
+- **Subjects and data:** learners: aggregates of their attendance (P24), grades (P10), work (P9) and exams (P27) past the
+  minimum group of 5, kept as snapshots with who refreshed them; whether they answered an evaluation (a ledger: evaluation
+  and person only), their answers (no person, no time) and free text with its review; staff: the workload sheet (classes,
+  minutes taught and to teach, marking waiting, office hours and bookings), the questionnaires they wrote, the evaluations
+  they opened and closed, the texts they reviewed, the exports they made (receipt: kind, parameters, rows, sha-256, who and
+  when; never the content); learners' grades leave in a OneRoster export as ids, scores and dates.
+- **Retention:** with the tenant; on a person's erasure their lines in the evaluation ledger are deleted and their name as
+  the one who refreshed, wrote, opened, closed, reviewed or exported something is anonymised (a teacher's id leaves the
+  evaluations of their course); the answers and the approved free text hold no name and stay; their ledger lines and
+  export receipts are part of their export.

@@ -1,0 +1,392 @@
+/**
+ * The school's reports worked out (plan S1-REP, docs/adr/092). Pure.
+ *
+ *  · A report is a table over a part of the school's tree: its top row (the school, or the unit asked for), each unit
+ *    below it and each class, in the tree's order (units and classes by name) — never ordered by a number.
+ *  · Each kind (a tab) says its columns and how a row is worked out from the facts of the classes under it; a unit's row
+ *    pools its classes' facts (a learner in two classes counts once among its learners).
+ *  · Numbers about learners stand on at least MIN_GROUP of them (./k-anon.ts): smaller cells are suppressed, with a
+ *    second one beside a lone suppressed child; distributions merge their small bins.
+ *  · The staff's workload is a fact sheet per person (hours taught and to teach, classes, marking waiting, office hours
+ *    and their bookings), listed by person: no column about learners' results, no rank, no order by a number.
+ */
+import type { AttendanceStatus } from '../../../contracts/lessons.ts';
+import type { Bin, LearnerReportKind, ReportColumn, ReportRow, ReportTable, RowLevel } from '../../../contracts/school-reports.ts';
+import { MIN_GROUP, binned, meanOf, mergeBins, shareOf, suppressed } from './k-anon.ts';
+
+export interface TreeUnit {
+  readonly id: string;
+  readonly parentId: string | null;
+  readonly name: string;
+}
+export interface TreeClass {
+  readonly id: string;
+  readonly unitId: string | null;
+  readonly title: string;
+}
+/** The part of the tree a report covers: its top (a unit, or the school), the units under it and their classes. */
+export interface Scope {
+  readonly unitId: string | null;
+  readonly label: string;
+  readonly units: readonly TreeUnit[];
+  readonly classes: readonly TreeClass[];
+}
+export interface Span {
+  readonly termId: string;
+  readonly from: string;
+  readonly to: string;
+}
+
+/* ── the facts of a class, per kind ─────────────────────────────────────────────────────────────────────────────────── */
+
+export interface AttendanceFacts {
+  readonly learners: readonly string[];
+  readonly lessons: number;
+  readonly marks: readonly { readonly learnerId: string; readonly status: AttendanceStatus }[];
+}
+export interface ResultsFacts {
+  readonly learners: readonly string[];
+  /** each learner's final grade over the term (basis points; null: none yet) and whether it passes the class's scale */
+  readonly finals: readonly { readonly learnerId: string; readonly final: number | null; readonly passes: boolean | null }[];
+}
+export interface HomeworkFacts {
+  readonly learners: readonly string[];
+  /** the pieces of work due in the term */
+  readonly pieces: number;
+  /** their estimated minutes, as the teacher set them (a piece without an estimate counts 0) */
+  readonly minutes: number;
+  /** each learner's estimated minutes due in the term, over this class's work */
+  readonly perLearner: readonly { readonly learnerId: string; readonly minutes: number }[];
+  /** work published over a load limit, acknowledged by its teacher */
+  readonly overLimit: number;
+  readonly weeks: number;
+}
+export interface ExamFacts {
+  readonly exams: readonly { readonly id: string; readonly day: string | null }[];
+}
+export interface FactsOf {
+  attendance: AttendanceFacts;
+  results: ResultsFacts;
+  homework: HomeworkFacts;
+  exams: ExamFacts;
+}
+
+interface Worked {
+  readonly learners: number;
+  readonly cells: Record<string, number | string | null>;
+  readonly distribution?: readonly Bin[];
+}
+
+interface KindSpec<K extends LearnerReportKind> {
+  readonly columns: readonly ReportColumn[];
+  /** a row from the facts of the classes under it (`classes`: how many classes they are) */
+  row(facts: readonly FactsOf[K][]): Worked;
+}
+
+const col = (key: string, unit: ReportColumn['unit'], learners: boolean): ReportColumn => ({ key, unit, learners });
+const unique = (xs: readonly (readonly string[])[]): Set<string> => new Set(xs.flat());
+
+export const SPECS: { readonly [K in LearnerReportKind]: KindSpec<K> } = {
+  attendance: {
+    columns: [
+      col('classes', 'count', false),
+      col('learners', 'count', false),
+      col('lessons', 'count', false),
+      col('rate', 'bp', true),
+      col('late', 'bp', true),
+      col('absent', 'bp', true),
+      col('excused', 'bp', true),
+    ],
+    row(fs) {
+      const learners = unique(fs.map(f => f.learners));
+      const marks = fs.flatMap(f => f.marks);
+      const n = (s: AttendanceStatus) => marks.filter(m => m.status === s).length;
+      const counted = n('present') + n('late') + n('absent');
+      return {
+        learners: learners.size,
+        cells: {
+          classes: fs.length,
+          learners: learners.size,
+          lessons: fs.reduce((s, f) => s + f.lessons, 0),
+          rate: shareOf(n('present') + n('late'), counted),
+          late: shareOf(n('late'), counted),
+          absent: shareOf(n('absent'), counted),
+          excused: shareOf(n('excused'), marks.length),
+        },
+      };
+    },
+  },
+  results: {
+    columns: [
+      col('classes', 'count', false),
+      col('learners', 'count', false),
+      col('graded', 'count', false),
+      col('mean', 'bp', true),
+      col('passing', 'bp', true),
+    ],
+    row(fs) {
+      const learners = unique(fs.map(f => f.learners));
+      const finals = fs.flatMap(f => f.finals).filter(x => x.final !== null);
+      const values = finals.map(x => x.final as number);
+      const judged = finals.filter(x => x.passes !== null);
+      return {
+        // the group a grade's number stands on: the grades (a learner in two classes has two)
+        learners: values.length,
+        cells: {
+          classes: fs.length,
+          learners: learners.size,
+          graded: values.length,
+          mean: meanOf(values),
+          passing: shareOf(judged.filter(x => x.passes).length, judged.length),
+        },
+        distribution: binned(values),
+      };
+    },
+  },
+  homework: {
+    columns: [
+      col('classes', 'count', false),
+      col('learners', 'count', false),
+      col('pieces', 'count', false),
+      col('minutes', 'minutes', false),
+      col('weekly', 'minutes', true),
+      col('overLimit', 'count', false),
+    ],
+    row(fs) {
+      const per = new Map<string, number>();
+      for (const f of fs) for (const x of f.perLearner) per.set(x.learnerId, (per.get(x.learnerId) ?? 0) + x.minutes);
+      for (const l of unique(fs.map(f => f.learners))) if (!per.has(l)) per.set(l, 0);
+      const weeks = Math.max(1, ...fs.map(f => f.weeks));
+      const mean = meanOf([...per.values()]);
+      return {
+        learners: per.size,
+        cells: {
+          classes: fs.length,
+          learners: per.size,
+          pieces: fs.reduce((s, f) => s + f.pieces, 0),
+          minutes: fs.reduce((s, f) => s + f.minutes, 0),
+          weekly: mean === null ? null : Math.round(mean / weeks),
+          overLimit: fs.reduce((s, f) => s + f.overLimit, 0),
+        },
+      };
+    },
+  },
+  exams: {
+    columns: [
+      col('classes', 'count', false),
+      col('exams', 'count', false),
+      col('scheduled', 'count', false),
+      col('unscheduled', 'count', false),
+      col('classesWithout', 'count', false),
+      col('crowdedDays', 'count', false),
+      col('first', 'day', false),
+      col('last', 'day', false),
+    ],
+    row(fs) {
+      const all = new Map<string, string | null>();
+      for (const f of fs) for (const e of f.exams) all.set(e.id, e.day);
+      const days = [...all.values()].filter((d): d is string => d !== null).sort();
+      // a day a class sits two exams or more
+      const crowded = new Set<string>();
+      fs.forEach((f, i) => {
+        const seen = new Map<string, number>();
+        for (const e of f.exams) if (e.day !== null) seen.set(e.day, (seen.get(e.day) ?? 0) + 1);
+        for (const [d, n] of seen) if (n >= 2) crowded.add(`${String(i)}|${d}`);
+      });
+      return {
+        learners: 0,
+        cells: {
+          classes: fs.length,
+          exams: all.size,
+          scheduled: days.length,
+          unscheduled: all.size - days.length,
+          classesWithout: fs.filter(f => f.exams.length === 0).length,
+          crowdedDays: crowded.size,
+          first: days[0] ?? null,
+          last: days.at(-1) ?? null,
+        },
+      };
+    },
+  },
+};
+
+const byName =
+  <T>(name: (x: T) => string, id: (x: T) => string) =>
+  (a: T, b: T) =>
+    name(a).localeCompare(name(b)) || (id(a) < id(b) ? -1 : id(a) > id(b) ? 1 : 0);
+
+/** The rows of a scope in the tree's order: the top, then each unit followed by its classes and its own units. */
+export function treeRows(
+  scope: Scope,
+): { level: RowLevel; id: string | null; parentId: string | null; label: string; classIds: string[] }[] {
+  const units = [...scope.units];
+  const under = (u: string | null): string[] => {
+    const out: string[] = [];
+    for (const c of scope.classes) if (c.unitId === u) out.push(c.id);
+    for (const k of units.filter(x => x.parentId === u)) out.push(...under(k.id));
+    return out;
+  };
+  const rows: { level: RowLevel; id: string | null; parentId: string | null; label: string; classIds: string[] }[] = [];
+  const walk = (u: string | null, top: boolean) => {
+    const me = top ? scope.unitId : u;
+    if (!top) {
+      const unit = units.find(x => x.id === u);
+      rows.push({ level: 'unit', id: u, parentId: unit?.parentId ?? null, label: unit?.name ?? '', classIds: under(u) });
+    }
+    for (const c of scope.classes
+      .filter(x => x.unitId === me)
+      .sort(
+        byName(
+          x => x.title,
+          x => x.id,
+        ),
+      ))
+      rows.push({ level: 'class', id: c.id, parentId: me, label: c.title, classIds: [c.id] });
+    for (const k of units
+      .filter(x => x.parentId === me && x.id !== scope.unitId)
+      .sort(
+        byName(
+          x => x.name,
+          x => x.id,
+        ),
+      ))
+      walk(k.id, false);
+  };
+  rows.push({
+    level: scope.unitId === null ? 'school' : 'unit',
+    id: scope.unitId,
+    parentId: null,
+    label: scope.label,
+    // the top holds every class of the scope (a class outside the tree, at the school's top, too)
+    classIds: scope.classes.map(c => c.id),
+  });
+  walk(scope.unitId, true);
+  return rows;
+}
+
+/** A report table of a kind about learners, its numbers past the minimum group. */
+export function learnerReport<K extends LearnerReportKind>(
+  kind: K,
+  scope: Scope,
+  span: Span,
+  facts: ReadonlyMap<string, FactsOf[K]>,
+  min = MIN_GROUP,
+): ReportTable {
+  const spec = SPECS[kind] as KindSpec<K>;
+  const raw = treeRows(scope).map(r => ({
+    ...r,
+    worked: spec.row(r.classIds.map(c => facts.get(c)).filter((f): f is FactsOf[K] => f !== undefined)),
+  }));
+  const keyOf = (r: { level: RowLevel; id: string | null }) => `${r.level}:${r.id ?? ''}`;
+  const parentKey = (r: { level: RowLevel; parentId: string | null }, i: number) =>
+    i === 0 ? null : r.parentId === scope.unitId ? keyOf(raw[0] as { level: RowLevel; id: string | null }) : `unit:${r.parentId ?? ''}`;
+  const hide = suppressed(
+    raw.map((r, i) => ({ key: keyOf(r), parentKey: parentKey(r, i), learners: r.worked.learners })),
+    min,
+  );
+  const aboutLearners = spec.columns.filter(c => c.learners).map(c => c.key);
+  const rows: ReportRow[] = raw.map(r => {
+    const off = hide.has(keyOf(r));
+    const cells = { ...r.worked.cells };
+    if (off) for (const k of aboutLearners) cells[k] = null;
+    const dist = r.worked.distribution;
+    return {
+      level: r.level,
+      id: r.id,
+      parentId: r.parentId,
+      label: r.label,
+      learners: r.worked.learners,
+      cells,
+      suppressed: off ? aboutLearners : [],
+      ...(dist !== undefined && !off && r.worked.learners > 0 ? { distribution: mergeBins(dist, min) } : {}),
+    };
+  });
+  return { kind, unitId: scope.unitId, termId: span.termId, from: span.from, to: span.to, minGroup: min, columns: spec.columns, rows };
+}
+
+/* ── the staff's workload ───────────────────────────────────────────────────────────────────────────────────────────── */
+
+export interface StaffFacts {
+  readonly personId: string;
+  /** the classes they teach in the scope */
+  readonly classes: number;
+  /** minutes of meetings held up to now, and still to come, in the term */
+  readonly taught: number;
+  readonly scheduled: number;
+  /** responses of exams of the term waiting for their mark */
+  readonly marking: number;
+  /** minutes of office hours a week, and the bookings held in the term */
+  readonly officeWeekly: number;
+  readonly bookings: number;
+}
+
+export const WORKLOAD_COLUMNS: readonly ReportColumn[] = [
+  col('classes', 'count', false),
+  col('taught', 'minutes', false),
+  col('scheduled', 'minutes', false),
+  col('marking', 'count', false),
+  col('officeWeekly', 'minutes', false),
+  col('bookings', 'count', false),
+];
+
+/** The staff's fact sheet: the top row sums the scope, then one row per person, by their id (never by a number). */
+export function workloadReport(scope: Pick<Scope, 'unitId' | 'label'>, span: Span, staff: readonly StaffFacts[]): ReportTable {
+  const sum = (k: keyof Omit<StaffFacts, 'personId'>) => staff.reduce((s, x) => s + x[k], 0);
+  const cellsOf = (x: Omit<StaffFacts, 'personId'>) => ({
+    classes: x.classes,
+    taught: x.taught,
+    scheduled: x.scheduled,
+    marking: x.marking,
+    officeWeekly: x.officeWeekly,
+    bookings: x.bookings,
+  });
+  const top: ReportRow = {
+    level: scope.unitId === null ? 'school' : 'unit',
+    id: scope.unitId,
+    parentId: null,
+    label: scope.label,
+    learners: 0,
+    cells: {
+      ...cellsOf({
+        classes: sum('classes'),
+        taught: sum('taught'),
+        scheduled: sum('scheduled'),
+        marking: sum('marking'),
+        officeWeekly: sum('officeWeekly'),
+        bookings: sum('bookings'),
+      }),
+      staff: staff.length,
+    },
+    suppressed: [],
+  };
+  const rows = [...staff]
+    .sort((a, b) => (a.personId < b.personId ? -1 : a.personId > b.personId ? 1 : 0))
+    .map((x): ReportRow => ({
+      level: 'staff',
+      id: x.personId,
+      parentId: scope.unitId,
+      label: x.personId,
+      learners: 0,
+      cells: cellsOf(x),
+      suppressed: [],
+    }));
+  return {
+    kind: 'workload',
+    unitId: scope.unitId,
+    termId: span.termId,
+    from: span.from,
+    to: span.to,
+    minGroup: MIN_GROUP,
+    columns: [...WORKLOAD_COLUMNS, col('staff', 'count', false)],
+    rows: [top, ...rows],
+  };
+}
+
+/** The minutes of a weekly office-hours window list ("HH:MM" wall-clock times). */
+export function weeklyMinutes(windows: readonly { readonly start: string; readonly end: string }[]): number {
+  const m = (t: string) => {
+    const [h, mm] = t.split(':').map(Number);
+    return (h ?? 0) * 60 + (mm ?? 0);
+  };
+  return windows.reduce((s, w) => s + Math.max(0, m(w.end) - m(w.start)), 0);
+}

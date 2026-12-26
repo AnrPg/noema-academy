@@ -1,0 +1,307 @@
+{
+  "@@locale": "en",
+  "inst.reports.problem.erasing": "Your data at this school is being erased: nothing is written in your name now.",
+  "@inst.reports.problem.erasing": {
+    "description": "Refusal: the person’s data in the school is being erased."
+  },
+  "inst.reports.problem.unit_unknown": "There’s no such {unitWord} at your school.",
+  "@inst.reports.problem.unit_unknown": {
+    "description": "Refusal: no such unit ({unitWord}: the school’s word for a unit)."
+  },
+  "inst.reports.problem.term_unknown": "There’s no such term in your school’s calendar.",
+  "@inst.reports.problem.term_unknown": {
+    "description": "Refusal: the term is not in the school’s calendar."
+  },
+  "inst.reports.problem.too_many": "That’s too much for one report: choose a smaller part of the school.",
+  "@inst.reports.problem.too_many": {
+    "description": "Refusal: the scope is too large for one report or export."
+  },
+  "inst.reports.problem.questions": "Check the questions: each needs its words, and a choice needs 2 to 10 different options.",
+  "@inst.reports.problem.questions": {
+    "description": "Refusal: a questionnaire’s questions are not valid."
+  },
+  "inst.reports.problem.form_retired": "This questionnaire is retired: it can’t be opened again.",
+  "@inst.reports.problem.form_retired": {
+    "description": "Refusal: the questionnaire is retired and cannot be opened."
+  },
+  "inst.reports.problem.window": "An evaluation closes after it opens, in the future, and stays open {maxDays} days at most.",
+  "@inst.reports.problem.window": {
+    "description": "Refusal: the evaluation window is invalid ({maxDays}: the longest window in days)."
+  },
+  "inst.reports.problem.not_learner": "Only the learners of this course answer its evaluation.",
+  "@inst.reports.problem.not_learner": {
+    "description": "Refusal: only learners of the course answer its evaluation."
+  },
+  "inst.reports.problem.not_open": "This evaluation isn’t open now.",
+  "@inst.reports.problem.not_open": {
+    "description": "Refusal: the evaluation is not open now."
+  },
+  "inst.reports.problem.already_answered": "You’ve answered this evaluation already: one answer each.",
+  "@inst.reports.problem.already_answered": {
+    "description": "Refusal: the learner answered already (one answer each)."
+  },
+  "inst.reports.problem.answers": "Answer every required question, within its choices.",
+  "@inst.reports.problem.answers": {
+    "description": "Refusal: an answer is missing or out of range."
+  },
+  "inst.reports.problem.already_closed": "This evaluation is closed already.",
+  "@inst.reports.problem.already_closed": {
+    "description": "Refusal: the evaluation is closed already."
+  },
+  "inst.reports.problem.not_closed": "Results are shown once the evaluation closes.",
+  "@inst.reports.problem.not_closed": {
+    "description": "Why results are not shown: the evaluation is still open."
+  },
+  "inst.reports.problem.too_few_answers": "Fewer than {min, plural, one {# learner} other {# learners}} answered: no results are shown, so that nobody can be recognised.",
+  "@inst.reports.problem.too_few_answers": {
+    "description": "Why results are not shown: fewer than {min} answers."
+  },
+  "inst.reports.problem.which": "Choose an evaluation, or a questionnaire for the pooled results.",
+  "@inst.reports.problem.which": {
+    "description": "Refusal: neither an evaluation nor a questionnaire was named."
+  },
+  "inst.reports.problem.own_course": "Someone else reviews what learners wrote about your course.",
+  "@inst.reports.problem.own_course": {
+    "description": "Refusal: a teacher of the course cannot review its free text."
+  },
+  "inst.reports.problem.comment_reviewed": "This text was reviewed already.",
+  "@inst.reports.problem.comment_reviewed": {
+    "description": "Refusal: the free text was reviewed already."
+  },
+  "inst.reports.problem.no_gradebook": "This {classWord} has no gradebook yet: there are no results to export.",
+  "@inst.reports.problem.no_gradebook": {
+    "description": "Refusal: the class ({classWord}) has no gradebook to export."
+  },
+  "inst.reports.kind.attendance": "Attendance",
+  "@inst.reports.kind.attendance": {
+    "description": "Tab of the school’s reports."
+  },
+  "inst.reports.kind.results": "Results",
+  "@inst.reports.kind.results": {
+    "description": "Tab: final grades and their distribution."
+  },
+  "inst.reports.kind.homework": "Homework load",
+  "@inst.reports.kind.homework": {
+    "description": "Tab: homework load."
+  },
+  "inst.reports.kind.exams": "Exam calendar",
+  "@inst.reports.kind.exams": {
+    "description": "Tab: exam calendar coverage."
+  },
+  "inst.reports.kind.workload": "Staff workload",
+  "@inst.reports.kind.workload": {
+    "description": "Tab: the staff’s workload (a fact sheet, never a ranking)."
+  },
+  "inst.reports.column.classes": "{classWord}: how many",
+  "@inst.reports.column.classes": {
+    "description": "Number of classes ({classWord} in the school’s words)."
+  },
+  "inst.reports.column.learners": "Learners",
+  "@inst.reports.column.learners": {
+    "description": "Number of learners."
+  },
+  "inst.reports.column.lessons": "Lessons held",
+  "@inst.reports.column.lessons": {
+    "description": "Lessons held."
+  },
+  "inst.reports.column.rate": "Attendance rate",
+  "@inst.reports.column.rate": {
+    "description": "Attendance rate."
+  },
+  "inst.reports.column.late": "Late",
+  "@inst.reports.column.late": {
+    "description": "Share of late arrivals."
+  },
+  "inst.reports.column.absent": "Absent, unexcused",
+  "@inst.reports.column.absent": {
+    "description": "Share of unexcused absences."
+  },
+  "inst.reports.column.excused": "Excused",
+  "@inst.reports.column.excused": {
+    "description": "Share of excused absences."
+  },
+  "inst.reports.column.graded": "With a final grade",
+  "@inst.reports.column.graded": {
+    "description": "Learners with a final grade."
+  },
+  "inst.reports.column.mean": "Mean grade",
+  "@inst.reports.column.mean": {
+    "description": "Mean final grade."
+  },
+  "inst.reports.column.passing": "Passing",
+  "@inst.reports.column.passing": {
+    "description": "Share passing."
+  },
+  "inst.reports.column.pieces": "Pieces of work",
+  "@inst.reports.column.pieces": {
+    "description": "Pieces of homework due in the term."
+  },
+  "inst.reports.column.minutes": "Estimated minutes",
+  "@inst.reports.column.minutes": {
+    "description": "Estimated minutes of the work."
+  },
+  "inst.reports.column.weekly": "Minutes per learner a week",
+  "@inst.reports.column.weekly": {
+    "description": "Mean minutes per learner per week."
+  },
+  "inst.reports.column.overLimit": "Published over a limit",
+  "@inst.reports.column.overLimit": {
+    "description": "Work published over a load limit."
+  },
+  "inst.reports.column.exams": "Exams",
+  "@inst.reports.column.exams": {
+    "description": "Exams in the term."
+  },
+  "inst.reports.column.scheduled": "Scheduled",
+  "@inst.reports.column.scheduled": {
+    "description": "Exams with a day; in the workload tab, minutes still to teach in the term."
+  },
+  "inst.reports.column.unscheduled": "Not scheduled yet",
+  "@inst.reports.column.unscheduled": {
+    "description": "Exams without a day yet."
+  },
+  "inst.reports.column.classesWithout": "{classWord} without an exam",
+  "@inst.reports.column.classesWithout": {
+    "description": "Classes without an exam ({classWord})."
+  },
+  "inst.reports.column.crowdedDays": "Days with two exams or more",
+  "@inst.reports.column.crowdedDays": {
+    "description": "Days a class sits two exams or more."
+  },
+  "inst.reports.column.first": "First exam",
+  "@inst.reports.column.first": {
+    "description": "First exam day."
+  },
+  "inst.reports.column.last": "Last exam",
+  "@inst.reports.column.last": {
+    "description": "Last exam day."
+  },
+  "inst.reports.column.taught": "Taught so far",
+  "@inst.reports.column.taught": {
+    "description": "Minutes taught so far in the term."
+  },
+  "inst.reports.column.marking": "Marking waiting",
+  "@inst.reports.column.marking": {
+    "description": "Exam responses waiting for this person’s mark."
+  },
+  "inst.reports.column.officeWeekly": "Office hours a week",
+  "@inst.reports.column.officeWeekly": {
+    "description": "Office hours a week, in minutes."
+  },
+  "inst.reports.column.bookings": "Bookings",
+  "@inst.reports.column.bookings": {
+    "description": "Office-hour bookings held in the term."
+  },
+  "inst.reports.column.staff": "Staff",
+  "@inst.reports.column.staff": {
+    "description": "How many staff the sheet lists."
+  },
+  "inst.reports.level.school": "Whole school",
+  "@inst.reports.level.school": {
+    "description": "Row of the whole school."
+  },
+  "inst.reports.level.unit": "{unitWord}",
+  "@inst.reports.level.unit": {
+    "description": "Row of a unit ({unitWord})."
+  },
+  "inst.reports.level.class": "{classWord}",
+  "@inst.reports.level.class": {
+    "description": "Row of a class ({classWord})."
+  },
+  "inst.reports.level.staff": "Staff member",
+  "@inst.reports.level.staff": {
+    "description": "Row of a member of staff."
+  },
+  "inst.reports.suppressed": "Fewer than {min, plural, one {# learner} other {# learners}}: not shown",
+  "@inst.reports.suppressed": {
+    "description": "A suppressed cell ({min}: the minimum group)."
+  },
+  "inst.reports.notRanking": "A fact sheet of each person’s work, never a ranking.",
+  "@inst.reports.notRanking": {
+    "description": "Note under the workload tab."
+  },
+  "inst.reports.question.kind.likert": "Scale from 1 to 5",
+  "@inst.reports.question.kind.likert": {
+    "description": "Kind of question: agree–disagree scale."
+  },
+  "inst.reports.question.kind.choice": "Choice",
+  "@inst.reports.question.kind.choice": {
+    "description": "Kind of question: options."
+  },
+  "inst.reports.question.kind.text": "Free text",
+  "@inst.reports.question.kind.text": {
+    "description": "Kind of question: free text."
+  },
+  "inst.reports.likert.1": "Strongly disagree",
+  "@inst.reports.likert.1": {
+    "description": "Point 1 of the Likert scale."
+  },
+  "inst.reports.likert.2": "Disagree",
+  "@inst.reports.likert.2": {
+    "description": "Point 2 of the Likert scale."
+  },
+  "inst.reports.likert.3": "Neither",
+  "@inst.reports.likert.3": {
+    "description": "Point 3 of the Likert scale."
+  },
+  "inst.reports.likert.4": "Agree",
+  "@inst.reports.likert.4": {
+    "description": "Point 4 of the Likert scale."
+  },
+  "inst.reports.likert.5": "Strongly agree",
+  "@inst.reports.likert.5": {
+    "description": "Point 5 of the Likert scale."
+  },
+  "inst.reports.evaluation.state.scheduled": "Not open yet",
+  "@inst.reports.evaluation.state.scheduled": {
+    "description": "An evaluation not open yet."
+  },
+  "inst.reports.evaluation.state.open": "Open",
+  "@inst.reports.evaluation.state.open": {
+    "description": "An open evaluation."
+  },
+  "inst.reports.evaluation.state.closed": "Closed",
+  "@inst.reports.evaluation.state.closed": {
+    "description": "A closed evaluation."
+  },
+  "inst.reports.evaluation.anonymous": "Your answers are anonymous: nobody can see who wrote what. Written comments are read by a person before your teacher sees them.",
+  "@inst.reports.evaluation.anonymous": {
+    "description": "Promise shown on the learner’s form."
+  },
+  "inst.reports.comment.status.pending": "Waiting for review",
+  "@inst.reports.comment.status.pending": {
+    "description": "A free-text answer waiting for review."
+  },
+  "inst.reports.comment.status.approved": "Approved",
+  "@inst.reports.comment.status.approved": {
+    "description": "A free-text answer approved."
+  },
+  "inst.reports.comment.status.rejected": "Not shown",
+  "@inst.reports.comment.status.rejected": {
+    "description": "A free-text answer rejected."
+  },
+  "inst.reports.export.kind.report_csv": "Report as CSV",
+  "@inst.reports.export.kind.report_csv": {
+    "description": "Kind of export."
+  },
+  "inst.reports.export.kind.report_sheet": "Report for a spreadsheet",
+  "@inst.reports.export.kind.report_sheet": {
+    "description": "Kind of export."
+  },
+  "inst.reports.export.kind.oneroster_results": "Results as OneRoster 1.2",
+  "@inst.reports.export.kind.oneroster_results": {
+    "description": "Kind of export."
+  },
+  "inst.reports.export.kind.xapi": "Learning records (xAPI)",
+  "@inst.reports.export.kind.xapi": {
+    "description": "Kind of export (to a learning record store)."
+  },
+  "inst.reports.export.same": "Identical to the first export",
+  "@inst.reports.export.same": {
+    "description": "An export made again came out identical."
+  },
+  "inst.reports.export.changed": "The data changed since the first export",
+  "@inst.reports.export.changed": {
+    "description": "An export made again differs."
+  }
+}

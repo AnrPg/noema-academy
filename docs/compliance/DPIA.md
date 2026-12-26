@@ -562,3 +562,23 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   adjusted marks and the portfolio are part of the export; each part has its tenant's switch.
 - **Residual:** medium (a human reviewer may still over-trust a warning or an IRT result; the instructions for use say
   what each does not know). **Decision:** go.
+
+### S1-REP
+
+- **Processing:** the school's reports per unit and term (attendance, results, homework load, exam calendar), the staff's
+  workload sheet, the anonymous course evaluation (questionnaires, who answered, the answers, the free text and its review)
+  and the exports of reports and of grades as OneRoster results, with their receipts (ADR 092).
+- **Risks:** a learner re-identified from a small cell, by difference between rows or between pools of evaluations; an
+  answer linked to its learner through a key, a time or the order of rows; free text naming or hurting someone reaching the
+  teacher, or summarised by an AI unseen; teachers ranked by their workload or their learners' results; exports carrying
+  more than they need or leaving without trace.
+  **Measures:** every number about learners stands on at least 5 (complementary suppression, merged bins); a learner's
+  answer is kept under a random id with no person or time and returned without ids in a random order, the ledger of who
+  answered is not joinable and is read by the learner alone; results show only once closed with at least 5 answers, and a
+  pool counts only evaluations shown on their own; free text goes to a person who does not teach the course and only what
+  they approve reaches the teachers, never an agent; the workload is a fact sheet by person, never ranked; exports carry
+  aggregates (reports) or ids and scores (OneRoster, no names, e-mails or comments), are audited with a receipt (sha-256,
+  rows) and never keep their content; events carry ids only; on erasure a learner's line in the ledger and a person's name
+  elsewhere go (the answers, holding no name, stay); each part has its tenant's switch.
+- **Residual:** low to medium (free text may still identify its writer to the reviewer; the reviewer is told to reject
+  it). **Decision:** go.

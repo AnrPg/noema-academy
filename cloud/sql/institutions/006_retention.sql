@@ -684,6 +684,30 @@ begin
       execute 'update inst.normalised_marks set applied_by = $3 where tenant_id = $1 and applied_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('normalised_marks_applied_by', n);
     end if;
+    -- school reports, the anonymous course evaluation and exports (056_school_reports.sql): the person's lines of the
+    -- ledger go (their answers name no one and stay); their name on snapshots, forms, evaluations, reviews of texts and
+    -- export receipts is anonymised, and they leave the teachers of the evaluations they were evaluated in
+    if to_regclass('inst.evaluation_ledger') is not null then
+      execute 'delete from inst.evaluation_ledger where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('evaluation_ledger', n);
+      execute 'update inst.report_snapshots set refreshed_by = $3 where tenant_id = $1 and refreshed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('report_snapshots_refreshed_by', n);
+      execute 'update inst.evaluation_forms set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('evaluation_forms_created_by', n);
+      execute 'update inst.evaluation_forms set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('evaluation_forms_updated_by', n);
+      execute 'update inst.evaluations set opened_by = $3 where tenant_id = $1 and opened_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('evaluations_opened_by', n);
+      execute 'update inst.evaluations set closed_by = $3 where tenant_id = $1 and closed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('evaluations_closed_by', n);
+      execute 'update inst.evaluations set teacher_ids = array_remove(teacher_ids, $2) where tenant_id = $1 and $2 = any (teacher_ids)'
+        using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; a := a || jsonb_build_object('evaluations_teacher_ids', n);
+      execute 'update inst.evaluation_comments set reviewed_by = $3 where tenant_id = $1 and reviewed_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('evaluation_comments_reviewed_by', n);
+      execute 'update inst.report_exports set requested_by = $3 where tenant_id = $1 and requested_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('report_exports_requested_by', n);
+    end if;
     -- tutoring (019–021): the person's clients, as a learner or as a tutor. A client with money on record (ledger entries
     -- or packages, 020) stays as tax law requires, anonymised: its name and the person's id go, with its notes, reports
     -- and the bookings no entry charges; the ledger, the packages and the charged bookings wait for the retention

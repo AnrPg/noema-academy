@@ -379,7 +379,6 @@ Input:
           "CredentialRevoked",
           "CredentialRuleDefined",
           "CriterionMarked",
-          "CsvExportRequested",
           "DeliveryConfigured",
           "DiagnosisMapSet",
           "DistractorFlagged",
@@ -396,6 +395,8 @@ Input:
           "EnrolmentTransferred",
           "EnrolmentWithdrawn",
           "EvaluationClosed",
+          "EvaluationCommentModerated",
+          "EvaluationFormSaved",
           "EvaluationOpened",
           "EvaluationSubmitted",
           "ExamDiagnosed",
@@ -471,6 +472,7 @@ Input:
           "NormalisationApplied",
           "NormalisationReverted",
           "OfficeHoursPublished",
+          "OneRosterExportRequested",
           "OneRosterSynced",
           "OralCheckCancelled",
           "OralCheckRecorded",
@@ -514,6 +516,7 @@ Input:
           "RelationAdded",
           "RelationRemoved",
           "RemediationStarted",
+          "ReportExportRequested",
           "ReportPreviewed",
           "ReportRefreshed",
           "ReportSent",
@@ -574,7 +577,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 245
+      "maxItems": 248
     },
     "description": {
       "type": "string",

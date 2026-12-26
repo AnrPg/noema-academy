@@ -276,6 +276,12 @@ learner's diagnosis, a draft for its staff until a person approves it; the featu
 `051_exams.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and export); the
 `assess.*` operations of the diagnosis are the person's own (an agent's change is refused) and read an exam's final results
 through the narrow port `FinalResultsSource` (S1-MARK's release plugs in there).
+`056_school_reports.sql` (the school's reports, the staff's workload, the anonymous course evaluation and the exports,
+docs/adr/092: kept report snapshots, questionnaires, evaluations, the ledger of who answered apart from the answers and the
+free text, which are read only through security-definer functions once an evaluation is closed with at least five answers,
+and the receipts of exports; the features `school_reports`, `course_evaluation` and `report_exports`) runs after
+`055_grades_reports.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and
+export); answering an evaluation and reviewing its free text are a person's own (an agent's call is refused).
 
 ### Applying migrations (staging and production)
 

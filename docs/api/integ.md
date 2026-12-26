@@ -1098,6 +1098,490 @@ Example (learner): No more calendar feed
 {"tenantId":"tn_abc123"}
 ```
 
+## `integ.export_oneroster_results`
+
+Export a class’s standing grades as OneRoster 1.2 CSV (categories.csv, lineItems.csv, results.csv): sourcedIds (the roster source’s, when sourceId names one that brought the class and its learners), scores in percent and dates — no name, e-mail or comment. Audited, with a receipt. A manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/export-oneroster-results` |
+| MCP | — |
+| Scopes | `integ:write` |
+| Emits | `OneRosterExportRequested` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "sourceId": {
+      "type": "string",
+      "pattern": "^rsrc_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "receipt": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^xp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "kind": {
+          "enum": [
+            "report_csv",
+            "report_sheet",
+            "oneroster_results",
+            "xapi"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "snapshotId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^sn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "requestedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "requestedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "params",
+        "snapshotId",
+        "rows",
+        "sha256",
+        "requestedBy",
+        "requestedAt"
+      ],
+      "additionalProperties": false
+    },
+    "same": {
+      "type": "boolean"
+    },
+    "content": {
+      "type": "string"
+    },
+    "sheet": {
+      "type": "object",
+      "description": "noema.sheet.v1: typed columns and rows per sheet, ready for an XLSX file"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "content"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "mediaType": {
+      "enum": [
+        "text/csv",
+        "application/json"
+      ]
+    }
+  },
+  "required": [
+    "receipt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Results to the SIS
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123"}
+```
+
+## `integ.export_report`
+
+Export a tab of the school’s reports (its kept snapshot when there is one) as CSV, or as rows ready for a spreadsheet (format sheet: noema.sheet.v1, turned into XLSX by a screen): numbers past the minimum group only, no learner named. Audited; a receipt keeps what was asked, its rows and a sha-256 of the content, never the content. Who may read the report.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/export-report` |
+| MCP | — |
+| Scopes | `integ:write` |
+| Emits | `ReportExportRequested` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "unitId": {
+      "type": "string",
+      "pattern": "^ou_[A-Za-z0-9_-]{6,64}$"
+    },
+    "termId": {
+      "type": "string",
+      "pattern": "^cp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "report": {
+      "enum": [
+        "attendance",
+        "results",
+        "homework",
+        "exams",
+        "workload"
+      ]
+    },
+    "format": {
+      "enum": [
+        "csv",
+        "sheet"
+      ]
+    }
+  },
+  "required": [
+    "tenantId",
+    "report",
+    "termId",
+    "format"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "receipt": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^xp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "kind": {
+          "enum": [
+            "report_csv",
+            "report_sheet",
+            "oneroster_results",
+            "xapi"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "snapshotId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^sn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "requestedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "requestedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "params",
+        "snapshotId",
+        "rows",
+        "sha256",
+        "requestedBy",
+        "requestedAt"
+      ],
+      "additionalProperties": false
+    },
+    "same": {
+      "type": "boolean"
+    },
+    "content": {
+      "type": "string"
+    },
+    "sheet": {
+      "type": "object",
+      "description": "noema.sheet.v1: typed columns and rows per sheet, ready for an XLSX file"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "content"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "mediaType": {
+      "enum": [
+        "text/csv",
+        "application/json"
+      ]
+    }
+  },
+  "required": [
+    "receipt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Attendance as CSV
+
+```json
+{"tenantId":"tn_abc123","report":"attendance","termId":"cp_term0001","format":"csv"}
+```
+
+## `integ.get_export`
+
+An export by its receipt, worked out again from what it was made of (same: whether it came out identical to the hash on the receipt). Audited, as the export was. Who made it, or a manager — and only while they may still read its source.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/integ/get-export` |
+| MCP | — |
+| Scopes | `integ:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "exportId": {
+      "type": "string",
+      "pattern": "^xp_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "exportId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "receipt": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^xp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "kind": {
+          "enum": [
+            "report_csv",
+            "report_sheet",
+            "oneroster_results",
+            "xapi"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "snapshotId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^sn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "requestedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "requestedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "params",
+        "snapshotId",
+        "rows",
+        "sha256",
+        "requestedBy",
+        "requestedAt"
+      ],
+      "additionalProperties": false
+    },
+    "same": {
+      "type": "boolean"
+    },
+    "content": {
+      "type": "string"
+    },
+    "sheet": {
+      "type": "object",
+      "description": "noema.sheet.v1: typed columns and rows per sheet, ready for an XLSX file"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "content"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "mediaType": {
+      "enum": [
+        "text/csv",
+        "application/json"
+      ]
+    }
+  },
+  "required": [
+    "receipt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Again
+
+```json
+{"tenantId":"tn_abc123","exportId":"xp_abc12345"}
+```
+
 ## `integ.get_feed_url`
 
 The signed-in person’s calendar feed in a tenant: whether it is connected, its address (url, webcalUrl) to subscribe to, what it holds and when a calendar app last fetched it (null: not set up in one yet). state none: never made; disconnected; key_changed: the server’s key changed and the address no longer works (integ.connect_calendar makes a new one).
@@ -1987,6 +2471,126 @@ Output:
 ```
 
 Example (admin): Are our sources in sync?
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+## `integ.list_exports`
+
+The receipts of exports: one’s own; a manager’s, everyone’s. Newest first.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/integ/list-exports` |
+| MCP | — |
+| Scopes | `integ:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "exports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^xp_[A-Za-z0-9_-]{6,64}$"
+          },
+          "kind": {
+            "enum": [
+              "report_csv",
+              "report_sheet",
+              "oneroster_results",
+              "xapi"
+            ]
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "snapshotId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^sn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "requestedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "requestedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "params",
+          "snapshotId",
+          "rows",
+          "sha256",
+          "requestedBy",
+          "requestedAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "exports"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Our exports
 
 ```json
 {"tenantId":"tn_abc123"}

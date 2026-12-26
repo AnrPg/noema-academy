@@ -39,6 +39,7 @@ import { examDiagnosisContract } from '../../ports/contract/exam-diagnosis.contr
 import { examFinalResults } from '../exam-results/final-results.ts';
 import { officeContract } from '../../ports/contract/office.contract.ts';
 import { gradesContract } from '../../ports/contract/grades.contract.ts';
+import { schoolReportsContract } from '../../ports/contract/school-reports.contract.ts';
 import { qualityContract } from '../../ports/contract/quality.contract.ts';
 import { tutorReportsContract } from '../../ports/contract/tutor-reports.contract.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
@@ -141,6 +142,7 @@ officeContract('memory', () => {
   return Promise.resolve({ transact: t.transact, reminders: memoryOfficeReminders(t) });
 });
 gradesContract('memory', () => Promise.resolve(memoryTenancy(memoryOutbox(() => T0)).transact));
+schoolReportsContract('memory', () => Promise.resolve(memoryTenancy(memoryOutbox(() => T0)).transact));
 tutorReportsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 qualityContract('memory', () => {
   const t = memoryTenancy(memoryOutbox(() => T0));

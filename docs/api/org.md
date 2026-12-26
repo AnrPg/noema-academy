@@ -1576,7 +1576,10 @@ Output:
               "early_warning",
               "progress_reports",
               "normalisation",
-              "portfolio"
+              "portfolio",
+              "school_reports",
+              "course_evaluation",
+              "report_exports"
             ]
           },
           "enabled": {
@@ -3281,7 +3284,10 @@ Input:
         "early_warning",
         "progress_reports",
         "normalisation",
-        "portfolio"
+        "portfolio",
+        "school_reports",
+        "course_evaluation",
+        "report_exports"
       ]
     },
     "enabled": {
@@ -3328,7 +3334,10 @@ Output:
         "early_warning",
         "progress_reports",
         "normalisation",
-        "portfolio"
+        "portfolio",
+        "school_reports",
+        "course_evaluation",
+        "report_exports"
       ]
     },
     "enabled": {
