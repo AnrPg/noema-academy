@@ -98,7 +98,7 @@ export class LmsLaunch extends LmsScreen {
   }
 
   #lms(l: Launch): string {
-    return l.returnUrl ? this.platformName(l.returnUrl) : this.w('launch.theLms');
+    return l.returnUrl ? this.platformKind(l.returnUrl) : this.w('launch.theLms');
   }
 
   #back(l: Launch): TemplateResult | typeof nothing {

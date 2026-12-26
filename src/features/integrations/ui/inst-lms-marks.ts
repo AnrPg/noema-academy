@@ -8,7 +8,7 @@ import type { IntegLtiClassStatusOutput } from '../../../contracts/generated/ops
 import { icon } from '../../../ui/kit/icons.ts';
 import { adoptInstCss, InstCommand, instTip, type InstScreen } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { hostOf, kindOfIssuer } from './inst-lms-kit.ts';
+import { kindOfIssuer } from './inst-lms-kit.ts';
 
 type Status = IntegLtiClassStatusOutput;
 type Score = NonNullable<Status['scores']>[number];
@@ -53,6 +53,11 @@ const MARKS_CSS = css`
     gap: 8px;
     margin-block-start: 16px;
   }
+  .lm-marks h2 > svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
   .lm-marks h2 {
     margin: 0;
     font-size: 1rem;
@@ -73,12 +78,9 @@ export class LtiMarks {
     return this.#host.words.t('inst.lms.marks.' + key, params);
   }
 
+  /** the platform's kind in a sentence ("Moodle") */
   #lms(s: Status): string {
-    const issuer = s.issuer ?? '';
-    return this.#host.words.t('inst.lms.platform.name', {
-      kind: this.#host.words.t('inst.lms.kind.' + kindOfIssuer(issuer)),
-      host: hostOf(issuer),
-    });
+    return this.#host.words.t('inst.lms.kind.' + kindOfIssuer(s.issuer ?? ''));
   }
 
   /** a learner's mark beside their final grade: the worst of their grades sent back, nothing when none was */

@@ -118,7 +118,7 @@ export class LmsClassList extends LmsScreen {
       return html`<p class="lm-note">
           ${icon('info')}<span>${this.w('roster.summary', { same: p.same, waiting: p.waiting })}</span>${instTip(
             k => this.t(k),
-            this.w('roster.waitingTip', { lms: this.platformName(st.issuer ?? '') }),
+            this.w('roster.waitingTip', { lms: this.platformKind(st.issuer ?? '') }),
           )}
         </p>
         ${p.complete ? nothing : html`<p class="lm-note">${icon('alert')}<span>${this.w('roster.partial')}</span></p>`}
@@ -205,7 +205,7 @@ export class LmsClassList extends LmsScreen {
         .filter(m => m.role === 'teacher' || m.role === 'learner')
         .map(m => ({ id: m.personId, role: m.role, source: lmsIds.has(m.personId) ? 'both' : 'noema' }));
       const waiting = (d.lms?.members ?? []).filter(m => m.status === 'Active' && !m.personId).length;
-      const lms = this.platformName(st.issuer ?? '');
+      const lms = this.platformKind(st.issuer ?? '');
       const order: Source[] = ['both', 'noema'];
       return html`${
         d.lms
@@ -252,7 +252,7 @@ export class LmsClassList extends LmsScreen {
       <div class="ia-head"><h1>${this.w('roster.title')}</h1></div>
       ${this.#status.render(this.i18n, st => {
         if (!st.linked) return instEmpty(this.w('roster.notLinked'));
-        if (st.roster === false) return instEmpty(this.w('roster.noService', { lms: this.platformName(st.issuer ?? '') }));
+        if (st.roster === false) return instEmpty(this.w('roster.noService', { lms: this.platformKind(st.issuer ?? '') }));
         return html`<p class="ia-muted">${this.w('roster.lead', { lms: this.platformName(st.issuer ?? '') })}</p>
           ${instViews(
             this.w('views.label'),

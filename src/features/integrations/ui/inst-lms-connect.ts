@@ -204,6 +204,7 @@ export class LmsConnect extends LmsScreen {
           const el = e.target as HTMLInputElement;
           const f = el.name as PlatformField;
           if ((PLATFORM_FIELDS as readonly string[]).includes(f)) this.#values[f] = el.value;
+          if (f === 'issuer') this.requestUpdate(); // the usual addresses follow the issuer
           if (el.name === 'on') this.#on = el.checked;
           this.#cmd.clear();
         }}

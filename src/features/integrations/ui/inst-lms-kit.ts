@@ -205,6 +205,13 @@ export const LMS_CSS = css`
     width: 44px;
     height: 24px;
   }
+  .ia-lms .lm-note > svg,
+  .ia-lms h2 > svg,
+  .ia-lms .ia-row > svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
   .ia-lms .lm-note {
     display: flex;
     flex-wrap: wrap;
@@ -244,6 +251,11 @@ export class LmsScreen extends InstScreen {
   /** a platform's name on a card: its kind's word and its host ("Moodle · moodle.uni.example") */
   platformName(issuer: string): string {
     return this.w('platform.name', { kind: this.w('kind.' + kindOfIssuer(issuer)), host: hostOf(issuer) });
+  }
+
+  /** a platform's kind in a sentence ("Moodle") */
+  platformKind(issuer: string): string {
+    return this.w('kind.' + kindOfIssuer(issuer));
   }
 
   /** a moment as its day and time in the person's language */
