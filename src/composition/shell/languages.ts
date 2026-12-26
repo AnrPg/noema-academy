@@ -550,6 +550,22 @@ export function registerLanguages(shell: Host, N0: unknown): void {
         .map(({ m, p }) => ({ id: m.courseId, title: m.title, languages: p.langs, words: p.words })),
   };
   shell.registerWorld('lang', world);
+  /** While the page was opened for a course (?subject=lang:<id>; a switch to another subject drops it), an address of the
+      course's own (#/lesson/s01, #/grammar/de, a link of the older whole page) opens inside the frame (#/lang/<id>/…). The
+      capture phase runs before the frame routes the address; replaceState fires no second hashchange. */
+  addEventListener(
+    'hashchange',
+    () => {
+      const subj = new URLSearchParams(location.search).get('subject'),
+        own = courseAddress(location.hash),
+        k = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] ?? '';
+      if (!subj?.startsWith('lang:') || own === null) return;
+      if (k in shell.PAGES && !shell.isSubjectPage(k)) return; // a page of the frame keeps its address
+      const want = langHash(subj.slice(5));
+      history.replaceState(history.state, '', location.pathname + location.search + want + (own ? '/' + own : ''));
+    },
+    true,
+  );
   addEventListener('hashchange', () => {
     // leaving a course: the frame's own pages again; a subject's page: that subject is the one a reload reopens
     const hs = location.hash || '#/',

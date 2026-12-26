@@ -99,7 +99,9 @@ export function legacyHome(rt: LegacyLangRuntime, d: HomeDeps): HomePort {
       };
     const first = p.steps.find(s => s.kind === 'lesson'),
       n = first?.node ? C().nodes[first.node] : undefined;
-    if (first?.node && n) return { kind: 'start', title: `${stepLabel(n)} ${n.title}`, flags, node: first.node };
+    // the lesson's own languages (S00 again for one language while the others go on)
+    const lessonFlags = flags !== null && first?.langs?.length ? first.langs.map(c => rt.info(c).flag).join(' ') : flags;
+    if (first?.node && n) return { kind: 'start', title: `${stepLabel(n)} ${n.title}`, flags: lessonFlags, node: first.node };
     return { kind: 'done', title: rt.LT('lang.home.nothingDue'), flags, node: null };
   }
 

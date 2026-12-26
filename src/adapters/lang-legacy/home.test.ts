@@ -88,7 +88,11 @@ describe('legacy adapter · the home of a combined course', () => {
       ],
     });
     const m = home.home();
-    assert.deepEqual(m.card, { kind: 'start', title: 'S01 Lesson l1 — more', flags: '🇩🇪 🇮🇱', node: 'l1' });
+    assert.deepEqual(
+      m.card,
+      { kind: 'start', title: 'S01 Lesson l1 — more', flags: '🇩🇪', node: 'l1' },
+      "the flags of the lesson's own languages",
+    );
     assert.deepEqual(
       m.lessons.map(l => [l.node, l.langs]),
       [['l2', '🇩🇪 German · 🇮🇱 Hebrew']],

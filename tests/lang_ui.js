@@ -70,7 +70,7 @@ async function answer(page, right) {
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, body: '' }));
   const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message));
   let url = await appUrl(ROOT);
-  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); localStorage.setItem('noema1:anr:a:settings', JSON.stringify({ onboarded: Date.now(), world: 'both' })); });   // the frame's first-run questions answered   // a new learner: the learning log too (ADR 053)
   await page.goto(url + '?account=anr&subject=' + SUBJ); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(1200);
   ok(await page.evaluate(() => !!window.NoemaLangUI && !window.COURSE), 'the language course opens with its own UI (the subject engine is not loaded)');
   ok(await page.locator('.lx-subbar .lx-flagchip:not(.lx-allchip)').count() === 4, 'four language chips in the frame’s strip');
@@ -84,14 +84,14 @@ async function answer(page, right) {
 
   // ---------- the vocabulary lane (a copy of the course without its lessons) ----------
   const ROOT2 = strippedCopy(ROOT); url = await appUrl(ROOT2);
-  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); localStorage.setItem('noema1:anr:a:settings', JSON.stringify({ onboarded: Date.now(), world: 'both' })); });   // the frame's first-run questions answered   // a new learner: the learning log too (ADR 053)
   await page.goto(url + '?account=anr&subject=' + SUBJ); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(1200);
   ok(await page.locator('.lx-node').count() === 5, 'the vocabulary map: 5 vegetable nodes'); if (E.length) console.log(E);
-  const home = await page.locator('.lx-go').innerText();
+  const home = await page.locator('.lx-fgo').innerText();
   ok(/0 reviews · \d+ new/.test(home), 'today: no reviews yet, new words: ' + home);
 
   // ---------- the first session: every exercise answered right ----------
-  await page.click('.lx-go'); await wait(200);
+  await page.click('.lx-fgo'); await wait(200);
   const kinds = {}, langs = new Set(); let n = 0, firstThree = [];
   while (n < 400) { const d = await answer(page, true); if (!d) break; n++; kinds[d.kind] = (kinds[d.kind] || 0) + 1; langs.add(d.lang); if (firstThree.length < 4 && d.kind === 'intro') firstThree.push(d.lang); }
   ok(n > 30 && kinds.intro && kinds.rec === kinds.intro && kinds.prod === kinds.intro, `session: ${kinds.intro} new words introduced, each recognized and produced (${n} steps)`);
@@ -122,7 +122,7 @@ async function answer(page, right) {
   await page.evaluate(() => { const { C, L } = NoemaLangUI.UI, d = NoemaLang.dayNumber() - 10;
     for (const id of C.lang.de.byNode['veg.1']) for (const t of ['r', 'p']) { NoemaLang.review(C, L, 'de', id, t, 'good', d); NoemaLang.review(C, L, 'de', id, t, 'good', d + 1); }
     const kv = NoemaLang.toKV(C, L); for (const [k, v] of Object.entries(kv)) NoemaCore.storage.kv.set(`noema1:anr:s:lang:polyglot-semitic-zh-de:${k}`, JSON.stringify(v)); });
-  await page.goto(url + '?account=anr&subject=' + SUBJ + '#/'); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(900);
+  await page.goto(url + '?account=anr&subject=' + SUBJ + '#/home'); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(900);
   const chipsOf = i => page.evaluate(i => [...document.querySelectorAll('.lx-node')[i].querySelectorAll('.lx-ns')].map(x => x.title).join(' | '), i);   // the words of a state are in the chip's tooltip (QA)
   const veg2 = await chipsOf(1);
   ok(/German: ○ open/.test(veg2) && /Hebrew: 🔒 locked/.test(veg2), 'Vegetables I known in German → the next node opens in German only');
@@ -130,15 +130,15 @@ async function answer(page, right) {
 
   // ---------- the flag card of a concept ----------
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/c/veg.carrot'); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(900);
-  ok(await page.locator('.lx-railbtn').count() === 4, 'flag rail with 4 languages');
-  await page.click('.lx-railbtn >> nth=1'); await wait(150);   // he
+  ok(await page.locator('.lx-subbar .lx-flagchip:not(.lx-allchip)').count() === 4 && await page.locator('.lx-subbar').isVisible(), 'the frame\'s strip of 4 languages picks the language of the concept page');
+  await page.click('.lx-subbar .lx-flagchip[data-lang=he]'); await wait(150);   // he
   const heLemma = await page.locator('.lx-card .lx-lemma .lx-w').first();
   ok(await heLemma.getAttribute('dir') === 'rtl' && await heLemma.getAttribute('lang') === 'he' && /גֶּזֶר/.test((await heLemma.innerText()).normalize('NFC')), 'Hebrew word, right to left, vocalized');
   const secs = await page.$$eval('.lx-card .lx-sec summary', s => s.map(x => x.textContent));
   ok(secs.some(s => /Meanings/.test(s)) && secs.some(s => /In sentences/.test(s)) && secs.some(s => /Watch out/.test(s)) && secs.some(s => /Where it comes from/.test(s)), 'the word card shows the profile sections: ' + secs.length);
   await page.click('.lx-others > summary'); await wait(150);   // D29: “In other languages”, folded under the word (no Compare toggle)
   ok(await page.locator('.lx-others .lx-compare tr').count() === 4, 'in other languages: the concept in all 4 languages side by side (a folded section, no Compare toggle)');
-  await page.click('.lx-railbtn >> nth=2'); await wait(150);   // zh
+  await page.click('.lx-subbar .lx-flagchip[data-lang=zh]'); await wait(150);   // zh
   ok(/húluóbo/.test(await page.locator('.lx-card .lx-lemma').first().innerText()), 'Chinese: pinyin under the characters');
   // D14 / D15: a concept with two words shows both, each with what separates it; every card shows its facade and its other meanings
   const zhCards = await page.locator('.lx-card').count();
@@ -146,7 +146,7 @@ async function answer(page, right) {
   await page.screenshot({ path: SHOTS + '/lx3_card.png', fullPage: true });
   const noAr = await page.evaluate(() => Object.keys(NoemaLangUI.UI.C.lang.ar.absent).find(c => c.startsWith('veg.')));
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/c/' + noAr); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(800);
-  await page.click('.lx-railbtn >> nth=0'); await wait(150);
+  await page.click('.lx-subbar .lx-flagchip[data-lang=ar]'); await wait(150);
   ok(/No Arabic word/.test(await page.locator('.lx-absent').innerText()), 'a concept without an Arabic word says so and what is used instead');
 
   // ---------- the field map ----------
@@ -196,7 +196,7 @@ async function answer(page, right) {
   ok(pp > 0 && new RegExp(`✅ ${pp} of ${pp}`).test(ppRes), `principal parts: ${pp} German words (article, plural, genitive …) — ${ppRes.split('\n')[0]}`);
 
   // ---------- name them all ----------
-  await page.goto(url + '?account=anr&subject=' + SUBJ + '#/'); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(500);
+  await page.goto(url + '?account=anr&subject=' + SUBJ + '#/home'); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(500);
   await page.click('.lx-flagchip:has-text("DE")'); await wait(200);
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/recall/food.vegetables'); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(800);
   for (const w of ['Karotte', 'kartoffel', 'Zwiebeln', 'Quatsch']) { await page.fill('.lx-recallin', w); await page.press('.lx-recallin', 'Enter'); await wait(60); }
@@ -208,19 +208,19 @@ async function answer(page, right) {
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/settings'); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(600);
   await page.click('label:has-text("Vowel marks") input'); await wait(100);
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/c/veg.onion'); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(800);
-  await page.click('.lx-railbtn >> nth=0'); await wait(150);
+  await page.click('.lx-subbar .lx-flagchip[data-lang=ar]'); await wait(150);
   ok(!/[ً-ْ]/.test(await page.locator('.lx-card .lx-lemma .lx-w').first().innerText()), 'vowel marks can be switched off');
 
   // ---------- phones ----------
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const hsh of ['#/', '#/c/veg.carrot', '#/field/food.vegetables/1', '#/settings']) {
+  for (const hsh of ['#/home', '#/c/veg.carrot', '#/field/food.vegetables/1', '#/settings']) {
     await page.goto(url + '?account=anr&subject=' + SUBJ + hsh); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(700);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(over <= 1, `phone: no sideways scrolling on ${hsh} (${over}px)`);
   }
   await page.screenshot({ path: SHOTS + '/lx4_phone.png' });
-  await page.goto(url + '?account=anr&subject=' + SUBJ + '#/'); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(700);
-  await page.click('.lx-go').catch(() => { }); await wait(200);
+  await page.goto(url + '?account=anr&subject=' + SUBJ + '#/home'); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(700);
+  await page.click('.lx-fgo').catch(() => { }); await wait(200);
   const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(over <= 1, `phone: the session fits (${over}px)`);
 
