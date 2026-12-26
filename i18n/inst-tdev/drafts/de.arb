@@ -412,7 +412,6 @@
   "inst.tdev.t6home.progress.allDone": "Alle erledigt",
   "inst.tdev.t6home.progress.notLearned": "Nach dem Lernen",
   "inst.tdev.t6home.progress.empty": "Deine Einheiten erscheinen hier, sobald du eine Technik lernst oder übst.",
-  "inst.tdev.t6home.view": "Ansicht",
   "inst.tdev.t6home.badges.view.shelf": "Regal",
   "inst.tdev.t6home.badges.view.grid": "Raster",
   "inst.tdev.t6home.badges.lead": "{earned, plural, one {# erhalten} other {# erhalten}} · {next, plural, one {# unterwegs} other {# unterwegs}}",
@@ -435,7 +434,6 @@
   "inst.tdev.t6home.badges.download": "Abzeichen herunterladen",
   "inst.tdev.t6home.badges.data": "Open-Badge-Daten",
   "inst.tdev.t6home.badges.back": "Abzeichen",
-  "inst.tdev.t6sim.view": "Ansicht",
   "inst.tdev.t6sim.done": "{n, plural, one {einmal gemacht} other {#-mal gemacht}}",
   "inst.tdev.t6sim.debrief": "Nachbesprechung",
   "inst.tdev.t6sim.thisRun": "Dieser Durchgang",
@@ -674,7 +672,6 @@
   "inst.tdev.problem.plan_changed": "Diese Reflexion bleibt beim Stundenplan, mit dem sie zuerst gespeichert wurde.",
   "inst.tdev.t6peer.ask.title": "Um eine Hospitation bitten",
   "inst.tdev.t6peer.one.title": "Hospitation",
-  "inst.tdev.t6peer.view": "Ansicht",
   "inst.tdev.t6peer.pair": "Nur du und {name}",
   "inst.tdev.t6peer.pairTip": "Das lesen nur du und {name}: nicht die Schulleitung, in keinem Bericht.",
   "inst.tdev.t6peer.pairs": "Nur die zwei Beteiligten",
@@ -762,5 +759,6 @@
   "inst.tdev.t6peer.startIt": "Gründen und beitreten",
   "inst.tdev.t6peer.joined": "Du bist in {subject}. Mitglieder sehen deinen Namen.",
   "inst.tdev.t6peer.left": "Du hast {subject} verlassen.",
-  "inst.tdev.t6peer.membersFold": "Mitglieder"
+  "inst.tdev.t6peer.membersFold": "Mitglieder",
+  "inst.tdev.view": "Ansicht"
 }

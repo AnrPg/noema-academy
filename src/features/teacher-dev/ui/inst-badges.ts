@@ -13,13 +13,14 @@ import type { TdevGetProgressOutput } from '../../../contracts/generated/ops-sdk
 import { BADGE_MIN_RUNS } from '../../../contracts/tdev-community.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { InstLoad, instTip } from '../../../ui/screens/inst/kit.ts';
-import { btn, muted, row } from './inst-base.ts';
-import { Train6Screen, viewSwitch } from './inst-home-kit.ts';
+import { btn, muted, row, viewSwitch } from './inst-base.ts';
+import { Train6Screen } from './inst-home-kit.ts';
 
 type Progress = TdevGetProgressOutput;
 type Badge = Progress['badges'][number];
 type Unit = Progress['units'][number];
 type View = 'shelf' | 'grid';
+const VIEWS: readonly View[] = ['shelf', 'grid'];
 
 /** a badge earned or on its way */
 interface Item {
@@ -48,7 +49,6 @@ export function badgeItems(p: Progress): Item[] {
 
 export class TrainingBadges extends Train6Screen {
   #data = new InstLoad(this, ctx => ctx.ops.tdevGetProgress({ tenantId: ctx.tenant.id, locale: this.locale }));
-  #view: View = 'shelf';
   #open: string | null = null;
 
   #go(unit: string | null): void {
@@ -204,21 +204,21 @@ export class TrainingBadges extends Train6Screen {
         const items = badgeItems(p);
         const open = this.#open ? items.find(i => i.unit === this.#open) : undefined;
         if (open) return this.#detail(open);
+        const view = this.viewIn(c, VIEWS, 'shelf');
         return html`${viewSwitch(
-          this.t('inst.tdev.t6home.view'),
+          this.t.bind(this),
           [
-            ['shelf', this.t('inst.tdev.t6home.badges.view.shelf')],
-            ['grid', this.t('inst.tdev.t6home.badges.view.grid')],
+            { id: 'shelf', label: this.t('inst.tdev.t6home.badges.view.shelf') },
+            { id: 'grid', label: this.t('inst.tdev.t6home.badges.view.grid') },
           ],
-          this.#view,
+          view,
           v => {
-            this.#view = v;
-            this.requestUpdate();
+            this.pickView(v);
           },
         )}
         ${muted(this.t('inst.tdev.t6home.badges.lead', { earned: p.badges.length, next: items.length - p.badges.length }))}
         ${
-          this.#view === 'shelf'
+          view === 'shelf'
             ? this.#shelf(items)
             : items.length
               ? html`<ul class="it6-bgrid">

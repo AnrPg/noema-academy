@@ -6,6 +6,39 @@
 import { css } from 'lit';
 
 export const TRAINING_CSS = css`
+  /* the View control of a screen with a second way to show itself (inst-base.ts viewSwitch) */
+  .ia-training .it-views {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .ia-training .it-views .ia-muted {
+    font-size: 0.85rem;
+  }
+  .ia-training .it-view {
+    display: inline-flex;
+    font: inherit;
+    cursor: pointer;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--ia-line);
+    border-radius: 999px;
+    background: var(--ia-paper);
+    color: var(--ia-ink);
+    font-size: 0.92rem;
+  }
+  .ia-training .it-view[aria-pressed='true'] {
+    border-color: var(--ia-acc);
+    background: var(--ia-soft);
+    color: var(--ia-acc);
+    font-weight: 600;
+  }
+  .ia-training .it-view:focus-visible {
+    outline: 2px solid var(--ia-acc);
+    outline-offset: 2px;
+  }
   .ia-training section,
   .ia-training form,
   .ia-training fieldset {

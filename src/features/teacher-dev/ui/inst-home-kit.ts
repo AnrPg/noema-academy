@@ -1,9 +1,7 @@
 /**
  * What the screens of phase 6's training home, advisor, reflection, insights, progress and badges share (UI-6, docs/adr/099,
- * 100): the catalogue's names of terms (pedagogy.get_term, read once per term and client), a small "View" switch between
- * two layouts of one screen (no memory: no other screen keeps one), and their sheet (./inst-home-css.ts), adopted once.
+ * 100): the catalogue's names of terms (pedagogy.get_term, read once per term and client) and their sheet (./inst-home-css.ts), adopted once.
  */
-import { html, type TemplateResult } from 'lit';
 import { adoptInstCss } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { TrainScreen } from './inst-base.ts';
@@ -45,32 +43,6 @@ export async function termsNamed(ctx: Pick<InstContext, 'ops'>, terms: Iterable<
   const ids = [...new Set(terms)];
   const names = await Promise.all(ids.map(t => termNames(ctx, t)));
   return new Map(ids.map((t, i) => [t, names[i] ?? null]));
-}
-
-/** a "View" switch: one button per layout, the one shown pressed */
-export function viewSwitch<V extends string>(
-  label: string,
-  views: readonly (readonly [V, string])[],
-  current: V,
-  choose: (v: V) => void,
-): TemplateResult {
-  return html`<div class="it6-views" role="group" aria-label=${label}>
-    <span class="ia-muted" aria-hidden="true">${label}</span>
-    ${views.map(
-      ([v, words]) =>
-        html`<button
-          type="button"
-          class="ia-btn it-sm"
-          data-view=${v}
-          aria-pressed=${v === current ? 'true' : 'false'}
-          @click=${() => {
-            choose(v);
-          }}
-        >
-          ${words}
-        </button>`,
-    )}
-  </div>`;
 }
 
 /** a training screen of phase 6: the training sheet and this one */

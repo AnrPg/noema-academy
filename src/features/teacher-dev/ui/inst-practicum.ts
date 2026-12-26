@@ -17,9 +17,9 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { PRACTICUM_CONTENT, PRACTICUM_FEEDBACK } from '../../../contracts/tdev.ts';
 import { InstLoad } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { btn, muted, row, type SimRun } from './inst-base.ts';
+import { btn, muted, row, viewSwitch, type SimRun } from './inst-base.ts';
 import { TrainingPractice, type Kind } from './inst-practice.ts';
-import { levelList, T6Screen, tabsOf, viewSwitch, type CriterionLine } from './inst-t6sim-kit.ts';
+import { levelList, T6Screen, tabsOf, type CriterionLine } from './inst-t6sim-kit.ts';
 
 /* ── the list ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
 

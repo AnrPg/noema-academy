@@ -93,7 +93,7 @@ describe('the screens', () => {
     const school = demo.school.id;
     // the teacher asks the owner, found by name ("Someone else": they share no group)
     const ask = await mountInstScreen('training.observe-ask', await fake.context(DEMO.teacher, school), instServices('en'));
-    await until(() => ask.querySelector('.pr-views'));
+    await until(() => ask.querySelector('.it-views'));
     assert.match(text(ask), /Only you and the observer/);
     assert.equal(ask.querySelector('[data-view="form"]')?.getAttribute('aria-pressed'), 'true', 'One form is the default');
     assert.ok((ask.querySelector('.pr-send') as HTMLButtonElement).disabled, 'nobody chosen: nothing to send');

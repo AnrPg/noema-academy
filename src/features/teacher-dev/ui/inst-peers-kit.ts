@@ -1,7 +1,6 @@
 /**
- * The pieces the observation and practice-group screens share (UI-6, docs/adr/100): their own sheet, the small "View"
- * switch of a screen with a second way to show it (the owner's choice is the default; no memory, as no other screen
- * keeps one), the pill that names the two people who read an observation, the rubric's four levels as buttons and as a
+ * The pieces the observation and practice-group screens share (UI-6, docs/adr/100): their own sheet (the "View" switch is
+ * every training screen's, ./inst-base.ts), the pill that names the two people who read an observation, the rubric's four levels as buttons and as a
  * drawn bar, the words of a lesson observed, and the observer's draft kept on the device until it is sent.
  *
  * Words only: a level is its name and the rubric's descriptor, never a number to add up; there is no overall score.
@@ -18,30 +17,6 @@ type T = (k: string, p?: Record<string, string | number>) => string;
 
 /** the most criteria a request asks to look at (the owner's mockup: "pick up to three"; none: all of them) */
 export const FOCUS_MAX = 3;
-
-/** a switch between the ways of showing one screen: a row of pressed buttons, the current one aria-pressed */
-export const viewSwitch = <V extends string>(
-  t: T,
-  views: readonly { readonly id: V; readonly label: string }[],
-  current: V,
-  pick: (v: V) => void,
-): TemplateResult =>
-  html`<div class="pr-views" role="group" aria-label=${t('inst.tdev.t6peer.view')}>
-    ${views.map(
-      v =>
-        html`<button
-          type="button"
-          class="ia-btn it-sm"
-          data-view=${v.id}
-          aria-pressed=${String(v.id === current)}
-          @click=${() => {
-            pick(v.id);
-          }}
-        >
-          ${v.label}
-        </button>`,
-    )}
-  </div>`;
 
 /** "Only you and <name>": who reads an observation (nobody else, no manager, no report) */
 export const pairPill = (t: T, other: string): TemplateResult =>
@@ -180,12 +155,6 @@ export function answerOf(
 
 /** the observation screens' own sheet, under `.ia-training` (pale, wrapping, 44 px targets, nothing wider than 320 px) */
 export const PEERS_CSS = css`
-  .ia-training .pr-views {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .ia-training .pr-views .ia-btn[aria-pressed='true'],
   .ia-training .pr-chips .ia-btn[aria-pressed='true'] {
     border-color: var(--ia-acc);
     background: var(--ia-soft);

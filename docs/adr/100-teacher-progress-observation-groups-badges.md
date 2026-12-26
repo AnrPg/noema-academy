@@ -138,6 +138,8 @@ common rubric, practice groups per subject, and badges a teacher may later carry
   the pool of suggested observers, and each request can be declined.
 - A screen's second view is a row of pressed buttons ("View"); the owner's choice is the default and the choice is not
   remembered, as no other screen remembers one.
+  It is the one View control of the training screens (docs/adr/098 §The screens), so the address's `view` may open a
+  view here too.
 
 ### Operations and storage
 

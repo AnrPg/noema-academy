@@ -412,7 +412,6 @@
   "inst.tdev.t6home.progress.allDone": "Όλες έγιναν",
   "inst.tdev.t6home.progress.notLearned": "Αφού το μελετήσεις",
   "inst.tdev.t6home.progress.empty": "Οι ενότητές σου εμφανίζονται εδώ μόλις μελετήσεις ή εξασκήσεις μια τεχνική.",
-  "inst.tdev.t6home.view": "Προβολή",
   "inst.tdev.t6home.badges.view.shelf": "Ράφι",
   "inst.tdev.t6home.badges.view.grid": "Πλέγμα",
   "inst.tdev.t6home.badges.lead": "{earned, plural, one {# κερδισμένο} other {# κερδισμένα}} · {next, plural, one {# καθ’ οδόν} other {# καθ’ οδόν}}",
@@ -435,7 +434,6 @@
   "inst.tdev.t6home.badges.download": "Κατέβασε το διακριτικό",
   "inst.tdev.t6home.badges.data": "Δεδομένα Open Badge",
   "inst.tdev.t6home.badges.back": "Διακριτικά",
-  "inst.tdev.t6sim.view": "Προβολή",
   "inst.tdev.t6sim.done": "{n, plural, one {έγινε μία φορά} other {έγινε # φορές}}",
   "inst.tdev.t6sim.debrief": "Απολογισμός",
   "inst.tdev.t6sim.thisRun": "Αυτή η προσπάθεια",
@@ -674,7 +672,6 @@
   "inst.tdev.problem.plan_changed": "Αυτός ο αναστοχασμός μένει με το σχέδιο μαθήματος με το οποίο αποθηκεύτηκε πρώτη φορά.",
   "inst.tdev.t6peer.ask.title": "Αίτημα παρατήρησης",
   "inst.tdev.t6peer.one.title": "Παρατήρηση",
-  "inst.tdev.t6peer.view": "Προβολή",
   "inst.tdev.t6peer.pair": "Μόνο εσύ και {name}",
   "inst.tdev.t6peer.pairTip": "Το διαβάζεις μόνο εσύ και ο/η {name}: όχι η διεύθυνση του σχολείου, όχι σε καμία αναφορά.",
   "inst.tdev.t6peer.pairs": "Μόνο τα δύο πρόσωπα της καθεμιάς",
@@ -762,5 +759,6 @@
   "inst.tdev.t6peer.startIt": "Δημιουργία και ένταξη",
   "inst.tdev.t6peer.joined": "Μπήκες στην ομάδα {subject}. Τα μέλη βλέπουν το όνομά σου.",
   "inst.tdev.t6peer.left": "Αποχώρησες από την ομάδα {subject}.",
-  "inst.tdev.t6peer.membersFold": "Μέλη"
+  "inst.tdev.t6peer.membersFold": "Μέλη",
+  "inst.tdev.view": "Προβολή"
 }

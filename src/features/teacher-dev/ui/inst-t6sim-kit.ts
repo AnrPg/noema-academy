@@ -1,9 +1,6 @@
 /**
  * The pieces the phase-6 simulation screens share (UI-6, docs/adr/098 §The screens): a virtual class, a practicum and a
  * difficult conversation.
- *  · viewSwitch — the small segmented "View" control of a screen with switchable views (the owner's choice first); the
- *    first view is the address's `view` (so a link may open one), else the screen's default; switching changes no
- *    address and nothing is kept on the device (no training screen remembers a view);
  *  · tabsOf — tabs with the keyboard of a tablist (arrows, Home, End), the panel below;
  *  · levelOf / levelText — a criterion of a run in words, never a number: where the run lies between the engine's
  *    reference plays of the same seed (UI-6's rule: training measures the teacher privately, in words);
@@ -20,37 +17,6 @@ import { TrainScreen } from './inst-base.ts';
 import { T6SIM_CSS } from './inst-t6sim-css.ts';
 
 type T = (k: string, p?: MessageParams) => string;
-
-/** the view asked for in the address, when it is one of `views`; else `fallback` */
-export const viewOf = <V extends string>(c: InstContext, views: readonly V[], fallback: V): V => {
-  const q = c.query['view'];
-  return q !== undefined && (views as readonly string[]).includes(q) ? (q as V) : fallback;
-};
-
-/** the "View" control: one button per view, the current pressed; `pick` shows another */
-export const viewSwitch = <V extends string>(
-  t: T,
-  views: readonly { readonly id: V; readonly label: string }[],
-  current: V,
-  pick: (v: V) => void,
-): TemplateResult =>
-  html`<div class="t6-views" role="group" aria-label=${t('inst.tdev.t6sim.view')}>
-    <span class="ia-muted" aria-hidden="true">${t('inst.tdev.t6sim.view')}</span>
-    ${views.map(
-      v =>
-        html`<button
-          type="button"
-          class="t6-view"
-          aria-pressed=${String(v.id === current)}
-          data-view=${v.id}
-          @click=${() => {
-            pick(v.id);
-          }}
-        >
-          ${v.label}
-        </button>`,
-    )}
-  </div>`;
 
 /** tabs: `names` and the panel of the one selected; `select` changes it (and moves the focus to the new tab) */
 export function tabsOf(
@@ -194,15 +160,6 @@ export class T6Screen extends TrainScreen {
   override connectedCallback(): void {
     super.connectedCallback();
     adoptInstCss(this.ownerDocument, 'inst-training-t6sim', T6SIM_CSS);
-  }
-  #view: string | null = null;
-  /** the view shown: the one picked, else the address's, else `fallback` */
-  protected viewIn<V extends string>(c: InstContext, views: readonly V[], fallback: V): V {
-    return this.#view !== null && (views as readonly string[]).includes(this.#view) ? (this.#view as V) : viewOf(c, views, fallback);
-  }
-  protected pickView(v: string): void {
-    this.#view = v;
-    this.requestUpdate();
   }
   /** the run's ⓘ, in the area's tooltip */
   protected tip(text: string): TemplateResult {

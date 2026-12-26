@@ -131,7 +131,9 @@ const waitFor = (page, fn, arg, timeout = 15000) =>
     await check('class-play-2', 'a virtual class after a cold call', 'noema-inst-training-class-run');
     for (let i = 0; i < 12; i++) {
       if (await page.$('noema-inst-training-class-run #t6-deb-h')) break;
-      const b = await page.waitForSelector('noema-inst-training-class-run details[open] .t6-move:not([disabled])', { timeout: 8000 }).catch(() => null);
+      const b = await page
+        .waitForSelector('noema-inst-training-class-run details[open] .t6-move:not([disabled])', { timeout: 8000 })
+        .catch(() => null);
       if (!b) break;
       await b.click();
       await page.click('noema-inst-training-class-run .t6-play:not([disabled])').catch(() => {});
@@ -139,19 +141,19 @@ const waitFor = (page, fn, arg, timeout = 15000) =>
     }
     ok(await found(page, 'noema-inst-training-class-run #t6-deb-h'), 'after the last segment: the debrief');
     ok(
-      (await page.getAttribute('noema-inst-training-class-run .t6-view[data-view="B"]', 'aria-pressed')) === 'true',
+      (await page.getAttribute('noema-inst-training-class-run .it-view[data-view="B"]', 'aria-pressed')) === 'true',
       'the debrief opens on B · a story in folds',
     );
     ok((await page.$$('noema-inst-training-class-run details.t6-fold')).length >= 6, 'a fold per segment');
     ok((await page.$$('noema-inst-training-class-run .t6-levels li')).length === 4, 'the four criteria, in words');
     await page.click('noema-inst-training-class-run details.t6-fold summary');
     await check('class-debrief-B', 'the debrief, B', 'noema-inst-training-class-run');
-    await page.click('noema-inst-training-class-run .t6-view[data-view="A"]');
+    await page.click('noema-inst-training-class-run .it-view[data-view="A"]');
     ok(await found(page, 'noema-inst-training-class-run table.t6-segtable'), 'A: the table of segments');
     await page.click('noema-inst-training-class-run .t6-room .t6-seat');
     ok(!/Nobody chosen/.test(await textOf(page, 'noema-inst-training-class-run .t6-trait')), 'A: tapping a learner reveals them');
     await check('class-debrief-A', 'the debrief, A', 'noema-inst-training-class-run');
-    await page.click('noema-inst-training-class-run .t6-view[data-view="C"]');
+    await page.click('noema-inst-training-class-run .it-view[data-view="C"]');
     ok(await found(page, 'noema-inst-training-class-run form.t6-branch-form'), 'C: the form to play a branch');
     await page.selectOption('noema-inst-training-class-run form.t6-branch-form select[name="seg"]', '2');
     await page.selectOption('noema-inst-training-class-run form.t6-branch-form select[name="move"]', 'reset');
@@ -169,21 +171,32 @@ const waitFor = (page, fn, arg, timeout = 15000) =>
     await page.focus('noema-inst-training-practicum-run [role=tab][aria-selected=true]');
     await page.keyboard.press('ArrowRight');
     ok(
-      await waitFor(page, () => document.activeElement?.getAttribute('role') === 'tab' && document.activeElement.getAttribute('aria-selected') === 'true' && /t1$/.test(document.activeElement.id)),
+      await waitFor(
+        page,
+        () =>
+          document.activeElement?.getAttribute('role') === 'tab' &&
+          document.activeElement.getAttribute('aria-selected') === 'true' &&
+          /t1$/.test(document.activeElement.id),
+      ),
       'the arrow key moves to the next learner',
     );
     await page.click('noema-inst-training-practicum-run .t6-plan .t6-seg .ia-btn:nth-child(2)');
     await page.selectOption('noema-inst-training-practicum-run .t6-plan select', '1');
     await check('practicum-week', 'the week planner, B', 'noema-inst-training-practicum-run');
     await page.click('noema-inst-training-practicum-run .t6-finish');
-    ok(await waitFor(page, () => /2/.test(document.querySelector('noema-inst-training-practicum-run .t6-finish')?.textContent || '')), 'Finish the week: week 2');
-    await page.click('noema-inst-training-practicum-run .t6-view[data-view="C"]');
+    ok(
+      await waitFor(page, () => /2/.test(document.querySelector('noema-inst-training-practicum-run .t6-finish')?.textContent || '')),
+      'Finish the week: week 2',
+    );
+    await page.click('noema-inst-training-practicum-run .it-view[data-view="C"]');
     ok(await found(page, 'noema-inst-training-practicum-run .t6-grid .t6-cell'), 'C: the grid of learners and weeks');
     await page.click('noema-inst-training-practicum-run .t6-grid .t6-cell:not([disabled])');
     await check('practicum-grid', 'the week planner, C', 'noema-inst-training-practicum-run');
     for (let i = 0; i < 14; i++) {
       if (await page.$('noema-inst-training-practicum-run #t6-end-h')) break;
-      const b = await page.waitForSelector('noema-inst-training-practicum-run .t6-finish:not([disabled])', { timeout: 8000 }).catch(() => null);
+      const b = await page
+        .waitForSelector('noema-inst-training-practicum-run .t6-finish:not([disabled])', { timeout: 8000 })
+        .catch(() => null);
       if (!b) break;
       await b.click();
       await wait(300);
@@ -203,7 +216,7 @@ const waitFor = (page, fn, arg, timeout = 15000) =>
     await go(page, '#/inst/teaching/training/talk');
     ok(await found(page, 'noema-inst-training-talk .t6-chips a'), 'the conversations: chips of whom');
     await check('talk-list', 'the conversations, A', 'noema-inst-training-talk');
-    await page.click('noema-inst-training-talk .t6-view[data-view="C"]');
+    await page.click('noema-inst-training-talk .it-view[data-view="C"]');
     ok(await found(page, 'noema-inst-training-talk .t6-steps'), 'C: three steps');
     await check('talk-list-C', 'the conversations, C', 'noema-inst-training-talk');
     await page.click('noema-inst-training-talk [data-scenario="discouraged-learner"] .it-main');
@@ -234,7 +247,10 @@ const waitFor = (page, fn, arg, timeout = 15000) =>
     ok(await found(page, 'noema-inst-training-practice [data-scenario="upset-parent-grade"]'), 'practice: the conversations');
     await go(page, '#/inst/teaching/training/practice?kind=dialogue');
     await found(page, 'noema-inst-training-practice [data-scenario="wait-time"]');
-    ok(!(await page.$('noema-inst-training-practice [data-scenario="upset-parent-grade"]')), 'practice: the classroom moments without the conversations');
+    ok(
+      !(await page.$('noema-inst-training-practice [data-scenario="upset-parent-grade"]')),
+      'practice: the classroom moments without the conversations',
+    );
     await go(page, '#/inst/teaching/training/practice?kind=class');
     ok(await found(page, 'noema-inst-training-practice [data-scenario="group-work-noise"]'), 'practice: the virtual classes (no guard)');
     ok(await noScore(page, 'noema-inst-training-practice'), 'practice: no score shown');
@@ -276,7 +292,11 @@ const waitFor = (page, fn, arg, timeout = 15000) =>
     const words = tag =>
       page.evaluate(
         t =>
-          [...document.querySelectorAll(`${t} h1, ${t} h2, ${t} .ia-btn span, ${t} .t6-view, ${t} .t6-chips a, ${t} summary, ${t} [role=tab]`)]
+          [
+            ...document.querySelectorAll(
+              `${t} h1, ${t} h2, ${t} .ia-btn span, ${t} .it-view, ${t} .t6-chips a, ${t} summary, ${t} [role=tab]`,
+            ),
+          ]
             .map(e => e.textContent.trim())
             .filter(Boolean),
         tag,
@@ -295,7 +315,10 @@ const waitFor = (page, fn, arg, timeout = 15000) =>
     const SAME = new Set(['Nikos, 14', 'Eleni, 15', 'Sam, 13', 'Corrective']); // fr: « corrective » is French too
     if (lang === 'en') english = all;
     const same = lang === 'en' ? [] : all.filter((x, i) => english && x === english[i] && !SAME.has(x) && !/^\d/.test(x));
-    ok(!keyLike.length && !same.length && all.length > 20, `${lang}: ${all.length} labels translated${keyLike.length || same.length ? ' — not: ' + [...keyLike, ...same].join(', ') : ''}`);
+    ok(
+      !keyLike.length && !same.length && all.length > 20,
+      `${lang}: ${all.length} labels translated${keyLike.length || same.length ? ' — not: ' + [...keyLike, ...same].join(', ') : ''}`,
+    );
     await ctx.close();
   }
 

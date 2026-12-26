@@ -412,7 +412,6 @@
   "inst.tdev.t6home.progress.allDone": "Toutes faites",
   "inst.tdev.t6home.progress.notLearned": "Après l’avoir étudiée",
   "inst.tdev.t6home.progress.empty": "Tes unités apparaissent ici dès que tu étudies ou pratiques une technique.",
-  "inst.tdev.t6home.view": "Affichage",
   "inst.tdev.t6home.badges.view.shelf": "Étagère",
   "inst.tdev.t6home.badges.view.grid": "Grille",
   "inst.tdev.t6home.badges.lead": "{earned, plural, one {# obtenu} many {# obtenus} other {# obtenus}} · {next, plural, one {# en cours} many {# en cours} other {# en cours}}",
@@ -435,7 +434,6 @@
   "inst.tdev.t6home.badges.download": "Télécharger le badge",
   "inst.tdev.t6home.badges.data": "Données Open Badge",
   "inst.tdev.t6home.badges.back": "Badges",
-  "inst.tdev.t6sim.view": "Vue",
   "inst.tdev.t6sim.done": "{n, plural, one {fait # fois} many {fait # fois} other {fait # fois}}",
   "inst.tdev.t6sim.debrief": "Bilan",
   "inst.tdev.t6sim.thisRun": "Cette partie",
@@ -674,7 +672,6 @@
   "inst.tdev.problem.plan_changed": "Ce retour reste lié au plan de leçon avec lequel il a été enregistré la première fois.",
   "inst.tdev.t6peer.ask.title": "Demander une observation",
   "inst.tdev.t6peer.one.title": "Observation",
-  "inst.tdev.t6peer.view": "Affichage",
   "inst.tdev.t6peer.pair": "Seulement toi et {name}",
   "inst.tdev.t6peer.pairTip": "Seuls toi et {name} y avez accès : ni la direction, ni aucun rapport.",
   "inst.tdev.t6peer.pairs": "Seulement les deux personnes concernées",
@@ -762,5 +759,6 @@
   "inst.tdev.t6peer.startIt": "Créer et rejoindre",
   "inst.tdev.t6peer.joined": "Tu as rejoint {subject}. Les membres voient ton nom.",
   "inst.tdev.t6peer.left": "Tu as quitté {subject}.",
-  "inst.tdev.t6peer.membersFold": "Membres"
+  "inst.tdev.t6peer.membersFold": "Membres",
+  "inst.tdev.view": "Affichage"
 }

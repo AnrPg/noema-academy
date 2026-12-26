@@ -412,7 +412,6 @@
   "inst.tdev.t6home.progress.allDone": "Все сделаны",
   "inst.tdev.t6home.progress.notLearned": "После изучения",
   "inst.tdev.t6home.progress.empty": "Модули появятся здесь, когда ты изучишь или отработаешь приём.",
-  "inst.tdev.t6home.view": "Вид",
   "inst.tdev.t6home.badges.view.shelf": "Полка",
   "inst.tdev.t6home.badges.view.grid": "Сетка",
   "inst.tdev.t6home.badges.lead": "{earned, plural, one {# получен} few {# получено} many {# получено} other {# получено}} · {next, plural, one {# в пути} few {# в пути} many {# в пути} other {# в пути}}",
@@ -435,7 +434,6 @@
   "inst.tdev.t6home.badges.download": "Скачать значок",
   "inst.tdev.t6home.badges.data": "Данные Open Badge",
   "inst.tdev.t6home.badges.back": "Значки",
-  "inst.tdev.t6sim.view": "Вид",
   "inst.tdev.t6sim.done": "{n, plural, one {пройдено # раз} few {пройдено # раза} many {пройдено # раз} other {пройдено # раза}}",
   "inst.tdev.t6sim.debrief": "Разбор",
   "inst.tdev.t6sim.thisRun": "Этот прогон",
@@ -674,7 +672,6 @@
   "inst.tdev.problem.plan_changed": "Эти мысли об уроке остаются привязаны к плану, с которым они были впервые сохранены.",
   "inst.tdev.t6peer.ask.title": "Попросить о наблюдении",
   "inst.tdev.t6peer.one.title": "Наблюдение",
-  "inst.tdev.t6peer.view": "Вид",
   "inst.tdev.t6peer.pair": "Только ты и {name}",
   "inst.tdev.t6peer.pairTip": "Это видишь только ты и {name}: не руководство школы и не в отчётах.",
   "inst.tdev.t6peer.pairs": "Только двое участников",
@@ -762,5 +759,6 @@
   "inst.tdev.t6peer.startIt": "Создать и вступить",
   "inst.tdev.t6peer.joined": "Ты в группе «{subject}». Участники видят твоё имя.",
   "inst.tdev.t6peer.left": "Ты вышел(-шла) из группы «{subject}».",
-  "inst.tdev.t6peer.membersFold": "Участники"
+  "inst.tdev.t6peer.membersFold": "Участники",
+  "inst.tdev.view": "Вид"
 }

@@ -1648,10 +1648,6 @@
   "@inst.tdev.t6home.progress.empty": {
     "description": "No units yet."
   },
-  "inst.tdev.t6home.view": "View",
-  "@inst.tdev.t6home.view": {
-    "description": "The label of a switch between two layouts of a screen."
-  },
   "inst.tdev.t6home.badges.view.shelf": "Shelf",
   "@inst.tdev.t6home.badges.view.shelf": {
     "description": "A layout of the badges: earned on a shelf, then the next."
@@ -1739,10 +1735,6 @@
   "inst.tdev.t6home.badges.back": "Badges",
   "@inst.tdev.t6home.badges.back": {
     "description": "A button back to the badges."
-  },
-  "inst.tdev.t6sim.view": "View",
-  "@inst.tdev.t6sim.view": {
-    "description": "Label of the small control that switches between views of the same screen."
   },
   "inst.tdev.t6sim.done": "{n, plural, one {done once} other {done # times}}",
   "@inst.tdev.t6sim.done": {
@@ -2696,10 +2688,6 @@
   "@inst.tdev.t6peer.one.title": {
     "description": "Title of the screen of one peer observation."
   },
-  "inst.tdev.t6peer.view": "View",
-  "@inst.tdev.t6peer.view": {
-    "description": "Label of the group of buttons that switch how a screen is shown."
-  },
   "inst.tdev.t6peer.pair": "Only you and {name}",
   "@inst.tdev.t6peer.pair": {
     "description": "{name}: the other person of an observation. A pill: who reads it."
@@ -3051,5 +3039,9 @@
   "inst.tdev.t6peer.membersFold": "Members",
   "@inst.tdev.t6peer.membersFold": {
     "description": "The fold that lists a practice group's members."
+  },
+  "inst.tdev.view": "View",
+  "@inst.tdev.view": {
+    "description": "Label of the small control that switches between the views of one training screen (every training screen's, src/features/teacher-dev/ui/inst-base.ts viewSwitch)."
   }
 }

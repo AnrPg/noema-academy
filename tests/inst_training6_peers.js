@@ -97,7 +97,10 @@ const NUMBERS = /out of 10|\d+(\.\d)? ?\/ ?10|\d+ ?%/;
       ok(await found(page, 'noema-inst-training-observe .pr-obs'), 'the hub lists what was asked');
       await check(page, 'observe-hub', 'the observations hub');
       await go(page, '#/inst/teaching/training/observe/ask');
-      ok(await found(page, 'noema-inst-training-observe-ask input[name="pr-observer"]'), 'asking: a colleague from your groups is suggested');
+      ok(
+        await found(page, 'noema-inst-training-observe-ask input[name="pr-observer"]'),
+        'asking: a colleague from your groups is suggested',
+      );
       await check(page, 'ask-form', 'asking, one form');
       if (w === 1280) {
         await page.click(`noema-inst-training-observe-ask input[name="pr-observer"][value="${owner}"]`);
@@ -105,7 +108,7 @@ const NUMBERS = /out of 10|\d+(\.\d)? ?\/ ?10|\d+ ?%/;
         await page.click('noema-inst-training-observe-ask .pr-send');
         ok(await found(page, 'noema-inst-training-observe .pr-obs'), 'Send asks and comes back to the hub');
         await go(page, '#/inst/teaching/training/observe/ask');
-        await found(page, 'noema-inst-training-observe-ask .pr-views');
+        await found(page, 'noema-inst-training-observe-ask .it-views');
       }
       await page.click('noema-inst-training-observe-ask [data-view="lesson"]');
       ok(
@@ -119,10 +122,7 @@ const NUMBERS = /out of 10|\d+(\.\d)? ?\/ ?10|\d+ ?%/;
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: SHOTS ? 2 : 1 });
       const page = await openInst(ctx, url, { fake, person: owner, hash: '#/inst/teaching/training/observe/' + asked.id });
       ok(await found(page, 'noema-inst-training-observation .pr-crit'), 'the observer’s whole form');
-      ok(
-        (await page.$$('noema-inst-training-observation .pr-crit')).length === 2,
-        'each criterion of the focus with its four levels',
-      );
+      ok((await page.$$('noema-inst-training-observation .pr-crit')).length === 2, 'each criterion of the focus with its four levels');
       await check(page, 'observer-form', 'the observer’s form');
       for (const c of ['feedback', 'climate']) {
         await page.click(`noema-inst-training-observation .pr-crit[data-criterion="${c}"] label.pr-level:nth-child(3)`);
@@ -134,7 +134,10 @@ const NUMBERS = /out of 10|\d+(\.\d)? ?\/ ?10|\d+ ?%/;
       ok(await found(page, 'noema-inst-training-observation .pr-note'), 'a timed note');
       await check(page, 'observer-notes', 'notes during the lesson');
       await page.click('noema-inst-training-observation .ia-actions .it-main');
-      ok(await found(page, 'noema-inst-training-observation .pr-crit select, noema-inst-training-observation .pr-crit'), 'then the notes sorted and the levels');
+      ok(
+        await found(page, 'noema-inst-training-observation .pr-crit select, noema-inst-training-observation .pr-crit'),
+        'then the notes sorted and the levels',
+      );
       await check(page, 'observer-sort', 'sorting the notes, levels after');
       await page.click('noema-inst-training-observation .pr-submit');
       ok(await found(page, 'noema-inst-training-observe'), 'Send answers it and comes back to the hub');
@@ -157,7 +160,10 @@ const NUMBERS = /out of 10|\d+(\.\d)? ?\/ ?10|\d+ ?%/;
   {
     const { notificationLink } = await import(path.join(ROOT, 'src/features/communication/domain/links.ts'));
     const one = (await O.tdevListObservations({ tenantId })).askedOfMe[0];
-    ok(notificationLink('tdev.observation', { observationId: one.id }) === '#/inst/teaching/training/observe/' + one.id, 'the link of kind tdev.observation');
+    ok(
+      notificationLink('tdev.observation', { observationId: one.id }) === '#/inst/teaching/training/observe/' + one.id,
+      'the link of kind tdev.observation',
+    );
   }
 
   console.log('— 3 · the words in five languages');
@@ -165,11 +171,15 @@ const NUMBERS = /out of 10|\d+(\.\d)? ?\/ ?10|\d+ ?%/;
   for (const lang of ['en', 'el', 'ru', 'de', 'fr']) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
     const page = await openInst(ctx, url, { fake, person: teacher, hash: '#/inst/teaching/training/observe/ask', lang });
-    await found(page, 'noema-inst-training-observe-ask .pr-views');
+    await found(page, 'noema-inst-training-observe-ask .it-views');
     const words = async tag =>
       page.evaluate(
         t =>
-          [...document.querySelectorAll(`${t} h1, ${t} legend, ${t} button span, ${t} .pr-views button, ${t} .ia-pill, ${t} label.it-check, ${t} h2`)]
+          [
+            ...document.querySelectorAll(
+              `${t} h1, ${t} legend, ${t} button span, ${t} .it-views button, ${t} .ia-pill, ${t} label.it-check, ${t} h2`,
+            ),
+          ]
             .map(e => e.textContent.replace(/\s+/g, ' ').trim())
             .filter(Boolean),
         tag,
@@ -181,7 +191,16 @@ const NUMBERS = /out of 10|\d+(\.\d)? ?\/ ?10|\d+ ?%/;
     // the demo's data (names, subjects, criteria from the server are translated by it) are allowed to be the same
     const all = [...a, ...b];
     const keyLike = all.filter(x => /^inst\./.test(x) || /^[a-z]+(\.[a-zA-Z_]+){2,}$/.test(x));
-    const SAME = new Set(['Science', 'Mathematics', 'Eleni Papadaki', 'Nikos Georgiou', 'Observation', 'Physics', 'Feedback', 'Participation']);
+    const SAME = new Set([
+      'Science',
+      'Mathematics',
+      'Eleni Papadaki',
+      'Nikos Georgiou',
+      'Observation',
+      'Physics',
+      'Feedback',
+      'Participation',
+    ]);
     if (lang === 'en') english = all;
     const same = lang === 'en' ? [] : all.filter((x, i) => english && x === english[i] && !SAME.has(x) && !/^\d/.test(x));
     ok(
