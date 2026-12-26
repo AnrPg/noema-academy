@@ -32,3 +32,4 @@ inst.tdev.t6home.progress.col.*     # inst.tdev.t6home.progress.col.<unit|progre
 inst.tdev.t6home.progress.mark.*    # inst.tdev.t6home.progress.mark.<learned|practised|applied|reviewed>: a unit's four marks
 inst.tdev.t6home.badges.crit.*      # inst.tdev.t6home.badges.crit.<learned|practised|reviewed>: a badge's criteria (docs/adr/100)
 inst.tdev.t6home.badges.left.*      # inst.tdev.t6home.badges.left.<learned|practised|reviewed>: what is left before a badge
+inst.tdev.t6sim.*       # the simulation screens of UI-6 (a virtual class, a practicum, difficult conversations): keys built from codes — move kinds, levels, criteria, traits, partners, views

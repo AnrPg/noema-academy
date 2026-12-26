@@ -4,9 +4,12 @@
  * "training" opens. The screens' entries (path, roles, parent) are in ./inst.ts, which build/inst.js carries.
  */
 import type { InstElements } from '../../../ui/screens/inst/registry.ts';
+import { TrainingClass, TrainingClassRun } from './inst-class.ts';
 import { TrainingDiagnose } from './inst-diagnose.ts';
 import { TrainingHome } from './inst-home.ts';
 import { TrainingPractice } from './inst-practice.ts';
+import { TrainingPracticum, TrainingPracticumRun } from './inst-practicum.ts';
+import { TrainingPracticumLearner } from './inst-practicum-file.ts';
 import { TrainingProfile } from './inst-profile.ts';
 import { TrainingRehearsal } from './inst-rehearsal.ts';
 import { TrainingRehearse } from './inst-rehearse.ts';
@@ -17,6 +20,7 @@ import { TrainingReflect } from './inst-reflect.ts';
 import { TrainingInsights } from './inst-insights.ts';
 import { TrainingProgress } from './inst-progress.ts';
 import { TrainingBadges } from './inst-badges.ts';
+import { TrainingTalk, TrainingTalkRun } from './inst-talk.ts';
 
 export const TRAINING_ELEMENTS: InstElements = {
   'noema-inst-training-home': TrainingHome,
@@ -32,4 +36,11 @@ export const TRAINING_ELEMENTS: InstElements = {
   'noema-inst-training-insights': TrainingInsights,
   'noema-inst-training-progress': TrainingProgress,
   'noema-inst-training-badges': TrainingBadges,
+  'noema-inst-training-class': TrainingClass,
+  'noema-inst-training-class-run': TrainingClassRun,
+  'noema-inst-training-practicum': TrainingPracticum,
+  'noema-inst-training-practicum-run': TrainingPracticumRun,
+  'noema-inst-training-practicum-learner': TrainingPracticumLearner,
+  'noema-inst-training-talk': TrainingTalk,
+  'noema-inst-training-talk-run': TrainingTalkRun,
 };

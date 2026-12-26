@@ -37,4 +37,11 @@ export const TRAINING_SCREENS: readonly InstScreenDef[] = [
   screen('insights', 'insights', 't6home.insights.title', 'training.home'),
   screen('progress', 'progress', 'progress.title', 'training.home'),
   screen('badges', 'badges', 'badge.title', 'training.home'),
+  screen('class', 'class', 't6sim.class.title', 'training.home'),
+  screen('class-run', 'class/:simulationId', 't6sim.class.title', 'training.class'),
+  screen('practicum', 'practicum', 't6sim.prac.title', 'training.home'),
+  screen('practicum-run', 'practicum/:simulationId', 't6sim.prac.title', 'training.practicum'),
+  screen('practicum-learner', 'practicum/:simulationId/:learnerId', 't6sim.file.title', 'training.practicum'),
+  screen('talk', 'talk', 't6sim.talk.title', 'training.home'),
+  screen('talk-run', 'talk/:simulationId', 't6sim.talk.title', 'training.talk'),
 ];

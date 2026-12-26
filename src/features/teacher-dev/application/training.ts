@@ -301,6 +301,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
         terms: s.terms,
         minutes: s.minutes,
         audience: s.audience,
+        ...(s.engine === 'dialogue@1' && s.partner ? { partner: s.partner } : {}),
       }));
       const progressOut = {
         completed: progress['completed'],

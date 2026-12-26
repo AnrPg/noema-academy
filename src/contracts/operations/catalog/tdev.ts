@@ -30,6 +30,7 @@ import {
 } from '../../tdev-reflection.ts';
 import {
   AUDIENCES,
+  CONVERSATION_PARTNERS,
   DIAGNOSTIC_CRITERIA,
   ENGINE_IDS,
   MAX_ACTIONS,
@@ -174,6 +175,10 @@ const scenarioCard = obj(
     audience: str({
       enum: [...AUDIENCES],
       description: 'Whom it fits: class (a class teacher: the virtual class), tutor (the practicum), any.',
+    }),
+    partner: str({
+      enum: [...CONVERSATION_PARTNERS],
+      description: 'A difficult conversation (a dialogue@1 scenario): whom it is with. Absent: not a conversation.',
     }),
   },
   ['id', 'version', 'engine', 'title', 'summary', 'terms', 'minutes', 'audience'],
