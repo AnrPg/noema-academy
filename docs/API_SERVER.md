@@ -282,6 +282,11 @@ free text, which are read only through security-definer functions once an evalua
 and the receipts of exports; the features `school_reports`, `course_evaluation` and `report_exports`) runs after
 `055_grades_reports.sql` and before `090_policies.sql`, with `006_retention.sql` and `028_iam.sql` again (erasure and
 export); answering an evaluation and reviewing its free text are a person's own (an agent's call is refused).
+`057_programme_learning.sql` (the school's learning aggregates, docs/adr/093: coverage of learning outcomes and results per
+unit, at least five learners in every cell shown; the feature `programme_learning` and the unit action `learning.overview`)
+runs after `056_school_reports.sql` and before `090_policies.sql`, with `006_retention.sql` again (a learner's erasure asks
+for the next run); only the worker writes it, through functions that refuse a person, every quarter of an hour for the
+schools that are due (a day after the last run, or an hour after a refresh was asked for: `noema.worker.programme`).
 
 ### Applying migrations (staging and production)
 

@@ -44,6 +44,9 @@ export const ACTIONS = [
   'library.approve',
   // a school's announcements (TH1-COMM, docs/adr/082): to the school, a unit (and every unit below it) or a class
   'announcement.publish',
+  // the school's learning aggregates (LX-INST, docs/adr/093): a unit's coverage of outcomes and its learners' results,
+  // counted, never a learner's own
+  'learning.overview',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -64,6 +67,7 @@ export const UNIT_ACTIONS = [
   'record.support',
   'library.approve',
   'announcement.publish',
+  'learning.overview',
 ] as const satisfies readonly Action[];
 export type UnitAction = (typeof UNIT_ACTIONS)[number];
 
@@ -1142,6 +1146,20 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
     table: 'item_stats',
     select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    insert: { any: [] },
+  },
+  // the school's learning aggregates (LX-INST, docs/adr/093): a read model only the worker writes (its functions in
+  // 057_programme_learning.sql). The run (its window and counts) is the tenant's staff's; a unit's coverage and results
+  // the managers' and whoever's role in the unit or above it allows learning.overview. No row names a learner.
+  { table: 'programme_runs', select: { member: { tenant: 'tenant_id', roles: STAFF } }, insert: { any: [] } },
+  {
+    table: 'programme_coverage',
+    select: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learning.overview' } }] },
+    insert: { any: [] },
+  },
+  {
+    table: 'programme_cells',
+    select: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learning.overview' } }] },
     insert: { any: [] },
   },
   // webhooks (P0-HOOK): the tenant's managers, in their own name; a subscription only stops (the secret is never read:

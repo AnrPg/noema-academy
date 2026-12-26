@@ -195,7 +195,8 @@ Output:
           "enrolment.manage",
           "record.support",
           "library.approve",
-          "announcement.publish"
+          "announcement.publish",
+          "learning.overview"
         ]
       }
     },
@@ -1023,11 +1024,12 @@ Input:
           "enrolment.manage",
           "record.support",
           "library.approve",
-          "announcement.publish"
+          "announcement.publish",
+          "learning.overview"
         ]
       },
       "minItems": 1,
-      "maxItems": 12
+      "maxItems": 13
     }
   },
   "required": [
@@ -1071,7 +1073,8 @@ Output:
           "enrolment.manage",
           "record.support",
           "library.approve",
-          "announcement.publish"
+          "announcement.publish",
+          "learning.overview"
         ]
       }
     },
@@ -1254,7 +1257,8 @@ Input:
         "enrolment.manage",
         "record.support",
         "library.approve",
-        "announcement.publish"
+        "announcement.publish",
+        "learning.overview"
       ]
     },
     "personId": {
@@ -1326,7 +1330,8 @@ Output:
         "enrolment.manage",
         "record.support",
         "library.approve",
-        "announcement.publish"
+        "announcement.publish",
+        "learning.overview"
       ]
     },
     "reasons": {
@@ -2427,11 +2432,12 @@ Input:
           "enrolment.manage",
           "record.support",
           "library.approve",
-          "announcement.publish"
+          "announcement.publish",
+          "learning.overview"
         ]
       },
       "minItems": 1,
-      "maxItems": 27
+      "maxItems": 28
     },
     "expiresAt": {
       "type": "string",
@@ -2490,7 +2496,8 @@ Output:
           "enrolment.manage",
           "record.support",
           "library.approve",
-          "announcement.publish"
+          "announcement.publish",
+          "learning.overview"
         ]
       }
     },
@@ -2952,7 +2959,8 @@ Output:
                     "enrolment.manage",
                     "record.support",
                     "library.approve",
-                    "announcement.publish"
+                    "announcement.publish",
+                    "learning.overview"
                   ]
                 },
                 "via": {
@@ -3011,7 +3019,8 @@ Output:
                 "enrolment.manage",
                 "record.support",
                 "library.approve",
-                "announcement.publish"
+                "announcement.publish",
+                "learning.overview"
               ]
             }
           },
@@ -3818,7 +3827,8 @@ Output:
           "enrolment.manage",
           "record.support",
           "library.approve",
-          "announcement.publish"
+          "announcement.publish",
+          "learning.overview"
         ]
       }
     },
@@ -3936,7 +3946,8 @@ Output:
           "enrolment.manage",
           "record.support",
           "library.approve",
-          "announcement.publish"
+          "announcement.publish",
+          "learning.overview"
         ]
       }
     },

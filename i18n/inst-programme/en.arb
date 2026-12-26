@@ -1,0 +1,111 @@
+{
+  "@@locale": "en",
+  "inst.programme.problem.outcome_unknown": "There’s no such learning outcome in your school.",
+  "@inst.programme.problem.outcome_unknown": {
+    "description": "Refusal: the learning outcome named is not the school’s (params.rule)"
+  },
+  "inst.programme.problem.framework_unknown": "There’s no such framework of outcomes in your school.",
+  "@inst.programme.problem.framework_unknown": {
+    "description": "Refusal: the framework of outcomes named is not the school’s"
+  },
+  "inst.programme.problem.class_unit": "A class’s results are never shown on their own: choose the unit above it.",
+  "@inst.programme.problem.class_unit": {
+    "description": "Refusal: the heat map and the trend are never asked for one class (a class is its teacher’s): the unit above it is"
+  },
+  "inst.programme.problem.cursor_unknown": "That page no longer exists: start again from the first.",
+  "@inst.programme.problem.cursor_unknown": {
+    "description": "Refusal: the page cursor (an outcome) no longer exists"
+  },
+  "inst.programme.view.coverage": "Goal coverage",
+  "@inst.programme.view.coverage": {
+    "description": "The goal coverage table (view A, the default)"
+  },
+  "inst.programme.view.heatmap": "Heat map",
+  "@inst.programme.view.heatmap": {
+    "description": "The heat map of units × outcomes (view B)"
+  },
+  "inst.programme.view.trend": "Over the term",
+  "@inst.programme.view.trend": {
+    "description": "The trend over the term (view C)"
+  },
+  "inst.programme.state.mastered": "Mastered",
+  "@inst.programme.state.mastered": {
+    "description": "Learners who master an outcome"
+  },
+  "inst.programme.state.developing": "Developing",
+  "@inst.programme.state.developing": {
+    "description": "Learners on the way to mastering an outcome"
+  },
+  "inst.programme.state.not_yet": "Not yet",
+  "@inst.programme.state.not_yet": {
+    "description": "Learners who do not master an outcome yet"
+  },
+  "inst.programme.state.none": "No evidence yet",
+  "@inst.programme.state.none": {
+    "description": "Learners of the group with no evidence yet that week (trend)"
+  },
+  "inst.programme.hidden.few_learners": "Held back: fewer than 5 learners",
+  "@inst.programme.hidden.few_learners": {
+    "description": "Why a cell is held back: fewer than 5 learners"
+  },
+  "inst.programme.hidden.one_teacher": "Held back: it would show one teacher’s classes",
+  "@inst.programme.hidden.one_teacher": {
+    "description": "Why a cell is held back: its evidence comes only from classes one teacher teaches (no teacher is ranked)"
+  },
+  "inst.programme.hidden.differencing": "Held back: it would give a small group away",
+  "@inst.programme.hidden.differencing": {
+    "description": "Why a cell is held back: subtracted from another cell, it would give a small group away"
+  },
+  "inst.programme.gap.not_taught": "No class teaches it",
+  "@inst.programme.gap.not_taught": {
+    "description": "A gap: no class of the unit teaches the outcome (syllabus or lesson plan)"
+  },
+  "inst.programme.gap.not_assessed": "Never assessed",
+  "@inst.programme.gap.not_assessed": {
+    "description": "A gap: no class of the unit sets work on the outcome or examines it"
+  },
+  "inst.programme.gap.no_evidence": "Too little evidence",
+  "@inst.programme.gap.no_evidence": {
+    "description": "A gap: too little evidence of the learners on the outcome to show"
+  },
+  "inst.programme.gap.low_mastery": "Fewer than half master it",
+  "@inst.programme.gap.low_mastery": {
+    "description": "A gap: fewer than half of the learners master the outcome"
+  },
+  "inst.programme.column.classes": "Classes",
+  "@inst.programme.column.classes": {
+    "description": "Column: classes of the unit"
+  },
+  "inst.programme.column.syllabus": "In the syllabus",
+  "@inst.programme.column.syllabus": {
+    "description": "Column: classes with the outcome in their syllabus"
+  },
+  "inst.programme.column.planned": "Planned lessons",
+  "@inst.programme.column.planned": {
+    "description": "Column: classes with a published lesson plan for the outcome"
+  },
+  "inst.programme.column.taught": "Taught",
+  "@inst.programme.column.taught": {
+    "description": "Column: classes that teach the outcome (syllabus or plan)"
+  },
+  "inst.programme.column.assigned": "Set work",
+  "@inst.programme.column.assigned": {
+    "description": "Column: classes with a published assignment on the outcome"
+  },
+  "inst.programme.column.examined": "Examined",
+  "@inst.programme.column.examined": {
+    "description": "Column: classes with an exam on the outcome"
+  },
+  "inst.programme.pending": "The first figures come within the day.",
+  "@inst.programme.pending": {
+    "description": "Shown before the first run: the worker works the aggregates out once a day"
+  },
+  "inst.programme.stale": "These figures are more than three days old.",
+  "@inst.programme.stale": {
+    "description": "Shown when the run is older than three days"
+  },
+  "inst.programme.never_ranked": "Counts of groups of 5 or more learners, never one learner; no teacher is ranked or compared.",
+  "@inst.programme.never_ranked": {
+    "description": "A note under every view: no teacher is ranked, no learner is named"
+  }
+}

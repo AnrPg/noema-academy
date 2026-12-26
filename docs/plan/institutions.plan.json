@@ -4403,7 +4403,8 @@
    ],
    "adrs": [
     "018",
-    "023"
+    "023",
+    "093"
    ],
    "patterns": [
     "Read model",
@@ -4412,7 +4413,9 @@
    "complexity": "M",
    "risk": "M",
    "allowed_paths": [
-    "src/features/analytics/programme"
+    "src/features/analytics/application/programme.ts",
+    "src/features/analytics/domain/programme.ts",
+    "src/features/analytics/domain/programme.test.ts"
    ],
    "deliverables": [
     "Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών"
@@ -4420,12 +4423,14 @@
    "operations": [
     "report.get_programme_learning"
    ],
-   "events": [],
+   "events": [
+    "ProgrammeLearningRefreshed"
+   ],
    "acceptance": "Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται.",
-   "gate_fixture": "tests/programme_learning.js",
+   "gate_fixture": "tests/school_learning.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-LRS",

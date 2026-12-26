@@ -13,6 +13,8 @@ import { pgOfficeReminders } from '../adapters/postgres/office.ts';
 import { pgItemStatsWork } from '../adapters/postgres/quality.ts';
 import { collectFiles } from '../features/assignments/application/file-garbage.ts';
 import { refreshItemStats } from '../features/content/application/quality.ts';
+import { pgProgrammeWork } from '../adapters/postgres/programme.ts';
+import { refreshProgrammeLearning } from '../features/analytics/application/programme.ts';
 import { createWorker } from './noema-worker.ts';
 import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
 import { ERASURE_SUBSCRIBER, erasureSaga, exportJob, sweepRetention } from '../features/compliance/application/retention.ts';
@@ -182,6 +184,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const reminders = pgLessonReminders(sql);
   const officeReminders = pgOfficeReminders(sql);
   const stats = { work: pgItemStatsWork(sql), now: Date.now, newId };
+  const programme = { work: pgProgrammeWork(sql), now: Date.now, newId };
   // The periodic tasks (S1-19): each runs at start and then once per period across all replicas (a lease in the
   // database decides which replica, and a rollout does not postpone it); a run never overlaps the one before.
   const lease = pgTaskLease(sql);
@@ -228,6 +231,8 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
       run: () => publishDueAnnouncements({ transact: tenancy, now: Date.now, newId, due: pgDueAnnouncements(sql) }),
     },
     { id: 'noema.worker.quality', every: 300_000, run: () => refreshItemStats(stats) },
+    // LX-INST: the school's learning aggregates, once a day per tenant or within the hour of a refresh asked for (docs/adr/093)
+    { id: 'noema.worker.programme', every: 900_000, run: () => refreshProgrammeLearning(programme) },
     { id: 'noema.worker.purge', every: 3_600_000, run: () => worker.purge() },
     { id: 'noema.worker.retention', every: 3_600_000, run: () => sweepRetention(tenancy, Date.now(), name) },
     // S1-09: each chain's head is signed hourly with a key the database never sees (NOEMA_AUDIT_ANCHOR_KEY)

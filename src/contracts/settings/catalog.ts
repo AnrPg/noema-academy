@@ -289,6 +289,8 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   }),
   def('course_evaluation.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Κ3'] }),
   def('report_exports.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Κ5'] }),
+  // the school's learning aggregates for its managers and heads of units (docs/adr/093)
+  def('programme_learning.enabled', { schema: bool, default: true, levels: [P, T], direction: 'off_only', directionFrom: T, codes: ['Ξ29'] }),
   def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),
   ...AGENT_IDS.flatMap(a => [
     // ADR 016: a new agent starts observing only; it is promoted (soft_block, hard_block) after its rollout is measured

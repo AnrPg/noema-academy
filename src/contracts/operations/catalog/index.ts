@@ -40,6 +40,7 @@ import { OFFICE_OPERATIONS } from './office.ts';
 import { EXAM_DIAGNOSIS_OPERATIONS } from './exam-diagnosis.ts';
 import { GRADES_OPERATIONS } from './grades.ts';
 import { SCHOOL_REPORT_OPERATIONS } from './school-reports.ts';
+import { PROGRAMME_OPERATIONS } from './programme.ts';
 import { WORKSPACE_OPERATIONS } from './workspace.ts';
 
 export const OPERATIONS: readonly OperationDescriptor[] = [
@@ -85,4 +86,5 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...EXAM_DIAGNOSIS_OPERATIONS,
   ...GRADES_OPERATIONS,
   ...SCHOOL_REPORT_OPERATIONS,
+  ...PROGRAMME_OPERATIONS,
 ];

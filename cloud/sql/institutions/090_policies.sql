@@ -6,7 +6,7 @@
 create or replace function inst.unit_builtin_allows(p_role text, p_action text) returns boolean
   language sql immutable set search_path = inst, pg_temp as $$
   select case p_role
-    when 'admin' then p_action = any (array['unit.manage', 'role.assign', 'calendar.manage', 'resource.manage', 'resource.reserve', 'class.staff', 'learner.view', 'learner.assess', 'enrolment.manage', 'record.support', 'library.approve', 'announcement.publish'])
+    when 'admin' then p_action = any (array['unit.manage', 'role.assign', 'calendar.manage', 'resource.manage', 'resource.reserve', 'class.staff', 'learner.view', 'learner.assess', 'enrolment.manage', 'record.support', 'library.approve', 'announcement.publish', 'learning.overview'])
     when 'teacher' then p_action = any (array['resource.reserve', 'learner.view', 'learner.assess'])
     when 'staff' then p_action = any (array['calendar.manage', 'resource.manage', 'resource.reserve', 'enrolment.manage', 'announcement.publish'])
     else false end
@@ -637,6 +637,36 @@ drop policy if exists item_stats_remove on inst.item_stats;
 drop policy if exists item_stats_own on inst.item_stats;
 create policy item_stats_read on inst.item_stats for select using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy item_stats_create on inst.item_stats for insert with check (false);
+
+-- programme_runs
+alter table inst.programme_runs enable row level security;
+drop policy if exists programme_runs_read on inst.programme_runs;
+drop policy if exists programme_runs_create on inst.programme_runs;
+drop policy if exists programme_runs_change on inst.programme_runs;
+drop policy if exists programme_runs_remove on inst.programme_runs;
+drop policy if exists programme_runs_own on inst.programme_runs;
+create policy programme_runs_read on inst.programme_runs for select using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
+create policy programme_runs_create on inst.programme_runs for insert with check (false);
+
+-- programme_coverage
+alter table inst.programme_coverage enable row level security;
+drop policy if exists programme_coverage_read on inst.programme_coverage;
+drop policy if exists programme_coverage_create on inst.programme_coverage;
+drop policy if exists programme_coverage_change on inst.programme_coverage;
+drop policy if exists programme_coverage_remove on inst.programme_coverage;
+drop policy if exists programme_coverage_own on inst.programme_coverage;
+create policy programme_coverage_read on inst.programme_coverage for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'learning.overview'));
+create policy programme_coverage_create on inst.programme_coverage for insert with check (false);
+
+-- programme_cells
+alter table inst.programme_cells enable row level security;
+drop policy if exists programme_cells_read on inst.programme_cells;
+drop policy if exists programme_cells_create on inst.programme_cells;
+drop policy if exists programme_cells_change on inst.programme_cells;
+drop policy if exists programme_cells_remove on inst.programme_cells;
+drop policy if exists programme_cells_own on inst.programme_cells;
+create policy programme_cells_read on inst.programme_cells for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'learning.overview'));
+create policy programme_cells_create on inst.programme_cells for insert with check (false);
 
 -- webhook_subscriptions
 alter table inst.webhook_subscriptions enable row level security;

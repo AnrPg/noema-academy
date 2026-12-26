@@ -33,6 +33,7 @@ import type { ScheduleStore } from './schedule.ts';
 import type { ExamStore } from './exams.ts';
 import type { MarkingStore } from './marking.ts';
 import type { ExamDiagnosisStore } from './exam-diagnosis.ts';
+import type { ProgrammeStore } from './programme.ts';
 import type { LessonStore } from './lessons.ts';
 import type { MessagingStore } from './messaging.ts';
 import type { CalendarFeedStore } from './calendar.ts';
@@ -187,6 +188,8 @@ export interface TenancyTx {
   readonly marking: MarkingStore;
   /** an exam's diagnosis map and each learner's diagnosis after the score is final (LX-EXAM, docs/adr/090) */
   readonly examDiagnosis: ExamDiagnosisStore;
+  /** the school's learning aggregates, worked out by the worker (LX-INST, docs/adr/093) */
+  readonly programme: ProgrammeStore;
   /** office hours, their bookings and the staff's public profiles (S1-OFF, docs/adr/088) */
   readonly office: OfficeStore;
   /** a school's rules for grades, reviews of early warnings, progress reports, normalisation runs (S1-GRD, docs/adr/091) */

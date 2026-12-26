@@ -505,6 +505,7 @@ Input:
           "PortfolioPieceChanged",
           "ProbeOffered",
           "ProfilePublished",
+          "ProgrammeLearningRefreshed",
           "ProgressReportCreated",
           "ProgressReportPublished",
           "ProgressReportReviewed",
@@ -577,7 +578,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 248
+      "maxItems": 249
     },
     "description": {
       "type": "string",

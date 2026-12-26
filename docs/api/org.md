@@ -1579,7 +1579,8 @@ Output:
               "portfolio",
               "school_reports",
               "course_evaluation",
-              "report_exports"
+              "report_exports",
+              "programme_learning"
             ]
           },
           "enabled": {
@@ -2413,7 +2414,8 @@ Output:
                 "enrolment.manage",
                 "record.support",
                 "library.approve",
-                "announcement.publish"
+                "announcement.publish",
+                "learning.overview"
               ]
             }
           },
@@ -2487,7 +2489,8 @@ Output:
                 "enrolment.manage",
                 "record.support",
                 "library.approve",
-                "announcement.publish"
+                "announcement.publish",
+                "learning.overview"
               ]
             }
           },
@@ -3287,7 +3290,8 @@ Input:
         "portfolio",
         "school_reports",
         "course_evaluation",
-        "report_exports"
+        "report_exports",
+        "programme_learning"
       ]
     },
     "enabled": {
@@ -3337,7 +3341,8 @@ Output:
         "portfolio",
         "school_reports",
         "course_evaluation",
-        "report_exports"
+        "report_exports",
+        "programme_learning"
       ]
     },
     "enabled": {
