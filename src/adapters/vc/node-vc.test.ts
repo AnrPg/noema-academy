@@ -19,7 +19,7 @@ test('VcCrypto: GZIP there and back, a bound on the output, not GZIP refused', (
 test('VcCrypto: EdDSA and ES256 signatures checked; a changed byte, another key or algorithm refused', async () => {
   const c = nodeVcCrypto();
   const data = new TextEncoder().encode('header.payload');
-  const ed = (await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']));
+  const ed = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
   const edJwk = await crypto.subtle.exportKey('jwk', ed.publicKey);
   const edSig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, ed.privateKey, data));
   const okp = { kty: 'OKP', crv: 'Ed25519', x: edJwk.x ?? '' };
@@ -28,7 +28,7 @@ test('VcCrypto: EdDSA and ES256 signatures checked; a changed byte, another key 
   bad[0] = (bad[0] ?? 0) ^ 1;
   assert.equal(await c.verify('EdDSA', okp, data, bad), false);
   assert.equal(await c.verify('ES256', okp, data, edSig), false);
-  const ec = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']));
+  const ec = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   const ecJwk = await crypto.subtle.exportKey('jwk', ec.publicKey);
   const ecSig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, ec.privateKey, data));
   const p256 = { kty: 'EC', crv: 'P-256', x: ecJwk.x ?? '', y: ecJwk.y ?? '' };
