@@ -1,5 +1,5 @@
 /* tool-task@1's screen for a program on the learner's own computer (environment companion: fusion@1, and blender@1 where the
-   course picked this computer; docs/adr/078, docs/TOOL_TASKS.md §24 and §25), the owner's picks among the phase 6 mockups
+   course picked this computer; docs/adr/084, docs/TOOL_TASKS.md §24 and §25), the owner's picks among the phase 6 mockups
    (2026-12-26):
      M2 C  the usual task layout — a slim rail of the steps with Check as its last stop, the step folded into one line — and,
            where a streamed picture would be, a strip "Fusion on this computer · connected" and a panel "Work in Fusion on this

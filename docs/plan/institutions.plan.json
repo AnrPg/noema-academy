@@ -3431,7 +3431,8 @@
     "C3"
    ],
    "adrs": [
-    "010"
+    "010",
+    "077"
    ],
    "patterns": [
     "State machine",
@@ -3456,7 +3457,10 @@
     "enrol.graduate",
     "enrol.link_guardian",
     "enrol.list_applications",
+    "enrol.list_intakes",
     "enrol.promote_from_waitlist",
+    "enrol.resume",
+    "enrol.set_intake",
     "enrol.submit_application",
     "enrol.suspend",
     "enrol.transfer",
@@ -3472,6 +3476,7 @@
     "EnrolmentTransferred",
     "EnrolmentWithdrawn",
     "GuardianLinked",
+    "IntakeSet",
     "StudentGraduated",
     "StudentRecordUpdated",
     "WaitlistPromoted"
@@ -3480,7 +3485,7 @@
    "gate_fixture": "tests/enrolment_states.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-LIB",
@@ -3501,7 +3506,8 @@
     "C5"
    ],
    "adrs": [
-    "010"
+    "010",
+    "078"
    ],
    "patterns": [
     "Approval workflow",
@@ -3518,25 +3524,35 @@
    ],
    "operations": [
     "library.approve",
+    "library.archive_item",
+    "library.create_item",
+    "library.get_item",
+    "library.list_reviews",
     "library.publish",
     "library.reject",
+    "library.save_version",
     "library.search",
     "library.submit_for_approval",
+    "library.use_item",
     "plan.copy_course_to_term",
     "plan.preview_copy"
    ],
    "events": [
     "CourseCopied",
     "LibraryItemApproved",
+    "LibraryItemArchived",
+    "LibraryItemCreated",
     "LibraryItemPublished",
     "LibraryItemRejected",
-    "LibraryItemSubmitted"
+    "LibraryItemSubmitted",
+    "LibraryItemUsed",
+    "LibraryVersionSaved"
    ],
    "acceptance": "Αντιγραφή μαθήματος δεν μεταφέρει δεδομένα μαθητών.",
    "gate_fixture": "tests/course_copy.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-SSO",
@@ -3559,7 +3575,8 @@
     "C3"
    ],
    "adrs": [
-    "021"
+    "021",
+    "079"
    ],
    "patterns": [
     "Adapter",
@@ -3568,8 +3585,8 @@
    "complexity": "L",
    "risk": "H",
    "allowed_paths": [
-    "src/features/identity/sso",
-    "src/features/integrations/roster"
+    "src/features/identity",
+    "src/features/integrations"
    ],
    "deliverables": [
     "SAML/OIDC, SCIM",
@@ -3577,13 +3594,17 @@
     "CSV preview → apply, OneRoster 1.2, Google/MS"
    ],
    "operations": [
+    "iam.child_sign_in",
+    "iam.child_sign_in_page",
     "iam.configure_sso",
+    "iam.find_sso",
     "iam.get_sso_status",
     "iam.issue_child_credentials",
     "iam.print_login_cards",
     "iam.reset_child_credential",
     "iam.test_sso",
     "integ.apply_roster_import",
+    "integ.connect_roster_source",
     "integ.get_import_report",
     "integ.get_sync_status",
     "integ.preview_roster_import",
@@ -3593,8 +3614,11 @@
    "events": [
     "ChildCredentialReset",
     "ChildCredentialsIssued",
+    "ChildSignedIn",
     "OneRosterSynced",
     "RosterImported",
+    "RosterPreviewed",
+    "RosterSourceConnected",
     "RosterSynced",
     "SsoConfigured",
     "SsoTested"
@@ -3603,7 +3627,7 @@
    "gate_fixture": "tests/roster_import.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "D1-SYL",
@@ -3625,7 +3649,8 @@
     "C6"
    ],
    "adrs": [
-    "010"
+    "010",
+    "080"
    ],
    "patterns": [
     "Scheduler"
@@ -3660,7 +3685,7 @@
    "gate_fixture": "tests/release_schedule.js (ζώνες ώρας, LocalDay)",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "S1-CLS",
@@ -3683,7 +3708,8 @@
     "C20"
    ],
    "adrs": [
-    "010"
+    "010",
+    "081"
    ],
    "patterns": [
     "State machine",
@@ -3704,33 +3730,46 @@
     "class.attach_video_link",
     "class.auto_group",
     "class.check_in_qr",
+    "class.close_question",
     "class.create_group",
     "class.end_live",
     "class.excuse_absence",
     "class.get_attendance",
+    "class.get_check_in_code",
     "class.get_join_info",
     "class.get_live_board",
+    "class.join_live",
     "class.list_groups",
+    "class.list_video_links",
+    "class.open_check_in",
     "class.push_question",
     "class.record_attendance",
+    "class.remove_video_link",
     "class.start_live",
-    "class.submit_live_answer"
+    "class.submit_live_answer",
+    "class.update_group"
    ],
    "events": [
     "AbsenceExcused",
     "AttendanceRecorded",
+    "CheckInOpened",
+    "GroupChanged",
+    "GroupDissolved",
     "GroupFormed",
     "LiveAnswerSubmitted",
+    "LiveDeviceJoined",
+    "LiveQuestionClosed",
     "LiveQuestionPushed",
     "LiveSessionEnded",
     "LiveSessionStarted",
-    "VideoLinkAttached"
+    "VideoLinkAttached",
+    "VideoLinkRemoved"
    ],
    "acceptance": "Live με 30 συσκευές κρατά κοινή κατάσταση.",
    "gate_fixture": "tests/live_session.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "TH1-COMM",
@@ -3750,7 +3789,8 @@
     "C11"
    ],
    "adrs": [
-    "010"
+    "010",
+    "082"
    ],
    "patterns": [
     "Observer",
@@ -3768,21 +3808,32 @@
    ],
    "operations": [
     "comm.announce",
+    "comm.cancel_announcement",
+    "comm.get_announcement",
+    "comm.get_conversation",
+    "comm.get_messaging_rules",
     "comm.list_announcements",
     "comm.list_conversations",
+    "comm.mark_conversation_read",
     "comm.schedule_announcement",
-    "comm.send_message"
+    "comm.send_message",
+    "comm.set_guardian_rules",
+    "comm.set_messaging_rules"
    ],
    "events": [
+    "AnnouncementCancelled",
     "AnnouncementPublished",
     "AnnouncementScheduled",
-    "MessageSent"
+    "ConversationRead",
+    "GuardianMessagingRulesSet",
+    "MessageSent",
+    "MessagingRulesSet"
    ],
    "acceptance": "Μήνυμα σε ανήλικο ακολουθεί τους κανόνες γονέα και ιδρύματος.",
    "gate_fixture": "tests/messaging_rules.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "L4-ICS",

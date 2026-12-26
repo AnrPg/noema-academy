@@ -1,5 +1,5 @@
 /**
- * The Companion port over loopback HTTP (src/ports/companion.ts, docs/adr/077 "How the page talks to it"): the page fetches
+ * The Companion port over loopback HTTP (src/ports/companion.ts, docs/adr/083 "How the page talks to it"): the page fetches
  * http://127.0.0.1:<port>/v1/… with `targetAddressSpace: 'loopback'` (Chrome's Local Network Access from 142, Edge's from
  * 143: a public HTTPS page reaching loopback needs the learner's "local network" permission, and with it the http:// loopback
  * address is exempt from mixed-content blocking). Before any call it reads that permission

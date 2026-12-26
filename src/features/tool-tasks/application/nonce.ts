@@ -1,5 +1,5 @@
 /**
- * The nonce of a check on the learner's own computer (docs/adr/077 "Grading a published task", learn.tool_nonce): the server
+ * The nonce of a check on the learner's own computer (docs/adr/083 "Grading a published task", learn.tool_nonce): the server
  * gives the device a nonce just before the Companion runs the program's probe, the probe prints it in its one line, and
  * learn.check_tool_task takes it back once with the line. So a line cannot be replayed across checks, and a line made for
  * another activity or person is refused.

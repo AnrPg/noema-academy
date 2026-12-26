@@ -1,7 +1,7 @@
 [package]
 name = "noema-companion"
 version = "0.1.0"
-description = "The Noema Companion: a local helper that lets the Noema web app check work done in programs on the learner's computer (docs/adr/077)"
+description = "The Noema Companion: a local helper that lets the Noema web app check work done in programs on the learner's computer (docs/adr/083)"
 authors = ["Noema"]
 edition = "2021"
 rust-version = "1.92"

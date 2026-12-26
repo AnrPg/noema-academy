@@ -74,7 +74,7 @@ export interface ToolTaskOptions {
   readonly manage?: (tool: string) => void;
   /** opens Settings › Advanced (the stream of streamed programs, desktop@1), where the app has it */
   readonly advanced?: () => void;
-  /** the Noema Helper on this computer (environment companion, docs/adr/077, 078), where the page can reach one */
+  /** the Noema Helper on this computer (environment companion, docs/adr/083, 084), where the page can reach one */
   readonly local?: LocalHelper | null;
   /** where the Helper's installers are */
   readonly downloads?: HelperDownloads;
@@ -155,7 +155,7 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
     const envChip = (): HTMLElement => {
       const e = env();
       if (e === 'workspace') return chip(t(ENV_CHIP.workspace), { ico: 'term', tip: t('engine.act.tool.chip.workspaceTip') });
-      // the program on the learner's computer (docs/adr/078)
+      // the program on the learner's computer (docs/adr/084)
       if (e === 'companion')
         return chip(t('engine.act.tool.local.chip'), { ico: 'laptop', tip: t('engine.act.tool.local.chipTip', { program: name }) });
       return chip(e === 'localstack' ? t(ENV_CHIP.localstack) : t(ENV_CHIP[e], { tool: name }), {
@@ -281,7 +281,7 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
         return;
       }
       if (env() === 'companion') {
-        // the program on the learner's computer (docs/adr/078): its own screen, drawn once
+        // the program on the learner's computer (docs/adr/084): its own screen, drawn once
         fs.append(live);
         term = mountLocalTask(fs, {
           t,
@@ -963,7 +963,7 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
     const drawPlace = (main: HTMLElement, foot: HTMLElement): void => {
       if (!links || !subject) return;
       const c = courseTasks(host.items(), task.tool, typeof init.locale === 'string' ? init.locale : null);
-      // the AWS question has two answers; a course's computer choice (docs/adr/078) is asked by the screens of mockup M5
+      // the AWS question has two answers; a course's computer choice (docs/adr/084) is asked by the screens of mockup M5
       const had = place();
       pick = had === 'account' ? 'account' : 'emulator';
       const group = h('div', { class: 'tt-pick', role: 'radiogroup', 'aria-labelledby': `tt-pq-${task.id}` });

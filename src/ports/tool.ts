@@ -41,7 +41,7 @@ export interface ToolSession {
   /** a workspace tool (desktop@1, blender@1, wireshark@1): the home-relative files whose sha256 the assertions read
       (files[path=…].sha256), which its probe hashes before the others (review P11) */
   readonly hashFirst?: readonly string[];
-  /** environment companion (docs/adr/077): the probe's nonce — the server's single-use one for a published task
+  /** environment companion (docs/adr/083): the probe's nonce — the server's single-use one for a published task
       (learn.tool_nonce), else the device's own random one; 32 hex */
   readonly nonce?: string;
   /** environment companion: the task folder on the learner's computer, a folder they granted and the task's folder inside it
@@ -118,7 +118,7 @@ export interface ToolCheckRequest {
   readonly subject?: string;
   /** the version of the device's copy of that pack (its "version"), so the server can say when the published one differs */
   readonly packVersion?: string;
-  /** environment companion (docs/adr/077): the task folder on the learner's computer and what Blender's probe reads there,
+  /** environment companion (docs/adr/083): the task folder on the learner's computer and what Blender's probe reads there,
       from the device's copy of the task (the Companion runs the probe; a published grade is the server's, from the line) */
   readonly local?: { readonly grant: string; readonly folder: string; readonly targets?: readonly string[]; readonly savedTarget?: string };
   readonly assertions: readonly Assertion[];
@@ -153,7 +153,7 @@ export interface PublishedToolTask {
     /** phase 5: what the image's probe reads (learn.check_tool_task passes these, never the device's) */
     readonly probe?: ProbeTargets;
   };
-  /** a task on the learner's own computer (environment companion, docs/adr/078): its folder's name, its starting files, the
+  /** a task on the learner's own computer (environment companion, docs/adr/084): its folder's name, its starting files, the
       file the program opens, what Blender's probe reads (relative to the task folder), the program's oldest version */
   readonly local?: {
     readonly folder?: string;
@@ -212,7 +212,7 @@ export interface ToolLinkInput {
 }
 
 /** where a learner does one tool's tasks in a course: the free emulator, their own account (asked once per subject), the
-    program on their own computer through the Companion, or a workspace on our server (docs/adr/078; the owner's pick M5 A:
+    program on their own computer through the Companion, or a workspace on our server (docs/adr/084; the owner's pick M5 A:
     a course whose tasks run on this computer or on our server asks once, as the AWS place does) */
 export type ToolPlace = 'emulator' | 'account' | 'computer' | 'server';
 export const TOOL_PLACES: readonly ToolPlace[] = ['emulator', 'account', 'computer', 'server'];

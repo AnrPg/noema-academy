@@ -1,17 +1,17 @@
-# ADR 078 · `fusion@1` and programs on the learner's computer (environment `companion`)
+# ADR 084 · `fusion@1` and programs on the learner's computer (environment `companion`)
 
 * **Status:** proposed (2026-12-26): phase 6a of the plan "teach software tools inside the app". Accepted with the owner's
   picks among the phase 6 mockups (the task screen on the computer, the result line of a live design, the course's choice of
   place) and the open questions of the plan. Until then the defaults hold: Blender 4.2 or later on the computer (O6); no
   starting designs and no highlight for Fusion (O12: phase 6b).
 * **See:** ADR 057 (tool tasks, assertions, the published checks), ADR 074 (Blender's probe and `BLENDER_PATHS`, starting
-  files by sha256), ADR 077 (the Noema Companion), docs/TOOL_TASKS.md §24 (`fusion@1`) and §25 (Blender on your computer).
+  files by sha256), ADR 083 (the Noema Companion), docs/TOOL_TASKS.md §24 (`fusion@1`) and §25 (Blender on your computer).
 
 ## Context
 
 ADR 057 checks a tool in an emulator or the learner's account, ADR 072 and 074 in a workspace on our server. Fusion runs on
 Windows and macOS only, under the learner's own Autodesk licence; a learner with Blender may prefer their own copy and
-their own computer. ADR 077 gives the page a way to ask the learner's computer for a program's state.
+their own computer. ADR 083 gives the page a way to ask the learner's computer for a program's state.
 
 ## Decision
 
@@ -80,7 +80,7 @@ their own computer. ADR 077 gives the page a way to ask the learner's computer f
 
 - The device gateway (`src/composition/tool-tasks-device.ts`) offers `companion` when the Companion is paired and has the
   program (its status read at most every 10 s). For a published task while online it asks `learn.tool_nonce`, the
-  Companion's probe, and `learn.check_tool_task` with the probe line (ADR 077); offline, or for the learner's own pack (O9),
+  Companion's probe, and `learn.check_tool_task` with the probe line (ADR 083); offline, or for the learner's own pack (O9),
   it grades on the device with the same parser.
 - The server grades a companion task only from the published pack, never with the device's assertions; it reads the
   published `local` for the targets and the result line's file.

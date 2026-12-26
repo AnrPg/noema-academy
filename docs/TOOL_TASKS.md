@@ -590,7 +590,7 @@ docs/adr/074), with no live capture: the lesson's traffic is the task's own capt
 ## 23. The Noema Companion (programs on the learner's computer)
 
 Some programs run only on the learner's own computer (Autodesk Fusion, under the learner's own licence) or are better there
-(the Blender the learner has). The **Noema Companion** (docs/adr/077, `companion/`) is a small app on that computer: the page
+(the Blender the learner has). The **Noema Companion** (docs/adr/083, `companion/`) is a small app on that computer: the page
 talks to it over loopback (`http://127.0.0.1:47613`, then 47614–47616), and it runs a program's fixed probe and answers the
 probe's line, unparsed. It never calls our API, never uploads a snapshot and reads only folders the learner granted.
 
@@ -619,7 +619,7 @@ probe's line, unparsed. It never calls our API, never uploads a snapshot and rea
 ## 24. Fusion (`fusion@1`)
 
 A task with `"tool": "fusion@1"` is done in Autodesk Fusion on the learner's own computer (Windows or macOS), read by our
-add-in `NoemaBridge` through the Noema Companion (§23, docs/adr/078). Its only environment is `companion`.
+add-in `NoemaBridge` through the Noema Companion (§23, docs/adr/084). Its only environment is `companion`.
 
 - **`costNote` is required:** the licence the learner needs (their own Fusion, signed in: Personal Use or Education).
 - **What a check reads** (`src/contracts/probe-fusion.ts`, `FUSION_PATHS`): the design open in Fusion — `fusion.app`,

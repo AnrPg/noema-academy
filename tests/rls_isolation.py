@@ -38,17 +38,26 @@ try:
     psql(platform)
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
-    FILES = ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '039_feature_switches.sql', '040_org_terms.sql', '041_plan_archive.sql', '042_school.sql', '090_policies.sql')
+    FILES = ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '039_feature_switches.sql', '040_org_terms.sql', '041_plan_archive.sql', '042_school.sql', '043_enrolment_life.sql', '044_school_library.sql', '045_sso_roster.sql', '046_schedule.sql', '047_lessons.sql', '048_messaging.sql', '090_policies.sql')
     for _ in range(2):
         for f in FILES: psql(sql(f))
-    ok(True, '002_tenancy.sql to 042_school.sql and the generated 090_policies.sql run, and run again (idempotent)')
+    ok(True, '002_tenancy.sql to 048_messaging.sql and the generated 090_policies.sql run, and run again (idempotent)')
+    # the lists the database checks hold every value the code has, whatever file added it (phase 4's files each add theirs)
+    ts = lambda f: open(os.path.join(ROOT, f), encoding='utf-8').read()
+    lst = lambda f, name: re.findall(r"'([a-z_.]+)'", re.search(r'export const ' + name + r' = \[(.*?)\]', ts(f), re.S).group(1))
+    for table, con, f, name in (('feature_switches', 'feature_switches_feature_check', 'src/contracts/features.ts', 'FEATURES'),
+                                ('notifications', 'notifications_kind_check', 'src/contracts/notify.ts', 'NOTIFY_KINDS'),
+                                ('role_definitions', 'role_definitions_actions_check', 'src/contracts/authz.ts', 'UNIT_ACTIONS')):
+        have = set(psql(f"select unnest(inst.check_values('inst.{table}', '{con}'))"))
+        want = set(lst(f, name))
+        ok(want <= have, f'inst.{table} accepts every value of {name} ({len(want)}){"" if want <= have else ": missing " + ", ".join(sorted(want - have))}')
     ok(psql("select count(*) from pg_indexes where schemaname = 'inst' and indexname in ('enrolments_class_current', 'shared_events_contract_order')") == ['2'], 'a class’s current members and a contract’s events in order have their indexes (029, S2-15)')
     ok(psql("select count(*) from pg_trigger where tgname = 'shared_events_forward' and not tgisinternal") == ['1'], 'a shared daily total is replaced only by a newer one (030, S2-18)')
     ok(psql("select string_agg(tgname, ',' order by tgname) from pg_trigger where tgrelid = 'inst.shared_events'::regclass and tgname like 'item_stats_mark%'") == ['item_stats_mark_batch'], 'new answers mark their scopes once per statement (032, R2-S2-11)')
     ok(psql("select count(*) from pg_trigger where tgname in ('tutor_bookings_erased_text', 'tutor_ledger_erased_text') and not tgisinternal") == ['2'], 'an erased client’s kept lessons and entries keep no free text (032, R2-S2-07)')
     ok(psql("select string_agg(name, ',' order by name) from inst.schema_backfills") == ['peer_reviews_version,tutor_bookings_charge_percent'], 'the backfills ran once each, recorded (032, R2-S2-04)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'branding', 'calendar_periods', 'calendars', 'class_posts', 'class_predictions', 'class_reteach', 'class_roadmaps', 'class_spaces', 'class_staff', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'feature_switches', 'file_garbage', 'grade_entries', 'grade_scales', 'gradebooks', 'grants', 'guardian_requests', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'learning_outcomes', 'lesson_plans', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'org_settings', 'org_unit_paths', 'org_units', 'outcome_frameworks', 'outcome_maps', 'oversight_items', 'pedagogy_bindings', 'pedagogy_policies', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'reservations', 'resources', 'retention_policies', 'role_definitions', 'schema_backfills', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tdev_rehearsals', 'tdev_simulations', 'tenants', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'unit_roles', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['absence_excuses', 'accommodations', 'announcement_recipients', 'announcements', 'applications', 'assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'attendance_lessons', 'attendance_records', 'audit_log', 'branding', 'calendar_periods', 'calendars', 'child_credentials', 'class_groups', 'class_posts', 'class_predictions', 'class_reteach', 'class_roadmaps', 'class_sign_ins', 'class_spaces', 'class_staff', 'class_syllabi', 'class_video_links', 'consents', 'content_releases', 'conversation_messages', 'conversation_reads', 'conversations', 'course_copies', 'dpa_signatures', 'enrolment_changes', 'enrolments', 'erasure_requests', 'erasure_steps', 'external_ids', 'feature_switches', 'file_garbage', 'grade_entries', 'grade_scales', 'gradebooks', 'grants', 'guardian_links', 'guardian_messaging_rules', 'guardian_requests', 'individual_plans', 'intakes', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'learning_outcomes', 'lesson_plans', 'library_items', 'library_versions', 'live_answers', 'live_participants', 'live_questions', 'live_sessions', 'meetings', 'memberships', 'messaging_rules', 'notification_deliveries', 'notifications', 'notify_prefs', 'org_settings', 'org_unit_paths', 'org_units', 'outcome_frameworks', 'outcome_maps', 'oversight_items', 'pedagogy_bindings', 'pedagogy_policies', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'reservations', 'resources', 'retention_policies', 'role_definitions', 'roster_changes', 'roster_runs', 'roster_sources', 'schema_backfills', 'scim_tokens', 'service_principals', 'share_contracts', 'shared_events', 'sso_connections', 'sso_domains', 'student_records', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tdev_rehearsals', 'tdev_simulations', 'tenants', 'timetables', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'unit_roles', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -813,7 +822,123 @@ try:
     psql(rv.format(id='rv_b000005', a=1000, b=2000, who='s'), 's')
     ok(True, 'cancelled, the time is free again')
     ok(psql("select count(*) from inst.reservations", 'a') == ['0'], 'another tenant sees no booking of B')
+
+    # the institution's library (044_school_library.sql, docs/adr/078): its staff only; a version on its way is its maker's
+    # and of those who may approve in the item's unit (library.approve there or above); nobody decides on their own version
+    def refused(q, who):
+        try:
+            return psql(q + ' returning 1', who) == []
+        except RuntimeError:
+            return True
+    psql("insert into inst.unit_roles (id, tenant_id, unit_id, person_id, role, granted_by, granted_at) values ('ur_bs00001', 'tn_b', 'ou_bmath01', 's', 'admin', 'b', 1)", 'b')
+    li = "insert into inst.library_items (id, tenant_id, unit_id, kind, title, created_by, created_at, updated_at) values ('{id}', 'tn_b', {unit}, 'lesson_plan', 'Plan', '{who}', 1, 1)"
+    psql(li.format(id='li_bplan001', unit="'ou_bmath01'", who='t'), 't')
+    ok(refused(li.format(id='li_blrn0001', unit='null', who='l'), 'l') and refused(li.format(id='li_bgrd0001', unit='null', who='g'), 'g'), 'a learner or a guardian puts nothing in the library')
+    ok(refused(li.format(id='li_bfake001', unit='null', who='s'), 't'), 'nobody makes an item in another’s name')
+    lv = "insert into inst.library_versions (tenant_id, item_id, version, content, made_by, made_at) values ('tn_b', 'li_bplan001', {v}, '{{\"kind\": \"lesson_plan\"}}', '{who}', 1)"
+    psql(lv.format(v=1, who='t'), 't')
+    ok(psql("select coalesce(unit_id, '-') || ':' || status from inst.library_versions", 't') == ['ou_bmath01:draft'], 'a version is made as a draft in its item’s unit')
+    ok(refused(lv.format(v=2, who='t'), 't'), 'one version on its way at a time')
+    ok(psql("select count(*) from inst.library_versions", 'c') == ['0'] and psql("select count(*) from inst.library_items", 'c') == ['1'], 'another teacher sees the item, not the draft')
+    ok(psql("select count(*) from inst.library_items", 'l') == ['0'] and psql("select count(*) from inst.library_items", 'a') == ['0'], 'a learner and another tenant see no library')
+    v1 = " where item_id = 'li_bplan001' and version = 1"
+    psql("update inst.library_versions set status = 'submitted', submitted_at = 2" + v1, 't')
+    ok(refused("update inst.library_versions set content = '{\"kind\": \"roadmap\"}'" + v1, 't'), 'a version sent never changes')
+    ok(refused("update inst.library_versions set status = 'approved', decided_by = 't', decided_at = 3" + v1, 't'), 'its maker never approves it (four eyes)')
+    ok(refused("update inst.library_versions set status = 'approved', decided_by = 'c', decided_at = 3" + v1, 'c'), 'a teacher with no role in maths does not approve it')
+    ok(refused("update inst.library_versions set status = 'returned', decided_by = 's', decided_at = 3" + v1, 's'), 'a return carries its note')
+    ok(psql("update inst.library_versions set status = 'approved', decided_by = 's', decided_at = 3" + v1 + " returning status", 's') == ['approved'], 'the unit admin of maths approves it')
+    ok(psql("update inst.library_versions set status = 'published', published_by = 't', published_at = 4" + v1 + " returning status", 't') == ['published']
+       and psql("select published_version from inst.library_items", 't') == ['1'], 'its maker publishes it; the item follows')
+    ok(psql("select count(*) from inst.library_versions", 'c') == ['1'] and psql("select count(*) from inst.library_versions", 'l') == ['0'], 'a published version is read by the staff, never by a learner')
+    cc = "insert into inst.course_copies (id, tenant_id, source, source_key, to_class_id, to_term_id, made, copied_by, copied_at) values ('{id}', 'tn_b', '{{\"kind\": \"library\"}}', 'library:li_bplan001:1', 'cl_bclass1', 'cp_bterm001', '{{}}', '{who}', 1)"
+    ok(refused(cc.format(id='cc_bcopy01', who='l'), 'l') and refused(cc.format(id='cc_bcopy02', who='s'), 's'), 'a learner, or staff who do not teach the class, copy nothing into it')
+    psql(cc.format(id='cc_bcopy03', who='t'), 't')
+    ok(refused(cc.format(id='cc_bcopy04', who='t'), 't'), 'the same course is copied once into a class for a term')
+    ok(psql("select count(*) from inst.course_copies", 'a') == ['0'], 'another tenant sees no copy')
+    psql("delete from inst.course_copies; delete from inst.library_versions; delete from inst.library_items")
+    # a class's schedule (046_schedule.sql, docs/adr/080): its members read its syllabus and releases, its teachers change
+    # them in their own name; a meeting holds its room's reservation, a teacher is never in two lessons at once, and a
+    # cancelled meeting gives its room back
+    sy = "insert into inst.class_syllabi (tenant_id, class_id, roadmap_id, steps, updated_by, updated_at) values ('tn_b', 'cl_bclass1', 'cphys2', '[{{\"stepId\": \"s1\", \"title\": \"Forces\", \"on\": null}}]', '{who}', 1)"
+    ok(psql(sy.format(who='z'), 'z', expect_error=True) and psql(sy.format(who='b'), 't', expect_error=True), 'a learner dates no syllabus; a teacher only in their own name')
+    psql(sy.format(who='t'), 't')
+    ok(psql("select roadmap_id from inst.class_syllabi", 'z') == ['cphys2'] and psql("select count(*) from inst.class_syllabi", 'a') == ['0'], "the class's learner reads its syllabus; another tenant does not")
+    rl = "insert into inst.content_releases (tenant_id, class_id, roadmap_id, step_id, opens_on, opens_time, time_zone, opens_at, scheduled_by, scheduled_at) values ('tn_b', 'cl_bclass1', 'cphys2', 's1', '2027-01-18', '08:00', 'Europe/Athens', 1800000000000, '{who}', 1)"
+    ok(psql(rl.format(who='z'), 'z', expect_error=True), 'a learner schedules no release')
+    psql(rl.format(who='t'), 't')
+    ok(psql("select opens_time from inst.content_releases", 'z') == ['08:00'] and psql("delete from inst.content_releases", 'z') == [] and psql("select count(*) from inst.content_releases", 't') == ['1'], "the learner reads when it opens, and cannot take the hold away")
+    psql("insert into inst.reservations (id, tenant_id, resource_id, starts_at, ends_at, title, class_id, reserved_by, reserved_at) values ('rv_bmeet01', 'tn_b', 'rs_broom01', 5000, 6000, 'B class', 'cl_bclass1', 't', 1)", 't')
+    mt = "insert into inst.meetings (id, tenant_id, class_id, slot_id, day, starts_at, ends_at, teacher_id, resource_id, reservation_id) values ('{id}', 'tn_b', 'cl_bclass1', 'ts_bslot01', '2027-01-18', {a}, {b}, 't', {room}, {rv})"
+    ok(psql(mt.format(id='mt_bmeet00', a=5000, b=6000, room="'rs_broom01'", rv="'rv_bmeet01'"), 'z', expect_error=True), 'a learner adds no lesson')
+    psql(mt.format(id='mt_bmeet01', a=5000, b=6000, room="'rs_broom01'", rv="'rv_bmeet01'"), 't')
+    ok(psql(mt.format(id='mt_bmeet02', a=5500, b=6500, room='null', rv='null'), 't', expect_error=True), 'a teacher (and a class) is never in two lessons at once, even writing straight to the database')
+    ok(psql("select count(*) from inst.meetings", 'z') == ['1'] and psql("select count(*) from inst.meetings", 'a') == ['0'], "the tenant's members see when a lesson is held; another tenant does not")
+    ok(psql("update inst.meetings set starts_at = 7000, ends_at = 8000 where id = 'mt_bmeet01'", 't', expect_error=True), 'a meeting is never moved, only cancelled')
+    psql("update inst.meetings set status = 'cancelled', cancelled_by = 't', cancelled_at = 9 where id = 'mt_bmeet01'", 't')
+    ok(psql("select status || ':' || cancelled_by from inst.reservations where id = 'rv_bmeet01'", 'b') == ['cancelled:t'], 'cancelled, the lesson gives its room back (its reservation is cancelled with it)')
+    psql(mt.format(id='mt_bmeet03', a=5500, b=6500, room='null', rv='null'), 't')
+    ok(True, '… and the teacher is free again then')
+    psql("delete from inst.meetings; delete from inst.content_releases; delete from inst.class_syllabi")
+    # a class at work (047_lessons.sql, docs/adr/081): a role in the unit above a class that allows learner.view reads the
+    # class (oversees) and runs nothing in it; a live session's version is the database's; another tenant sees nothing
+    # (the library's section above gave s the role admin in maths: taken away first, so s starts with no role here)
+    psql("delete from inst.unit_roles where id = 'ur_bs00001'")
+    ok(psql("select count(*) from inst.class_spaces where id = 'cl_bclass1'", 's') == ['0'], 'staff with no role above the class do not see it')
+    psql("insert into inst.unit_roles (id, tenant_id, unit_id, person_id, role, granted_by, granted_at) values ('ur_bs00001', 'tn_b', 'ou_bmath01', 's', 'teacher', 'b', 1)", 'b')
+    ok(psql("select count(*) from inst.class_spaces where id = 'cl_bclass1'", 's') == ['1'] and psql("select count(*) from inst.class_posts where class_id = 'cl_bclass1'", 's') == ['1'],
+       'a teacher role in maths reads the class below it and its stream (oversees)')
+    ok(psql("select inst.person_oversees_class('tn_b', 'cl_bclass1')", 'a') == ['f'], 'another tenant’s person oversees nothing of B')
+    lv = "insert into inst.live_sessions (id, tenant_id, class_id, join_code, started_by, started_at) values ('{id}', 'tn_b', 'cl_bclass1', '{code}', '{who}', 1)"
+    ok(psql(lv.format(id='lv_bs00001', code='111111', who='s'), 's', expect_error=True), 'an overseer starts no live lesson')
+    psql(lv.format(id='lv_bt00001', code='222222', who='t'), 't')
+    ok(psql(lv.format(id='lv_bt00002', code='333333', who='t'), 't', expect_error=True), 'one open live lesson a class')
+    ok(psql("update inst.live_sessions set version = 99 where id = 'lv_bt00001'", 't', expect_error=True), 'the API never writes a session’s version')
+    ok(psql("select count(*) from inst.live_sessions", 's') == ['1'] and psql("select count(*) from inst.live_sessions", 'a') == ['0'], 'the overseer reads it; another tenant does not')
+    psql("update inst.live_sessions set status = 'ended', ended_by = 't', ended_at = 2 where id = 'lv_bt00001'", 't')
+    ok(psql("select version from inst.live_sessions where id = 'lv_bt00001'", 't') == ['2'], 'ending it moves the version on')
+    ok(psql("update inst.live_sessions set status = 'open', ended_by = 't', ended_at = 3 where id = 'lv_bt00001'", 't', expect_error=True), 'an ended session stays ended')
+    psql("delete from inst.live_sessions")
     psql("delete from inst.reservations; delete from inst.resources; delete from inst.unit_roles; delete from inst.org_unit_paths; delete from inst.org_units")
+
+    # enrolment and the student record (043_enrolment_life.sql, docs/adr/077): the office keeps intakes, the lifecycle and
+    # the record's details; the support part is record.support's; the other tenant sees none of it; a family applies only
+    # through inst.submit_application, to an open intake while the switch `enrolment` is on
+    psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_b', 'm', '{learner}')")
+    psql("insert into inst.intakes (id, tenant_id, name, unit_id, class_id, places, open, offer_days, updated_by, updated_at) values ('in_b000001', 'tn_b', 'Year 1', 'ou_bschool', null, 2, true, 14, 's', 1)", 's')
+    ok(psql("insert into inst.intakes (id, tenant_id, name, unit_id, class_id, places, open, offer_days, updated_by, updated_at) values ('in_b000002', 'tn_b', 'Year 2', 'ou_bschool', null, 2, true, 14, 't', 1)", 't', expect_error=True), 'a teacher opens no intake')
+    ok(psql("select count(*) from inst.intakes", 'a') == ['1'] and psql("select count(*) from inst.intakes", 'x') == ['1'], 'anyone signed in sees an open intake (to apply)')
+    psql("update inst.intakes set open = false where id = 'in_b000001'", 's')
+    ok((psql("select count(*) from inst.intakes", 'x'), psql("select count(*) from inst.intakes", 'm')) == (['0'], ['1']), '… a closed one only the members of B')
+    ok(psql("select inst.submit_application('ap_bx00009', 'tn_b', 'in_b000001', 'fe1.k.x', 2)", 'x') == ['closed'], 'nobody applies to a closed intake')
+    psql("update inst.intakes set open = true where id = 'in_b000001'", 's')
+    ok(psql("select inst.submit_application('ap_bx00001', 'tn_b', 'in_b000001', 'fe1.k.x', 2)", 'x') == ['ok'], 'a family applies to an open intake')
+    ok(psql("insert into inst.applications (id, tenant_id, intake_id, applicant_id, status, details_sealed, submitted_at, updated_by, updated_at) values ('ap_bx00002', 'tn_b', 'in_b000001', 'x', 'submitted', 'y', 1, 'x', 1)", 'x', expect_error=True), '… never by writing the table')
+    ok(psql("select id from inst.applications", 'x') == ['ap_bx00001'] and psql("select count(*) from inst.applications", 't') == ['0'] and psql("select count(*) from inst.applications", 'a') == ['0'], 'the family and the office see it; a teacher and the other tenant do not')
+    psql("insert into inst.feature_switches (tenant_id, feature, enabled, set_by, set_at) values ('tn_b', 'enrolment', false, 'b', 3)", 'b')
+    ok(psql("select inst.submit_application('ap_bx00003', 'tn_b', 'in_b000001', 'fe1.k.x', 4)", 'x') == ['closed'], 'the switch off: nobody applies')
+    psql("update inst.feature_switches set enabled = true where tenant_id = 'tn_b' and feature = 'enrolment'", 'b')
+    psql("insert into inst.student_records (tenant_id, person_id, details_sealed, updated_by, updated_at) values ('tn_b', 'm', 'fe1.k.d', 's', 1)", 's')
+    ok(psql("insert into inst.accommodations (tenant_id, person_id, sealed, updated_by, updated_at) values ('tn_b', 'm', 'fe1.k.a', 's', 1)", 's', expect_error=True), 'the office keeps no accommodations (record.support)')
+    psql("insert into inst.accommodations (tenant_id, person_id, sealed, updated_by, updated_at) values ('tn_b', 'm', 'fe1.k.a', 'b', 1)", 'b')
+    ok(psql("select count(*) from inst.student_records", 'm') == ['1'] and psql("select count(*) from inst.student_records", 'g') == ['0'] and psql("select count(*) from inst.student_records", 'a') == ['0'], 'the learner reads their details; a guardian of someone else and the other tenant do not')
+    ok(psql("select count(*) from inst.accommodations", 'a') == ['0'] and psql("select count(*) from inst.accommodations", 's') == ['0'], 'nor the accommodations: the other tenant, the office')
+    ok(psql("update inst.student_records set details_sealed = 'fe1.z' where person_id = 'm' returning 1", 't') == [], 'a teacher changes no details')
+    psql("delete from inst.accommodations; delete from inst.student_records; delete from inst.applications; delete from inst.intakes; delete from inst.feature_switches where feature = 'enrolment'; delete from inst.memberships where person_id = 'm'")
+
+    # a school's sign-in and roster (045_sso_roster.sql, docs/adr/079): a tenant's managers alone keep connections, tokens,
+    # sources and the ExternalIdMap; nobody yet (a sign-in page, a SCIM bearer) reaches only what the definer functions answer
+    psql("insert into inst.sso_connections (id, tenant_id, kind, name, status, settings, default_role, created_at, updated_by, updated_at) values ('sso_b000001', 'tn_b', 'google', 'G', 'active', '{\"kind\": \"google\", \"hostedDomain\": null}', 'learner', 1, 'b', 1)", 'b')
+    ok(psql("insert into inst.sso_connections (id, tenant_id, kind, name, status, settings, default_role, created_at, updated_by, updated_at) values ('sso_b000002', 'tn_b', 'google', 'G', 'active', '{\"kind\": \"google\"}', 'learner', 1, 't', 1)", 't', expect_error=True), 'a teacher keeps no SSO connection')
+    ok(psql("select count(*) from inst.sso_connections", 't') == ['0'] and psql("select count(*) from inst.sso_connections", 'a') == ['0'], 'a teacher and another tenant see no connection of B')
+    psql("insert into inst.sso_domains (domain, tenant_id, connection_id) values ('bschool.gr', 'tn_b', 'sso_b000001')", 'b')
+    ok(psql("select inst.sso_route('bschool.gr') ->> 'connectionId'", '') == ['sso_b000001'], 'anyone learns which connection a verified domain goes to, and nothing more')
+    ok(psql("select inst.sso_domain_taken(array['bschool.gr'], 'sso_a000001')", 'a') == ['bschool.gr'], 'another tenant learns the domain is taken (not by whom)')
+    psql("insert into inst.roster_sources (id, tenant_id, kind, name, settings, connected_by, created_at, updated_at) values ('rsrc_b00001', 'tn_b', 'csv', 'CSV', '{\"kind\": \"csv\"}', 'b', 1, 1)", 'b')
+    psql("insert into inst.external_ids (tenant_id, source_id, kind, external_id, internal_id, person_id, \"values\", state, label, updated_at) values ('tn_b', 'rsrc_b00001', 'person', 's1', 'l', 'l', '{}', 'active', 'L', 1)", 'b')
+    ok(psql("select count(*) from inst.external_ids", 't') == ['0'] and psql("select count(*) from inst.roster_sources", 'a') == ['0'], 'the roster and its map are the managers’ alone')
+    ok(psql("insert into inst.enrolments (id, tenant_id, person_id, invitation_id, role, class_id, from_ms) values ('en_bros001', 'tn_b', 'l', null, 'learner', null, 1)", 't', expect_error=True), 'only a manager enrols with no invitation')
+    psql("delete from inst.external_ids; delete from inst.roster_sources; delete from inst.sso_domains; delete from inst.sso_connections")
 
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')

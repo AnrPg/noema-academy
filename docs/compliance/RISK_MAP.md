@@ -58,6 +58,12 @@ tasks here in the same way before it closes.
 | LX-PED | not high-risk | yes | low | P18 |
 | UI-3 | no AI system | no | medium | — |
 | S1-HIER | no AI system | yes | low | P19 |
+| S1-ENR | no AI system | yes | medium | P20 |
+| S1-LIB | no AI system | yes | low | P21 |
+| S1-SSO | no AI system | yes | medium | P22 |
+| D1-SYL | no AI system | yes | low | P23 |
+| S1-CLS | no AI system | yes | medium | P24 |
+| TH1-COMM | no AI system | yes | low | P25 |
 
 ## Tasks
 
@@ -348,3 +354,80 @@ tasks here in the same way before it closes.
   only, the database answers the same (`inst.person_may_in_unit`), nobody gives more than they may do there themselves,
   and `iam.explain_access` says why in plain words.
 - **Oversight:** a person gives and ends every role; every change and every refusal is in the audit log.
+
+### S1-ENR
+
+- **AI Act:** no AI system. Applications, the waitlist, the enrolment lifecycle and the student record (ADR 077): fixed
+  rules; a freed place goes to the first on the waitlist; nothing is inferred about anyone.
+- **Personal data:** yes, including special-category data: accommodations and individual plans may rest on a learner's
+  health; applications name children and their families.
+- **Risk:** medium. Sealed under a key the database never sees, each part shown only to the people who need it, every
+  change with a reason in the audit log, events with ids only.
+- **Oversight:** a person decides every application and every change of enrolment; the waitlist only offers a place.
+
+### S1-LIB
+
+- **AI Act:** no AI system. The institution's library (items, content versions, their approval and publishing), course
+  templates and copying a course to a new term (ADR 078): fixed rules; nothing is inferred about anyone. Material an AI
+  drafted enters only after a person published or approved it.
+- **Personal data:** yes, minimal: who made, sent, approved, returned or published a version (with the note of a
+  return), who copied a course where. A version and a copy hold no learner data.
+- **Risk:** low. A copy or a library item that carried learners' work or names to another class: a version is built from
+  bodies with no learner field, copies are drafts for the whole class, and the gate checks that nothing about learners
+  comes along (`tests/course_copy.js`); a draft is seen only by its maker and those who may approve in its unit.
+- **Oversight:** a person sends, decides and publishes every version (never its own maker, never an agent); every change
+  and every refusal by a rule is in the audit log.
+
+### S1-SSO
+
+- **AI Act:** no AI system. A school's single sign-on connections, SCIM provisioning, children's picture codes and QR
+  cards, and rosters imported from its CSV, OneRoster, Google Classroom or School Data Sync (ADR 079): fixed rules; a
+  plan is the difference between two lists; nothing is inferred about anyone.
+- **Personal data:** yes. Names, school addresses, grades, classes and guardians of whole schools, children included, as
+  their sources give them; children's sign-in cards (a picture code and a QR secret); who configured, imported or
+  printed what.
+- **Risk:** medium. A wrong import would add or remove many people at once, and a guessed card would let someone in as
+  a child: every import is shown before it changes anything and applies only the plan seen; a sync that removes much
+  waits for a person; a domain signs in only once proved by DNS; cards lock after five wrong codes and a class's page
+  pauses after thirty wrong tries; secrets are sealed or kept as hashes; events carry ids and counts only.
+- **Oversight:** a manager previews and applies every import, and decides on every sync that waits; teachers print and
+  rotate their class's cards; every change, every print of cards and every refusal is in the audit log.
+
+### D1-SYL
+
+- **AI Act:** no AI system. A class's dated syllabus, the schedule on which its material opens in the tenant's time, its
+  weekly timetable and the lessons it makes (ADR 080): fixed rules; nothing is inferred about anyone.
+- **Personal data:** yes, minimal: who dated, released or timetabled what, which teacher teaches which lesson when and
+  where, who cancelled a lesson. No learner is named in any of it.
+- **Risk:** low. Material opening early or late, or a teacher or a room booked twice: a release opens at the tenant's own
+  time (summer time included), held-back material stays closed while the switch is off, and the database refuses a
+  teacher, a class or a room in two lessons at once.
+- **Oversight:** a class's teachers and the managers set every date, release and slot; every change and every refusal is
+  in the audit log.
+
+### S1-CLS
+
+- **AI Act:** no AI system. A class's standing groups (proposed by fixed rules — mixed levels, the same gap, or at
+  random — each with its reason), video links to outside apps, live lessons with questions and answers, and attendance
+  with QR check-in and guardians' excuses (ADR 081): nothing is inferred about anyone; no camera, voice or recording.
+- **Personal data:** yes. Which group a learner is in and why it was proposed, a learner's answers in a live lesson,
+  attendance per lesson, and the excuses guardians give (an illness, an appointment), learners under 18 included.
+- **Risk:** medium. A proposal read as a judgement of a learner, or attendance and excuses read by people who do not need
+  them: a proposal is a preview that changes nothing until the teacher forms the groups and its reason is a code, never a
+  score shown to a learner; a learner reads their own attendance and a guardian their child's only; events carry ids only.
+- **Oversight:** the teacher forms every group, runs every live lesson and marks or corrects attendance; every change and
+  every refusal is in the audit log.
+
+### TH1-COMM
+
+- **AI Act:** no AI system. A school's announcements and one-to-one conversations between staff, learners and guardians
+  (ADR 082): fixed rules decide who may write to whom; nothing is drafted, ranked or inferred about anyone, and none of it
+  is offered to agents.
+- **Personal data:** yes. What people write to each other and the announcements that reached them, including learners
+  under 18; a guardian's choices for a ward.
+- **Risk:** low. A message reaching a child against the family's or the school's wish: the strictest of the school's and
+  every guardian's rules decides, the guardians read a ward's conversations with staff unless they opted out, the rule in
+  force is shown with the conversation, and row-level security keeps every conversation to its two people (and those
+  guardians).
+- **Oversight:** people write and send everything; every announcement, rule change and refused message is in the audit
+  log.

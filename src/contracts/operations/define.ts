@@ -12,6 +12,11 @@ interface Common {
   readonly version?: string;
   readonly audiences?: readonly Audience[];
   readonly scope?: string;
+  /**
+   * callers who are nobody yet may call it (audience `public`): it needs no scope, and answers only what a stranger may
+   * know (which sign-in an address uses, a class's sign-in page, a child's sign-in: S1-SSO, docs/adr/079)
+   */
+  readonly anonymous?: boolean;
   readonly relation?: string;
   readonly purpose?: string;
   readonly input: JsonSchema;
@@ -53,7 +58,7 @@ function base(c: Common, kind: OperationDescriptor['kind'], read: boolean): Omit
     ...(c.description ? { description: c.description } : {}),
     audiences: c.audiences ?? ['learner', 'agent'],
     authorization: {
-      scopes: { match: 'all', required: [c.scope ?? `${area(c.name)}:${read ? 'read' : 'write'}`] },
+      scopes: { match: 'all', required: c.anonymous ? [] : [c.scope ?? `${area(c.name)}:${read ? 'read' : 'write'}`] },
       ...(c.relation ? { relation: c.relation } : { relation: 'self' }),
       ...(c.purpose ? { purpose: c.purpose } : {}),
     },

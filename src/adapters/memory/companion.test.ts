@@ -1,5 +1,5 @@
 /// <reference types="node" />
-/** The memory Companion (docs/adr/077) passes the Companion contract: the page's side calling the memory app directly. */
+/** The memory Companion (docs/adr/083) passes the Companion contract: the page's side calling the memory app directly. */
 import { sha256Hex } from '../../kernel/bytes.ts';
 import { companionContract } from '../../ports/contract/companion.contract.ts';
 import { memoryCompanion, memoryCompanionApp } from './companion.ts';

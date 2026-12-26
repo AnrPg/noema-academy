@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 369 λειτουργίες API/MCP, 219 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 396 λειτουργίες API/MCP, 237 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1364,10 +1364,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `enrolment`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `S1-HIER`, `E1-INV`.
-- Contexts: C3. ADR: 010. Μοτίβα: State machine, Field encryption.
+- Contexts: C3. ADR: 010, 077. Μοτίβα: State machine, Field encryption.
 - Αρχεία: `src/features/enrolment`.
-- Λειτουργίες (14): `enrol.archive`, `enrol.change_section`, `enrol.decide_application`, `enrol.get_history`, `enrol.get_record`, `enrol.graduate`, `enrol.link_guardian`, `enrol.list_applications`, `enrol.promote_from_waitlist`, `enrol.submit_application`, `enrol.suspend`, `enrol.transfer`, `enrol.update_record`, `enrol.withdraw`.
-- Γεγονότα (11): `ApplicationDecided`, `ApplicationSubmitted`, `EnrolmentArchived`, `EnrolmentChanged`, `EnrolmentSuspended`, `EnrolmentTransferred`, `EnrolmentWithdrawn`, `GuardianLinked`, `StudentGraduated`, `StudentRecordUpdated`, `WaitlistPromoted`.
+- Λειτουργίες (17): `enrol.archive`, `enrol.change_section`, `enrol.decide_application`, `enrol.get_history`, `enrol.get_record`, `enrol.graduate`, `enrol.link_guardian`, `enrol.list_applications`, `enrol.list_intakes`, `enrol.promote_from_waitlist`, `enrol.resume`, `enrol.set_intake`, `enrol.submit_application`, `enrol.suspend`, `enrol.transfer`, `enrol.update_record`, `enrol.withdraw`.
+- Γεγονότα (12): `ApplicationDecided`, `ApplicationSubmitted`, `EnrolmentArchived`, `EnrolmentChanged`, `EnrolmentSuspended`, `EnrolmentTransferred`, `EnrolmentWithdrawn`, `GuardianLinked`, `IntakeSet`, `StudentGraduated`, `StudentRecordUpdated`, `WaitlistPromoted`.
 - Παραδοτέα: Application, Waitlist; Enrolment state machine; StudentRecord, Guardian, Accommodation (κρυπτογραφημένο).
 - Αποδοχή: Μη έγκυρη μετάβαση απορρίπτεται με λόγο.
 - Πύλη: tests/enrolment_states.js
@@ -1378,10 +1378,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `planning`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `PD2-PLAN`, `S1-HIER`.
-- Contexts: C6, C5. ADR: 010. Μοτίβα: Approval workflow, Prototype.
+- Contexts: C6, C5. ADR: 010, 078. Μοτίβα: Approval workflow, Prototype.
 - Αρχεία: `src/features/library`.
-- Λειτουργίες (7): `library.approve`, `library.publish`, `library.reject`, `library.search`, `library.submit_for_approval`, `plan.copy_course_to_term`, `plan.preview_copy`.
-- Γεγονότα (5): `CourseCopied`, `LibraryItemApproved`, `LibraryItemPublished`, `LibraryItemRejected`, `LibraryItemSubmitted`.
+- Λειτουργίες (13): `library.approve`, `library.archive_item`, `library.create_item`, `library.get_item`, `library.list_reviews`, `library.publish`, `library.reject`, `library.save_version`, `library.search`, `library.submit_for_approval`, `library.use_item`, `plan.copy_course_to_term`, `plan.preview_copy`.
+- Γεγονότα (9): `CourseCopied`, `LibraryItemApproved`, `LibraryItemArchived`, `LibraryItemCreated`, `LibraryItemPublished`, `LibraryItemRejected`, `LibraryItemSubmitted`, `LibraryItemUsed`, `LibraryVersionSaved`.
 - Παραδοτέα: Library, ContentVersion, ApprovalRequest; CourseTemplate, αντιγραφή σε νέο εξάμηνο.
 - Αποδοχή: Αντιγραφή μαθήματος δεν μεταφέρει δεδομένα μαθητών.
 - Πύλη: tests/course_copy.js
@@ -1392,10 +1392,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `identity`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `S1-HIER`.
-- Contexts: C1, C20, C3. ADR: 021. Μοτίβα: Adapter, ACL.
-- Αρχεία: `src/features/identity/sso`, `src/features/integrations/roster`.
-- Λειτουργίες (12): `iam.configure_sso`, `iam.get_sso_status`, `iam.issue_child_credentials`, `iam.print_login_cards`, `iam.reset_child_credential`, `iam.test_sso`, `integ.apply_roster_import`, `integ.get_import_report`, `integ.get_sync_status`, `integ.preview_roster_import`, `integ.sync_oneroster`, `integ.sync_roster`.
-- Γεγονότα (7): `ChildCredentialReset`, `ChildCredentialsIssued`, `OneRosterSynced`, `RosterImported`, `RosterSynced`, `SsoConfigured`, `SsoTested`.
+- Contexts: C1, C20, C3. ADR: 021, 079. Μοτίβα: Adapter, ACL.
+- Αρχεία: `src/features/identity`, `src/features/integrations`.
+- Λειτουργίες (16): `iam.child_sign_in`, `iam.child_sign_in_page`, `iam.configure_sso`, `iam.find_sso`, `iam.get_sso_status`, `iam.issue_child_credentials`, `iam.print_login_cards`, `iam.reset_child_credential`, `iam.test_sso`, `integ.apply_roster_import`, `integ.connect_roster_source`, `integ.get_import_report`, `integ.get_sync_status`, `integ.preview_roster_import`, `integ.sync_oneroster`, `integ.sync_roster`.
+- Γεγονότα (10): `ChildCredentialReset`, `ChildCredentialsIssued`, `ChildSignedIn`, `OneRosterSynced`, `RosterImported`, `RosterPreviewed`, `RosterSourceConnected`, `RosterSynced`, `SsoConfigured`, `SsoTested`.
 - Παραδοτέα: SAML/OIDC, SCIM; Κωδικός εικόνας, κάρτα QR; CSV preview → apply, OneRoster 1.2, Google/MS.
 - Αποδοχή: Η εισαγωγή είναι ταυτοδύναμη με ExternalIdMap.
 - Πύλη: tests/roster_import.js
@@ -1406,7 +1406,7 @@ flowchart TB
 
 - Φάση 4, πακέτο D1, ροή εργασίας `planning`, μέγεθος M, κίνδυνος L.
 - Προαπαιτεί: `C4-SPACE`, `S1-HIER`.
-- Contexts: C5, C6. ADR: 010. Μοτίβα: Scheduler.
+- Contexts: C5, C6. ADR: 010, 080. Μοτίβα: Scheduler.
 - Αρχεία: `src/features/planning`.
 - Λειτουργίες (8): `class.export_ics`, `class.get_timetable`, `class.set_timetable`, `plan.attach_roadmap`, `plan.get_release_schedule`, `plan.get_syllabus`, `plan.schedule_release`, `plan.schedule_steps`.
 - Γεγονότα (4): `ContentReleaseScheduled`, `PlanRoadmapAttached`, `StepsScheduled`, `TimetableChanged`.
@@ -1420,10 +1420,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `classroom`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `C4-SPACE`, `S1-HIER`.
-- Contexts: C4, C20. ADR: 010. Μοτίβα: State machine, Strategy (αυτόματη ομαδοποίηση).
+- Contexts: C4, C20. ADR: 010, 081. Μοτίβα: State machine, Strategy (αυτόματη ομαδοποίηση).
 - Αρχεία: `src/features/classroom`.
-- Λειτουργίες (14): `class.attach_video_link`, `class.auto_group`, `class.check_in_qr`, `class.create_group`, `class.end_live`, `class.excuse_absence`, `class.get_attendance`, `class.get_join_info`, `class.get_live_board`, `class.list_groups`, `class.push_question`, `class.record_attendance`, `class.start_live`, `class.submit_live_answer`.
-- Γεγονότα (8): `AbsenceExcused`, `AttendanceRecorded`, `GroupFormed`, `LiveAnswerSubmitted`, `LiveQuestionPushed`, `LiveSessionEnded`, `LiveSessionStarted`, `VideoLinkAttached`.
+- Λειτουργίες (21): `class.attach_video_link`, `class.auto_group`, `class.check_in_qr`, `class.close_question`, `class.create_group`, `class.end_live`, `class.excuse_absence`, `class.get_attendance`, `class.get_check_in_code`, `class.get_join_info`, `class.get_live_board`, `class.join_live`, `class.list_groups`, `class.list_video_links`, `class.open_check_in`, `class.push_question`, `class.record_attendance`, `class.remove_video_link`, `class.start_live`, `class.submit_live_answer`, `class.update_group`.
+- Γεγονότα (14): `AbsenceExcused`, `AttendanceRecorded`, `CheckInOpened`, `GroupChanged`, `GroupDissolved`, `GroupFormed`, `LiveAnswerSubmitted`, `LiveDeviceJoined`, `LiveQuestionClosed`, `LiveQuestionPushed`, `LiveSessionEnded`, `LiveSessionStarted`, `VideoLinkAttached`, `VideoLinkRemoved`.
 - Παραδοτέα: Group σταθερή/αυτόματη; VideoLink; LiveSession; Attendance, QR check-in, Excuse.
 - Αποδοχή: Live με 30 συσκευές κρατά κοινή κατάσταση.
 - Πύλη: tests/live_session.js
@@ -1434,10 +1434,10 @@ flowchart TB
 
 - Φάση 4, πακέτο TH1, ροή εργασίας `communication`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `TH1-NOT`, `S1-HIER`.
-- Contexts: C11. ADR: 010. Μοτίβα: Observer, Outbox.
+- Contexts: C11. ADR: 010, 082. Μοτίβα: Observer, Outbox.
 - Αρχεία: `src/features/communication`, `src/features/social`.
-- Λειτουργίες (5): `comm.announce`, `comm.list_announcements`, `comm.list_conversations`, `comm.schedule_announcement`, `comm.send_message`.
-- Γεγονότα (3): `AnnouncementPublished`, `AnnouncementScheduled`, `MessageSent`.
+- Λειτουργίες (12): `comm.announce`, `comm.cancel_announcement`, `comm.get_announcement`, `comm.get_conversation`, `comm.get_messaging_rules`, `comm.list_announcements`, `comm.list_conversations`, `comm.mark_conversation_read`, `comm.schedule_announcement`, `comm.send_message`, `comm.set_guardian_rules`, `comm.set_messaging_rules`.
+- Γεγονότα (7): `AnnouncementCancelled`, `AnnouncementPublished`, `AnnouncementScheduled`, `ConversationRead`, `GuardianMessagingRulesSet`, `MessageSent`, `MessagingRulesSet`.
 - Παραδοτέα: Announcement με προγραμματισμό; Conversation με κανόνες SOCIAL.md.
 - Αποδοχή: Μήνυμα σε ανήλικο ακολουθεί τους κανόνες γονέα και ιδρύματος.
 - Πύλη: tests/messaging_rules.js

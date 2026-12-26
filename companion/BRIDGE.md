@@ -1,6 +1,6 @@
 # The bridge: the Noema Companion ↔ NoemaBridge, the add-in inside Fusion
 
-Plan phase 6 §1a, §1d, §3b; ADR 077/078. This file is the protocol. Both sides follow it:
+Plan phase 6 §1a, §1d, §3b; ADR 083/084. This file is the protocol. Both sides follow it:
 
 - the Companion: `companion/src-tauri/src/bridge.rs` (listener), `programs/fusion.rs` (install, `bridge.json`);
 - the add-in: `companion/fusion-addin/NoemaBridge/bridge_client.py`;

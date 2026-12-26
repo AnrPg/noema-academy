@@ -23,6 +23,12 @@ import type { LessonPlanStore } from './planning.ts';
 import type { ItemStatsStore } from './quality.ts';
 import type { OrgStore } from './org.ts';
 import type { SchoolStore } from './school.ts';
+import type { SchoolLibraryStore } from './school-library.ts';
+import type { SsoStore } from './sso.ts';
+import type { RosterStore } from './roster.ts';
+import type { ScheduleStore } from './schedule.ts';
+import type { LessonStore } from './lessons.ts';
+import type { MessagingStore } from './messaging.ts';
 import type { TrainingStore } from './tdev.ts';
 import type { FeatureSwitchStore } from './features.ts';
 import type { PedagogyPolicyStore, PredictionStore } from './pedagogy-runtime.ts';
@@ -150,6 +156,18 @@ export interface TenancyTx {
   readonly org: OrgStore;
   /** a school's units, roles per unit, calendars, branding, rooms and class staff (S1-HIER, docs/adr/075, 076) */
   readonly school: SchoolStore;
+  /** the institution's library, its versions and the course copies made into classes (S1-LIB, docs/adr/078) */
+  readonly library: SchoolLibraryStore;
+  /** SSO connections, SCIM tokens, children's sign-in cards and classes' sign-in pages (S1-SSO, docs/adr/079) */
+  readonly sso: SsoStore;
+  /** roster sources, runs and the ExternalIdMap (S1-SSO, docs/adr/079) */
+  readonly roster: RosterStore;
+  /** a class's dated syllabus, publication schedule, timetable and meetings (D1-SYL, docs/adr/080) */
+  readonly schedule: ScheduleStore;
+  /** a class's groups, video links, live lessons and attendance (S1-CLS, docs/adr/081) */
+  readonly lessons: LessonStore;
+  /** a school's announcements, conversations and messaging rules (TH1-COMM, docs/adr/082) */
+  readonly messaging: MessagingStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */

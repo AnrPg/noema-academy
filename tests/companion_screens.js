@@ -1,5 +1,5 @@
 /* tool-task@1's screens for a program on the learner's computer (src/runtimes/tool-task/local.ts, helper.ts, devices.ts;
-   docs/adr/078 "The screens", the owner's picks of the phase-6 mockups M1 A, M2 C, M3 A, M4 B, M5 A, M7 B):
+   docs/adr/084 "The screens", the owner's picks of the phase-6 mockups M1 A, M2 C, M3 A, M4 B, M5 A, M7 B):
      node tests/companion_screens.js   (needs `node tools/esbuild.mjs` and `node tools/i18n/build.js`; Playwright, chromium)
    The Noema Helper is the memory Companion app (src/adapters/memory/companion.ts memoryCompanionApp, a debug build that takes
    this local page's origin), run in this process and served at http://127.0.0.1:47613 by routing the browser's requests (the

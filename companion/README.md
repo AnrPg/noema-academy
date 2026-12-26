@@ -1,7 +1,7 @@
 # Noema Companion
 
 A small desktop program (Tauri 2) that lets a Noema page in the learner's browser check work done in **Autodesk Fusion**
-and **Blender** on the learner's own computer. Plan: phase 6 (`plans/phase6-companion-fusion.md`), ADR 077/078.
+and **Blender** on the learner's own computer. Plan: phase 6 (`plans/phase6-companion-fusion.md`), ADR 083/084.
 The product name is not final (O1).
 
 It runs in the tray (menu bar on macOS) and opens one small window only when the learner has to decide something: a pairing

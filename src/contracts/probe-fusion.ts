@@ -1,4 +1,4 @@
-/* noema-academy — fusion@1's probe (docs/adr/078, docs/TOOL_TASKS.md §24): what the Companion (docs/adr/077) reads of the
+/* noema-academy — fusion@1's probe (docs/adr/084, docs/TOOL_TASKS.md §24): what the Companion (docs/adr/083) reads of the
    design open in the learner's own Autodesk Fusion, through our read-only add-in NoemaBridge (companion/fusion-addin/):
 
      the page → POST /v1/observe {program:'fusion', nonce, parts, until} → the Companion → the add-in, on Fusion's main thread

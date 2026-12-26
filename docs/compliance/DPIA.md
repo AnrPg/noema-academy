@@ -362,3 +362,81 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   erasure a person's roles and class places are deleted and their name on everything else anonymised; the roles,
   bookings and class places are part of their export; the tenant's switch `school` hides it all.
 - **Residual:** low. **Decision:** go.
+
+### S1-ENR
+
+- **Processing:** a family's application and its decision; the waitlist; every change of a learner's enrolment with its
+  reason; the student record: details, accommodations, individual plan, guardians and their contacts (ADR 077).
+- **Risks:** accommodations and plans often rest on health (art. 9 GDPR) and would harm the learner if read by people who
+  do not need them; a family's application read by other families; a change of enrolment made without a reason.
+  **Measures:** details, accommodations, plans, contacts and applications are sealed with AES-256-GCM under a key the
+  database never sees, bound to their tenant, row and part; each part is shown only to the people its audience names
+  (office, support, the class's teachers for what they must apply, the learner and guardians for their own); events carry
+  ids only; every change needs a reason and an invalid one is refused in plain words; erasure deletes the person's
+  parts and anonymises their name on the rest; all of it is part of their export; the tenant's switch `enrolment` hides
+  it all.
+- **Residual:** low. **Decision:** go.
+
+### S1-LIB
+
+- **Processing:** who made, sent, approved, returned (with a note) or published a library version, and who copied a
+  course into a class for a term (ADR 078). No learner data: versions and copies hold plans, assignments, rubrics and
+  Roadmaps only.
+- **Risks:** learners' work or names travelling to another class or term with a copy; a teacher's returned versions read
+  as a judgement of the teacher. **Measures:** bodies carry no learner field; copies are drafts for the whole class and
+  record ids only; a draft or a returned version is seen by its maker and those who may approve in its unit only; events
+  carry ids and counts; on erasure a person's name on items, versions and copies is anonymised; the tenant's switch
+  `library` hides it all.
+- **Residual:** low. **Decision:** go.
+
+### S1-SSO
+
+- **Processing:** whole rosters from a school's sources (names, school addresses, grades, classes, guardians), children
+  included; accounts in Supabase Auth for the people they bring; children's sign-in cards; the school's sign-in
+  connections and SCIM tokens (ADR 079).
+- **Risks:** a wrong or hostile import adding or removing many people; a child's card guessed or seen; a school claiming
+  another's domain; roster data leaking through events, logs or a teacher's screen.
+  **Measures:** a preview before every change and an apply of exactly the plan seen; a sync that removes more than a
+  tenth waits for a person; no import before the DPA is signed; a domain proved by DNS, one school's of all; five wrong
+  codes lock a card, thirty wrong tries pause the class's page, a card is rotated in one step; QR secrets of 128 bits,
+  SCIM tokens kept as hashes, outside secrets sealed; the map and the runs are the managers' alone, a teacher reads only
+  the names on their own class's cards; events carry ids and counts; on erasure the person's cards and map entries go
+  and open previews are discarded; the tenant's switch `sso` hides it all.
+- **Residual:** low. **Decision:** go.
+
+### D1-SYL
+
+- **Processing:** a class's dated syllabus, the schedule on which its material opens, its weekly timetable and lessons:
+  who dated, released or timetabled them and which teacher teaches when and where (ADR 080). No learner data.
+- **Risks:** a teacher's week read beyond the school; material opening to learners before the teacher meant it.
+  **Measures:** a class's members and the managers read its schedule, its teachers and the managers change it, in their
+  own name; a release opens at the tenant's time and stays held back while the switch is off; events carry ids only; on
+  erasure a person's name on all of it is anonymised; the tenant's switch `schedule` hides it all.
+- **Residual:** low. **Decision:** go.
+
+### S1-CLS
+
+- **Processing:** a class's standing groups and why each was proposed; video links to outside apps; live lessons with
+  the devices joined and the answers given; attendance per lesson and guardians' excuses (ADR 081).
+- **Risks:** a learner judged by a proposed group; attendance or an excuse (which may name an illness) read by other
+  families or staff who do not need it; a camera or voice brought in by a live lesson.
+  **Measures:** a proposal is a preview with a reason code that only the teacher turns into groups; a learner reads their
+  own attendance and a guardian their child's, without the class's other data; no camera, voice or recording, a video
+  link only points to an outside app; events carry ids only; on erasure a learner's answers, devices, attendance and
+  excuses are deleted and they leave every group; all of it is part of their export; the tenant's switch `lessons` hides
+  it all.
+- **Residual:** low. **Decision:** go.
+
+### TH1-COMM
+
+- **Processing:** a school's announcements and who they reached; one-to-one conversations between staff, learners and
+  guardians, including learners under 18; the school's and each guardian's rules for them (ADR 082).
+- **Risks:** an adult writing to a child unseen; a message reaching someone the school or a family did not want; an
+  announcement read by people it was not for; conversations read by staff who are not in them.
+  **Measures:** a message to a learner under 18 passes the strictest of the school's and every guardian's rules, and their
+  guardians read the conversations with staff by default (each may opt out); the rule in force is shown with every
+  conversation; only the two people of a conversation (and those guardians) read it, also in row-level security; an
+  announcement is read by whoever may announce there and the people it reached, recipients are written only by whoever may
+  send it; nothing that was written goes into an event, a notification or an e-mail; refusals are audited with their rule;
+  the tenant's switch `comm` hides it all.
+- **Residual:** low. **Decision:** go.

@@ -70,7 +70,7 @@ export interface SettingsData {
   readonly workshop?: WorkshopSetting;
   /** Settings › Accounts (#/me/tools): the learner's own tool accounts, kept on this device (docs/TOOL_TASKS.md); only when tool tasks are on */
   readonly accounts?: { readonly title: string; readonly sub: string };
-  /** Settings › Devices (#/me/devices): the computers where the Noema Helper runs the learner's own programs (docs/adr/078),
+  /** Settings › Devices (#/me/devices): the computers where the Noema Helper runs the learner's own programs (docs/adr/084),
       right after Accounts; only when tool tasks are on */
   readonly devices?: { readonly title: string; readonly sub: string };
   /** Settings › Advanced (#/me/advanced): how streamed programs reach the screen (docs/TOOL_TASKS.md §20), the last item; only

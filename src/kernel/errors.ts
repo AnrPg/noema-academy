@@ -123,7 +123,7 @@ export const USER_ERROR_CODES = [
   'runner.unavailable',
   // terminal workspaces (docs/adr/072 "Phase 4b"): the learner's workspace closed (idle 15 min, 2 h at most, or replaced)
   'workspace.closed',
-  // the Noema Helper (the Companion, docs/adr/077) on the learner's computer: the screens of phase 6 show their words (docs/i18n.md §6.2;
+  // the Noema Helper (the Companion, docs/adr/083) on the learner's computer: the screens of phase 6 show their words (docs/i18n.md §6.2;
   // .message keeps the Companion's own English, as a server's words)
   'companion.absent', // no Companion answers on the loopback ports (not installed, not running)
   'companion.blocked', // the browser refuses this site the loopback ("local network") permission, or a policy blocks it

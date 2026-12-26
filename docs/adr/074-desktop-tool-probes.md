@@ -7,7 +7,7 @@
 * **See:** ADR 057 (tool tasks, the Tool port, assertions), ADR 072 (the server runner, its phases 4b and 4c: workspaces and
   streamed desktops), docs/TOOL_TASKS.md §21 (`blender@1`) and §22 (`wireshark@1`), cloud/runner/README.md "Blender and
   Wireshark (phase 5)", cloud/runner/images/blender/PROBE.md, cloud/runner/images/wireshark/PROBE.md.
-* **See also:** ADR 078 (phase 6: `blender@1` on the learner's own computer, environment `companion`, `local.probe.targets`, Blender 4.2 or later; `fusion@1`).
+* **See also:** ADR 084 (phase 6: `blender@1` on the learner's own computer, environment `companion`, `local.probe.targets`, Blender 4.2 or later; `fusion@1`).
 
 ## Context
 

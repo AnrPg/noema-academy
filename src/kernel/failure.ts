@@ -85,7 +85,7 @@ const RULES: readonly Rule[] = [
   ['workspace.ticket', f('auth.invalid_token', 'permanent', 401, 'reread')],
   // an image's probe that gave no reading (phase 5): the file may be broken or too large; another check may read it
   ['workspace.probe', f('dependency.unavailable', 'unknown', 502, 'retry_same_key')],
-  // the Noema Companion on the learner's computer (docs/adr/077)
+  // the Noema Companion on the learner's computer (docs/adr/083)
   ['companion.absent', f('dependency.unavailable', 'transient', 503, 'wait_retry')],
   ['companion.blocked', f('auth.forbidden', 'permanent', 403, 'read_rule')],
   ['companion.unpaired', f('auth.invalid_token', 'permanent', 401, 'read_rule')],

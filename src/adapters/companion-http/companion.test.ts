@@ -1,5 +1,5 @@
 /// <reference types="node" />
-/** The browser's Companion adapter (docs/adr/077) passes the Companion contract against the memory app served as fetch, and
+/** The browser's Companion adapter (docs/adr/083) passes the Companion contract against the memory app served as fetch, and
     its own rules: the port found among COMPANION_PORTS past another app, the loopback permission read before any call (no
     call while the browser would ask, unless from a click), the token only in DeviceSecrets and in the Authorization header,
     the loopback address space on every fetch, a call that hangs stopped in time. */

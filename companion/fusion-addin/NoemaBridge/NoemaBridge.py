@@ -1,4 +1,4 @@
-# NoemaBridge — Noema's read-only Fusion add-in (plan phase 6 §3; docs/adr/078). Installed by the Noema Companion, with the
+# NoemaBridge — Noema's read-only Fusion add-in (plan phase 6 §3; docs/adr/084). Installed by the Noema Companion, with the
 # learner's consent in the Companion's own window, into Fusion's API/AddIns folder together with bridge.json.
 #
 #   run()  registers the custom event `noema.snapshot` and starts the bridge client (bridge_client.py) on a daemon thread;

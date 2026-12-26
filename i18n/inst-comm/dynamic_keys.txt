@@ -1,0 +1,5 @@
+inst.comm.problem.*   # inst.comm.problem.<rule>: why a message or an announcement was refused (src/contracts/messaging.ts COMM_RULES, error params.rule)
+inst.comm.rule.*      # inst.comm.rule.<code>, .contact.<contact>, .by.<by>: the rule in force on top of a conversation (RuleInForce)
+inst.comm.status.*    # inst.comm.status.<status>: an announcement's state (ANNOUNCEMENT_STATUSES)
+inst.comm.scope.*     # inst.comm.scope.<scope>: where an announcement goes (ANNOUNCE_SCOPES)
+inst.comm.audience.*  # inst.comm.audience.<audience>: who there gets it (ANNOUNCE_AUDIENCES)

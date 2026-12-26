@@ -18,7 +18,7 @@ export const TOOL_TASK = 'tool-task@1';
 
 /** where the learner does the task: a local emulator (LocalStack), their own real account, a free account of the vendor, a
     workspace of our server runner (a terminal: terminal@1, docs/adr/072 "Phase 4b"; a streamed desktop: desktop@1), or the
-    program on the learner's own computer, observed by the Noema Companion (fusion@1, blender@1: docs/adr/077, 078) */
+    program on the learner's own computer, observed by the Noema Companion (fusion@1, blender@1: docs/adr/083, 084) */
 export type ToolEnvironment = 'localstack' | 'real' | 'free-account' | 'workspace' | 'companion';
 export const TOOL_ENVIRONMENTS: readonly ToolEnvironment[] = ['localstack', 'real', 'free-account', 'workspace', 'companion'];
 
@@ -32,10 +32,10 @@ export type ToolCost = 'none' | 'free-tier' | 'paid';
 export const TOOL_COSTS: readonly ToolCost[] = ['none', 'free-tier', 'paid'];
 
 /** where the observation of an environment runs: in the learner's browser, through our API, or by the Noema Companion on the
-    learner's computer (docs/adr/077: the page asks it for the probe's line; a published task's line is graded by our API) */
+    learner's computer (docs/adr/083: the page asks it for the probe's line; a published task's line is graded by our API) */
 export type ToolWhere = 'device' | 'api' | 'companion';
 
-/** a program on the learner's own computer (environment `companion`, docs/adr/078): which programs the Companion drives for
+/** a program on the learner's own computer (environment `companion`, docs/adr/084): which programs the Companion drives for
     the tool, and the systems it runs on (Fusion: Windows and macOS only) */
 export interface ToolLocal {
   readonly programs: readonly ('fusion' | 'blender')[];
@@ -278,7 +278,7 @@ export const TOOL_CATALOG: Readonly<Record<string, ToolDescriptor>> = Object.fre
   'blender@1': Object.freeze({
     id: 'blender@1',
     channel: 'C',
-    // phase 6 (docs/adr/078): the same task in the learner's own Blender (4.2 LTS or later), observed by the same probe file
+    // phase 6 (docs/adr/084): the same task in the learner's own Blender (4.2 LTS or later), observed by the same probe file
     // that the Companion runs; one parser and one list of paths, so an author writes one task for both
     environments: Object.freeze([
       Object.freeze({ id: 'workspace' as const, where: 'api' as const, cost: 'none' as const, credential: false }),
@@ -314,7 +314,7 @@ export const TOOL_CATALOG: Readonly<Record<string, ToolDescriptor>> = Object.fre
     images: Object.freeze(['wireshark']),
     paths: Object.freeze(['files.path', 'files.type', 'files.size', 'files.sha256', ...WIRESHARK_PATHS]),
   }),
-  // Autodesk Fusion (docs/TOOL_TASKS.md §24, docs/adr/078): the learner's own Fusion on Windows or macOS, signed in with their
+  // Autodesk Fusion (docs/TOOL_TASKS.md §24, docs/adr/084): the learner's own Fusion on Windows or macOS, signed in with their
   // own Autodesk account; the Companion asks our read-only add-in NoemaBridge for the open design (channel A: a plugin inside
   // the tool); Noema prepares nothing and highlights nothing in phase 6a
   'fusion@1': Object.freeze({
@@ -366,7 +366,7 @@ export interface SavedFile {
   readonly problem?: SavedProblem;
   readonly others?: readonly { readonly file: string; readonly problem: SavedProblem }[];
   /** the design open in the program was read, not a saved file (fusion@1: `file` is the document's name, `at` the time of the
-      check; docs/adr/078, O5 of the phase 6 plan) */
+      check; docs/adr/084, O5 of the phase 6 plan) */
   readonly live?: true;
   /** live: the open design has changes that are not saved */
   readonly modified?: true;

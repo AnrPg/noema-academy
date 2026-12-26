@@ -1,6 +1,6 @@
 # NoemaBridge: Noema's read-only add-in for Autodesk Fusion
 
-Plan phase 6 §3 (`fusion@1`, channel A), ADR 078. The Noema Companion installs this folder, with the learner's consent in
+Plan phase 6 §3 (`fusion@1`, channel A), ADR 084. The Noema Companion installs this folder, with the learner's consent in
 its own window, into Fusion's add-in folder. When a task's check asks, the add-in reads the design open in the learner's own
 Fusion and answers with one line, `NOEMA-PROBE <nonce> <json>`. The JSON has the shape `FUSION_SHAPE` of
 `src/contracts/probe-fusion.ts`, and `parseFusionProbe` reads it on the device and on the server.

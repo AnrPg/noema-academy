@@ -101,7 +101,7 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
         probeLine: str({
           maxLength: COMPANION_LIM.lineBytes,
           description:
-            'environment companion (docs/adr/077): the probe’s output the Companion gave the learner’s device (one line NOEMA-PROBE <nonce> <json>), unparsed; the server parses it with the tool’s own parser',
+            'environment companion (docs/adr/083): the probe’s output the Companion gave the learner’s device (one line NOEMA-PROBE <nonce> <json>), unparsed; the server parses it with the tool’s own parser',
         }),
         nonce: str({
           pattern: LOCAL_NONCE_RE.source,
@@ -184,7 +184,7 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
     ],
     emits: ['ToolTaskChecked'],
     idempotent: true,
-    // a probe line of up to 1 MiB, every character escaped, and the task's checks (docs/adr/077, docs/adr/029)
+    // a probe line of up to 1 MiB, every character escaped, and the task's checks (docs/adr/083, docs/adr/029)
     maxBodyBytes: CHECK_BODY_BYTES,
     // above a workspace tool's own time (phase 5: Blender's probes 40 s in all, workspaceCheckMs), so a client that honours
     // this never gives up first

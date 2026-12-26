@@ -98,7 +98,7 @@ export const PARTIAL_WORDS: Readonly<Record<string, readonly [string, string]>> 
   'scope.not_found': ['engine.act.tool.partial.scopeGone', 'engine.act.tool.partial.scopeGoneDo'],
   'tool.denied': ['engine.act.tool.partial.denied', 'engine.act.tool.partial.deniedDo'],
   'dependency.timeout': ['engine.act.tool.partial.timeout', 'engine.act.tool.partial.timeoutDo'],
-  // Fusion on the learner's computer (fusion@1, docs/adr/078): the add-in's partial answers
+  // Fusion on the learner's computer (fusion@1, docs/adr/084): the add-in's partial answers
   'fusion.busy': ['engine.act.tool.partial.fusionBusy', 'engine.act.tool.partial.fusionBusyDo'],
   'fusion.timeout': ['engine.act.tool.partial.fusionSlow', 'engine.act.tool.partial.fusionSlowDo'],
   'fusion.too_big': ['engine.act.tool.partial.fusionBig', 'engine.act.tool.partial.fusionBigDo'],

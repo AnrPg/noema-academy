@@ -1,4 +1,4 @@
-//! The Noema Companion (docs/adr/077; plan phase 6): a local helper on the learner's computer that lets the Noema web app
+//! The Noema Companion (docs/adr/083; plan phase 6): a local helper on the learner's computer that lets the Noema web app
 //! check work done in programs there (Autodesk Fusion through our add-in, Blender through the same probe as the server).
 //! It serves a small HTTP API on loopback to the allowed Noema origins only, after pairing, and never runs a shell, reads
 //! outside the folders the learner granted, writes into a design, or holds a tool's credential (§1d).

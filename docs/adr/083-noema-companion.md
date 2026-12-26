@@ -1,11 +1,11 @@
-# ADR 077 · The Noema Companion: a local helper on the learner's computer, its API, pairing and limits
+# ADR 083 · The Noema Companion: a local helper on the learner's computer, its API, pairing and limits
 
 * **Status:** proposed (2026-12-26): phase 6a of the plan "teach software tools inside the app" (the phase 6 plan, "Noema
   Companion + Fusion"). Accepted with the owner's picks among the phase 6 mockups and the open questions O1–O12 of the plan.
   Until then the defaults hold: the name "Noema Companion" in code and ids only, no words of it on screen yet (O1); the
   nonce and `observedOn: "learner-device"`, no signature (O7); local programs for a learner's own packs too (O9).
 * **See:** ADR 057 (tool tasks, the Tool port, `DeviceSecrets`, the device gateway), ADR 072 (the server runner: what a
-  probe line is, the accepted risk of a probe output), ADR 074 (the Blender probe, starting files by sha256), ADR 078
+  probe line is, the accepted risk of a probe output), ADR 074 (the Blender probe, starting files by sha256), ADR 084
   (`fusion@1` and the programs on the learner's computer), ADR 029 (body limits by operation), docs/TOOL_TASKS.md §23.
 
 ## Context
@@ -62,11 +62,11 @@ clickable mockups.
 - **Grants:** it reads only inside folders the learner picked in the native folder dialog (`POST /v1/grants` asks; the answer
   comes through `/v1/events`). Targets are relative paths (`WORKSPACE_PATH_RE`) inside the task's folder
   `<grant>/<subject>/<activity>` (`localTaskFolder`); leaving the grant is refused (`outside_grant`).
-- **Installing into another program** (the Fusion add-in, ADR 078) needs the learner's consent in the Companion's own window;
+- **Installing into another program** (the Fusion add-in, ADR 084) needs the learner's consent in the Companion's own window;
   the page may only ask (`POST /v1/programs/fusion/addin`).
 - **It never** runs author or learner code, runs a shell, writes into or saves a learner's design, captures the screen,
   keystrokes or the accessibility tree, reads outside grants, holds a tool's credential, listens on a non-loopback address,
-  or uploads a snapshot anywhere: the probe line goes back to the page that asked, which decides (ADR 078).
+  or uploads a snapshot anywhere: the probe line goes back to the page that asked, which decides (ADR 084).
 
 ### The port and its adapters
 

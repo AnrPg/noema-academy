@@ -205,7 +205,7 @@ def tool_blob_files(sdir, aid):
 
 def _tool_blobs(sdir, aid, a, probs):
     """workspace.blobs from activities/<aid>/files/ (a blobs field already in task.json is checked against the files); a task on the
-    learner's own computer (environment companion, docs/adr/078) gets the same files as local.blobs"""
+    learner's own computer (environment companion, docs/adr/084) gets the same files as local.blobs"""
     found = tool_blob_files(sdir, aid)
     if not found: return
     w, l = a.get("workspace"), a.get("local")
@@ -330,7 +330,7 @@ def load_activities(sdir):
                     else: probs.append(f"ERROR activity {aid}: {entry} must be an object")
                 except Exception as e: probs.append(f"ERROR activity {aid}: {entry}: {e}")
             _tool_blobs(sdir, aid, a, probs)
-            # "local" (docs/adr/078) counts only when the task has one: the hashes of the tasks before it stay the same
+            # "local" (docs/adr/084) counts only when the task has one: the hashes of the tasks before it stay the same
             a["sha256"] = sha256(json.dumps([a.get(k) for k in ("tool", "environments", "prepare", "steps", "checks", "pass", "queries", "workspace")] + ([a["local"]] if "local" in a else []), sort_keys=True, ensure_ascii=False))
         elif a.get("runtime") == "h5p@1":
             if not _str(entry): entry = a["entry"] = f"activities/{aid}/item.h5p"

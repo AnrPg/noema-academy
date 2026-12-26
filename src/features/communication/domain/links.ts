@@ -43,6 +43,14 @@ export function notificationLink(kind: NotifyKind, params: Readonly<Record<strin
       const r = id('reportId');
       return c && r ? `#/inst/tutor/lessons/${c}/report/${r}` : c ? `#/inst/tutor/lessons/${c}` : null;
     }
+    case 'comm.announcement': {
+      const a = id('announcementId');
+      return a ? `#/inst/comm/announcements/${a}` : '#/inst/comm/announcements';
+    }
+    case 'comm.message': {
+      const c = id('conversationId');
+      return c ? `#/inst/comm/messages/${c}` : '#/inst/comm/messages';
+    }
     case 'tutor.reminder': {
       const c = id('clientId');
       if (!c || tutor === undefined) return '#/inst/tutor';

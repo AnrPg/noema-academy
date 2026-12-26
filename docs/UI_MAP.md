@@ -405,7 +405,7 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 
 `tests/stream_frame.js` checks it at 320 px and on desktop, and Settings › Advanced.
 
-**A program on the learner's computer (Fusion, Blender through the Noema Helper; owner's picks of the phase-6 mockups M1 A, M2 C, M3 A, M4 B, M5 A, M7 B; added 2026-12-26; docs/adr/078):**
+**A program on the learner's computer (Fusion, Blender through the Noema Helper; owner's picks of the phase-6 mockups M1 A, M2 C, M3 A, M4 B, M5 A, M7 B; added 2026-12-26; docs/adr/084):**
 
 | Control | Where |
 |---|---|

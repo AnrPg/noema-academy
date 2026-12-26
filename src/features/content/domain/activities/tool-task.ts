@@ -73,7 +73,7 @@ export const OUTPUT_FOLDERS: readonly string[] = Object.freeze(['exports', 'rend
 /** what a Blender task's render may ask at most before the validator warns (llvmpipe renders on the CPU: docs/TOOL_TASKS.md §21) */
 export const BLENDER_RENDER_WARN = Object.freeze({ resolutionX: 640, resolutionY: 360, samples: 32 });
 
-/** the fields of a task's "local" (a task on the learner's own computer, environment companion: docs/adr/078) */
+/** the fields of a task's "local" (a task on the learner's own computer, environment companion: docs/adr/084) */
 const LOCAL_KEYS = ['folder', 'blobs', 'open', 'probe', 'minVersion'];
 /** the task folder's own name (in the granted folder, under the subject's): one plain name */
 const LOCAL_FOLDER_RE = /^[A-Za-z0-9_+-][A-Za-z0-9._+-]{0,63}$/;
@@ -159,7 +159,7 @@ function desktopWorkspaceProblems(image: WorkspaceImage, w: Obj, files: Obj, obs
   return E;
 }
 
-/** the problems of a task's "local" (environment companion, docs/adr/078): its folder's name, its starting files (Blender:
+/** the problems of a task's "local" (environment companion, docs/adr/084): its folder's name, its starting files (Blender:
     .blend blobs, built from activities/<id>/files/ as workspace.blobs are), the file the program opens, what Blender's probe
     reads (starting files, or what the learner makes under an output folder), the program's oldest version. Fusion reads the
     open design: no files and no targets; its starting designs wait for phase 6b (O12 of the phase 6 plan) */
@@ -232,7 +232,7 @@ export function toolTaskWarnings(a: Obj): string[] {
   const probe = w && isObj(w.probe) ? w.probe : null;
   const envs = Array.isArray(a.environments) ? (a.environments as unknown[]) : [];
   const checks = Array.isArray(a.checks) ? (a.checks as unknown[]).filter(isObj) : [];
-  // Fusion's measured values are rounded after a unit change (mm, mm², mm³, g): a range is safer than equals (docs/adr/078)
+  // Fusion's measured values are rounded after a unit change (mm, mm², mm³, g): a range is safer than equals (docs/adr/084)
   if (a.tool === 'fusion@1')
     for (const c of checks)
       if (c.op === 'equals' && typeof c.path === 'string' && FUSION_MEASURES.test(c.path) && typeof c.value === 'number')
@@ -333,7 +333,7 @@ export function checkToolTaskItem(a: Obj): string[] {
     E.push(`region ${a.region} is in another AWS partition (China, GovCloud, ISO): the tool reaches the standard partition only`);
 
   if (a.prepare != null) for (const m of prepareProblems(tool.id, a.prepare)) E.push(`prepare: ${m}`);
-  // the program on the learner's own computer (environment companion, docs/adr/078)
+  // the program on the learner's own computer (environment companion, docs/adr/084)
   const onComputer = allowed.includes('companion');
   if (a.local != null) {
     if (!onComputer) E.push(`local is for a task on the learner’s computer: list companion in environments (${tool.id})`);

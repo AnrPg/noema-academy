@@ -27,7 +27,7 @@ export interface ToolDeps {
   readonly localstackUrl?: string;
   /** the server runner's workspaces (terminal@1, docs/adr/072 "Phase 4b"); none: a terminal task answers runner.unavailable */
   readonly workspaces?: WorkspaceRunner | null;
-  /** the Noema Companion on the learner's computer (the device: fusion@1, blender@1 in environment companion, docs/adr/077);
+  /** the Noema Companion on the learner's computer (the device: fusion@1, blender@1 in environment companion, docs/adr/083);
       none on our API, where the device's probe line comes in the session */
   readonly companion?: Companion | null;
 }

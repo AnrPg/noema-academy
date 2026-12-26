@@ -80,5 +80,11 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [074](074-desktop-tool-probes.md) | Blender and Wireshark: desktop tools checked by probes | proposed |
 | [075](075-school-units-and-unit-roles.md) | A school's units and the roles given in them | accepted |
 | [076](076-calendar-branding-rooms.md) | A school's calendar, its branding and own domain, rooms and reservations, a class's staff | accepted |
-| [077](077-noema-companion.md) | The Noema Companion: a local helper on the learner's computer, its API, pairing and limits | proposed |
-| [078](078-programs-on-the-learners-computer.md) | `fusion@1` and programs on the learner's computer (environment `companion`) | proposed |
+| [077](077-applications-lifecycle-student-record.md) | Applications and the waitlist, the enrolment lifecycle, the student record | accepted |
+| [078](078-school-library-and-course-copy.md) | The institution's library with approved versions, course templates and copying a course to a new term | accepted |
+| [079](079-school-sign-in-and-rosters.md) | A school's single sign-on, children's cards and rosters that keep in sync | accepted |
+| [080](080-class-schedule.md) | A class's schedule: a dated syllabus, a publication schedule in the tenant's time, a timetable with meetings | accepted |
+| [081](081-class-groups-live-attendance.md) | A class at work: standing groups, video links, live lessons with one shared state, attendance | accepted |
+| [082](082-school-announcements-and-conversations.md) | A school's announcements and conversations, under the school's and the guardians' rules | accepted |
+| [083](083-noema-companion.md) | The Noema Companion: a local helper on the learner's computer, its API, pairing and limits | proposed |
+| [084](084-programs-on-the-learners-computer.md) | `fusion@1` and programs on the learner's computer (environment `companion`) | proposed |

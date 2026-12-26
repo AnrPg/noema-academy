@@ -323,7 +323,7 @@ export const toolFiles = (p: Pack): ToolFile[] => {
   const seen = new Set<string>();
   for (const a of p.activities?.items ?? []) {
     if (a.runtime !== 'tool-task@1' || !/^[a-z0-9][a-z0-9-]{1,60}$/.test(a.id)) continue;
-    // workspace.blobs, and local.blobs of a task on the learner's own computer (environment companion, docs/adr/078)
+    // workspace.blobs, and local.blobs of a task on the learner's own computer (environment companion, docs/adr/084)
     const lists = [a['workspace'], a['local']].map(w =>
       w && typeof w === 'object' && !Array.isArray(w) ? (w as { blobs?: unknown }).blobs : undefined,
     );

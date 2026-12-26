@@ -15,7 +15,19 @@ import { handleFeatureSwitchOperations } from '../features/org/application/featu
 import { handleAccessOperations } from '../features/identity/application/access.ts';
 import { handleUnitRoleOperations } from '../features/identity/application/unit-roles.ts';
 import { handleSchoolOperations } from '../features/org/application/school.ts';
+import { handleSchoolLibraryOperations } from '../features/library/application/school-library.ts';
+import { handleScheduleOperations } from '../features/planning/application/schedule.ts';
 import { nodeDns } from '../adapters/dns/node-dns.ts';
+import { handleSsoOperations } from '../features/identity/application/sso.ts';
+import { handleRosterOperations } from '../features/integrations/application/roster.ts';
+import { scimEndpoint, SCIM_PREFIX } from '../features/integrations/application/roster-scim.ts';
+import { gotrueAdmin } from '../adapters/supabase/auth-admin.ts';
+import { memoryAuthAdmin } from '../adapters/memory/auth-admin.ts';
+import { secretBoxFrom } from '../adapters/crypto/secret-box.ts';
+import { rosterConnector } from '../adapters/roster/index.ts';
+import { metadataReader } from '../adapters/sso/metadata.ts';
+import type { AuthAdmin, SecretBox } from '../ports/sso.ts';
+import type { RosterConnector } from '../ports/roster.ts';
 import type { DnsTxt } from '../ports/dns.ts';
 import { handleMemberOperations } from '../features/identity/application/members.ts';
 import { handleAuditOperations, handleOversightOperations, oversightGuard } from '../features/compliance/application/audit.ts';
@@ -23,8 +35,13 @@ import { handleDpaOperations } from '../features/compliance/application/dpa.ts';
 import { handleRetentionOperations } from '../features/compliance/application/retention.ts';
 import { handleInvitationOperations } from '../features/enrolment/application/invitations.ts';
 import { handleClassroomOperations } from '../features/classroom/application/spaces.ts';
+import { handleLessonOperations } from '../features/classroom/application/lessons.ts';
 import { handleShareOperations } from '../features/enrolment/application/share.ts';
+import { handleEnrolmentLifeOperations } from '../features/enrolment/application/life.ts';
+import { aesGcmCipher, ephemeralCipher, parseKeyRing } from '../adapters/crypto/aes-gcm-cipher.ts';
+import type { FieldCipher } from '../ports/field-cipher.ts';
 import { handleNotifyOperations } from '../features/communication/application/notify.ts';
+import { handleMessagingOperations } from '../features/communication/application/messaging.ts';
 import { handleAssignmentOperations } from '../features/assignments/application/assignments.ts';
 import { handleSubmissionOperations } from '../features/assignments/application/submissions.ts';
 import { handleFeedbackOperations } from '../features/assignments/application/feedback.ts';
@@ -127,6 +144,9 @@ export interface ApiEnv {
   /** the bytes of request bodies the process holds at once (default 1 GiB, keep it above 512 MiB); past it, or past a
    *  caller's quarter of it: 503, Retry-After; a body larger than all of it: 413 (docs/adr/029, R4-01, R4-14) */
   readonly NOEMA_BODY_BUDGET_BYTES?: string;
+  /** the keys that seal learners' records (docs/adr/083): `id:base64,…` of 32-byte keys, the first seals, every one opens;
+      unset with a database: applications and records answer dependency.unavailable; unset without one: a key of this process */
+  readonly NOEMA_RECORD_KEYS?: string;
   /** postgres://… the server's database (schema inst, cloud/sql/institutions); none: jobs live in memory */
   readonly NOEMA_DATABASE_URL?: string;
   /** how many connections the API keeps to it at most (default 5) */
@@ -162,6 +182,15 @@ export interface ApiEnv {
   /** which desktops code.open_workspace opens (review R7): published (default: a published pack's task only), all (a local
       pack's too), off (none, Test my connection included) */
   readonly NOEMA_RUNNER_DESKTOPS?: string;
+  /** Supabase Auth's address as noema-api reaches it (http://supabase-auth:9999 or https://<project>/auth/v1): accounts for
+   *  a roster, children's sessions, SAML providers (docs/adr/079); unset: accounts live in memory (development only) */
+  readonly NOEMA_AUTH_URL?: string;
+  /** Supabase Auth's service key (the service_role JWT or an sb_secret_… key); noema-api alone holds it */
+  readonly NOEMA_AUTH_SERVICE_KEY?: string;
+  /** 32 bytes, base64: seals the secrets tenants give (an OIDC client secret, a roster source's key); unset: none is kept */
+  readonly NOEMA_SECRETS_KEY?: string;
+  /** the address identity providers and devices reach noema-api at (the SCIM endpoint's address) */
+  readonly NOEMA_API_PUBLIC_URL?: string;
 }
 
 /** the published packs' tool tasks from their public bucket: streamed with a byte cap and cached a few minutes by
@@ -255,6 +284,8 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'plan:read',
   'plan:write',
   'library:read',
+  // the institution's library: items, versions and their approval, using them in a class (docs/adr/084)
+  'library:write',
   // the pedagogy catalogue: read it and propose corrections (importing a release is pedagogy:import, a service's only)
   'pedagogy:read',
   'pedagogy:write',
@@ -263,6 +294,9 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'tdev:write',
   // the server runner: a person's own programs in the languages the browser cannot run (docs/adr/072)
   'code:write',
+  // a school's roster sources and imports (docs/adr/079): the operations let only the tenant's managers through
+  'integ:read',
+  'integ:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -282,6 +316,18 @@ export function otlpHeaders(setting: string | undefined): Record<string, string>
   return out;
 }
 
+/** HMAC-SHA-256 of a message under a hex key, as hex (a lesson's QR check-in codes, S1-CLS) */
+const hmacHex = async (keyHex: string, message: string): Promise<string> => {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    Uint8Array.from(keyHex.match(/../g) ?? [], h => parseInt(h, 16)),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message)));
+  return [...mac].map(b => b.toString(16).padStart(2, '0')).join('');
+};
 const randomFill = (buf: Uint8Array): Uint8Array => {
   crypto.getRandomValues(new Uint8Array(buf.buffer as ArrayBuffer, buf.byteOffset, buf.length));
   return buf;
@@ -321,6 +367,21 @@ export interface ApiParts {
   readonly turn?: TurnCredentials | null;
   /** the DNS a tenant's own domain is verified in (default: the system's resolver) */
   readonly dns?: DnsTxt;
+  /** what seals learners' records (default: from NOEMA_RECORD_KEYS; none and no database: a key of this process) */
+  readonly cipher?: FieldCipher | null;
+  /** Supabase Auth's admin API (default: from NOEMA_AUTH_URL and NOEMA_AUTH_SERVICE_KEY, else in memory) */
+  readonly authAdmin?: AuthAdmin;
+  /** the sealing of tenants' secrets (default: from NOEMA_SECRETS_KEY, or none) */
+  readonly secrets?: SecretBox | null;
+  /** the roster sources' connectors (default: the standards' anti-corruption layers over the pinned fetch) */
+  readonly rosterConnector?: RosterConnector;
+}
+
+/** Supabase Auth's admin API from the environment; in memory without NOEMA_AUTH_URL (a development server keeps nothing). */
+export function authAdminFrom(env: Pick<ApiEnv, 'NOEMA_AUTH_URL' | 'NOEMA_AUTH_SERVICE_KEY'>, now: () => number): AuthAdmin {
+  if (env.NOEMA_AUTH_URL && env.NOEMA_AUTH_SERVICE_KEY)
+    return gotrueAdmin({ url: env.NOEMA_AUTH_URL, serviceKey: env.NOEMA_AUTH_SERVICE_KEY, fetch: (u, i) => fetch(u, i), now });
+  return memoryAuthAdmin({ now });
 }
 
 export interface Api {
@@ -387,6 +448,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     return kind === 'agent' || kind === 'service' ? kind : 'person';
   };
   let bus = parts.bus;
+  /** the SCIM endpoint (S1-SSO): null when the caller wired its own bus */
+  let scim: ((req: Request) => Promise<Response>) | null = null;
   /** the server checks tool tasks but cannot read published packs: every check of a course from Explore is refused (U5) */
   let packsUnread = false;
   /** no server runner configured: code.run_server answers runner.unavailable */
@@ -437,6 +500,42 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       random: n => crypto.getRandomValues(new Uint8Array(n)),
       dns: parts.dns ?? nodeDns(),
     });
+    // the institution's library, course templates and course copies (S1-LIB)
+    handleSchoolLibraryOperations(own, { transact: tenancy, now, newId });
+    // a school's sign-in and roster (S1-SSO, docs/adr/079): SSO connections, SCIM, children's cards, roster import and sync
+    const authAdmin = parts.authAdmin ?? authAdminFrom(env, now);
+    const secrets = parts.secrets !== undefined ? parts.secrets : secretBoxFrom(env.NOEMA_SECRETS_KEY);
+    const ssoFetch = parts.toolFetch ?? pinnedFetch();
+    handleSsoOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      random: n => crypto.getRandomValues(new Uint8Array(n)),
+      dns: parts.dns ?? nodeDns(),
+      auth: authAdmin,
+      secrets,
+      metadata: metadataReader(ssoFetch),
+      scimUrl: `${(env.NOEMA_API_PUBLIC_URL ?? 'https://api.noema-academy.com').replace(/\/+$/, '')}${SCIM_PREFIX}`,
+    });
+    const rosters = handleRosterOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      connector: parts.rosterConnector ?? rosterConnector({ fetch: ssoFetch, now }),
+      auth: authAdmin,
+      secrets,
+    });
+    scim = scimEndpoint({ transact: tenancy, now, newId, service: rosters });
+    // a class's schedule: the dated syllabus, the publication schedule, the timetable and its meetings (D1-SYL)
+    handleScheduleOperations(own, { transact: tenancy, now, newId });
+    // a class at work: groups, video links, live lessons, attendance (S1-CLS)
+    handleLessonOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      random: n => crypto.getRandomValues(new Uint8Array(n)),
+      hmac: hmacHex,
+    });
     // the audit log (X1-AUD)
     const anchoredSince = env.NOEMA_AUDIT_ANCHORED_SINCE ? Date.parse(env.NOEMA_AUDIT_ANCHORED_SINCE) : Number.NaN;
     handleAuditOperations(own, {
@@ -460,12 +559,29 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       random: n => crypto.getRandomValues(new Uint8Array(n)),
       attempts: memoryRateLimiter({ name: 'invite_codes', limit: 10, windowSec: 900 }, now),
     });
+    // applications and the waitlist, the enrolment lifecycle, the student record (S1-ENR)
+    handleEnrolmentLifeOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      random: n => crypto.getRandomValues(new Uint8Array(n)),
+      cipher:
+        parts.cipher !== undefined
+          ? parts.cipher
+          : env.NOEMA_RECORD_KEYS
+            ? aesGcmCipher(parseKeyRing(env.NOEMA_RECORD_KEYS))
+            : db
+              ? null
+              : ephemeralCipher(),
+    });
     // class spaces (C4-SPACE)
     handleClassroomOperations(own, { transact: tenancy, now, newId });
     // the share contract per enrolment (E1-SHARE)
     handleShareOperations(own, { transact: tenancy, now, newId });
     // notifications and their choices (TH1-NOT)
     handleNotifyOperations(own, { transact: tenancy, now, newId, vapidPublicKey: env.NOEMA_VAPID_PUBLIC_KEY ?? null });
+    // a school's announcements and conversations (TH1-COMM, docs/adr/082)
+    handleMessagingOperations(own, { transact: tenancy, now, newId });
     handleAssignmentOperations(own, { transact: tenancy, now, newId });
     // submissions (A1-ASG part 2): parts go straight to the file store
     handleSubmissionOperations(own, { transact: tenancy, now, newId, files: parts.files !== undefined ? parts.files : filesFrom(env) });
@@ -518,7 +634,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       limiter: memoryRateLimiter({ name: 'tool_checks', limit: 30, windowSec: 60 }, now),
       ...(published ? { published } : {}),
       ownerKey: owners,
-      // the single-use nonces of checks on the learner's own computer (docs/adr/077): keyed with the runner's secret where
+      // the single-use nonces of checks on the learner's own computer (docs/adr/083): keyed with the runner's secret where
       // there is one, so every replica reads them; else a key of this process
       nonces: createToolNonces({
         secret:
@@ -643,6 +759,12 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     drain: () => {
       draining.on = true;
     },
-    fetch: req => (new URL(req.url).pathname.replace(/\/+$/, '') === '/mcp' ? mcp.handle(req) : http.handle(req)),
+    fetch: req => {
+      const path = new URL(req.url).pathname.replace(/\/+$/, '');
+      if (path === '/mcp') return mcp.handle(req);
+      // SCIM 2.0 for identity providers (docs/adr/079): its own protocol, its own bearer (a SCIM token)
+      if (scim && (path === SCIM_PREFIX || path.startsWith(`${SCIM_PREFIX}/`))) return scim(req);
+      return http.handle(req);
+    },
   };
 }

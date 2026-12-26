@@ -370,10 +370,19 @@ begin
   end loop;
 end $$;
 
--- the tenant's feature switch for all of this (docs/adr/016): feature 'school'
-alter table inst.feature_switches drop constraint if exists feature_switches_feature_check;
-alter table inst.feature_switches add constraint feature_switches_feature_check
-  check (feature in ('tdev', 'plan', 'pedagogy', 'school'));
+-- the tenant's feature switch for all of this (docs/adr/016): feature 'school', added to what the switches accept now, so
+-- that the features later files added (043 onwards) stay when the files run again
+do $$
+declare
+  vals text[];
+begin
+  vals := array(select distinct x from unnest(array(
+            select m[1] from pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([^'']+)''', 'g') as m
+             where c.conrelid = 'inst.feature_switches'::regclass and c.conname = 'feature_switches_feature_check') || array['tdev', 'plan', 'pedagogy', 'school']::text[]) as x);
+  execute 'alter table inst.feature_switches drop constraint if exists feature_switches_feature_check';
+  execute format('alter table inst.feature_switches add constraint feature_switches_feature_check check (feature in (%s))',
+                 (select string_agg(quote_literal(x), ', ' order by x) from unnest(vals) as x));
+end $$;
 
 alter table inst.org_units enable row level security;
 alter table inst.org_unit_paths enable row level security;

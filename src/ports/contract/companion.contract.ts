@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * The Companion contract (docs/adr/077): what every adapter of the Companion port must do, against a Companion app that
+ * The Companion contract (docs/adr/083): what every adapter of the Companion port must do, against a Companion app that
  * behaves as the local API v1 says (src/contracts/companion.ts). `make()` gives the page's adapter, the Companion's controls
  * (what the learner does in its own windows, and the test's knobs: src/adapters/memory/companion.ts CompanionControl), a
  * clock to move and the open account. The memory adapter runs it against the memory app; the browser adapter runs it against

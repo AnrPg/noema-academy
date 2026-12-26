@@ -1,5 +1,5 @@
 /**
- * The Companion in memory (src/ports/companion.ts, docs/adr/077): the reference adapter and the tests' stand-in.
+ * The Companion in memory (src/ports/companion.ts, docs/adr/083): the reference adapter and the tests' stand-in.
  *
  * `memoryCompanionApp` is the Companion app itself, as its local API v1 behaves (src/contracts/companion.ts): pairing with a
  * 6-digit code (5 tries, 2 minutes), tokens kept as their SHA-256 only, grants per account, the programs it found, one probe

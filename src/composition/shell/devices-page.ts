@@ -1,6 +1,6 @@
 /**
- * #/me/devices, Settings › Devices (docs/UI_MAP.md, docs/adr/078 "The screens"; the owner's pick M3 A of the phase 6 mockups,
- * 2026-12-26): the computers where the Noema Helper (the Companion, docs/adr/077) lets this account use the learner's own
+ * #/me/devices, Settings › Devices (docs/UI_MAP.md, docs/adr/084 "The screens"; the owner's pick M3 A of the phase 6 mockups,
+ * 2026-12-26): the computers where the Noema Helper (the Companion, docs/adr/083) lets this account use the learner's own
  * programs, with Add this computer and Unpair…. The page's code is tool-task@1's (src/runtimes/tool-task/devices.ts, in
  * build/tools.js): the page loads that piece the first time, as Settings › Accounts and Advanced do. The Settings item shows
  * where tool tasks are switched on (toolTasksOn), right after Accounts; the page answers its address always.

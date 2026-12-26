@@ -178,7 +178,7 @@ test('review 2 P13: the other targets that could not be read are listed; a captu
   assert.equal(readSavedFile({ file: '' }), undefined);
 });
 
-/* ---------- phase 6 (docs/adr/078): the same blender@1 on the learner's own computer, through the Companion ---------- */
+/* ---------- phase 6 (docs/adr/084): the same blender@1 on the learner's own computer, through the Companion ---------- */
 
 /** a paired memory Companion with Blender 4.2 and a granted folder; the probe answers what the learner saved */
 async function local() {

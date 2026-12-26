@@ -3,7 +3,13 @@
  * area that the plan's rollback asks to switch off per tenant ("feature flag per tenant off: the data stays, the feature
  * is hidden") — teacher development (`tdev`, docs/adr/062), lesson planning with its outcomes and AI drafts (`plan`,
  * docs/adr/060, 061), the pedagogy policy at run time with the teachers' predictions (`pedagogy`, docs/adr/064) and a
- * school's structure — units, roles per unit, the calendar, branding, rooms, class staff (`school`, docs/adr/075, 076).
+ * school's structure — units, roles per unit, the calendar, branding, rooms, class staff (`school`, docs/adr/075, 076) —
+ * and applications, the enrolment lifecycle and the student record (`enrolment`, docs/adr/077), and the
+ * institution's library with its course templates and course copies (`library`, docs/adr/078), and a
+ * school's sign-in and roster — single sign-on, children's cards, roster import and sync (`sso`, docs/adr/079), and
+ * a class's schedule — its dated syllabus, publication schedule and timetable (`schedule`, docs/adr/080), and
+ * a class at work — its groups, video links, live lessons and attendance (`lessons`, docs/adr/081), and
+ * a school's announcements and conversations (`comm`, docs/adr/082).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -13,7 +19,7 @@
  */
 import { SETTINGS } from './settings/catalog.ts';
 
-export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school'] as const;
+export const FEATURES = ['tdev', 'plan', 'pedagogy', 'school', 'enrolment', 'library', 'sso', 'schedule', 'lessons', 'comm'] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
 /**
@@ -99,6 +105,115 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'class.add_coteacher',
     'class.add_assistant',
     'class.list_staff',
+  ],
+  // off, families can no longer apply and nobody changes an enrolment or the record; invitations (E1-INV) still work, and
+  // the intakes, applications, history and records stay for when it is on again
+  enrolment: [
+    'enrol.set_intake',
+    'enrol.list_intakes',
+    'enrol.submit_application',
+    'enrol.list_applications',
+    'enrol.decide_application',
+    'enrol.promote_from_waitlist',
+    'enrol.suspend',
+    'enrol.resume',
+    'enrol.withdraw',
+    'enrol.graduate',
+    'enrol.transfer',
+    'enrol.change_section',
+    'enrol.archive',
+    'enrol.get_history',
+    'enrol.get_record',
+    'enrol.update_record',
+    'enrol.link_guardian',
+  ],
+  // off, the library and course copies are hidden; its items, versions and the record of copies stay. What a copy or a
+  // use already made (draft plans, assignments, attached Roadmaps) belongs to its class and stays usable
+  library: [
+    'library.create_item',
+    'library.save_version',
+    'library.submit_for_approval',
+    'library.approve',
+    'library.reject',
+    'library.publish',
+    'library.archive_item',
+    'library.search',
+    'library.get_item',
+    'library.list_reviews',
+    'library.use_item',
+    'plan.preview_copy',
+    'plan.copy_course_to_term',
+  ],
+  // off, no address is routed to the school's provider (people sign in as before), no child signs in with a card and no
+  // source syncs; the connections, cards, sources and the ExternalIdMap stay for when it is on again (docs/adr/079)
+  sso: [
+    'iam.configure_sso',
+    'iam.get_sso_status',
+    'iam.test_sso',
+    'iam.issue_child_credentials',
+    'iam.print_login_cards',
+    'iam.reset_child_credential',
+    'iam.child_sign_in_page',
+    'iam.child_sign_in',
+    'integ.connect_roster_source',
+    'integ.preview_roster_import',
+    'integ.apply_roster_import',
+    'integ.get_import_report',
+    'integ.get_sync_status',
+    'integ.sync_roster',
+    'integ.sync_oneroster',
+  ],
+  // off, nothing is dated, released or timetabled and nothing is read; content held back by a release stays held back
+  // (the data stays for when it is on again)
+  schedule: [
+    'plan.attach_roadmap',
+    'plan.get_syllabus',
+    'plan.schedule_steps',
+    'plan.schedule_release',
+    'plan.get_release_schedule',
+    'class.set_timetable',
+    'class.get_timetable',
+    'class.export_ics',
+  ],
+  // a class at work (docs/adr/081): off, its groups, links, live lessons and attendance stay for when it is on again
+  lessons: [
+    'class.list_groups',
+    'class.auto_group',
+    'class.create_group',
+    'class.update_group',
+    'class.attach_video_link',
+    'class.list_video_links',
+    'class.remove_video_link',
+    'class.start_live',
+    'class.get_join_info',
+    'class.join_live',
+    'class.push_question',
+    'class.close_question',
+    'class.submit_live_answer',
+    'class.get_live_board',
+    'class.end_live',
+    'class.record_attendance',
+    'class.open_check_in',
+    'class.get_check_in_code',
+    'class.check_in_qr',
+    'class.excuse_absence',
+    'class.get_attendance',
+  ],
+  // a school's announcements and conversations (docs/adr/082); off, a scheduled announcement waits (it goes when the
+  // switch is on again, if it is still due within its year) and the notifications of TH1-NOT are not governed
+  comm: [
+    'comm.announce',
+    'comm.schedule_announcement',
+    'comm.cancel_announcement',
+    'comm.list_announcements',
+    'comm.get_announcement',
+    'comm.send_message',
+    'comm.list_conversations',
+    'comm.get_conversation',
+    'comm.mark_conversation_read',
+    'comm.get_messaging_rules',
+    'comm.set_messaging_rules',
+    'comm.set_guardian_rules',
   ],
 };
 

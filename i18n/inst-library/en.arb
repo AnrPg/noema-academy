@@ -1,0 +1,215 @@
+{
+  "@@locale": "en",
+  "inst.library.problem.erasing": "This institution is being erased: nothing new goes into its library.",
+  "@inst.library.problem.erasing": {
+    "description": "Refusal: the institution is being erased"
+  },
+  "inst.library.problem.not_staff": "The library is for the institution’s staff.",
+  "@inst.library.problem.not_staff": {
+    "description": "Refusal: a learner or guardian asks"
+  },
+  "inst.library.problem.unit_unknown": "That {unitWord} is not there or is archived: share it in another one.",
+  "@inst.library.problem.unit_unknown": {
+    "description": "Refusal: no such active unit"
+  },
+  "inst.library.problem.source_unknown": "Pick one thing to make it from: a lesson plan, an assignment, a Roadmap or a whole {classWord}.",
+  "@inst.library.problem.source_unknown": {
+    "description": "Refusal: no single source named"
+  },
+  "inst.library.problem.kind_mismatch": "A new version holds the same kind of material as the item.",
+  "@inst.library.problem.kind_mismatch": {
+    "description": "Refusal: a new version of another kind"
+  },
+  "inst.library.problem.source_ai_draft": "Claude’s draft goes into the library only after you have reviewed and published it.",
+  "@inst.library.problem.source_ai_draft": {
+    "description": "Refusal: Claude’s draft not yet published"
+  },
+  "inst.library.problem.source_discarded": "That plan was discarded: it does not go into the library.",
+  "@inst.library.problem.source_discarded": {
+    "description": "Refusal: a discarded plan"
+  },
+  "inst.library.problem.source_reteach": "A reteaching lesson was made for particular people: it does not go into the library.",
+  "@inst.library.problem.source_reteach": {
+    "description": "Refusal: a reteaching lesson (made for particular learners)"
+  },
+  "inst.library.problem.item_archived": "This item is archived: it gets no new version and is not used any more.",
+  "@inst.library.problem.item_archived": {
+    "description": "Refusal: the item is archived"
+  },
+  "inst.library.problem.version_open": "Another version of this item is still on its way; wait until it is decided.",
+  "@inst.library.problem.version_open": {
+    "description": "Refusal: another version is on its way"
+  },
+  "inst.library.problem.not_draft": "Only a draft is sent for approval.",
+  "@inst.library.problem.not_draft": {
+    "description": "Refusal: only a draft is sent"
+  },
+  "inst.library.problem.not_submitted": "This version was not sent for approval.",
+  "@inst.library.problem.not_submitted": {
+    "description": "Refusal: not sent for approval"
+  },
+  "inst.library.problem.not_approved": "A version is published only once it is approved.",
+  "@inst.library.problem.not_approved": {
+    "description": "Refusal: publish before approval"
+  },
+  "inst.library.problem.not_maker": "Only the person who made this draft sends it for approval.",
+  "@inst.library.problem.not_maker": {
+    "description": "Refusal: someone else sends the draft"
+  },
+  "inst.library.problem.own_submission": "Someone else decides on a version you made.",
+  "@inst.library.problem.own_submission": {
+    "description": "Refusal: deciding on one’s own version (four eyes)"
+  },
+  "inst.library.problem.note_required": "Say what to change: a version goes back with a note.",
+  "@inst.library.problem.note_required": {
+    "description": "Refusal: return without a note"
+  },
+  "inst.library.problem.not_published": "This item has no published version to use yet.",
+  "@inst.library.problem.not_published": {
+    "description": "Refusal: no published version to use"
+  },
+  "inst.library.problem.use_copy": "A whole course goes into a {classWord} by copying it to a term.",
+  "@inst.library.problem.use_copy": {
+    "description": "Refusal: a course is copied, not used"
+  },
+  "inst.library.problem.due_required": "Say when the assignment is due.",
+  "@inst.library.problem.due_required": {
+    "description": "Refusal: an assignment needs its due time"
+  },
+  "inst.library.problem.due_in_past": "The due time has already passed: pick a later one.",
+  "@inst.library.problem.due_in_past": {
+    "description": "Refusal: a due time in the past"
+  },
+  "inst.library.problem.term_unknown": "That term is not in the calendar of this {classWord}.",
+  "@inst.library.problem.term_unknown": {
+    "description": "Refusal: no such term in the calendar"
+  },
+  "inst.library.problem.not_a_term": "Pick a term: a holiday, an exam period or an event is not one.",
+  "@inst.library.problem.not_a_term": {
+    "description": "Refusal: the period is a holiday, exam period or event"
+  },
+  "inst.library.problem.too_many": "That is more than the library keeps in one item.",
+  "@inst.library.problem.too_many": {
+    "description": "Refusal: over a limit (versions, plans, assignments)"
+  },
+  "inst.library.problem.already_copied": "This course was already copied into this {classWord} for that term.",
+  "@inst.library.problem.already_copied": {
+    "description": "Refusal: the same course was copied to this term already"
+  },
+  "inst.library.problem.same_class": "Pick another {classWord} to copy into.",
+  "@inst.library.problem.same_class": {
+    "description": "Refusal: copying a class into itself"
+  },
+  "inst.library.problem.plan_switched_off": "Lesson planning is switched off for this institution, so lesson plans do not come or go.",
+  "@inst.library.problem.plan_switched_off": {
+    "description": "Refusal: lesson planning is switched off"
+  },
+  "inst.library.problem.person_acts": "Only a person does this, not an assistant or a service.",
+  "@inst.library.problem.person_acts": {
+    "description": "Refusal: an agent or service tries a command"
+  },
+  "inst.library.kind.lesson_plan": "Lesson plan",
+  "@inst.library.kind.lesson_plan": {
+    "description": "An item’s kind"
+  },
+  "inst.library.kind.assignment": "Assignment",
+  "@inst.library.kind.assignment": {
+    "description": "An item’s kind"
+  },
+  "inst.library.kind.roadmap": "Roadmap",
+  "@inst.library.kind.roadmap": {
+    "description": "An item’s kind"
+  },
+  "inst.library.kind.course": "Course template",
+  "@inst.library.kind.course": {
+    "description": "An item’s kind: a course template"
+  },
+  "inst.library.status.draft": "Draft",
+  "@inst.library.status.draft": {
+    "description": "A version’s state"
+  },
+  "inst.library.status.submitted": "Waiting for approval",
+  "@inst.library.status.submitted": {
+    "description": "A version’s state"
+  },
+  "inst.library.status.returned": "Returned with a note",
+  "@inst.library.status.returned": {
+    "description": "A version’s state"
+  },
+  "inst.library.status.approved": "Approved",
+  "@inst.library.status.approved": {
+    "description": "A version’s state"
+  },
+  "inst.library.status.published": "Published",
+  "@inst.library.status.published": {
+    "description": "A version’s state"
+  },
+  "inst.library.status.superseded": "Replaced by a newer one",
+  "@inst.library.status.superseded": {
+    "description": "A version’s state"
+  },
+  "inst.library.never.enrolments": "who is enrolled",
+  "@inst.library.never.enrolments": {
+    "description": "What a course copy never carries"
+  },
+  "inst.library.never.guardians": "guardians",
+  "@inst.library.never.guardians": {
+    "description": "What a course copy never carries"
+  },
+  "inst.library.never.posts": "posts and messages",
+  "@inst.library.never.posts": {
+    "description": "What a course copy never carries"
+  },
+  "inst.library.never.submissions": "handed-in work",
+  "@inst.library.never.submissions": {
+    "description": "What a course copy never carries"
+  },
+  "inst.library.never.grades": "grades",
+  "@inst.library.never.grades": {
+    "description": "What a course copy never carries"
+  },
+  "inst.library.never.feedback": "feedback",
+  "@inst.library.never.feedback": {
+    "description": "What a course copy never carries"
+  },
+  "inst.library.never.variants": "personal variants",
+  "@inst.library.never.variants": {
+    "description": "What a course copy never carries"
+  },
+  "inst.library.never.extensions": "extensions",
+  "@inst.library.never.extensions": {
+    "description": "What a course copy never carries"
+  },
+  "inst.library.never.groups": "groups",
+  "@inst.library.never.groups": {
+    "description": "What a course copy never carries"
+  },
+  "inst.library.never.peer_reviews": "peer reviews",
+  "@inst.library.never.peer_reviews": {
+    "description": "What a course copy never carries"
+  },
+  "inst.library.never.reteaching": "reteaching lessons",
+  "@inst.library.never.reteaching": {
+    "description": "What a course copy never carries"
+  },
+  "inst.library.never.predictions": "teachers’ predictions",
+  "@inst.library.never.predictions": {
+    "description": "What a course copy never carries"
+  },
+  "inst.library.never.class_picture": "the overview of the {classWord}",
+  "@inst.library.never.class_picture": {
+    "description": "What a course copy never carries"
+  },
+  "inst.library.adjusted.after_term": "The term is shorter: it is due on its last school day.",
+  "@inst.library.adjusted.after_term": {
+    "description": "Why a moved due time differs: past the term’s end"
+  },
+  "inst.library.adjusted.before_term": "It fell before the term: it is due on its first school day.",
+  "@inst.library.adjusted.before_term": {
+    "description": "Why a moved due time differs: before the term’s start"
+  },
+  "inst.library.adjusted.not_school_day": "That day is not a school day: it moves to the next one.",
+  "@inst.library.adjusted.not_school_day": {
+    "description": "Why a moved due time differs: not a school day"
+  }
+}

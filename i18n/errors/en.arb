@@ -605,7 +605,7 @@
   },
   "err.companion.absent": "The Noema Helper is not answering on this computer. Start it, then try again.",
   "@err.companion.absent": {
-    "description": "Tool tasks on the learner's own computer (Fusion, Blender; the Noema Helper, the small app called the Companion in the code, docs/adr/077): no Noema Helper answers on this computer (not installed, or not running). Keep the name “Noema Helper” as it is."
+    "description": "Tool tasks on the learner's own computer (Fusion, Blender; the Noema Helper, the small app called the Companion in the code, docs/adr/083): no Noema Helper answers on this computer (not installed, or not running). Keep the name “Noema Helper” as it is."
   },
   "err.companion.blocked": "Your browser does not let this site reach the Noema Helper. Allow “Apps and services on this device” for this site, then try again.",
   "@err.companion.blocked": {

@@ -201,7 +201,7 @@ the answer rather than a reset. The owner's decision stands: users may upload up
 ## A probe line from the learner's computer (phase 6, 2026-12-26)
 
 - `learn.check_tool_task` declares a limit of its own, 3 MiB (`CHECK_BODY_BYTES` in `src/contracts/companion.ts`), and is
-  in `BULK_BODY_OPERATIONS`: a task on the learner's computer (environment `companion`, ADR 077 and 078) sends the probe
+  in `BULK_BODY_OPERATIONS`: a task on the learner's computer (environment `companion`, ADR 083 and 084) sends the probe
   line the Noema Companion gave the device, up to 1 MB (`COMPANION_LIM.lineBytes`), whose quotes are escaped in the body,
   with the task's checks and the rest of the input. It holds for every signed-in caller there; every other input of the
   operation is far smaller.

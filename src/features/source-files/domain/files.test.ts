@@ -1,5 +1,5 @@
 /** toolBlobs: a pack's tool tasks' starting files, from workspace.blobs and from local.blobs of a task on the learner's own
-    computer (environment companion, docs/adr/078), each sha256 once. */
+    computer (environment companion, docs/adr/084), each sha256 once. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toolBlobs, type PackLike } from './files.ts';

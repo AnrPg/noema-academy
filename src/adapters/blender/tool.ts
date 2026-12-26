@@ -1,5 +1,5 @@
 /**
- * blender@1 (docs/TOOL_TASKS.md §21 and §25, docs/adr/072 "Phase 5", docs/adr/078): the real Blender, in one of two places.
+ * blender@1 (docs/TOOL_TASKS.md §21 and §25, docs/adr/072 "Phase 5", docs/adr/084): the real Blender, in one of two places.
  *   · `workspace`: the learner's own streamed desktop (the image blender), observed by the runner's probes: the common one
  *     (the files under the home, with their sha256) and Blender's own, which opens the task's saved .blend files (the
  *     published task's workspace.probe.targets, the first is blender.main) without their scripts and lists the renders

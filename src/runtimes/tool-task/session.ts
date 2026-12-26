@@ -55,11 +55,11 @@ export interface TaskModel {
   readonly workspace: TaskWorkspace | null;
   /** the workspace is a streamed desktop (desktop@1, docs/TOOL_TASKS.md §20) */
   readonly desktop: boolean;
-  /** environment companion (docs/adr/078): the task folder's name and what Blender's probe reads there, as the pack says */
+  /** environment companion (docs/adr/084): the task folder's name and what Blender's probe reads there, as the pack says */
   readonly local: TaskLocal | null;
 }
 
-/** a task's `local` (docs/adr/078 "The pack's local"): the folder inside the learner's granted folder (default the activity's
+/** a task's `local` (docs/adr/084 "The pack's local"): the folder inside the learner's granted folder (default the activity's
     id) and the probe's targets in it */
 export interface TaskLocal {
   readonly folder: string | null;

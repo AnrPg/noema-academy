@@ -1,5 +1,5 @@
 """The Blender probe's paths (cloud/runner/images/blender/probe/blender_probe.py), on POSIX as on the server and on Windows,
-where the Noema Companion runs the same file (docs/adr/078): a home-relative target resolves inside the home only, and the
+where the Noema Companion runs the same file (docs/adr/084): a home-relative target resolves inside the home only, and the
 renders it lists are written with "/" between their parts. Windows is simulated: `os.path` becomes `ntpath` and `os.sep`
 "\\" while the module's functions run. No Blender needed (a stand-in `bpy`).
 

@@ -1,5 +1,5 @@
 /// <reference types="node" />
-/** fusion@1 (docs/adr/078) passes the Tool contract over the memory Companion (the add-in answers the open design), and its
+/** fusion@1 (docs/adr/084) passes the Tool contract over the memory Companion (the add-in answers the open design), and its
     own rules: the nonce passed through, the line parsed with it (on the device and from the device's line on the server),
     the live design's saved line, a busy Fusion's partial, a line of another nonce or over its cap never graded. */
 import { test } from 'node:test';

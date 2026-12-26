@@ -184,7 +184,7 @@ export const toolBlobs = (p: PackLike | null | undefined): ToolBlob[] => {
   const seen = new Set<string>();
   for (const a of (p?.activities?.items ?? []) as readonly (H5pItemLike & { readonly workspace?: unknown; readonly local?: unknown })[]) {
     if (a.runtime !== 'tool-task@1' || !/^[a-z0-9][a-z0-9-]{1,60}$/.test(a.id)) continue;
-    // workspace.blobs, and local.blobs of a task on the learner's own computer (environment companion, docs/adr/078)
+    // workspace.blobs, and local.blobs of a task on the learner's own computer (environment companion, docs/adr/084)
     const all = [a.workspace, a.local].flatMap(x => {
       const w = x && typeof x === 'object' ? (x as { readonly blobs?: unknown }) : null;
       return Object.entries(w?.blobs && typeof w.blobs === 'object' && !Array.isArray(w.blobs) ? (w.blobs as Record<string, unknown>) : {});

@@ -31,7 +31,7 @@
  *  A tool whose hosts differ per learner (Databricks, Foundry) needs `host`, one of the tool's own (hostProblem); the
  *  server's fetch also refuses a name that resolves to a private address (src/adapters/tool-http/pinned-fetch.ts).
  *
- *  The learner's own computer (environment companion, docs/adr/077 and 078: fusion@1, blender@1): the server never reaches
+ *  The learner's own computer (environment companion, docs/adr/083 and 084: fusion@1, blender@1): the server never reaches
  *  that computer. The device asks learn.tool_nonce for a single-use nonce of this person and activity, the Companion's probe
  *  prints it, and the device sends the probe's line (probeLine) with it. Only a published task is graded here (a local or own
  *  pack is graded on the device); the nonce is taken once, the line is parsed by the tool's adapter with the same parser as

@@ -355,7 +355,7 @@ Input:
     "probeLine": {
       "type": "string",
       "maxLength": 1048576,
-      "description": "environment companion (docs/adr/077): the probe’s output the Companion gave the learner’s device (one line NOEMA-PROBE <nonce> <json>), unparsed; the server parses it with the tool’s own parser"
+      "description": "environment companion (docs/adr/083): the probe’s output the Companion gave the learner’s device (one line NOEMA-PROBE <nonce> <json>), unparsed; the server parses it with the tool’s own parser"
     },
     "nonce": {
       "type": "string",

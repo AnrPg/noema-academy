@@ -1,5 +1,5 @@
 /**
- * What the tools of the learner's own computer share (environment `companion`, docs/adr/077 and 078, docs/TOOL_TASKS.md
+ * What the tools of the learner's own computer share (environment `companion`, docs/adr/083 and 084, docs/TOOL_TASKS.md
  * §23–25): the Companion runs the program's fixed probe (Fusion: our read-only add-in reads the open design; Blender: the
  * probe file opens the task's saved .blend files) and answers its one line `NOEMA-PROBE <nonce> <json>`; the tool's parser
  * (src/contracts/companion.ts LOCAL_PROBES, the same on the server) keeps of it the snapshot's parts, and the shared engine
@@ -60,7 +60,7 @@ export function localProbeRequest(desc: ToolDescriptor, s: ToolSession, nonce: s
 }
 
 /** the saved line of a local program's check: Fusion's open design (its name, the time of the check, unsaved changes:
-    docs/adr/078, O5), Blender's saved file among the targets (as in a workspace) */
+    docs/adr/084, O5), Blender's saved file among the targets (as in a workspace) */
 export function localSavedOf(
   desc: ToolDescriptor,
   data: { readonly [k: string]: Json },

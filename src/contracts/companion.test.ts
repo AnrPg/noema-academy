@@ -1,5 +1,5 @@
 /// <reference types="node" />
-/** Phase 6's contracts (docs/adr/077, 078): Fusion's probe line through its parser (caps, units rounded, unknown keys dropped,
+/** Phase 6's contracts (docs/adr/083, 084): Fusion's probe line through its parser (caps, units rounded, unknown keys dropped,
     the nonce, a cut or oversize line), FUSION_PATHS in the catalogue, and the Companion's local API: requests refused before
     they run, answers read strictly, the schema the Rust side's is compared with. */
 import { test } from 'node:test';

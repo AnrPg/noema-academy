@@ -1,5 +1,5 @@
 /// <reference types="node" />
-/** The nonces of checks on the learner's computer (docs/adr/077): 32 hex, bound to the person and the activity, good 5
+/** The nonces of checks on the learner's computer (docs/adr/083): 32 hex, bound to the person and the activity, good 5
     minutes, taken once; nothing stored when issued; a forged, stale or used one refused (rule tool.nonce). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
-/* The Noema Helper on the learner's computer, as tool-task@1's screens show it (docs/adr/077, 078; the owner's picks among the
+/* The Noema Helper on the learner's computer, as tool-task@1's screens show it (docs/adr/083, 084; the owner's picks among the
    phase 6 mockups, 2026-12-26, and O1: the Companion is called "Noema Helper" in the app's words, its code keeps "companion"):
      M1 A  three steps inside the task, the same in Settings › Devices › Add this computer: 1 download the Noema Helper for this
            system (detected; "Other systems" beside it), 2 open it and press Connect (the browser asks to allow this site to
@@ -39,7 +39,7 @@ export interface HelperDownloads {
 /* i18n-ignore-start */ // the systems' and browsers' own names, and a storage key
 export const OS_NAMES: Readonly<Record<LocalOs, string>> = { mac: 'macOS', windows: 'Windows', linux: 'Linux' };
 const PAIRED_KEY = 'noema.helper.paired';
-/** the link that starts the Helper (its deep link only brings it forward: it carries no data; docs/adr/077) */
+/** the link that starts the Helper (its deep link only brings it forward: it carries no data; docs/adr/083) */
 export const HELPER_LINK = 'noema-companion://open';
 /* i18n-ignore-end */
 

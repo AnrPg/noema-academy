@@ -1,4 +1,4 @@
-/* noema-academy — the Noema Companion's local API, version 1 (docs/adr/077, docs/TOOL_TASKS.md §23): the shapes, limits and
+/* noema-academy — the Noema Companion's local API, version 1 (docs/adr/083, docs/TOOL_TASKS.md §23): the shapes, limits and
    pure readers that the page (src/adapters/companion-http), the memory Companion (src/adapters/memory/companion.ts) and the
    Companion itself (companion/src-tauri, Rust, which mirrors this module) share. CI compares the JSON schema of this module
    (companionSchema below) with the one the Rust side emits (schema.rs), so the two never drift apart.
@@ -558,7 +558,7 @@ export function companionSchema(): Json {
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     $id: 'https://noema-academy.com/schemas/companion/v1.json',
-    title: 'The Noema Companion local API v1 (docs/adr/077)',
+    title: 'The Noema Companion local API v1 (docs/adr/083)',
     'x-app': COMPANION_APP,
     'x-api': COMPANION_API,
     'x-ports': [...COMPANION_PORTS],

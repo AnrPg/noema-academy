@@ -88,7 +88,7 @@ export interface ToolsPiece {
     box: HTMLElement,
     d: { readonly t: ToolSettingsDeps['t']; readonly num?: (n: number) => string; readonly settings?: SettingsAccess },
   ): () => void;
-  /** Settings › Devices (the Noema Helper on this computer, docs/adr/077): draws into box; → what to call when the page goes */
+  /** Settings › Devices (the Noema Helper on this computer, docs/adr/083): draws into box; → what to call when the page goes */
   devices(box: HTMLElement, d: { readonly t: ToolSettingsDeps['t']; readonly subjectName: (id: string) => string }): () => void;
 }
 
@@ -328,7 +328,7 @@ const piece: ToolsPiece = {
   tools(o = {}) {
     if (made) return made;
     const kept = secrets();
-    // the Noema Companion on this computer (docs/adr/077): reached over loopback only after the browser may (its status is
+    // the Noema Companion on this computer (docs/adr/083): reached over loopback only after the browser may (its status is
     // `unasked` until the learner's click; the screens of phase 6 ask)
     const origin = (globalThis as { location?: { origin?: string } }).location?.origin;
     const companion =

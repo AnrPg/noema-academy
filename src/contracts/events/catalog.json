@@ -364,6 +364,18 @@
       }
     },
     {
+      "name": "CheckInOpened",
+      "type": "noema.class.CheckInOpened.v1",
+      "context": "C4",
+      "from": ["class.open_check_in"],
+      "process": false,
+      "codes": ["Γ7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "ChildCredentialReset",
       "type": "noema.iam.ChildCredentialReset.v1",
       "context": "C1",
@@ -372,7 +384,25 @@
       "codes": ["Β4"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": ["tenantId", "classId", "personId", "what", "version"]
       }
     },
     {
@@ -384,7 +414,49 @@
       "codes": ["Β4"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "personIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["tenantId", "classId", "personIds"]
+      }
+    },
+    {
+      "name": "ChildSignedIn",
+      "type": "noema.iam.ChildSignedIn.v1",
+      "context": "C1",
+      "from": ["iam.child_sign_in"],
+      "process": false,
+      "codes": ["Β4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "how": {
+            "enum": ["picture", "qr"]
+          }
+        },
+        "required": ["tenantId", "classId", "personId", "how"]
       }
     },
     {
@@ -471,16 +543,92 @@
         "type": "object",
         "required": ["language", "phase", "exitCode", "timedOut", "oom", "wallMs", "bytes"],
         "properties": {
-          "language": { "type": "string" },
-          "activityId": { "type": "string" },
-          "phase": { "enum": ["compile", "run"] },
-          "exitCode": { "type": ["integer", "null"] },
-          "timedOut": { "type": "boolean" },
-          "oom": { "type": "boolean" },
-          "wallMs": { "type": "integer" },
-          "bytes": { "type": "integer" }
+          "language": {
+            "type": "string"
+          },
+          "activityId": {
+            "type": "string"
+          },
+          "phase": {
+            "enum": ["compile", "run"]
+          },
+          "exitCode": {
+            "type": ["integer", "null"]
+          },
+          "timedOut": {
+            "type": "boolean"
+          },
+          "oom": {
+            "type": "boolean"
+          },
+          "wallMs": {
+            "type": "integer"
+          },
+          "bytes": {
+            "type": "integer"
+          }
         },
         "additionalProperties": false
+      }
+    },
+    {
+      "name": "GroupChanged",
+      "type": "noema.class.GroupChanged.v1",
+      "context": "C4",
+      "from": ["class.update_group"],
+      "process": false,
+      "codes": ["Γ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "GroupDissolved",
+      "type": "noema.class.GroupDissolved.v1",
+      "context": "C4",
+      "from": ["class.update_group", "class.auto_group"],
+      "process": false,
+      "codes": ["Γ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LiveDeviceJoined",
+      "type": "noema.class.LiveDeviceJoined.v1",
+      "context": "C4",
+      "from": ["class.join_live"],
+      "process": false,
+      "codes": ["Γ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LiveQuestionClosed",
+      "type": "noema.class.LiveQuestionClosed.v1",
+      "context": "C4",
+      "from": ["class.close_question", "class.push_question"],
+      "process": false,
+      "codes": ["Γ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "VideoLinkRemoved",
+      "type": "noema.class.VideoLinkRemoved.v1",
+      "context": "C4",
+      "from": ["class.remove_video_link"],
+      "process": false,
+      "codes": ["Γ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
       }
     },
     {
@@ -495,10 +643,18 @@
         "type": "object",
         "required": ["workspaceId", "activityId", "image", "reused"],
         "properties": {
-          "workspaceId": { "type": "string" },
-          "activityId": { "type": "string" },
-          "image": { "type": "string" },
-          "reused": { "type": "boolean" }
+          "workspaceId": {
+            "type": "string"
+          },
+          "activityId": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "reused": {
+            "type": "boolean"
+          }
         },
         "additionalProperties": false
       }
@@ -515,8 +671,13 @@
         "type": "object",
         "required": ["workspaceId", "purpose"],
         "properties": {
-          "workspaceId": { "type": "string" },
-          "purpose": { "type": "string", "enum": ["selkies", "kasmvnc"] }
+          "workspaceId": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": ["selkies", "kasmvnc"]
+          }
         },
         "additionalProperties": false
       }
@@ -533,7 +694,9 @@
         "type": "object",
         "required": ["expiresAt"],
         "properties": {
-          "expiresAt": { "type": "integer" }
+          "expiresAt": {
+            "type": "integer"
+          }
         },
         "additionalProperties": false
       }
@@ -550,7 +713,9 @@
         "type": "object",
         "required": ["workspaceId"],
         "properties": {
-          "workspaceId": { "type": "string" }
+          "workspaceId": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
@@ -771,9 +936,15 @@
         "type": "object",
         "required": ["tenantId", "simulationId", "scenarioId"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "simulationId": { "type": "string" },
-          "scenarioId": { "type": "string" }
+          "tenantId": {
+            "type": "string"
+          },
+          "simulationId": {
+            "type": "string"
+          },
+          "scenarioId": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
@@ -891,7 +1062,7 @@
       "name": "EnrolmentChanged",
       "type": "noema.enrol.EnrolmentChanged.v1",
       "context": "C3",
-      "from": ["enrol.change_section"],
+      "from": ["enrol.change_section", "enrol.resume"],
       "process": false,
       "codes": ["Β8"],
       "privacy": "ids_only",
@@ -1230,6 +1401,18 @@
       "from": ["iam.request_guardian_consent"],
       "process": false,
       "codes": ["Β5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "IntakeSet",
+      "type": "noema.enrol.IntakeSet.v1",
+      "context": "C3",
+      "from": ["enrol.set_intake"],
+      "process": false,
+      "codes": ["Β6"],
       "privacy": "ids_only",
       "schema": {
         "type": "object"
@@ -1608,6 +1791,30 @@
       }
     },
     {
+      "name": "LibraryItemArchived",
+      "type": "noema.library.LibraryItemArchived.v1",
+      "context": "C6",
+      "from": ["library.archive_item"],
+      "process": false,
+      "codes": ["Δ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LibraryItemCreated",
+      "type": "noema.library.LibraryItemCreated.v1",
+      "context": "C6",
+      "from": ["library.create_item"],
+      "process": false,
+      "codes": ["Δ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "LibraryItemPublished",
       "type": "noema.library.LibraryItemPublished.v1",
       "context": "C6",
@@ -1636,6 +1843,30 @@
       "type": "noema.library.LibraryItemSubmitted.v1",
       "context": "C6",
       "from": ["library.submit_for_approval"],
+      "process": false,
+      "codes": ["Δ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LibraryItemUsed",
+      "type": "noema.library.LibraryItemUsed.v1",
+      "context": "C6",
+      "from": ["library.use_item"],
+      "process": false,
+      "codes": ["Δ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LibraryVersionSaved",
+      "type": "noema.library.LibraryVersionSaved.v1",
+      "context": "C6",
+      "from": ["library.save_version"],
       "process": false,
       "codes": ["Δ5"],
       "privacy": "ids_only",
@@ -1966,7 +2197,25 @@
       "codes": ["Β2"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "counts": {
+            "type": "object"
+          }
+        },
+        "required": ["tenantId", "sourceId", "runId", "status", "counts"]
       }
     },
     {
@@ -2006,9 +2255,19 @@
         "type": "object",
         "required": ["tenantId", "revision", "changed"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "revision": { "type": "integer", "minimum": 1 },
-          "changed": { "type": "array", "items": { "type": "string" } }
+          "tenantId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         },
         "additionalProperties": false
       }
@@ -2029,7 +2288,7 @@
       "name": "OrgUnitCreated",
       "type": "noema.org.OrgUnitCreated.v1",
       "context": "C2",
-      "from": ["org.create_unit"],
+      "from": ["org.create_unit", "class.create_space"],
       "process": false,
       "codes": ["Α2"],
       "privacy": "ids_only",
@@ -2507,8 +2766,12 @@
         "type": "object",
         "required": ["tenantId", "rehearsalId"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "rehearsalId": { "type": "string" }
+          "tenantId": {
+            "type": "string"
+          },
+          "rehearsalId": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
@@ -2525,10 +2788,21 @@
         "type": "object",
         "required": ["tenantId", "rehearsalId", "scenarios"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "rehearsalId": { "type": "string" },
-          "planId": { "type": "string" },
-          "scenarios": { "type": "array", "items": { "type": "string" } }
+          "tenantId": {
+            "type": "string"
+          },
+          "rehearsalId": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         },
         "additionalProperties": false
       }
@@ -2711,7 +2985,82 @@
       "codes": ["Β2", "Λ2"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "counts": {
+            "type": "object"
+          }
+        },
+        "required": ["tenantId", "sourceId", "runId", "status", "counts"]
+      }
+    },
+    {
+      "name": "RosterPreviewed",
+      "type": "noema.integ.RosterPreviewed.v1",
+      "context": "C20",
+      "from": ["integ.preview_roster_import"],
+      "process": false,
+      "codes": ["Β2", "Λ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "counts": {
+            "type": "object"
+          }
+        },
+        "required": ["tenantId", "sourceId", "runId", "status", "counts"]
+      }
+    },
+    {
+      "name": "RosterSourceConnected",
+      "type": "noema.integ.RosterSourceConnected.v1",
+      "context": "C20",
+      "from": ["integ.connect_roster_source"],
+      "process": false,
+      "codes": ["Β2", "Λ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": ["tenantId", "sourceId", "kind", "revision"]
       }
     },
     {
@@ -2719,11 +3068,32 @@
       "type": "noema.integ.RosterSynced.v1",
       "context": "C20",
       "from": ["integ.sync_roster"],
-      "process": false,
+      "process": true,
       "codes": ["Λ2"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "counts": {
+            "type": "object"
+          },
+          "trigger": {
+            "type": "string"
+          }
+        },
+        "required": ["tenantId", "sourceId", "runId", "status", "counts"]
       }
     },
     {
@@ -2882,9 +3252,16 @@
         "type": "object",
         "required": ["tenantId", "simulationId", "step"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "simulationId": { "type": "string" },
-          "step": { "type": "integer", "minimum": 1 }
+          "tenantId": {
+            "type": "string"
+          },
+          "simulationId": {
+            "type": "string"
+          },
+          "step": {
+            "type": "integer",
+            "minimum": 1
+          }
         },
         "additionalProperties": false
       }
@@ -2901,9 +3278,15 @@
         "type": "object",
         "required": ["tenantId", "simulationId", "scenarioId"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "simulationId": { "type": "string" },
-          "scenarioId": { "type": "string" }
+          "tenantId": {
+            "type": "string"
+          },
+          "simulationId": {
+            "type": "string"
+          },
+          "scenarioId": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
@@ -2920,9 +3303,15 @@
         "type": "object",
         "required": ["tenantId", "simulationId", "same"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "simulationId": { "type": "string" },
-          "same": { "type": "boolean" }
+          "tenantId": {
+            "type": "string"
+          },
+          "simulationId": {
+            "type": "string"
+          },
+          "same": {
+            "type": "boolean"
+          }
         },
         "additionalProperties": false
       }
@@ -2939,11 +3328,21 @@
         "type": "object",
         "required": ["tenantId", "simulationId", "scenarioId", "scenarioVersion"],
         "properties": {
-          "tenantId": { "type": "string" },
-          "simulationId": { "type": "string" },
-          "scenarioId": { "type": "string" },
-          "scenarioVersion": { "type": "string" },
-          "rehearsalId": { "type": "string" }
+          "tenantId": {
+            "type": "string"
+          },
+          "simulationId": {
+            "type": "string"
+          },
+          "scenarioId": {
+            "type": "string"
+          },
+          "scenarioVersion": {
+            "type": "string"
+          },
+          "rehearsalId": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
@@ -2981,7 +3380,28 @@
       "codes": ["Β3"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "connectionId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["tenantId", "connectionId", "kind", "revision"]
       }
     },
     {
@@ -2993,7 +3413,25 @@
       "codes": ["Β3"],
       "privacy": "ids_only",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "connectionId": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["tenantId", "connectionId", "ok"]
       }
     },
     {
@@ -3201,14 +3639,30 @@
         "type": "object",
         "required": ["activityId", "tool", "environment", "passed", "score", "held", "total"],
         "properties": {
-          "activityId": { "type": "string" },
-          "tool": { "type": "string" },
-          "environment": { "enum": ["real", "free-account"] },
-          "passed": { "type": "boolean" },
-          "score": { "type": "number" },
-          "held": { "type": "integer" },
-          "total": { "type": "integer" },
-          "assertionsFrom": { "enum": ["published", "device"] }
+          "activityId": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "environment": {
+            "enum": ["real", "free-account"]
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "score": {
+            "type": "number"
+          },
+          "held": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "assertionsFrom": {
+            "enum": ["published", "device"]
+          }
         },
         "additionalProperties": false
       }
@@ -3266,7 +3720,15 @@
       "name": "WaitlistPromoted",
       "type": "noema.enrol.WaitlistPromoted.v1",
       "context": "C3",
-      "from": ["enrol.promote_from_waitlist"],
+      "from": [
+        "enrol.promote_from_waitlist",
+        "enrol.set_intake",
+        "enrol.decide_application",
+        "enrol.withdraw",
+        "enrol.graduate",
+        "enrol.transfer",
+        "enrol.change_section"
+      ],
       "process": false,
       "codes": ["Β6"],
       "privacy": "ids_only",
@@ -3379,6 +3841,54 @@
       "process": false,
       "codes": ["Α8"],
       "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AnnouncementCancelled",
+      "type": "noema.comm.AnnouncementCancelled.v1",
+      "context": "C11",
+      "from": ["comm.cancel_announcement"],
+      "process": false,
+      "codes": ["Θ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ConversationRead",
+      "type": "noema.comm.ConversationRead.v1",
+      "context": "C11",
+      "from": ["comm.mark_conversation_read"],
+      "process": false,
+      "codes": ["Θ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "MessagingRulesSet",
+      "type": "noema.comm.MessagingRulesSet.v1",
+      "context": "C11",
+      "from": ["comm.set_messaging_rules"],
+      "process": false,
+      "codes": ["Θ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "GuardianMessagingRulesSet",
+      "type": "noema.comm.GuardianMessagingRulesSet.v1",
+      "context": "C11",
+      "from": ["comm.set_guardian_rules"],
+      "process": false,
+      "codes": ["Θ2"],
+      "privacy": "personal_ids",
       "schema": {
         "type": "object"
       }

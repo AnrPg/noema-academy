@@ -93,7 +93,7 @@ function workspaceOf(w: unknown): PublishedToolTask['workspace'] | undefined {
   };
 }
 
-/** a task's "local" ({folder?, blobs?, open?, probe?, minVersion?}: a task on the learner's own computer, docs/adr/078), as
+/** a task's "local" ({folder?, blobs?, open?, probe?, minVersion?}: a task on the learner's own computer, docs/adr/084), as
     far as it is well formed (the validator checked the rest when the pack was built) */
 function localOf(l: unknown): PublishedToolTask['local'] | undefined {
   if (!isO(l)) return undefined;

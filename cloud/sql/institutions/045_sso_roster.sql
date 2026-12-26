@@ -1,0 +1,368 @@
+-- noema-api: single sign-on for a school's accounts, children's sign-in without a password, and roster import with
+-- sources that keep in sync (plan S1-SSO, docs/adr/079). SSO connections (Google, Microsoft, SAML 2.0, OIDC) and the
+-- e-mail domains a tenant proved it owns, SCIM tokens (kept as their SHA-256), classes' sign-in pages and children's cards
+-- (a picture code and a QR secret, rotated by a reset, locked after wrong tries), roster sources with their runs
+-- (preview → apply) and planned changes, the ExternalIdMap, and enrolments a roster makes (no invitation). The API's role
+-- (noema_app) owns no table, so row-level security applies (policies generated into 090_policies.sql from
+-- src/contracts/authz.ts). Callers who are nobody yet (an e-mail to route, a SCIM bearer, a child at a class's page) are
+-- answered by the security-definer functions below and nothing else. Runs after 042 and before 090_policies.sql.
+-- Idempotent: safe to run again. Needs 002 to 042.
+
+-- ── SSO connections and their verified domains ──────────────────────────────────────────────────────────────────────
+create table if not exists inst.sso_connections (
+  id           text primary key check (id ~ '^sso_[A-Za-z0-9_-]{6,64}$'),
+  tenant_id    text not null references inst.tenants (id) on delete cascade,
+  kind         text not null check (kind in ('google', 'microsoft', 'saml', 'oidc')),
+  name         text not null check (char_length(name) between 1 and 120),
+  status       text not null check (status in ('active', 'disabled')),
+  -- [{domain, token, verifiedAt}]
+  domains      jsonb not null default '[]'::jsonb check (jsonb_typeof(domains) = 'array' and jsonb_array_length(domains) <= 20),
+  -- the provider's settings (kind-specific; an OIDC client secret only sealed: docs/adr/079)
+  settings     jsonb not null check (settings ->> 'kind' = kind),
+  default_role text not null check (default_role in ('learner', 'teacher', 'staff')),
+  last_test    jsonb,
+  created_at   bigint not null,
+  updated_by   text not null,
+  updated_at   bigint not null,
+  revision     integer not null default 1 check (revision >= 1),
+  unique (tenant_id, id)
+);
+create index if not exists sso_connections_tenant on inst.sso_connections (tenant_id, created_at);
+
+-- a verified domain routes to one connection of all tenants
+create table if not exists inst.sso_domains (
+  domain        text primary key check (domain ~ '^[a-z0-9.-]{4,253}$'),
+  tenant_id     text not null,
+  connection_id text not null,
+  foreign key (tenant_id, connection_id) references inst.sso_connections (tenant_id, id) on delete cascade
+);
+create index if not exists sso_domains_connection on inst.sso_domains (connection_id);
+
+create table if not exists inst.scim_tokens (
+  id            text primary key check (id ~ '^scim_[A-Za-z0-9_-]{6,64}$'),
+  tenant_id     text not null,
+  connection_id text not null,
+  hash          text not null unique check (hash ~ '^[0-9a-f]{64}$'),
+  prefix        text not null check (char_length(prefix) between 4 and 16),
+  created_by    text not null,
+  created_at    bigint not null,
+  last_used_at  bigint,
+  revoked_at    bigint,
+  foreign key (tenant_id, connection_id) references inst.sso_connections (tenant_id, id) on delete cascade
+);
+create index if not exists scim_tokens_connection on inst.scim_tokens (tenant_id, connection_id, created_at desc);
+
+-- ── children's sign-in ──────────────────────────────────────────────────────────────────────────────────────────────
+create table if not exists inst.class_sign_ins (
+  tenant_id    text not null,
+  class_id     text not null,
+  code         text not null unique check (code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$'),
+  created_by   text not null,
+  created_at   bigint not null,
+  failures     integer not null default 0 check (failures >= 0),
+  window_start bigint not null,
+  paused_until bigint,
+  primary key (tenant_id, class_id),
+  foreign key (tenant_id, class_id) references inst.class_spaces (tenant_id, id) on delete cascade
+);
+
+create table if not exists inst.child_credentials (
+  tenant_id      text not null,
+  class_id       text not null,
+  person_id      text not null,
+  card_name      text not null check (char_length(card_name) between 1 and 40),
+  pictures       smallint[] not null check (cardinality(pictures) between 3 and 6 and 0 <= all (pictures) and 15 >= all (pictures)),
+  qr_secret      text not null unique check (qr_secret ~ '^[A-Za-z0-9_-]{22}$'),
+  version        integer not null default 1 check (version >= 1),
+  status         text not null default 'active' check (status in ('active', 'revoked')),
+  issued_by      text not null,
+  issued_at      bigint not null,
+  failures       integer not null default 0 check (failures >= 0),
+  locked_until   bigint,
+  last_sign_in_at bigint,
+  primary key (tenant_id, class_id, person_id),
+  foreign key (tenant_id, class_id) references inst.class_spaces (tenant_id, id) on delete cascade
+);
+
+-- ── roster sources, runs, changes and the ExternalIdMap ─────────────────────────────────────────────────────────────
+create table if not exists inst.roster_sources (
+  id             text primary key check (id ~ '^rsrc_[A-Za-z0-9_-]{6,64}$'),
+  tenant_id      text not null references inst.tenants (id) on delete cascade,
+  kind           text not null check (kind in ('csv', 'oneroster_csv', 'oneroster_rest', 'google_classroom', 'ms_sds', 'scim')),
+  name           text not null check (char_length(name) between 1 and 120),
+  settings       jsonb not null check (settings ->> 'kind' = kind),
+  secret_sealed  text check (secret_sealed is null or secret_sealed ~ '^v1\.'),
+  parent_unit_id text,
+  every_hours    integer check (every_hours is null or every_hours between 1 and 168),
+  auto_apply     boolean not null default false,
+  status         text not null default 'active' check (status in ('active', 'paused')),
+  connected_by   text not null,
+  created_at     bigint not null,
+  updated_at     bigint not null,
+  last_sync_at   bigint,
+  last_run_id    text,
+  last_error     text check (last_error is null or char_length(last_error) <= 80),
+  revision       integer not null default 1 check (revision >= 1),
+  unique (tenant_id, id)
+);
+
+create table if not exists inst.roster_runs (
+  id          text primary key check (id ~ '^rrun_[A-Za-z0-9_-]{6,64}$'),
+  tenant_id   text not null,
+  source_id   text not null,
+  trigger     text not null check (trigger in ('upload', 'sync', 'scim')),
+  status      text not null check (status in ('previewed', 'held', 'applied', 'discarded', 'failed')),
+  -- the canonical roster it was planned from: dropped once applied or discarded (the changes stay)
+  roster      jsonb,
+  digest      text not null check (digest ~ '^[0-9a-f]{64}$'),
+  counts      jsonb not null,
+  problems    jsonb not null default '[]'::jsonb,
+  held_for    text,
+  created_by  text not null,
+  created_at  bigint not null,
+  applied_by  text,
+  applied_at  bigint,
+  unique (tenant_id, id),
+  foreign key (tenant_id, source_id) references inst.roster_sources (tenant_id, id) on delete cascade,
+  check ((status in ('previewed', 'held')) or roster is null)
+);
+create index if not exists roster_runs_source on inst.roster_runs (tenant_id, source_id, created_at desc);
+
+create table if not exists inst.roster_changes (
+  tenant_id   text not null,
+  run_id      text not null,
+  seq         integer not null,
+  kind        text not null check (kind in ('person', 'class', 'enrolment', 'guardian')),
+  action      text not null check (action in ('add', 'update', 'remove', 'restore')),
+  external_id text not null,
+  internal_id text,
+  -- the person a change is about (a person's own id when the map has it), for erasure
+  person_id   text,
+  label       text not null,
+  fields      jsonb,
+  primary key (run_id, seq),
+  foreign key (tenant_id, run_id) references inst.roster_runs (tenant_id, id) on delete cascade
+);
+create index if not exists roster_changes_person on inst.roster_changes (tenant_id, person_id) where person_id is not null;
+
+create table if not exists inst.external_ids (
+  tenant_id   text not null,
+  source_id   text not null,
+  kind        text not null check (kind in ('person', 'class', 'enrolment', 'guardian')),
+  external_id text not null check (char_length(external_id) between 1 and 401),
+  internal_id text not null,
+  person_id   text,
+  "values"    jsonb not null,
+  state       text not null check (state in ('active', 'removed')),
+  created     boolean not null default false,
+  label       text not null,
+  updated_at  bigint not null,
+  primary key (tenant_id, source_id, kind, external_id),
+  foreign key (tenant_id, source_id) references inst.roster_sources (tenant_id, id) on delete cascade
+);
+create index if not exists external_ids_person on inst.external_ids (tenant_id, person_id) where person_id is not null;
+
+-- ── enrolments a roster makes: no invitation (the managers' rows of src/contracts/authz.ts) ──────────────────────────
+alter table inst.enrolments alter column invitation_id drop not null;
+
+-- ── nobody writes in their own name while their data in the tenant is being erased (042's trigger) ──────────────────
+do $$
+declare
+  t record;
+begin
+  for t in select * from (values ('sso_connections', 'updated_by'), ('scim_tokens', 'created_by'), ('class_sign_ins', 'created_by'),
+                                  ('child_credentials', 'issued_by'), ('roster_sources', 'connected_by'), ('roster_runs', 'created_by'))
+                    as x(tab, col) loop
+    execute format('drop trigger if exists %I on inst.%I', t.tab || '_erasing', t.tab);
+    execute format('create trigger %I before insert on inst.%I for each row execute function inst.school_write_allowed(%L)',
+                   t.tab || '_erasing', t.tab, t.col);
+  end loop;
+end $$;
+
+-- the tenant's feature switch for all of this (docs/adr/016): feature 'sso', added to what the switches accept now, so
+-- that another migration adding its own feature keeps it
+do $$
+declare
+  v text;
+  vals text[];
+begin
+  select pg_get_constraintdef(c.oid) into v from pg_constraint c
+   where c.conrelid = 'inst.feature_switches'::regclass and c.conname = 'feature_switches_feature_check';
+  vals := array(select distinct m[1] from regexp_matches(coalesce(v, ''), '''([a-z_]+)''', 'g') as m);
+  if not 'sso' = any (vals) then vals := vals || 'sso'::text; end if;
+  execute 'alter table inst.feature_switches drop constraint if exists feature_switches_feature_check';
+  execute format('alter table inst.feature_switches add constraint feature_switches_feature_check check (feature in (%s))',
+                 (select string_agg(quote_literal(x), ', ' order by x) from unnest(vals) as x));
+end $$;
+
+-- whether the switch `sso` is on for a tenant: the platform's level not off, the tenant's not off (src/contracts/features.ts
+-- featureEnabled; the registry's default is on). The questions below answer nothing while it is off.
+create or replace function inst.sso_on(p_tenant text) returns boolean
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select coalesce((select value <> 'false'::jsonb from inst.platform_settings where key = 'sso.enabled'), true)
+     and coalesce((select enabled from inst.feature_switches where tenant_id = p_tenant and feature = 'sso'), true)
+$$;
+
+-- ── the questions of callers who are nobody yet ─────────────────────────────────────────────────────────────────────
+-- which active connection a verified domain routes to (no tenant's name: its id, the kind and GoTrue's provider)
+create or replace function inst.sso_route(p_domain text) returns jsonb
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select jsonb_build_object('tenantId', c.tenant_id, 'connectionId', c.id, 'kind', c.kind,
+                            'providerId', c.settings ->> 'providerId')
+    from inst.sso_domains d join inst.sso_connections c on c.id = d.connection_id
+   where d.domain = lower(p_domain) and c.status = 'active' and inst.sso_on(c.tenant_id)
+$$;
+
+-- the first of these domains another connection (of any tenant) holds, or null: a manager cannot see another tenant's rows
+create or replace function inst.sso_domain_taken(p_domains text[], p_connection text) returns text
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select d.domain from inst.sso_domains d where d.domain = any (p_domains) and d.connection_id <> p_connection
+   order by d.domain limit 1
+$$;
+
+-- a SCIM bearer: the live token of an active connection with this hash, marked used now
+create or replace function inst.scim_token_use(p_hash text, p_at bigint) returns jsonb
+  language plpgsql volatile security definer set search_path = inst, pg_temp as $$
+declare
+  t inst.scim_tokens;
+begin
+  update inst.scim_tokens s set last_used_at = p_at
+    from inst.sso_connections c
+   where s.hash = p_hash and s.revoked_at is null and c.id = s.connection_id and c.status = 'active' and inst.sso_on(c.tenant_id)
+  returning s.* into t;
+  if not found then return null; end if;
+  return to_jsonb(t);
+end $$;
+
+-- a card's reference on its class's page (src/contracts/sso.ts cardRef)
+create or replace function inst.card_ref(p_person text, p_version integer) returns text
+  language sql immutable set search_path = pg_catalog as $$
+  select substr(encode(sha256(convert_to(p_person || ':' || p_version::text, 'UTF8')), 'hex'), 1, 16)
+$$;
+
+-- a class's page by its code: the class's title and its children's cards (a reference, the name on the card, locked?)
+create or replace function inst.child_sign_in_page(p_code text, p_now bigint) returns jsonb
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select jsonb_build_object(
+           'tenantId', p.tenant_id, 'classId', p.class_id, 'classTitle', c.title,
+           'pausedUntil', case when p.paused_until > p_now then p.paused_until end,
+           'cards', coalesce((select jsonb_agg(jsonb_build_object('card', inst.card_ref(x.person_id, x.version),
+                                                                   'cardName', x.card_name,
+                                                                   'locked', coalesce(x.locked_until > p_now, false))
+                                               order by x.card_name, x.person_id)
+                                from inst.child_credentials x
+                                join inst.memberships m on m.tenant_id = x.tenant_id and m.person_id = x.person_id and m.status = 'active'
+                               where x.tenant_id = p.tenant_id and x.class_id = p.class_id and x.status = 'active'), '[]'::jsonb))
+    from inst.class_sign_ins p join inst.class_spaces c on c.tenant_id = p.tenant_id and c.id = p.class_id
+   where p.code = p_code and inst.sso_on(p.tenant_id)
+$$;
+
+-- a child signs in: with a card reference and a picture code, or with a QR secret. The check, the card's lock (5 wrong
+-- codes in a row, then 15 minutes doubling to a day) and the class's pause (30 wrong tries in 10 minutes pause the page
+-- for 10) in one statement; the numbers are CHILD_LIMITS of src/contracts/sso.ts. Answers {status, …}: ok | wrong |
+-- locked | paused | not_found.
+create or replace function inst.child_sign_in(p_code text, p_card text, p_pictures smallint[], p_qr text, p_now bigint)
+  returns jsonb
+  language plpgsql volatile security definer set search_path = inst, pg_temp as $$
+declare
+  p inst.class_sign_ins;
+  x inst.child_credentials;
+  n integer;
+  v_lock bigint;
+begin
+  select * into p from inst.class_sign_ins where code = p_code for update;
+  if not found or not inst.sso_on(p.tenant_id) then return jsonb_build_object('status', 'not_found'); end if;
+  if p.paused_until > p_now then return jsonb_build_object('status', 'paused', 'pausedUntil', p.paused_until); end if;
+  select c.* into x from inst.child_credentials c
+    join inst.memberships m on m.tenant_id = c.tenant_id and m.person_id = c.person_id and m.status = 'active'
+   where c.tenant_id = p.tenant_id and c.class_id = p.class_id and c.status = 'active'
+     and ((p_qr is not null and c.qr_secret = p_qr) or (p_qr is null and inst.card_ref(c.person_id, c.version) = p_card))
+   for update of c;
+  if found and p_qr is null and x.locked_until > p_now then
+    return jsonb_build_object('status', 'locked', 'lockedUntil', x.locked_until);
+  end if;
+  if found and (p_qr is not null or x.pictures = p_pictures) then
+    update inst.child_credentials set failures = 0, locked_until = null, last_sign_in_at = p_now
+     where tenant_id = x.tenant_id and class_id = x.class_id and person_id = x.person_id;
+    return jsonb_build_object('status', 'ok', 'tenantId', x.tenant_id, 'classId', x.class_id, 'personId', x.person_id);
+  end if;
+  v_lock := null;
+  if found then
+    n := x.failures + 1;
+    if n >= 5 then v_lock := p_now + least(86400000::bigint, (900000 * power(2, n - 5))::bigint); end if;
+    update inst.child_credentials set failures = n, locked_until = v_lock
+     where tenant_id = x.tenant_id and class_id = x.class_id and person_id = x.person_id;
+  end if;
+  if p_now - p.window_start >= 600000 then
+    update inst.class_sign_ins set failures = 1, window_start = p_now, paused_until = null
+     where tenant_id = p.tenant_id and class_id = p.class_id;
+  else
+    update inst.class_sign_ins set failures = p.failures + 1,
+           paused_until = case when p.failures + 1 >= 30 then p_now + 600000 else paused_until end
+     where tenant_id = p.tenant_id and class_id = p.class_id;
+  end if;
+  return jsonb_build_object('status', 'wrong', 'lockedUntil', v_lock);
+end $$;
+
+-- the worker: the active sources whose next sync is due, and the manager whose rights it uses (never in a person's
+-- unit of work: 011's inst.webhook_worker_only)
+create or replace function inst.roster_due(p_now bigint, p_limit integer)
+  returns table (tenant_id text, source_id text, connected_by text)
+  language plpgsql stable security definer set search_path = pg_catalog, inst as $$
+begin
+  perform inst.webhook_worker_only();
+  return query
+    select s.tenant_id, s.id, s.connected_by from inst.roster_sources s
+     where s.status = 'active' and s.every_hours is not null
+       and coalesce(s.last_sync_at, 0) + s.every_hours::bigint * 3600000 <= p_now
+     order by coalesce(s.last_sync_at, 0)
+     limit greatest(1, least(p_limit, 100));
+end $$;
+
+-- the names the sources give a class's current learners, for their cards: a teacher of the class or a manager (the map
+-- itself stays the managers'); only the given and family name of the newest entry
+create or replace function inst.roster_card_names(p_tenant text, p_class text)
+  returns table (person_id text, given_name text, family_name text)
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select distinct on (x.internal_id) x.internal_id, x."values"->>'givenName', x."values"->>'familyName'
+    from inst.external_ids x
+    join inst.enrolments e on e.tenant_id = x.tenant_id and e.person_id = x.internal_id
+   where x.tenant_id = p_tenant and x.kind = 'person'
+     and e.class_id = p_class and e.role = 'learner' and e.until_ms is null
+     and (inst.person_in_class(p_tenant, p_class, true) or inst.person_holds(p_tenant, array['owner', 'admin']))
+   order by x.internal_id, x.updated_at desc
+$$;
+
+revoke all on function inst.sso_on(text), inst.roster_card_names(text, text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer),
+  inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, bigint),
+  inst.roster_due(bigint, integer) from public;
+
+alter table inst.sso_connections enable row level security;
+alter table inst.sso_domains enable row level security;
+alter table inst.scim_tokens enable row level security;
+alter table inst.class_sign_ins enable row level security;
+alter table inst.child_credentials enable row level security;
+alter table inst.roster_sources enable row level security;
+alter table inst.roster_runs enable row level security;
+alter table inst.roster_changes enable row level security;
+alter table inst.external_ids enable row level security;
+
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'noema_app') then
+    execute 'grant select, insert, update on inst.sso_connections, inst.scim_tokens, inst.child_credentials, inst.roster_sources, inst.roster_runs, inst.external_ids to noema_app';
+    execute 'grant select, insert, delete on inst.sso_domains, inst.roster_changes to noema_app';
+    execute 'grant select, insert on inst.class_sign_ins to noema_app';
+    execute 'grant insert, update on inst.enrolments to noema_app';
+    execute 'revoke delete, truncate on inst.sso_connections, inst.scim_tokens, inst.child_credentials, inst.class_sign_ins, inst.roster_sources, inst.roster_runs, inst.external_ids from noema_app';
+    execute 'grant execute on function inst.roster_card_names(text, text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer), inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, bigint) to noema_app';
+  end if;
+end $$;
+
+-- the worker's question belongs to noema_worker when it exists (028's rule), else to the shared noema_app
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'noema_worker') then
+    execute 'grant execute on function inst.roster_due(bigint, integer) to noema_worker';
+  elsif exists (select 1 from pg_roles where rolname = 'noema_app') then
+    execute 'grant execute on function inst.roster_due(bigint, integer) to noema_app';
+  end if;
+end $$;

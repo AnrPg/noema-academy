@@ -328,7 +328,7 @@ test('the warnings: blobs reach the learner only when published; a big Blender r
   assert.match(r.warnings.join('\n'), /activity first-mug: workspace\.blobs: .*publish the pack/);
 });
 
-/** a Fusion task on the learner's own computer (environment companion, docs/adr/078) */
+/** a Fusion task on the learner's own computer (environment companion, docs/adr/084) */
 const bracket = (): Record<string, unknown> => ({
   id: 'first-bracket',
   runtime: 'tool-task@1',

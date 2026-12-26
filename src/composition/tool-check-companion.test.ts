@@ -1,5 +1,5 @@
 /// <reference types="node" />
-/** learn.tool_nonce and learn.check_tool_task for the learner's own computer (docs/adr/077, 078): only a published task is
+/** learn.tool_nonce and learn.check_tool_task for the learner's own computer (docs/adr/083, 084): only a published task is
     graded on our API, from the device's probe line and a nonce of this person and activity taken once; the published checks
     grade; a cut line, another nonce, a line over its cap or a used nonce is refused, never graded; the answer, the event and
     the provenance say observedOn learner-device; Blender's published local targets name the saved file. */

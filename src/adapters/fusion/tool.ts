@@ -1,5 +1,5 @@
 /**
- * fusion@1 (docs/TOOL_TASKS.md §24, docs/adr/078): the learner's own Autodesk Fusion on Windows or macOS, signed in with their
+ * fusion@1 (docs/TOOL_TASKS.md §24, docs/adr/084): the learner's own Autodesk Fusion on Windows or macOS, signed in with their
  * own Autodesk account. The Companion asks our read-only add-in NoemaBridge (companion/fusion-addin/) for the design open in
  * Fusion, on Fusion's main thread and never inside a command the learner is in; the line it answers is read by
  * parseFusionProbe (src/contracts/probe-fusion.ts). No file is read: the check names the open document and says when the

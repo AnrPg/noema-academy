@@ -29,7 +29,7 @@ export function environmentFor(task: TaskModel, place: ToolPlace | null): ToolEn
   const envs = TOOL_CATALOG[task.tool]?.environments ?? [];
   const device = task.environments.find(e => envs.find(x => x.id === e)?.where === 'device');
   const account = task.environments.find(e => envs.find(x => x.id === e)?.where === 'api');
-  // the program on the learner's own computer (environment companion, docs/adr/078)
+  // the program on the learner's own computer (environment companion, docs/adr/084)
   const computer = task.environments.find(e => envs.find(x => x.id === e)?.where === 'companion');
   // a workspace on our server (Blender's desktop)
   const server = task.environments.find(e => e === 'workspace');

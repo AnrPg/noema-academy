@@ -15,7 +15,7 @@
  * refused key is told apart from a permission the key lacks (params.refused = 'key', review T10).
  * The other tools' adapters (Databricks, Fabric, Foundry) run on the server only: the device never calls their APIs itself.
  *
- * The program on the learner's own computer (environment companion: fusion@1, blender@1; docs/adr/077, 078) is observed by
+ * The program on the learner's own computer (environment companion: fusion@1, blender@1; docs/adr/083, 084) is observed by
  * the Noema Companion (the Companion port, `companion`). Its status and programs are read at most every 10 s (available() is
  * synchronous: the last reading answers, and a stale one is read again behind it) and kept for the screens (`local`). A check
  * of a published task while online asks learn.tool_nonce for a single-use nonce, has the Companion run the probe with it and
@@ -144,7 +144,7 @@ export function reportOf(v: unknown): ToolCheckReport | null {
     ...(isObj(v.pack) && v.pack.differs === true ? { packDiffers: true } : {}),
     // a program's task (blender@1, wireshark@1): the saved file the check read and when it was saved (Q2 A of phase 5)
     ...(readSavedFile(v.saved) ? { saved: readSavedFile(v.saved) } : {}),
-    // the learner's computer (docs/adr/077): where the snapshot was taken
+    // the learner's computer (docs/adr/083): where the snapshot was taken
     ...(v.observedOn === 'learner-device' ? { observedOn: 'learner-device' } : {}),
   };
 }

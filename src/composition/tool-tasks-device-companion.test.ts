@@ -1,5 +1,5 @@
 /// <reference types="node" />
-/** The device's gateway for the learner's own computer (docs/adr/077, 078): available only when the Companion is paired and
+/** The device's gateway for the learner's own computer (docs/adr/083, 084): available only when the Companion is paired and
     has the program (from the last reading, read again behind a stale one); a local pack graded here from the Companion's
     line (assertionsFrom device, observedOn learner-device); a published task online sent to our API with the line and the
     server's nonce; offline, graded here; nothing prepared or removed on the computer. */

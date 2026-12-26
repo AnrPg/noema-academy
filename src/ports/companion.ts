@@ -1,5 +1,5 @@
 /**
- * The Companion port (docs/adr/077, docs/TOOL_TASKS.md §23): how the page reaches the Noema Companion, the small app on the
+ * The Companion port (docs/adr/083, docs/TOOL_TASKS.md §23): how the page reaches the Noema Companion, the small app on the
  * learner's own computer that runs the fixed, read-only probes of the programs there (Fusion through our add-in, Blender by
  * its probe file). The tool-task@1 runtime and the device's gateway know only this port; the browser's adapter speaks the
  * local API v1 (src/contracts/companion.ts) over loopback HTTP, the memory adapter is the reference and the tests' stand-in.

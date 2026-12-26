@@ -3,7 +3,7 @@
  *   · an environment observed on the device (LocalStack): the registry's adapter observes, the shared engine checks;
  *   · an environment observed through our API (the learner's real or free account): `remote`, with the learner's credential,
  *     which the device keeps encrypted and sends for that call only. No adapter of that tool is needed on the device;
- *   · the program on the learner's own computer (environment companion, docs/adr/077): `local`, which asks the Companion for
+ *   · the program on the learner's own computer (environment companion, docs/adr/083): `local`, which asks the Companion for
  *     the probe's line and grades it on the device, or, for a published task while online, sends the line to our API.
  *     Noema prepares and removes nothing there (phase 6a).
  * A report also carries the snapshot's `partial` (the parts the tool could not read) and `observedAt`, as the server's answer does.
