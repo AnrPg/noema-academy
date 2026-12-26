@@ -466,5 +466,6 @@ async fn unknown_routes_and_methods() {
 fn grant_base() -> tempfile::TempDir {
     let under = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target").join("grant-tests");
     std::fs::create_dir_all(&under).unwrap();
-    tempfile::tempdir_in(under).unwrap()
+    // not tempdir_in: its ".tmp…" name is a hidden folder, which a grant under the home folder refuses
+    tempfile::Builder::new().prefix("grant-").tempdir_in(under).unwrap()
 }
