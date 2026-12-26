@@ -17,7 +17,9 @@
  * office hours, their bookings and the staff's public profiles (`office`, docs/adr/088), and
  * the diagnosis after an exam's score is final (`exam_diagnosis`, docs/adr/090; it needs `exams` on too), and
  * early warnings to the staff (`early_warning`), progress reports for families (`progress_reports`), normalisation of
- * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091).
+ * grades (`normalisation`) and each learner's portfolio (`portfolio`, all docs/adr/091), and
+ * the school's reports and its staff's workload (`school_reports`), the anonymous course evaluation (`course_evaluation`)
+ * and the exports of reports (`report_exports`, all docs/adr/092).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -48,6 +50,9 @@ export const FEATURES = [
   'progress_reports',
   'normalisation',
   'portfolio',
+  'school_reports',
+  'course_evaluation',
+  'report_exports',
 ] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
@@ -352,6 +357,23 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'report.comment_portfolio_piece',
     'report.export_portfolio',
   ],
+  // the school's reports and its staff's workload (docs/adr/092); off, the snapshots stay
+  school_reports: ['report.get_institution_report', 'report.get_teacher_workload', 'report.refresh'],
+  // the anonymous course evaluation (docs/adr/092); off, the questionnaires, evaluations and answers stay
+  course_evaluation: [
+    'report.save_evaluation_form',
+    'report.list_evaluation_forms',
+    'report.open_evaluation',
+    'report.close_evaluation',
+    'report.list_evaluations',
+    'report.get_evaluation',
+    'report.submit_evaluation',
+    'report.get_evaluation_results',
+    'report.list_evaluation_comments',
+    'report.moderate_evaluation_comment',
+  ],
+  // the exports of reports and OneRoster results (docs/adr/092); off, the receipts stay
+  report_exports: ['integ.export_report', 'integ.export_oneroster_results', 'integ.list_exports', 'integ.get_export'],
 };
 
 /** the setting a feature's switch is: `tdev.enabled`, `plan.enabled`, `pedagogy.enabled` */

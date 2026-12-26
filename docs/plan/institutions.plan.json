@@ -4330,7 +4330,8 @@
     "C20"
    ],
    "adrs": [
-    "010"
+    "010",
+    "092"
    ],
    "patterns": [
     "Read model",
@@ -4340,37 +4341,49 @@
    "risk": "M",
    "allowed_paths": [
     "src/features/analytics",
-    "src/features/integrations/export"
+    "src/features/integrations/application/exports.ts",
+    "src/features/integrations/domain/export-formats.ts"
    ],
    "deliverables": [
     "InstitutionReports",
     "TeacherWorkload",
     "Ανώνυμη CourseEvaluation (ελάχιστο πλήθος)",
-    "CSV, xAPI"
+    "CSV, XLSX-ready rows, OneRoster 1.2 results (xAPI: S1-LRS)"
    ],
    "operations": [
-    "integ.export_csv",
-    "integ.export_xapi",
+    "integ.export_oneroster_results",
+    "integ.export_report",
     "integ.get_export",
+    "integ.list_exports",
+    "report.close_evaluation",
+    "report.get_evaluation",
     "report.get_evaluation_results",
     "report.get_institution_report",
     "report.get_teacher_workload",
+    "report.list_evaluation_comments",
+    "report.list_evaluation_forms",
+    "report.list_evaluations",
+    "report.moderate_evaluation_comment",
     "report.open_evaluation",
     "report.refresh",
+    "report.save_evaluation_form",
     "report.submit_evaluation"
    ],
    "events": [
-    "CsvExportRequested",
+    "EvaluationClosed",
+    "EvaluationCommentModerated",
+    "EvaluationFormSaved",
     "EvaluationOpened",
     "EvaluationSubmitted",
-    "ReportRefreshed",
-    "XapiExportRequested"
+    "OneRosterExportRequested",
+    "ReportExportRequested",
+    "ReportRefreshed"
    ],
    "acceptance": "Η ανώνυμη αξιολόγηση δεν εμφανίζεται κάτω από 5 απαντήσεις.",
-   "gate_fixture": "tests/anon_eval.js",
+   "gate_fixture": "tests/school_reports.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "LX-INST",

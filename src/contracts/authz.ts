@@ -202,6 +202,23 @@ const examMarker = (): RowRule => ({ all: [{ listsSelf: 'markers' }, { member: {
 const classStaff: RowRule = { any: [classTeacher, manager('tenant_id'), { oversees: { tenant: 'tenant_id', class: 'class_id' } }] };
 /** S1-GRD: whoever may see the learner in `learner_id` (a teacher of a class they are in now, a unit role, a manager) */
 const seesLearner: RowRule = { learnerMay: { tenant: 'tenant_id', person: 'learner_id', action: 'learner.view', teachers: true } };
+/** S1-REP: who opens a class's evaluation and moderates its texts — a manager, or whoever may manage the class's unit */
+const evaluationRunner: RowRule = {
+  any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'unit.manage' } }],
+};
+/** S1-REP: who reads a report snapshot — about learners: learner.view in its unit; the staff's workload: unit.manage */
+const snapshotReader: RowRule = {
+  any: [
+    manager('tenant_id'),
+    {
+      all: [
+        { is: { column: 'audience', value: 'learners' } },
+        { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learner.view' } },
+      ],
+    },
+    { all: [{ is: { column: 'audience', value: 'staff' } }, { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'unit.manage' } }] },
+  ],
+};
 /** S1-GRD: who sets grade rules — the school's a manager, a unit's also whoever may manage the unit */
 const gradeRulesWriter: RowRule = {
   any: [
@@ -2345,6 +2362,60 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     table: 'portfolio_comments',
     select: { any: [{ self: 'learner_id' }, { self: 'author_id' }, seesLearner] },
     insert: { all: [{ self: 'author_id' }, seesLearner] },
+  },
+  // S1-REP (docs/adr/092): a report kept when refreshed — numbers past the minimum group, no learner named. A report about
+  // learners is read and refreshed by whoever may see the unit's learners (learner.view), the staff's workload by whoever
+  // may manage the unit; the whole school's (no unit) by a manager
+  {
+    table: 'report_snapshots',
+    select: snapshotReader,
+    insert: { all: [{ self: 'refreshed_by' }, snapshotReader] },
+    update: snapshotReader,
+    updateCheck: { all: [{ self: 'refreshed_by' }, snapshotReader] },
+  },
+  // the school's questionnaires: read by its staff; the school's written by a manager, a unit's also by whoever may manage it
+  {
+    table: 'evaluation_forms',
+    select: { member: { tenant: 'tenant_id', roles: STAFF } },
+    insert: { all: [{ self: 'created_by' }, gradeRulesWriter] },
+    update: gradeRulesWriter,
+    updateCheck: { all: [{ self: 'updated_by' }, gradeRulesWriter] },
+  },
+  // a questionnaire opened for a class: read by the class (its learners answer it), its staff and its unit's managers;
+  // opened and closed by a manager or whoever may manage the class's unit
+  {
+    table: 'evaluations',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, classStaff, evaluationRunner] },
+    insert: { all: [{ self: 'opened_by' }, evaluationRunner] },
+    update: evaluationRunner,
+  },
+  // who answered: the person alone reads their line (and only that they answered); never joined to an answer
+  {
+    table: 'evaluation_ledger',
+    select: { self: 'person_id' },
+    insert: { all: [{ self: 'person_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+  },
+  // the answers: written by a member of the class (the trigger: one per learner who answered, while open); read by no one
+  // from the table — inst.evaluation_answer_rows gives them once shown (closed, five answers or more, a reader)
+  {
+    table: 'evaluation_answers',
+    select: { any: [] },
+    insert: { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+  },
+  // free text: written by a member of the class; read and reviewed by a manager or whoever may manage the class's unit; the
+  // course's teachers read the approved ones through inst.evaluation_comment_rows once shown
+  {
+    table: 'evaluation_comments',
+    select: evaluationRunner,
+    insert: { all: [{ is: { column: 'status', value: 'pending' } }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+    update: { all: [{ is: { column: 'status', value: 'pending' } }, evaluationRunner] },
+    updateCheck: { all: [{ self: 'reviewed_by' }, evaluationRunner] },
+  },
+  // the receipts of exports: the person who asked and the managers read them
+  {
+    table: 'report_exports',
+    select: { any: [{ self: 'requested_by' }, manager('tenant_id')] },
+    insert: { all: [{ self: 'requested_by' }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
   },
 ];
 

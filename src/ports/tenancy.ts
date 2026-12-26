@@ -19,6 +19,7 @@ import type { LedgerStore } from './payments.ts';
 import type { GradebookStore } from './gradebook.ts';
 import type { GradesStore } from './grades.ts';
 import type { PortfolioStore } from './portfolio.ts';
+import type { SchoolReportsStore } from './school-reports.ts';
 import type { PendingWorkStore } from './pending.ts';
 import type { ClassInsightStore } from './insight.ts';
 import type { LessonPlanStore } from './planning.ts';
@@ -192,6 +193,8 @@ export interface TenancyTx {
   readonly grades: GradesStore;
   /** each learner's portfolio: pieces and the staff's comments (S1-GRD, docs/adr/091) */
   readonly portfolio: PortfolioStore;
+  /** report snapshots, questionnaires, evaluations with their ledger and anonymous answers, export receipts (S1-REP, docs/adr/092) */
+  readonly schoolReports: SchoolReportsStore;
   /** a teacher's own rehearsals and runs (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
   /** the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016) */

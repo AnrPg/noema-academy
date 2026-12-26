@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 440 λειτουργίες API/MCP, 263 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 448 λειτουργίες API/MCP, 266 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -543,7 +543,7 @@ flowchart TB
 | **LX-EXAM** Διάγνωση μετά την οριστικοποίηση | S1-ASM, LX-DIAG | Ξ30 | Καμία δοκιμή ή βοήθεια πριν την οριστικοποίηση; Αναφορά με ανεξάρτητη και υποστηριζόμενη επίδοση χωριστά | Η διάγνωση ανοίγει μόνο μετά το ScoreFinalised. Πύλη: tests/exam_diagnosis.js | M, M |
 | **S1-MARK** ★ Βαθμολόγηση, τυφλή διόρθωση, ενστάσεις, ανάλυση θεμάτων | S1-ASM | ΣΤ5, ΣΤ6, ΣΤ7 | Τυφλή διόρθωση με κωδικούς, ανακάτεμα ανά θέμα; Αποκάλυψη μετά το κλείδωμα (approve); Appeal, Regrade; p-value, διακριτική, point-biserial | Ο διορθωτής δεν βλέπει ταυτότητα πριν το κλείδωμα· κάθε πρόωρη αποκάλυψη καταγράφεται. Πύλη: tests/marking_appeals.js | L, H |
 | **S1-GRD** ★ Πρώιμη ειδοποίηση, αναφορές προόδου, κανονικοποίηση, portfolio | G1-BOOK, S1-MARK, L2-AGT | Ζ5, Ζ6, Ζ7, ΣΤ9 | EarlyWarning ως πρόταση; ProgressReport; NormalisationRun με preview (z/T, percentiles, curve, IRT), ωμοί βαθμοί κρατιούνται; Portfolio | Η κανονικοποίηση αναιρείται και οι ωμοί βαθμοί δεν αλλάζουν ποτέ. Πύλη: tests/grades_reports.js | L, M |
-| **S1-REP** Αναφορές ιδρύματος, φόρτος καθηγητών, αξιολόγηση μαθημάτων, εξαγωγές | S1-GRD | Κ1, Κ2, Κ3, Κ5 | InstitutionReports; TeacherWorkload; Ανώνυμη CourseEvaluation (ελάχιστο πλήθος); CSV, xAPI | Η ανώνυμη αξιολόγηση δεν εμφανίζεται κάτω από 5 απαντήσεις. Πύλη: tests/anon_eval.js | M, M |
+| **S1-REP** Αναφορές ιδρύματος, φόρτος καθηγητών, αξιολόγηση μαθημάτων, εξαγωγές | S1-GRD | Κ1, Κ2, Κ3, Κ5 | InstitutionReports; TeacherWorkload; Ανώνυμη CourseEvaluation (ελάχιστο πλήθος); CSV, XLSX-ready rows, OneRoster 1.2 results (xAPI: S1-LRS) | Η ανώνυμη αξιολόγηση δεν εμφανίζεται κάτω από 5 απαντήσεις. Πύλη: tests/school_reports.js | M, M |
 | **LX-INST** Συγκεντρωτικά μάθησης ιδρύματος | S1-REP, LX-CLASS | Ξ29 | Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών | Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται. Πύλη: tests/programme_learning.js | M, M |
 | **S1-LRS** LRS και ευεξία | S1-REP, L2-AGT | Λ3, Μ5 | xAPI 2.0 προς LRS; WellbeingAlert με δρομολόγηση σε άνθρωπο (review) | Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο. Πύλη: tests/wellbeing_route.js | M, H |
 | **UI-4** Οθόνες φάσης 4 | S1-REP, S1-LRS, S1-OFF, S1-LIB, S1-SSO, L4-ICS, TH1-COMM, LX-INST, LX-EXAM | Μ4 | Οθόνες σχολείου | axe + 320px + i18n. Πύλη: tests/a11y.js + e2e φάσης 4 | XL, M |
@@ -1546,13 +1546,13 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `analytics`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `S1-GRD`.
-- Contexts: C19, C20. ADR: 010. Μοτίβα: Read model, k-anonymity.
-- Αρχεία: `src/features/analytics`, `src/features/integrations/export`.
-- Λειτουργίες (9): `integ.export_csv`, `integ.export_xapi`, `integ.get_export`, `report.get_evaluation_results`, `report.get_institution_report`, `report.get_teacher_workload`, `report.open_evaluation`, `report.refresh`, `report.submit_evaluation`.
-- Γεγονότα (5): `CsvExportRequested`, `EvaluationOpened`, `EvaluationSubmitted`, `ReportRefreshed`, `XapiExportRequested`.
-- Παραδοτέα: InstitutionReports; TeacherWorkload; Ανώνυμη CourseEvaluation (ελάχιστο πλήθος); CSV, xAPI.
+- Contexts: C19, C20. ADR: 010, 092. Μοτίβα: Read model, k-anonymity.
+- Αρχεία: `src/features/analytics`, `src/features/integrations/application/exports.ts`, `src/features/integrations/domain/export-formats.ts`.
+- Λειτουργίες (17): `integ.export_oneroster_results`, `integ.export_report`, `integ.get_export`, `integ.list_exports`, `report.close_evaluation`, `report.get_evaluation`, `report.get_evaluation_results`, `report.get_institution_report`, `report.get_teacher_workload`, `report.list_evaluation_comments`, `report.list_evaluation_forms`, `report.list_evaluations`, `report.moderate_evaluation_comment`, `report.open_evaluation`, `report.refresh`, `report.save_evaluation_form`, `report.submit_evaluation`.
+- Γεγονότα (8): `EvaluationClosed`, `EvaluationCommentModerated`, `EvaluationFormSaved`, `EvaluationOpened`, `EvaluationSubmitted`, `OneRosterExportRequested`, `ReportExportRequested`, `ReportRefreshed`.
+- Παραδοτέα: InstitutionReports; TeacherWorkload; Ανώνυμη CourseEvaluation (ελάχιστο πλήθος); CSV, XLSX-ready rows, OneRoster 1.2 results (xAPI: S1-LRS).
 - Αποδοχή: Η ανώνυμη αξιολόγηση δεν εμφανίζεται κάτω από 5 απαντήσεις.
-- Πύλη: tests/anon_eval.js
+- Πύλη: tests/school_reports.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 

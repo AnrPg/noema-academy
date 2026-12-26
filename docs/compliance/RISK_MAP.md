@@ -71,6 +71,7 @@ tasks here in the same way before it closes.
 | S1-OFF | no AI system | yes | low | P28 |
 | LX-EXAM | no AI system | yes | high | P31 |
 | S1-GRD | high-risk | yes | high | P32 |
+| S1-REP | no AI system | yes | medium | P33 |
 
 ## Tasks
 
@@ -555,3 +556,25 @@ tasks here in the same way before it closes.
 - **Oversight:** people review every warning, write, approve and send every report, and apply and undo every
   normalisation as the school's rules allow; agents only draft a report's comment; every change and refusal is in the
   audit log.
+
+### S1-REP
+
+- **AI Act:** no AI system. The school's reports, the staff's workload, the anonymous course evaluation and the exports
+  (ADR 092; codes Κ1, Κ2, Κ3, Κ5) are counts, shares, means and binned distributions worked out by fixed rules; nothing is
+  generated, predicted or inferred by a model, and no AI summarises the free text of an evaluation (an agent never receives
+  it). Should a later task let a model read evaluations or rank anything, that task is classed again.
+- **Personal data:** yes. Reports aggregate learners' attendance (P24), grades (P10) and work (P9) and the exams' calendar
+  (P27) and keep only numbers past the minimum group; the workload sheet names members of the staff with their classes,
+  minutes taught and to teach, marking waiting and office hours; an evaluation keeps who answered (a ledger), and apart, the
+  answers with no person and no time, and free text that may identify its writer or the teacher; export receipts name who
+  exported what.
+- **Risk:** medium. A learner recognised in a small group or by difference, an evaluation's answers linked back to the
+  learner who gave them, free text that hurts or names someone reaching a teacher unchecked, teachers ranked or judged by
+  their learners' results, a data export leaving the school with more than it needs. Every number about learners stands on
+  at least 5 (smaller cells suppressed, with a second cell beside a lone one; small bins merged); answers carry a random id
+  and no person or time, the ledger cannot be joined to them, and results show only once the evaluation is closed with at
+  least 5 answers (pools count only evaluations shown on their own); free text reaches the course's teachers only once a
+  person who does not teach it approved it; the workload is listed by person, never sorted by a number and never beside
+  results; exports carry aggregates or ids only, are audited and keep a receipt (hash, rows) and never their content.
+- **Oversight:** a person who does not teach the course reviews every free-text answer; managers and the unit roles the
+  school gives decide who reads reports, runs evaluations and exports; every change, export and refusal is in the audit log.

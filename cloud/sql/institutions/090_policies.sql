@@ -1559,6 +1559,80 @@ drop policy if exists portfolio_comments_own on inst.portfolio_comments;
 create policy portfolio_comments_read on inst.portfolio_comments for select using (learner_id = inst.current_person() or author_id = inst.current_person() or inst.person_may_for_learner(tenant_id, learner_id, 'learner.view', true));
 create policy portfolio_comments_create on inst.portfolio_comments for insert with check (author_id = inst.current_person() and inst.person_may_for_learner(tenant_id, learner_id, 'learner.view', true));
 
+-- report_snapshots
+alter table inst.report_snapshots enable row level security;
+drop policy if exists report_snapshots_read on inst.report_snapshots;
+drop policy if exists report_snapshots_create on inst.report_snapshots;
+drop policy if exists report_snapshots_change on inst.report_snapshots;
+drop policy if exists report_snapshots_remove on inst.report_snapshots;
+drop policy if exists report_snapshots_own on inst.report_snapshots;
+create policy report_snapshots_read on inst.report_snapshots for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or (audience = 'learners' and inst.person_may_in_unit(tenant_id, unit_id, 'learner.view')) or (audience = 'staff' and inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage')));
+create policy report_snapshots_create on inst.report_snapshots for insert with check (refreshed_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or (audience = 'learners' and inst.person_may_in_unit(tenant_id, unit_id, 'learner.view')) or (audience = 'staff' and inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'))));
+create policy report_snapshots_change on inst.report_snapshots for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or (audience = 'learners' and inst.person_may_in_unit(tenant_id, unit_id, 'learner.view')) or (audience = 'staff' and inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'))) with check (refreshed_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or (audience = 'learners' and inst.person_may_in_unit(tenant_id, unit_id, 'learner.view')) or (audience = 'staff' and inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'))));
+
+-- evaluation_forms
+alter table inst.evaluation_forms enable row level security;
+drop policy if exists evaluation_forms_read on inst.evaluation_forms;
+drop policy if exists evaluation_forms_create on inst.evaluation_forms;
+drop policy if exists evaluation_forms_change on inst.evaluation_forms;
+drop policy if exists evaluation_forms_remove on inst.evaluation_forms;
+drop policy if exists evaluation_forms_own on inst.evaluation_forms;
+create policy evaluation_forms_read on inst.evaluation_forms for select using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
+create policy evaluation_forms_create on inst.evaluation_forms for insert with check (created_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or (scope = 'unit' and inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'))));
+create policy evaluation_forms_change on inst.evaluation_forms for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or (scope = 'unit' and inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'))) with check (updated_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or (scope = 'unit' and inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'))));
+
+-- evaluations
+alter table inst.evaluations enable row level security;
+drop policy if exists evaluations_read on inst.evaluations;
+drop policy if exists evaluations_create on inst.evaluations;
+drop policy if exists evaluations_change on inst.evaluations;
+drop policy if exists evaluations_remove on inst.evaluations;
+drop policy if exists evaluations_own on inst.evaluations;
+create policy evaluations_read on inst.evaluations for select using (inst.person_in_class(tenant_id, class_id, false) or (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_oversees_class(tenant_id, class_id)) or (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage')));
+create policy evaluations_create on inst.evaluations for insert with check (opened_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage')));
+create policy evaluations_change on inst.evaluations for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage')) with check (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'));
+
+-- evaluation_ledger
+alter table inst.evaluation_ledger enable row level security;
+drop policy if exists evaluation_ledger_read on inst.evaluation_ledger;
+drop policy if exists evaluation_ledger_create on inst.evaluation_ledger;
+drop policy if exists evaluation_ledger_change on inst.evaluation_ledger;
+drop policy if exists evaluation_ledger_remove on inst.evaluation_ledger;
+drop policy if exists evaluation_ledger_own on inst.evaluation_ledger;
+create policy evaluation_ledger_read on inst.evaluation_ledger for select using (person_id = inst.current_person());
+create policy evaluation_ledger_create on inst.evaluation_ledger for insert with check (person_id = inst.current_person() and inst.person_in_class(tenant_id, class_id, false));
+
+-- evaluation_answers
+alter table inst.evaluation_answers enable row level security;
+drop policy if exists evaluation_answers_read on inst.evaluation_answers;
+drop policy if exists evaluation_answers_create on inst.evaluation_answers;
+drop policy if exists evaluation_answers_change on inst.evaluation_answers;
+drop policy if exists evaluation_answers_remove on inst.evaluation_answers;
+drop policy if exists evaluation_answers_own on inst.evaluation_answers;
+create policy evaluation_answers_read on inst.evaluation_answers for select using (false);
+create policy evaluation_answers_create on inst.evaluation_answers for insert with check (inst.person_in_class(tenant_id, class_id, false));
+
+-- evaluation_comments
+alter table inst.evaluation_comments enable row level security;
+drop policy if exists evaluation_comments_read on inst.evaluation_comments;
+drop policy if exists evaluation_comments_create on inst.evaluation_comments;
+drop policy if exists evaluation_comments_change on inst.evaluation_comments;
+drop policy if exists evaluation_comments_remove on inst.evaluation_comments;
+drop policy if exists evaluation_comments_own on inst.evaluation_comments;
+create policy evaluation_comments_read on inst.evaluation_comments for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'));
+create policy evaluation_comments_create on inst.evaluation_comments for insert with check (status = 'pending' and inst.person_in_class(tenant_id, class_id, false));
+create policy evaluation_comments_change on inst.evaluation_comments for update using (status = 'pending' and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage'))) with check (reviewed_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'unit.manage')));
+
+-- report_exports
+alter table inst.report_exports enable row level security;
+drop policy if exists report_exports_read on inst.report_exports;
+drop policy if exists report_exports_create on inst.report_exports;
+drop policy if exists report_exports_change on inst.report_exports;
+drop policy if exists report_exports_remove on inst.report_exports;
+drop policy if exists report_exports_own on inst.report_exports;
+create policy report_exports_read on inst.report_exports for select using (requested_by = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy report_exports_create on inst.report_exports for insert with check (requested_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']));
+
 -- the grants that hold whatever file ran before (R2-S1-08): the API changes the roles and status of a membership, never
 -- its name (inst.set_display_name), and the worker-only functions (WORKER_FUNCTIONS) belong to noema_worker once it exists
 do $$

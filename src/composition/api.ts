@@ -68,6 +68,9 @@ import { handleGradebookOperations } from '../features/gradebook/application/gra
 import { handleGradesOperations } from '../features/gradebook/application/grades.ts';
 import { combinedResponses, examSheetResponses } from '../features/gradebook/application/item-responses.ts';
 import { handlePortfolioOperations } from '../features/analytics/application/portfolio.ts';
+import { handleSchoolReportOperations } from '../features/analytics/application/school-reports.ts';
+import { handleEvaluationOperations } from '../features/analytics/application/evaluations.ts';
+import { handleExportOperations } from '../features/integrations/application/exports.ts';
 import { handlePendingOperations } from '../features/analytics/application/pending.ts';
 import { handleInsightOperations } from '../features/analytics/application/insight.ts';
 import { handleQualityOperations } from '../features/content/application/quality.ts';
@@ -706,6 +709,11 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleGradesOperations(own, { transact: tenancy, now, newId, itemResponses: combinedResponses(examSheetResponses, markedResponses) });
     // each learner's portfolio (docs/adr/091)
     handlePortfolioOperations(own, { transact: tenancy, now, newId });
+    // the school's reports and its staff's workload, the anonymous course evaluation, the exports (docs/adr/092);
+    // S1-LRS adds its xAPI export kind with `regenerate` (and keepExport) of the exports
+    handleSchoolReportOperations(own, { transact: tenancy, now, newId });
+    handleEvaluationOperations(own, { transact: tenancy, now, newId });
+    handleExportOperations(own, { transact: tenancy, now, newId });
     // the pending-work board (docs/adr/046)
     handlePendingOperations(own, { transact: tenancy, now });
     // the class picture and reteaching lessons (docs/adr/047)

@@ -1,0 +1,10 @@
+inst.reports.problem.*   # S1-REP rules of input.constraint (REPORTS_RULES, src/contracts/school-reports.ts; docs/adr/092)
+inst.reports.kind.*      # the tabs of the school's reports (REPORT_KINDS)
+inst.reports.column.*    # a report's columns (src/features/analytics/domain/school-reports.ts SPECS, WORKLOAD_COLUMNS)
+inst.reports.level.*     # a report row's level (ROW_LEVELS)
+inst.reports.question.kind.*    # a question's kind (QUESTION_KINDS)
+inst.reports.likert.*    # the points of a Likert scale (1..LIKERT_POINTS)
+inst.reports.evaluation.*       # an evaluation's state and the learner's promise of anonymity
+inst.reports.comment.status.*   # a free-text answer's review (COMMENT_STATUSES)
+inst.reports.export.*    # the kinds of export (EXPORT_KINDS) and whether an export came out the same again
+inst.reports.*           # the screens of UI-4 name their words without the prefix

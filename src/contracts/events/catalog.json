@@ -1003,10 +1003,10 @@
       }
     },
     {
-      "name": "CsvExportRequested",
-      "type": "noema.integ.CsvExportRequested.v1",
+      "name": "ReportExportRequested",
+      "type": "noema.integ.ReportExportRequested.v1",
       "context": "C20",
-      "from": ["integ.export_csv"],
+      "from": ["integ.export_report"],
       "process": false,
       "codes": ["Κ5"],
       "privacy": "ids_only",
@@ -1296,8 +1296,32 @@
       "name": "EvaluationClosed",
       "type": "noema.report.EvaluationClosed.v1",
       "context": "C19",
-      "from": [],
-      "process": true,
+      "from": ["report.close_evaluation"],
+      "process": false,
+      "codes": ["Κ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EvaluationCommentModerated",
+      "type": "noema.report.EvaluationCommentModerated.v1",
+      "context": "C19",
+      "from": ["report.moderate_evaluation_comment"],
+      "process": false,
+      "codes": ["Κ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EvaluationFormSaved",
+      "type": "noema.report.EvaluationFormSaved.v1",
+      "context": "C19",
+      "from": ["report.save_evaluation_form"],
+      "process": false,
       "codes": ["Κ3"],
       "privacy": "ids_only",
       "schema": {
@@ -2327,6 +2351,18 @@
       }
     },
     {
+      "name": "OneRosterExportRequested",
+      "type": "noema.integ.OneRosterExportRequested.v1",
+      "context": "C20",
+      "from": ["integ.export_oneroster_results"],
+      "process": false,
+      "codes": ["Κ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "OneRosterSynced",
       "type": "noema.integ.OneRosterSynced.v1",
       "context": "C20",
@@ -3164,7 +3200,7 @@
       "context": "C19",
       "from": ["report.refresh"],
       "process": false,
-      "codes": ["Κ1"],
+      "codes": ["Κ1", "Κ2"],
       "privacy": "ids_only",
       "schema": {
         "type": "object"
