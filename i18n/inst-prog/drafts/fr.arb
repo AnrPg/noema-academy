@@ -186,7 +186,7 @@
   "inst.prog.register.notThisTerm": "Pas proposé ce semestre",
   "inst.prog.register.chooseLead": "Ajoute les sections que tu veux ; l’étape suivante les vérifie.",
   "inst.prog.register.confirmLead": "{n, plural, =0 {Rien à inscrire : reviens en arrière et ajoute une section.} one {Prêt·e à t’inscrire à # cours.} many {Prêt·e à t’inscrire à # cours.} other {Prêt·e à t’inscrire à # cours.}}",
-  "inst.prog.regs.taken": "{n} places prises sur {of}",
+  "inst.prog.regs.taken": "{n, plural, one {# place prise sur {of}} many {# places prises sur {of}} other {# places prises sur {of}}}",
   "inst.prog.regs.waiting": "{n, plural, one {# en attente} many {# en attente} other {# en attente}}",
   "inst.prog.regs.ects": "{n} ECTS sur {of}",
   "inst.prog.regs.problem.over": "Au-dessus de la limite ECTS",
@@ -233,5 +233,6 @@
   "inst.prog.case.step.import": "Importer",
   "inst.prog.case.readFirst": "Choisis d’abord un fichier.",
   "inst.prog.case.have": "Tu as :",
-  "inst.prog.case.another": "En importer un autre"
+  "inst.prog.case.another": "En importer un autre",
+  "inst.prog.regs.whenFull": "Quand c’est complet : {policy}"
 }

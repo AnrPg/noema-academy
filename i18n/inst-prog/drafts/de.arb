@@ -186,7 +186,7 @@
   "inst.prog.register.notThisTerm": "In diesem Semester nicht angeboten",
   "inst.prog.register.chooseLead": "Füg die Gruppen hinzu, die du willst; der nächste Schritt prüft sie.",
   "inst.prog.register.confirmLead": "{n, plural, =0 {Nichts anzumelden: Geh zurück und füg eine Gruppe hinzu.} one {Bereit für die Anmeldung zu # Kurs.} other {Bereit für die Anmeldung zu # Kursen.}}",
-  "inst.prog.regs.taken": "{n} von {of} Plätzen belegt",
+  "inst.prog.regs.taken": "{of, plural, one {{n} von # Platz belegt} other {{n} von # Plätzen belegt}}",
   "inst.prog.regs.waiting": "{n, plural, one {# wartet} other {# warten}}",
   "inst.prog.regs.ects": "{n} von {of} ECTS",
   "inst.prog.regs.problem.over": "Über der ECTS-Grenze",
@@ -233,5 +233,6 @@
   "inst.prog.case.step.import": "Importieren",
   "inst.prog.case.readFirst": "Wähl zuerst eine Datei.",
   "inst.prog.case.have": "Du hast:",
-  "inst.prog.case.another": "Einen weiteren importieren"
+  "inst.prog.case.another": "Einen weiteren importieren",
+  "inst.prog.regs.whenFull": "Wenn voll: {policy}"
 }

@@ -57,7 +57,7 @@ export class ProgRegistrations extends ProgScreen {
           <span class="pg-meta">
             <span>${this.p('regs.taken', { n: s.taken, of: s.places })}</span>
             ${waiting ? html`<span class="ia-pill pg-waiting">${this.p('regs.waiting', { n: waiting })}</span>` : nothing}
-            <span>${this.p('window.policy')}: ${this.p('window.policy.' + s.policy)}</span>
+            ${s.taken >= s.places ? html`<span>${this.p('regs.whenFull', { policy: this.p('window.policy.' + s.policy) })}</span>` : nothing}
           </span>
         </li>`;
       })}

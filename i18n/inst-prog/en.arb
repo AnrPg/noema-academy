@@ -744,7 +744,7 @@
   "@inst.prog.register.confirmLead": {
     "description": "Guided step 4 lead"
   },
-  "inst.prog.regs.taken": "{n} of {of} places taken",
+  "inst.prog.regs.taken": "{of, plural, one {{n} of # place taken} other {{n} of # places taken}}",
   "@inst.prog.regs.taken": {
     "description": "A section’s fill"
   },
@@ -935,5 +935,9 @@
   "inst.prog.case.another": "Import another",
   "@inst.prog.case.another": {
     "description": "Button after an import"
+  },
+  "inst.prog.regs.whenFull": "When full: {policy}",
+  "@inst.prog.regs.whenFull": {
+    "description": "A full section’s policy (Waitlist, Refuse, Take more)"
   }
 }

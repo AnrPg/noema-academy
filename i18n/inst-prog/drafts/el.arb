@@ -186,7 +186,7 @@
   "inst.prog.register.notThisTerm": "Δεν προσφέρεται αυτό το εξάμηνο",
   "inst.prog.register.chooseLead": "Πρόσθεσε τα τμήματα που θέλεις· το επόμενο βήμα τα ελέγχει.",
   "inst.prog.register.confirmLead": "{n, plural, =0 {Τίποτα για εγγραφή: γύρνα πίσω και πρόσθεσε τμήμα.} one {Έτοιμος/η για εγγραφή σε # μάθημα.} other {Έτοιμος/η για εγγραφή σε # μαθήματα.}}",
-  "inst.prog.regs.taken": "{n} από {of} θέσεις πιάστηκαν",
+  "inst.prog.regs.taken": "{of, plural, one {{n} από # θέση πιασμένη} other {{n} από # θέσεις πιασμένες}}",
   "inst.prog.regs.waiting": "{n, plural, one {# σε αναμονή} other {# σε αναμονή}}",
   "inst.prog.regs.ects": "{n} από {of} ECTS",
   "inst.prog.regs.problem.over": "Πάνω από το όριο ECTS",
@@ -233,5 +233,6 @@
   "inst.prog.case.step.import": "Εισαγωγή",
   "inst.prog.case.readFirst": "Διάλεξε πρώτα αρχείο.",
   "inst.prog.case.have": "Έχεις:",
-  "inst.prog.case.another": "Εισαγωγή άλλου"
+  "inst.prog.case.another": "Εισαγωγή άλλου",
+  "inst.prog.regs.whenFull": "Όταν γεμίσει: {policy}"
 }

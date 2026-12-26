@@ -186,7 +186,7 @@
   "inst.prog.register.notThisTerm": "В этом семестре не ведётся",
   "inst.prog.register.chooseLead": "Добавь нужные группы; следующий шаг их проверит.",
   "inst.prog.register.confirmLead": "{n, plural, =0 {Записываться не на что: вернись и добавь группу.} one {Всё готово для записи на # курс.} few {Всё готово для записи на # курса.} many {Всё готово для записи на # курсов.} other {Всё готово для записи на # курса.}}",
-  "inst.prog.regs.taken": "Занято {n} из {of} мест",
+  "inst.prog.regs.taken": "{of, plural, one {Занято {n} из # места} few {Занято {n} из # мест} many {Занято {n} из # мест} other {Занято {n} из # места}}",
   "inst.prog.regs.waiting": "{n, plural, one {# ждёт} few {# ждут} many {# ждут} other {# ждут}}",
   "inst.prog.regs.ects": "{n} из {of} ECTS",
   "inst.prog.regs.problem.over": "Больше лимита ECTS",
@@ -233,5 +233,6 @@
   "inst.prog.case.step.import": "Импорт",
   "inst.prog.case.readFirst": "Сначала выбери файл.",
   "inst.prog.case.have": "У тебя есть:",
-  "inst.prog.case.another": "Импортировать другой"
+  "inst.prog.case.another": "Импортировать другой",
+  "inst.prog.regs.whenFull": "Когда мест нет: {policy}"
 }
