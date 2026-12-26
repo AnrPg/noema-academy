@@ -112,7 +112,7 @@ const noKeys = async (page, what) => {
       ok(!!(await page.$('noema-inst-lms-home [data-svc="grades"][data-level="bad"]')), 'grades back: a refused grade shows red');
       ok(/Moodle · moodle\.demo-school\.test/.test(await text(page)), 'the platform is named by its kind and host');
       ok(
-        (await page.$eval('noema-inst-area .ia-group select', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) === 'Setup',
+        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) === 'Setup',
         'Organisation › Setup holds it (the group chosen)',
       );
       await fits(page, 'the platforms', 'lms-home');
