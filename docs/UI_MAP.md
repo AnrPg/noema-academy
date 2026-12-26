@@ -348,6 +348,25 @@ The rows **Notifications** and **Webhooks** of the table above; `tests/inst_noti
 
 The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per row; Consent & DPA has the tabs Agreement and Learners, the learners in a table with a mark per purpose; Data is one retention table with one Save and the erasure folded with a typed word; the Audit log is a timeline by day with outcome chips; Oversight is a review card per item.
 
+### Phase 4 screens: school setup and enrolment (`#/inst/school…`, `#/inst/enrol…`; docs/adr/075–077, 079)
+The Organisation section (docs/adr/073) holds these with the admin screens; its sub-tabs come in two groups picked from a list
+beside them: **Setup** (Get started, Settings, Webhooks, Structure, Calendar, Branding, Rooms, Sign-in) and **People**
+(People, Applications, Learners, Import). The owner's picks of the phase-4 mockups ("School setup", "Enrolment & records"):
+
+| Screen | What it does |
+|---|---|
+| **Structure** (`school/structure/:unitId?`) | One unit at a time with its breadcrumb (B): the units below it, tabs Units and Roles (own and inherited); add a unit here, give a role, archive; the whole tree in a side panel that folds |
+| **Calendar** (`school/calendar`) | The periods as one table (colour, name, kind, from, to; open or close a term) saved whole; a preview of a month or a week, each period in its colour, overlaps as blocks side by side (C) |
+| **Branding** (`school/branding`) | Three steps (C): the logo and accent (with its contrast), the school's own address (optional; the record to add, checked; ask IT or the Noema team), the preview; everyone's own theme stays |
+| **Rooms** (`school/rooms`) | One room's week with its bookings and a Book in each day (B), the room picked from a list or from the plan; Find a free room by day, hours and seats (A); managers add rooms |
+| **Sign-in** (`school/sign-in`) | Tabs Single sign-on (connections, their domains and test) and Children's cards (a class's cards with name, pictures and QR; print, reset, issue) |
+| **Import** (`school/import`) | The sources that keep in sync (C) with their state, sync or upload; the preview of an import (B) filtered by add, update, remove, problems; Apply |
+| **Applications** (`enrol/applications`) | One table of applications filtered by state and intake (B); an application opened with its decision and reason; the intakes folded |
+| **Learners** (`enrol/learners`) and a learner's record (`enrol/learner/:personId`) | A list to search; the record in tabs Details, Guardians, Support (sealed), History (A) |
+| **Change enrolment** (`enrol/learner/:personId/change`) | Three steps (C): what changes, its reason and details, what follows; then the record again |
+
+`tests/inst_school.js` checks every one of these screens and views at 320 px, 390×844 and 1280×800 (no sideways scroll, axe), their main actions over the fake server and the words in five languages.
+
 ## Code workshop (`#/playground`, docs/INTERACTIVE_CODE.md "The code workshop")
 | Place | What is there |
 |---|---|

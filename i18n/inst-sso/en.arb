@@ -363,5 +363,353 @@
   "inst.sso.scim.token_once": "Copy this token now: it won’t be shown again.",
   "@inst.sso.scim.token_once": {
     "description": "SCIM token: shown once"
+  },
+  "inst.sso.ui.nav": "Sign-in",
+  "@inst.sso.ui.nav": {
+    "description": "Sub-tab of Organisation: single sign-on and children’s cards."
+  },
+  "inst.sso.ui.title": "Sign-in",
+  "@inst.sso.ui.title": {
+    "description": "Title of the sign-in screen."
+  },
+  "inst.sso.ui.tip": "School accounts sign in with the school’s Google, Microsoft or SAML provider; young children get a picture code or a QR card instead of a password.",
+  "@inst.sso.ui.tip": {
+    "description": "ⓘ."
+  },
+  "inst.sso.ui.tabSso": "Single sign-on",
+  "@inst.sso.ui.tabSso": {
+    "description": "Tab."
+  },
+  "inst.sso.ui.tabCards": "Children’s cards",
+  "@inst.sso.ui.tabCards": {
+    "description": "Tab."
+  },
+  "inst.sso.ui.none": "No sign-in connection yet.",
+  "@inst.sso.ui.none": {
+    "description": "Empty list."
+  },
+  "inst.sso.ui.works": "Works",
+  "@inst.sso.ui.works": {
+    "description": "Pill: last test passed."
+  },
+  "inst.sso.ui.fails": "Doesn’t work",
+  "@inst.sso.ui.fails": {
+    "description": "Pill: last test failed."
+  },
+  "inst.sso.ui.untested": "Not tested",
+  "@inst.sso.ui.untested": {
+    "description": "Pill."
+  },
+  "inst.sso.ui.off": "Off",
+  "@inst.sso.ui.off": {
+    "description": "Pill: the connection is disabled."
+  },
+  "inst.sso.ui.proved": "Proved",
+  "@inst.sso.ui.proved": {
+    "description": "Pill: domain verified."
+  },
+  "inst.sso.ui.notProved": "Add the record",
+  "@inst.sso.ui.notProved": {
+    "description": "Pill: domain not verified yet."
+  },
+  "inst.sso.ui.check.ok": "OK",
+  "@inst.sso.ui.check.ok": {
+    "description": "A check passed."
+  },
+  "inst.sso.ui.check.warning": "Note",
+  "@inst.sso.ui.check.warning": {
+    "description": "A check with a warning."
+  },
+  "inst.sso.ui.check.failed": "Problem",
+  "@inst.sso.ui.check.failed": {
+    "description": "A check failed."
+  },
+  "inst.sso.ui.test": "Test",
+  "@inst.sso.ui.test": {
+    "description": "Button: test the connection."
+  },
+  "inst.sso.ui.testOk": "The test passed.",
+  "@inst.sso.ui.testOk": {
+    "description": "Toast."
+  },
+  "inst.sso.ui.testBad": "The test found a problem: see the checks.",
+  "@inst.sso.ui.testBad": {
+    "description": "Toast."
+  },
+  "inst.sso.ui.add": "Add a connection",
+  "@inst.sso.ui.add": {
+    "description": "Fold."
+  },
+  "inst.sso.ui.provider": "Provider",
+  "@inst.sso.ui.provider": {
+    "description": "Field."
+  },
+  "inst.sso.ui.name": "Name",
+  "@inst.sso.ui.name": {
+    "description": "Field."
+  },
+  "inst.sso.ui.domains": "E-mail domains",
+  "@inst.sso.ui.domains": {
+    "description": "Field."
+  },
+  "inst.sso.ui.domainsTip": "The domains the school owns, separated by commas. Each is proved by a DNS record; never a public mail service.",
+  "@inst.sso.ui.domainsTip": {
+    "description": "ⓘ."
+  },
+  "inst.sso.ui.defaultRole": "People it brings are",
+  "@inst.sso.ui.defaultRole": {
+    "description": "Field: default role."
+  },
+  "inst.sso.ui.role.learner": "Learners",
+  "@inst.sso.ui.role.learner": {
+    "description": "Default role."
+  },
+  "inst.sso.ui.role.teacher": "Teachers",
+  "@inst.sso.ui.role.teacher": {
+    "description": "Default role."
+  },
+  "inst.sso.ui.role.staff": "Staff",
+  "@inst.sso.ui.role.staff": {
+    "description": "Default role."
+  },
+  "inst.sso.ui.metadata": "Metadata address",
+  "@inst.sso.ui.metadata": {
+    "description": "SAML field."
+  },
+  "inst.sso.ui.issuer": "Issuer",
+  "@inst.sso.ui.issuer": {
+    "description": "OIDC field."
+  },
+  "inst.sso.ui.clientId": "Client id",
+  "@inst.sso.ui.clientId": {
+    "description": "Field."
+  },
+  "inst.sso.ui.secret": "Secret",
+  "@inst.sso.ui.secret": {
+    "description": "Field: a client secret, kept sealed."
+  },
+  "inst.sso.ui.directory": "Directory (tenant) id",
+  "@inst.sso.ui.directory": {
+    "description": "Microsoft field."
+  },
+  "inst.sso.ui.scim": "Create accounts as staff and learners arrive (SCIM)",
+  "@inst.sso.ui.scim": {
+    "description": "Checkbox."
+  },
+  "inst.sso.ui.save": "Save connection",
+  "@inst.sso.ui.save": {
+    "description": "Button."
+  },
+  "inst.sso.ui.saved": "{name} saved. Test it before people rely on it.",
+  "@inst.sso.ui.saved": {
+    "description": "Toast."
+  },
+  "inst.sso.ui.code": "Pictures: {pictures}",
+  "@inst.sso.ui.code": {
+    "description": "A card’s picture code."
+  },
+  "inst.sso.ui.qr": "QR card",
+  "@inst.sso.ui.qr": {
+    "description": "The card also has a QR code."
+  },
+  "inst.sso.ui.locked": "Locked for now",
+  "@inst.sso.ui.locked": {
+    "description": "Pill: too many wrong tries."
+  },
+  "inst.sso.ui.resetGo": "Reset",
+  "@inst.sso.ui.resetGo": {
+    "description": "Button: a new code and card."
+  },
+  "inst.sso.ui.reset": "New code and card for {name}.",
+  "@inst.sso.ui.reset": {
+    "description": "Toast."
+  },
+  "inst.sso.ui.classCode": "Sign-in page code: {code}",
+  "@inst.sso.ui.classCode": {
+    "description": "The class’s sign-in page code."
+  },
+  "inst.sso.ui.noCards": "No cards in this group yet.",
+  "@inst.sso.ui.noCards": {
+    "description": "Empty."
+  },
+  "inst.sso.ui.unnamed": "{n, plural, one {# learner has no name yet: a card needs one.} other {# learners have no name yet: a card needs one.}}",
+  "@inst.sso.ui.unnamed": {
+    "description": "Learners without a name get no card."
+  },
+  "inst.sso.ui.print": "{n, plural, one {Print # card} other {Print # cards}}",
+  "@inst.sso.ui.print": {
+    "description": "Button."
+  },
+  "inst.sso.ui.issue": "{n, plural, one {Give # card} other {Give # cards}}",
+  "@inst.sso.ui.issue": {
+    "description": "Button: issue cards to those without one."
+  },
+  "inst.sso.ui.issued": "{n, plural, one {# card given.} other {# cards given.}}",
+  "@inst.sso.ui.issued": {
+    "description": "Toast."
+  },
+  "inst.sso.ui.noClasses": "No {classWord} yet: cards belong to one.",
+  "@inst.sso.ui.noClasses": {
+    "description": "Empty."
+  },
+  "inst.sso.imp.nav": "Import",
+  "@inst.sso.imp.nav": {
+    "description": "Sub-tab of Organisation (People): import learners and staff."
+  },
+  "inst.sso.imp.title": "Import learners and staff",
+  "@inst.sso.imp.title": {
+    "description": "Title."
+  },
+  "inst.sso.imp.tip": "From a spreadsheet (CSV), OneRoster, Google Classroom or Microsoft School Data Sync. You always see what will change before it does; the same file again changes nothing.",
+  "@inst.sso.imp.tip": {
+    "description": "ⓘ."
+  },
+  "inst.sso.imp.none": "No source yet: add one below.",
+  "@inst.sso.imp.none": {
+    "description": "Empty."
+  },
+  "inst.sso.imp.never": "Not synced yet",
+  "@inst.sso.imp.never": {
+    "description": "Pill."
+  },
+  "inst.sso.imp.waiting": "{n, plural, one {# waits for you} other {# wait for you}}",
+  "@inst.sso.imp.waiting": {
+    "description": "Pill: previews waiting."
+  },
+  "inst.sso.imp.problems": "{n, plural, one {# problem} other {# problems}}",
+  "@inst.sso.imp.problems": {
+    "description": "Pill."
+  },
+  "inst.sso.imp.last": "last {when}",
+  "@inst.sso.imp.last": {
+    "description": "When the source last synced."
+  },
+  "inst.sso.imp.every": "{n, plural, one {every hour} other {every # hours}}",
+  "@inst.sso.imp.every": {
+    "description": "Sync schedule."
+  },
+  "inst.sso.imp.ready": "{n, plural, one {# change ready to check} other {# changes ready to check}}",
+  "@inst.sso.imp.ready": {
+    "description": "A preview waiting."
+  },
+  "inst.sso.imp.check": "Check",
+  "@inst.sso.imp.check": {
+    "description": "Button: open a waiting preview."
+  },
+  "inst.sso.imp.syncNow": "Sync now",
+  "@inst.sso.imp.syncNow": {
+    "description": "Button."
+  },
+  "inst.sso.imp.file": "Choose a file",
+  "@inst.sso.imp.file": {
+    "description": "Button: pick a CSV to preview."
+  },
+  "inst.sso.imp.previewTitle": "What will change",
+  "@inst.sso.imp.previewTitle": {
+    "description": "Heading of the preview."
+  },
+  "inst.sso.imp.unchanged": "Unchanged",
+  "@inst.sso.imp.unchanged": {
+    "description": "Count."
+  },
+  "inst.sso.imp.filterBy": "Show",
+  "@inst.sso.imp.filterBy": {
+    "description": "Group label of the filter."
+  },
+  "inst.sso.imp.filter.all": "All · {n}",
+  "@inst.sso.imp.filter.all": {
+    "description": "Filter."
+  },
+  "inst.sso.imp.filter.add": "New · {n}",
+  "@inst.sso.imp.filter.add": {
+    "description": "Filter."
+  },
+  "inst.sso.imp.filter.update": "Changed · {n}",
+  "@inst.sso.imp.filter.update": {
+    "description": "Filter."
+  },
+  "inst.sso.imp.filter.remove": "Leaves · {n}",
+  "@inst.sso.imp.filter.remove": {
+    "description": "Filter."
+  },
+  "inst.sso.imp.filter.problem": "Problems · {n}",
+  "@inst.sso.imp.filter.problem": {
+    "description": "Filter."
+  },
+  "inst.sso.imp.problem": "Problem",
+  "@inst.sso.imp.problem": {
+    "description": "Pill: a line that could not be read."
+  },
+  "inst.sso.imp.kind.person": "Person",
+  "@inst.sso.imp.kind.person": {
+    "description": "Kind of a change."
+  },
+  "inst.sso.imp.kind.class": "{classWord}",
+  "@inst.sso.imp.kind.class": {
+    "description": "Kind of a change: a class."
+  },
+  "inst.sso.imp.kind.enrolment": "Enrolment",
+  "@inst.sso.imp.kind.enrolment": {
+    "description": "Kind of a change."
+  },
+  "inst.sso.imp.kind.guardian": "Guardian",
+  "@inst.sso.imp.kind.guardian": {
+    "description": "Kind of a change."
+  },
+  "inst.sso.imp.nothing": "Nothing to show here.",
+  "@inst.sso.imp.nothing": {
+    "description": "Empty filter."
+  },
+  "inst.sso.imp.apply": "{n, plural, one {Apply # change} other {Apply # changes}}",
+  "@inst.sso.imp.apply": {
+    "description": "Button."
+  },
+  "inst.sso.imp.applied": "{n, plural, one {Imported: # change.} other {Imported: # changes.}}",
+  "@inst.sso.imp.applied": {
+    "description": "Toast."
+  },
+  "inst.sso.imp.later": "Later",
+  "@inst.sso.imp.later": {
+    "description": "Button: close the preview."
+  },
+  "inst.sso.imp.add": "Add a source",
+  "@inst.sso.imp.add": {
+    "description": "Fold."
+  },
+  "inst.sso.imp.sourceKind": "Source",
+  "@inst.sso.imp.sourceKind": {
+    "description": "Field."
+  },
+  "inst.sso.imp.baseUrl": "Address of the service",
+  "@inst.sso.imp.baseUrl": {
+    "description": "Field."
+  },
+  "inst.sso.imp.tokenUrl": "Token address",
+  "@inst.sso.imp.tokenUrl": {
+    "description": "Field."
+  },
+  "inst.sso.imp.domain": "School domain",
+  "@inst.sso.imp.domain": {
+    "description": "Field."
+  },
+  "inst.sso.imp.secretTip": "Kept sealed and never shown again.",
+  "@inst.sso.imp.secretTip": {
+    "description": "ⓘ."
+  },
+  "inst.sso.imp.everyLabel": "Sync every … hours",
+  "@inst.sso.imp.everyLabel": {
+    "description": "Field."
+  },
+  "inst.sso.imp.auto": "Apply by itself, unless it removes many people",
+  "@inst.sso.imp.auto": {
+    "description": "Checkbox."
+  },
+  "inst.sso.imp.connect": "Add source",
+  "@inst.sso.imp.connect": {
+    "description": "Button."
+  },
+  "inst.sso.imp.connected": "{name} added.",
+  "@inst.sso.imp.connected": {
+    "description": "Toast."
   }
 }

@@ -25,8 +25,24 @@ import type { IconName } from '../../kit/icons.ts';
  * plans (i18n/inst-plan); "catalog" (the pedagogy catalogue, i18n/inst-pedagogy) and "training" (teacher training,
  * i18n/inst-tdev) have no nav entry of their own: their screens open from the Teaching page's tiles
  * (src/ui/screens/inst/teaching.ts) and name a Teaching screen as their parent.
+ * Phase 4 (UI-4): "school" (a school's setup: structure and roles, calendar, branding, rooms, sign-in, import; i18n
+ * inst-school and inst-sso) and "enrol" (applications, the student record, changing an enrolment; i18n inst-enrol) sit in
+ * the staff workspace's Organisation section (spaces.ts).
  */
-export const INST_AREAS = ['home', 'tutor', 'class', 'assign', 'grades', 'admin', 'notify', 'teach', 'catalog', 'training'] as const;
+export const INST_AREAS = [
+  'home',
+  'tutor',
+  'class',
+  'assign',
+  'grades',
+  'admin',
+  'notify',
+  'teach',
+  'catalog',
+  'training',
+  'school',
+  'enrol',
+] as const;
 export type InstArea = (typeof INST_AREAS)[number];
 
 /** The tenant the person works in now, with their roles in it (iam.list_my_memberships). */
