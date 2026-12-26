@@ -1,6 +1,6 @@
 /**
  * THE OLDER COURSE RUNTIME as the legacy adapter sees it (P2 of the redesign, docs/TECH_DEBT.md TD-12): the state of the
- * open course and the base helpers of engine/lang/00_base.js, 10_shell.js, 13_aspects.js, 14_screens.js and 50_session.js,
+ * open course and the base helpers of engine/lang/00_base.js and 13_aspects.js (the shell's names through 00_base.js's doors: shell.ts),
  * which engine/lang/99zz_rt.js hands over as window.NoemaLangUI.rt, plus the course logic of engine/langcore.js
  * (window.NoemaLang, `N`).
  *
@@ -151,7 +151,7 @@ export interface LegacyFeasibility {
 /** A word's card as langcore makes it (wordCard). */
 export type LegacyWordCard = RawCard & { readonly examples: readonly { readonly text: string; readonly tr?: string }[] };
 
-/** A view function of the older runtime (VIEWS[name], 10_shell.js). */
+/** A view function of the older runtime (VIEWS[name]: 00_base.js, filled by the older files; shell.ts render). */
 export type LegacyView = (v: HTMLElement, r: CourseRoute) => void;
 
 /** What the adapter uses of engine/langcore.js (window.NoemaLang); groups augment it. */
@@ -204,8 +204,6 @@ export interface LegacyLangRuntime {
   readonly UI: LegacyUiState;
   readonly FR: LegacyFrame;
   readonly N: LangCore;
-  /** the course's open course port (14_screens.js COURSE_PORT) */
-  readonly COURSE_PORT: unknown;
   /** one language of the open course */
   LX(code: string): LegacyLangData;
   info(code: string): LegacyLangInfo;
@@ -229,7 +227,7 @@ export interface LegacyLangRuntime {
   /** a message of the course's catalog (lang.*) */
   LT(key: string, params?: Record<string, unknown>): string;
 
-  /* ---- read by more than one group (00_base.js, 10_shell.js, 14_screens.js unless marked) ---- */
+  /* ---- read by more than one group (00_base.js and its doors into shell.ts, unless marked) ---- */
   /** a message of the course's catalog in the explanation language (lang.expl.*, lc.expl.*) */
   LE(key: string, params?: Record<string, unknown>): string;
   /** a list of names in the UI locale ("a, b and c") */

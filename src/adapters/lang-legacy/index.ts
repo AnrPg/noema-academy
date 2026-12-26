@@ -17,6 +17,7 @@ import { legacyLessons } from './lessons.ts';
 import { legacyPolyProd } from './polyprod.ts';
 import { legacyPolyEx } from './polyprod-ex.ts';
 import { legacyRuns, showRunOn, type RunItem } from './runs.ts';
+import { legacyShell, type LegacyShell, type ShellRuntime } from './shell.ts';
 import { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
 import { legacyScript, legacyTyping, registerScriptWidgets, scriptStepEl } from './script.ts';
 import { legacySpeech, registerSpeechWidgets, sessionSpeechSteps, type CourseSpeech, type SpeechRuntime } from './speech.ts';
@@ -31,7 +32,8 @@ const made = new WeakMap<LegacyLangRuntime, LangScreenPorts>();
 export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): LangScreenPorts {
   const have = made.get(rt);
   if (have) return have;
-  const base = rt.COURSE_PORT as CoursePort;
+  const shell = legacyShell(rt as ShellRuntime, win, () => ports), // the page shell (router, home, top bar) and the course port's base
+    base = shell.course;
   let speech: SpeechPort | null = null; // made below (it needs the course port, which needs the runs, which need the exercises)
   const widgets: ItemWidgets = {}, // the item types other groups draw (script, speech, depth): registered below
     P: PortsNow = () => ports; // the ports of this course, for the pieces the models hand the screens (made below)
@@ -81,6 +83,7 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
     polyprod: legacyPolyProd(rt, win, exercises),
     script: legacyScript(own, course, typing, win),
     speech: (speech = legacySpeech(own, course, typing, pageSpeech(win), win)),
+    shell: shell.page,
   });
   registerScriptWidgets(widgets, win.document, ports.script);
   registerSpeechWidgets(widgets, win.document, ports.speech);
@@ -88,6 +91,10 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
   made.set(rt, ports);
   return ports;
 }
+
+/** The page shell of the open course over a page (engine/lang/00_base.js's doors call it: NoemaShell.area5's langShell). */
+export const legacyShellOf = (win: Window): LegacyShell =>
+  legacyShell(legacyRuntime(win) as ShellRuntime, win, () => legacyLangPortsOf(win));
 
 /** The languages' speech service of the page (NoemaCore.languages.speech: one Speech port and one browser adapter, ADR 058). */
 function pageSpeech(win: Window): CourseSpeech {
@@ -97,7 +104,7 @@ function pageSpeech(win: Window): CourseSpeech {
 }
 
 /** What every port that draws foreign words shares (the course's own answers). */
-const wordPort = (c: CoursePort): WordPort => ({
+const wordPort = (c: WordPort): WordPort => ({
   word: (code, text, o) => c.word(code, text, o),
   openWord: (code, lex) => {
     c.openWord(code, lex);

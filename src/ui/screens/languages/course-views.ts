@@ -1,7 +1,7 @@
 /**
  * THE VIEWS OF AN OPEN COURSE that are Lit screens (P2 of the redesign): its own addresses (#/sort/<field>, #/parts/<code>
  * …, parsed into a CourseRoute) → the screen each one mounts in the course's page. The course's router asks here first
- * (engine/lang/10_shell.js render, through NoemaShell.area5's view()); a view not listed here is still drawn by the older
+ * (src/adapters/lang-legacy/shell.ts render, through NoemaShell.area5's view()); a view not listed here is still drawn by the older
  * runtime. Each group of views adds its table below (one line) as it moves.
  */
 import type { CourseRoute, LangScreenPorts } from '../../../ports/lang-screens/views.ts';

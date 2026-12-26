@@ -50,7 +50,6 @@ function fake(): { rt: LegacyLangRuntime; reviews: string[]; saved: () => number
       principalParts: (_C: LegacyCourse, _c: string, x: { lemma: string }) =>
         x.lemma === 'Apfel' ? [['plural', 'die Äpfel', 'plural'] as [string, string, string]] : [],
     },
-    COURSE_PORT: {},
     SUB_EMOJI: { veg: '🥕' },
     LX: (c: string) => C.lang[c as 'de'],
     info: () => ({ flag: '🇩🇪', label: 'German', name: 'German' }),

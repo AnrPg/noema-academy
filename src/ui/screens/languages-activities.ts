@@ -9,6 +9,7 @@
  *
  * Parts that are not pages (mountArea5Part):
  *   lang-strip      the strip of the learner's languages on every language page (languages/lang-strip.ts)
+ *   lang-topbar     the top bar of a course that takes the whole page, shell: false (languages/lang-topbar.ts)
  *   study-chooser   "Which languages do you want to study?" (languages/study-chooser.ts); options { course, none, onDone }
  *   lang-courses    the courses as rows (Choose another course); options { onPick }
  *   lang-today      Today's card of a course (languages/lang-today.ts); options { course }
@@ -62,6 +63,8 @@ import { NoemaLangHome } from './languages/lang-home.ts';
 import { NoemaLangLanes } from './languages/lang-lanes.ts';
 import { NoemaLangLessonHead } from './languages/lang-lesson-head.ts';
 import { NoemaLangStrip } from './languages/lang-strip.ts';
+import { NoemaLangTopbar } from './languages/lang-topbar.ts';
+import type { CourseShellPort } from '../../ports/lang-screens/shell.ts';
 import { NoemaLangToday } from './languages/lang-today.ts';
 import { NoemaLangCourses, NoemaLanguagesPage } from './languages/languages-page.ts';
 import type { LanguagesPort } from './languages/languages-port.ts';
@@ -114,10 +117,13 @@ export interface Area5Ports {
   languages(): LanguagesPort;
   /** ✨ a new language course (the course runtime is loaded, no course needs to be open); a root without it has no dialog */
   newCourse?(): NewCoursePort;
+  /** the page around the open course's views (the top bar of the whole page); null when no course is open */
+  shell?(): CourseShellPort | null;
 }
 
 export const AREA5_PARTS = [
   'lang-strip',
+  'lang-topbar',
   'study-chooser',
   'lang-courses',
   'lang-today',
@@ -161,6 +167,7 @@ export const AREA5_ELEMENTS = {
   'noema-lang-today': NoemaLangToday,
   'noema-lang-home': NoemaLangHome,
   'noema-lang-strip': NoemaLangStrip,
+  'noema-lang-topbar': NoemaLangTopbar,
   'noema-lang-lanes': NoemaLangLanes,
   'noema-lang-lesson-head': NoemaLangLessonHead,
   'noema-lang-word': NoemaLangWord,
@@ -237,6 +244,7 @@ declare global {
     'noema-lang-today': NoemaLangToday;
     'noema-lang-home': NoemaLangHome;
     'noema-lang-strip': NoemaLangStrip;
+    'noema-lang-topbar': NoemaLangTopbar;
     'noema-lang-lanes': NoemaLangLanes;
     'noema-lang-lesson-head': NoemaLangLessonHead;
     'noema-lang-word': NoemaLangWord;
@@ -343,6 +351,12 @@ export function mountArea5Part(part: Area5Part, host: HTMLElement, ports: Area5P
     case 'lang-strip': {
       const s = make(doc, 'noema-lang-strip');
       s.port = ports.course();
+      el = s;
+      break;
+    }
+    case 'lang-topbar': {
+      const s = make(doc, 'noema-lang-topbar');
+      s.port = ports.shell?.() ?? null;
       el = s;
       break;
     }
