@@ -121,6 +121,11 @@ const ok = (cond, what) => {
   for (const p of ['l', 'm']) await call('enrol.accept_invitation', { code: inv.code }, p);
   const support = data(await call('iam.define_role', { tenantId, name: 'Learning support', actions: ['record.support', 'learner.view'] }, 'o')).id;
   ok(code(await call('iam.assign_role', { tenantId, unitId: root, personId: 'k', role: support }, 'o')) === 'ok', 'setup: a school with two parts, three classes, l and m in 2B, k in Learning support');
+  // the office (staff) invites learners, into any class, as the database lets it; never a teacher (S1-ENR, docs/adr/077)
+  const byOffice = await call('enrol.create_invitation', { tenantId, role: 'learner', classId: c3a }, 's');
+  ok(code(byOffice) === 'ok' && byOffice.value.data.createdBy === 's', 'the office invites a learner into a class it does not teach');
+  ok(why(await call('enrol.create_invitation', { tenantId, role: 'teacher' }, 's')) === 'not_allowed', 'the office invites no teacher');
+  ok(code(await call('enrol.revoke_invitation', { tenantId, invitationId: byOffice.value.data.id }, 's')) === 'ok', 'and takes its invitation back');
   const enrolmentOf = async p => (await store.transact('o', tx => tx.enrolment.myEnrolments(tenantId))) && (await store.transact(p, tx => tx.enrolment.myEnrolments(tenantId)))[0];
   const eL = await enrolmentOf('l');
   const eM = await enrolmentOf('m');

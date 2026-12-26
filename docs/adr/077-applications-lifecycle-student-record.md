@@ -77,7 +77,8 @@ Those parts are special-category data in many cases (health, disability).
   enrolments and the office part of learners' records"). A role given in a unit allows it there and below (ADR 075; the
   built-in unit roles admin and staff allow it), towards the intakes, applications and enrolments that count in those
   units; a transfer or a change of section asks for it where the learner goes too. Offering a place makes an invitation, so
-  the office (or a teacher) does it: staff may now make, see and revoke learner invitations.
+  the office (or a teacher) does it: staff may now make, see and revoke learner invitations. The operation
+  `enrol.create_invitation` lets them as the database does, into any class placed in the school's tree too.
 - **Support staff**: `record.support` (owner and admin tenant-wide; a role the school defines and gives in a unit, e.g.
   "Learning support") keeps the accommodations and the individual plan.
 - Row-level security says the same (`learnerMay`, `inst.person_may_for_learner`: a manager, or a role given in a unit above
