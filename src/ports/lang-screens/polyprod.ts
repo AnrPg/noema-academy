@@ -552,8 +552,6 @@ export interface PolyProdPort extends PolyAiPort, TutorPort {
   readText(code: string, id: string): ReadText | null;
   /** ❓ the questions on a text */
   readQuestions(code: string, id: string): ProdRunModel | null;
-  /** the language a lane shows (the strip picks it in the frame) */
-  pickLang(code: string, then: string): void;
   /** the frame's strip follows a lane's language; a pick there shows the lane in another (then: the lane's address) */
   laneStrip(code: string, then: string): void;
   /** a button of the frame with ▾ that opens these actions (the frame's menu button, a Node of the frame's own toolkit) */

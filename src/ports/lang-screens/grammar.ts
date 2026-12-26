@@ -189,7 +189,6 @@ export interface GrammarPort extends WordPort {
   hint(text: string): Node;
   go(hash: string): void;
   back(): void;
-  setLang(code: string): void;
   /** the view's actions for the frame's ⋮ */
   menu(acts: readonly ViewAct[]): void;
 }

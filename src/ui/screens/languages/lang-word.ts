@@ -76,7 +76,7 @@ export class NoemaLangWord extends NoemaScreen {
   }
 
   override willUpdate(): void {
-    // what 🔊 says (engine/lang/98_speech.js: the stored text, not the faded display)
+    // what 🔊 says (the speech of the course, src/features/languages/application/speech.ts: the stored text, not the faded display)
     if (this.text.trim() && this.code) {
       this.dataset['say'] = this.text.normalize('NFC');
       this.dataset['sayl'] = this.code;

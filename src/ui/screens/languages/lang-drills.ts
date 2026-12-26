@@ -7,7 +7,7 @@
  *   🔁 <noema-lang-parts .port=${coursePort} code="de"></noema-lang-parts>
  *      what is memorized with a word (plural, article, gender, root, measure word …), one part at a time
  *
- * And the picker of a page's language outside the frame (inside it the strip of languages is the only picker, D29).
+ * The language of the page is picked on the frame's strip of languages, the only picker (D29).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { NoemaScreen } from '../screen.ts';

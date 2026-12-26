@@ -83,10 +83,8 @@ export interface SpeechPort extends WordPort, TypingPort {
   /** waits for the device's voices (some engines list them late) */
   ready(): Promise<void>;
   lane(code: string, aspect: string | null): ListenLane | null;
-  /** the learner picks another language on the frame's strip */
-  setLang(code: string): void;
   go(hash: string): void;
-  /** runs a set of the lane (its exercises one after the other: the production group's runner, until its port) */
+  /** runs a set of the lane (its exercises one after the other: the production group's runner, lang-prod.ts prodRunIn) */
   runSet(code: string, set: string): void;
   settings(): SpeechSettings;
   setVoice(code: string, voice: string): void;

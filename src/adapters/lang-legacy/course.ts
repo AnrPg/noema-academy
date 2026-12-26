@@ -124,7 +124,6 @@ export type CourseBase = Pick<
   | 'stopRun'
   | 'back'
   | 'hint'
-  | 'setLang'
   | 'openWord'
 >;
 
@@ -215,12 +214,6 @@ export function legacyCourse(rt: CourseRuntime, sh: CourseShellOps, win: Window 
       s.className = 'tiny';
       s.textContent = ' ' + t;
       return s;
-    },
-    setLang: c => {
-      UI.lang = c;
-      prefs()['lang'] = c;
-      rt.save();
-      sh.render();
     },
     openWord: (code, lex) => {
       if (UI.C?.lang[code]?.lex[lex]) rt.wordPopup(code, lex);

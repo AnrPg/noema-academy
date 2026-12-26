@@ -308,12 +308,10 @@ describe('⫴ parallel lanes', () => {
       },
       partsDrill: () => null,
       partsRecord: () => undefined,
-      setLang: () => undefined,
       back: () => undefined,
-      inFrame: () => false,
       hint: (t: string) => document.createTextNode(t),
       lessonPage: () => null,
-      others: () => ({ open: false, bridges: null, fullHref: '#/cmp/c/x' }),
+      others: () => ({ open: false, fullHref: '#/cmp/c/x' }),
       setOthersOpen: (open: boolean) => {
         log.push('others ' + String(open));
       },

@@ -491,12 +491,6 @@ export function legacyGrammar(
       if (history.length > 1) history.back();
       else rt.go('#/');
     },
-    setLang: c => {
-      rt.UI.lang = c;
-      rt.UI.prefs['lang'] = c;
-      rt.save();
-      rt.render();
-    },
     menu: acts => {
       rt.frameMenu(acts);
     },

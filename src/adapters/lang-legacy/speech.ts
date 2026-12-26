@@ -185,7 +185,6 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
         sets,
       };
     },
-    setLang,
     go: hash => {
       rt.go(hash);
     },

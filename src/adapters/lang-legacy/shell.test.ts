@@ -307,8 +307,5 @@ describe('legacy adapter · the page shell of a course', () => {
     );
     P.session('de');
     assert.equal(f.ran.at(-1), 'session 3');
-    P.setLang('he');
-    assert.equal(f.rt.UI.lang, 'he');
-    assert.equal(f.rt.UI.prefs['lang'], 'he');
   });
 });

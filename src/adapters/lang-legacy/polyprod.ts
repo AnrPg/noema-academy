@@ -593,7 +593,6 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: 
         })),
       } satisfies ProdRunModel;
     },
-    pickLang,
     laneStrip: (code, then) => {
       rt.stripPick(code, x => {
         pickLang(x, then);

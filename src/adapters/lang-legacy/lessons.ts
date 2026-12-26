@@ -1,8 +1,8 @@
 /**
  * A lesson's page over the older course runtime (formerly engine/lang/55_lesson.js lessonHead, lessonPage, VIEWS.lesson):
- * the head (each language's state, the ladder over the languages that can learn it now, Deepen, Aa·), the page below it
- * (the theory once the words are done, the other languages' points at the same step, its words, the tutor's row) and the
- * commands of the course port that start runs (Continue, today's session).
+ * the head (its step and title, the ladder over the languages that can learn it now), the page below it (the theory once
+ * the words are done, the other languages' points at the same step, its words; the tutor's questions, Deepen and Aa· for
+ * the frame's ⋮) and the commands of the course port that start runs (Continue, today's session).
  */
 import type { CoursePort, LessonHead, LessonPage } from '../../ports/lang-screens/course.ts';
 import type { ViewAct } from '../../ports/lang-screens/views.ts';
