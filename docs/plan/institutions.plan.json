@@ -3683,7 +3683,8 @@
     "C20"
    ],
    "adrs": [
-    "010"
+    "010",
+    "081"
    ],
    "patterns": [
     "State machine",
@@ -3704,33 +3705,46 @@
     "class.attach_video_link",
     "class.auto_group",
     "class.check_in_qr",
+    "class.close_question",
     "class.create_group",
     "class.end_live",
     "class.excuse_absence",
     "class.get_attendance",
+    "class.get_check_in_code",
     "class.get_join_info",
     "class.get_live_board",
+    "class.join_live",
     "class.list_groups",
+    "class.list_video_links",
+    "class.open_check_in",
     "class.push_question",
     "class.record_attendance",
+    "class.remove_video_link",
     "class.start_live",
-    "class.submit_live_answer"
+    "class.submit_live_answer",
+    "class.update_group"
    ],
    "events": [
     "AbsenceExcused",
     "AttendanceRecorded",
+    "CheckInOpened",
+    "GroupChanged",
+    "GroupDissolved",
     "GroupFormed",
     "LiveAnswerSubmitted",
+    "LiveDeviceJoined",
+    "LiveQuestionClosed",
     "LiveQuestionPushed",
     "LiveSessionEnded",
     "LiveSessionStarted",
-    "VideoLinkAttached"
+    "VideoLinkAttached",
+    "VideoLinkRemoved"
    ],
    "acceptance": "Live με 30 συσκευές κρατά κοινή κατάσταση.",
    "gate_fixture": "tests/live_session.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "TH1-COMM",

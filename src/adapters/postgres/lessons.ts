@@ -140,7 +140,8 @@ interface QuestionRow {
   asked_at: Num;
   closed_at: Num | null;
 }
-const QUESTION = 'id, tenant_id, class_id, session_id, number, kind, prompt, options, correct, tolerance, state, asked_by, asked_at, closed_at';
+const QUESTION =
+  'id, tenant_id, class_id, session_id, number, kind, prompt, options, correct, tolerance, state, asked_by, asked_at, closed_at';
 const questionOf = (r: QuestionRow): LiveQuestion =>
   Object.freeze({
     id: r.id,
@@ -281,9 +282,10 @@ const excuseOf = (r: ExcuseRow): AbsenceExcuse =>
   });
 
 export function pgLessonStore(tx: SqlClient): LessonStore {
-  const one = async <R, T>(sql: string, params: unknown[], of: (r: R) => T): Promise<T | null> => {
-    const rows = await tx.query<R>(sql, params);
-    return rows[0] ? of(rows[0]) : null;
+  const one = async <T>(sql: string, params: unknown[], of: (r: never) => T): Promise<T | null> => {
+    const rows = await tx.query(sql, params);
+    // each reader takes its own row type: a row of the query is passed to it as that type
+    return rows[0] ? of(rows[0] as never) : null;
   };
   return {
     // ── groups ──
@@ -388,28 +390,31 @@ export function pgLessonStore(tx: SqlClient): LessonStore {
       return rows.length > 0;
     },
     async addQuestion(q) {
-      await tx.query(`insert into inst.live_questions (${QUESTION}) values ($1, $2, $3, $4, $5, $6, $7, $8::text[], $9, $10, $11, $12, $13, $14)`, [
-        q.id,
-        q.tenantId,
-        q.classId,
-        q.sessionId,
-        q.number,
-        q.kind,
-        q.prompt,
-        q.options,
-        q.correct,
-        q.tolerance,
-        q.state,
-        q.askedBy,
-        q.askedAt,
-        q.closedAt,
-      ]);
+      await tx.query(
+        `insert into inst.live_questions (${QUESTION}) values ($1, $2, $3, $4, $5, $6, $7, $8::text[], $9, $10, $11, $12, $13, $14)`,
+        [
+          q.id,
+          q.tenantId,
+          q.classId,
+          q.sessionId,
+          q.number,
+          q.kind,
+          q.prompt,
+          q.options,
+          q.correct,
+          q.tolerance,
+          q.state,
+          q.askedBy,
+          q.askedAt,
+          q.closedAt,
+        ],
+      );
     },
     question: id => one(`select ${QUESTION} from inst.live_questions where id = $1`, [id], questionOf),
     async questions(sessionId) {
-      return (await tx.query<QuestionRow>(`select ${QUESTION} from inst.live_questions where session_id = $1 order by number`, [sessionId])).map(
-        questionOf,
-      );
+      return (
+        await tx.query<QuestionRow>(`select ${QUESTION} from inst.live_questions where session_id = $1 order by number`, [sessionId])
+      ).map(questionOf);
     },
     async setQuestionState(id, state, at) {
       const from = state === 'closed' ? ['open'] : state === 'revealed' ? ['open', 'closed'] : [];

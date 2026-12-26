@@ -32,16 +32,26 @@ export async function qrCode(hmac: HmacHex, lesson: Pick<AttendanceLesson, 'id' 
 }
 
 /** Whether a code scanned at `at` is the one of this window or of the one before. */
-export async function qrAccepts(hmac: HmacHex, lesson: Pick<AttendanceLesson, 'id' | 'qrSecret'>, code: string, at: number): Promise<boolean> {
+export async function qrAccepts(
+  hmac: HmacHex,
+  lesson: Pick<AttendanceLesson, 'id' | 'qrSecret'>,
+  code: string,
+  at: number,
+): Promise<boolean> {
   const w = qrWindow(at);
   const [now, before] = await Promise.all([qrCode(hmac, lesson, w), qrCode(hmac, lesson, w - 1)]);
   return code === now || code === before;
 }
 
 /** What a check-in at `at` marks: present, or late with the minutes after the start. */
-export function checkInMark(lesson: Pick<AttendanceLesson, 'startsAt' | 'lateAfterMinutes'>, at: number): { mark: AttendanceMark; minutesLate: number | null } {
+export function checkInMark(
+  lesson: Pick<AttendanceLesson, 'startsAt' | 'lateAfterMinutes'>,
+  at: number,
+): { mark: AttendanceMark; minutesLate: number | null } {
   const minutes = Math.floor((at - lesson.startsAt) / 60_000);
-  return minutes >= lesson.lateAfterMinutes ? { mark: 'late', minutesLate: Math.min(minutes, 600) } : { mark: 'present', minutesLate: null };
+  return minutes >= lesson.lateAfterMinutes
+    ? { mark: 'late', minutesLate: Math.min(minutes, 600) }
+    : { mark: 'present', minutesLate: null };
 }
 
 /** Whether the lesson's QR check-in is open at `at`. */
@@ -55,7 +65,10 @@ export const excuseFor = (excuses: readonly AbsenceExcuse[], learnerId: string, 
     .sort((a, b) => a.givenAt - b.givenAt || a.id.localeCompare(b.id))[0];
 
 /** What a mark reads as: an absence an excuse covers is excused. */
-export function statusOf(r: Pick<AttendanceRecord, 'mark' | 'learnerId' | 'lessonAt'>, excuses: readonly AbsenceExcuse[]): AttendanceStatus {
+export function statusOf(
+  r: Pick<AttendanceRecord, 'mark' | 'learnerId' | 'lessonAt'>,
+  excuses: readonly AbsenceExcuse[],
+): AttendanceStatus {
   return r.mark === 'absent' && excuseFor(excuses, r.learnerId, r.lessonAt) ? 'excused' : r.mark;
 }
 

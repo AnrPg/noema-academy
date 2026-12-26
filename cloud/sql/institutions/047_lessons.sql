@@ -57,9 +57,10 @@ create index if not exists class_groups_class on inst.class_groups (tenant_id, c
 create index if not exists class_groups_members on inst.class_groups using gin (members);
 
 -- a learner is in one active group of a class, once; a dissolved group stays dissolved (taken in the class's lock, so two
--- changes never both commit unseen by each other). The tables' owner (an erasure) is not checked
+-- changes never both commit unseen by each other). The tables' owner (an erasure) is not checked. Security invoker (as
+-- 022's): current_user is the writer, and whoever may write a class's groups reads them all
 create or replace function inst.class_group_check() returns trigger
-  language plpgsql security definer set search_path = inst, pg_temp as $$
+  language plpgsql security invoker set search_path = inst, pg_temp as $$
 begin
   if current_user = (select pg_get_userbyid(c.relowner) from pg_class c where c.oid = 'inst.class_groups'::regclass) then
     return new;
@@ -112,7 +113,7 @@ create unique index if not exists class_video_links_standing on inst.class_video
   where starts_at is null and status = 'active';
 
 create or replace function inst.video_link_check() returns trigger
-  language plpgsql security definer set search_path = inst, pg_temp as $$
+  language plpgsql security invoker set search_path = inst, pg_temp as $$
 begin
   -- the tables' owner (an erasure anonymising who added or removed it) is not checked
   if current_user = (select pg_get_userbyid(c.relowner) from pg_class c where c.oid = 'inst.class_video_links'::regclass) then
@@ -209,7 +210,7 @@ revoke all on function inst.live_bump(text) from public;
 -- a session only ends (its version moves on); once ended, its open question closes (after the change: the close moves
 -- the version on again, in a statement of its own)
 create or replace function inst.live_session_change() returns trigger
-  language plpgsql security definer set search_path = inst, pg_temp as $$
+  language plpgsql security invoker set search_path = inst, pg_temp as $$
 begin
   -- the tables' owner (an erasure anonymising who started or ended it) is not checked
   if current_user = (select pg_get_userbyid(c.relowner) from pg_class c where c.oid = 'inst.live_sessions'::regclass) then
@@ -276,6 +277,10 @@ create or replace function inst.live_join_check() returns trigger
 declare s inst.live_sessions;
 begin
   select * into s from inst.live_sessions where id = new.session_id for update;
+  -- joined already: the insert's on conflict leaves it as it is (a device joins once)
+  if exists (select 1 from inst.live_participants p where p.session_id = new.session_id and p.learner_id = new.learner_id) then
+    return new;
+  end if;
   if s.status <> 'open' then
     raise exception 'the live session has ended' using errcode = '23514', constraint = 'live_ended';
   end if;
@@ -393,7 +398,7 @@ create index if not exists attendance_records_learner on inst.attendance_records
 -- a mark is of a learner of the lesson's class; a learner's own QR check-in only marks them present or late, and never
 -- over a teacher's present or late (it turns an absence into late or present)
 create or replace function inst.attendance_record_check() returns trigger
-  language plpgsql security definer set search_path = inst, pg_temp as $$
+  language plpgsql security invoker set search_path = inst, pg_temp as $$
 declare l inst.attendance_lessons;
 begin
   if current_user = (select pg_get_userbyid(c.relowner) from pg_class c where c.oid = 'inst.attendance_records'::regclass) then

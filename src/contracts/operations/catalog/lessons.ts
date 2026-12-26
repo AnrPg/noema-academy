@@ -278,7 +278,11 @@ export const LESSON_OPERATIONS: readonly OperationDescriptor[] = [
     context: 'C4',
     summary: `Form a class's standing group by hand: 1 to ${String(MAX_GROUP_SIZE)} of its learners, a name if you like; each learner in one active group of the class (group_overlap). A teacher of the class or a manager.`,
     audiences: [...STAFF],
-    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, members: MEMBERS, name: text(L.maxGroupName) }, ['tenantId', 'classId', 'members']),
+    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, members: MEMBERS, name: text(L.maxGroupName) }, [
+      'tenantId',
+      'classId',
+      'members',
+    ]),
     output: group,
     errors: [...errors],
     emits: ['GroupFormed'],
@@ -332,7 +336,14 @@ export const LESSON_OPERATIONS: readonly OperationDescriptor[] = [
       'Attach a link to a meeting in an outside app (Zoom, Meet, Teams, Webex, Jitsi, BigBlueButton, Whereby or another, an https address): the class’s standing link (one at a time) or, with from and to (12 hours at most), one lesson’s. The app only links to it; it hosts, records and streams nothing. A teacher of the class or a manager.',
     audiences: [...STAFF],
     input: obj(
-      { tenantId: TENANT_ID, classId: CLASS_ID, url: str({ minLength: 9, maxLength: L.maxUrl }), title: text(L.maxLinkTitle), from: WHEN, to: WHEN },
+      {
+        tenantId: TENANT_ID,
+        classId: CLASS_ID,
+        url: str({ minLength: 9, maxLength: L.maxUrl }),
+        title: text(L.maxLinkTitle),
+        from: WHEN,
+        to: WHEN,
+      },
       ['tenantId', 'classId', 'url'],
     ),
     output: link,
@@ -351,7 +362,8 @@ export const LESSON_OPERATIONS: readonly OperationDescriptor[] = [
   query({
     name: 'class.list_video_links',
     context: 'C4',
-    summary: 'A class’s video links: its standing link first, then the dated ones by start (with removed: the removed ones too). Its members, the managers and whoever oversees the class.',
+    summary:
+      'A class’s video links: its standing link first, then the dated ones by start (with removed: the removed ones too). Its members, the managers and whoever oversees the class.',
     audiences: [...READERS],
     input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, removed: bool() }, ['tenantId', 'classId']),
     output: obj({ classId: CLASS_ID, links: arr(link) }, ['classId', 'links']),
@@ -363,14 +375,17 @@ export const LESSON_OPERATIONS: readonly OperationDescriptor[] = [
   command({
     name: 'class.remove_video_link',
     context: 'C4',
-    summary: 'Remove a class’s video link (it stays in the class’s history as removed). Removing it again changes nothing. A teacher of the class or a manager.',
+    summary:
+      'Remove a class’s video link (it stays in the class’s history as removed). Removing it again changes nothing. A teacher of the class or a manager.',
     audiences: [...STAFF],
     input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, linkId: LINK_ID }, ['tenantId', 'classId', 'linkId']),
     output: link,
     errors: [...errors],
     emits: ['VideoLinkRemoved'],
     idempotent: true,
-    examples: [{ title: 'Remove the old room', audience: 'teacher', input: { tenantId: 'tn_abc123', classId: 'cl_abc123', linkId: 'vl_abc123' } }],
+    examples: [
+      { title: 'Remove the old room', audience: 'teacher', input: { tenantId: 'tn_abc123', classId: 'cl_abc123', linkId: 'vl_abc123' } },
+    ],
     runs: 'server',
   }),
   // ── live lessons ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -453,7 +468,14 @@ export const LESSON_OPERATIONS: readonly OperationDescriptor[] = [
       {
         title: 'Which is a prime?',
         audience: 'teacher',
-        input: { tenantId: 'tn_abc123', sessionId: 'lv_abc123', kind: 'choice', prompt: 'Which is a prime?', options: ['9', '11', '15'], correct: 1 },
+        input: {
+          tenantId: 'tn_abc123',
+          sessionId: 'lv_abc123',
+          kind: 'choice',
+          prompt: 'Which is a prime?',
+          options: ['9', '11', '15'],
+          correct: 1,
+        },
       },
     ],
     nextActions: ['class.get_live_board', 'class.close_question'],
@@ -465,10 +487,12 @@ export const LESSON_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Move the live question on: closed (no more answers) or revealed (every device sees the counts and the right answer). Never back. A teacher of the class or a manager.',
     audiences: [...STAFF],
-    input: obj(
-      { tenantId: TENANT_ID, sessionId: SESSION_ID, questionId: QUESTION_ID, state: oneOf(['closed', 'revealed']) },
-      ['tenantId', 'sessionId', 'questionId', 'state'],
-    ),
+    input: obj({ tenantId: TENANT_ID, sessionId: SESSION_ID, questionId: QUESTION_ID, state: oneOf(['closed', 'revealed']) }, [
+      'tenantId',
+      'sessionId',
+      'questionId',
+      'state',
+    ]),
     output: liveBoard,
     errors: [...errors],
     emits: ['LiveQuestionClosed'],
@@ -495,7 +519,11 @@ export const LESSON_OPERATIONS: readonly OperationDescriptor[] = [
     errors: [...errors],
     emits: ['LiveAnswerSubmitted'],
     examples: [
-      { title: 'The second option', audience: 'learner', input: { tenantId: 'tn_abc123', sessionId: 'lv_abc123', questionId: 'lq_abc123', answer: '1' } },
+      {
+        title: 'The second option',
+        audience: 'learner',
+        input: { tenantId: 'tn_abc123', sessionId: 'lv_abc123', questionId: 'lq_abc123', answer: '1' },
+      },
     ],
     runs: 'server',
   }),
@@ -515,7 +543,8 @@ export const LESSON_OPERATIONS: readonly OperationDescriptor[] = [
   command({
     name: 'class.end_live',
     context: 'C4',
-    summary: 'End the live lesson: its open question closes, no device joins or answers after; what was asked and answered stays. Ending it again changes nothing. A teacher of the class or a manager.',
+    summary:
+      'End the live lesson: its open question closes, no device joins or answers after; what was asked and answered stays. Ending it again changes nothing. A teacher of the class or a manager.',
     audiences: [...STAFF],
     input: obj({ tenantId: TENANT_ID, sessionId: SESSION_ID }, ['tenantId', 'sessionId']),
     output: liveBoard,
@@ -550,7 +579,12 @@ export const LESSON_OPERATIONS: readonly OperationDescriptor[] = [
       {
         title: 'Babis is absent',
         audience: 'teacher',
-        input: { tenantId: 'tn_abc123', classId: 'cl_abc123', startsAt: '2027-01-11T08:15:00Z', marks: [{ learnerId: 'p_babis', mark: 'absent' }] },
+        input: {
+          tenantId: 'tn_abc123',
+          classId: 'cl_abc123',
+          startsAt: '2027-01-11T08:15:00Z',
+          marks: [{ learnerId: 'p_babis', mark: 'absent' }],
+        },
       },
     ],
     nextActions: ['class.get_attendance', 'class.open_check_in'],
@@ -576,7 +610,11 @@ export const LESSON_OPERATIONS: readonly OperationDescriptor[] = [
     errors: [...errors],
     emits: ['CheckInOpened'],
     examples: [
-      { title: 'Check-in for ten minutes', audience: 'teacher', input: { tenantId: 'tn_abc123', classId: 'cl_abc123', lessonId: 'al_abc123', minutes: 10 } },
+      {
+        title: 'Check-in for ten minutes',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', classId: 'cl_abc123', lessonId: 'al_abc123', minutes: 10 },
+      },
     ],
     nextActions: ['class.get_check_in_code'],
     runs: 'server',
@@ -593,7 +631,9 @@ export const LESSON_OPERATIONS: readonly OperationDescriptor[] = [
       ['lessonId', 'open'],
     ),
     errors: [...errors],
-    examples: [{ title: 'The code now', audience: 'teacher', input: { tenantId: 'tn_abc123', classId: 'cl_abc123', lessonId: 'al_abc123' } }],
+    examples: [
+      { title: 'The code now', audience: 'teacher', input: { tenantId: 'tn_abc123', classId: 'cl_abc123', lessonId: 'al_abc123' } },
+    ],
     runs: 'server',
   }),
   command({
@@ -602,16 +642,22 @@ export const LESSON_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'A learner checks in with the code of the QR on the board (the one shown now or just before): present, or late after the lesson’s threshold; it never overrides a teacher’s present or late. Checking in again changes nothing. A learner of the class.',
     audiences: ['learner'],
-    input: obj(
-      { tenantId: TENANT_ID, classId: CLASS_ID, lessonId: LESSON_ID, code: str({ pattern: QR_CODE_PATTERN }) },
-      ['tenantId', 'classId', 'lessonId', 'code'],
-    ),
+    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, lessonId: LESSON_ID, code: str({ pattern: QR_CODE_PATTERN }) }, [
+      'tenantId',
+      'classId',
+      'lessonId',
+      'code',
+    ]),
     output: markOut,
     errors: [...errors],
     emits: ['AttendanceRecorded'],
     idempotent: true,
     examples: [
-      { title: 'Scan the board', audience: 'learner', input: { tenantId: 'tn_abc123', classId: 'cl_abc123', lessonId: 'al_abc123', code: '9f86d081' } },
+      {
+        title: 'Scan the board',
+        audience: 'learner',
+        input: { tenantId: 'tn_abc123', classId: 'cl_abc123', lessonId: 'al_abc123', code: '9f86d081' },
+      },
     ],
     runs: 'server',
   }),
@@ -658,10 +704,10 @@ export const LESSON_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Attendance: with lessonId, one lesson’s sheet (every learner of the class, marked or not); otherwise the class’s lessons from from to to (the last 30 days unless given) with a summary per learner and for the class (present, late, absent, excused, the share present). Its teachers, the managers and whoever oversees the class read it all; a learner their own; a guardian their child’s (with learnerId).',
     audiences: ['guardian', ...READERS],
-    input: obj(
-      { tenantId: TENANT_ID, classId: CLASS_ID, lessonId: LESSON_ID, learnerId: PERSON, from: WHEN, to: WHEN },
-      ['tenantId', 'classId'],
-    ),
+    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, lessonId: LESSON_ID, learnerId: PERSON, from: WHEN, to: WHEN }, [
+      'tenantId',
+      'classId',
+    ]),
     output: obj(
       {
         classId: CLASS_ID,

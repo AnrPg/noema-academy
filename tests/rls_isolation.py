@@ -813,6 +813,23 @@ try:
     psql(rv.format(id='rv_b000005', a=1000, b=2000, who='s'), 's')
     ok(True, 'cancelled, the time is free again')
     ok(psql("select count(*) from inst.reservations", 'a') == ['0'], 'another tenant sees no booking of B')
+    # a class at work (047_lessons.sql, docs/adr/081): a role in the unit above a class that allows learner.view reads the
+    # class (oversees) and runs nothing in it; a live session's version is the database's; another tenant sees nothing
+    ok(psql("select count(*) from inst.class_spaces where id = 'cl_bclass1'", 's') == ['0'], 'staff with no role above the class do not see it')
+    psql("insert into inst.unit_roles (id, tenant_id, unit_id, person_id, role, granted_by, granted_at) values ('ur_bs00001', 'tn_b', 'ou_bmath01', 's', 'teacher', 'b', 1)", 'b')
+    ok(psql("select count(*) from inst.class_spaces where id = 'cl_bclass1'", 's') == ['1'] and psql("select count(*) from inst.class_posts where class_id = 'cl_bclass1'", 's') == ['1'],
+       'a teacher role in maths reads the class below it and its stream (oversees)')
+    ok(psql("select inst.person_oversees_class('tn_b', 'cl_bclass1')", 'a') == ['f'], 'another tenant’s person oversees nothing of B')
+    lv = "insert into inst.live_sessions (id, tenant_id, class_id, join_code, started_by, started_at) values ('{id}', 'tn_b', 'cl_bclass1', '{code}', '{who}', 1)"
+    ok(psql(lv.format(id='lv_bs00001', code='111111', who='s'), 's', expect_error=True), 'an overseer starts no live lesson')
+    psql(lv.format(id='lv_bt00001', code='222222', who='t'), 't')
+    ok(psql(lv.format(id='lv_bt00002', code='333333', who='t'), 't', expect_error=True), 'one open live lesson a class')
+    ok(psql("update inst.live_sessions set version = 99 where id = 'lv_bt00001'", 't', expect_error=True), 'the API never writes a session’s version')
+    ok(psql("select count(*) from inst.live_sessions", 's') == ['1'] and psql("select count(*) from inst.live_sessions", 'a') == ['0'], 'the overseer reads it; another tenant does not')
+    psql("update inst.live_sessions set status = 'ended', ended_by = 't', ended_at = 2 where id = 'lv_bt00001'", 't')
+    ok(psql("select version from inst.live_sessions where id = 'lv_bt00001'", 't') == ['2'], 'ending it moves the version on')
+    ok(psql("update inst.live_sessions set status = 'open', ended_by = 't', ended_at = 3 where id = 'lv_bt00001'", 't', expect_error=True), 'an ended session stays ended')
+    psql("delete from inst.live_sessions")
     psql("delete from inst.reservations; delete from inst.resources; delete from inst.unit_roles; delete from inst.org_unit_paths; delete from inst.org_units")
 
     # the TenancyStore contract over the same database, as noema_app

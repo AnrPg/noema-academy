@@ -40,7 +40,8 @@ export function questionProblem(q: QuestionInput): LessonRule | null {
   if (q.kind === 'choice') {
     if (options.length < L.minOptions || options.length > L.maxOptions || options.some(o => !o) || new Set(options).size !== options.length)
       return 'question_options';
-    if (q.correct !== undefined && (!Number.isInteger(q.correct) || q.correct < 0 || q.correct >= options.length)) return 'question_correct';
+    if (q.correct !== undefined && (!Number.isInteger(q.correct) || q.correct < 0 || q.correct >= options.length))
+      return 'question_correct';
     if (q.tolerance !== undefined) return 'question_correct';
     return null;
   }
@@ -156,7 +157,9 @@ export function board(b: BoardInput): Record<string, unknown> {
           myAnswer: {
             answer: mine.answer,
             answeredAt: b.iso(mine.answeredAt),
-            ...(current && current.state === 'revealed' && current.correct !== null ? { right: isRight(current, mine.answer) === true } : {}),
+            ...(current && current.state === 'revealed' && current.correct !== null
+              ? { right: isRight(current, mine.answer) === true }
+              : {}),
           },
         }
       : {}),

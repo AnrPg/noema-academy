@@ -88,7 +88,8 @@ function mixed(p: ProposalInput, byLearner: ReadonlyMap<string, GradeEntry[]>): 
     if (v !== null) level.set(l, v);
   }
   const count = groupCount(p.learners.length, p.size);
-  if (!level.size) return randomGroups(p.learners, p.size, p.seed).map(members => ({ members, reason: { strategy: 'mixed', code: 'no_data' } }));
+  if (!level.size)
+    return randomGroups(p.learners, p.size, p.seed).map(members => ({ members, reason: { strategy: 'mixed', code: 'no_data' } }));
   const ranked = [...level.keys()].sort(byLevel(level));
   const groups = snake(ranked, count);
   // learners with no grade yet go where there is room, at random, the smallest groups first

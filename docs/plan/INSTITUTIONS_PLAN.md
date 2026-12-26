@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 369 λειτουργίες API/MCP, 219 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 376 λειτουργίες API/MCP, 225 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1420,10 +1420,10 @@ flowchart TB
 
 - Φάση 4, πακέτο S1, ροή εργασίας `classroom`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `C4-SPACE`, `S1-HIER`.
-- Contexts: C4, C20. ADR: 010. Μοτίβα: State machine, Strategy (αυτόματη ομαδοποίηση).
+- Contexts: C4, C20. ADR: 010, 081. Μοτίβα: State machine, Strategy (αυτόματη ομαδοποίηση).
 - Αρχεία: `src/features/classroom`.
-- Λειτουργίες (14): `class.attach_video_link`, `class.auto_group`, `class.check_in_qr`, `class.create_group`, `class.end_live`, `class.excuse_absence`, `class.get_attendance`, `class.get_join_info`, `class.get_live_board`, `class.list_groups`, `class.push_question`, `class.record_attendance`, `class.start_live`, `class.submit_live_answer`.
-- Γεγονότα (8): `AbsenceExcused`, `AttendanceRecorded`, `GroupFormed`, `LiveAnswerSubmitted`, `LiveQuestionPushed`, `LiveSessionEnded`, `LiveSessionStarted`, `VideoLinkAttached`.
+- Λειτουργίες (21): `class.attach_video_link`, `class.auto_group`, `class.check_in_qr`, `class.close_question`, `class.create_group`, `class.end_live`, `class.excuse_absence`, `class.get_attendance`, `class.get_check_in_code`, `class.get_join_info`, `class.get_live_board`, `class.join_live`, `class.list_groups`, `class.list_video_links`, `class.open_check_in`, `class.push_question`, `class.record_attendance`, `class.remove_video_link`, `class.start_live`, `class.submit_live_answer`, `class.update_group`.
+- Γεγονότα (14): `AbsenceExcused`, `AttendanceRecorded`, `CheckInOpened`, `GroupChanged`, `GroupDissolved`, `GroupFormed`, `LiveAnswerSubmitted`, `LiveDeviceJoined`, `LiveQuestionClosed`, `LiveQuestionPushed`, `LiveSessionEnded`, `LiveSessionStarted`, `VideoLinkAttached`, `VideoLinkRemoved`.
 - Παραδοτέα: Group σταθερή/αυτόματη; VideoLink; LiveSession; Attendance, QR check-in, Excuse.
 - Αποδοχή: Live με 30 συσκευές κρατά κοινή κατάσταση.
 - Πύλη: tests/live_session.js

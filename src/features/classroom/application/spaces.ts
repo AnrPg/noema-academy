@@ -158,10 +158,19 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
           await denied(tx, ctx, now, input.tenantId, op, input.unitId, 'switched_off');
           return err(switchedOff(op));
         }
-        const may = await check(tx, person, 'unit.manage', { tenantId: input.tenantId, unitId: input.unitId }, { now }, 'unit', ctx.correlationId);
+        const may = await check(
+          tx,
+          person,
+          'unit.manage',
+          { tenantId: input.tenantId, unitId: input.unitId },
+          { now },
+          'unit',
+          ctx.correlationId,
+        );
         if (!may.ok) return may;
         parent = await tx.school.unit(input.tenantId, input.unitId);
-        if (!parent) return err(new NoemaError('state.not_found', `no unit ${input.unitId}`, { params: { entity: 'unit', id: input.unitId } }));
+        if (!parent)
+          return err(new NoemaError('state.not_found', `no unit ${input.unitId}`, { params: { entity: 'unit', id: input.unitId } }));
         const no = placementProblem({
           kind: 'class',
           parent,

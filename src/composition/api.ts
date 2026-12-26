@@ -284,9 +284,13 @@ export function otlpHeaders(setting: string | undefined): Record<string, string>
 
 /** HMAC-SHA-256 of a message under a hex key, as hex (a lesson's QR check-in codes, S1-CLS) */
 const hmacHex = async (keyHex: string, message: string): Promise<string> => {
-  const key = await crypto.subtle.importKey('raw', Uint8Array.from(keyHex.match(/../g) ?? [], h => parseInt(h, 16)), { name: 'HMAC', hash: 'SHA-256' }, false, [
-    'sign',
-  ]);
+  const key = await crypto.subtle.importKey(
+    'raw',
+    Uint8Array.from(keyHex.match(/../g) ?? [], h => parseInt(h, 16)),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message)));
   return [...mac].map(b => b.toString(16).padStart(2, '0')).join('');
 };

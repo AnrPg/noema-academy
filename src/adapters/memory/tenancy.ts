@@ -1336,7 +1336,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         // class's groups (a group of them alone goes); what the person made stays, anonymised (as 006)
         [db.t.liveAnswers, erased['live_answers']] = count(db.t.liveAnswers, x => x.tenantId === t && x.learnerId === who);
         [db.t.liveParticipants, erased['live_participants']] = count(db.t.liveParticipants, x => x.tenantId === t && x.learnerId === who);
-        [db.t.attendanceRecords, erased['attendance_records']] = count(db.t.attendanceRecords, x => x.tenantId === t && x.learnerId === who);
+        [db.t.attendanceRecords, erased['attendance_records']] = count(
+          db.t.attendanceRecords,
+          x => x.tenantId === t && x.learnerId === who,
+        );
         [db.t.absenceExcuses, erased['absence_excuses']] = count(db.t.absenceExcuses, x => x.tenantId === t && x.learnerId === who);
         erased['class_groups'] = 0;
         erased['class_groups_members'] = 0;
@@ -1354,7 +1357,11 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           if (g.tenantId === t && (g.formedBy === who || g.updatedBy === who)) {
             if (g.formedBy === who) tick('class_groups_formed_by');
             if (g.updatedBy === who) tick('class_groups_updated_by');
-            db.t.classGroups.set(k, { ...g, formedBy: g.formedBy === who ? anon : g.formedBy, updatedBy: g.updatedBy === who ? anon : g.updatedBy });
+            db.t.classGroups.set(k, {
+              ...g,
+              formedBy: g.formedBy === who ? anon : g.formedBy,
+              updatedBy: g.updatedBy === who ? anon : g.updatedBy,
+            });
           }
         anonymise(db.t.videoLinks, 'addedBy', 'class_video_links_added_by');
         anonymise(db.t.liveSessions, 'startedBy', 'live_sessions_started_by');

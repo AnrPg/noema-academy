@@ -141,6 +141,7 @@ suites() {
   run diagnostic_competence node --experimental-strip-types --no-warnings "$ROOT/tests/diagnostic_competence.js"   # LX-TDX gate: a virtual learner's hidden misconception, four criteria of diagnostic competence; two different good probes both earn full credit
   run training_suggestions node --experimental-strip-types --no-warnings "$ROOT/tests/training_suggestions.js"   # LX-TDX gate: private training suggestions from the teacher's own classes; none reaches a third person, the audit log or its export
   run org_tree node --experimental-strip-types --no-warnings "$ROOT/tests/org_tree.js"   # S1-HIER gate: a school's unit tree; roles given in a unit hold there and below, never above or beside, explained in plain words in five languages; the calendar (overlapping periods, colours, school day, exam period); branding with a WCAG contrast check; rooms with no double booking; class staff; the switch `school`
+  run live_session node --experimental-strip-types --no-warnings "$ROOT/tests/live_session.js"   # S1-CLS gate: a class at work; 30 devices keep one shared live state (questions, answers, the board); standing groups with reasons; video links; attendance with QR check-in, excuses and a summary; the switch `lessons`
   # foreign languages (docs/LANGUAGES.md §11): content validator, reference checker, runtime, the course, the UI
   run lang_rules python3 "$ROOT/tests/lang_rules.py"
   run lang_validate python3 "$ROOT/tests/lang_validate.py"

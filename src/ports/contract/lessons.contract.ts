@@ -14,14 +14,28 @@ import type { ClassSpace } from '../../contracts/classroom.ts';
 import type { Invitation } from '../../contracts/enrolment.ts';
 import type { Role } from '../../contracts/tenancy.ts';
 import type { OrgUnit, UnitKind } from '../../contracts/school.ts';
-import { MAX_LIVE_DEVICES, type AttendanceLesson, type ClassGroup, type LiveQuestion, type LiveSession, type VideoLink } from '../../contracts/lessons.ts';
+import {
+  MAX_LIVE_DEVICES,
+  type AttendanceLesson,
+  type ClassGroup,
+  type LiveQuestion,
+  type LiveSession,
+  type VideoLink,
+} from '../../contracts/lessons.ts';
 import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
 
 const T0 = Date.UTC(2027, 0, 11, 8);
 const TN = 'tn_lesson1';
 const CL = 'cl_lesson01';
 
-const space = (id: string, by: string): ClassSpace => ({ id, tenantId: TN, title: `Class ${id}`, unitId: null, createdBy: by, createdAt: T0 });
+const space = (id: string, by: string): ClassSpace => ({
+  id,
+  tenantId: TN,
+  title: `Class ${id}`,
+  unitId: null,
+  createdBy: by,
+  createdAt: T0,
+});
 const invite = (id: string, code: string, classId: string, by: string): Invitation => ({
   id,
   tenantId: TN,
@@ -134,15 +148,30 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
       const run = await make();
       const s = sampleTenant(TN, 'o', { kind: 'school', structure: 'units', maxMembers: 3000 });
       await run('o', tx => tx.tenancy.createTenant(s.tenant, s.owner));
-      const members: [string, Role][] = [['t', 'teacher'], ['h', 'teacher'], ['u', 'teacher'], ['g', 'guardian'], ...LEARNERS.map(l => [l, 'learner'] as [string, Role])];
+      const members: [string, Role][] = [
+        ['t', 'teacher'],
+        ['h', 'teacher'],
+        ['u', 'teacher'],
+        ['g', 'guardian'],
+        ...LEARNERS.map(l => [l, 'learner'] as [string, Role]),
+      ];
       for (const [personId, role] of members)
-        await run('o', tx => tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }));
+        await run('o', tx =>
+          tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }),
+        );
       await run('o', tx =>
-        tx.consent.signDpa({ tenantId: TN, textVersion: 'dpa@2026-12-23', signedBy: 'o', signerName: 'O', signerRole: 'Owner', signedAt: T0 }),
+        tx.consent.signDpa({
+          tenantId: TN,
+          textVersion: 'dpa@2026-12-23',
+          signedBy: 'o',
+          signerName: 'O',
+          signerRole: 'Owner',
+          signedAt: T0,
+        }),
       );
       await run('t', tx => tx.classroom.createSpace(space(CL, 't')));
-      await run('t', tx => tx.enrolment.createInvitation(invite('iv_lesson1', 'LESSONAB', CL, 't')));
-      for (const [i, l] of LEARNERS.entries()) await run(l, tx => tx.enrolment.accept('LESSONAB', `en_${l}`, T0 + 1 + i));
+      await run('t', tx => tx.enrolment.createInvitation(invite('iv_lesson1', 'BCDEFGHJ', CL, 't')));
+      for (const [i, l] of LEARNERS.entries()) await run(l, tx => tx.enrolment.accept('BCDEFGHJ', `en_${l}`, T0 + 1 + i));
       await run('o', async tx => {
         await tx.school.createUnit(unit('ou_lroot01', null, 'school'));
         await tx.school.createUnit(unit('ou_lmath01', 'ou_lroot01', 'department'));
@@ -158,7 +187,14 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
           revokedBy: null,
           revokedAt: null,
         });
-        await tx.access.addRelation({ tenantId: TN, subjectId: 'g', relation: 'guardian_of', objectId: 'l01', createdBy: 'o', createdAt: T0 });
+        await tx.access.addRelation({
+          tenantId: TN,
+          subjectId: 'g',
+          relation: 'guardian_of',
+          objectId: 'l01',
+          createdBy: 'o',
+          createdAt: T0,
+        });
       });
       return run;
     }
@@ -170,16 +206,31 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('u', tx => tx.classroom.space(CL)), null, 'a teacher with no role above it does not');
       await run('t', tx => tx.lessons.addGroups([group('cg_one00001', ['l01', 'l02'], 1)]));
       assert.equal((await run('h', tx => tx.lessons.groups(CL, false))).length, 1);
-      await assert.rejects(run('h', tx => tx.lessons.addGroups([group('cg_head0001', ['l03'], 2, 'h')])), 'an overseer forms no group');
-      await assert.rejects(run('t', tx => tx.classroom.createSpace({ ...space('cl_placed01', 't'), unitId: 'ou_lmath01' })), 'a class is placed in the tree, not by a column');
+      await assert.rejects(
+        run('h', tx => tx.lessons.addGroups([group('cg_head0001', ['l03'], 2, 'h')])),
+        'an overseer forms no group',
+      );
+      await assert.rejects(
+        run('t', tx => tx.classroom.createSpace({ ...space('cl_placed01', 't'), unitId: 'ou_lmath01' })),
+        'a class is placed in the tree, not by a column',
+      );
     });
 
     test('groups: one active group a learner; a learner reads only their own', async () => {
       const run = await school();
       await run('t', tx => tx.lessons.addGroups([group('cg_one00001', ['l01', 'l02'], 1), group('cg_two00001', ['l03'], 2)]));
-      await assert.rejects(run('t', tx => tx.lessons.addGroups([group('cg_dup00001', ['l02', 'l04'], 3)])), 'l02 is in a group');
-      await assert.rejects(run('l01', tx => tx.lessons.addGroups([group('cg_mine0001', ['l05'], 3, 'l01')])), 'a learner forms none');
-      assert.deepEqual((await run('l01', tx => tx.lessons.groups(CL, false))).map(g => g.id), ['cg_one00001']);
+      await assert.rejects(
+        run('t', tx => tx.lessons.addGroups([group('cg_dup00001', ['l02', 'l04'], 3)])),
+        'l02 is in a group',
+      );
+      await assert.rejects(
+        run('l01', tx => tx.lessons.addGroups([group('cg_mine0001', ['l05'], 3, 'l01')])),
+        'a learner forms none',
+      );
+      assert.deepEqual(
+        (await run('l01', tx => tx.lessons.groups(CL, false))).map(g => g.id),
+        ['cg_one00001'],
+      );
       assert.deepEqual(await run('x', tx => tx.lessons.groups(CL, false)), []);
       const g = await run('t', tx => tx.lessons.group('cg_two00001'));
       assert.ok(g);
@@ -195,10 +246,16 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
     test('video links: its members see them; one standing link; removed only', async () => {
       const run = await school();
       await run('t', tx => tx.lessons.addVideoLink(link('vl_stand001', null)));
-      await assert.rejects(run('t', tx => tx.lessons.addVideoLink(link('vl_stand002', null))), 'one standing link');
+      await assert.rejects(
+        run('t', tx => tx.lessons.addVideoLink(link('vl_stand002', null))),
+        'one standing link',
+      );
       await run('t', tx => tx.lessons.addVideoLink(link('vl_dated001', T0 + 3_600_000)));
       await assert.rejects(run('l01', tx => tx.lessons.addVideoLink(link('vl_bylearn1', null, 'l01'))));
-      assert.deepEqual((await run('l01', tx => tx.lessons.videoLinks(CL, false))).map(v => v.id), ['vl_stand001', 'vl_dated001']);
+      assert.deepEqual(
+        (await run('l01', tx => tx.lessons.videoLinks(CL, false))).map(v => v.id),
+        ['vl_stand001', 'vl_dated001'],
+      );
       assert.equal(await run('l01', tx => tx.lessons.removeVideoLink('vl_stand001', T0 + 9)), false, 'a learner removes nothing');
       assert.equal(await run('t', tx => tx.lessons.removeVideoLink('vl_stand001', T0 + 9)), true);
       assert.equal(await run('t', tx => tx.lessons.removeVideoLink('vl_stand001', T0 + 10)), false, 'removed once');
@@ -208,48 +265,108 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
     test('a live session: 30 devices share one state whose version every change moves on', async () => {
       const run = await school();
       await run('t', tx => tx.lessons.startLive(session('lv_live0001', '482913')));
-      await assert.rejects(run('t', tx => tx.lessons.startLive(session('lv_live0002', '111111'))), 'one open session a class');
+      await assert.rejects(
+        run('t', tx => tx.lessons.startLive(session('lv_live0002', '111111'))),
+        'one open session a class',
+      );
       assert.equal((await run('l01', tx => tx.lessons.liveByCode(TN, '482913')))?.id, 'lv_live0001');
       assert.equal(await run('x', tx => tx.lessons.liveByCode(TN, '482913')), null);
       const v = async () => (await run('t', tx => tx.lessons.live('lv_live0001')))?.version ?? 0;
       for (const [i, l] of LEARNERS.slice(0, MAX_LIVE_DEVICES).entries())
-        assert.equal(await run(l, tx => tx.lessons.join({ sessionId: 'lv_live0001', tenantId: TN, classId: CL, learnerId: l, joinedAt: T0 + i })), true);
+        assert.equal(
+          await run(l, tx => tx.lessons.join({ sessionId: 'lv_live0001', tenantId: TN, classId: CL, learnerId: l, joinedAt: T0 + i })),
+          true,
+        );
       assert.equal(await v(), 1 + MAX_LIVE_DEVICES);
-      assert.equal(await run('l01', tx => tx.lessons.join({ sessionId: 'lv_live0001', tenantId: TN, classId: CL, learnerId: 'l01', joinedAt: T0 })), false, 'joined once');
+      assert.equal(
+        await run('l01', tx => tx.lessons.join({ sessionId: 'lv_live0001', tenantId: TN, classId: CL, learnerId: 'l01', joinedAt: T0 })),
+        false,
+        'joined once',
+      );
       const last = LEARNERS[MAX_LIVE_DEVICES] ?? '';
-      await assert.rejects(run(last, tx => tx.lessons.join({ sessionId: 'lv_live0001', tenantId: TN, classId: CL, learnerId: last, joinedAt: T0 })), 'the 31st is refused');
+      await assert.rejects(
+        run(last, tx => tx.lessons.join({ sessionId: 'lv_live0001', tenantId: TN, classId: CL, learnerId: last, joinedAt: T0 })),
+        'the 31st is refused',
+      );
       await assert.rejects(run('l01', tx => tx.lessons.addQuestion({ ...question('lq_learn001', 'lv_live0001', 1), askedBy: 'l01' })));
       await run('t', tx => tx.lessons.addQuestion(question('lq_first001', 'lv_live0001', 1)));
-      await assert.rejects(run('t', tx => tx.lessons.addQuestion(question('lq_second01', 'lv_live0001', 2))), 'one open question');
+      await assert.rejects(
+        run('t', tx => tx.lessons.addQuestion(question('lq_second01', 'lv_live0001', 2))),
+        'one open question',
+      );
       const before = await v();
       for (const l of LEARNERS.slice(0, MAX_LIVE_DEVICES))
         await run(l, tx =>
-          tx.lessons.answer({ questionId: 'lq_first001', sessionId: 'lv_live0001', tenantId: TN, classId: CL, learnerId: l, answer: l < 'l11' ? '1' : '0', answeredAt: T0 + 50 }),
+          tx.lessons.answer({
+            questionId: 'lq_first001',
+            sessionId: 'lv_live0001',
+            tenantId: TN,
+            classId: CL,
+            learnerId: l,
+            answer: l < 'l11' ? '1' : '0',
+            answeredAt: T0 + 50,
+          }),
         );
       assert.equal(await v(), before + MAX_LIVE_DEVICES);
       await assert.rejects(
-        run(last, tx => tx.lessons.answer({ questionId: 'lq_first001', sessionId: 'lv_live0001', tenantId: TN, classId: CL, learnerId: last, answer: '1', answeredAt: T0 })),
+        run(last, tx =>
+          tx.lessons.answer({
+            questionId: 'lq_first001',
+            sessionId: 'lv_live0001',
+            tenantId: TN,
+            classId: CL,
+            learnerId: last,
+            answer: '1',
+            answeredAt: T0,
+          }),
+        ),
         'not joined',
       );
       // the same state for everyone: the teacher's counts, a learner's own answer, and no counts for learners until revealed
-      assert.deepEqual(await run('t', tx => tx.lessons.tally('lq_first001')), [{ answer: '0', count: 20 }, { answer: '1', count: 10 }]);
-      assert.deepEqual(await run('h', tx => tx.lessons.tally('lq_first001')), [{ answer: '0', count: 20 }, { answer: '1', count: 10 }]);
+      assert.deepEqual(await run('t', tx => tx.lessons.tally('lq_first001')), [
+        { answer: '0', count: 20 },
+        { answer: '1', count: 10 },
+      ]);
+      assert.deepEqual(await run('h', tx => tx.lessons.tally('lq_first001')), [
+        { answer: '0', count: 20 },
+        { answer: '1', count: 10 },
+      ]);
       assert.deepEqual(await run('l02', tx => tx.lessons.tally('lq_first001')), []);
-      assert.deepEqual((await run('l02', tx => tx.lessons.answers('lv_live0001'))).map(a => a.learnerId), ['l02']);
+      assert.deepEqual(
+        (await run('l02', tx => tx.lessons.answers('lv_live0001'))).map(a => a.learnerId),
+        ['l02'],
+      );
       assert.equal((await run('t', tx => tx.lessons.answers('lv_live0001'))).length, MAX_LIVE_DEVICES);
-      assert.equal(await run('l02', tx => tx.lessons.setQuestionState('lq_first001', 'revealed', T0 + 60)), false, 'a learner moves nothing');
+      assert.equal(
+        await run('l02', tx => tx.lessons.setQuestionState('lq_first001', 'revealed', T0 + 60)),
+        false,
+        'a learner moves nothing',
+      );
       assert.equal(await run('t', tx => tx.lessons.setQuestionState('lq_first001', 'revealed', T0 + 60)), true);
       assert.equal(await run('t', tx => tx.lessons.setQuestionState('lq_first001', 'closed', T0 + 61)), false, 'never back');
       assert.equal((await run('l02', tx => tx.lessons.tally('lq_first001'))).length, 2, 'revealed: every device sees the counts');
       await assert.rejects(
-        run('l01', tx => tx.lessons.answer({ questionId: 'lq_first001', sessionId: 'lv_live0001', tenantId: TN, classId: CL, learnerId: 'l01', answer: '2', answeredAt: T0 + 70 })),
+        run('l01', tx =>
+          tx.lessons.answer({
+            questionId: 'lq_first001',
+            sessionId: 'lv_live0001',
+            tenantId: TN,
+            classId: CL,
+            learnerId: 'l01',
+            answer: '2',
+            answeredAt: T0 + 70,
+          }),
+        ),
         'closed',
       );
       await run('t', tx => tx.lessons.addQuestion(question('lq_second01', 'lv_live0001', 2)));
       assert.equal(await run('t', tx => tx.lessons.endLive('lv_live0001', T0 + 99)), true);
       assert.equal((await run('l05', tx => tx.lessons.question('lq_second01')))?.state, 'closed', 'ending closes the open question');
       assert.equal(await run('t', tx => tx.lessons.endLive('lv_live0001', T0 + 100)), false);
-      await assert.rejects(run('t', tx => tx.lessons.addQuestion(question('lq_third001', 'lv_live0001', 3))), 'ended');
+      await assert.rejects(
+        run('t', tx => tx.lessons.addQuestion(question('lq_third001', 'lv_live0001', 3))),
+        'ended',
+      );
       assert.equal(await run('t', tx => tx.lessons.openLive(CL)), null);
     });
 
@@ -257,8 +374,17 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
       const run = await school();
       const L1 = T0 + 3_600_000;
       await run('t', tx => tx.lessons.openLesson(lesson('al_first001', L1, L1 + 600_000)));
-      await assert.rejects(run('t', tx => tx.lessons.openLesson(lesson('al_again001', L1))), 'one lesson a class and start');
-      const mark = (learnerId: string, m: 'present' | 'late' | 'absent', by = 't', source: 'teacher' | 'qr' = 'teacher', at = L1 + 60_000) => ({
+      await assert.rejects(
+        run('t', tx => tx.lessons.openLesson(lesson('al_again001', L1))),
+        'one lesson a class and start',
+      );
+      const mark = (
+        learnerId: string,
+        m: 'present' | 'late' | 'absent',
+        by = 't',
+        source: 'teacher' | 'qr' = 'teacher',
+        at = L1 + 60_000,
+      ) => ({
         lessonId: 'al_first001',
         tenantId: TN,
         classId: CL,
@@ -272,17 +398,42 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
       });
       await run('t', tx => tx.lessons.mark(mark('l01', 'absent')));
       await run('t', tx => tx.lessons.mark(mark('l02', 'present')));
-      await assert.rejects(run('t', tx => tx.lessons.mark(mark('u', 'present'))), 'not a learner of the class');
-      await assert.rejects(run('l03', tx => tx.lessons.mark(mark('l03', 'present', 'l03'))), 'a learner marks only by check-in');
-      await assert.rejects(run('l02', tx => tx.lessons.mark(mark('l02', 'present', 'l02', 'qr'))), 'never over a teacher’s present');
-      await assert.rejects(run('l03', tx => tx.lessons.mark(mark('l04', 'present', 'l03', 'qr'))), 'nobody checks in another');
+      await assert.rejects(
+        run('t', tx => tx.lessons.mark(mark('u', 'present'))),
+        'not a learner of the class',
+      );
+      await assert.rejects(
+        run('l03', tx => tx.lessons.mark(mark('l03', 'present', 'l03'))),
+        'a learner marks only by check-in',
+      );
+      await assert.rejects(
+        run('l02', tx => tx.lessons.mark(mark('l02', 'present', 'l02', 'qr'))),
+        'never over a teacher’s present',
+      );
+      await assert.rejects(
+        run('l03', tx => tx.lessons.mark(mark('l04', 'present', 'l03', 'qr'))),
+        'nobody checks in another',
+      );
       await run('l01', tx => tx.lessons.mark(mark('l01', 'present', 'l01', 'qr')));
-      await assert.rejects(run('l05', tx => tx.lessons.mark(mark('l05', 'present', 'l05', 'qr', L1 + 700_000))), 'the check-in has closed');
+      await assert.rejects(
+        run('l05', tx => tx.lessons.mark(mark('l05', 'present', 'l05', 'qr', L1 + 700_000))),
+        'the check-in has closed',
+      );
       const rs = await run('t', tx => tx.lessons.records(CL, L1, L1 + 1, null));
-      assert.deepEqual(rs.map(r => `${r.learnerId}:${r.mark}:${r.source}`), ['l01:present:qr', 'l02:present:teacher']);
+      assert.deepEqual(
+        rs.map(r => `${r.learnerId}:${r.mark}:${r.source}`),
+        ['l01:present:qr', 'l02:present:teacher'],
+      );
       assert.equal(rs[0]?.lessonAt, L1, 'the lesson’s start is copied');
-      assert.deepEqual((await run('g', tx => tx.lessons.records(CL, 0, L1 + 1, null))).map(r => r.learnerId), ['l01'], 'a guardian reads their child’s');
-      assert.deepEqual((await run('l02', tx => tx.lessons.records(CL, 0, L1 + 1, null))).map(r => r.learnerId), ['l02']);
+      assert.deepEqual(
+        (await run('g', tx => tx.lessons.records(CL, 0, L1 + 1, null))).map(r => r.learnerId),
+        ['l01'],
+        'a guardian reads their child’s',
+      );
+      assert.deepEqual(
+        (await run('l02', tx => tx.lessons.records(CL, 0, L1 + 1, null))).map(r => r.learnerId),
+        ['l02'],
+      );
       assert.equal((await run('h', tx => tx.lessons.records(CL, 0, L1 + 1, null))).length, 2, 'the head of department reads all');
       assert.equal(await run('g', tx => tx.lessons.lesson('al_first001')), null, 'not the class’s lessons');
       const x = (id: string, learnerId: string, by: string) => ({
@@ -298,16 +449,35 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
         givenAt: T0,
       });
       await run('g', tx => tx.lessons.addExcuses([x('ax_guard001', 'l01', 'g')]));
-      await assert.rejects(run('g', tx => tx.lessons.addExcuses([x('ax_guard002', 'l02', 'g')])), 'not their child');
-      await assert.rejects(run('t', tx => tx.lessons.addExcuses([x('ax_teach001', 'u', 't')])), 'not a learner of the class');
-      assert.deepEqual((await run('g', tx => tx.lessons.excuses(CL, L1, L1 + 1, null))).map(e => e.id), ['ax_guard001']);
-      assert.deepEqual((await run('t', tx => tx.lessons.excuses(CL, L1, L1 + 1, 'l01'))).map(e => e.id), ['ax_guard001']);
+      await assert.rejects(
+        run('g', tx => tx.lessons.addExcuses([x('ax_guard002', 'l02', 'g')])),
+        'not their child',
+      );
+      await assert.rejects(
+        run('t', tx => tx.lessons.addExcuses([x('ax_teach001', 'u', 't')])),
+        'not a learner of the class',
+      );
+      assert.deepEqual(
+        (await run('g', tx => tx.lessons.excuses(CL, L1, L1 + 1, null))).map(e => e.id),
+        ['ax_guard001'],
+      );
+      assert.deepEqual(
+        (await run('t', tx => tx.lessons.excuses(CL, L1, L1 + 1, 'l01'))).map(e => e.id),
+        ['ax_guard001'],
+      );
       assert.deepEqual(await run('l02', tx => tx.lessons.excuses(CL, L1, L1 + 1, null)), []);
       const l = await run('t', tx => tx.lessons.lesson('al_first001'));
       assert.ok(l);
       assert.equal(await run('t', tx => tx.lessons.saveLesson({ ...l, checkInUntil: null, revision: 2 }, 1)), true);
-      assert.equal(await run('l01', tx => tx.lessons.saveLesson({ ...l, checkInUntil: L1 + 9e6, revision: 3 }, 2)), false, 'a learner opens no check-in');
-      assert.deepEqual((await run('l01', tx => tx.lessons.lessons(CL, 0, L1 + 1))).map(x => x.id), ['al_first001']);
+      assert.equal(
+        await run('l01', tx => tx.lessons.saveLesson({ ...l, checkInUntil: L1 + 9e6, revision: 3 }, 2)),
+        false,
+        'a learner opens no check-in',
+      );
+      assert.deepEqual(
+        (await run('l01', tx => tx.lessons.lessons(CL, 0, L1 + 1))).map(x => x.id),
+        ['al_first001'],
+      );
     });
   });
 }

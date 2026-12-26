@@ -50,7 +50,17 @@ import { featureOn, switchedOff } from '../../org/application/features.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
 import { mayRunClass } from '../domain/space.ts';
 import { groupsProblem, proposeGroups, type ProposedGroup } from '../domain/groups.ts';
-import { board, canonicalAnswer, joinCode, mayMove, meetingProblem, numberText, questionProblem, videoAddress, type BoardReader } from '../domain/live.ts';
+import {
+  board,
+  canonicalAnswer,
+  joinCode,
+  mayMove,
+  meetingProblem,
+  numberText,
+  questionProblem,
+  videoAddress,
+  type BoardReader,
+} from '../domain/live.ts';
 import {
   checkInMark,
   checkInOpen,
@@ -186,14 +196,30 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
     return es.map(e => e.id);
   };
   const denied = (tx: TenancyTx, ctx: CallContext, tenantId: string, op: string, target: string | null, reason: string) =>
-    tx.audit.append({ tenantId, action: op, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null }, d.now());
-  const refuse = async (tx: TenancyTx, ctx: CallContext, tenantId: string, op: string, target: string | null, r: LessonRule, extra = {}) => {
+    tx.audit.append(
+      { tenantId, action: op, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null },
+      d.now(),
+    );
+  const refuse = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    tenantId: string,
+    op: string,
+    target: string | null,
+    r: LessonRule,
+    extra = {},
+  ) => {
     await denied(tx, ctx, tenantId, op, target, r);
     return err(lessonRule(r, extra));
   };
 
   /** the tenant and the person's membership, the switch: the gate before a class is looked at */
-  const enter = async (tx: TenancyTx, ctx: CallContext, op: string, tenantId: string): Promise<Result<{ tenant: Tenant; m: Membership }>> => {
+  const enter = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    op: string,
+    tenantId: string,
+  ): Promise<Result<{ tenant: Tenant; m: Membership }>> => {
     const [tenant, m] = await Promise.all([tx.tenancy.getTenant(tenantId), tx.tenancy.myMembership(tenantId)]);
     if (!tenant || !m || m.status !== 'active' || m.personId !== ctx.principal.id) return err(notFound('tenant', tenantId));
     if (!tenant.enabled && !holds(m, MANAGERS)) return err(forbidden(op, 'tenant_suspended'));
@@ -249,8 +275,10 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
     [...new Set((await tx.classroom.members(classId)).filter(e => e.role === 'learner' && e.until === null).map(e => e.personId))].sort();
 
   // ── groups ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-  const activeGroups = async (tx: TenancyTx, classId: string) => (await tx.lessons.groups(classId, false)).filter(g => g.status === 'active');
-  const nextNumber = async (tx: TenancyTx, classId: string) => Math.max(0, ...(await tx.lessons.groups(classId, true)).map(g => g.number)) + 1;
+  const activeGroups = async (tx: TenancyTx, classId: string) =>
+    (await tx.lessons.groups(classId, false)).filter(g => g.status === 'active');
+  const nextNumber = async (tx: TenancyTx, classId: string) =>
+    Math.max(0, ...(await tx.lessons.groups(classId, true)).map(g => g.number)) + 1;
 
   bus.handle('class.list_groups', async (input: { tenantId: string; classId: string; dissolved?: boolean }, ctx) =>
     d.transact(ctx.principal.id, async tx => {
@@ -269,7 +297,12 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
   );
 
   /** why these members cannot form a new group beside the active ones (null: they can) */
-  const membersProblem = (members: readonly string[], learners: readonly string[], active: readonly ClassGroup[], except?: string): LessonRule | null => {
+  const membersProblem = (
+    members: readonly string[],
+    learners: readonly string[],
+    active: readonly ClassGroup[],
+    except?: string,
+  ): LessonRule | null => {
     const p = groupsProblem([members], learners);
     if (p === 'not_addressed') return 'not_learner';
     if (p) return p === 'duplicate_member' ? 'group_overlap' : 'group_size';
@@ -306,7 +339,9 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
       };
       await tx.lessons.addGroups([g]);
       await audited(tx, ctx, now, g.tenantId, op, g.id, [g.classId]);
-      const events = await emit(tx, [event(ctx, 'GroupFormed', g.id, g.tenantId, { tenantId: g.tenantId, classId: g.classId, groupId: g.id })]);
+      const events = await emit(tx, [
+        event(ctx, 'GroupFormed', g.id, g.tenantId, { tenantId: g.tenantId, classId: g.classId, groupId: g.id }),
+      ]);
       return ok({ data: groupView(g), events });
     });
   });
@@ -360,7 +395,14 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
         const dissolved: string[] = [];
         if (input.replace)
           for (const g of active) {
-            const next: ClassGroup = { ...g, status: 'dissolved', dissolvedAt: now, updatedBy: person, updatedAt: now, revision: g.revision + 1 };
+            const next: ClassGroup = {
+              ...g,
+              status: 'dissolved',
+              dissolvedAt: now,
+              updatedBy: person,
+              updatedAt: now,
+              revision: g.revision + 1,
+            };
             if (!(await tx.lessons.saveGroup(next, g.revision))) return err(stale(g.revision));
             dissolved.push(g.id);
             out.push(event(ctx, 'GroupDissolved', g.id, g.tenantId, { tenantId: g.tenantId, classId: g.classId, groupId: g.id }));
@@ -385,10 +427,18 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
         }));
         await tx.lessons.addGroups(groups);
         await audited(tx, ctx, now, input.tenantId, op, input.classId, [input.strategy, String(groups.length)]);
-        for (const g of groups) out.push(event(ctx, 'GroupFormed', g.id, g.tenantId, { tenantId: g.tenantId, classId: g.classId, groupId: g.id }));
+        for (const g of groups)
+          out.push(event(ctx, 'GroupFormed', g.id, g.tenantId, { tenantId: g.tenantId, classId: g.classId, groupId: g.id }));
         const events = await emit(tx, out);
         return ok({
-          data: { classId: input.classId, seed, preview: false, proposal: proposal.map(proposalView), groups: groups.map(groupView), dissolved },
+          data: {
+            classId: input.classId,
+            seed,
+            preview: false,
+            proposal: proposal.map(proposalView),
+            groups: groups.map(groupView),
+            dissolved,
+          },
           events,
         });
       });
@@ -398,7 +448,15 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
   bus.handle(
     'class.update_group',
     async (
-      input: { tenantId: string; classId: string; groupId: string; revision: number; name?: string; members?: string[]; status?: 'dissolved' },
+      input: {
+        tenantId: string;
+        classId: string;
+        groupId: string;
+        revision: number;
+        name?: string;
+        members?: string[];
+        status?: 'dissolved';
+      },
       ctx,
     ) => {
       const person = ctx.principal.id;
@@ -412,7 +470,8 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
         if (g.status === 'dissolved') return refuse(tx, ctx, input.tenantId, op, g.id, 'group_dissolved');
         if (g.revision !== input.revision) return err(stale(g.revision));
         let next: ClassGroup;
-        if (input.status === 'dissolved') next = { ...g, status: 'dissolved', dissolvedAt: now, updatedBy: person, updatedAt: now, revision: g.revision + 1 };
+        if (input.status === 'dissolved')
+          next = { ...g, status: 'dissolved', dissolvedAt: now, updatedBy: person, updatedAt: now, revision: g.revision + 1 };
         else {
           const members = input.members ?? g.members;
           if (input.members) {
@@ -469,7 +528,12 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
         await tx.lessons.addVideoLink(v);
         await audited(tx, ctx, now, v.tenantId, op, v.id, [v.classId, v.provider]);
         const events = await emit(tx, [
-          event(ctx, 'VideoLinkAttached', v.id, v.tenantId, { tenantId: v.tenantId, classId: v.classId, linkId: v.id, provider: v.provider }),
+          event(ctx, 'VideoLinkAttached', v.id, v.tenantId, {
+            tenantId: v.tenantId,
+            classId: v.classId,
+            linkId: v.id,
+            provider: v.provider,
+          }),
         ]);
         return ok({ data: linkView(v), events });
       });
@@ -498,7 +562,9 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
       await tx.lessons.removeVideoLink(v.id, now);
       const gone: VideoLink = { ...v, status: 'removed', removedAt: now };
       await audited(tx, ctx, now, v.tenantId, op, v.id, [v.classId]);
-      const events = await emit(tx, [event(ctx, 'VideoLinkRemoved', v.id, v.tenantId, { tenantId: v.tenantId, classId: v.classId, linkId: v.id })]);
+      const events = await emit(tx, [
+        event(ctx, 'VideoLinkRemoved', v.id, v.tenantId, { tenantId: v.tenantId, classId: v.classId, linkId: v.id }),
+      ]);
       return ok({ data: linkView(gone), events });
     });
   });
@@ -517,7 +583,15 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
   });
 
   /** a live session the person may see, and their seat in its class */
-  const liveSeat = async (tx: TenancyTx, ctx: CallContext, op: string, tenantId: string, sessionId: string, need: 'read' | 'run' | 'learn', write = false) => {
+  const liveSeat = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    op: string,
+    tenantId: string,
+    sessionId: string,
+    need: 'read' | 'run' | 'learn',
+    write = false,
+  ) => {
     const e = await enter(tx, ctx, op, tenantId);
     if (!e.ok) return e;
     const live = await tx.lessons.live(sessionId);
@@ -537,7 +611,14 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
     const live = (await tx.lessons.live(s.live.id)) ?? s.live;
     const questions = await tx.lessons.questions(live.id);
     if (since !== undefined && since === live.version)
-      return { sessionId: live.id, classId: live.classId, status: live.status, version: live.version, unchanged: true, pollMs: pollMs(live, questions) };
+      return {
+        sessionId: live.id,
+        classId: live.classId,
+        status: live.status,
+        version: live.version,
+        unchanged: true,
+        pollMs: pollMs(live, questions),
+      };
     const current = [...questions].sort((a, b) => b.number - a.number)[0];
     const reader: BoardReader = s.staff ? { kind: 'staff' } : { kind: 'learner', id: person };
     const [participants, answers, tally, learners] = await Promise.all([
@@ -547,7 +628,9 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
       s.staff ? learnersOf(tx, live.classId) : Promise.resolve([]),
     ]);
     // a learner sees how many devices joined, not who
-    const devices = s.staff ? participants : participants.map((p, i) => ({ ...p, learnerId: p.learnerId === person ? person : `#${String(i)}` }));
+    const devices = s.staff
+      ? participants
+      : participants.map((p, i) => ({ ...p, learnerId: p.learnerId === person ? person : `#${String(i)}` }));
     return {
       ...board({ session: live, questions, participants: devices, answers, tally, reader, iso, learners }),
       maxDevices: MAX_LIVE_DEVICES,
@@ -646,7 +729,15 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
   bus.handle(
     'class.push_question',
     async (
-      input: { tenantId: string; sessionId: string; kind: LiveQuestionKind; prompt: string; options?: string[]; correct?: number; tolerance?: number },
+      input: {
+        tenantId: string;
+        sessionId: string;
+        kind: LiveQuestionKind;
+        prompt: string;
+        options?: string[];
+        correct?: number;
+        tolerance?: number;
+      },
       ctx,
     ) => {
       const person = ctx.principal.id;
@@ -665,7 +756,14 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
         // the next question closes the open one
         for (const q of questions.filter(x => x.state === 'open')) {
           await tx.lessons.setQuestionState(q.id, 'closed', now);
-          out.push(event(ctx, 'LiveQuestionClosed', q.id, q.tenantId, { tenantId: q.tenantId, sessionId: live.id, questionId: q.id, state: 'closed' }));
+          out.push(
+            event(ctx, 'LiveQuestionClosed', q.id, q.tenantId, {
+              tenantId: q.tenantId,
+              sessionId: live.id,
+              questionId: q.id,
+              state: 'closed',
+            }),
+          );
         }
         const q: LiveQuestion = {
           id: safeId('lq_', d.newId()),
@@ -709,35 +807,51 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
         await tx.lessons.setQuestionState(q.id, input.state, now);
         await audited(tx, ctx, now, q.tenantId, op, q.id, [input.state]);
         const events = await emit(tx, [
-          event(ctx, 'LiveQuestionClosed', q.id, q.tenantId, { tenantId: q.tenantId, sessionId: q.sessionId, questionId: q.id, state: input.state }),
+          event(ctx, 'LiveQuestionClosed', q.id, q.tenantId, {
+            tenantId: q.tenantId,
+            sessionId: q.sessionId,
+            questionId: q.id,
+            state: input.state,
+          }),
         ]);
         return ok({ data: await readBoard(tx, s.value, person), events });
       });
     },
   );
 
-  bus.handle('class.submit_live_answer', async (input: { tenantId: string; sessionId: string; questionId: string; answer: string }, ctx) => {
-    const person = ctx.principal.id;
-    const now = d.now();
-    const op = 'class.submit_live_answer';
-    return d.transact(person, async tx => {
-      const s = await liveSeat(tx, ctx, op, input.tenantId, input.sessionId, 'learn', true);
-      if (!s.ok) return s;
-      const q = await tx.lessons.question(input.questionId);
-      if (!q || q.sessionId !== input.sessionId) return err(notFound('question', input.questionId));
-      if (s.value.live.status !== 'open') return refuse(tx, ctx, input.tenantId, op, q.id, 'live_ended');
-      if (q.state !== 'open') return refuse(tx, ctx, input.tenantId, op, q.id, 'question_closed');
-      if (!(await tx.lessons.participants(q.sessionId)).some(p => p.learnerId === person))
-        return refuse(tx, ctx, input.tenantId, op, q.id, 'live_not_joined');
-      const answer = canonicalAnswer(q, input.answer);
-      if (answer === null) return refuse(tx, ctx, input.tenantId, op, q.id, 'answer_kind');
-      await tx.lessons.answer({ questionId: q.id, sessionId: q.sessionId, tenantId: q.tenantId, classId: q.classId, learnerId: person, answer, answeredAt: now });
-      const events = await emit(tx, [
-        event(ctx, 'LiveAnswerSubmitted', q.id, q.tenantId, { tenantId: q.tenantId, sessionId: q.sessionId, questionId: q.id }),
-      ]);
-      return ok({ data: await readBoard(tx, s.value, person), events });
-    });
-  });
+  bus.handle(
+    'class.submit_live_answer',
+    async (input: { tenantId: string; sessionId: string; questionId: string; answer: string }, ctx) => {
+      const person = ctx.principal.id;
+      const now = d.now();
+      const op = 'class.submit_live_answer';
+      return d.transact(person, async tx => {
+        const s = await liveSeat(tx, ctx, op, input.tenantId, input.sessionId, 'learn', true);
+        if (!s.ok) return s;
+        const q = await tx.lessons.question(input.questionId);
+        if (!q || q.sessionId !== input.sessionId) return err(notFound('question', input.questionId));
+        if (s.value.live.status !== 'open') return refuse(tx, ctx, input.tenantId, op, q.id, 'live_ended');
+        if (q.state !== 'open') return refuse(tx, ctx, input.tenantId, op, q.id, 'question_closed');
+        if (!(await tx.lessons.participants(q.sessionId)).some(p => p.learnerId === person))
+          return refuse(tx, ctx, input.tenantId, op, q.id, 'live_not_joined');
+        const answer = canonicalAnswer(q, input.answer);
+        if (answer === null) return refuse(tx, ctx, input.tenantId, op, q.id, 'answer_kind');
+        await tx.lessons.answer({
+          questionId: q.id,
+          sessionId: q.sessionId,
+          tenantId: q.tenantId,
+          classId: q.classId,
+          learnerId: person,
+          answer,
+          answeredAt: now,
+        });
+        const events = await emit(tx, [
+          event(ctx, 'LiveAnswerSubmitted', q.id, q.tenantId, { tenantId: q.tenantId, sessionId: q.sessionId, questionId: q.id }),
+        ]);
+        return ok({ data: await readBoard(tx, s.value, person), events });
+      });
+    },
+  );
 
   bus.handle('class.get_live_board', async (input: { tenantId: string; sessionId: string; since?: number }, ctx) =>
     d.transact(ctx.principal.id, async tx => {
@@ -863,7 +977,8 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
             markedAt: now,
           });
         const out = await sheet(tx, l, true, null);
-        if (!input.marks.length && !found.opened) return ok({ data: { lesson: lessonView(l), marks: out.marks, summary: out.summary }, noop: true });
+        if (!input.marks.length && !found.opened)
+          return ok({ data: { lesson: lessonView(l), marks: out.marks, summary: out.summary }, noop: true });
         await audited(tx, ctx, now, l.tenantId, op, l.id, [l.classId, String(input.marks.length)]);
         const events = await emit(tx, [
           event(ctx, 'AttendanceRecorded', l.id, l.tenantId, {
@@ -888,7 +1003,15 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
   bus.handle(
     'class.open_check_in',
     async (
-      input: { tenantId: string; classId: string; lessonId?: string; startsAt?: string; minutes: number; title?: string; lateAfterMinutes?: number },
+      input: {
+        tenantId: string;
+        classId: string;
+        lessonId?: string;
+        startsAt?: string;
+        minutes: number;
+        title?: string;
+        lateAfterMinutes?: number;
+      },
       ctx,
     ) => {
       const person = ctx.principal.id;
@@ -902,11 +1025,20 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
         if (found === null) return err(notFound('lesson', input.lessonId));
         if (typeof found === 'string') return refuse(tx, ctx, input.tenantId, op, input.classId, found);
         const l = found.lesson;
-        const next: AttendanceLesson = { ...l, checkInUntil: input.minutes > 0 ? now + input.minutes * 60_000 : null, revision: l.revision + 1 };
+        const next: AttendanceLesson = {
+          ...l,
+          checkInUntil: input.minutes > 0 ? now + input.minutes * 60_000 : null,
+          revision: l.revision + 1,
+        };
         if (!(await tx.lessons.saveLesson(next, l.revision))) return err(stale(l.revision));
         await audited(tx, ctx, now, l.tenantId, op, l.id, [String(input.minutes)]);
         const events = await emit(tx, [
-          event(ctx, 'CheckInOpened', l.id, l.tenantId, { tenantId: l.tenantId, classId: l.classId, lessonId: l.id, minutes: input.minutes }),
+          event(ctx, 'CheckInOpened', l.id, l.tenantId, {
+            tenantId: l.tenantId,
+            classId: l.classId,
+            lessonId: l.id,
+            minutes: input.minutes,
+          }),
         ]);
         return ok({ data: { lesson: lessonView(next), ...(next.checkInUntil !== null ? await codeView(next, now) : {}) }, events });
       });
@@ -967,7 +1099,13 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
       await tx.lessons.mark(r);
       await audited(tx, ctx, now, l.tenantId, op, l.id, [m.mark]);
       const events = await emit(tx, [
-        event(ctx, 'AttendanceRecorded', l.id, l.tenantId, { tenantId: l.tenantId, classId: l.classId, lessonId: l.id, learners: 1, source: 'qr' }),
+        event(ctx, 'AttendanceRecorded', l.id, l.tenantId, {
+          tenantId: l.tenantId,
+          classId: l.classId,
+          lessonId: l.id,
+          learners: 1,
+          source: 'qr',
+        }),
       ]);
       return ok({ data: markView(r, excuses), events });
     });
@@ -979,7 +1117,10 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
 
   bus.handle(
     'class.excuse_absence',
-    async (input: { tenantId: string; classId: string; learnerId: string; from: string; to: string; kind: ExcuseKind; note?: string }, ctx) => {
+    async (
+      input: { tenantId: string; classId: string; learnerId: string; from: string; to: string; kind: ExcuseKind; note?: string },
+      ctx,
+    ) => {
       const person = ctx.principal.id;
       const now = d.now();
       const op = 'class.excuse_absence';
@@ -1012,7 +1153,12 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
         const excused = (await tx.lessons.records(input.classId, from, to, input.learnerId)).filter(r => r.mark === 'absent').length;
         await audited(tx, ctx, now, x.tenantId, op, x.id, [x.classId, x.kind]);
         const events = await emit(tx, [
-          event(ctx, 'AbsenceExcused', x.id, x.tenantId, { tenantId: x.tenantId, classId: x.classId, learnerId: x.learnerId, excuseId: x.id }),
+          event(ctx, 'AbsenceExcused', x.id, x.tenantId, {
+            tenantId: x.tenantId,
+            classId: x.classId,
+            learnerId: x.learnerId,
+            excuseId: x.id,
+          }),
         ]);
         return ok({ data: { excuse: excuseView(x), excused }, events });
       });
@@ -1037,7 +1183,8 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
           staff = s.value.staff;
           only = staff ? (input.learnerId ?? null) : input.learnerId !== undefined && input.learnerId !== person ? null : person;
           if (!staff && only === null) {
-            if (!(input.learnerId && (await guardianOf(tx, input.tenantId, person, input.learnerId)))) return err(notFound('learner', input.learnerId));
+            if (!(input.learnerId && (await guardianOf(tx, input.tenantId, person, input.learnerId))))
+              return err(notFound('learner', input.learnerId));
             only = input.learnerId;
           }
         } else if (input.learnerId !== undefined && (await guardianOf(tx, input.tenantId, person, input.learnerId))) only = input.learnerId;
@@ -1049,27 +1196,42 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
           const l = await tx.lessons.lesson(input.lessonId);
           if (!l || l.classId !== input.classId) {
             // a guardian reads their child's mark of the lesson without the class's lessons
-            const rs = (await tx.lessons.records(input.classId, 0, Number.MAX_SAFE_INTEGER, only)).filter(r => r.lessonId === input.lessonId);
+            const rs = (await tx.lessons.records(input.classId, 0, Number.MAX_SAFE_INTEGER, only)).filter(
+              r => r.lessonId === input.lessonId,
+            );
             if (!rs.length || staff) return err(notFound('lesson', input.lessonId));
             const xs = await tx.lessons.excuses(input.classId, rs[0]?.lessonAt ?? 0, (rs[0]?.lessonAt ?? 0) + 1, only);
-            return ok({ data: { classId: input.classId, marks: rs.map(r => markView(r, xs)), summary: summarise(rs.map(r => statusOf(r, xs))) } });
+            return ok({
+              data: { classId: input.classId, marks: rs.map(r => markView(r, xs)), summary: summarise(rs.map(r => statusOf(r, xs))) },
+            });
           }
           const out = await sheet(tx, l, staff, only);
           return ok({
-            data: { classId: input.classId, lesson: lessonView(l), marks: out.marks, summary: out.summary, excuses: out.excuses.map(excuseView) },
+            data: {
+              classId: input.classId,
+              lesson: lessonView(l),
+              marks: out.marks,
+              summary: out.summary,
+              excuses: out.excuses.map(excuseView),
+            },
           });
         }
         const to = input.to !== undefined ? Date.parse(input.to) : d.now() + DAY;
         const from = input.from !== undefined ? Date.parse(input.from) : to - 31 * DAY;
-        if (!(Number.isFinite(from) && Number.isFinite(to)) || to <= from || to - from > 400 * DAY)
-          return err(lessonRule('lesson_time'));
+        if (!(Number.isFinite(from) && Number.isFinite(to)) || to <= from || to - from > 400 * DAY) return err(lessonRule('lesson_time'));
         const [lessons, records, excuses] = await Promise.all([
           space ? tx.lessons.lessons(input.classId, from, to) : Promise.resolve([]),
           tx.lessons.records(input.classId, from, to, only),
           tx.lessons.excuses(input.classId, from, to, only),
         ]);
         const shown = lessons.slice(-L.maxLessons);
-        const learners = [...new Set([...(staff && only === null ? await learnersOf(tx, input.classId) : []), ...records.map(r => r.learnerId), ...(only ? [only] : [])])].sort();
+        const learners = [
+          ...new Set([
+            ...(staff && only === null ? await learnersOf(tx, input.classId) : []),
+            ...records.map(r => r.learnerId),
+            ...(only ? [only] : []),
+          ]),
+        ].sort();
         return ok({
           data: {
             classId: input.classId,
@@ -1077,7 +1239,10 @@ export function handleLessonOperations(bus: OperationBus, d: LessonDeps): void {
             to: iso(to),
             lessons: shown.map(lessonView),
             marks: records.map(r => markView(r, excuses)),
-            learners: learners.map(id => ({ learnerId: id, summary: summarise(records.filter(r => r.learnerId === id).map(r => statusOf(r, excuses))) })),
+            learners: learners.map(id => ({
+              learnerId: id,
+              summary: summarise(records.filter(r => r.learnerId === id).map(r => statusOf(r, excuses))),
+            })),
             summary: summarise(records.map(r => statusOf(r, excuses))),
             excuses: excuses.map(excuseView),
           },

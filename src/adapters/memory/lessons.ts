@@ -295,11 +295,12 @@ export function lessonsFor(db: { t: LessonTables }, f: RowFacts): LessonStore {
     },
     answer(a) {
       const i = db.t.liveAnswers.findIndex(x => x.questionId === a.questionId && x.learnerId === a.learnerId);
-      if (i < 0 ? !may(P.answer.insert, answerRow(a)) : !may(U(P.answer) ?? P.answer.insert, answerRow(a)))
+      if (i < 0 ? !may(P.answer.insert, answerRow(a)) : !may(P.answer.updateCheck ?? U(P.answer), answerRow(a)))
         return refused('this answer');
       const q = db.t.liveQuestions.get(a.questionId);
       if (!q || q.state !== 'open') return fail('question_closed');
-      if (q.sessionId !== a.sessionId || q.classId !== a.classId || q.tenantId !== a.tenantId) return refused('an answer to another question');
+      if (q.sessionId !== a.sessionId || q.classId !== a.classId || q.tenantId !== a.tenantId)
+        return refused('an answer to another question');
       if (!db.t.liveParticipants.some(p => p.sessionId === a.sessionId && p.learnerId === a.learnerId)) return fail('live_not_joined');
       if (i < 0) db.t.liveAnswers.push(Object.freeze({ ...a }));
       else db.t.liveAnswers[i] = Object.freeze({ ...a });
