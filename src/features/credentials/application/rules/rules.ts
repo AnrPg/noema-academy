@@ -1111,7 +1111,8 @@ export function handleGraduationOperations(bus: OperationBus, d: GraduationDeps)
           out.push({ ...issuedView(t), ...(input.personIds.length === 1 ? { pdf: toBase64(pdf) } : {}) });
         }
         const ids = await emit(tx, events);
-        return ok({ data: { transcripts: out, skipped }, events: ids });
+        // nobody ready: nothing issued, nothing to tell (noop)
+        return ok({ data: { transcripts: out, skipped }, events: ids, ...(ids.length ? {} : { noop: true }) });
       }),
   );
 }
