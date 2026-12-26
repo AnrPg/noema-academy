@@ -54,6 +54,8 @@ import { dropPeerReviews, peerFor } from './peer.ts';
 import { dropClients, tutoringFor } from './tutoring.ts';
 import { orgFor } from './org.ts';
 import { copySchoolTables, emptySchoolTables, mayInUnitFor, schoolFor } from './school.ts';
+import { copySsoTables, emptySsoTables, ssoFor, type SsoTables } from './sso.ts';
+import { copyRosterTables, emptyRosterTables, rosterFor, type RosterTables } from './roster.ts';
 import type {
   Branding,
   CalendarPeriod,
@@ -118,7 +120,7 @@ import type { WebhookQueue, WebhookStore, WebhookWork } from '../../ports/webhoo
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
-interface Tables {
+interface Tables extends SsoTables, RosterTables {
   tenants: Map<string, Tenant>;
   /** key: tenant|person */
   members: Map<string, Membership>;
@@ -287,6 +289,8 @@ const copy = (t: Tables): Tables => ({
   comments: [...t.comments],
   webhookDeliveries: [...t.webhookDeliveries],
   ...copySchoolTables(t),
+  ...copySsoTables(t),
+  ...copyRosterTables(t),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -1998,7 +2002,7 @@ function notifyFor(db: { t: Tables }, person: string): NotifyStore {
         // as inst.notification_origin: someone who is not staff tells only the one who invited them that they joined
         if (n.kind === 'enrol.joined' && !f.holds(n.tenantId, ['owner', 'admin', 'teacher'])) {
           const e = db.t.enrolments.find(x => x.id === n.source && x.tenantId === n.tenantId && x.personId === n.createdBy);
-          const i = e ? db.t.invitations.get(e.invitationId) : undefined;
+          const i = e?.invitationId ? db.t.invitations.get(e.invitationId) : undefined;
           if (!i || i.createdBy !== n.personId) return refused('this notification');
         }
       }
@@ -2605,6 +2609,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     grades: [],
     comments: [],
     ...emptySchoolTables(),
+    ...emptySsoTables(),
+    ...emptyRosterTables(),
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -2651,6 +2657,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             quality: itemStatsFor(db, factsFor(db, person)),
             org: orgFor(db, factsFor(db, person)),
             school: schoolFor(db, factsFor(db, person)),
+            sso: ssoFor(db, factsFor(db, person)),
+            roster: rosterFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
             features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),

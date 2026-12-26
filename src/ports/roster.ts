@@ -1,0 +1,69 @@
+/**
+ * Roster import and sources that keep in sync (plan S1-SSO, docs/adr/084).
+ *
+ *  · RosterStore: a tenant's roster sources, their runs (a preview and its apply) with the planned changes, the
+ *    ExternalIdMap, and the enrolments a source makes (inst.enrolments rows with no invitation). It runs inside a tenancy
+ *    unit of work, as the person named there: a tenant's managers keep all of it (TABLE_POLICIES in src/contracts/authz.ts,
+ *    cloud/sql/institutions/045_sso_roster.sql). Memory: src/adapters/memory/roster.ts; Postgres:
+ *    src/adapters/postgres/roster.ts. Contract: src/ports/contract/roster.contract.ts.
+ *  · RosterDue: the worker's question, outside any person's unit of work — which sources are due a sync, and as whom.
+ *  · RosterConnector: reads a source into the canonical Roster — the anti-corruption layer of each standard (ADR 021):
+ *    src/adapters/roster (a school CSV, OneRoster 1.2 CSV and REST, Google Classroom, Microsoft Graph for School Data
+ *    Sync). A failure is a NoemaError: dependency.unavailable (params.rule source_unreachable) or auth.forbidden
+ *    (source_refused).
+ */
+import type { Enrolment } from '../contracts/enrolment.ts';
+import type { ExternalIdEntry, PlannedChange, Roster, RosterRun, RosterSource } from '../contracts/roster.ts';
+import type { AsyncResult } from '../kernel/result.ts';
+
+export interface RosterStore {
+  sources(tenantId: string): Promise<readonly RosterSource[]>;
+  source(tenantId: string, id: string): Promise<RosterSource | null>;
+  /** Keep a new source (expected 0) or a changed one at revision `expected`; false: moved on or not allowed. */
+  saveSource(s: RosterSource, expected: number): Promise<boolean>;
+
+  /** The ExternalIdMap of a source (every entry, removed ones too). */
+  map(tenantId: string, sourceId: string): Promise<readonly ExternalIdEntry[]>;
+  /** Add or replace entries of the map (by tenant, source, kind and external id). */
+  saveEntries(entries: readonly ExternalIdEntry[]): Promise<void>;
+  /** A person the map of any source of the tenant names, by our id (null: none). */
+  entryOfPerson(tenantId: string, personId: string): Promise<ExternalIdEntry | null>;
+
+  /** Keep a run (a new one, or its new state); with `changes`, its planned changes replace those kept. */
+  saveRun(r: RosterRun, changes?: readonly PlannedChange[]): Promise<void>;
+  run(tenantId: string, id: string): Promise<RosterRun | null>;
+  /** A source's runs, newest first. */
+  runs(tenantId: string, sourceId: string, limit: number): Promise<readonly RosterRun[]>;
+  /** A page of a run's changes, in plan order. */
+  changes(tenantId: string, runId: string, offset: number, limit: number): Promise<readonly PlannedChange[]>;
+
+  /** An enrolment a source makes (no invitation); refused unless a manager of the tenant. */
+  enrol(e: Enrolment): Promise<void>;
+  /** End an enrolment a source made, at `at`; false: none in force. */
+  endEnrolment(tenantId: string, id: string, at: number): Promise<boolean>;
+}
+
+export interface DueSource {
+  readonly tenantId: string;
+  readonly sourceId: string;
+  /** the manager whose rights the sync uses */
+  readonly connectedBy: string;
+}
+
+export interface RosterDue {
+  /** The active sources whose next sync is due (a schedule, last sync before now − every), oldest first. */
+  due(now: number, limit: number): Promise<readonly DueSource[]>;
+}
+
+export interface ConnectorInput {
+  /** a school CSV (kind csv) */
+  readonly csv?: string;
+  /** OneRoster CSV files by name (orgs.csv, users.csv, classes.csv, enrollments.csv …; kind oneroster_csv) */
+  readonly files?: Readonly<Record<string, string>>;
+  /** the source's opened secret (remote kinds) */
+  readonly secret: string | null;
+}
+
+export interface RosterConnector {
+  read(source: RosterSource, input: ConnectorInput): AsyncResult<Roster>;
+}

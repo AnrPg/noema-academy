@@ -1,0 +1,222 @@
+/**
+ * SsoStore in memory, as cloud/sql/institutions/045_sso_roster.sql: the generated row rules (policyOf), a verified
+ * domain held by one connection of all tenants (the unique key of inst.sso_domains), and the three questions callers
+ * who are nobody yet may ask — routeDomain (inst.sso_route), scimToken (inst.scim_token_use), signInPage and childSignIn
+ * (inst.child_sign_in_page, inst.child_sign_in: the check, the card's lock and the class's pause in one step). Its tables
+ * live in the memory tenancy's, so a unit of work's rollback undoes them.
+ */
+import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
+import type { ClassSpace } from '../../contracts/classroom.ts';
+import type { Membership } from '../../contracts/tenancy.ts';
+import {
+  afterClassFailure,
+  afterWrongCode,
+  cardRef,
+  type ChildCredential,
+  type ClassSignIn,
+  type ScimToken,
+  type SsoConnection,
+} from '../../contracts/sso.ts';
+import { NoemaError } from '../../kernel/errors.ts';
+import type { SsoStore } from '../../ports/sso.ts';
+
+export interface SsoTables {
+  ssoConnections: Map<string, SsoConnection>;
+  /** verified domain → its connection */
+  ssoDomains: Map<string, { tenantId: string; connectionId: string }>;
+  scimTokens: ScimToken[];
+  /** key: tenant \u0000 class */
+  classSignIns: Map<string, ClassSignIn>;
+  childCredentials: ChildCredential[];
+}
+
+export const emptySsoTables = (): SsoTables => ({
+  ssoConnections: new Map(),
+  ssoDomains: new Map(),
+  scimTokens: [],
+  classSignIns: new Map(),
+  childCredentials: [],
+});
+
+export const copySsoTables = (t: SsoTables): SsoTables => ({
+  ssoConnections: new Map(t.ssoConnections),
+  ssoDomains: new Map(t.ssoDomains),
+  scimTokens: [...t.scimTokens],
+  classSignIns: new Map(t.classSignIns),
+  childCredentials: [...t.childCredentials],
+});
+
+const k2 = (a: string, b: string): string => `${a}\u0000${b}`;
+const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
+
+export function ssoFor(
+  db: { t: SsoTables & { spaces: Map<string, ClassSpace>; members: Map<string, Membership> } },
+  f: RowFacts,
+): SsoStore {
+  const P = {
+    conn: policyOf('sso_connections'),
+    scim: policyOf('scim_tokens'),
+    page: policyOf('class_sign_ins'),
+    cred: policyOf('child_credentials'),
+  };
+  const connRow = (c: Pick<SsoConnection, 'tenantId' | 'updatedBy'>) => ({ tenant_id: c.tenantId, updated_by: c.updatedBy });
+  const scimRow = (t: ScimToken) => ({ tenant_id: t.tenantId, created_by: t.createdBy });
+  const pageRow = (c: ClassSignIn) => ({ tenant_id: c.tenantId, class_id: c.classId, created_by: c.createdBy });
+  const credRow = (c: ChildCredential) => ({ tenant_id: c.tenantId, class_id: c.classId, issued_by: c.issuedBy });
+  const active = (tenantId: string, personId: string): boolean =>
+    db.t.members.get(`${tenantId}|${personId}`)?.status === 'active';
+  const classFailure = (c: ClassSignIn, now: number): void => {
+    const next = afterClassFailure(c, now);
+    db.t.classSignIns.set(k2(c.tenantId, c.classId), { ...c, ...next });
+  };
+  return {
+    connections(tenantId) {
+      return Promise.resolve(
+        [...db.t.ssoConnections.values()]
+          .filter(c => c.tenantId === tenantId && rowAllowed(P.conn.select, connRow(c), f))
+          .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)),
+      );
+    },
+    connection(tenantId, id) {
+      const c = db.t.ssoConnections.get(id);
+      return Promise.resolve(c && c.tenantId === tenantId && rowAllowed(P.conn.select, connRow(c), f) ? c : null);
+    },
+    saveConnection(c, expected) {
+      const was = db.t.ssoConnections.get(c.id);
+      if (expected === 0) {
+        if (was) return Promise.resolve(false);
+        if (!rowAllowed(P.conn.insert, connRow(c), f)) return refused('this connection');
+      } else {
+        if (!was || was.tenantId !== c.tenantId || was.revision !== expected || !rowAllowed(P.conn.update!, connRow(was), f))
+          return Promise.resolve(false);
+        if (!rowAllowed(P.conn.updateCheck!, connRow(c), f)) return refused('this change');
+      }
+      const verified = c.status === 'active' ? c.domains.filter(d => d.verifiedAt !== null).map(d => d.domain) : [];
+      for (const d of verified) {
+        const holder = db.t.ssoDomains.get(d);
+        if (holder && holder.connectionId !== c.id)
+          return Promise.reject(new NoemaError('input.constraint', 'the domain is taken', { params: { rule: 'domain_taken', domain: d } }));
+      }
+      for (const [d, h] of db.t.ssoDomains) if (h.connectionId === c.id) db.t.ssoDomains.delete(d);
+      for (const d of verified) db.t.ssoDomains.set(d, { tenantId: c.tenantId, connectionId: c.id });
+      db.t.ssoConnections.set(c.id, c);
+      return Promise.resolve(true);
+    },
+    routeDomain(domain) {
+      const h = db.t.ssoDomains.get(domain);
+      const c = h ? db.t.ssoConnections.get(h.connectionId) : undefined;
+      if (!h || !c || c.status !== 'active') return Promise.resolve(null);
+      return Promise.resolve({
+        tenantId: c.tenantId,
+        connectionId: c.id,
+        kind: c.kind,
+        providerId: c.settings.kind === 'saml' ? c.settings.providerId : null,
+      });
+    },
+    addScimToken(t) {
+      if (!rowAllowed(P.scim.insert, scimRow(t), f)) return refused('this token');
+      db.t.scimTokens.push(t);
+      return Promise.resolve();
+    },
+    scimTokens(tenantId, connectionId) {
+      return Promise.resolve(
+        db.t.scimTokens
+          .filter(t => t.tenantId === tenantId && t.connectionId === connectionId && rowAllowed(P.scim.select, scimRow(t), f))
+          .sort((a, b) => b.createdAt - a.createdAt),
+      );
+    },
+    revokeScimTokens(tenantId, connectionId, at) {
+      let n = 0;
+      db.t.scimTokens = db.t.scimTokens.map(t => {
+        if (t.tenantId !== tenantId || t.connectionId !== connectionId || t.revokedAt !== null || !rowAllowed(P.scim.update!, scimRow(t), f))
+          return t;
+        n++;
+        return { ...t, revokedAt: at };
+      });
+      return Promise.resolve(n);
+    },
+    scimToken(hash, at) {
+      const t = db.t.scimTokens.find(x => x.hash === hash && x.revokedAt === null);
+      const c = t ? db.t.ssoConnections.get(t.connectionId) : undefined;
+      if (!t || c?.status !== 'active') return Promise.resolve(null);
+      const used = { ...t, lastUsedAt: at };
+      db.t.scimTokens = db.t.scimTokens.map(x => (x.id === t.id ? used : x));
+      return Promise.resolve(used);
+    },
+    classSignIn(tenantId, classId) {
+      const c = db.t.classSignIns.get(k2(tenantId, classId));
+      return Promise.resolve(c && rowAllowed(P.page.select, pageRow(c), f) ? c : null);
+    },
+    createClassSignIn(c) {
+      if (!rowAllowed(P.page.insert, pageRow(c), f)) return refused('this sign-in page');
+      if (db.t.classSignIns.has(k2(c.tenantId, c.classId)) || [...db.t.classSignIns.values()].some(x => x.code === c.code))
+        return Promise.resolve(false);
+      db.t.classSignIns.set(k2(c.tenantId, c.classId), c);
+      return Promise.resolve(true);
+    },
+    childCredentials(tenantId, classId) {
+      return Promise.resolve(
+        db.t.childCredentials
+          .filter(c => c.tenantId === tenantId && c.classId === classId && c.status === 'active' && rowAllowed(P.cred.select, credRow(c), f))
+          .sort((a, b) => a.cardName.localeCompare(b.cardName) || a.personId.localeCompare(b.personId)),
+      );
+    },
+    saveChildCredential(c) {
+      const i = db.t.childCredentials.findIndex(x => x.tenantId === c.tenantId && x.classId === c.classId && x.personId === c.personId);
+      if (i < 0) {
+        if (!rowAllowed(P.cred.insert, credRow(c), f)) return refused('this card');
+        db.t.childCredentials.push(c);
+      } else {
+        const was = db.t.childCredentials[i];
+        if (!was || !rowAllowed(P.cred.update!, credRow(was), f) || !rowAllowed(P.cred.updateCheck!, credRow(c), f)) return refused('this card');
+        db.t.childCredentials[i] = c;
+      }
+      return Promise.resolve();
+    },
+    signInPage(code, now) {
+      const c = [...db.t.classSignIns.values()].find(x => x.code === code);
+      const space = c ? db.t.spaces.get(c.classId) : undefined;
+      if (!c || !space) return Promise.resolve(null);
+      return Promise.resolve({
+        tenantId: c.tenantId,
+        classId: c.classId,
+        classTitle: space.title,
+        pausedUntil: c.pausedUntil !== null && c.pausedUntil > now ? c.pausedUntil : null,
+        cards: db.t.childCredentials
+          .filter(x => x.tenantId === c.tenantId && x.classId === c.classId && x.status === 'active' && active(x.tenantId, x.personId))
+          .sort((a, b) => a.cardName.localeCompare(b.cardName) || a.personId.localeCompare(b.personId))
+          .map(x => ({ card: cardRef(x.personId, x.version), cardName: x.cardName, locked: x.lockedUntil !== null && x.lockedUntil > now })),
+      });
+    },
+    childSignIn(a, now) {
+      const page = [...db.t.classSignIns.values()].find(x => x.code === a.code);
+      if (!page) return Promise.resolve({ status: 'not_found' as const });
+      if (page.pausedUntil !== null && page.pausedUntil > now) return Promise.resolve({ status: 'paused' as const, pausedUntil: page.pausedUntil });
+      const cards = db.t.childCredentials.filter(
+        x => x.tenantId === page.tenantId && x.classId === page.classId && x.status === 'active' && active(x.tenantId, x.personId),
+      );
+      const card = 'qrSecret' in a ? cards.find(x => x.qrSecret === a.qrSecret) : cards.find(x => cardRef(x.personId, x.version) === a.card);
+      const save = (c: ChildCredential): void => {
+        db.t.childCredentials = db.t.childCredentials.map(x =>
+          x.tenantId === c.tenantId && x.classId === c.classId && x.personId === c.personId ? c : x,
+        );
+      };
+      if (!card) {
+        classFailure(page, now);
+        return Promise.resolve({ status: 'wrong' as const, lockedUntil: null });
+      }
+      if ('pictures' in a) {
+        if (card.lockedUntil !== null && card.lockedUntil > now) return Promise.resolve({ status: 'locked' as const, lockedUntil: card.lockedUntil });
+        const same = a.pictures.length === card.pictures.length && a.pictures.every((p, i) => p === card.pictures[i]);
+        if (!same) {
+          const next = afterWrongCode(card.failures, now);
+          save({ ...card, ...next });
+          classFailure(page, now);
+          return Promise.resolve({ status: 'wrong' as const, lockedUntil: next.lockedUntil });
+        }
+      }
+      save({ ...card, failures: 0, lockedUntil: null, lastSignInAt: now });
+      return Promise.resolve({ status: 'ok' as const, tenantId: card.tenantId, classId: card.classId, personId: card.personId });
+    },
+  };
+}

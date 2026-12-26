@@ -1,0 +1,140 @@
+/**
+ * RosterStore in memory, as cloud/sql/institutions/045_sso_roster.sql: the generated row rules (policyOf; a tenant's
+ * managers alone), the ExternalIdMap's key (tenant, source, kind, external id), a run's changes in plan order, and the
+ * enrolments a source makes (inst.enrolments rows with no invitation). RosterDue answers the worker's question over the
+ * same tables. Its tables live in the memory tenancy's, so a unit of work's rollback undoes them.
+ */
+import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
+import type { Enrolment } from '../../contracts/enrolment.ts';
+import type { ExternalIdEntry, PlannedChange, RosterRun, RosterSource } from '../../contracts/roster.ts';
+import type { RosterDue, RosterStore } from '../../ports/roster.ts';
+
+export interface RosterTables {
+  rosterSources: Map<string, RosterSource>;
+  rosterRuns: Map<string, RosterRun>;
+  rosterChanges: Map<string, readonly PlannedChange[]>;
+  /** key: tenant \u0000 source \u0000 kind \u0000 external id */
+  externalIds: Map<string, ExternalIdEntry>;
+}
+
+export const emptyRosterTables = (): RosterTables => ({
+  rosterSources: new Map(),
+  rosterRuns: new Map(),
+  rosterChanges: new Map(),
+  externalIds: new Map(),
+});
+
+export const copyRosterTables = (t: RosterTables): RosterTables => ({
+  rosterSources: new Map(t.rosterSources),
+  rosterRuns: new Map(t.rosterRuns),
+  rosterChanges: new Map(t.rosterChanges),
+  externalIds: new Map(t.externalIds),
+});
+
+const mapKey = (e: Pick<ExternalIdEntry, 'tenantId' | 'sourceId' | 'kind' | 'externalId'>): string =>
+  [e.tenantId, e.sourceId, e.kind, e.externalId].join('\u0000');
+const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
+
+export function rosterFor(db: { t: RosterTables & { enrolments: Enrolment[] } }, f: RowFacts): RosterStore {
+  const P = {
+    src: policyOf('roster_sources'),
+    run: policyOf('roster_runs'),
+    chg: policyOf('roster_changes'),
+    map: policyOf('external_ids'),
+    enr: policyOf('enrolments'),
+  };
+  const t = (tenantId: string) => ({ tenant_id: tenantId });
+  const may = (rule: Parameters<typeof rowAllowed>[0], tenantId: string): boolean => rowAllowed(rule, t(tenantId), f);
+  return {
+    sources(tenantId) {
+      if (!may(P.src.select, tenantId)) return Promise.resolve([]);
+      return Promise.resolve([...db.t.rosterSources.values()].filter(s => s.tenantId === tenantId).sort((a, b) => a.createdAt - b.createdAt));
+    },
+    source(tenantId, id) {
+      const s = db.t.rosterSources.get(id);
+      return Promise.resolve(s && s.tenantId === tenantId && may(P.src.select, tenantId) ? s : null);
+    },
+    saveSource(s, expected) {
+      const was = db.t.rosterSources.get(s.id);
+      if (expected === 0) {
+        if (was) return Promise.resolve(false);
+        if (!rowAllowed(P.src.insert, { tenant_id: s.tenantId, connected_by: s.connectedBy }, f)) return refused('this source');
+      } else if (!was || was.tenantId !== s.tenantId || was.revision !== expected || !may(P.src.update!, s.tenantId))
+        return Promise.resolve(false);
+      db.t.rosterSources.set(s.id, s);
+      return Promise.resolve(true);
+    },
+    map(tenantId, sourceId) {
+      if (!may(P.map.select, tenantId)) return Promise.resolve([]);
+      return Promise.resolve([...db.t.externalIds.values()].filter(e => e.tenantId === tenantId && e.sourceId === sourceId));
+    },
+    saveEntries(entries) {
+      for (const e of entries) if (!may(db.t.externalIds.has(mapKey(e)) ? P.map.update! : P.map.insert, e.tenantId)) return refused('this map entry');
+      for (const e of entries) db.t.externalIds.set(mapKey(e), e);
+      return Promise.resolve();
+    },
+    entryOfPerson(tenantId, personId) {
+      if (!may(P.map.select, tenantId)) return Promise.resolve(null);
+      return Promise.resolve(
+        [...db.t.externalIds.values()].find(e => e.tenantId === tenantId && e.kind === 'person' && e.internalId === personId) ?? null,
+      );
+    },
+    saveRun(r, changes) {
+      const was = db.t.rosterRuns.get(r.id);
+      if (was ? !may(P.run.update!, r.tenantId) : !rowAllowed(P.run.insert, { tenant_id: r.tenantId, created_by: r.createdBy }, f))
+        return refused('this run');
+      db.t.rosterRuns.set(r.id, r);
+      if (changes) {
+        if (!may(P.chg.insert, r.tenantId)) return refused('these changes');
+        db.t.rosterChanges.set(r.id, [...changes]);
+      }
+      return Promise.resolve();
+    },
+    run(tenantId, id) {
+      const r = db.t.rosterRuns.get(id);
+      return Promise.resolve(r && r.tenantId === tenantId && may(P.run.select, tenantId) ? r : null);
+    },
+    runs(tenantId, sourceId, limit) {
+      if (!may(P.run.select, tenantId)) return Promise.resolve([]);
+      return Promise.resolve(
+        [...db.t.rosterRuns.values()]
+          .filter(r => r.tenantId === tenantId && r.sourceId === sourceId)
+          .sort((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id))
+          .slice(0, limit),
+      );
+    },
+    changes(tenantId, runId, offset, limit) {
+      const r = db.t.rosterRuns.get(runId);
+      if (!r || r.tenantId !== tenantId || !may(P.chg.select, tenantId)) return Promise.resolve([]);
+      return Promise.resolve((db.t.rosterChanges.get(runId) ?? []).slice(offset, offset + limit));
+    },
+    enrol(e) {
+      const row = { tenant_id: e.tenantId, invitation_id: e.invitationId };
+      if (!rowAllowed(P.enr.insert, row, f)) return refused('this enrolment');
+      db.t.enrolments.push(e);
+      return Promise.resolve();
+    },
+    endEnrolment(tenantId, id, at) {
+      const i = db.t.enrolments.findIndex(e => e.id === id && e.tenantId === tenantId && e.until === null);
+      const e = db.t.enrolments[i];
+      if (!e || !rowAllowed(P.enr.update!, { tenant_id: e.tenantId, invitation_id: e.invitationId }, f)) return Promise.resolve(false);
+      db.t.enrolments[i] = { ...e, until: at };
+      return Promise.resolve(true);
+    },
+  };
+}
+
+/** The worker's due sources over the memory tables (inst.roster_due). */
+export function memoryRosterDue(db: { t: RosterTables }): RosterDue {
+  return {
+    due(now, limit) {
+      return Promise.resolve(
+        [...db.t.rosterSources.values()]
+          .filter(s => s.status === 'active' && s.everyHours !== null && (s.lastSyncAt ?? 0) + s.everyHours * 3600_000 <= now)
+          .sort((a, b) => (a.lastSyncAt ?? 0) - (b.lastSyncAt ?? 0))
+          .slice(0, limit)
+          .map(s => ({ tenantId: s.tenantId, sourceId: s.id, connectedBy: s.connectedBy })),
+      );
+    },
+  };
+}
