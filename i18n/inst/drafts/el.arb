@@ -46,6 +46,8 @@
   "inst.area.grades": "Βαθμοί",
   "inst.area.admin": "Ίδρυμα",
   "inst.area.notify": "Ειδοποιήσεις",
+  "inst.area.comm": "Επικοινωνία",
+  "inst.area.load": "Φόρτος εργασιών",
   "inst.nav.menu": "Μενού",
   "inst.nav.skip": "Μετάβαση στο περιεχόμενο",
   "inst.state.code": "Κωδικός πρόσκλησης",

@@ -344,6 +344,28 @@ The rows **Notifications** and **Webhooks** of the table above; `tests/inst_noti
 
 The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per row; Consent & DPA has the tabs Agreement and Learners, the learners in a table with a mark per purpose; Data is one retention table with one Save and the erasure folded with a typed word; the Audit log is a timeline by day with outcome chips; Oversight is a review card per item.
 
+### Phase 4 screens: communication and homework load (`#/inst/comm…`, `#/inst/load…`, docs/adr/082, 086, 088)
+Communication sits in the **Messages** section, the homework load in **Work & exams** (docs/adr/073); a learner and a
+family find theirs in their own spaces. The owner's choices (phase-4 mockups, CHOICES.md) are the default view; the
+other options are views of the same screen (`?view=b`, `?view=c`).
+| Screen | What it does |
+|---|---|
+| **Announcements** (`comm/announce`) | A: write, choose who (school, a unit, a class; learners, families, staff), send now or at a time, listed below; B: a list with filters and New folded; C: a feed of cards, each with whom it reached; ⋮ edits, cancels or sends again. Learners and families read theirs |
+| **Conversations** (`comm/messages`) | A: one list; B: learners, families and staff apart. A new message shows its rule (who else reads it) before the first word |
+| **A conversation** (`comm/messages/:conversationId`) | The rule on top, the messages oldest first, older pages, an answer, or why it is read-only |
+| **Office hours** (`comm/office`) | B: a week grid. Staff: their slots and bookings, the editor of windows, notice and horizon; learners and families: choose a teacher, press a free slot to book (a guardian for their child), press their own to cancel |
+| **Public profile** (`comm/profile`, staff) | A: the preview with a switch per part for each audience, share by link (⋮ a new link); B: the form, then the preview |
+| **A teacher's profile** (`comm/staff/:personId`) and **the link page** (`comm/p/:token`) | The parts shown to that reader |
+| **Homework load** (`load`) | B: the class's week, a day over a limit marked; C: one learner's meters per day; a class or a learner to choose |
+| **Heat map** (`load/units`) | A unit's classes by day, counts only; a class under 5 learners is hidden; for whoever oversees the unit |
+| **Oral checks** (`load/oral`) | C: a card per check: schedule the talk, notes and the judgement with its reason only after it; B: the open ones in a list |
+| **A writing history** (`load/history/:submissionId`) | The facts of how a hand-in came together; Ask for a talk |
+| **My load** (`load/mine`, learner) | My meters, what is due and my talks |
+
+Publishing an assignment over a homework limit warns inside its publish flow (A): the days, the class's other work,
+a shorter estimate, Publish anyway (recorded) or Not now; the Details tab keeps the expected minutes and the kind.
+`tests/inst_comm.js` is the gate of these screens, `tests/inst_assign.js` of the warning.
+
 ## Code workshop (`#/playground`, docs/INTERACTIVE_CODE.md "The code workshop")
 | Place | What is there |
 |---|---|

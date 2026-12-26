@@ -259,6 +259,10 @@ const ok = (cond, what) => {
   ok(gView?.audience === 'families' && gView.profile.bio === 'Maths is a game.' && gView.profile.contact === true && !('subjects' in gView.profile) && !('email' in gView.profile), 'the families see what is for the families: no subjects (school only), never an e-mail address unless switched on');
   ok(data(await call('tutor.get_public_profile', { tenantId, personId: 't' }, 'l'))?.profile.subjects?.[0] === 'Mathematics', 'a learner sees the school’s parts');
   ok(code(await call('tutor.get_public_profile', { tenantId, personId: 't', as: 'public' }, 'l')) === 'input.invalid', 'a preview is of one’s own profile');
+  // one's own (UI-4, the profile's screen): every part's level and value, the link and the revision; nobody else gets it
+  const ownView = data(await call('tutor.get_public_profile', { tenantId, personId: 't', as: 'public' }, 't'));
+  ok(ownView?.own?.revision === 2 && ownView.own.levels.bio === 'families' && ownView.own.levels.email === 'off' && ownView.own.values.bio === 'Maths is a game.' && ownView.own.link === data(second).link, 'one’s own profile answers its levels, values, link and revision');
+  ok(!('own' in (gView ?? {})), 'another reader gets no `own`');
   const anon = await call('tutor.get_public_profile', { token: data(second).link }, 'anonymous');
   ok(code(anon) === 'ok' && Object.keys(anon.value.data.profile).sort().join() === 'name,officeHours' && anon.value.data.profile.officeHours.windows[0].place === 'video' && !JSON.stringify(anon.value.data).includes('meet.example.org'), 'anyone with the link sees the public parts: the name and office hours (the kind of place, never the link)');
   ok(code(await call('tutor.get_public_profile', { token: 'pp_nothingnothing00000' }, 'anonymous')) === 'state.not_found', 'an unknown link shows nothing');

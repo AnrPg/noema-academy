@@ -766,6 +766,7 @@ export class NoemaInstArea extends InstScreen {
    * the nav of a one-tutor practice (kind `tutor`, R2-S3-14): its assignments and grades are shown once it has a class
    * (class.list_spaces answers one), and its classes to a learner or a guardian only then; the tutor always sees Classes,
    * where a group's first class is made. Until the answer is in, those entries wait; a failed read shows them all.
+   * Phase 4: the homework load (area "load") is shown with the assignments.
    */
   #visible(ctx: InstContext, entries: readonly InstScreenDef[], here?: string): readonly InstScreenDef[] {
     return this.#practice(ctx, this.#setup(ctx, entries, here));
@@ -813,7 +814,7 @@ export class NoemaInstArea extends InstScreen {
     }
     if (has === true) return entries;
     const staff = ctx.can('owner', 'admin', 'teacher');
-    return entries.filter(e => !(e.area === 'assign' || e.area === 'grades' || (e.area === 'class' && !staff)));
+    return entries.filter(e => !(e.area === 'assign' || e.area === 'load' || e.area === 'grades' || (e.area === 'class' && !staff)));
   }
 
   /** no membership yet: the invitation's code field (the way in) */

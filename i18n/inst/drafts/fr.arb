@@ -46,6 +46,8 @@
   "inst.area.grades": "Notes",
   "inst.area.admin": "Établissement",
   "inst.area.notify": "Notifications",
+  "inst.area.comm": "Communication",
+  "inst.area.load": "Charge de devoirs",
   "inst.nav.menu": "Menu",
   "inst.nav.skip": "Aller au contenu",
   "inst.state.code": "Code d’invitation",

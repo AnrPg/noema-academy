@@ -150318,7 +150318,7 @@
     "/v1/tutor/get-public-profile": {
       "get": {
         "operationId": "tutor.get_public_profile",
-        "summary": "A member of the staff’s public profile: in the school (tenantId and personId), the parts you may see; through its link (token), before anyone is signed in, its public parts. For your own, `as` previews what an audience sees (school, families, public).",
+        "summary": "A member of the staff’s public profile: in the school (tenantId and personId), the parts you may see; through its link (token), before anyone is signed in, its public parts. For your own, `as` previews what an audience sees (school, families, public). Your own also comes with `own`: every part’s level and value, the link and the revision a change names.",
         "tags": [
           "tutor"
         ],
@@ -150406,6 +150406,131 @@
                         "profile": {
                           "type": "object",
                           "description": "The parts the reader may see, by name: name, role {roles, title}, photo, subjects, bio, officeHours (true: read it with comm.get_office_hours; through a link, the days and times), contact (true: write through comm.send_message), email, phone, qualifications, languages, classes {term, list}."
+                        },
+                        "own": {
+                          "type": "object",
+                          "properties": {
+                            "levels": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "enum": [
+                                    "off",
+                                    "school",
+                                    "families",
+                                    "public"
+                                  ]
+                                },
+                                "role": {
+                                  "enum": [
+                                    "off",
+                                    "school",
+                                    "families",
+                                    "public"
+                                  ]
+                                },
+                                "photo": {
+                                  "enum": [
+                                    "off",
+                                    "school",
+                                    "families",
+                                    "public"
+                                  ]
+                                },
+                                "subjects": {
+                                  "enum": [
+                                    "off",
+                                    "school",
+                                    "families",
+                                    "public"
+                                  ]
+                                },
+                                "bio": {
+                                  "enum": [
+                                    "off",
+                                    "school",
+                                    "families",
+                                    "public"
+                                  ]
+                                },
+                                "officeHours": {
+                                  "enum": [
+                                    "off",
+                                    "school",
+                                    "families",
+                                    "public"
+                                  ]
+                                },
+                                "contact": {
+                                  "enum": [
+                                    "off",
+                                    "school",
+                                    "families",
+                                    "public"
+                                  ]
+                                },
+                                "email": {
+                                  "enum": [
+                                    "off",
+                                    "school",
+                                    "families",
+                                    "public"
+                                  ]
+                                },
+                                "phone": {
+                                  "enum": [
+                                    "off",
+                                    "school",
+                                    "families",
+                                    "public"
+                                  ]
+                                },
+                                "qualifications": {
+                                  "enum": [
+                                    "off",
+                                    "school",
+                                    "families",
+                                    "public"
+                                  ]
+                                },
+                                "languages": {
+                                  "enum": [
+                                    "off",
+                                    "school",
+                                    "families",
+                                    "public"
+                                  ]
+                                },
+                                "classes": {
+                                  "enum": [
+                                    "off",
+                                    "school",
+                                    "families",
+                                    "public"
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "values": {
+                              "type": "object",
+                              "description": "Every part’s value as you set it (also those that are off)."
+                            },
+                            "link": {
+                              "type": "string",
+                              "pattern": "^pp_[A-Za-z0-9_-]{16,64}$"
+                            },
+                            "revision": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "required": [
+                            "levels",
+                            "values",
+                            "revision"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [

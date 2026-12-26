@@ -104,11 +104,13 @@ describe('the frame (phase-2 review S3, round 2)', () => {
     assert.equal(p.space()?.name, 'Demo School');
     const sub = await until(() => p.host().querySelector('nav.ia-sub'));
     assert.equal(sub.querySelector('a[aria-current="page"]')?.getAttribute('href'), '#/inst/admin/settings');
-    // a deep screen keeps its section current; a section of one screen shows no row
+    // a deep screen keeps its section current; Messages holds Notifications and, since phase 4, the screens of "comm"
+    // (docs/adr/082, 088), so it shows them as a row with Notifications current
     p.move('#/inst/notify');
     await until(() => p.space()?.tab === 'inst:messages');
-    await new Promise(r => setTimeout(r, 50));
-    assert.equal(p.host().querySelector('nav.ia-sub'), null);
+    const row = await until(() => p.host().querySelector('nav.ia-sub a[aria-current="page"]'));
+    assert.equal(row.getAttribute('href'), '#/inst/notify');
+    assert.ok(p.host().querySelector('nav.ia-sub a[href="#/inst/comm/messages"]'));
   });
 
   test('R2-S3-14: a one-tutor practice with no class shows no work or grades, and its admin section is "Admin"', async () => {

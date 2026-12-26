@@ -186,6 +186,13 @@ export class AssignGrade extends AsgScreen {
               }
             </div>
             ${sub.submittedAt ? html`<p class="ia-muted">${this.t('inst.assign.handedAt', { when: this.when(sub.submittedAt) })}</p>` : nothing}
+            ${
+              handed
+                ? html`<a class="ia-btn asg-history" href=${c.href('load.history', { submissionId: sub.id })}
+                    >${icon('list')}<span>${this.t('inst.assign.oral.history')}</span></a
+                  >`
+                : nothing
+            }
             ${sub.results.length ? html`<p>${this.t('inst.assign.grade.results', { right, all: sub.results.length })}</p>` : nothing}
             ${
               sub.text
