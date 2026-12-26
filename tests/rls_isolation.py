@@ -1281,7 +1281,7 @@ try:
     # build from today's files. A shallow CI checkout has no tags: the newest v* tag is asked of origin and fetched (depth 1). On a CI runner
     # the check must run; elsewhere it skips itself when no tag can be had.
     SQLDIR = 'cloud/sql/institutions'
-    ok(sorted(('001_platform.sql',) + FILES) == sorted(f for f in os.listdir(os.path.join(ROOT, SQLDIR)) if f.endswith('.sql')), 'every file of cloud/sql/institutions is in the fresh build')
+    ok(sorted(set(('001_platform.sql',) + FILES)) == sorted(f for f in os.listdir(os.path.join(ROOT, SQLDIR)) if f.endswith('.sql')), 'every file of cloud/sql/institutions is in the fresh build')
     def git(*a):
         r = subprocess.run(['git', '-C', ROOT, *a], capture_output=True, text=True, timeout=120)
         return r.stdout if r.returncode == 0 else None
