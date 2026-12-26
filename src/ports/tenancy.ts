@@ -150,7 +150,7 @@ export interface TenancyTx {
   readonly quality: ItemStatsStore;
   /** a single-level organisation's settings (O1-ORG) */
   readonly org: OrgStore;
-  /** a school's units, roles per unit, calendars, branding, rooms and class staff (S1-HIER, docs/adr/080, 081) */
+  /** a school's units, roles per unit, calendars, branding, rooms and class staff (S1-HIER, docs/adr/075, 076) */
   readonly school: SchoolStore;
   /** SSO connections, SCIM tokens, children's sign-in cards and classes' sign-in pages (S1-SSO, docs/adr/084) */
   readonly sso: SsoStore;

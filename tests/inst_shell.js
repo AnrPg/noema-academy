@@ -279,7 +279,7 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
     await ctx.close();
   }
 
-  console.log('— 6 · phase-3 review round 3: the top bar, sub-tabs, states, focus and the tutor at 320/375 px (S3R3-03, -05, -08, -13, -15, -17)');
+  console.log('— 6 · phase-3 review round 3: the top bar, sub-tabs, states, focus and the tutor at 320/375 px (S3R3-03, -05, -08, -13, -15, -17); round 4: the foot bar and the sub-tabs in five languages at 320 px (R4-13)');
   {
     const P = demo.people;
     // the space's name whole in the top bar, no empty bookmarks button, the Teaching sub-tabs in one row, nothing sideways
@@ -389,6 +389,46 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
     ok(!!before && before.h <= 64 && before.op === '1' && !!typing && Number(typing.op) < 0.05, `320 px: the tutor is small on a space's page (${before?.h} px) and steps aside while typing (opacity ${typing?.op})`);
     await shot(page, 'r3-typing-320');
     await ctx.close();
+
+    // R4-13, S3R3-13: at 320 px in five languages, every section's name in the foot bar, while it is the open one, is whole
+    // and inside the screen; the Teaching sub-tabs' short names never break a word
+    for (const lang of ['en', 'el', 'ru', 'de', 'fr']) {
+      const lc = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: 1 });
+      const lp = await openInst(lc, url, { fake, person: P.teacher, hash: '#/', lang });
+      await lp.evaluate(([k, t]) => localStorage.setItem(k, t), ['noema-inst:tenant:' + P.teacher, demo.school.id]);
+      await lp.evaluate(() => { location.hash = '#/inst/teaching'; });
+      await lp.waitForSelector('noema-inst-teach-home .lp-tile', { timeout: 20000 }).catch(() => null);
+      await wait(400);
+      const subs = await lp.$$eval('noema-inst-area nav.ia-subtabs a', as => as.map(a => {
+        const s = a.querySelector('.ia-subshort') ?? a.querySelector('.ia-subname');
+        const r = document.createRange();
+        if (s) r.selectNodeContents(s);
+        const lines = s ? new Set([...r.getClientRects()].filter(q => q.width > 0).map(q => Math.round(q.top))).size : 0;
+        const words = s ? s.textContent.trim().split(/\s+/).length : 0;
+        return { t: s?.textContent.trim() ?? '', lines, words, whole: !!s && s.scrollWidth <= s.clientWidth + 1 };
+      }));
+      // a name of two words may take two lines («Vue d’ensemble»); a word is never broken («Трени-ровка»)
+      const badSubs = subs.filter(x => x.lines < 1 || x.lines > x.words || !x.whole).map(x => `${x.t} (${x.lines} lines)`);
+      ok(subs.length === 4 && !badSubs.length, `${lang}, 320 px: the Teaching sub-tabs' short names never break a word, whole (${subs.map(x => x.t).join(' · ')})${badSubs.length ? ' — ' + badSubs.join(', ') : ''}`);
+      const cut = [], seen = [];
+      for (const h of await lp.$$eval('.ns-tabs .ns-tab[data-tab^="inst:"]', ts => ts.map(x => x.dataset.href))) {
+        await lp.evaluate(x => { location.hash = x; }, h);
+        await wait(600);
+        const lb = await lp.evaluate(() => {
+          const t = [...document.querySelectorAll('.ns-tabs .ns-tab.on')].find(x => getComputedStyle(x).display !== 'none');
+          const l = t?.querySelector('.lb');
+          if (!l) return null;
+          const q = l.getBoundingClientRect();
+          return { t: l.textContent.trim(), l: Math.round(q.left), r: Math.round(q.right), whole: l.scrollWidth <= l.clientWidth + 1 };
+        });
+        if (!lb) continue;
+        seen.push(lb.t);
+        if (lb.l < 0 || lb.r > 320 || !lb.whole) cut.push(`${lb.t} (${lb.l}–${lb.r}${lb.whole ? '' : ', cut'})`);
+      }
+      ok(seen.length >= 3 && !cut.length, `${lang}, 320 px: the open section's name in the foot bar is whole and on the screen (${seen.join(' · ')})${cut.length ? ' — ' + cut.join(', ') : ''}`);
+      if (lang === 'ru') await shot(lp, 'r4-footbar-ru-320');
+      await lc.close();
+    }
   }
 
   await browser.close();

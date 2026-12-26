@@ -21,6 +21,13 @@ export const CLIENT_KEY_PATTERN = '^[A-Za-z0-9_-]{8,64}$';
 export const MAX_PART_BYTES = 250 * 1024 * 1024;
 export const MAX_PARTS = 20;
 export const MAX_TEXT = 50_000;
+/**
+ * The most bytes a body of assign.submit may have (docs/adr/029, phase-3 review R4-01): its largest valid input, every
+ * character escaped as \uXXXX (6 bytes), is the text (6 × 50 000) and 200 results ({"item": 200 characters,
+ * "correct": false}) and 20 part ids, about 0.6 MiB; 2 MiB leaves more than three times that. Files never pass
+ * through it: assign.upload_part sends them straight to the file store.
+ */
+export const SUBMIT_BODY_BYTES = 2 * 1024 * 1024;
 export const MAX_PART_NAME = 200;
 /** the device's time counts when the hand-in arrives within this long after it */
 export const DEVICE_TIME_WINDOW_MS = 72 * 3_600_000;

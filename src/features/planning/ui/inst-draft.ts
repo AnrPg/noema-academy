@@ -1,13 +1,15 @@
 /**
  * #/inst/teaching/plans/:planId/draft — reviewing Claude's draft of a lesson plan (docs/adr/061; phase 3 choice B "Your
  * plan beside the draft"): part by part (title, minutes, each phase, the outcomes, each axis of the pedagogy) what you
- * have — your plan of the same class, or another you pick — beside what Claude proposes, with Take or Keep mine per part.
+ * have — your plan of the same class, a draft or the published plan the draft replaces (round 4 R4-10), or another you
+ * pick — beside what Claude proposes, with Take or Keep mine per part.
  * A part where Claude proposes nothing keeps yours and asks nothing; where you have nothing, the choice is "Add Claude's"
  * or "Leave out"; "Take all" and "Keep all mine" decide every part at once (phase-3 review S3-07).
  * Save (once every part is decided) writes the result into the draft (plan.update_lesson_plan, plan.set_pedagogy), which
  * keeps its mark; nothing reaches the learners until a person publishes it (the plan's page: "Approve and publish", which
  * opens only once the review was saved here, or found nothing to decide: S3-01). Once saved, it offers in place to
- * archive the plan it was compared with, so the two do not stay side by side in the lists and counts (S3-05).
+ * archive the plan it was compared with when that is a draft of the person's own, so the two do not stay side by side in
+ * the lists and counts (S3-05); a published plan is never offered for archiving here (it was taught).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PlanGetDraftOutput } from '../../../contracts/generated/ops-sdk.ts';
@@ -21,6 +23,7 @@ import {
   hasUnsavedPhases,
   kindOf,
   markDraftReviewed,
+  minePlans,
   phasesInput,
   planTerms,
   PlanScreen,
@@ -130,11 +133,9 @@ export class TeachDraft extends PlanScreen {
       const [draft, plans, own, outcomes] = await Promise.all([
         c.ops.planGetDraft({ tenantId, planId: c.params['planId'] ?? '' }),
         c.ops.planListLessonPlans({ tenantId, limit: 200 }).then(r => r.plans),
-        // what the draft is set beside: the person's own drafts, chosen by the server (round 3 S3R3-04)
-        c.ops.planListLessonPlans({ tenantId, mine: true, status: 'draft', limit: 200 }).then(
-          r => r.plans,
-          () => [] as Plan[],
-        ),
+        // what the draft is set beside: the person's own drafts and published plans, chosen by the server, every page
+        // (round 3 S3R3-04; round 4 R4-10: the published plan a draft for a lesson taught again replaces)
+        minePlans(c, {}).catch(() => [] as Plan[]),
         c.ops.planListOutcomes({ tenantId, limit: 200 }).then(
           r => r.outcomes,
           () => [],
@@ -148,8 +149,15 @@ export class TeachDraft extends PlanScreen {
         : null;
       this.teaches = space?.teacher ?? false;
       this.#outcomes = new Map(outcomes.map(o => [o.id, o.text]));
-      // only the person's own drafts of the draft's class (none of another teacher, no published plan: S3R3-04)
-      this.plans = own.filter(p => p.id !== draft.plan.id && !p.aiDrafted && p.madeBy === c.person && p.classId === draft.plan.classId);
+      // only the person's own plans of the draft's class (none of another teacher: S3R3-04): their drafts, never another
+      // of Claude's pending review, and their published plans (R4-10), which the draft may replace
+      this.plans = own.filter(
+        p =>
+          p.id !== draft.plan.id &&
+          p.madeBy === c.person &&
+          p.classId === draft.plan.classId &&
+          (p.status === 'published' || (p.status === 'draft' && !p.aiDrafted)),
+      );
       // beside it by default: only a plan known to be for the same lesson (the lesson taught again); else none, so the
       // review never sets Claude's draft beside an unrelated plan and then offers to archive it
       this.base = (draft.plan.reteachId ? this.plans.find(p => p.reteachId === draft.plan.reteachId) : undefined)?.id ?? '';
@@ -330,7 +338,12 @@ export class TeachDraft extends PlanScreen {
           }}
         >
           <option value="" ?selected=${!this.base}>${this.t('inst.plan.ai.nothing')}</option>
-          ${this.plans.map(x => html`<option value=${x.id} ?selected=${x.id === this.base}>${x.title}</option>`)}
+          ${this.plans.map(
+            x =>
+              html`<option value=${x.id} ?selected=${x.id === this.base}>
+                ${x.status === 'published' ? `${x.title} · ${this.t('inst.plan.status.published')}` : x.title}
+              </option>`,
+          )}
         </select></label
       >
       ${

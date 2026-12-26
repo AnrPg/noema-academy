@@ -42,10 +42,12 @@ Supabase in a Hetzner Kubernetes cluster.
 
 - **Every file runs on every deploy.** The migrate Job of staging and production runs every file of
   `cloud/sql/institutions/` on each run, in order (`001_platform.sql`, then `002` onwards by their names, then
-  `090_policies.sql` and `900_grants.sql`), with no table of applied migrations. Every file is therefore idempotent
+  `090_policies.sql`), with no table of applied migrations. Every file is therefore idempotent
   (`create or replace`, `drop … if exists` then `create`, `alter … if not exists`, `insert … on conflict`), and a change
   may go into the file that made the thing it changes: the next deploy runs it again. A file that a later file needs
   must sort before it by its name. 090 is generated from `src/contracts/authz.ts` and stays last.
+- There is no file of grants (phase-3 review R4-11): each file grants the API's role (`noema_app`) the rights to what it
+  makes, in a `do` block that runs only where the role exists, so the grants run again with their file.
 - **An older file is never run alone** to apply a change: run every file in order, as the Job does, or a later file's
   definition of the same function is lost.
 - `tests/rls_isolation.py` checks the upgrade the Job makes: a database built from the newest release tag's files (`v*`,

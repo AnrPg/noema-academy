@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkToolTaskItem } from './tool-task.ts';
+import { checkToolTaskItem, toolTaskWarnings } from './tool-task.ts';
 import { createActivityChecks } from './registry.ts';
 
 /** a task of an AWS course: make a versioned bucket in LocalStack; a last step that needs a real account */
@@ -48,8 +48,8 @@ test('a good AWS task passes', () => {
 
 test('the tool: unknown, and LocalStack first', () => {
   assert.match(
-    all({ ...good(), tool: 'blender@1' }),
-    /not a tool of the app \(aws@1, databricks@1, desktop@1, fabric@1, foundry@1, terminal@1\)/,
+    all({ ...good(), tool: 'maya@1' }),
+    /not a tool of the app \(aws@1, blender@1, databricks@1, desktop@1, fabric@1, foundry@1, terminal@1, wireshark@1\)/,
   );
   assert.match(all({ ...good(), environments: ['real', 'localstack'] }), /LocalStack comes first/);
   assert.match(all({ ...good(), environments: ['localstack', 'moon'] }), /no environment "moon"/);
@@ -189,4 +189,133 @@ test('a desktop@1 task: a desktop image, files observed, no command', () => {
   const steps = desk().steps as Record<string, unknown>[];
   assert.match(all({ ...desk(), steps: [{ ...steps[0], command: 'ls' }] }), /command is for a terminal task/);
   assert.match(all({ ...desk(), checks: [{ id: 'saved', path: 'git.repos', op: 'exists' }] }), /checks\[0\]: path/);
+});
+
+/** phase 5 (docs/TOOL_TASKS.md §21–22): a Blender task with its starter as a blob, the file Blender opens, what its probe reads */
+const SHA = 'a'.repeat(64);
+const mug = (): Record<string, unknown> => ({
+  id: 'first-mug',
+  runtime: 'tool-task@1',
+  entry: 'activities/first-mug/task.json',
+  stateVersion: 1,
+  tool: 'blender@1',
+  environments: ['workspace'],
+  goal: 'goal',
+  workspace: {
+    image: 'blender',
+    blobs: { 'mug.blend': { sha256: SHA, bytes: 1000 } },
+    open: 'mug.blend',
+    probe: { targets: ['mug.blend'] },
+  },
+  steps: [{ id: 'model', text: 's1', hints: ['h1'], checks: ['sub'] }],
+  checks: [{ id: 'sub', label: 'c1', path: 'blender.files[0].objects[name=Mug].modifiers[type=SUBSURF].levels', op: 'range', min: 2 }],
+  strings: { en: { goal: 'A mug', s1: 'Round it', h1: 'Add Modifier', c1: 'Subdivision 2' } },
+  fallback: { media: 'x.png', text: 'x'.repeat(40) },
+});
+const ws = (a: Record<string, unknown>): Record<string, unknown> => a.workspace as Record<string, unknown>;
+const withWs = (a: Record<string, unknown>, w: Record<string, unknown>): Record<string, unknown> => ({
+  ...a,
+  workspace: { ...ws(a), ...w },
+});
+
+test('blender@1: its own image, the file it opens, the probe targets, no command', () => {
+  assert.deepEqual(checkToolTaskItem(mug()), []);
+  // the tool and its image
+  assert.match(all(withWs(mug(), { image: 'wireshark' })), /workspace\.image must be one of blender/);
+  assert.match(all(withWs(mug(), { image: 'desktop' })), /workspace\.image must be one of blender/);
+  assert.match(all(withWs(desk(), { image: 'blender' })), /workspace\.image blender is the image of blender@1/);
+  // open: a starting file with an extension Blender opens
+  assert.match(all(withWs(mug(), { open: 'other.blend' })), /workspace\.open: other\.blend is not a starting file/);
+  assert.match(all(withWs(mug(), { files: { 'notes.txt': 'x' }, open: 'notes.txt' })), /opens \.blend files, not notes\.txt/);
+  assert.match(all(withWs(mug(), { open: '../etc/passwd' })), /workspace\.open is the path of a starting file/);
+  // probe targets: safe, with the probe's extension, a starting file or under an output folder
+  assert.match(all(withWs(mug(), { probe: { targets: ['renders/'] } })), /probe\.targets: .*not a safe path|reads \.blend files/);
+  assert.match(all(withWs(mug(), { probe: { targets: ['renders'] } })), /reads \.blend files, not renders/);
+  assert.match(all(withWs(mug(), { probe: { targets: ['gone.blend'] } })), /gone\.blend is not a starting file, nor under/);
+  assert.deepEqual(checkToolTaskItem(withWs(mug(), { probe: { targets: ['mug.blend', 'exports/v2.blend'] } })), []);
+  assert.match(all(withWs(mug(), { probe: { targets: [] } })), /lists at least one file/);
+  assert.match(all(withWs(mug(), { probe: undefined })), /workspace\.probe\.targets is required for the image blender/);
+  assert.match(all(withWs(mug(), { probe: { targets: ['mug.blend'], extra: 1 } })), /workspace\.probe: unknown field extra/);
+  assert.match(
+    all(
+      withWs(mug(), { probe: { targets: ['mug.blend'], queries: [{ id: 'q', capture: 'a.pcap', filter: '', fields: ['frame.number'] }] } }),
+    ),
+    /dissections are for a Wireshark task/,
+  );
+  // blobs: the image's extensions and caps
+  assert.match(all(withWs(mug(), { blobs: { 'mug.exe': { sha256: SHA, bytes: 1 } } })), /workspace\.blobs: the image blender takes/);
+  assert.match(all(withWs(mug(), { blobs: { 'mug.blend': { sha256: 'x', bytes: 1 } } })), /needs its sha256/);
+  // a check's path starts with what the tool observes; no command to paste
+  assert.match(all({ ...mug(), checks: [{ id: 'sub', path: 'git.repos', op: 'exists' }] }), /snapshot has files, blender \(not git\)/);
+  const steps = mug().steps as Record<string, unknown>[];
+  assert.match(all({ ...mug(), steps: [{ ...steps[0], command: 'blender' }] }), /command is for a terminal task/);
+  // the desktop fields are a desktop's
+  const term = { ...desk(), tool: 'terminal@1', workspace: { image: 'workspace', open: 'a.txt' } };
+  assert.match(all(term), /workspace\.open is for a task in a streamed desktop/);
+});
+
+test('wireshark@1: dissections within their limits, on a starting capture or an export', () => {
+  const q = { id: 'posts', capture: 'cap.pcapng', filter: 'http.request.method == "POST"', fields: ['http.host'] };
+  const shark = (): Record<string, unknown> => ({
+    ...mug(),
+    tool: 'wireshark@1',
+    workspace: {
+      image: 'wireshark',
+      blobs: { 'cap.pcapng': { sha256: SHA, bytes: 4572 } },
+      open: 'cap.pcapng',
+      probe: { targets: ['cap.pcapng'], queries: [q] },
+    },
+    checks: [{ id: 'sub', label: 'c1', path: 'wireshark.dissected[id=posts].count', op: 'equals', value: 1 }],
+  });
+  assert.deepEqual(checkToolTaskItem(shark()), []);
+  // no target: Wireshark's probe reads the captures under the home by itself
+  assert.deepEqual(checkToolTaskItem(withWs(shark(), { probe: { targets: [], queries: [q] } })), []);
+  assert.deepEqual(checkToolTaskItem(withWs(shark(), { probe: undefined })), []);
+  assert.match(all(withWs(shark(), { probe: { queries: [q] } })), /targets is required/);
+  assert.match(all(withWs(shark(), { open: 'cap.txt', files: { 'cap.txt': 'x' } })), /opens .*\.pcapng.* files, not cap\.txt/);
+  const many = Array.from({ length: 6 }, (_, i) => ({ ...q, id: `q${String(i)}` }));
+  assert.match(all(withWs(shark(), { probe: { targets: [], queries: many } })), /queries is a list of 1–5/);
+  assert.match(all(withWs(shark(), { probe: { targets: [], queries: [{ ...q, filter: '${x}' }] } })), /macros/);
+  assert.match(all(withWs(shark(), { probe: { targets: [], queries: [{ ...q, filter: 'x'.repeat(201) }] } })), /at most 200/);
+  assert.match(all(withWs(shark(), { probe: { targets: [], queries: [{ ...q, fields: [] }] } })), /1–8 tshark field names/);
+  assert.match(
+    all(withWs(shark(), { probe: { targets: [], queries: [{ ...q, capture: 'elsewhere.pcap' }] } })),
+    /the capture elsewhere\.pcap of posts is not a starting file/,
+  );
+  assert.deepEqual(checkToolTaskItem(withWs(shark(), { probe: { targets: [], queries: [{ ...q, capture: 'exports/mine.pcapng' }] } })), []);
+  assert.match(
+    all({ ...shark(), queries: [{ id: 'n', sql: 'SELECT 1' }] }),
+    /this tool runs no queries/,
+    'the top-level queries are Databricks’',
+  );
+});
+
+test('the warnings: blobs reach the learner only when published; a big Blender render', () => {
+  assert.match(
+    toolTaskWarnings(mug()).join('\n'),
+    /1 starting file\(s\) \(activities\/first-mug\/files\/\) reach the learner only from the published course/,
+  );
+  assert.deepEqual(toolTaskWarnings(desk()), []);
+  const render = (c: Record<string, unknown>): string[] => toolTaskWarnings({ ...mug(), workspace: { image: 'blender' }, checks: [c] });
+  const at = 'blender.files[0].scenes[0].render.';
+  assert.match(render({ id: 'hd', path: `${at}resolutionX`, op: 'equals', value: 1920 }).join(), /resolutionX 1920 .* slow/);
+  assert.match(render({ id: 'hd', path: `${at}resolutionY`, op: 'range', min: 720 }).join(), /resolutionY 720/);
+  assert.match(render({ id: 'many', path: `${at}samples`, op: 'range', min: 128 }).join(), /samples 128/);
+  assert.deepEqual(render({ id: 'ok', path: `${at}resolutionX`, op: 'equals', value: 640 }), []);
+  assert.deepEqual(render({ id: 'ok', path: `${at}samples`, op: 'range', max: 16 }), []);
+  // through the registry: a warning, not an error
+  const checks = createActivityChecks({ expr: null, engine: () => null, wasm: null, embed: null, h5p: null });
+  const r = checks.checkActivities({
+    id: 'mugs',
+    lang: 'en',
+    media: { 'x.png': 'data:image/png;base64,' },
+    requires: ['activities/v1', 'runtime:tool-task@1'],
+    activities: { format: 'noema.activities/v1', items: [mug()] },
+    chapters: [],
+  });
+  assert.deepEqual(
+    r.errors.filter(e => e.includes('first-mug:')),
+    [],
+  );
+  assert.match(r.warnings.join('\n'), /activity first-mug: workspace\.blobs: .*publish the pack/);
 });

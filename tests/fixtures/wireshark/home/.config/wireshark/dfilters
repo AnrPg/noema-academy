@@ -1,0 +1,2 @@
+"Logins" http.request.method == "POST"
+"Shop" ip.addr == 198.51.100.20

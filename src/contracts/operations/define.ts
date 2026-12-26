@@ -32,7 +32,10 @@ interface Change extends Common {
   readonly emits: readonly string[];
   readonly idempotent?: boolean;
   readonly expectedRevision?: boolean;
-  /** a service-only command's larger body limit (capabilities.maxBodyBytes, docs/adr/055) */
+  /**
+   * the command's own body limit (capabilities.maxBodyBytes): a service-only command's larger one (docs/adr/055), or, on
+   * one that people call, its largest valid input with a margin (docs/adr/029, phase-3 review R4-01)
+   */
   readonly maxBodyBytes?: number;
   /** its input carries bulk data: the large body limits apply to it (capabilities.bulkBody, docs/adr/029) */
   readonly bulkBody?: boolean;

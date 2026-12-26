@@ -38,6 +38,7 @@ const verifier: TokenVerifier = {
       return Promise.resolve(ok({ subject: 'me', role: 'authenticated', scopes: [], expiresAt: NOW + 3600_000 }));
     if (token === 'mcpclient')
       return Promise.resolve(ok({ subject: 'me', role: 'authenticated', scopes: [], expiresAt: NOW + 3600_000, client: 'claude-mcp' }));
+    if (token === 'you') return Promise.resolve(ok({ subject: 'you', role: 'authenticated', scopes: [], expiresAt: NOW + 3600_000 }));
     if (token === 'svc') return Promise.resolve(ok({ subject: 'svc', role: 'service_role', scopes: [], expiresAt: NOW + 3600_000 }));
     return Promise.resolve(err(new NoemaError('auth.not_signed_in', 'bad token', { status: 401 })));
   },
@@ -617,6 +618,8 @@ test('body limits: 1 MiB for every operation without bulk data; on a bulk one a 
   const imp = find('pedagogy.import_release');
   const quiet = find('pedagogy.propose_correction');
   const submit = find('assign.submit');
+  const share = find('learn.share_events');
+  const framework = find('plan.import_framework');
   const svc = { id: 'svc', kind: 'service' as const, scopes: ['pedagogy:import'] };
   const person = { id: 'me', kind: 'learner' as const, scopes: ['assign:write'] };
   assert.equal(bodyLimit(d, null), MiB);
@@ -624,15 +627,22 @@ test('body limits: 1 MiB for every operation without bulk data; on a bulk one a 
   assert.equal(bodyLimit(d, person), MiB, 'an operation not known before the body: the small limit');
   assert.equal(bodyLimit(d, person, quiet), MiB, 'an operation without bulk data: 1 MiB for a person');
   assert.equal(bodyLimit(d, svc, quiet), MiB, 'and for the service');
-  assert.equal(bodyLimit(d, person, submit), 250 * MiB, 'a hand-in: a person’s 250 MiB');
-  assert.equal(bodyLimit(d, svc, submit), 500 * MiB, 'the service’s 500 MiB on a bulk operation');
+  assert.equal(bodyLimit(d, person, framework), 250 * MiB, 'a framework: a person’s 250 MiB');
+  assert.equal(bodyLimit(d, svc, framework), 500 * MiB, 'the service’s 500 MiB on a bulk operation');
+  // a learner's operations: a limit of their own, their largest valid input with a margin (R4-01)
+  assert.equal(bodyLimit(d, person, submit), 2 * MiB, 'a hand-in: its own 2 MiB, not 250 MiB');
+  assert.equal(bodyLimit(d, svc, submit), 2 * MiB, 'the same for the service');
+  assert.equal(bodyLimit(d, person, share), 4 * MiB, 'a batch of events: its own 4 MiB');
+  assert.equal(bodyLimit(bodyLimitsOf({ NOEMA_OPERATION_BODY_BYTES: 'assign.submit=3000' }), person, submit), 3000);
   assert.equal(bodyLimit(d, person, imp), MiB, 'a person keeps the small limit on a service-only operation');
   assert.equal(bodyLimit(d, svc, imp), MAX_JSON_BYTES, 'the import’s own limit, for the service holding its scope');
   assert.equal(bodyLimit(d, { ...svc, scopes: ['ops:read'] }, imp), 500 * MiB, 'not without the scope');
   assert.equal(bodyLimit(e, svc, imp), 5000, 'the environment replaces the operation’s own');
   assert.equal(bodyLimit(e, svc, quiet), 2000);
-  // only service-only operations declare a body of their own
-  for (const op of reg.list()) if (op.capabilities.maxBodyBytes !== undefined) assert.deepEqual(op.audiences, ['service'], op.name);
+  // a body of its own: a service-only import, or a learner's operation sized from its schema (R4-01), never above 4 MiB
+  for (const op of reg.list())
+    if (op.capabilities.maxBodyBytes !== undefined && !op.audiences.every(a => a === 'service'))
+      assert.ok(op.capabilities.maxBodyBytes <= 4 * MiB && op.capabilities.bulkBody !== true, op.name);
 });
 
 test('the operations that carry bulk data are those of BULK_BODY_OPERATIONS, each in the registry (docs/adr/029)', () => {
@@ -671,10 +681,15 @@ test('body limits over HTTP and MCP: by operation and caller, and a catalogue re
   assert.equal(person.status, 413, 'a person: 1 MiB here');
   assert.equal((await body(person))['code'], 'input.invalid', 'the 413 keeps its problem shape');
   assert.equal((await a.fetch(as('svc', quiet, { on: true, pad: pad(1.5 * MiB) }))).status, 413, 'the service: 1 MiB here as well');
-  assert.notEqual((await a.fetch(as('me', submit, { text: pad(1.5 * MiB) }))).status, 413, 'a hand-in: a person’s 2 MiB');
+  const framework = httpPath({ name: 'plan.import_framework' });
+  assert.notEqual((await a.fetch(as('me', framework, { text: pad(1.5 * MiB) }))).status, 413, 'a bulk import: a person’s 2 MiB');
+  assert.equal((await a.fetch(as('me', framework, { text: pad(2.5 * MiB) }))).status, 413);
+  assert.notEqual((await a.fetch(as('svc', framework, { text: pad(2.5 * MiB) }))).status, 413, 'the service’s 3 MiB');
+  assert.equal((await a.fetch(as('svc', framework, { text: pad(3.5 * MiB) }))).status, 413);
+  // a hand-in: its own 2 MiB, whoever sends it, whatever the person's limit (R4-01)
+  assert.notEqual((await a.fetch(as('me', submit, { text: pad(1.5 * MiB) }))).status, 413, 'a hand-in: its own 2 MiB');
   assert.equal((await a.fetch(as('me', submit, { text: pad(2.5 * MiB) }))).status, 413);
-  assert.notEqual((await a.fetch(as('svc', submit, { text: pad(2.5 * MiB) }))).status, 413, 'the service’s 3 MiB');
-  assert.equal((await a.fetch(as('svc', submit, { text: pad(3.5 * MiB) }))).status, 413);
+  assert.equal((await a.fetch(as('svc', submit, { text: pad(2.5 * MiB) }))).status, 413, 'the service too');
   assert.notEqual((await a.fetch(as('svc', imp, { release: { pad: pad(3.5 * MiB) } }))).status, 413, 'the import: its own 4 MiB');
   assert.notEqual((await a.fetch(as('svc', `${imp}/`, { release: { pad: pad(3.5 * MiB) } }))).status, 413);
   assert.equal((await a.fetch(as('svc', imp, { release: { pad: pad(4.5 * MiB) } }))).status, 413);
@@ -725,6 +740,45 @@ test('the process’s budget of bytes in flight: a body past it is 503 with Retr
   assert.notEqual((await slow).status, 503);
   // the held bytes are given back once it is parsed
   assert.notEqual((await a.fetch(post(httpPath({ name: 'assign.submit' }), { text: pad }))).status, 503);
+});
+
+test('one account holds at most a quarter of the budget: its stalled bodies cannot starve the others (R4-01)', async () => {
+  const MiB = 1 << 20;
+  const { a } = api({ env: { NOEMA_BODY_BUDGET_BYTES: String(8 * MiB) } });
+  const path = httpPath({ name: 'assign.submit' });
+  const ctls: ReadableStreamDefaultController<Uint8Array>[] = [];
+  const stalled = (token: string): Promise<Response> => {
+    const held = new ReadableStream<Uint8Array>({
+      start(c) {
+        ctls.push(c);
+        c.enqueue(new TextEncoder().encode(`{"text":"${'x'.repeat(MiB - 16)}`));
+      },
+    });
+    return a.fetch(
+      new Request(`${BASE}${path}`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: held,
+        duplex: 'half',
+      } as RequestInit),
+    );
+  };
+  // two stalled hand-ins of 1 MiB: the account's whole share (2 MiB of 8)
+  const held = [stalled('me'), stalled('me')];
+  await new Promise(r => setTimeout(r, 20));
+  const mine = await a.fetch(post(path, { text: 'x'.repeat(0.5 * MiB) }));
+  assert.equal(mine.status, 503, 'past its share: the same account waits');
+  assert.equal(mine.headers.get('retry-after'), '5');
+  const yours = await a.fetch(post(path, { text: 'x'.repeat(0.5 * MiB) }, { authorization: 'Bearer you' }));
+  assert.notEqual(yours.status, 503, 'another account’s body still fits');
+  const viaMcp = await a.fetch(rpc('tools/call', { name: 'noema_ops_search', arguments: { q: 'x'.repeat(0.5 * MiB) } }));
+  assert.equal(viaMcp.status, 503, 'over MCP the account’s share is the same');
+  for (const c of ctls) {
+    c.enqueue(new TextEncoder().encode('"}'));
+    c.close();
+  }
+  for (const r of await Promise.all(held)) assert.notEqual(r.status, 503);
+  assert.notEqual((await a.fetch(post(path, { text: 'x'.repeat(0.5 * MiB) }))).status, 503, 'its bytes given back');
 });
 
 test('api-node streams a body to the API and closes the connection of a refused one, after its answer (S1R3-11)', async () => {

@@ -13,6 +13,8 @@ export const TOOL_NAMES: Readonly<Record<string, string>> = {
   'fabric@1': 'Microsoft Fabric',
   'foundry@1': 'Palantir Foundry',
   'terminal@1': 'Bash',
+  'blender@1': 'Blender',
+  'wireshark@1': 'Wireshark',
 };
 /** the tools a learner may link, in the order Settings lists them */
 export const LINKABLE = ['aws@1', 'databricks@1', 'fabric@1', 'foundry@1'] as const;
@@ -23,6 +25,8 @@ const TILE_CLASS: Readonly<Record<string, string>> = {
   'foundry@1': 'fdy',
   'terminal@1': 'term',
   'desktop@1': 'desk',
+  'blender@1': 'desk',
+  'wireshark@1': 'desk',
 };
 /* i18n-ignore-end */
 
