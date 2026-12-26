@@ -32,4 +32,9 @@ export const TRAINING_SCREENS: readonly InstScreenDef[] = [
   screen('diagnose', 'diagnose/:simulationId', 'diag.title', 'training.practice'),
   screen('profile', 'profile', 'profile.title', 'training.home'),
   screen('suggestions', 'suggestions', 'sug.title', 'training.home'),
+  screen('advisor', 'advisor', 'advisor.title', 'training.home'),
+  { ...screen('reflect', 'reflect', 't6home.reflect.title', 'training.home'), today: true },
+  screen('insights', 'insights', 't6home.insights.title', 'training.home'),
+  screen('progress', 'progress', 'progress.title', 'training.home'),
+  screen('badges', 'badges', 'badge.title', 'training.home'),
 ];

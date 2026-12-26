@@ -188,7 +188,17 @@ test('suggestions from class patterns count classes and cells, never name anyone
     evidence: 1,
     evidenceIds: [],
   });
-  assert.deepEqual(Object.keys(out[2] ?? {}).sort(), ['axis', 'cells', 'classes', 'code', 'evidence', 'evidenceIds', 'scenarios', 'technique', 'terms']);
+  assert.deepEqual(Object.keys(out[2] ?? {}).sort(), [
+    'axis',
+    'cells',
+    'classes',
+    'code',
+    'evidence',
+    'evidenceIds',
+    'scenarios',
+    'technique',
+    'terms',
+  ]);
 });
 
 test('who trains: an active owner, admin or teacher; the switch off refuses', () => {

@@ -93,7 +93,13 @@ type Load =
   | { readonly kind: 'error'; readonly error: unknown }
   | { readonly kind: 'ready'; readonly tenants: readonly InstTenant[] };
 
-type Mounted = HTMLElement & { ctx?: InstContext | null; entries?: unknown; badges?: unknown; updateComplete?: Promise<unknown> };
+type Mounted = HTMLElement & {
+  ctx?: InstContext | null;
+  entries?: unknown;
+  badges?: unknown;
+  parts?: unknown;
+  updateComplete?: Promise<unknown>;
+};
 
 const isRole = (r: unknown): r is Role => (ROLES as readonly unknown[]).includes(r);
 
@@ -306,6 +312,8 @@ export class NoemaInstArea extends InstScreen {
   #setupDone = new Map<string, boolean | 'asking'>();
   /** the areas whose elements are loading or failed to load */
   #areas = new Map<InstArea, { readonly kind: 'loading' } | { readonly kind: 'error'; readonly error: unknown }>();
+  /** the features' parts of Today (screens marked `today`), made once per person and tenant (docs/adr/073 §Today) */
+  #parts: { readonly key: string; readonly els: readonly Mounted[] } | null = null;
   /** the area's one message (a new one replaces the last) */
   #flash = '';
   #flashTimer: ReturnType<typeof setTimeout> | null = null;
@@ -731,8 +739,32 @@ export class NoemaInstArea extends InstScreen {
     if (def.area === 'home') {
       el.entries = entries;
       el.badges = this.#badges;
+      el.parts = this.#todayParts(ctx);
     }
     return el;
+  }
+
+  /**
+   * the features' parts of Today the person may see (screens marked `today`, docs/adr/073 §Today): each its screen's
+   * element with Today's context, once its area's piece is there (a part whose piece is loading or failed waits, quietly)
+   */
+  #todayParts(ctx: InstContext): readonly Mounted[] {
+    const reg = this.deps?.registry;
+    if (!reg) return [];
+    const defs = reg.screens.filter(s => s.today && opens(s, ctx.tenant) && this.#ready(s) === true);
+    const key = JSON.stringify([defs.map(s => s.id), ctx.tenant.id, ctx.person]);
+    if (this.#parts?.key !== key) {
+      this.#parts = {
+        key,
+        els: defs.map(s => {
+          const el: Mounted = this.ownerDocument.createElement(s.tag);
+          el.dataset['place'] = 'today';
+          el.ctx = ctx;
+          return el;
+        }),
+      };
+    }
+    return this.#parts.els;
   }
 
   #context(d: InstAreaDeps, ops: NoemaOpsClient, person: string, tenant: InstTenant, tenants: readonly InstTenant[]): InstContext {

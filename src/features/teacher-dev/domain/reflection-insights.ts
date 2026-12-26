@@ -175,7 +175,12 @@ export interface Indication {
 }
 
 /** The difference of two proportions and its 95 % interval from their Wilson intervals (Newcombe 1998, method 10). */
-export function newcombe(k1: number, n1: number, k2: number, n2: number): { readonly d: number; readonly range: readonly [number, number] } {
+export function newcombe(
+  k1: number,
+  n1: number,
+  k2: number,
+  n2: number,
+): { readonly d: number; readonly range: readonly [number, number] } {
   const p1 = k1 / n1;
   const p2 = k2 / n2;
   const [l1, u1] = wilson(k1, n1).map(x => x / 10_000) as [number, number];
@@ -236,7 +241,12 @@ export function indications(cells: readonly LessonCell[], terms: ReadonlyMap<str
 
 /** The failure subtypes behind the wrong first answers of the lessons counted, each over at least K_MIN learners. */
 export function errorTags(cells: readonly LessonCell[]): {
-  readonly tags: readonly { readonly failure: string; readonly family: string | null; readonly learners: number; readonly answers: number }[];
+  readonly tags: readonly {
+    readonly failure: string;
+    readonly family: string | null;
+    readonly learners: number;
+    readonly answers: number;
+  }[];
   readonly hidden: number;
 } {
   const by = new Map<string, { learners: Set<string>; answers: number }>();

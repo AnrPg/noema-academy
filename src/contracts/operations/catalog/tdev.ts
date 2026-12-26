@@ -15,11 +15,14 @@ import { LESSON_ID_PATTERN } from '../../lessons.ts';
 import { CHOICE_PATTERN, LOG_KEY_PATTERN, MAX_TAGS, MISCONCEPTION_PATTERN } from '../../insight.ts';
 import {
   ADVICE_ID_PATTERN,
+  ADVISOR_HISTORY,
   HELD_BACK_REASONS,
   INSIGHT_COMPARISONS,
   INSIGHT_MEASURES,
   ISO_WEEK_PATTERN,
   MAX_REFLECTION_NOTE,
+  MAX_TAUGHT_LESSON_DAYS,
+  MAX_TAUGHT_LESSONS,
   REFLECTION_ID_PATTERN,
   REFLECTION_NEXT,
   REFLECTION_WENT,
@@ -351,7 +354,10 @@ const side = obj(
     range: RANGE,
   },
   ['lessons', 'counted', 'learners', 'n'],
-  { description: 'One side of the comparison: its lessons (and those counted, over at least 5 learners), learner-lessons, answers or learners (n), the share and its 95 % Wilson interval.' },
+  {
+    description:
+      'One side of the comparison: its lessons (and those counted, over at least 5 learners), learner-lessons, answers or learners (n), the share and its 95 % Wilson interval.',
+  },
 );
 const optionTag = obj(
   {
@@ -620,11 +626,50 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
       {
         title: 'Partly; adjust next time',
         audience: 'teacher',
-        input: { tenantId: 'tn_abc123', lessonId: 'al_abc123', planId: 'lp_abc123', went: 'partly', next: 'adjust', note: 'The warm-up ran long.' },
+        input: {
+          tenantId: 'tn_abc123',
+          lessonId: 'al_abc123',
+          planId: 'lp_abc123',
+          went: 'partly',
+          next: 'adjust',
+          note: 'The warm-up ran long.',
+        },
       },
     ],
     runs: 'server',
     expectedRevision: true,
+  }),
+  query({
+    name: 'tdev.list_taught_lessons',
+    context: 'C18',
+    summary:
+      'The lessons you taught lately, to reflect on: the lessons of the classes you teach (their attendance lessons) that started in the last days (14 unless given, at most 31) and before now, the newest first, each with its class and, once you reflected on it, your reflection. Only lessons of classes you teach; only you read your reflections.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, days: int({ minimum: 1, maximum: MAX_TAUGHT_LESSON_DAYS }) }, ['tenantId']),
+    output: obj(
+      {
+        from: WHEN,
+        lessons: arr(
+          obj(
+            {
+              lessonId: str({ pattern: LESSON_ID_PATTERN }),
+              classId: str({ pattern: CLASS_ID_PATTERN }),
+              classTitle: str(),
+              title: str(),
+              startsAt: WHEN,
+              reflection,
+            },
+            ['lessonId', 'classId', 'classTitle', 'startsAt'],
+          ),
+          { maxItems: MAX_TAUGHT_LESSONS },
+        ),
+      },
+      ['from', 'lessons'],
+    ),
+    errors: ['state.not_found'],
+    nextActions: ['tdev.record_reflection'],
+    examples: [{ title: 'What can I reflect on?', audience: 'teacher', input: { tenantId: 'tn_abc123', days: 1 } }],
+    runs: 'server',
   }),
   query({
     name: 'tdev.get_insights',
@@ -716,13 +761,34 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
           ['id', 'pattern', 'reason', 'technique', 'scenario', 'evidenceIds', 'engineVersion', 'decision', 'createdAt'],
         ),
         none: str({ enum: ['no_pattern'], description: 'why there is no suggestion this week' }),
+        history: arr(
+          obj(
+            {
+              week: str({ pattern: ISO_WEEK_PATTERN }),
+              weekStart: WHEN,
+              pattern: SUGGESTION,
+              technique,
+              scenario: obj({ id: SCENARIO, title: str(), minutes: COUNT }, ['id', 'title', 'minutes']),
+              outcome: str({
+                enum: ['taken_up', 'not_taken_up', 'open'],
+                description: 'whether the technique was practised or planned within 14 days of its week; open until then',
+              }),
+              due: str({ pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'the day the outcome is measured' }),
+            },
+            ['week', 'weekStart', 'pattern', 'technique', 'scenario', 'outcome', 'due'],
+          ),
+          { maxItems: ADVISOR_HISTORY, description: 'the earlier weeks’ suggestions, the newest first (this week’s is `suggestion`)' },
+        ),
         advisor: obj(
           { agent: str(), version: str(), rollout: str(), measured: COUNT, followed: COUNT },
           ['agent', 'version', 'rollout', 'measured', 'followed'],
-          { description: 'The outcome loop: of the advisor’s suggestions measured, how many were followed by practice or planning with the term within 14 days.' },
+          {
+            description:
+              'The outcome loop: of the advisor’s suggestions measured, how many were followed by practice or planning with the term within 14 days.',
+          },
         ),
       },
-      ['week', 'timeZone', 'weekStart', 'weekEnd', 'advisor'],
+      ['week', 'timeZone', 'weekStart', 'weekEnd', 'history', 'advisor'],
     ),
     errors: ['state.not_found'],
     nextActions: ['tdev.start_simulation', 'tdev.start_rehearsal'],

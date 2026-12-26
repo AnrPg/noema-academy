@@ -12,6 +12,11 @@ import { TrainingRehearsal } from './inst-rehearsal.ts';
 import { TrainingRehearse } from './inst-rehearse.ts';
 import { TrainingSim } from './inst-sim.ts';
 import { TrainingSuggestions } from './inst-suggestions.ts';
+import { TrainingAdvisor } from './inst-advisor.ts';
+import { TrainingReflect } from './inst-reflect.ts';
+import { TrainingInsights } from './inst-insights.ts';
+import { TrainingProgress } from './inst-progress.ts';
+import { TrainingBadges } from './inst-badges.ts';
 
 export const TRAINING_ELEMENTS: InstElements = {
   'noema-inst-training-home': TrainingHome,
@@ -22,4 +27,9 @@ export const TRAINING_ELEMENTS: InstElements = {
   'noema-inst-training-diagnose': TrainingDiagnose,
   'noema-inst-training-profile': TrainingProfile,
   'noema-inst-training-suggestions': TrainingSuggestions,
+  'noema-inst-training-advisor': TrainingAdvisor,
+  'noema-inst-training-reflect': TrainingReflect,
+  'noema-inst-training-insights': TrainingInsights,
+  'noema-inst-training-progress': TrainingProgress,
+  'noema-inst-training-badges': TrainingBadges,
 };

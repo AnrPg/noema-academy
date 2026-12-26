@@ -136,34 +136,6 @@
   "@inst.tdev.home.atPhase": {
     "description": "Continue: the phase a rehearsal was left at, “phase 2 of 5”."
   },
-  "inst.tdev.home.tile.rehearsals": "{n, plural, one {Rehearsal} other {Rehearsals}}",
-  "@inst.tdev.home.tile.rehearsals": {
-    "description": "Tile: the rehearsals made."
-  },
-  "inst.tdev.home.tile.simulations": "{n, plural, one {Simulation} other {Simulations}}",
-  "@inst.tdev.home.tile.simulations": {
-    "description": "Tile: classroom simulations done."
-  },
-  "inst.tdev.home.tile.diagnoses": "{n, plural, one {Diagnosis} other {Diagnoses}}",
-  "@inst.tdev.home.tile.diagnoses": {
-    "description": "Tile: diagnoses of virtual learners done."
-  },
-  "inst.tdev.home.tile.accuracy": "Diagnostic accuracy (out of 10)",
-  "@inst.tdev.home.tile.accuracy": {
-    "description": "Tile: mean accuracy of diagnoses out of ten."
-  },
-  "inst.tdev.home.suggested": "Suggested for you · {n}",
-  "@inst.tdev.home.suggested": {
-    "description": "Heading of the suggestions on the training home."
-  },
-  "inst.tdev.home.allSuggestions": "All suggestions",
-  "@inst.tdev.home.allSuggestions": {
-    "description": "Link to every suggestion."
-  },
-  "inst.tdev.home.noSuggestions": "No suggestions right now.",
-  "@inst.tdev.home.noSuggestions": {
-    "description": "No suggestion now."
-  },
   "inst.tdev.practice.title": "Short simulations",
   "@inst.tdev.practice.title": {
     "description": "Title of the list of scenarios."
@@ -1295,5 +1267,561 @@
   "inst.tdev.problem.subject": "Give the subject a name.",
   "@inst.tdev.problem.subject": {
     "description": "Why a request of the teacher’s progress or community is refused (rule subject). One sentence."
+  },
+  "inst.tdev.t6home.group.practise": "Practise",
+  "@inst.tdev.t6home.group.practise": {
+    "description": "A group of the training home’s tiles: kinds of practice."
+  },
+  "inst.tdev.t6home.group.back": "Look back",
+  "@inst.tdev.t6home.group.back": {
+    "description": "A group of the training home’s tiles: looking back at one’s own teaching."
+  },
+  "inst.tdev.t6home.group.peers": "With colleagues",
+  "@inst.tdev.t6home.group.peers": {
+    "description": "A group of the training home’s tiles: training with colleagues."
+  },
+  "inst.tdev.t6home.tile.rehearse": "Rehearse a plan",
+  "@inst.tdev.t6home.tile.rehearse": {
+    "description": "A tile of the training home: rehearse a lesson plan."
+  },
+  "inst.tdev.t6home.tile.sims": "Short simulations",
+  "@inst.tdev.t6home.tile.sims": {
+    "description": "A tile of the training home: short classroom simulations."
+  },
+  "inst.tdev.t6home.tile.diagnose": "Diagnose a learner",
+  "@inst.tdev.t6home.tile.diagnose": {
+    "description": "A tile of the training home: diagnose a virtual learner."
+  },
+  "inst.tdev.t6home.tile.class": "Classroom simulation",
+  "@inst.tdev.t6home.tile.class": {
+    "description": "A tile of the training home: a whole virtual class."
+  },
+  "inst.tdev.t6home.tile.practicum": "Virtual practicum",
+  "@inst.tdev.t6home.tile.practicum": {
+    "description": "A tile of the training home: twelve weeks with three virtual learners."
+  },
+  "inst.tdev.t6home.tile.talk": "Difficult conversations",
+  "@inst.tdev.t6home.tile.talk": {
+    "description": "A tile of the training home: difficult conversations (a parent, a learner, a colleague)."
+  },
+  "inst.tdev.t6home.tile.reflect": "Reflect on a lesson",
+  "@inst.tdev.t6home.tile.reflect": {
+    "description": "A tile of the training home: reflect on a lesson one taught."
+  },
+  "inst.tdev.t6home.tile.insights": "Insights",
+  "@inst.tdev.t6home.tile.insights": {
+    "description": "A tile of the training home: what happened after one’s pedagogy choices."
+  },
+  "inst.tdev.t6home.tile.progress": "Progress & reviews",
+  "@inst.tdev.t6home.tile.progress": {
+    "description": "A tile of the training home: one’s training units and their spaced reviews."
+  },
+  "inst.tdev.t6home.tile.profile": "Diagnostic profile",
+  "@inst.tdev.t6home.tile.profile": {
+    "description": "A tile of the training home: one’s diagnostic profile (in words, never a number)."
+  },
+  "inst.tdev.t6home.tile.observe": "Observations",
+  "@inst.tdev.t6home.tile.observe": {
+    "description": "A tile of the training home: peer observations."
+  },
+  "inst.tdev.t6home.tile.groups": "Practice groups",
+  "@inst.tdev.t6home.tile.groups": {
+    "description": "A tile of the training home: practice groups of colleagues by subject."
+  },
+  "inst.tdev.t6home.tile.badges": "Badges",
+  "@inst.tdev.t6home.tile.badges": {
+    "description": "A tile of the training home: training badges."
+  },
+  "inst.tdev.t6home.tip.rehearse": "Walk through a plan with a clock",
+  "@inst.tdev.t6home.tip.rehearse": {
+    "description": "The line under a tile when nothing is counted: what it is."
+  },
+  "inst.tdev.t6home.tip.sims": "A classroom moment, one choice at a time",
+  "@inst.tdev.t6home.tip.sims": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.diagnose": "Find the idea behind the errors",
+  "@inst.tdev.t6home.tip.diagnose": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.class": "A whole virtual class",
+  "@inst.tdev.t6home.tip.class": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.practicum": "Twelve weeks, three learners",
+  "@inst.tdev.t6home.tip.practicum": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.talk": "A parent, a learner, a colleague",
+  "@inst.tdev.t6home.tip.talk": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.reflect": "Two taps after a lesson",
+  "@inst.tdev.t6home.tip.reflect": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.insights": "What followed your choices",
+  "@inst.tdev.t6home.tip.insights": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.progress": "Each unit and its reviews",
+  "@inst.tdev.t6home.tip.progress": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.profile": "Your four criteria, in words",
+  "@inst.tdev.t6home.tip.profile": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.observe": "Ask, observe, read",
+  "@inst.tdev.t6home.tip.observe": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.groups": "Colleagues of your subject",
+  "@inst.tdev.t6home.tip.groups": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.badges": "One per training unit",
+  "@inst.tdev.t6home.tip.badges": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.status.done": "{n, plural, =0 {None yet} one {# done} other {# done}}",
+  "@inst.tdev.t6home.status.done": {
+    "description": "A tile’s status: runs completed. {n}: how many."
+  },
+  "inst.tdev.t6home.status.open": "Under way",
+  "@inst.tdev.t6home.status.open": {
+    "description": "A tile’s status: a run is under way."
+  },
+  "inst.tdev.t6home.status.rehearsals": "{n, plural, =0 {None yet} one {# rehearsal} other {# rehearsals}}",
+  "@inst.tdev.t6home.status.rehearsals": {
+    "description": "A tile’s status. {n}: rehearsals made."
+  },
+  "inst.tdev.t6home.status.waiting": "{n, plural, =0 {Nothing waiting} one {# waiting} other {# waiting}}",
+  "@inst.tdev.t6home.status.waiting": {
+    "description": "A tile’s status. {n}: lessons waiting for a reflection."
+  },
+  "inst.tdev.t6home.status.due": "{n, plural, =0 {Nothing due} one {# due} other {# due}}",
+  "@inst.tdev.t6home.status.due": {
+    "description": "A tile’s status. {n}: reviews due."
+  },
+  "inst.tdev.t6home.status.weakest": "To work on: {criterion}",
+  "@inst.tdev.t6home.status.weakest": {
+    "description": "The profile tile’s status: the criterion to work on, in words (never a number). {criterion}: its name."
+  },
+  "inst.tdev.t6home.status.toWrite": "{n, plural, one {# to write} other {# to write}}",
+  "@inst.tdev.t6home.status.toWrite": {
+    "description": "A tile’s status. {n}: observations asked of the teacher, to write."
+  },
+  "inst.tdev.t6home.status.groups": "{n, plural, =0 {Not in a group} one {# group} other {# groups}}",
+  "@inst.tdev.t6home.status.groups": {
+    "description": "A tile’s status. {n}: practice groups the teacher is in."
+  },
+  "inst.tdev.t6home.status.badges": "{n, plural, =0 {None earned yet} one {# earned} other {# earned}}",
+  "@inst.tdev.t6home.status.badges": {
+    "description": "A tile’s status. {n}: badges earned."
+  },
+  "inst.tdev.t6home.advisor.kicker": "This week",
+  "@inst.tdev.t6home.advisor.kicker": {
+    "description": "The label over the advisor’s card on the training home."
+  },
+  "inst.tdev.t6home.advisor.week": "Suggestion · week {n}",
+  "@inst.tdev.t6home.advisor.week": {
+    "description": "The label over the advisor’s card. {n}: the ISO week’s number."
+  },
+  "inst.tdev.t6home.advisor.weekShort": "Week {n}",
+  "@inst.tdev.t6home.advisor.weekShort": {
+    "description": "A past week’s pill. {n}: the ISO week’s number."
+  },
+  "inst.tdev.t6home.advisor.plan": "Plan it",
+  "@inst.tdev.t6home.advisor.plan": {
+    "description": "A button: plan the suggested technique in a lesson."
+  },
+  "inst.tdev.t6home.advisor.later": "Not now",
+  "@inst.tdev.t6home.advisor.later": {
+    "description": "A button: put the suggestion off for this week."
+  },
+  "inst.tdev.t6home.advisor.why": "Why this",
+  "@inst.tdev.t6home.advisor.why": {
+    "description": "A link from the home’s card to the advisor’s page."
+  },
+  "inst.tdev.t6home.advisor.back": "Show it again",
+  "@inst.tdev.t6home.advisor.back": {
+    "description": "A button: show the card put off again."
+  },
+  "inst.tdev.t6home.advisor.notVerdict": "A proposal, not a verdict: you know your class.",
+  "@inst.tdev.t6home.advisor.notVerdict": {
+    "description": "In the ⓘ of the reason."
+  },
+  "inst.tdev.t6home.advisor.learn": "Learn: {term}",
+  "@inst.tdev.t6home.advisor.learn": {
+    "description": "A link to the technique’s page in the catalogue. {term}: its name."
+  },
+  "inst.tdev.t6home.advisor.unit": "Its page in the catalogue",
+  "@inst.tdev.t6home.advisor.unit": {
+    "description": "Under the Learn link."
+  },
+  "inst.tdev.t6home.advisor.practise": "Practise: {title}",
+  "@inst.tdev.t6home.advisor.practise": {
+    "description": "A button that starts the scenario. {title}: the scenario."
+  },
+  "inst.tdev.t6home.advisor.learnedSaved": "Noted in your progress. Only you see it.",
+  "@inst.tdev.t6home.advisor.learnedSaved": {
+    "description": "A toast after “I studied it”."
+  },
+  "inst.tdev.t6home.advisor.planIn": "Plan it in a lesson",
+  "@inst.tdev.t6home.advisor.planIn": {
+    "description": "The heading of the Plan it panel."
+  },
+  "inst.tdev.t6home.advisor.planHow": "Open a plan and add {term} to its pedagogy.",
+  "@inst.tdev.t6home.advisor.planHow": {
+    "description": "Under it. {term}: the technique."
+  },
+  "inst.tdev.t6home.advisor.status.draft": "Draft",
+  "@inst.tdev.t6home.advisor.status.draft": {
+    "description": "A lesson plan’s state."
+  },
+  "inst.tdev.t6home.advisor.status.published": "Published",
+  "@inst.tdev.t6home.advisor.status.published": {
+    "description": "A lesson plan’s state."
+  },
+  "inst.tdev.t6home.advisor.status.discarded": "Discarded",
+  "@inst.tdev.t6home.advisor.status.discarded": {
+    "description": "A lesson plan’s state."
+  },
+  "inst.tdev.t6home.advisor.newPlan": "A new plan",
+  "@inst.tdev.t6home.advisor.newPlan": {
+    "description": "A link to make a new lesson plan."
+  },
+  "inst.tdev.t6home.advisor.laterHow": "It will not show on your training home this week, on this device.",
+  "@inst.tdev.t6home.advisor.laterHow": {
+    "description": "The Not now panel."
+  },
+  "inst.tdev.t6home.advisor.putOff": "Put it off",
+  "@inst.tdev.t6home.advisor.putOff": {
+    "description": "A button: put it off."
+  },
+  "inst.tdev.t6home.advisor.putOffDone": "Put off until next week.",
+  "@inst.tdev.t6home.advisor.putOffDone": {
+    "description": "A toast."
+  },
+  "inst.tdev.t6home.advisor.past": "Past weeks",
+  "@inst.tdev.t6home.advisor.past": {
+    "description": "A heading: the earlier weeks’ suggestions."
+  },
+  "inst.tdev.t6home.advisor.noPast": "Earlier suggestions appear here.",
+  "@inst.tdev.t6home.advisor.noPast": {
+    "description": "No earlier weeks."
+  },
+  "inst.tdev.t6home.advisor.outcome.taken_up": "Practised or planned within two weeks",
+  "@inst.tdev.t6home.advisor.outcome.taken_up": {
+    "description": "A past week: the technique was practised or planned within two weeks."
+  },
+  "inst.tdev.t6home.advisor.outcome.not_taken_up": "Not taken up",
+  "@inst.tdev.t6home.advisor.outcome.not_taken_up": {
+    "description": "A past week: not taken up (said neutrally: no judgement)."
+  },
+  "inst.tdev.t6home.advisor.outcome.open": "Open until {date}",
+  "@inst.tdev.t6home.advisor.outcome.open": {
+    "description": "A past week still measured. {date}: the day it is."
+  },
+  "inst.tdev.t6home.advisor.others": "Other suggestions",
+  "@inst.tdev.t6home.advisor.others": {
+    "description": "A link to phase 3’s training suggestions."
+  },
+  "inst.tdev.t6home.reflect.title": "Reflect on a lesson",
+  "@inst.tdev.t6home.reflect.title": {
+    "description": "The screen’s title."
+  },
+  "inst.tdev.t6home.today.title": "Reflect on today’s lessons",
+  "@inst.tdev.t6home.today.title": {
+    "description": "On Today: the lessons taught today, to reflect on."
+  },
+  "inst.tdev.t6home.reflect.do": "Reflect",
+  "@inst.tdev.t6home.reflect.do": {
+    "description": "A button on a lesson: open the sheet."
+  },
+  "inst.tdev.t6home.reflect.change": "Change",
+  "@inst.tdev.t6home.reflect.change": {
+    "description": "A button on a lesson already reflected on."
+  },
+  "inst.tdev.t6home.reflect.on": "{lesson} · {when}",
+  "@inst.tdev.t6home.reflect.on": {
+    "description": "The sheet’s heading. {lesson}: the class; {when}: day and time."
+  },
+  "inst.tdev.t6home.reflect.onPlan": "A lesson you taught",
+  "@inst.tdev.t6home.reflect.onPlan": {
+    "description": "The sheet’s heading when reflecting on a lesson plan."
+  },
+  "inst.tdev.t6home.reflect.plan": "Lesson plan",
+  "@inst.tdev.t6home.reflect.plan": {
+    "description": "A field: the lesson plan."
+  },
+  "inst.tdev.t6home.reflect.pickPlan": "Choose a plan",
+  "@inst.tdev.t6home.reflect.pickPlan": {
+    "description": "The empty choice of the plan."
+  },
+  "inst.tdev.t6home.reflect.noPlans": "You have no lesson plans yet.",
+  "@inst.tdev.t6home.reflect.noPlans": {
+    "description": "No lesson plans."
+  },
+  "inst.tdev.t6home.reflect.day": "Taught on",
+  "@inst.tdev.t6home.reflect.day": {
+    "description": "A field: the day it was taught."
+  },
+  "inst.tdev.t6home.reflect.addNote": "Add a private note",
+  "@inst.tdev.t6home.reflect.addNote": {
+    "description": "A fold: add a private note."
+  },
+  "inst.tdev.t6home.reflect.noteTip": "Only you see the note. It is never shared with your school or used to rate you.",
+  "@inst.tdev.t6home.reflect.noteTip": {
+    "description": "The note’s ⓘ."
+  },
+  "inst.tdev.t6home.reflect.save": "Save",
+  "@inst.tdev.t6home.reflect.save": {
+    "description": "The sheet’s button."
+  },
+  "inst.tdev.t6home.reflect.saved": "Saved. Only you see it.",
+  "@inst.tdev.t6home.reflect.saved": {
+    "description": "A toast."
+  },
+  "inst.tdev.t6home.reflect.taps": "{went} · {next}",
+  "@inst.tdev.t6home.reflect.taps": {
+    "description": "A lesson reflected on: its two taps."
+  },
+  "inst.tdev.t6home.reflect.waiting": "Waiting · {n}",
+  "@inst.tdev.t6home.reflect.waiting": {
+    "description": "A heading. {n}: lessons waiting."
+  },
+  "inst.tdev.t6home.reflect.done": "Reflected on · {n}",
+  "@inst.tdev.t6home.reflect.done": {
+    "description": "A fold. {n}: lessons reflected on."
+  },
+  "inst.tdev.t6home.reflect.none": "No lesson waiting in the last two weeks.",
+  "@inst.tdev.t6home.reflect.none": {
+    "description": "No lesson waiting."
+  },
+  "inst.tdev.t6home.reflect.noneTip": "Lessons come from the attendance of the classes you teach. For a lesson elsewhere, reflect on its plan.",
+  "@inst.tdev.t6home.reflect.noneTip": {
+    "description": "Its ⓘ."
+  },
+  "inst.tdev.t6home.reflect.planInstead": "On a lesson plan",
+  "@inst.tdev.t6home.reflect.planInstead": {
+    "description": "A button: reflect on a lesson plan instead."
+  },
+  "inst.tdev.t6home.insights.title": "Insights",
+  "@inst.tdev.t6home.insights.title": {
+    "description": "The screen’s title."
+  },
+  "inst.tdev.t6home.insights.lead": "{lessons, plural, one {From # lesson you reflected on} other {From # lessons you reflected on}}, {classes, plural, one {in # class} other {in # classes}}",
+  "@inst.tdev.t6home.insights.lead": {
+    "description": "The lead. {lessons}: lessons reflected on; {classes}: classes."
+  },
+  "inst.tdev.t6home.insights.how": "Each choice is compared with your lessons of the same classes without it, over the last 26 weeks. The band is a 95 % interval. Many things change between lessons, so a difference is an indication, not a cause.",
+  "@inst.tdev.t6home.insights.how": {
+    "description": "The ⓘ: how it is computed."
+  },
+  "inst.tdev.t6home.insights.caption": "Difference from your other lessons, in points",
+  "@inst.tdev.t6home.insights.caption": {
+    "description": "The table’s caption."
+  },
+  "inst.tdev.t6home.insights.term": "Choice",
+  "@inst.tdev.t6home.insights.term": {
+    "description": "A column: the pedagogy choice (a catalogue term)."
+  },
+  "inst.tdev.t6home.insights.lessons": "{n, plural, one {in # lesson} other {in # lessons}}",
+  "@inst.tdev.t6home.insights.lessons": {
+    "description": "Under a term. {n}: lessons with it."
+  },
+  "inst.tdev.t6home.insights.band": "({low} to {high})",
+  "@inst.tdev.t6home.insights.band": {
+    "description": "A cell: the interval. {low}, {high}: signed points."
+  },
+  "inst.tdev.t6home.insights.n": "n {n}",
+  "@inst.tdev.t6home.insights.n": {
+    "description": "A cell: the sample. {n}: answers or learners."
+  },
+  "inst.tdev.t6home.insights.heldShort": "held back",
+  "@inst.tdev.t6home.insights.heldShort": {
+    "description": "A held-back cell."
+  },
+  "inst.tdev.t6home.insights.grey": "Grey: the band includes zero, so no clear difference.",
+  "@inst.tdev.t6home.insights.grey": {
+    "description": "Under the table."
+  },
+  "inst.tdev.t6home.insights.held": "Held back · {n}",
+  "@inst.tdev.t6home.insights.held": {
+    "description": "A fold. {n}: choices held back."
+  },
+  "inst.tdev.t6home.insights.noneShown": "No choice has enough data yet.",
+  "@inst.tdev.t6home.insights.noneShown": {
+    "description": "No choice has enough data."
+  },
+  "inst.tdev.t6home.insights.empty": "Reflect on your lessons to see what followed your choices.",
+  "@inst.tdev.t6home.insights.empty": {
+    "description": "Nothing yet."
+  },
+  "inst.tdev.t6home.progress.due": "Reviews due · {n}",
+  "@inst.tdev.t6home.progress.due": {
+    "description": "A heading. {n}: reviews due."
+  },
+  "inst.tdev.t6home.progress.dueSince": "Due {date}",
+  "@inst.tdev.t6home.progress.dueSince": {
+    "description": "A pill. {date}: since when it is due."
+  },
+  "inst.tdev.t6home.progress.reread": "Read it again",
+  "@inst.tdev.t6home.progress.reread": {
+    "description": "A link to the unit’s page."
+  },
+  "inst.tdev.t6home.progress.saved": "Noted: {name}.",
+  "@inst.tdev.t6home.progress.saved": {
+    "description": "A toast. {name}: the unit."
+  },
+  "inst.tdev.t6home.progress.badgeEarned": "Noted, and a badge earned: {name}.",
+  "@inst.tdev.t6home.progress.badgeEarned": {
+    "description": "A toast: a badge was earned. {name}: the unit."
+  },
+  "inst.tdev.t6home.progress.key": "Marks: learned · practised · applied · reviewed",
+  "@inst.tdev.t6home.progress.key": {
+    "description": "A key over the table."
+  },
+  "inst.tdev.t6home.progress.col.unit": "Unit",
+  "@inst.tdev.t6home.progress.col.unit": {
+    "description": "A column (a button that sorts)."
+  },
+  "inst.tdev.t6home.progress.col.progress": "Progress",
+  "@inst.tdev.t6home.progress.col.progress": {
+    "description": "A column."
+  },
+  "inst.tdev.t6home.progress.col.reviews": "Reviews",
+  "@inst.tdev.t6home.progress.col.reviews": {
+    "description": "A column."
+  },
+  "inst.tdev.t6home.progress.col.next": "Next review",
+  "@inst.tdev.t6home.progress.col.next": {
+    "description": "A column."
+  },
+  "inst.tdev.t6home.progress.mark.learned": "learned",
+  "@inst.tdev.t6home.progress.mark.learned": {
+    "description": "A mark."
+  },
+  "inst.tdev.t6home.progress.mark.practised": "practised",
+  "@inst.tdev.t6home.progress.mark.practised": {
+    "description": "A mark."
+  },
+  "inst.tdev.t6home.progress.mark.applied": "applied",
+  "@inst.tdev.t6home.progress.mark.applied": {
+    "description": "A mark."
+  },
+  "inst.tdev.t6home.progress.mark.reviewed": "reviewed",
+  "@inst.tdev.t6home.progress.mark.reviewed": {
+    "description": "A mark."
+  },
+  "inst.tdev.t6home.progress.notStarted": "Not started",
+  "@inst.tdev.t6home.progress.notStarted": {
+    "description": "No mark."
+  },
+  "inst.tdev.t6home.progress.allDone": "All done",
+  "@inst.tdev.t6home.progress.allDone": {
+    "description": "All five reviews done."
+  },
+  "inst.tdev.t6home.progress.notLearned": "After you study it",
+  "@inst.tdev.t6home.progress.notLearned": {
+    "description": "Next review of a unit not learned."
+  },
+  "inst.tdev.t6home.progress.empty": "Your units appear here once you study or practise a technique.",
+  "@inst.tdev.t6home.progress.empty": {
+    "description": "No units yet."
+  },
+  "inst.tdev.t6home.view": "View",
+  "@inst.tdev.t6home.view": {
+    "description": "The label of a switch between two layouts of a screen."
+  },
+  "inst.tdev.t6home.badges.view.shelf": "Shelf",
+  "@inst.tdev.t6home.badges.view.shelf": {
+    "description": "A layout of the badges: earned on a shelf, then the next."
+  },
+  "inst.tdev.t6home.badges.view.grid": "Grid",
+  "@inst.tdev.t6home.badges.view.grid": {
+    "description": "A layout of the badges: all in one grid."
+  },
+  "inst.tdev.t6home.badges.lead": "{earned, plural, one {# earned} other {# earned}} · {next, plural, one {# on its way} other {# on their way}}",
+  "@inst.tdev.t6home.badges.lead": {
+    "description": "The lead. {earned}, {next}: counts."
+  },
+  "inst.tdev.t6home.badges.earnedTitle": "Earned · {n}",
+  "@inst.tdev.t6home.badges.earnedTitle": {
+    "description": "A heading. {n}: earned."
+  },
+  "inst.tdev.t6home.badges.next": "Next",
+  "@inst.tdev.t6home.badges.next": {
+    "description": "A heading: the next badges."
+  },
+  "inst.tdev.t6home.badges.noneYet": "No badge yet.",
+  "@inst.tdev.t6home.badges.noneYet": {
+    "description": "No badge earned yet."
+  },
+  "inst.tdev.t6home.badges.earned": "Earned {date}",
+  "@inst.tdev.t6home.badges.earned": {
+    "description": "Under a badge. {date}: when."
+  },
+  "inst.tdev.t6home.badges.of": "{n} of 3",
+  "@inst.tdev.t6home.badges.of": {
+    "description": "Criteria met. {n}: of three."
+  },
+  "inst.tdev.t6home.badges.onItsWay": "On its way",
+  "@inst.tdev.t6home.badges.onItsWay": {
+    "description": "A badge not earned yet."
+  },
+  "inst.tdev.t6home.badges.left.learned": "Left: study the unit",
+  "@inst.tdev.t6home.badges.left.learned": {
+    "description": "What is left."
+  },
+  "inst.tdev.t6home.badges.left.practised": "Left: practise it in {runs} simulations",
+  "@inst.tdev.t6home.badges.left.practised": {
+    "description": "What is left. {runs}: simulations needed."
+  },
+  "inst.tdev.t6home.badges.left.reviewed": "Left: its first review",
+  "@inst.tdev.t6home.badges.left.reviewed": {
+    "description": "What is left."
+  },
+  "inst.tdev.t6home.badges.criteria": "Criteria",
+  "@inst.tdev.t6home.badges.criteria": {
+    "description": "The list of a badge’s criteria (its accessible name)."
+  },
+  "inst.tdev.t6home.badges.crit.learned": "Learned: you studied the unit",
+  "@inst.tdev.t6home.badges.crit.learned": {
+    "description": "A criterion."
+  },
+  "inst.tdev.t6home.badges.crit.practised": "Practised: in {runs} different simulations",
+  "@inst.tdev.t6home.badges.crit.practised": {
+    "description": "A criterion. {runs}: simulations."
+  },
+  "inst.tdev.t6home.badges.crit.reviewed": "Reviewed: its first review",
+  "@inst.tdev.t6home.badges.crit.reviewed": {
+    "description": "A criterion."
+  },
+  "inst.tdev.t6home.badges.met": " (done)",
+  "@inst.tdev.t6home.badges.met": {
+    "description": "Said after a criterion met (screen readers)."
+  },
+  "inst.tdev.t6home.badges.notMet": " (not yet)",
+  "@inst.tdev.t6home.badges.notMet": {
+    "description": "Said after a criterion not met (screen readers)."
+  },
+  "inst.tdev.t6home.badges.openTip": "The badge is an Open Badge 3.0 credential issued by your institution. It stays private on this page; you can download it.",
+  "@inst.tdev.t6home.badges.openTip": {
+    "description": "The ⓘ of an earned badge."
+  },
+  "inst.tdev.t6home.badges.download": "Download the badge",
+  "@inst.tdev.t6home.badges.download": {
+    "description": "A button."
+  },
+  "inst.tdev.t6home.badges.data": "Open Badge data",
+  "@inst.tdev.t6home.badges.data": {
+    "description": "A fold with the credential’s data."
+  },
+  "inst.tdev.t6home.badges.back": "Badges",
+  "@inst.tdev.t6home.badges.back": {
+    "description": "A button back to the badges."
   }
 }

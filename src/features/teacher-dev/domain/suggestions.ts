@@ -163,7 +163,16 @@ export function trainingSuggestions(
   if (mis.length) {
     // a cell with a common wrong answer is the one taught again: counted once
     const cells = mis.reduce((a, c) => a + Math.max(c.reteach, c.commonWrong), 0);
-    add('misconceptions_in_class', 'error-analysis', ['error-analysis', 'diagnostic-test'], pick(diagnosis), mis.length, cells, cells, classIds(mis));
+    add(
+      'misconceptions_in_class',
+      'error-analysis',
+      ['error-analysis', 'diagnostic-test'],
+      pick(diagnosis),
+      mis.length,
+      cells,
+      cells,
+      classIds(mis),
+    );
   }
   const stuck = classes.filter(c => c.stuck >= 2);
   if (stuck.length) {
@@ -241,10 +250,28 @@ export function trainingSuggestions(
     );
   if (t.feedbackSelf.length >= MIN_SELF_FEEDBACK)
     // feedback at the self level only: Hattie & Timperley's model (task, process, self-regulation)
-    add('feedback_self_level', 'feedback-model', ['feedback-model'], pick(withTerms(['feedback-model'])), 0, 0, t.feedbackSelf.length, t.feedbackSelf);
+    add(
+      'feedback_self_level',
+      'feedback-model',
+      ['feedback-model'],
+      pick(withTerms(['feedback-model'])),
+      0,
+      0,
+      t.feedbackSelf.length,
+      t.feedbackSelf,
+    );
   if (t.predictions.compared.length >= MIN_PREDICTIONS && Math.abs(t.predictions.biasBp) >= BIAS_BP) {
     const terms = ['assessment-for-learning', 'exit-ticket', 'concept-checking-questions'];
-    add('predictions_off', 'assessment-for-learning', terms, pick(withTerms(terms)), 0, 0, t.predictions.compared.length, t.predictions.compared);
+    add(
+      'predictions_off',
+      'assessment-for-learning',
+      terms,
+      pick(withTerms(terms)),
+      0,
+      0,
+      t.predictions.compared.length,
+      t.predictions.compared,
+    );
   }
   if (t.reflections.total >= MIN_REFLECTIONS && t.reflections.offPlan.length * 2 >= t.reflections.total) {
     // lessons that keep leaving their plan: check understanding during the lesson, not after it

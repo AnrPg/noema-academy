@@ -140,16 +140,23 @@ describe('the screens', () => {
     assert.equal(typeof n, 'number');
   });
 
-  test('the home: tiles that open their lists, the suggestions, and Continue for a run not yet over', async () => {
+  test('the home: tiles in three groups that open their screens, no score, and Continue for a run not yet over', async () => {
     const t = fake.client(DEMO.teacher);
     const run = await t.tdevStartSimulation({ tenantId: demo.school.id, scenarioId: 'wait-time', seed: 3 });
     const el = await mountInstScreen('training.home', await fake.context(DEMO.teacher, demo.school.id), instServices('en'));
     await until(() => el.querySelector('.it-tiles'));
     assert.match(text(el), /Only you/);
-    assert.equal(el.querySelectorAll('.it-tile').length, 4);
+    assert.deepEqual(
+      [...el.querySelectorAll('[data-group]')].map(g => g.getAttribute('data-group')),
+      ['practise', 'back', 'peers'],
+    );
+    assert.equal(el.querySelectorAll('.it6-tile').length, 13);
     assert.ok(el.querySelector(`a.it-cont[href*="${run.id}"]`), 'Continue opens the run not yet over');
-    assert.ok(el.querySelector('a.it-t-acc[href$="/teaching/training/profile"]'));
-    assert.ok(el.querySelector('a.it-t-diag[href*="kind=diagnosis"]'));
+    assert.ok(el.querySelector('a[data-tile="profile"][href$="/teaching/training/profile"]'));
+    assert.ok(el.querySelector('a[data-tile="diagnose"][href*="kind=diagnosis"]'));
+    assert.ok(el.querySelector('a[data-tile="class"][href$="/teaching/training/class"]'));
+    assert.ok(el.querySelector('a[data-tile="observe"][href$="/teaching/training/observe"]'));
+    assert.doesNotMatch(el.querySelector('a[data-tile="profile"]')?.textContent ?? '', /\d/, 'the profile tile has no number');
   });
 
   test('a lesson plan rehearsed phase by phase: the clock, any phase by its number, the run, then the practice', async () => {

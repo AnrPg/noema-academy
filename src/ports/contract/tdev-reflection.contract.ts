@@ -90,12 +90,24 @@ export function reflectionContract(name: string, make: TenancyFactory): void {
         run('t', tx => tx.reflect.saveReflection(reflection('rf_refl0002', 't'), 0)),
         'one reflection per lesson per teacher',
       );
-      assert.equal(await run('u', tx => tx.reflect.saveReflection(reflection('rf_refl0003', 'u'), 0)), true, 'another teacher has their own');
-      await assert.rejects(run('t', tx => tx.reflect.saveReflection(reflection('rf_refl0004', 'u', { lessonId: 'al_refl0002' }), 0)), 'never in another’s name');
-      await assert.rejects(run('l', tx => tx.reflect.saveReflection(reflection('rf_refl0005', 'l', { lessonId: 'al_refl0003' }), 0)), 'a learner does not reflect here');
+      assert.equal(
+        await run('u', tx => tx.reflect.saveReflection(reflection('rf_refl0003', 'u'), 0)),
+        true,
+        'another teacher has their own',
+      );
+      await assert.rejects(
+        run('t', tx => tx.reflect.saveReflection(reflection('rf_refl0004', 'u', { lessonId: 'al_refl0002' }), 0)),
+        'never in another’s name',
+      );
+      await assert.rejects(
+        run('l', tx => tx.reflect.saveReflection(reflection('rf_refl0005', 'l', { lessonId: 'al_refl0003' }), 0)),
+        'a learner does not reflect here',
+      );
       // a plan taught without a lesson: one per plan
       assert.equal(
-        await run('t', tx => tx.reflect.saveReflection(reflection('rf_refl0006', 't', { lessonId: null, classId: null, taughtAt: T0 + 5 }), 0)),
+        await run('t', tx =>
+          tx.reflect.saveReflection(reflection('rf_refl0006', 't', { lessonId: null, classId: null, taughtAt: T0 + 5 }), 0),
+        ),
         true,
       );
       await assert.rejects(
@@ -105,7 +117,8 @@ export function reflectionContract(name: string, make: TenancyFactory): void {
       const got = await run('t', tx => tx.reflect.reflection('rf_refl0001'));
       assert.equal(got?.note, 'The warm-up ran long.');
       assert.deepEqual(got.terms, ['retrieval-warm-up']);
-      for (const p of ['u', 'o', 'h', 'l']) assert.equal(await run(p, tx => tx.reflect.reflection('rf_refl0001')), null, `${p} does not read it`);
+      for (const p of ['u', 'o', 'h', 'l'])
+        assert.equal(await run(p, tx => tx.reflect.reflection('rf_refl0001')), null, `${p} does not read it`);
       assert.equal((await run('t', tx => tx.reflect.reflectionOn(TN, 'al_refl0001', null)))?.id, 'rf_refl0001');
       assert.equal((await run('t', tx => tx.reflect.reflectionOn(TN, null, 'lp_refl0001')))?.id, 'rf_refl0006');
       assert.equal((await run('u', tx => tx.reflect.reflectionOn(TN, 'al_refl0001', null)))?.id, 'rf_refl0003');
@@ -115,8 +128,14 @@ export function reflectionContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('t', tx => tx.reflect.saveReflection(again, 1)), true);
       assert.equal(await run('t', tx => tx.reflect.saveReflection({ ...again, revision: 3 }, 1)), false, 'a stale revision');
       assert.equal(await run('o', tx => tx.reflect.saveReflection({ ...again, revision: 3 }, 2)), false, 'another’s looks absent');
-      await assert.rejects(run('t', tx => tx.reflect.saveReflection({ ...again, lessonId: 'al_refl0009', revision: 3 }, 2)), 'it keeps its lesson');
-      await assert.rejects(run('t', tx => tx.reflect.saveReflection({ ...again, revision: 4 }, 2)), 'the revision moves on by exactly one');
+      await assert.rejects(
+        run('t', tx => tx.reflect.saveReflection({ ...again, lessonId: 'al_refl0009', revision: 3 }, 2)),
+        'it keeps its lesson',
+      );
+      await assert.rejects(
+        run('t', tx => tx.reflect.saveReflection({ ...again, revision: 4 }, 2)),
+        'the revision moves on by exactly one',
+      );
       await assert.rejects(
         run('t', tx => tx.reflect.saveReflection({ ...again, note: 'x'.repeat(501), revision: 3 }, 2)),
         'a note has at most 500 characters',
@@ -150,7 +169,10 @@ export function reflectionContract(name: string, make: TenancyFactory): void {
         true,
       );
       assert.equal(await run('u', tx => tx.reflect.addSuggestion(advice('adv_refl0004', 'u', '2027-W09'))), true);
-      await assert.rejects(run('t', tx => tx.reflect.addSuggestion(advice('adv_refl0005', 'u', '2027-W11'))), 'never in another’s name');
+      await assert.rejects(
+        run('t', tx => tx.reflect.addSuggestion(advice('adv_refl0005', 'u', '2027-W11'))),
+        'never in another’s name',
+      );
       const got = await run('t', tx => tx.reflect.suggestion(TN, '2027-W09'));
       assert.equal(got?.id, 'adv_refl0001');
       assert.deepEqual(got.decision, advice('x', 't', 'x').decision);
