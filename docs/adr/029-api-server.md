@@ -163,3 +163,37 @@ to its end. The owner's decision stands: users may upload up to 250 MiB, the pla
 - We chose a mark on each operation over a limit per caller alone because a large limit on every operation let any
   learner reserve gigabytes with a few requests (S1R3-03), and a mark in the descriptor keeps the decision beside the
   operation's schema.
+
+## A learner's operations and a share per caller (phase-3 review R4-01, R4-14, 2026-12-24)
+
+This section supersedes, where they differ, the sentences above that give `assign.submit` and `learn.share_events` the
+bulk limits, that let one caller take the whole budget, that join the chunks once at the end, and that a client reads
+the answer rather than a reset. The owner's decision stands: users may upload up to 250 MiB and the platform team
+500 MiB, on the operations whose input is that large.
+
+- `assign.submit` and `learn.share_events` no longer carry bulk data. Each declares a limit of its own
+  (`capabilities.maxBodyBytes`), sized from its schema's bounds with a margin, and that limit holds for every signed-in
+  caller there, the service included: `assign.submit` 2 MiB (`SUBMIT_BODY_BYTES` in `src/contracts/submissions.ts`: the
+  text of 50 000 characters, 200 results and 20 part ids, every character escaped, come to about 0.6 MiB) and
+  `learn.share_events` 4 MiB (`SHARE_BODY_BYTES` in `src/contracts/share.ts`: 500 events of about 8 KiB each, an envelope
+  of at most about 3.8 KiB and the event's own small data). A learner's files still go straight to the file store.
+- `NOEMA_OPERATION_BODY_BYTES` replaces such a limit too. On an operation that people call, the replaced limit holds for
+  every signed-in caller; on a service-only operation it is still granted only to the service holding its scopes.
+- The large limits stay on `plan.import_framework` (a person 250 MiB, the service 500 MiB) and on
+  `pedagogy.import_release` (the service, 512 MiB). So only a manager's or an operator's import can be large enough to
+  block the event loop while it is parsed.
+- One caller holds at most a quarter of the budget at once (`BODY_SHARE_DIVISOR` in `src/interfaces/body.ts`), or the
+  limit of the body being read where that is larger (a catalogue release from the service). A caller is keyed as the
+  rate limit keys it: a principal, and every caller with no token is one. A chunk past the caller's share is refused with
+  the same 503 and `Retry-After: 5` as a full budget, so one account that sends large bodies and stalls holds at most
+  256 MiB of the default 1 GiB, and everyone else's bodies still fit.
+- A body larger than the whole budget is refused with 413, not 503, because it could never fit and a retry would never
+  end. A budget below 1 GiB therefore refuses the largest bodies with 413; keep it above 512 MiB, and a quarter of it above
+  250 MiB.
+- The chunks are no longer joined into a second buffer: the body is decoded to text chunk by chunk, each chunk dropped
+  once decoded, so the budget counts what is held.
+- A client that keeps sending a refused body fast passes the grace of 1 MiB and may see the connection reset before it
+  reads the 413 or the 503. A client should treat a reset during a large upload like a 503 and retry later.
+- We chose a limit sized from the schema over keeping 250 MiB for learners because the largest valid input of either
+  operation is far below 250 MiB, and a share per caller over a limit on concurrent bodies because a share also bounds many
+  small bodies from one account.

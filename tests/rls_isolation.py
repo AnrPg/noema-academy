@@ -630,9 +630,17 @@ try:
     ok(psql("delete from inst.lesson_plans where id = 'lp_rlsdl001' returning 1", 't') == ['1'], '041: its maker deletes an AI draft')
     ok(psql("select id || ':' || status || ':' || coalesce(decided_by, '-') from inst.oversight_items where id like 'ov_rlsdl%' order by id")
        == ['ov_rlsdl01:rejected:t', 'ov_rlsdl02:rejected:t', 'ov_rlsdl03:pending:-', 'ov_rlsdl04:pending:-'], '041: deleting it settles its maker’s items (an agent’s copy too) as rejected by the person, never a forged one or another draft’s')
+    # round 3 S1R3-10: the policy is as wide as the use case (mayDiscardPlan): a co-teacher of the class reads and changes
+    # t's draft but does not delete it; its author and a manager do
+    ok(psql("select count(*) from inst.lesson_plans where id = 'lp_rlsar001'", 'c') == ['1'] and gone('lp_rlsar001', 'c'), 'S1R3-10: a co-teacher does not delete another teacher’s draft')
     ok(psql("delete from inst.lesson_plans where id = 'lp_rlsar001' returning 1", 't') == ['1'], '041: a plain draft never published is deleted')
     psql("delete from inst.oversight_items where id like 'ov_rlsdl%'")
-    psql("delete from inst.lesson_plans where id = 'lp_rlsdl002'")
+    ok(psql("delete from inst.lesson_plans where id = 'lp_rlsdl002' returning 1", 'b') == ['1'], 'S1R3-10: a manager deletes a teacher’s draft')
+    # round 4 R4-09: a person asks the log only whether they did an action themselves
+    psql("select seq from inst.audit_append('tn_b', 'plan.delete_draft', 'lp_rlsar001', 'ok', '{}', null, 73)", 't')
+    ok(psql("select inst.audit_did('tn_b', 'plan.delete_draft', 'lp_rlsar001')", 't') == ['t']
+       and psql("select inst.audit_did('tn_b', 'plan.delete_draft', 'lp_rlsar001')", 'c') == ['f']
+       and psql("select inst.audit_did('tn_b', 'plan.delete_draft', 'lp_rlsdl002')", 't') == ['f'], 'R4-09: audit_did tells a person only of their own deletes')
 
     # teacher development (034, docs/adr/062, 063): a rehearsal and a run are their teacher's alone — no manager, no other
     # teacher reads them; a run keeps its teacher and seed, only grows and ends once; only a manager sets the switch

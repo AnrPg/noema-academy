@@ -20,7 +20,8 @@
  *
  * Unsaved changes of the phases are never lost (S3-02): another change (an outcome, a check's fix) saves them with it;
  * a change of the pedagogy keeps them; they are kept for the tab (sessionStorage) when the person goes elsewhere in the
- * app, brought back when they return, and the browser asks before the page is closed with them. A line above the tabs
+ * app, brought back when they return (kept-phases.ts: phases of an older revision are set aside and asked about once,
+ * S3R3-02, R4-02), and the browser asks before the page is closed with them. A line above the tabs
  * says they are unsaved, with Save and Discard. A phase's minutes are whole minutes from 1 to 600, checked before saving
  * (S3-15). Exercises are picked by name from those the plans and the class picture know, or given with a name (S3-03).
  */
@@ -53,6 +54,7 @@ import {
   copyTitle,
   formText,
 } from './inst-plan-kit.ts';
+import { forgetAside, keepLive, openKept } from './kept-phases.ts';
 
 type Finding = PlanCheckLessonPlanOutput['findings'][number];
 type Outcome = PlanListOutcomesOutput['outcomes'][number];
@@ -217,26 +219,33 @@ export class TeachPlan extends PlanScreen {
   }
 
   /**
-   * the unsaved phases kept for this plan from before: made on the revision read, they come back as they were; made on an
-   * older one (the plan was saved elsewhere since), they are set aside with a question, never dropped (S3R3-02)
+   * the unsaved phases kept for this plan from before (kept-phases.ts): made on the revision read, they come back as they
+   * were; made on an older one (the plan was saved elsewhere since), they are set aside with a question asked once, never
+   * dropped (S3R3-02, R4-02)
    */
   #kept(c: InstContext, plan: Plan): Phase[] | null {
-    const raw = session()?.getItem(editKey(c, plan.id));
     this.stale = null;
-    if (!raw) return null;
+    const s = session();
+    if (!s) return null;
     try {
-      const v = JSON.parse(raw) as { revision?: unknown; phases?: unknown };
-      if (!Array.isArray(v.phases)) throw new Error('not phases');
-      const phases = (v.phases as Phase[]).map(ph => ({ ...ph, minutes: typeof ph.minutes === 'number' ? ph.minutes : NaN }));
-      if (v.revision === plan.revision && plan.status === 'draft') {
-        this.restored = true;
-        return phases;
-      }
-      this.stale = phases;
-      return null;
+      const o = openKept<Phase>(s, editKey(c, plan.id), { revision: plan.revision, draft: plan.status === 'draft' });
+      this.stale = o.aside?.phases ?? null;
+      if (o.restored) this.restored = true;
+      return o.restored;
     } catch {
-      this.#keep(null);
       return null;
+    }
+  }
+
+  /** the person answered the question about the phases set aside: it is not asked again */
+  #answered(): void {
+    const c = this.ctx;
+    this.stale = null;
+    try {
+      const s = session();
+      if (c && s) forgetAside(s, editKey(c, this.plan?.id ?? this.#id));
+    } catch {
+      return; // storage off: the question goes with the page
     }
   }
 
@@ -247,18 +256,23 @@ export class TeachPlan extends PlanScreen {
       .join('\n\n');
   }
 
-  /** the plan changed since the person's unsaved phases: keep theirs (saved over it), take the saved ones, or copy theirs */
-  #staleNote(phases: Phase[]): TemplateResult {
+  /**
+   * the plan changed since the person's unsaved phases: keep theirs (saved over it), take the saved ones, or copy theirs;
+   * asked once. While the person has other unsaved changes (`busy`), Keep mine waits until they are saved or discarded
+   * (it would replace them), and the note says so (R4-02)
+   */
+  #staleNote(phases: Phase[], busy: boolean): TemplateResult {
     const draft = this.#draft;
+    const words = busy ? 'inst.plan.unsaved.staleBusy' : draft ? 'inst.plan.unsaved.stale' : 'inst.plan.unsaved.staleFinal';
     return html`<div class="lp-unsaved lp-stale" role="status">
-      ${icon('edit')}<span>${this.t(draft ? 'inst.plan.unsaved.stale' : 'inst.plan.unsaved.staleFinal')}</span>
+      ${icon('edit')}<span>${this.t(words)}</span>
       ${
-        draft
+        draft && !busy
           ? btn(
               this.t('inst.plan.unsaved.keepMine'),
               'check',
               () => {
-                this.stale = null;
+                this.#answered();
                 this.phases = phases;
                 this.restored = true;
                 this.#keep(phases);
@@ -272,21 +286,23 @@ export class TeachPlan extends PlanScreen {
         this.t('inst.plan.unsaved.copy'),
         'copy',
         () => {
-          // no clipboard outside a secure context: the button then does nothing
+          // no clipboard outside a secure context: the button then does nothing (and the question stays)
           const clip = navigator.clipboard as Clipboard | undefined;
           void clip?.writeText(this.#staleText(phases)).then(
-            () => this.ctx?.toast(this.t('inst.plan.unsaved.copied')),
+            () => {
+              this.#answered();
+              this.ctx?.toast(this.t('inst.plan.unsaved.copied'));
+            },
             () => undefined,
           );
         },
         { cls: 'lp-sm lp-copymine' },
       )}
       ${btn(
-        this.t(draft ? 'inst.plan.unsaved.takeSaved' : 'inst.plan.unsaved.discard'),
+        this.t(busy ? 'inst.plan.unsaved.forget' : draft ? 'inst.plan.unsaved.takeSaved' : 'inst.plan.unsaved.discard'),
         'undo',
         () => {
-          this.stale = null;
-          this.#keep(null);
+          this.#answered();
         },
         { cls: 'lp-sm lp-ghost lp-takesaved' },
       )}
@@ -301,8 +317,9 @@ export class TeachPlan extends PlanScreen {
     if (!c) return false;
     const key = editKey(c, p?.id ?? this.#id);
     try {
-      if (phases && p) session()?.setItem(key, JSON.stringify({ revision: p.revision, phases }));
-      else if (!this.stale) session()?.removeItem(key);
+      // the live record only: the phases set aside wait for the person's answer (R4-02)
+      const s = session();
+      if (s) keepLive(s, key, p?.revision ?? 0, p ? phases : null);
       return true;
     } catch {
       return false;
@@ -563,6 +580,8 @@ export class TeachPlan extends PlanScreen {
       : nothing;
     const ai = kindOf(p) === 'ai';
     const unpublishedAi = p.aiDrafted && p.status !== 'published';
+    // a discarded draft of Claude's is never copied (ai_draft_discarded): the menu offers no copy at all (round 4 R4-07)
+    const discardedAi = p.aiDrafted && p.status === 'discarded';
     const menu = instMenu(this.t('inst.plan.more'), [
       ...(p.aiDrafted
         ? [{ label: this.t('inst.plan.ai.review'), icon: 'spark' as const, href: c.href('teach.draft', { planId: p.id }) }]
@@ -586,7 +605,8 @@ export class TeachPlan extends PlanScreen {
               },
             },
           ]
-        : [{ label: this.t('inst.plan.copy.menu'), icon: 'copy' as const, cls: 'lp-mcopy', run: () => void this.#openCopy(c, p) }]),
+        : [{ label: this.t('inst.plan.copy.menu'), icon: 'copy' as const, cls: 'lp-mcopy', run: () => void this.#openCopy(c, p) }]
+      ).filter(() => !discardedAi),
       ...(p.status === 'discarded' || (unpublishedAi && !p.archivedAt)
         ? []
         : [
@@ -692,7 +712,7 @@ export class TeachPlan extends PlanScreen {
               ? html`<p class="ia-muted lp-why">${this.t('inst.plan.fixFirst')}</p>`
               : nothing
       }
-      ${dirty && this.#draft ? this.#unsaved() : nothing} ${this.stale && !dirty ? this.#staleNote(this.stale) : nothing}
+      ${dirty && this.#draft ? this.#unsaved() : nothing} ${this.stale ? this.#staleNote(this.stale, dirty && this.#draft) : nothing}
       ${
         // the head says "review" once while the review waits (S3R3-14): the main button and its line; the note keeps its
         // link only once the draft was reviewed, to go through it again
@@ -707,6 +727,7 @@ export class TeachPlan extends PlanScreen {
       <noema-tabs
         class="lp-tabs"
         compact
+        stacked
         label=${this.t('inst.plan.tabs')}
         .tabs=${tabs}
         selected=${this.tab}

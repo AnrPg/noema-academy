@@ -25,6 +25,12 @@ export interface AuditStore {
    * kept, so attempts show).
    */
   append(entry: NewAuditEntry, at: number): Promise<AuditEntry | null>;
+  /**
+   * Whether the person of the unit of work did this action on this target in the tenant and it succeeded (an entry by
+   * them, outcome ok), whatever their role: a person may ask about what they did themselves, nothing else of the log
+   * (phase-3 review R4-09: a retried delete answers "already" only for an id the person deleted).
+   */
+  did(tenantId: string, action: string, target: string): Promise<boolean>;
   /** A tenant's entries in sequence order (a manager of it; [] otherwise). */
   search(tenantId: string, q: AuditQuery): Promise<readonly AuditEntry[]>;
   /** The tenant's newest anchor (a manager of it; null otherwise, or none yet). */
